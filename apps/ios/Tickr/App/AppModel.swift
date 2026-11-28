@@ -40,6 +40,8 @@ final class AppModel {
   var readFailure: ReadFailure? { reads.shown }
   /// When /status last answered, on this phone's clock; nil until it answers at this address.
   private(set) var lastReadAt: Date?
+  /// When the poll reads /status next (this phone's clock): the connection card counts down to it.
+  private(set) var nextReadAt: Date?
   /// The last failure's technical text (Settings, preflight); screens say `connection` instead.
   var fetchError: String? { readFailure?.detail }
   /// The bot's configuration (GET /settings): risk limits and session. Read once per address.
@@ -203,8 +205,19 @@ final class AppModel {
     return max(asked, Self.minimumPollSeconds)
   }
 
-  /// The words of the connection banner: the reads go on every `pollSeconds`.
-  var connectionMessage: ConnectionMessage? { connectionState.message(retrySeconds: Int(pollSeconds.rounded())) }
+  /// What the connection card says, counting down to the next read.
+  var connectionMessage: ConnectionMessage? {
+    connectionState.message(nextRead: nextReadAt, host: connection.url?.host() ?? "",
+      device: SignInDevice.current.connectionDevice)
+  }
+
+  /// Seconds before the poll reads /status again (`pollSeconds`, or the end of a wait the bot
+  /// asked for, never sooner), noted for the connection card's countdown.
+  private func pauseBeforeNextRead() -> Double {
+    let pause = reads.pause(poll: pollSeconds, now: now())
+    nextReadAt = now().addingTimeInterval(pause)
+    return pause
+  }
 
   /// The last read succeeded and the bot's status is current.
   var isFresh: Bool { status != nil && response?.stale == false && fetchError == nil }
@@ -227,7 +240,7 @@ final class AppModel {
       while !Task.isCancelled {
         guard let self else { return }
         await self.refresh()
-        try? await Task.sleep(for: .seconds(self.pollSeconds))
+        try? await Task.sleep(for: .seconds(self.pauseBeforeNextRead()))
       }
     }
     quotesTask = Task { [weak self] in
@@ -339,7 +352,7 @@ final class AppModel {
       resolveAwaited(fresh)
       pushRegistrar.reached(connection.endpoint(for: url))
     } catch {
-      if asked == link { reads.failed(error, hadAnswer: lastReadAt != nil) }
+      if asked == link { reads.failed(error, hadAnswer: lastReadAt != nil, at: now()) }
       return false
     }
     await settleLost(url)

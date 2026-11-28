@@ -37,6 +37,15 @@ public enum SignInDevice: Sendable, Equatable {
     #endif
   }
 
+  /// What the connection card calls this device ("No internet on this iPhone").
+  public var connectionDevice: ConnectionDevice {
+    switch self {
+    case .mac: .mac
+    case .iPhone: .iPhone
+    case .iPad: .iPad
+    }
+  }
+
   /// tickr.bot's app client for this device.
   public var client: AccountSignIn.Client { self == .mac ? .mac : .ios }
 

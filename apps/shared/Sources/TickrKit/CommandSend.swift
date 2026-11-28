@@ -183,6 +183,8 @@ public enum CommandSend {
     if case .refused(let status, _, let cause) = error as? APIError, status < serverErrorFloor {
       return .refused(cause)
     }
+    // Over a budget: the bot refused the request before reading it, so nothing was queued.
+    if case .limited(let cause, _) = error as? APIError { return .refused(cause) }
     return .unknown(ErrorText.text(error))
   }
 

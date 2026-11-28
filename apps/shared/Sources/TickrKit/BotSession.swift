@@ -85,6 +85,20 @@ public enum BotSessionError: Error, Equatable, Sendable {
   case unavailable(status: Int, retryAfter: Int?)
 }
 
+extension BotSessionError: LocalizedError {
+  /// HTTP status of a renewal over the bot's budget of checks from this address.
+  static let tooManyRequests = 429
+
+  public var errorDescription: String? {
+    switch self {
+    case .signInAgain: String(localized: L10n.sessionSignInAgain)
+    case .offline(let detail): String(localized: L10n.apiUnreachable(detail))
+    case .unavailable(let status, _):
+      String(localized: status == Self.tooManyRequests ? L10n.sessionTooMany : L10n.sessionUnavailable)
+    }
+  }
+}
+
 /// This device's sign-in with the bot: its tokens in the Keychain, the access token handed to
 /// every request (`APIClient`) and renewed once it has run out. One per app run
 /// (`Container.botSession`), so two screens never renew at once: a refresh token sent twice is

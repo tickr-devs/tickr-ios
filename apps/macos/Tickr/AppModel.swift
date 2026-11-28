@@ -163,6 +163,8 @@ public final class AppModel {
   public var readFailure: ReadFailure? { reads.shown }
   /// When /status last answered, on this Mac's clock; nil until it answers at this address.
   public private(set) var lastReadAt: Date?
+  /// When the poll reads /status next (this Mac's clock): the connection card counts down to it.
+  public private(set) var nextReadAt: Date?
   /// The last failure's technical text (Settings); screens say `connectionState` instead.
   public var fetchError: String? { readFailure?.detail }
   public private(set) var settings: SettingsV1?
@@ -371,9 +373,16 @@ public final class AppModel {
   public var pollSeconds: Double {
     max(response.map { NSDecimalNumber(decimal: $0.pollSeconds.value).doubleValue } ?? Pace.initialPollSeconds, 1)
   }
-  /// The words of the connection banner: the reads go on every `pollSeconds`.
+  /// What the connection card says, counting down to the next read.
   public var connectionMessage: ConnectionMessage? {
-    connectionState.message(retrySeconds: Int(pollSeconds.rounded()))
+    connectionState.message(nextRead: nextReadAt, host: baseURL.host() ?? "", device: SignInDevice.current.connectionDevice)
+  }
+  /// Seconds before the poll reads /status again (`pollSeconds`, or the end of a wait the bot
+  /// asked for, never sooner), noted for the connection card's countdown.
+  private func pauseBeforeNextRead() -> Double {
+    let pause = reads.pause(poll: pollSeconds, now: now())
+    nextReadAt = now().addingTimeInterval(pause)
+    return pause
   }
   /// This moment on the bot's clock.
   public var botNow: Date { botTime(now()) }
@@ -522,7 +531,7 @@ public final class AppModel {
       while !Task.isCancelled {
         guard let self else { return }
         await self.refreshStatus()
-        try? await Task.sleep(for: .seconds(self.pollSeconds))
+        try? await Task.sleep(for: .seconds(self.pauseBeforeNextRead()))
       }
     })
     tasks.append(Task { [weak self] in
@@ -729,7 +738,7 @@ public final class AppModel {
       }
     } catch {
       guard asked == link else { return false }
-      reads.failed(error, hadAnswer: lastReadAt != nil)
+      reads.failed(error, hadAnswer: lastReadAt != nil, at: now())
     }
     // A stale status or a failed read turns commands off: an open question goes with them.
     withdrawIfCommandsOff()
