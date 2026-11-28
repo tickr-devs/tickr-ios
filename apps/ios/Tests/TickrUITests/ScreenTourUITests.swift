@@ -77,6 +77,19 @@ final class ScreenTourUITests: XCTestCase {
     sleep(Self.settle)
   }
 
+  /// Temporary probe (not for merge): pulls Home down to refresh, slowly, and holds; three times.
+  func testPullProbe() {
+    XCTAssertTrue(app.buttons[Identifier.tabs[0]].waitForExistence(timeout: Self.wait))
+    sleep(5)
+    let window = app.windows.firstMatch
+    for _ in 0..<3 {
+      let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+      start.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)),
+        withVelocity: .slow, thenHoldForDuration: 1.0)
+      sleep(4)
+    }
+  }
+
   func testTour() {
     let tabs = Identifier.tabs.map { app.buttons[$0] }
     XCTAssertTrue(tabs[0].waitForExistence(timeout: Self.wait))

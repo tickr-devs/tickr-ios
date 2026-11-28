@@ -1,5 +1,8 @@
 import SwiftUI
 import TickrKit
+import os
+
+let probeLog = Logger(subsystem: "bot.tickr.probe", category: "scroll")
 
 // MARK: - scroll indicators
 
@@ -151,6 +154,7 @@ struct ScrollEdgeHints: ViewModifier {
         }
       }
       .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { _, new in
+        probeLog.notice("PROBE offset=\(new.contentOffset.y, privacy: .public) insetTop=\(new.contentInsets.top, privacy: .public) content=\(new.contentSize.height, privacy: .public) container=\(new.containerSize.height, privacy: .public) above=\(ScrollEdges(new).above, privacy: .public) edgesAbove=\(edges.above, privacy: .public) edgesInsetTop=\(edges.insetTop, privacy: .public) idle=\(idle, privacy: .public)")
         page.follow(new)
       }
       .onScrollGeometryChange(for: CGFloat.self) { ScrollEdges.overflow($0) } action: { _, new in
