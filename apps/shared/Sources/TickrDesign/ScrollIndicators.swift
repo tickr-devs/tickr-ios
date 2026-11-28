@@ -159,7 +159,10 @@ struct ScrollEdgeHints: ViewModifier {
         sheet.chrome = chrome
         needed = sheet.needed
       }
-      .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, new in
+      // The content with the top inset a sheet's own navigation bar puts over it (70 pt on a
+      // 6.3-inch iPhone): the bar is not part of the sheet area the chrome is read from. The
+      // bottom inset is the home indicator's, which a detent's height leaves out.
+      .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height + $0.contentInsets.top } action: { _, new in
         guard let sheet else { return }
         sheet.content = new
         needed = sheet.needed

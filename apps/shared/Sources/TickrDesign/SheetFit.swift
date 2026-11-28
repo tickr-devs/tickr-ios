@@ -38,7 +38,8 @@ public extension View {
   /// The sheet's height around its scroll view (title, paddings, bars), in points: the sheet's
   /// height less the scroll view's, both read in one layout pass.
   @ObservationIgnored var chrome: CGFloat? { didSet { recount() } }
-  /// The height of the shown page's scroll content, in points.
+  /// The height of the shown page's scroll content, with the navigation bar over its top, in
+  /// points.
   @ObservationIgnored var content: CGFloat? { didSet { recount() } }
   /// The height the shown page needs, in points; nil until both are measured.
   var needed: CGFloat?
