@@ -41,15 +41,14 @@ struct ChartTab: View {
       .padding(.bottom, Tokens.Space.xl)
     }
     .scrollEdgeHints()
-    .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
-    // The design starts with the symbol: the system bar shows no title (p-refresh v218), the
-    // tab's name stays for VoiceOver; the bar is there so pull-to-refresh works (`ScreenBar`).
+    // The screen starts with the symbol: no system bar, so the day bar sits right under the
+    // status bar (the tab's name stays for VoiceOver). The chart follows the day live, and a
+    // vertical pull would compete with the chart's own drags, so there is no pull-to-refresh.
     .tabRoot(.chart)
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar { ToolbarItem(placement: .principal) { NoBarTitle() } }
-    // The symbol and the day stay on top as the screen's own bar, right under the system bar.
+    .toolbarVisibility(.hidden, for: .navigationBar)
+    // The symbol and the day stay on top as the screen's own bar, right under the status bar.
     .safeAreaBar(edge: .top) {
       if let url = app.connection.url, showsBoard {
         DayBar(chart: chart, url: url, options: openOptions)
@@ -91,10 +90,6 @@ struct ChartTab: View {
     }
     .task(id: liveKey) { await followToday() }
     .task(id: rangeKey) { await followRange() }
-    .refreshable {
-      guard let url = app.connection.url else { return }
-      await chart.load(url, preferring: chart.symbol)
-    }
   }
 
   /// One layout from the first read on (no jerky loaders): the bar, the symbol
