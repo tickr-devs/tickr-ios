@@ -91,7 +91,7 @@ struct DayArrowsTests {
     let wednesday = Date(timeIntervalSince1970: 1_795_654_800)
     let live = DaySteps.liveDay(today: saturday, lastStatus: wednesday)
     #expect(live.text == "2026-11-25")
-    let days = try ["2026-11-25", "2026-11-24"].map(summary)
+    let days = try ["2026-11-25", "2026-11-24"].map(DayStepsTests().summary)
     #expect(DaySteps.previous(live, in: days)?.day.text == "2026-11-24")
     #expect(DaySteps.next(try WireDate("2026-11-24"), in: days, today: live) == nil)
     #expect(DaySteps.liveDay(today: saturday, lastStatus: nil) == saturday)

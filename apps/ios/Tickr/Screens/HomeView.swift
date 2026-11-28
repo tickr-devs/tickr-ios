@@ -105,8 +105,6 @@ struct HomeView: View {
 }
 
 extension HomeView {
-  /// The shown day as the board's "Today ▾": a recorded day, today, or the last session (a weekend,
-  /// a day off), which is never shown as live.
   /// Everything under the title row that belongs to the shown day: the part a day swipe moves.
   @ViewBuilder fileprivate var dayContent: some View {
     if compactHeight {
@@ -165,6 +163,8 @@ extension HomeView {
     change()
   }
 
+  /// The shown day as the board's "Today ▾": a recorded day, today, or the last session (a weekend,
+  /// a day off), which is never shown as live.
   fileprivate var daySwitch: some View {
     let written = model.status?.writtenAt.date ?? model.botNow
     let isToday = WireDate(newYorkDateOf: written) == model.today
