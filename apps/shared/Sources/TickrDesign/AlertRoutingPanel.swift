@@ -115,7 +115,7 @@ public struct AlertRoutingPanel: View {
   // MARK: the switches
 
   private var grid: some View {
-    Grid(alignment: .leading, horizontalSpacing: Tokens.Space.m, verticalSpacing: Tokens.Space.s) {
+    Grid(alignment: .leading, horizontalSpacing: Tokens.Space.m, verticalSpacing: Tokens.Switch.rowGap) {
       GridRow {
         SectionLabel(AlertText.alerts)
         ForEach(alerts.columns, id: \.self) { channel in
@@ -132,7 +132,7 @@ public struct AlertRoutingPanel: View {
             .font(Tokens.Typography.caption.weight(.semibold))
             .foregroundStyle(Palette.textTertiary)
             .gridCellColumns(alerts.columns.count + 1)
-            .padding(.top, Tokens.Space.xs)
+            .padding(.top, Tokens.Switch.groupGap)
         }
         ForEach(section.kinds, id: \.kind) { kind in
           GridRow {
@@ -140,6 +140,7 @@ public struct AlertRoutingPanel: View {
               .font(Tokens.Typography.body)
               .foregroundStyle(Palette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
+              .padding(.vertical, Tokens.Switch.labelPad)
               .frame(maxWidth: .infinity, alignment: .leading)
             ForEach(alerts.columns, id: \.self) { channel in
               cell(kind, channel)
