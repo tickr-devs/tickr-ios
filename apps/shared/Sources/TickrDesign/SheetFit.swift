@@ -16,33 +16,44 @@ public extension View {
 }
 
 /// What a fitted sheet and its scroll view tell each other: `SheetFit` hands it down the
-/// environment with the sheet's height; the scroll view's `ScrollEdgeHints` adds its overflow and
-/// sets the height the sheet needs. An absolute height, not the overflow, so a page that shows
-/// again (back from a page pushed inside the sheet) can tell it again as it was.
+/// environment and names the sheet's coordinate space; the scroll view's `ScrollEdgeHints` tells
+/// it the two parts of the height the sheet needs, and the sheet takes their sum. An absolute
+/// height, so a page that shows again (back from a page pushed inside the sheet) can tell it again
+/// as it was.
+///
+/// Neither part depends on the sheet's current height, so a part measured before the sheet moved
+/// and one measured after still add up to the same height. A sum of the sheet's height and the
+/// scroll view's overflow, measured in separate callbacks, did not: while a sheet moved to its new
+/// height, a new sheet height met an old overflow, asked for another height, and the sheet jumped
+/// between two heights for about two seconds before it stopped at either.
 @MainActor @Observable final class SheetFitting {
-  /// The sheet's height now, in points.
-  @ObservationIgnored var sheet: CGFloat = 0 { didSet { recount() } }
-  /// How far the shown page's scroll view runs past its visible height now, in points.
-  @ObservationIgnored var overflow: CGFloat? { didSet { recount() } }
+  /// The sheet's height around its scroll view (title, paddings, bars), in points: the sheet's
+  /// height less the scroll view's, both read in one layout pass.
+  @ObservationIgnored var chrome: CGFloat? { didSet { recount() } }
+  /// The height of the shown page's scroll content, in points.
+  @ObservationIgnored var content: CGFloat? { didSet { recount() } }
   /// The height the shown page needs, in points; nil until both are measured.
   var needed: CGFloat?
 
-  /// Counted again from the latest pair whichever of the two changes: SwiftUI does not order the
-  /// sheet's and the scroll view's callbacks, and a sum of a new value and a stale one would come
-  /// out short by the change.
   private func recount() {
-    if let height = SheetHeight.needed(sheet: sheet, overflow: overflow), height != needed { needed = height }
+    if let height = SheetHeight.needed(chrome: chrome, content: content), height != needed { needed = height }
   }
 }
 
-/// The height a sheet needs: its own height now plus what its scroll view still hides (or minus
-/// what it leaves empty). The sum does not depend on the sheet's current height, so one pass fits
-/// and later passes ask for the same height. A detent's height excludes the bottom safe area, as
-/// a view's own height does.
+/// The height a sheet needs: what it shows around its scroll view plus the scroll view's whole
+/// content. A detent's height excludes the bottom safe area, as a view's own height does.
 enum SheetHeight {
-  static func needed(sheet: CGFloat, overflow: CGFloat?) -> CGFloat? {
-    guard let overflow, sheet > 0 else { return nil }
-    return (sheet + overflow).rounded(.up)
+  /// The name of a fitted sheet's coordinate space, where its scroll view reads the sheet's height.
+  static let space = "tickr.sheet-fit"
+
+  static func needed(chrome: CGFloat?, content: CGFloat?) -> CGFloat? {
+    guard let chrome, let content, content > 0 else { return nil }
+    return (chrome + content).rounded(.up)
+  }
+
+  /// What a sheet of `sheet` points shows around a scroll view of `scroll` points.
+  static func chrome(sheet: CGFloat, scroll: CGFloat) -> CGFloat? {
+    sheet > 0 ? sheet - scroll : nil
   }
 }
 
@@ -55,7 +66,7 @@ struct SheetFit: ViewModifier {
   func body(content: Content) -> some View {
     #if os(iOS)
     content
-      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fitting.sheet = $0 }
+      .coordinateSpace(.named(SheetHeight.space))
       .environment(fitting)
       // Until the content is measured (the first layout, before the sheet is in view) the
       // system's half height; then the content's own. Taller than the screen, the system stops
