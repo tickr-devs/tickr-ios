@@ -34,7 +34,7 @@ private func row(
 
   @Test("Unmet, below the trigger: the ask, the trigger and what is left, never a false comparison")
   func unmetBelowTrigger() throws {
-    // The owner's screenshot: "57.10 > 57.1099" read as true; the ask is below the trigger.
+    // "57.10 > 57.1099" once read as true; the ask is below the trigger.
     let r = try row(measured: "57.10", threshold: "57.1099", closeness: "0.9677", trigger: "57.10985",
       invalidation: "56.80")
     #expect(WatchingCheck.title(r) == "Ask above trigger")
