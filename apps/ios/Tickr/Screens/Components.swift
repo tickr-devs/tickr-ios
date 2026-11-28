@@ -323,6 +323,7 @@ struct StatusBarBackdrop: ViewModifier {
 
   func body(content: Content) -> some View {
     content.overlay {
+      if !UserDefaults.standard.bool(forKey: "probeNoBackdrop") {
       GeometryReader { proxy in
         TickrBackground()
           .mask {
@@ -337,6 +338,7 @@ struct StatusBarBackdrop: ViewModifier {
       }
       .allowsHitTesting(false)
       .accessibilityHidden(true)
+      }
     }
   }
 }

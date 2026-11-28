@@ -2,7 +2,7 @@ import SwiftUI
 import TickrKit
 import os
 
-let probeLog = Logger(subsystem: "bot.tickr.probe", category: "scroll")
+public let probeLog = Logger(subsystem: "bot.tickr.probe", category: "scroll")
 
 // MARK: - scroll indicators
 
@@ -140,9 +140,11 @@ struct ScrollEdgeHints: ViewModifier {
   private var motion: Animation? { reduceMotion ? nil : .easeOut(duration: Tokens.Scroll.fadeSeconds) }
 
   func body(content: Content) -> some View {
-    content
+    let noPosition = UserDefaults.standard.bool(forKey: "probeNoPosition")
+    let noMask = UserDefaults.standard.bool(forKey: "probeNoMask")
+    return content
       .withoutScrollIndicators()
-      .scrollPosition(position)
+      .scrollPosition(noPosition ? .constant(ScrollPosition()) : position)
       .onScrollPhaseChange { _, phase in idle = phase == .idle }
       .onScrollGeometryChange(for: ScrollEdges.self) { ScrollEdges($0) } action: { old, new in
         // A form or list cannot be moved by a scroll position (`scrollEdgeFades()`): it only fades.
@@ -171,7 +173,7 @@ struct ScrollEdgeHints: ViewModifier {
       }
       // The scroll view's frame stops at the insets while its content runs on under the bars:
       // the mask reaches under them too, so content there shows as before unless more is beyond.
-      .mask { fadeMask.animation(motion, value: edges).ignoresSafeArea() }
+      .mask { (noMask ? AnyView(Color.black) : AnyView(fadeMask.animation(motion, value: edges))).ignoresSafeArea() }
       .overlay(alignment: .bottom) {
         if pages && edges.below {
           chevron

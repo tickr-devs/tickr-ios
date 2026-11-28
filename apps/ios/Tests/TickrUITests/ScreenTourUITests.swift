@@ -79,6 +79,11 @@ final class ScreenTourUITests: XCTestCase {
 
   /// Temporary probe (not for merge): pulls Home down to refresh, slowly, and holds; three times.
   func testPullProbe() {
+    if let variant = Self.variable("PROBE_VARIANT"), !variant.isEmpty {
+      app.terminate()
+      app.launchArguments += ["-\(variant)", "YES"]
+      app.launch()
+    }
     XCTAssertTrue(app.buttons[Identifier.tabs[0]].waitForExistence(timeout: Self.wait))
     sleep(5)
     let window = app.windows.firstMatch

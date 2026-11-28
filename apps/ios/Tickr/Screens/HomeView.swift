@@ -88,6 +88,8 @@ struct HomeView: View {
     // Another day lands at once: no crossfade of one day's figures over the other's.
     .jumps(on: model.shownDay)
     .refreshable {
+      probeLog.notice("PROBE refresh start")
+      defer { probeLog.notice("PROBE refresh end") }
       await model.refreshAll()
       if let url = model.connection.url { await dayModel.load(url) }
     }
