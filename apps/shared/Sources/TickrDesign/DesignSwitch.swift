@@ -14,6 +14,9 @@ public struct DesignSwitchStyle: ToggleStyle {
 
   public func makeBody(configuration: Configuration) -> some View {
     DesignSwitchFace(isOn: configuration.isOn, tint: tint)
+      // A touch anywhere in the target turns it, not only on the track.
+      .frame(minWidth: Tokens.Switch.target, minHeight: Tokens.Switch.target)
+      .contentShape(Rectangle())
       .onTapGesture { configuration.isOn.toggle() }
       #if os(iOS)
       // A light tick as the knob lands, as the system switch gives.

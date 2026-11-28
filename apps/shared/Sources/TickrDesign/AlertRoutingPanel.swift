@@ -115,7 +115,7 @@ public struct AlertRoutingPanel: View {
   // MARK: the switches
 
   private var grid: some View {
-    Grid(alignment: .leading, horizontalSpacing: Tokens.Space.m, verticalSpacing: Tokens.Space.s) {
+    Grid(alignment: .leading, horizontalSpacing: Tokens.Space.m, verticalSpacing: Tokens.Switch.rowGap) {
       GridRow {
         SectionLabel(AlertText.alerts)
         ForEach(alerts.columns, id: \.self) { channel in
