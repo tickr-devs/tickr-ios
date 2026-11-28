@@ -193,6 +193,13 @@ final class AppModel {
     return BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: botNow)
   }
 
+  /// The bot is off by its schedule (or just starting): its last status is the last session's,
+  /// so only the headline speaks ("Bot is off until Mon 04:00 ET"); that session's events, its
+  /// entry block and the status's staleness are history, not news (owner's screenshot,
+  /// 2026-11-28: "Entries blocked: The bot is stopped." and a FENCE "shutting down" event under
+  /// the calm weekend headline).
+  var restsBySchedule: Bool { botRun?.calm == true }
+
   /// What every screen says about the link to the bot: last known data under a banner, or an
   /// empty state when nothing was read (TickrKit `ConnectionState`).
   var connectionState: ConnectionState {

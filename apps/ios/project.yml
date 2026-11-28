@@ -119,6 +119,10 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(TICKR_BUNDLE_ID_PREFIX).ios
         # iPhone and iPad (one app; the iPad in regular width shows the Mac screens).
         TARGETED_DEVICE_FAMILY: "1,2"
+        # Not on the Mac or Vision Pro as an iPad app: the Mac has its own native app (owner,
+        # 2026-11-28).
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: Apple Development
         # tickr.bot's passkeys for the native sign-in (associated domain webcredentials:tickr.bot).

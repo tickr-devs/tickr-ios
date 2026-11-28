@@ -234,10 +234,11 @@ extension HomeView {
       .rise(step: Order.movers.rawValue)
   }
 
-  /// Today's events as the ticker strip, when there are any.
+  /// Today's events as the ticker strip, when there are any; none while the bot rests by its
+  /// schedule (the last session's events are not today's).
   @ViewBuilder
   fileprivate func ticker(_ status: StatusV1) -> some View {
-    if let strip = EventStrip.make(status: status,
+    if !model.restsBySchedule, let strip = EventStrip.make(status: status,
       skipped: model.skipped?.day == model.today ? model.skipped : nil) {
       strip.moving(ornamentMoves).rise(step: Order.ticker.rawValue)
     }
@@ -336,7 +337,8 @@ private struct AgeLine: View {
     let written = model.status?.writtenAt.date ?? model.botNow
     let isToday = WireDate(newYorkDateOf: written) == model.today
     let fresh = model.response?.stale == false && model.fetchError == nil
-    let freshness = ConnectionFreshness.color(response: model.response, fetchError: model.fetchError)
+    let freshness = ConnectionFreshness.color(response: model.response, fetchError: model.fetchError,
+      rests: model.restsBySchedule)
     HStack(spacing: Tokens.Space.xs) {
       PulseDot(freshness, size: Tokens.Size.dotSmall, pulsing: isToday && fresh, event: freshness)
       Text(line(isToday: isToday))
@@ -350,7 +352,7 @@ private struct AgeLine: View {
   /// "updated 3 s ago · quotes fresh": the quote stream only for a status of today (an old one
   /// says nothing about the stream now); off is the bot's normal state while flat, said so.
   private func line(isToday: Bool) -> LocalizedStringResource {
-    let age = Format.age(model.response)
+    let age = Format.age(model.response, stale: !model.restsBySchedule)
     guard isToday, let stream = model.status?.freshness.stream else { return age }
     let quotes = L10n.Flow.quotes(String(localized: stream == .off ? L10n.Settings.streamNoPosition : stream.title))
     return L10n.Home.ageQuotes(String(localized: age), String(localized: quotes))
@@ -379,10 +381,11 @@ private struct OfflineCard: View {
 
 /// The colour of Home's connection dot.
 enum ConnectionFreshness {
-  /// Grey after a failed read (no connection is not danger; the banner says why), red with no
-  /// status, amber while the status is stale, green while it is current.
-  static func color(response: StatusResponseV1?, fetchError: String?) -> Color {
-    guard fetchError == nil else { return Palette.textQuaternary }
+  /// Grey after a failed read (no connection is not danger; the banner says why) and while the bot
+  /// `rests` by its schedule (an old status is expected then), red with no status, amber while the
+  /// status is stale, green while it is current.
+  static func color(response: StatusResponseV1?, fetchError: String?, rests: Bool = false) -> Color {
+    guard fetchError == nil, !rests else { return Palette.textQuaternary }
     guard let response else { return Palette.loss }
     return response.stale ? Palette.warning : Palette.profit
   }
@@ -491,8 +494,12 @@ private struct Summary: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             // Why entries are closed, only while they are: the gate closed in config, else the
-            // bot's own block (red when it needs the operator, grey for a calm "not now").
-            if !status.tradingGate.open {
+            // bot's own block (red when it needs the operator, grey for a calm "not now"). Not
+            // while the bot rests by its schedule: the headline says it is off, and the last
+            // session's block ("The bot is stopped.") would contradict its calm.
+            if model.restsBySchedule {
+              EmptyView()
+            } else if !status.tradingGate.open {
               entryLine(L10n.Home.gateClosed(ApiText.gate(status.tradingGate)), tone: EntryGate.closed.tone)
             } else if status.entryBlock != nil {
               let entries = EntriesGlyph.make(status)
