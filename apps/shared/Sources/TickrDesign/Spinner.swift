@@ -38,7 +38,34 @@ struct SpinnerRing {
   let color: Color
   /// Whether the scene is in front; a change updates the view, which starts the motion again.
   let active: Bool
+  /// A still arc covering this share of the ring (0...1) in place of the motion: the
+  /// pull-to-refresh ring filling as the pull grows (`RefreshRing`).
+  var fill: Double?
 }
+
+#if os(iOS)
+/// Pull-to-refresh as the design draws it (owner's pick, p-refresh v220): the command spinner's
+/// neutral ring, `Loading.refreshSpinner` across, under the bar. While the finger pulls, the arc
+/// fills with the pull (`fill`, 0...1); once the refresh runs (`fill` nil) it turns as the
+/// command spinner does, and pulses under Reduce Motion.
+public struct RefreshRing: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.scenePhase) private var scenePhase
+  let fill: Double?
+
+  public init(fill: Double?) {
+    self.fill = fill.map { min(max($0, 0), 1) }
+  }
+
+  public var body: some View {
+    SpinnerRing(
+      motion: reduceMotion ? .pulse : .sweep, color: Palette.textTertiary,
+      active: scenePhase == .active, fill: fill)
+      .frame(width: Tokens.Loading.refreshSpinner, height: Tokens.Loading.refreshSpinner)
+      .accessibilityHidden(true)
+  }
+}
+#endif
 
 /// Holds the spinner's layers and their motion.
 final class SpinnerRingView: PlatformView {
@@ -117,7 +144,15 @@ final class SpinnerRingView: PlatformView {
     CATransaction.setDisableActions(true)
     track.strokeColor = color.copy(alpha: Tokens.Loading.spinnerTrackOpacity) ?? color
     arc.strokeColor = color
+    arc.strokeEnd = ring.fill ?? Tokens.Loading.spinnerArc
     CATransaction.commit()
+    if ring.fill != nil {
+      // Still: the arc follows the pull, nothing turns.
+      motion = nil
+      arc.removeAnimation(forKey: Self.turnKey)
+      host.removeAnimation(forKey: Self.pulseKey)
+      return
+    }
     let changed = motion != ring.motion
     motion = ring.motion
     if changed || !running { start() }

@@ -1,6 +1,7 @@
 import SwiftUI
 import Testing
 @testable import Tickr
+import TickrDesign
 import TickrScreens
 
 /// Which screens the app shows: the Mac screens on an iPad in regular width and on the unfolded
@@ -64,5 +65,35 @@ import TickrScreens
   @Test func sectionsWithoutTheirOwnTabMapToWhereTheyLive() {
     #expect(AppTab(AppSection.risk) == .home)
     #expect(AppSection(AppTab.positions) == .overview)
+  }
+}
+
+/// The design's pull-to-refresh ring (p-refresh v220): its arc fills with the pull and is full
+/// where UIKit starts the refresh; it stands centred in the gap under the bar, and while the
+/// refresh runs the gap is UIKit's refresh inset. The bar's gap to the first card never shrinks
+/// below the old title row's.
+@Suite struct PullRefreshTests {
+  @Test func arcFillsWithThePull() {
+    #expect(PullRefreshGap.fill(pull: 0) == 0)
+    #expect(PullRefreshGap.fill(pull: Tokens.Loading.refreshTrigger / 2) == 0.5)
+    #expect(PullRefreshGap.fill(pull: Tokens.Loading.refreshTrigger) == 1)
+    #expect(PullRefreshGap.fill(pull: Tokens.Loading.refreshTrigger * 2) == 1)
+  }
+
+  @Test func refreshingHoldsTheInsetAsTheGap() {
+    #expect(PullRefreshGap.gap(pull: 0, refreshing: false) == 0)
+    #expect(PullRefreshGap.gap(pull: 0, refreshing: true) == Tokens.Loading.refreshInset)
+  }
+
+  @Test func ringStandsCentredInTheGap() {
+    let gap = Tokens.Loading.refreshInset
+    #expect(PullRefreshGap.ringTop(gap: gap) == (gap - Tokens.Loading.refreshSpinner) / 2)
+    #expect(PullRefreshGap.ringTop(gap: Tokens.Loading.refreshSpinner / 2) == 0)
+  }
+
+  /// Owner, p-refresh v218: the gap under the bar to the first card is not smaller than the old
+  /// title row left (`Space.m`).
+  @Test func gapUnderTheBarDoesNotShrink() {
+    #expect(ScreenBarMetrics.gapBelow >= Tokens.Space.m)
   }
 }

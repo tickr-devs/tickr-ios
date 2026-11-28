@@ -41,13 +41,15 @@ struct ChartTab: View {
       .padding(.bottom, Tokens.Space.xl)
     }
     .scrollEdgeHints()
+    .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
-    // The design starts with the symbol: no title row, the tab's name stays for VoiceOver.
+    // The design starts with the symbol: the system bar shows no title (p-refresh v218), the
+    // tab's name stays for VoiceOver; the bar is there so pull-to-refresh works (`ScreenBar`).
     .tabRoot(.chart)
-    // The symbol and the day stay on top as the screen's bar. `tabRoot`'s backdrop
-    // (`StatusBarBackdrop`) sits inside this bar's safe area, so it covers the status bar and the
-    // bar's own strip: the chart scrolled up never draws under the clock or behind the glass.
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar { ToolbarItem(placement: .principal) { NoBarTitle() } }
+    // The symbol and the day stay on top as the screen's own bar, right under the system bar.
     .safeAreaBar(edge: .top) {
       if let url = app.connection.url, showsBoard {
         DayBar(chart: chart, url: url, options: openOptions)

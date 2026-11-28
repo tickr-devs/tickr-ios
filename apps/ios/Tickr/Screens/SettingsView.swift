@@ -27,7 +27,6 @@ struct SettingsView: View {
   }
 
   @Environment(AppModel.self) private var model
-  @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var confirmSignOut = false
   @State private var signIn = Container.shared.signInState()
@@ -37,11 +36,6 @@ struct SettingsView: View {
 
   var body: some View {
     Form {
-      Section {
-      } header: {
-        PushedHeader(title: L10n.Settings.title, back: L10n.App.home, action: dismiss)
-          .formHeaderRow()
-      }
       // As on the design: where the bot is, then the bot itself.
       connectionCard.cardRise(step: Order.connection.rawValue)
       if let status = model.status { botCard(status).cardRise(step: Order.bot.rawValue) }
@@ -85,9 +79,8 @@ struct SettingsView: View {
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
     .listSectionSpacing(Tokens.Space.m)
-    // The header row is the top: no extra form margin above it.
-    .contentMargins(.top, 0, for: .scrollContent)
     .pushedScreen(L10n.Settings.title)
+    .formBar(back: L10n.App.home)
     .task(id: model.connection.url) { await model.followAccount() }
     .task(id: model.connection.url) { await model.followJobs() }
     .task(id: model.connection.url) { await model.refreshConfig() }
