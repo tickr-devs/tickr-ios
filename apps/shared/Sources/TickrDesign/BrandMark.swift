@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Tickr mark, "the letter-level" (owner's choice, 2026-11-25): a lowercase t whose crossbar has
+/// The Tickr mark, "the letter-level": a lowercase t whose crossbar has
 /// broken off and become a price level (teal), while the stem and hook are the price path that
 /// meets the level and turns up. It sits on a dark tile, as on the app icon, the iOS launch screen
 /// and the tickr.bot site (apps/scripts/make_brand_assets.py draws the same shapes).
@@ -8,7 +8,7 @@ import SwiftUI
 /// On appear the letter fades in and the level slides into place. While `live` (the bot's data is
 /// current) the level then breathes slowly; otherwise, and with Reduce Motion, it stands still.
 /// It stands for the app only (launch, headers, icons, menu bar), never for missing data or
-/// loading (owner, 2026-11-25): empty screens use `EmptyState`, loading the shared loaders.
+/// loading: empty screens use `EmptyState`, loading the shared loaders.
 public struct BrandMark: View {
   /// How the mark is coloured.
   public enum Tone: Sendable {

@@ -76,7 +76,7 @@ for lang in en es; do
     status=1
   fi
 done
-# No text may be cut (owner rule 2026-11-16): read every picture for an ellipsis.
+# No text may be cut: read every picture for an ellipsis.
 if ! swift ../scripts/find_truncated_text.swift "$OUT"; then
   echo "::error::layout sweep: truncated text (listed above)"
   status=1

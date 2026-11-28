@@ -204,7 +204,7 @@ private struct MacSignInGate: View {
 /// The main window's content at its least size or larger.
 ///
 /// The least size comes from data and constants only (`TickrMacApp.leastWidth`, `minHeight`),
-/// capped to the room the window's screen leaves it (`WindowFit`, owner decision 2026-11-16), and
+/// capped to the room the window's screen leaves it (`WindowFit`), and
 /// never from the screens' layout, so a screen that changes its layout while the window is
 /// resized (a card arrangement picked by width, a chart's panes) can never move the window's
 /// minimum and start AppKit's "Update Constraints in Window" loop. Screens fit themselves into

@@ -247,7 +247,7 @@ private struct Header: View {
           }
         }
         // While the link is down the one connection banner above the screen says so; the
-        // headline would only repeat it in red (owner, 2026-11-18).
+        // headline would only repeat it in red.
         if !linkDown { banner }
       }
       Spacer(minLength: 0)
@@ -894,7 +894,7 @@ private struct PositionsCard: View {
       HStack(spacing: Tokens.Space.s) {
         // One tab per open position with its result, as in the design, then one dashed chip per
         // working entry (mockup v162); a single position or entry alone needs none.
-        // A tab never wraps or cuts its words (owner report 2026-11-18: five positions stacked
+        // A tab never wraps or cuts its words (five positions stacked
         // "+$17.42" one character per line): when the results do not fit, the tabs show the
         // symbols alone, tinted by their result; when even those do not, they scroll sideways.
         if rows.count + entries.count > 1 && model.stoppedPositions == nil {
@@ -1400,7 +1400,7 @@ private struct BotSection: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       // While the link is down the controls are off and quiet grey, and the connection banner
-      // says "commands off": no red line repeats it here (owner, 2026-11-18).
+      // says "commands off": no red line repeats it here.
       // A close-and-stop shows its steps in place of the buttons (boards Main, MainNarrow),
       // driven only by the bot's status; a refusal brings the buttons back with its cause.
       if model.isLive, let rows = model.stopSteps {

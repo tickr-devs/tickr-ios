@@ -5,7 +5,7 @@ import TickrKit
 
 public extension View {
   /// Hides the scroll indicators of the scroll view, table, list, form or scrolling chart it is
-  /// applied to (owner, 2026-11-18 and again 2026-11-19: no scroll bars anywhere, on the Mac or
+  /// applied to (no scroll bars anywhere, on the Mac or
   /// the phone). `.never` also overrides the Mac's "Always show scroll bars" and the scroll bars
   /// a connected mouse brings. Set on a scene's root it reaches only part of the window: on the
   /// Mac the screens' scroll views still showed bars (Overview, Trades, 2026-11-19), so every
@@ -15,8 +15,8 @@ public extension View {
     scrollIndicators(.never, axes: [.horizontal, .vertical])
   }
 
-  /// What stands in for the hidden indicators on a vertical scroll view, list or form (owner's
-  /// pick, variant B of the 2026-11-18 mockups): an edge with more content beyond it fades the
+  /// What stands in for the hidden indicators on a vertical scroll view, list or form
+  /// (variant B of the mockups): an edge with more content beyond it fades the
   /// content out, and while more is below, a small capsule with a down chevron sits on the bottom
   /// edge; a click or tap on it scrolls a page. At the top and the end the hints go away.
   /// Apply it on the scroll view itself (it reads that view's geometry and position).
@@ -62,7 +62,7 @@ struct ScrollEdges: Equatable {
   }
 
   /// Whether the scroll view should follow its end down: it was scrolled to the end, and the end
-  /// moved away while nobody scrolled, because content grew under it (owner, 2026-11-20: at the
+  /// moved away while nobody scrolled, because content grew under it (at the
   /// bottom of Positions the chevron came back when the first bars widened the tiles; measured on
   /// the simulator, +51 pt below with the offset unchanged). A person scrolling up from the end
   /// is not followed: the scroll is not idle then.
@@ -86,7 +86,7 @@ enum ScrollStep: Equatable {
 
 /// Where the next page starts: kept out of view state, so following the scroll every frame
 /// redraws nothing. Measured like `ScrollEdges`, from the content's top shown below the top
-/// inset, because that is how a scroll position's y counts (owner, 2026-11-19: with the phone's
+/// inset, because that is how a scroll position's y counts (with the phone's
 /// 62 pt top inset counted in, the last tap stopped that much short of the end, the chevron
 /// stayed, and the next tap did nothing).
 @MainActor final class ScrollPage {

@@ -26,7 +26,7 @@ struct HeldTransport: APITransport {
   }
 }
 
-/// A picked past day (owner 2026-11-22): its trades show as soon as they come, its cards are read
+/// A picked past day: its trades show as soon as they come, its cards are read
 /// all at once and shown together once every read has answered (each card shows its loader until
 /// then), and never another pick's answers.
 extension AppModelTests {

@@ -1,9 +1,9 @@
 import SwiftUI
 import TickrKit
 
-/// The brand inside the apps (owner, 2026-11-28, mockup v189, page p-logo option B, and v191,
+/// The brand inside the apps (mockup v189, page p-logo option B, and v191,
 /// page p-machead): the mark's "t" without its tile, the letter in the text colour and the level
-/// in teal, then "ickr" and ".bot" (owner, 2026-11-28 05:08Z: the wordmark reads "tickr.bot";
+/// in teal, then "ickr" and ".bot" (the wordmark reads "tickr.bot";
 /// the Home Screen and Dock name stays "tickr"). It stands in the headers, on the sign-in and at the launch; the app icon
 /// (the mark on its dark tile) stays on the Home Screen, the Dock and the App Store only, and
 /// explanation screens show a symbol for their meaning instead of any logo.

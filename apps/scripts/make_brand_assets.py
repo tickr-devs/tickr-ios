@@ -33,7 +33,7 @@ IOS_ASSETS = REPO / "apps/ios/Tickr/Assets.xcassets"
 
 # Icon canvas in points (Icon Composer draws on 1024 x 1024).
 CANVAS = 1024
-# The mark, "the letter-level" (owner's choice, 2026-11-25): a lowercase t on a 24-unit grid whose
+# The mark, "the letter-level": a lowercase t on a 24-unit grid whose
 # crossbar has broken off into a teal price level. Every edge sits on a 1.5-unit step; the hook's
 # arcs are concentric (radii 3 and 6); both ends are cut at 45 degrees. BrandMark.swift and
 # BrandLetter in apps/shared/Sources/TickrDesign/BrandMark.swift draw the same shapes.

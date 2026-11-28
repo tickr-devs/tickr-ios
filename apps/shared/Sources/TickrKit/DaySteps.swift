@@ -5,7 +5,7 @@ import Foundation
 public enum DaySteps {
   /// The day the live page stands for: `today`, or the day of the bot's last status when that is
   /// older (a weekend, a holiday, a bot that is off). The day switch steps back from it to the
-  /// day before, never to the same day again as a recorded day (owner's recording, 2026-11-28:
+  /// day before, never to the same day again as a recorded day (never
   /// "Wed Nov 25" live, then "Wed Nov 25" recorded).
   public static func liveDay(today: WireDate, lastStatus: Date?) -> WireDate {
     guard let lastStatus else { return today }

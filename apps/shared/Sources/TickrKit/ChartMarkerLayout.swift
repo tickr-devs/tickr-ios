@@ -39,8 +39,8 @@ public enum ChartMarkerLayout {
     /// How far one step moves a marker, in points.
     public let step: Double
     /// Most steps a marker that is not pinned (a strategy mark) may move; one that would have to
-    /// move further is not drawn, so a busy day never piles marks far off their price (owner,
-    /// 2026-11-20: dozens of watch dots over the ABX chart, down to a dollar under its candles).
+    /// move further is not drawn, so a busy day never piles marks far off their price (dozens of
+    /// watch dots over one chart, down to a dollar under its candles).
     public let reach: Int
 
     public init(

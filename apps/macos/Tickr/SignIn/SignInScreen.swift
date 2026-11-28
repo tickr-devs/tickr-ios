@@ -14,7 +14,7 @@ enum SignInLayout {
   /// One code cell's height (the metric tiles of the code steps).
   static let codeCell: CGFloat = 52
   /// The least height of a field, a button and a footer row: the Mac's icon button; the iPhone's
-  /// and iPad's touch target (Apple HIG, owner: 44 pt on iPad too).
+  /// and iPad's touch target (Apple HIG: 44 pt, on iPad too).
   #if os(macOS)
   static let control: CGFloat = Tokens.Size.iconButton
   #else

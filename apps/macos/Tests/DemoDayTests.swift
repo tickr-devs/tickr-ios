@@ -5,7 +5,7 @@ import TickrKit
 @testable import TickrScreens
 
 /// Answers every request with an error: these tests look at where the model points and what it
-/// lets the owner pick, never at what it reads.
+/// offers to pick, never at what it reads.
 private final class NoNetwork: URLProtocol {
   static func session() -> URLSession {
     let configuration = URLSessionConfiguration.ephemeral

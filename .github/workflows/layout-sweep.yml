@@ -149,7 +149,7 @@ jobs:
           [ -d "$RUNNER_TEMP/sweep.xcresult" ] || exit 0
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/sweep.xcresult" \
             --output-path "$RUNNER_TEMP/ios-layout-sweep"
-      # No text may be cut (owner rule 2026-11-16): the sweep's own pictures (named
+      # No text may be cut: the sweep's own pictures (named
       # <language>-<text size>-tab<n>[-scroll<k>]), read for an ellipsis.
       - name: Find truncated text
         run: |

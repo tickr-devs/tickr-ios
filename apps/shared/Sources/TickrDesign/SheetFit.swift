@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - sheets as tall as their content
 
 public extension View {
-  /// A sheet as tall as its content (owner, 2026-11-20: the bot actions opened at half the screen,
+  /// A sheet as tall as its content (the bot actions opened at half the screen,
   /// scrolled, and the scroll chevron sat on Cancel; "make the window a little bigger so all the
   /// content fits"). Apply it on the sheet's root, around a scroll view that carries
   /// `scrollEdgeHints()` or `scrollEdgeFades()`: the scroll view adds how far its content runs

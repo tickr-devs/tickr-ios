@@ -65,14 +65,14 @@ jobs:
           name: macos-ui-tests-crashes
           path: ${{ runner.temp }}/crashes
           if-no-files-found: ignore
-  # No text is ever cut (owner rule 2026-11-16): every screen, Settings pane and the menu-bar panel
+  # No text is ever cut: every screen, Settings pane and the menu-bar panel
   # drawn offscreen at the window's least and first sizes on the fixtures, in English and Spanish,
   # each in the light and the dark appearance (Tests/ScreenPicturesTests.swift), then read for a
   # text ending in an ellipsis the String Catalogs do not have (apps/scripts/find_truncated_text.swift).
   # The pictures are kept.
   no-truncated-text:
     # Like the UI tests: only with the `ui-tests` label, a manual run, or nightly on main
-    # (owner 2026-11-16: no third macOS job on every push).
+    # (no third macOS job on every push).
     if: >-
       ${{ github.event_name != 'pull_request' || (!github.event.pull_request.draft
       && contains(github.event.pull_request.labels.*.name, 'ui-tests')) }}

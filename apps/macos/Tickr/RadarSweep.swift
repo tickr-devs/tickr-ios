@@ -199,7 +199,7 @@ final class RadarSweepView: RadarHostView {
     turn.toValue = -Geometry.fullTurn
     turn.duration = Tokens.Motion.rotationSeconds
     turn.timingFunction = CAMediaTimingFunction(name: .linear)
-    // decorative: the empty-positions radar is an ornament; it shows no data (owner, 2026-11-15).
+    // decorative: the empty-positions radar is an ornament; it shows no data.
     turn.repeatCount = .infinity
     turn.isRemovedOnCompletion = false
     sweep.add(turn, forKey: Self.turnKey)
@@ -222,7 +222,7 @@ final class RadarSweepView: RadarHostView {
       ping.timingFunction = CAMediaTimingFunction(name: .easeOut)
       ping.beginTime = ring.convertTime(CACurrentMediaTime(), from: nil) + Double(index) * Tokens.Motion.blipLagSeconds
       ping.fillMode = .backwards
-      // decorative: the empty-positions radar's blips are an ornament; they mark no symbol (owner, 2026-11-15).
+      // decorative: the empty-positions radar's blips are an ornament; they mark no symbol.
       ping.repeatCount = .infinity
       ping.isRemovedOnCompletion = false
       ring.add(ping, forKey: Self.pingKey)

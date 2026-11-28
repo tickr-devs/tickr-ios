@@ -1,7 +1,7 @@
 import Foundation
 
 /// A symbol's bars of one New York day as every screen reads them: the Chart, the Overview's and
-/// the Positions tab's position cards and the Symbols detail's price line. Owner rule: one source
+/// the Positions tab's position cards and the Symbols detail's price line. Rule: one source
 /// of truth per value, so two screens never show two prices for one moment.
 ///
 /// Today (the latest session) comes from market data: GET /chart, range 1d, every session, out of

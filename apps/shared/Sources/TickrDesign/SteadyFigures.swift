@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import TickrKit
 
-/// The shapes a column of figures takes (owner, 2026-11-20: the chart's readout jumped from one
+/// The shapes a column of figures takes (the chart's readout jumped from one
 /// line to two and back while scrubbing the bars, as volume and change grew a digit): each text
 /// with its digits written as one digit, without repeats. In a font with equal-width digits
 /// (`monospacedDigit`, a monospaced design) two texts of one shape are equally wide, so a slot as

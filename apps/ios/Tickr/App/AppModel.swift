@@ -76,7 +76,7 @@ final class AppModel {
   private(set) var configError: String?
   /// The day every tab shows: nil = today, live; else a recorded past day. One day for the whole
   /// app, as on the Mac: Home's arrows, Activity's calendar and the Chart's day menu all set it,
-  /// and every tab that shows a day's data reads this one (owner report 2026-11-17: Home showed
+  /// and every tab that shows a day's data reads this one (Home showed
   /// yesterday's P&L over nothing while every other tab stayed on today).
   var selectedDay: WireDate? {
     didSet {
@@ -489,7 +489,7 @@ final class AppModel {
   }
 
   /// Reads the shown day's flow, skipped signals, watched symbols, symbols and fast movers, all at
-  /// once, and shows them together once every read has answered (owner 2026-11-22: what cannot
+  /// once, and shows them together once every read has answered (what cannot
   /// show at once shows its loader, then all of it at once, never cards popping in one by one);
   /// the API keeps a past day's answers (api/settled.py), so they normally answer within
   /// milliseconds. The answers are dropped when the address or the shown day changed meanwhile,

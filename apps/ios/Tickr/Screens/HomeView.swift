@@ -73,7 +73,7 @@ struct HomeView: View {
       }
       if !compactHeight { daySwitch.rise(step: Order.day.rawValue) }
       // Only the day's content follows a sideways swipe: the title row, the tab bar and the
-      // background stay put (owner's recording, 2026-11-28: the whole screen, tab bar and all,
+      // background stay put (the whole screen, tab bar and all,
       // slid out and black showed behind it). A day after the first one lands in place, with no
       // fade and rise of its cards (they replayed on each day and read as jitter).
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
@@ -499,7 +499,7 @@ private struct Summary: View {
               entryLine(entries.label, tone: entries.tone)
             }
             // The strategy that trades, as the board's "Model l2 12-01a"; never the code version, a
-            // commit hash (owner, 2026-11-28: no developer text on Home).
+            // commit hash (no developer text on Home).
             Text(L10n.Home.strategy(StrategyName.title(status.strategy.name), status.strategy.version))
               .font(Tokens.Typography.annotation)
               .foregroundStyle(Palette.highlightText)

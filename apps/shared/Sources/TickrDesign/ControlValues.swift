@@ -220,7 +220,7 @@ public struct DeltaTag: View {
           .accessibilityHidden(true)
       }
       // A live figure that changes every few seconds is replaced at once: a rolling digit was
-      // caught half drawn and blurred at the tag's edge (owner report 2026-11-18, "+$18.4").
+      // caught half drawn and blurred at the tag's edge ("+$18.4").
       Text(verbatim: text)
         .font(large ? Tokens.Typography.chipValue : Tokens.Typography.chip)
     }

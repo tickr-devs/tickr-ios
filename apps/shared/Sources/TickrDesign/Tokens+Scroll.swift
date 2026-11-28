@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Tokens of the scroll edge hints that stand in for scroll indicators (owner, 2026-11-18, variant
+// Tokens of the scroll edge hints that stand in for scroll indicators (variant
 // B of the mockups in /mnt/project-files/scroll-hints): the content fades out at an edge with more
 // beyond it, and a small capsule with a down chevron sits on the bottom edge while more is below.
 

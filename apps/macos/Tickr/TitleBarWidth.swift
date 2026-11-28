@@ -4,7 +4,7 @@ import TickrDesign
 /// The width the title bar needs to show everything whole: the sidebar at its widest, the window
 /// line (`WindowLine`) and the right-hand group (`DayStepper`), with AppKit's toolbar spacing.
 ///
-/// Owner rule (2026-11-16): no text in the title bar is cut with "…" or moved into the toolbar's
+/// Rule: no text in the title bar is cut with "…" or moved into the toolbar's
 /// "»" overflow menu, so the window is never narrower than this (`TickrMacApp.leastWidth`).
 /// Every part is a text width measured with the font it is drawn in, or a fixed constant: none
 /// depends on the window's size, so nothing is read back from a layout pass and the minimum never

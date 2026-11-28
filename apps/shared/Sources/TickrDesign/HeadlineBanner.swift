@@ -97,7 +97,7 @@ public struct HeadlineBanner: View {
 
   private func rows(countdown: SessionCountdown?, gate: EntryGate?) -> some View {
     let hasFacts = countdown != nil || gate != nil
-    // Every tone hugs its text while it fits on one line, an alarm too (owner, 2026-11-18: the
+    // Every tone hugs its text while it fits on one line, an alarm too (the
     // red "Can't reach the bot" stretched across the whole window while the green one hugged).
     return ViewThatFits(in: .horizontal) {
       HStack(spacing: Tokens.Headline.rowGap) {

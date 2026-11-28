@@ -1,7 +1,7 @@
 import SwiftUI
 import TickrKit
 
-/// The one colour of each live-flow stage (mockup v151, owner-approved 2026-11-25): nine stages, nine
+/// The one colour of each live-flow stage (mockup v151): nine stages, nine
 /// hues, in the order a symbol passes them. Mac Overview and iOS Home read this map, never a colour
 /// of their own. A stage whose state can change its colour (the broker stop, the reconciliation)
 /// takes this one while healthy and the app's tone of the state otherwise.

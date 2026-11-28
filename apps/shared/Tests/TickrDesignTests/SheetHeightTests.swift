@@ -3,7 +3,7 @@ import Testing
 @testable import TickrDesign
 
 @Suite struct SheetHeightTests {
-  @Test("A sheet grows by what its scroll view hides (owner, 2026-11-20: the bot actions)")
+  @Test("A sheet grows by what its scroll view hides (the bot actions)")
   func growsByOverflow() {
     // Half the iPhone's height, with the emergency stop and Cancel below the fold.
     #expect(SheetHeight.needed(sheet: 420, overflow: 180) == 600)

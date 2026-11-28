@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Where a loading state sits on a screen, and how it gives way to the content (mockup v102,
-// docs/design-system.md "Loading"). The owner's rule (2026-11-19, after jerky loaders on the
+// docs/design-system.md "Loading"). The rule (after jerky loaders on the
 // Chart): nothing moves when the data arrives. The skeleton takes the size of the content it
 // stands for, the swap is instant (no cross-fade, no rise, no slide), the skeleton sits in the
 // same place in the screen's layout as the content, and a re-read of content already shown keeps

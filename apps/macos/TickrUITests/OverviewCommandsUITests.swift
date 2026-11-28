@@ -12,7 +12,7 @@ import XCTest
 /// Run in English and in Spanish, whose labels are the longest; the macOS app has one text size
 /// (no Dynamic Type on the Mac, Tokens.Typography). The app reads the contract fixtures.
 ///
-/// Small displays (owner decision 2026-11-16, option A: the window fits the screen, so the
+/// Small displays (option A: the window fits the screen, so the
 /// safety controls are always reachable): the app pretends a 1280 × 800 or a 1024 × 768 display
 /// (`screenKey`, LayoutSweep.screenKey); the Mac's own display settings are never changed. The
 /// window must fit that display and the whole card must lie inside the window, never right of

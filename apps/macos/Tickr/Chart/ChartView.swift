@@ -275,7 +275,7 @@ struct ChartView: View {
     symbolMenu
     // While the bars load the price, change and readout keep their places and sizes: sample
     // values in the real fonts, drawn as skeleton blocks (`View.skeleton`), so nothing in the
-    // header moves when the bars arrive (owner, 2026-11-19).
+    // header moves when the bars arrive.
     if loadingBars {
       Text(verbatim: Money.price(SkeletonSample.price))
         .font(Tokens.Typography.quote)

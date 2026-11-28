@@ -6,7 +6,7 @@ import TickrKit
 /// first, then "Show all N ›" (`CardFooterLink`) on the card's bottom edge, which opens every row
 /// in a sheet that scrolls. A card therefore never grows with the list and never scrolls inside.
 ///
-/// How many rows: at least `limit` (the owner's number for this card, 2026-11-18); where the card's
+/// How many rows: at least `limit` (the card's own number); where the card's
 /// height comes from the window (a card filling its grid cell or its column on the Mac), as many
 /// more as fit, so a large window fills its cards instead of leaving them half empty. The rows'
 /// space takes the card's height and never depends on how many rows it holds, so the count cannot

@@ -2,7 +2,7 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// The recorded trading days under the toolbar's day (owner-approved 2026-11-28, mockup v202, page
+/// The recorded trading days under the toolbar's day (mockup v202, page
 /// p-days, boards MacDayPicker and IPadDayPicker): a popover, not a system menu. Trading days only
 /// (Saturdays and Sundays never trade), newest first and tagged LAST; each row the day, its counts
 /// and its result in the result's colour; the shown day checked and tinted. `Lists.dayPickerRows`

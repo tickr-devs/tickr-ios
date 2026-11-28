@@ -415,7 +415,7 @@ private struct BotStateCard: View {
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textTertiary)
       }
-      // The run's id is a code for the logs, not for reading here (owner, 2026-11-18): it stays
+      // The run's id is a code for the logs, not for reading here: it stays
       // on hover only.
     }
     .tip(model.status?.runId.map { Text(L10n.Root.run($0)) } ?? Text(verbatim: String()))

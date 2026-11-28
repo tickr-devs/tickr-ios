@@ -3,7 +3,7 @@ import TickrDesign
 import TickrKit
 import TickrScreens
 
-/// Which screens the app shows (mockup v156, approved 2026-11-25): an iPad in regular width shows
+/// Which screens the app shows (mockup v156): an iPad in regular width shows
 /// the Mac screens (`RegularScreens`); compact width (iPad Slide Over and a third of the screen)
 /// shows the iPhone screens. An iPhone in landscape can be regular width too (Pro Max) and keeps
 /// its own landscape layout; only the unfolded iPhone Duo in landscape shows the Mac screens

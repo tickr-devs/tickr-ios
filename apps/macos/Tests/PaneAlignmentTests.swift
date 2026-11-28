@@ -4,7 +4,7 @@ import Testing
 @testable import TickrScreens
 
 /// Every pane below the price pane takes the stretch of time the price pane really draws, so a
-/// minute sits at the same x in each (owner, 2026-11-18: gridlines, candles and the crosshair
+/// minute sits at the same x in each (gridlines, candles and the crosshair
 /// apart between the price pane and the panes below).
 @Suite("Chart panes share the price pane's drawn time")
 struct PaneAlignmentTests {

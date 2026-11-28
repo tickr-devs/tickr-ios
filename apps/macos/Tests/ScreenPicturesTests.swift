@@ -5,7 +5,7 @@ import TickrDesign
 import TickrKit
 @testable import TickrScreens
 
-/// Pictures of every screen for the truncation check (owner rule 2026-11-16: no text is ever cut):
+/// Pictures of every screen for the truncation check (no text is ever cut):
 /// each section of the main window at the window's least and first sizes and on the two narrow
 /// boards (1024 and 640 points), and as tall as its whole content at those widths, the Chart with its inspector and every study too, every Settings pane
 /// and the menu-bar panel, on the contract fixtures, drawn offscreen in windows that are never
@@ -81,7 +81,7 @@ struct ScreenPicturesTests {
       ("least", least), ("first", first),
       ("least-tall", CGSize(width: least.width, height: Self.tallHeight)),
       ("first-tall", CGSize(width: first.width, height: Self.tallHeight)),
-      // A window capped to a small display (owner decision 2026-11-16, option A; MainNarrow
+      // A window capped to a small display (option A; MainNarrow
       // v110): the two-column board and the one-column board with the icon rail.
       ("narrow-tall", CGSize(width: Self.narrowWidth, height: Self.tallHeight)),
       ("narrowest-tall", CGSize(width: Self.narrowestWidth, height: Self.tallHeight)),

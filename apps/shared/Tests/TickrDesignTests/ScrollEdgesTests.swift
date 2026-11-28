@@ -9,7 +9,7 @@ import Testing
     return edges
   }
 
-  @Test("At the end, content growing under it keeps the scroll at the end (owner, 2026-11-20)")
+  @Test("At the end, content growing under it keeps the scroll at the end")
   func followsGrowthAtTheEnd() {
     #expect(ScrollEdges.keepsEnd(old: edges(above: true, below: false), new: edges(above: true, below: true), idle: true))
   }
