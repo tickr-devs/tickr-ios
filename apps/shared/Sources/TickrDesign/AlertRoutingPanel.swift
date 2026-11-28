@@ -160,8 +160,10 @@ public struct AlertRoutingPanel: View {
     }
     .toggleStyle(.designSwitch(tint: Palette.accent))
     .labelsHidden()
-    // One change at a time: every switch waits for the bot's answer to the one sent.
-    .disabled(!routing.pending.isEmpty || !alerts.canChange(channel))
+    // One change at a time: a tap while one is on its way changes nothing (`AlertRouting.set`).
+    // The other switches keep their look meanwhile: dimming them all made the whole grid blink
+    // at every tap, as the bot answers within a fraction of a second.
+    .disabled(!alerts.canChange(channel))
     .opacity(waiting ? Tokens.Opacity.medium : 1)
     .gridColumnAlignment(.center)
   }
