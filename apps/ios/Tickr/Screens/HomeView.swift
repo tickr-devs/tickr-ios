@@ -20,6 +20,8 @@ struct HomeView: View {
   @State private var dayStepped = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.verticalSizeClass) private var verticalSizeClass
+  /// The opening's wordmark is still on its way to this one's place.
+  @Environment(\.risesHeld) private var launchHolds
 
   /// Whether Home's looping ornaments (the brand mark's halo, the ticker's scroll) move: they read
   /// as "the bot is at work", so only on the live day with a fresh status while the bot runs.
@@ -35,6 +37,9 @@ struct HomeView: View {
       // board IOSHome). Its level is muted while the link is down: it says nothing about a bot it
       // cannot hear.
       Wordmark(tone: model.fetchError == nil ? .brand : .muted)
+        // While the opening's wordmark flies here, this one waits unseen: one wordmark on screen at
+        // any moment, the flying one handing over once it has landed (`LaunchHandoff`).
+        .opacity(launchHolds ? 0 : 1)
         .accessibilityAddTraits(.isHeader)
         .onGeometryChange(for: CGPoint.self) { proxy in
           let frame = proxy.frame(in: .global)
