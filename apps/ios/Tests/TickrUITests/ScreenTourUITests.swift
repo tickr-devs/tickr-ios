@@ -81,7 +81,7 @@ final class ScreenTourUITests: XCTestCase {
   func testPullProbe() {
     if let variant = Self.variable("PROBE_VARIANT"), !variant.isEmpty {
       app.terminate()
-      app.launchArguments += ["-\(variant)", "YES"]
+      for flag in variant.split(separator: ",") { app.launchArguments += ["-\(flag)", "YES"] }
       app.launch()
     }
     XCTAssertTrue(app.buttons[Identifier.tabs[0]].waitForExistence(timeout: Self.wait))

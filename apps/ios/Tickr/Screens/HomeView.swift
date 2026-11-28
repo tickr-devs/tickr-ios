@@ -1,4 +1,5 @@
 import SwiftUI
+import os
 import TickrDesign
 import TickrKit
 
@@ -90,6 +91,7 @@ struct HomeView: View {
     .refreshable {
       probeLog.notice("PROBE refresh start")
       defer { probeLog.notice("PROBE refresh end") }
+      if UserDefaults.standard.bool(forKey: "probeSlowRefresh") { try? await Task.sleep(for: .seconds(3)) }
       await model.refreshAll()
       if let url = model.connection.url { await dayModel.load(url) }
     }

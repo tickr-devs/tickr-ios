@@ -430,7 +430,7 @@ extension View {
   /// screens have no tab bar, as on the design's Settings.
   func tabRoot(_ tab: AppTab) -> some View {
     modifier(StatusBarBackdrop())
-      .toolbarVisibility(.hidden, for: .navigationBar)
+      .toolbarVisibility(UserDefaults.standard.bool(forKey: "probeNavBar") ? .visible : .hidden, for: .navigationBar)
       .navigationTitle(Text(tab.title))
       .safeAreaInset(edge: .bottom, spacing: 0) { TickrTabBar() }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
