@@ -1,40 +1,66 @@
 import Foundation
 
-/// Why the last read of /status failed. The apps say it in the same calm words whatever the cause
-/// and show this technical detail (address, port, the API's own cause) only on request.
+/// Why the reads of /status fail, in the four ways the connection card says it (board ConnCard).
+public enum ConnectionCause: Equatable, Sendable {
+  /// Nothing answers at the bot's address, or it answers with a failure.
+  case noAnswer
+  /// The bot asked to wait until `until` (this device's clock) before the next request: a budget
+  /// it named the end of (`Retry-After`).
+  case wait(until: Date)
+  /// This device has no network: it connects again by itself.
+  case offline
+  /// The bot no longer takes this device's sign-in: the owner signs in again.
+  case signedOut
+}
+
+/// Why the last read of /status failed. The apps say it in plain words by its `cause` and show
+/// the readable `reason` only under "Details", never an API code.
 public struct ReadFailure: Equatable, Sendable {
-  /// The failure as the API client describes it, in the person's language: for "Details" only.
+  /// The failure as the API client describes it, in the person's language.
   public let detail: String
-  /// The API answered and refused this app at this address (a Host, Origin or token it does not
-  /// accept): a setup mistake that reading again never fixes, unlike a bot that does not answer.
-  public let refused: Bool
+  /// The failure in plain words, without the API's status or code: the details' Reason row.
+  public let reason: String
+  public let cause: ConnectionCause
 
-  /// The API's error codes that refuse the caller itself rather than one read.
-  static let refusalCodes: Set<String> = ["forbidden_host", "forbidden_origin", "unauthorized"]
+  /// The API's error code that refuses this device's token: its sign-in is over.
+  static let signedOutCode = "unauthorized"
 
-  public init(detail: String, refused: Bool = false) {
+  public init(detail: String, reason: String? = nil, cause: ConnectionCause = .noAnswer) {
     self.detail = detail
-    self.refused = refused
+    self.reason = reason ?? detail
+    self.cause = cause
   }
 
-  /// The failure of a read, or nil for a cancelled one: whoever cancelled it has moved on, and
-  /// the failure seen before stays (`ReadFailure(error) ?? old`).
-  public init?(_ error: Error) {
+  /// The failure of a read made at `now`, or nil for a cancelled one: whoever cancelled it has
+  /// moved on, and the failure seen before stays (`ReadFailure(error, at: now) ?? old`).
+  public init?(_ error: Error, at now: Date = .now) {
     guard let detail = ErrorText.describe(error) else { return nil }
-    self.init(detail: detail, refused: Self.isRefusal(error))
+    self.init(detail: detail, reason: ErrorText.cause(error), cause: Self.cause(of: error, at: now))
   }
 
-  /// Whether `error` is the API refusing the caller (`refusalCodes`).
-  static func isRefusal(_ error: Error) -> Bool {
-    guard case .refused(_, let code, _) = error as? APIError else { return false }
-    return refusalCodes.contains(code)
+  /// Which of the card's four ways `error` is.
+  static func cause(of error: Error, at now: Date) -> ConnectionCause {
+    switch error {
+    case APIError.offline: return .offline
+    case APIError.limited(_, let seconds): return .wait(until: now.addingTimeInterval(TimeInterval(seconds)))
+    case APIError.refused(_, Self.signedOutCode, _), BotSessionError.signInAgain: return .signedOut
+    case BotSessionError.unavailable(_, let seconds?): return .wait(until: now.addingTimeInterval(TimeInterval(seconds)))
+    default: return .noAnswer
+    }
+  }
+
+  /// Seconds before the next read: `poll`, or until the end of a wait the bot asked for.
+  public func pause(poll: Double, now: Date) -> Double {
+    guard case .wait(let until) = cause else { return poll }
+    return max(poll, until.timeIntervalSince(now))
   }
 }
 
 /// The failures of the /status reads in a row, and the one the apps show. A single read that
-/// fails between answered ones (a Wi-Fi hiccup, the API busy for a moment) says nothing about the
-/// link, and showing it flashed "Can't reach the bot" over a running bot: the failure is shown
-/// once `shownAfter` reads in a row failed, or at once when no read has answered yet. Both apps
+/// nothing answers between answered ones (a Wi-Fi hiccup, the API busy for a moment) says nothing
+/// about the link, and showing it flashed "Can't reach" over a running bot: such a failure is
+/// shown once `shownAfter` reads in a row failed, or at once when no read has answered yet. A wait
+/// the bot asked for, no network or an ended sign-in is no hiccup and shows at once. Both apps
 /// keep their failure here, so both say the same.
 public struct ReadFailures: Equatable, Sendable {
   /// Failed reads in a row before the apps say the bot can't be reached: one more poll (a few
@@ -53,16 +79,21 @@ public struct ReadFailures: Equatable, Sendable {
     inRow = 0
   }
 
-  /// A read failed with `error`; `hadAnswer`: an earlier read answered, so there is last known
-  /// data to keep showing meanwhile. A cancelled read counts for nothing.
-  public mutating func failed(_ error: Error, hadAnswer: Bool) {
-    guard let failure = ReadFailure(error) else { return }
+  /// A read made at `now` failed with `error`; `hadAnswer`: an earlier read answered, so there is
+  /// last known data to keep showing meanwhile. A cancelled read counts for nothing.
+  public mutating func failed(_ error: Error, hadAnswer: Bool, at now: Date = .now) {
+    guard let failure = ReadFailure(error, at: now) else { return }
     failed(failure, hadAnswer: hadAnswer)
   }
 
   public mutating func failed(_ failure: ReadFailure, hadAnswer: Bool) {
     inRow += 1
-    if !hadAnswer || inRow >= Self.shownAfter { shown = failure }
+    if !hadAnswer || inRow >= Self.shownAfter || failure.cause != .noAnswer { shown = failure }
+  }
+
+  /// Seconds before the next read of /status: `poll`, or longer while the bot asked to wait.
+  public func pause(poll: Double, now: Date) -> Double {
+    shown?.pause(poll: poll, now: now) ?? poll
   }
 }
 
@@ -132,62 +163,38 @@ public enum ConnectionState: Equatable, Sendable {
     }
   }
 
-  /// The banner's or empty state's words (the mockup's calm "Can't reach the bot" banner);
-  /// `retrySeconds` is how often the app reads again. Nil while the link is fine (or still
-  /// connecting).
-  public func message(retrySeconds: Int) -> ConnectionMessage? {
+  /// What the connection card says (board ConnCard), or nil while the link is fine (or still
+  /// connecting). `nextRead`: when the app reads /status again; `host`: the bot's address as the
+  /// title names it ("api.tickr.bot"); `device`: what this device is called in the title.
+  public func message(nextRead: Date?, host: String, device: ConnectionDevice) -> ConnectionMessage? {
     switch self {
     case .connecting, .connected:
       return nil
     case .notConfigured:
-      return ConnectionMessage(title: L10n.connectionNotConfiguredTitle, subtitle: L10n.connectionNotConfiguredBody,
-        details: nil)
+      return ConnectionMessage(kind: .notConfigured, title: L10n.connectionNotConfiguredTitle)
     case .noBotStatus(let cause):
-      return ConnectionMessage(title: L10n.connectionNoBotStatusTitle, subtitle: L10n.connectionNoBotStatusBody,
-        details: cause)
-    case .stale(_, let failure) where failure.refused, .neverConnected(let failure) where failure.refused:
-      return ConnectionMessage(title: L10n.connectionRefusedTitle, subtitle: L10n.connectionRefusedBody,
-        details: failure.detail, refused: true)
+      return ConnectionMessage(kind: .noBotStatus, title: L10n.connectionNoBotStatusTitle, reason: cause)
     case .stale(let lastSuccess, let failure):
-      return ConnectionMessage(title: L10n.connectionUnreachableTitle,
-        subtitle: L10n.connectionLastKnown(Self.time(lastSuccess), retrySeconds), details: failure.detail)
+      return Self.message(failure, lastAnswer: lastSuccess, nextRead: nextRead, host: host, device: device)
     case .neverConnected(let failure):
-      return ConnectionMessage(title: L10n.connectionUnreachableTitle,
-        subtitle: L10n.connectionNothingYet(retrySeconds), details: failure.detail)
+      return Self.message(failure, lastAnswer: nil, nextRead: nextRead, host: host, device: device)
     }
   }
 
-  /// The clock time of the last good read, to the second ("10:46:12").
-  static func time(_ date: Date) -> String {
-    ClockText.seconds(date)
+  private static func message(
+    _ failure: ReadFailure, lastAnswer: Date?, nextRead: Date?, host: String, device: ConnectionDevice
+  ) -> ConnectionMessage {
+    switch failure.cause {
+    case .noAnswer:
+      return ConnectionMessage(kind: .noAnswer, title: L10n.connectionNoAnswerTitle(host), nextTry: nextRead,
+        lastAnswer: lastAnswer, reason: failure.reason)
+    case .wait(let until):
+      return ConnectionMessage(kind: .wait, title: L10n.connectionWaitTitle, nextTry: until, lastAnswer: lastAnswer,
+        reason: failure.reason)
+    case .offline:
+      return ConnectionMessage(kind: .offline, title: L10n.connectionOfflineTitle(device), lastAnswer: lastAnswer)
+    case .signedOut:
+      return ConnectionMessage(kind: .signedOut, title: L10n.connectionSignedOutTitle(device), lastAnswer: lastAnswer)
+    }
   }
-}
-
-/// The words of a connection banner or empty state: a short title, one mono line under it, and
-/// the technical detail kept for "Details". Calm in every case (no alarm colour): the health dot
-/// and the headline already say the bot cannot be trusted, and commands are off.
-public struct ConnectionMessage: Equatable, Sendable {
-  public let title: LocalizedStringResource
-  public let subtitle: LocalizedStringResource
-  /// The technical cause (address, port, the API's own words); shown only when asked for.
-  public let details: String?
-  /// The bot refused this app's address or token (`ReadFailure.refused`): the banner offers the
-  /// way to fix the setup rather than another read.
-  public let refused: Bool
-
-  init(title: LocalizedStringResource, subtitle: LocalizedStringResource, details: String?, refused: Bool = false) {
-    self.title = title
-    self.subtitle = subtitle
-    self.details = details
-    self.refused = refused
-  }
-
-  /// Labels of the actions every banner offers.
-  public static var retry: LocalizedStringResource { L10n.connectionRetry }
-  public static var settings: LocalizedStringResource { L10n.connectionSettings }
-  public static var detailsLabel: LocalizedStringResource { L10n.connectionDetails }
-  /// A card's calm placeholder while the link is down.
-  public static var waiting: LocalizedStringResource { L10n.connectionWaiting }
-  /// The details' first line: the address the app reads from.
-  public static func address(_ address: String) -> LocalizedStringResource { L10n.connectionAddress(address) }
 }

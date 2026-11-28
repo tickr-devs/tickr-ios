@@ -580,48 +580,18 @@ struct TickrTabBar: View {
 }
 
 /// What every screen says about the link to the bot (TickrKit `ConnectionState`), at the top of
-/// its content (`Screen`, the Chart tab): the mockup's calm banner over the last known data when a
-/// read fails, an empty state in the card area when there is no data yet, nothing while the link
-/// is fine. The technical cause (address, port, the API's own words) is behind "Details"; commands
-/// stay off while it shows (`canCommand`), and its line says so.
+/// its content (`Screen`, the Chart tab): the connection card (board ConnCard) over the last
+/// known data, or over the cards' quiet outlines when nothing was read; nothing while the link is
+/// fine. Commands stay off while it shows (`canCommand`).
 struct ConnectionPrompt: View {
   @Environment(AppModel.self) private var model
-  /// A Retry is on its way: the button waits for it.
-  @State private var retrying = false
 
   var body: some View {
-    let state = model.connectionState
     if let message = model.connectionMessage {
-      // A lost link is a banner over the cards (drawn as quiet outlines when nothing was read,
-      // mockup "no connection" v2); only a bot not set up or silent fills the card area.
-      ConnectionNotice(state.hasNoData && !state.isNeverConnected ? .empty : .banner,
-        title: message.title, subtitle: message.subtitle,
-        detailsLabel: ConnectionMessage.detailsLabel, details: details(message)) {
-        // A refused address is fixed in Settings; reading it again never helps.
-        if state != .notConfigured && !message.refused {
-          Button {
-            Task {
-              retrying = true
-              await model.refreshAll()
-              retrying = false
-            }
-          } label: { Text(ConnectionMessage.retry) }
-            .buttonStyle(.action(.secondary, size: .compact))
-            .disabled(retrying)
-        }
-        NavigationLink { SettingsView() } label: { Text(ConnectionMessage.settings) }
-          .buttonStyle(.action(state == .notConfigured || message.refused ? .primary : .ghost, size: .compact))
-      }
+      ConnectionCard(message, address: model.connection.url?.host() ?? "",
+        tryNow: { await model.refreshAll() }, signIn: { await model.signOut() })
       .rise()
     }
-  }
-
-  /// The technical lines under "Details": the address read from, then the failure as the API
-  /// client describes it.
-  private func details(_ message: ConnectionMessage) -> [String] {
-    guard let detail = message.details else { return [] }
-    let address = model.connection.url.map { String(localized: ConnectionMessage.address($0.absoluteString)) }
-    return [address, detail].compactMap(\.self)
   }
 }
 

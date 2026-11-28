@@ -172,6 +172,10 @@ enum L10n {
     LocalizedStringResource("kit.api.unreachable", defaultValue: "Local API not reachable: \(detail)",
       bundle: bundle)
   }
+  /// A request that never left this device: it has no network; argument: the system's words.
+  static func apiOffline(_ detail: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.api.offline", defaultValue: "No network on this device: \(detail)", bundle: bundle)
+  }
   /// An error that brings no description of its own.
   static var unexpectedError: LocalizedStringResource {
     LocalizedStringResource("kit.error.unexpected", defaultValue: "unexpected error in the app", bundle: bundle)

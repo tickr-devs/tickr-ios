@@ -13,6 +13,11 @@ public enum APIError: Error, LocalizedError, Equatable {
   case unreadable(String)
   /// The API could not be reached.
   case unreachable(String)
+  /// This device has no network (no Wi-Fi or cellular data): the request never left it.
+  case offline(String)
+  /// The API asked to wait `retryAfter` seconds before the next request (429 with `Retry-After`,
+  /// such as `auth_rate_limited`); `cause` in the person's language (`ErrorV1.causeText`).
+  case limited(cause: String, retryAfter: Int)
   /// A read the bot has no route for (404 `not_found` on a GET that names no record): a bot
   /// older than the app, or, for the demo day, a read its recording does not hold. Said in the
   /// person's language, never as "API refused (404 not_found): no resource '/movers'".
@@ -24,6 +29,8 @@ public enum APIError: Error, LocalizedError, Equatable {
     case .contract(let detail): return String(localized: L10n.apiContract(detail))
     case .unreadable: return String(localized: L10n.apiUnreadable)
     case .unreachable(let detail): return String(localized: L10n.apiUnreachable(detail))
+    case .offline(let detail): return String(localized: L10n.apiOffline(detail))
+    case .limited(let cause, _): return cause
     case .notServed(let demo): return String(localized: demo ? L10n.apiNotRecordedDemo : L10n.apiNotServed)
     }
   }
@@ -50,6 +57,7 @@ public enum ErrorText {
   /// other error as `text` says it.
   public static func cause(_ error: Error) -> String {
     if case .refused(_, _, let cause) = error as? APIError { return cause }
+    if case .limited(let cause, _) = error as? APIError { return cause }
     return text(error)
   }
 }

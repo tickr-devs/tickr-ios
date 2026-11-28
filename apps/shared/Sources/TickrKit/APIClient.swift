@@ -364,9 +364,7 @@ public struct APIClient: Sendable {
     do {
       (data, response) = try await transport.response(to: request)
     } catch {
-      // A cancelled request stays a cancellation, so callers can tell it from a failure.
-      if error is CancellationError || (error as? URLError)?.code == .cancelled { throw CancellationError() }
-      throw APIError.unreachable(error.localizedDescription)
+      throw Self.transportFailure(error)
     }
     guard let http = response as? HTTPURLResponse else {
       throw APIError.contract(String(localized: L10n.apiNotHTTP))
@@ -377,15 +375,7 @@ public struct APIClient: Sendable {
       await session.rejected(sentToken)
     }
     if http.statusCode != expect {
-      guard let refusal = try? decoder.decode(ErrorV1.self, from: data) else {
-        throw APIError.contract(String(localized: L10n.apiNoErrorBody(http.statusCode)))
-      }
-      let demo = DemoDay.isDemo(baseURL)
-      if Self.notServed(request, status: http.statusCode, error: refusal.error, demo: demo) {
-        throw APIError.notServed(demo: demo)
-      }
-      // The cause in the person's language, so no screen shows the bot's raw words for a known code.
-      throw APIError.refused(status: http.statusCode, error: refusal.error, cause: refusal.causeText)
+      throw Self.refusal(request, http: http, data: data, demo: DemoDay.isDemo(baseURL))
     }
     if T.self == Empty.self, let empty = Empty() as? T { return empty }
     do {
