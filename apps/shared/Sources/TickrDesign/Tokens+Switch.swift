@@ -16,6 +16,10 @@ public extension Tokens {
     public static let target: CGFloat = 44
     /// The gap between rows of switches: none, since each row is already a full touch target tall.
     public static let rowGap: CGFloat = 0
+    /// Above and below a row's label, so two-line labels in neighbouring rows keep a gap.
+    public static let labelPad: CGFloat = Tokens.Space.xs
+    /// Above a group's heading in a grid of switches (with no row gap to add to it).
+    public static let groupGap: CGFloat = Tokens.Space.m
     #else
     /// Track width and height.
     public static let width: CGFloat = 34
@@ -27,6 +31,10 @@ public extension Tokens {
     public static let target: CGFloat = 20
     /// The gap between rows of switches.
     public static let rowGap: CGFloat = Tokens.Space.s
+    /// Above and below a row's label: the row gap already parts the rows.
+    public static let labelPad: CGFloat = 0
+    /// Above a group's heading in a grid of switches, on top of the row gap.
+    public static let groupGap: CGFloat = Tokens.Space.xs
     #endif
   }
 }
