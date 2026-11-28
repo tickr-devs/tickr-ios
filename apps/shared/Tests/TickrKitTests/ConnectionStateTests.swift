@@ -63,6 +63,12 @@ struct ConnectionStateTests {
     #expect(failure.pause(poll: 3, now: now) == 134)
   }
 
+  @Test("A Retry-After longer than the bot's longest window is capped")
+  func waitIsCapped() throws {
+    let failure = try #require(ReadFailure(APIError.limited(cause: "x", retryAfter: 86_400), at: now))
+    #expect(failure.cause == .wait(until: now.addingTimeInterval(TimeInterval(ReadFailure.longestWaitSeconds))))
+  }
+
   @Test("No network and an ended sign-in show at once, each with its own words and action")
   func offlineAndSignedOut() throws {
     let offline = try #require(ReadFailure(APIError.offline("The Internet connection appears to be offline."), at: now))
@@ -74,8 +80,9 @@ struct ConnectionStateTests {
     let ended = try #require(ReadFailure(BotSessionError.signInAgain, at: now))
     #expect(ended.cause == .signedOut)
     #expect(try #require(message(.neverConnected(failure: ended))).action == .signIn)
+    // A 401 alone is no ended sign-in: the session renews the token before the next read.
     let refused = ReadFailure(APIError.refused(status: 401, error: "unauthorized", cause: "x"), at: now)
-    #expect(refused?.cause == .signedOut)
+    #expect(refused?.cause == .noAnswer)
     var reads = ReadFailures()
     reads.failed(offline, hadAnswer: true)
     #expect(reads.shown == offline, "no network is no hiccup: it shows at once")

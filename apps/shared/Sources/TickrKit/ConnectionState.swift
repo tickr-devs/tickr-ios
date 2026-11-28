@@ -22,8 +22,11 @@ public struct ReadFailure: Equatable, Sendable {
   public let reason: String
   public let cause: ConnectionCause
 
-  /// The API's error code that refuses this device's token: its sign-in is over.
-  static let signedOutCode = "unauthorized"
+  /// The longest wait taken from the bot's `Retry-After`, in seconds: its longest failed-check
+  /// window (tickr-bot config/bot.toml `remote_auth_window_seconds` and
+  /// `remote_pair_window_seconds`, both 600). A longer value is no budget the bot keeps, so the app
+  /// reads again after this long rather than going quiet for it.
+  public static let longestWaitSeconds = 600
 
   public init(detail: String, reason: String? = nil, cause: ConnectionCause = .noAnswer) {
     self.detail = detail
@@ -42,11 +45,18 @@ public struct ReadFailure: Equatable, Sendable {
   static func cause(of error: Error, at now: Date) -> ConnectionCause {
     switch error {
     case APIError.offline: return .offline
-    case APIError.limited(_, let seconds): return .wait(until: now.addingTimeInterval(TimeInterval(seconds)))
-    case APIError.refused(_, Self.signedOutCode, _), BotSessionError.signInAgain: return .signedOut
-    case BotSessionError.unavailable(_, let seconds?): return .wait(until: now.addingTimeInterval(TimeInterval(seconds)))
+    case APIError.limited(_, let seconds): return wait(seconds, from: now)
+    // Only a sign-in that is gone: a 401 alone may be an access token that ran out a moment early,
+    // which the session renews before the next read (`BotSession.rejected`).
+    case BotSessionError.signInAgain: return .signedOut
+    case BotSessionError.unavailable(_, let seconds?): return wait(seconds, from: now)
     default: return .noAnswer
     }
+  }
+
+  /// A wait of `seconds` from `now`, at most `longestWaitSeconds`.
+  static func wait(_ seconds: Int, from now: Date) -> ConnectionCause {
+    .wait(until: now.addingTimeInterval(TimeInterval(min(seconds, longestWaitSeconds))))
   }
 
   /// Seconds before the next read: `poll`, or until the end of a wait the bot asked for.
