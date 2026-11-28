@@ -13,6 +13,14 @@ public extension View {
   func sheetFitsContent() -> some View {
     modifier(SheetFit())
   }
+
+  /// Marks the sheet's area for its scroll view, inside a `NavigationStack` that a fitted sheet
+  /// wraps: a coordinate space does not reach through the stack, so without this the scroll view
+  /// could not read the sheet's height and the sheet stayed at the system's half height. Apply it
+  /// on the stack's root view, which fills the sheet.
+  func sheetFitArea() -> some View {
+    coordinateSpace(.named(SheetHeight.space))
+  }
 }
 
 /// What a fitted sheet and its scroll view tell each other: `SheetFit` hands it down the
@@ -66,7 +74,8 @@ struct SheetFit: ViewModifier {
   func body(content: Content) -> some View {
     #if os(iOS)
     content
-      .coordinateSpace(.named(SheetHeight.space))
+      // The sheet's area for a scroll view that is not inside a `NavigationStack` (`sheetFitArea()`).
+      .sheetFitArea()
       .environment(fitting)
       // Until the content is measured (the first layout, before the sheet is in view) the
       // system's half height; then the content's own. Taller than the screen, the system stops

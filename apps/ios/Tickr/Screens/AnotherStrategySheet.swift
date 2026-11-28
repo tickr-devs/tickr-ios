@@ -40,6 +40,7 @@ struct AnotherStrategySheet: View {
         .padding(Tokens.Space.l)
       }
       .scrollEdgeHints()
+      .sheetFitArea()
       .background(Palette.background)
       .navigationTitle(Text(L10n.Activity.anotherTitle(symbol)))
       .navigationBarTitleDisplayMode(.inline)

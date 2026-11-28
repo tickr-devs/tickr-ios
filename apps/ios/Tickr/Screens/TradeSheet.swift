@@ -31,6 +31,7 @@ struct TradeSheet: View {
         .padding(Tokens.Space.l)
       }
       .scrollEdgeHints()
+      .sheetFitArea()
       .background(Palette.background)
       .navigationTitle(Text(verbatim: trade.symbol + Format.separator + Format.time(trade.openedAt)
         + Format.timeRange + Format.time(trade.closedAt)))

@@ -86,7 +86,7 @@ public struct CardSheet<Rows: View>: View {
 
   public var body: some View {
     #if os(iOS)
-    NavigationStack { content.toolbar(.hidden, for: .navigationBar) }
+    NavigationStack { content.toolbar(.hidden, for: .navigationBar).sheetFitArea() }
       .sheetFitsContent()
       .presentationBackground(Palette.surface)
     #else
