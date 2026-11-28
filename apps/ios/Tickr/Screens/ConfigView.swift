@@ -14,15 +14,9 @@ struct ConfigView: View {
   private enum Order: Int { case file = 1, tables }
 
   @Environment(AppModel.self) private var model
-  @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     Form {
-      Section {
-      } header: {
-        PushedHeader(title: L10n.Settings.configuration, back: L10n.Settings.title, action: dismiss)
-          .formHeaderRow()
-      }
       if let config = model.config {
         Section {
           Group {
@@ -82,8 +76,9 @@ struct ConfigView: View {
     // The tables take the skeleton's place without rising in (design-system "Loading").
     .loadsInPlace(model.config != nil || model.configError != nil)
     .scrollEdgeFades()
-    .contentMargins(.top, 0, for: .scrollContent)
+    .pullRefreshRing()
     .pushedScreen(L10n.Settings.configuration)
+    .formBar(back: L10n.Settings.title)
     .task(id: model.connection.url) { await model.refreshConfig() }
     .refreshable { await model.refreshConfig() }
   }

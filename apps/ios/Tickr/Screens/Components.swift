@@ -120,10 +120,9 @@ struct RowStack<Content: View>: View {
   }
 }
 
-/// Every screen draws on the same background. A tab's own screen (`tab` set) has the design's
-/// compact title row at the top of its content, with its actions on the same row, and no navigation
-/// bar; a screen pushed onto a tab draws the design's "‹ Home" over the same title row
-/// (`PushedHeader`), with no navigation bar either.
+/// Every screen draws on the same background, under the system navigation bar (`ScreenBar`): a
+/// tab's own screen (`tab` set) with a native large title (Home: its wordmark) and the design's
+/// tab bar, a screen pushed onto a tab with the app's own "‹ Home" in the bar.
 struct Screen<Leading: View, Actions: View, Content: View>: View {
   let title: LocalizedStringResource
   let tab: AppTab?
@@ -132,12 +131,10 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   let leading: Leading
   let actions: Actions
   let content: Content
-  /// The title row shows the title; false where `leading` is the brand (Home's wordmark), and the
-  /// title is only the screen's name for VoiceOver and the app switcher.
+  /// The bar shows the title; false where `leading` is the brand (Home's wordmark), and the title
+  /// is only the screen's name for VoiceOver and the app switcher.
   private var titleShown = true
   @Environment(AppModel.self) private var model
-  /// How far the window's controls reach into the screen's top leading corner, in points.
-  @State private var windowControls: CGFloat = 0
 
   init(
     _ title: LocalizedStringResource, tab: AppTab? = nil, back: LocalizedStringResource? = nil,
@@ -151,7 +148,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     self.content = content()
   }
 
-  /// The same screen whose title row shows `leading` (the wordmark) in place of the title.
+  /// The same screen whose bar shows `leading` (the wordmark) in place of the title.
   func brandTitle() -> Self {
     var screen = self
     screen.titleShown = false
@@ -161,30 +158,22 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   var body: some View {
     let scroll = ScrollView {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        Group {
-          if tab != nil {
-            TitleRow(title: title, titleShown: titleShown) { leading } actions: { actions }
-          } else {
-            PushedHeader(title: title, back: back) { leading } actions: { actions }
-          }
-        }
-        // In an iPad window (Stage Manager, a narrow window shows this layout) the window controls
-        // sit in the top leading corner: the header starts past them and narrows to fit. Measured
-        // on the scroll view, outside the scrolled content, which knows no window corner. On
-        // iPhone the corner is empty and nothing moves.
-        .padding(.leading, max(windowControls - Tokens.Space.l, 0))
         // The link to the bot, said the same on every screen: a banner over the last known
         // data (drawn dimmer), or an empty state in the card area when nothing was read.
         ConnectionPrompt()
         content.lastKnown(model.connectionState.isLastKnown)
       }
+      // The gap from the bar to the first card: never less than under the old title row.
+      .padding(.top, ScreenBarMetrics.gapBelow)
       .padding(.horizontal, Tokens.Space.l)
       .padding(.bottom, Tokens.Space.xl)
     }
     .scrollEdgeHints()
+    .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
-    .onGeometryChange(for: CGFloat.self, of: { $0.containerCornerInsets.topLeading.width }, action: { windowControls = $0 })
+    .modifier(ScreenBar(brand: !titleShown, back: tab == nil ? back ?? L10n.Common.back : nil,
+      leading: leading, actions: actions))
     if let tab {
       scroll.tabRoot(tab)
     } else {
@@ -193,65 +182,81 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   }
 }
 
-/// A pushed screen's top: the app's own back button ("‹ Home", `BackButton`), then the screen's
-/// title row, as on the tabs. The one way every pushed screen draws its way back.
-struct PushedHeader<Leading: View, Actions: View>: View {
-  let title: LocalizedStringResource
-  /// The screen under this one; nil reads "Back".
+/// The measures of a screen's top under the system bar.
+enum ScreenBarMetrics {
+  /// What the content adds to the system's own margin under the bar, in points. The system leaves
+  /// 12 under a large title and 17 under Home's inline bar (measured on the iPhone 17 Pro
+  /// simulator, 2026-11-28, with a 16 pt pad: 28 and 33); with this the first card sits 16 and 21
+  /// below the bar, never closer than the old title row's 13.
+  static let gapBelow = Tokens.Space.xs
+  /// The system's margin under a large title, in points (measured as above).
+  static let systemMargin: CGFloat = 12
+  /// The gap the old title row left above the first card, in points (measured as above).
+  static let oldGap: CGFloat = 13
+}
+
+/// A screen's top in the system navigation bar (mockup p-refresh, option A). With
+/// the bar hidden and a title row of our own, SwiftUI's pull-to-refresh showed no spinner, jumped
+/// the content 34 pt under the finger when the refresh began (38 pt back when it ended) and never
+/// held while the data loaded (measured on the iPhone 17 Pro simulator); with the bar shown the
+/// spinner shows under the Dynamic Island and holds. A tab has a native large title, Home its
+/// wordmark at the leading edge instead (no centred title); a pushed screen has the app's own
+/// "‹ Home" (`BackButton`) in place of the system's; the actions are the design's own glass
+/// circles (`HeaderIcon`) at the trailing edge, with no shared bar glass behind them.
+struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
+  /// `leading` (the wordmark) stands in for the title.
+  let brand: Bool
+  /// The name of the screen under a pushed one ("‹ Home"); nil on a tab.
   let back: LocalizedStringResource?
-  var action: DismissAction?
   let leading: Leading
   let actions: Actions
 
-  init(
-    title: LocalizedStringResource, back: LocalizedStringResource?, action: DismissAction? = nil,
-    @ViewBuilder leading: () -> Leading, @ViewBuilder actions: () -> Actions
-  ) {
-    self.title = title
-    self.back = back
-    self.action = action
-    self.leading = leading()
-    self.actions = actions()
+  func body(content: Content) -> some View {
+    content
+      .navigationBarTitleDisplayMode(brand ? .inline : .large)
+      .navigationBarBackButtonHidden(back != nil)
+      .toolbar {
+        if let back {
+          ToolbarItem(placement: .topBarLeading) { BackButton(title: back) }
+            .sharedBackgroundVisibility(.hidden)
+        }
+        if brand {
+          ToolbarItem(placement: .topBarLeading) { leading }
+            .sharedBackgroundVisibility(.hidden)
+          ToolbarItem(placement: .principal) { NoBarTitle() }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+          HStack(spacing: Tokens.Space.xs) { actions }
+            .buttonStyle(.glyph)
+            .foregroundStyle(Palette.infoText)
+        }
+        .sharedBackgroundVisibility(.hidden)
+      }
   }
+}
 
+/// What stands in the bar's centre where no title shows (Home beside its wordmark, Chart under
+/// its symbol bar): nothing to see or read.
+struct NoBarTitle: View {
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      BackButton(title: back ?? L10n.Common.back, action: action)
-      TitleRow(title: title) { leading } actions: { actions }
-    }
-  }
-}
-
-extension PushedHeader {
-  /// A pushed header at the top of a form (Settings, Configuration): the header of the form's first
-  /// section, whose view is not cut at its edges as a row is, so the back button's shadow shows
-  /// whole; in the form's own text case and side margins.
-  func formHeaderRow() -> some View {
-    textCase(nil)
-      .listRowInsets(EdgeInsets())
-  }
-}
-
-extension PushedHeader where Leading == EmptyView, Actions == EmptyView {
-  init(title: LocalizedStringResource, back: LocalizedStringResource?, action: DismissAction? = nil) {
-    self.init(title: title, back: back, action: action, leading: { EmptyView() }, actions: { EmptyView() })
+    Color.clear
+      .frame(width: 0, height: 0)
+      .accessibilityHidden(true)
   }
 }
 
 /// "‹ Home": the way back from a pushed screen, the app's own control rather than the system's, as
 /// on the design: the shared glass `BackCapsule` (chevron and name in the label's colour) with the
 /// name of the screen under it. Its touch target covers `Size.touchTarget` (Apple HIG). VoiceOver
-/// reads "Back, Home"; the edge swipe still goes back (`EdgeSwipeBack`). Every pushed screen draws
-/// it through `PushedHeader`.
+/// reads "Back, Home"; the edge swipe still goes back (`EdgeSwipeBack`). Every pushed screen shows
+/// it in the system bar (`ScreenBar`).
 struct BackButton: View {
   @Environment(\.dismiss) private var dismiss
   let title: LocalizedStringResource
-  /// The screen's own dismiss, for a header inside a form, whose rows see another one.
-  var action: DismissAction?
 
   var body: some View {
     Button {
-      (action ?? dismiss)()
+      dismiss()
     } label: {
       BackCapsule(title)
     }
@@ -311,46 +316,17 @@ struct HeaderIcon: View {
   }
 }
 
-/// The screen's own background over the status bar, so scrolled content never draws under the
-/// clock. The app hides the navigation bar on every screen (each draws its own title row), and with
-/// it goes the system's scroll edge effect that would cover the status bar: without this, cards,
-/// chart tags and candles scrolled up ran under "9:41". The same `TickrBackground` the screen
-/// stands on, cut to the top safe area and fading out over `fade` below it, so the seam is not
-/// seen. It covers the whole top safe area of the content it modifies: under the Chart tab's
-/// symbol bar (`safeAreaBar`) that is the status bar and the bar, so nothing shows through the
-/// bar's glass either. Draws only; touches go to the content.
-struct StatusBarBackdrop: ViewModifier {
-  /// Height of the fade under the covered strip, in points.
-  static let fade = Tokens.Space.s
-
-  func body(content: Content) -> some View {
-    content.overlay {
-      GeometryReader { proxy in
-        TickrBackground()
-          .mask {
-            VStack(spacing: 0) {
-              Rectangle().frame(height: proxy.safeAreaInsets.top)
-              LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                .frame(height: Self.fade)
-              Spacer(minLength: 0)
-            }
-            .ignoresSafeArea()
-          }
-      }
-      .allowsHitTesting(false)
-      .accessibilityHidden(true)
-    }
-  }
-}
-
 extension View {
-  /// A pushed screen draws its own top (`PushedHeader`): no navigation bar and no tab bar; the
-  /// title stays the screen's name for VoiceOver and the app switcher.
+  /// A pushed screen: the screen's name as its title, no tab bar, and the edge swipe back, the
+  /// system's back button replaced by the app's (`ScreenBar`).
   func pushedScreen(_ title: LocalizedStringResource) -> some View {
-    modifier(StatusBarBackdrop())
-      .toolbarVisibility(.hidden, for: .navigationBar)
-      .navigationTitle(Text(title))
+    navigationTitle(Text(title))
       .background { EdgeSwipeBack() }
+  }
+
+  /// A pushed form's bar (Settings, Configuration): its large title and the app's "‹ `back`".
+  func formBar(back: LocalizedStringResource) -> some View {
+    modifier(ScreenBar(brand: false, back: back, leading: EmptyView(), actions: EmptyView()))
   }
 }
 
@@ -372,66 +348,12 @@ extension Screen where Leading == EmptyView, Actions == EmptyView {
   }
 }
 
-/// A tab screen's title row as on the design: the title in `Typography.title`, the screen's
-/// actions as plain icons at the end of the same row. At large text sizes the actions take the line
-/// under the title, which shrinks to fit its one line.
-struct TitleRow<Leading: View, Actions: View>: View {
-  @Environment(\.dynamicTypeSize) private var typeSize
-  let title: LocalizedStringResource
-  let titleShown: Bool
-  let leading: Leading
-  let actions: Actions
-
-  init(
-    title: LocalizedStringResource, titleShown: Bool = true, @ViewBuilder leading: () -> Leading,
-    @ViewBuilder actions: () -> Actions
-  ) {
-    self.title = title
-    self.titleShown = titleShown
-    self.leading = leading()
-    self.actions = actions()
-  }
-
-  var body: some View {
-    let stacked = typeSize.stacksRows
-    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-      HStack(spacing: Tokens.Space.s) {
-        leading
-        if titleShown {
-          // One line when it fits; otherwise it wraps (at large text sizes), never cut with "…".
-          ViewThatFits(in: .horizontal) {
-            Text(title).fixedSize()
-            Text(title).fixedSize(horizontal: false, vertical: true)
-          }
-          .font(Tokens.Typography.title)
-          .foregroundStyle(Palette.textPrimary)
-          .accessibilityAddTraits(.isHeader)
-        }
-        Spacer(minLength: Tokens.Space.s)
-        if !stacked { actionRow }
-      }
-      if stacked { actionRow }
-    }
-    .padding(.top, Tokens.Space.s)
-  }
-
-  /// The actions' touch targets (`HeaderIcon`) carry their own room, so they sit close; a glyph
-  /// without its own colour takes `infoText`, the apps' link colour.
-  private var actionRow: some View {
-    HStack(spacing: Tokens.Space.xs) { actions }
-      .buttonStyle(.glyph)
-      .foregroundStyle(Palette.infoText)
-  }
-}
-
 extension View {
-  /// A tab's own screen: no navigation bar (the screen draws its title row), the tab's name as the
-  /// title a pushed screen's back button shows ("‹ Home"), and the design's tab bar under it. Pushed
-  /// screens have no tab bar, as on the design's Settings.
+  /// A tab's own screen: the tab's name as its title (and as the name a pushed screen's back shows,
+  /// "‹ Home"), and the design's tab bar under it. Pushed screens have no tab bar, as on the
+  /// design's Settings.
   func tabRoot(_ tab: AppTab) -> some View {
-    modifier(StatusBarBackdrop())
-      .toolbarVisibility(.hidden, for: .navigationBar)
-      .navigationTitle(Text(tab.title))
+    navigationTitle(Text(tab.title))
       .safeAreaInset(edge: .bottom, spacing: 0) { TickrTabBar() }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.

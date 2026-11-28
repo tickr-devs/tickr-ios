@@ -156,5 +156,18 @@ import Testing
     #expect(view.arc.animation(forKey: SpinnerRingView.turnKey) == nil)
     #expect(view.layer?.animation(forKey: SpinnerRingView.pulseKey) != nil)
   }
+
+  @Test("Pulled, the ring stands still with its arc as long as the pull; refreshing, it turns again")
+  func followsThePull() {
+    let view = ring(.sweep)
+    let half = 0.5
+    view.show(SpinnerRing(motion: .sweep, color: Palette.textTertiary, active: true, fill: half),
+      environment: EnvironmentValues())
+    #expect(Double(view.arc.strokeEnd) == half)
+    #expect(view.arc.animation(forKey: SpinnerRingView.turnKey) == nil)
+    view.show(SpinnerRing(motion: .sweep, color: Palette.textTertiary, active: true), environment: EnvironmentValues())
+    #expect(Double(view.arc.strokeEnd) == Tokens.Loading.spinnerArc)
+    #expect(view.arc.animation(forKey: SpinnerRingView.turnKey) != nil)
+  }
 }
 #endif

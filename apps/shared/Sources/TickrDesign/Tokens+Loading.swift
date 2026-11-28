@@ -102,6 +102,15 @@ public extension Tokens {
     /// The spinner in a command's button: side and stroke, in points (iOS 20 / 2.5).
     public static let spinner: CGFloat = 20
     public static let spinnerStroke: CGFloat = 2.5
+    /// The pull-to-refresh ring under the bar (`RefreshRing`, p-refresh v220): side in points.
+    public static let refreshSpinner: CGFloat = 28
+    /// How far a pull runs before UIKit starts the refresh, in points; the ring's arc is full there
+    /// (measured on the iPhone 17 Pro simulator, 2026-11-28: the refresh began 174 pt below rest,
+    /// with the bar hidden and shown alike).
+    public static let refreshTrigger: CGFloat = 174
+    /// The inset UIKit adds above the content while it refreshes, in points: the gap the turning
+    /// ring stands in (measured there: the top inset went from 168 to 228).
+    public static let refreshInset: CGFloat = 60
     #else
     /// The spinner in a command's button: side and stroke, in points (Mac 16 / 2).
     public static let spinner: CGFloat = 16

@@ -12,6 +12,7 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
     _ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     LiveActivityTokens.watch(Container.shared.pushRegistrar())
+    SystemRefreshIndicator.hide()
     return true
   }
 
