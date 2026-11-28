@@ -72,6 +72,16 @@ import TickrKit
     #expect(ConnectionFreshness.color(response: nil, fetchError: nil) == Palette.loss)
   }
 
+  /// While the bot rests by its schedule (a weekend), its last session's status is old by design:
+  /// a quiet grey dot and "updated 2 d ago", never an amber "· stale" (owner's screenshot,
+  /// 2026-11-28).
+  @Test func restingBotsOldStatusIsNotStale() throws {
+    let stale = try fixture(StatusResponseV1.self, "status-response-v1.stale.json")
+    #expect(ConnectionFreshness.color(response: stale, fetchError: nil, rests: true) == Palette.textQuaternary)
+    #expect(Format.age(stale).key == "age.stale")
+    #expect(Format.age(stale, stale: false).key == "age.updated")
+  }
+
   /// Close all on Positions is the existing emergency command, behind Face ID, and its question
   /// names how many positions it closes.
   @Test func closeAllIsTheEmergencyBehindFaceID() {
