@@ -13,7 +13,7 @@ public extension Tokens {
     public static let knob: CGFloat = 27
     public static let inset: CGFloat = 2
     /// The least width and height that answers a touch, around the track.
-    public static let target: CGFloat = 44
+    public static let target: CGFloat = Tokens.Size.touchTarget
     /// The gap between rows of switches: none, since each row is already a full touch target tall.
     public static let rowGap: CGFloat = 0
     /// Above and below a row's label, so two-line labels in neighbouring rows keep a gap.
