@@ -44,7 +44,7 @@ struct SpinnerRing {
 }
 
 #if os(iOS)
-/// Pull-to-refresh as the design draws it (owner's pick, p-refresh v220): the command spinner's
+/// Pull-to-refresh as the design draws it (mockup p-refresh v220): the command spinner's
 /// neutral ring, `Loading.refreshSpinner` across, under the bar. While the finger pulls, the arc
 /// fills with the pull (`fill`, 0...1); once the refresh runs (`fill` nil) it turns as the
 /// command spinner does, and pulses under Reduce Motion.

@@ -2,7 +2,7 @@ import SwiftUI
 import TickrDesign
 import UIKit
 
-/// Pull-to-refresh with the design's own ring (owner's pick, p-refresh v220) over the system's
+/// Pull-to-refresh with the design's own ring (mockup p-refresh v220) over the system's
 /// refresh behaviour, which the screens keep (`.refreshable`): the system's spinner is hidden
 /// (`hideSystemSpinner()`), and the ring (`RefreshRing`) stands centred in the gap the pull
 /// opens under the bar, its arc filling with the pull, then turning while the refresh runs.

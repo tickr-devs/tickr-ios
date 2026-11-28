@@ -161,8 +161,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
         ConnectionPrompt()
         content.lastKnown(model.connectionState.isLastKnown)
       }
-      // The gap from the bar to the first card: never less than under the old title row (owner,
-      // p-refresh v218, 2026-11-28).
+      // The gap from the bar to the first card: never less than under the old title row.
       .padding(.top, ScreenBarMetrics.gapBelow)
       .padding(.horizontal, Tokens.Space.l)
       .padding(.bottom, Tokens.Space.xl)
@@ -184,11 +183,11 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
 /// The measures of a screen's top under the system bar.
 enum ScreenBarMetrics {
   /// Gap from the bar to the first card, in points: a card's gap, more than the 12 points the old
-  /// title row left (owner, p-refresh v218).
+  /// title row left.
   static let gapBelow = Tokens.Space.l
 }
 
-/// A screen's top in the system navigation bar (owner's pick, p-refresh A, v218, 2026-11-28). With
+/// A screen's top in the system navigation bar (mockup p-refresh, option A). With
 /// the bar hidden and a title row of our own, SwiftUI's pull-to-refresh showed no spinner, jumped
 /// the content 34 pt under the finger when the refresh began (38 pt back when it ended) and never
 /// held while the data loaded (measured on the iPhone 17 Pro simulator); with the bar shown the
