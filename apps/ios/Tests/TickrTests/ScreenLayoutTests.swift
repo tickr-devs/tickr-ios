@@ -91,9 +91,8 @@ import TickrScreens
     #expect(PullRefreshGap.ringTop(gap: Tokens.Loading.refreshSpinner / 2) == 0)
   }
 
-  /// The gap under the bar to the first card is not smaller than the old
-  /// title row left (`Space.m`).
+  /// The gap under the bar to the first card is not smaller than the old title row left.
   @Test func gapUnderTheBarDoesNotShrink() {
-    #expect(ScreenBarMetrics.gapBelow >= Tokens.Space.m)
+    #expect(ScreenBarMetrics.systemMargin + ScreenBarMetrics.gapBelow >= ScreenBarMetrics.oldGap)
   }
 }

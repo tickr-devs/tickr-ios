@@ -184,9 +184,15 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
 
 /// The measures of a screen's top under the system bar.
 enum ScreenBarMetrics {
-  /// Gap from the bar to the first card, in points: a card's gap, more than the 12 points the old
-  /// title row left.
-  static let gapBelow = Tokens.Space.l
+  /// What the content adds to the system's own margin under the bar, in points. The system leaves
+  /// 12 under a large title and 17 under Home's inline bar (measured on the iPhone 17 Pro
+  /// simulator, 2026-11-28, with a 16 pt pad: 28 and 33); with this the first card sits 16 and 21
+  /// below the bar, never closer than the old title row's 13.
+  static let gapBelow = Tokens.Space.xs
+  /// The system's margin under a large title, in points (measured as above).
+  static let systemMargin: CGFloat = 12
+  /// The gap the old title row left above the first card, in points (measured as above).
+  static let oldGap: CGFloat = 13
 }
 
 /// A screen's top in the system navigation bar (mockup p-refresh, option A). With
