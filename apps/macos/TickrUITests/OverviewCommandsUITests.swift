@@ -49,9 +49,11 @@ final class OverviewCommandsUITests: XCTestCase {
   /// 8.5 wider than its content. Measured by this test on CI (#783, 2026-11-25): 1392 in English,
   /// 1409 in Spanish, whose line and group are the longer (1421 and 1446 with the strategy, #695);
   /// 1369 in English since the lab's line says "model lab" (#855, 2026-11-27), its Spanish line
-  /// unchanged ("laboratorio").
-  static let minWidthEnglish: CGFloat = 1369
-  static let minWidthSpanish: CGFloat = 1409
+  /// unchanged ("laboratorio"); 1362 in English and 1439 in Spanish since the line names the
+  /// strategy by its readable name ("Price action · v2", "Acción del precio · v2", #23) in place of
+  /// its id.
+  static let minWidthEnglish: CGFloat = 1362
+  static let minWidthSpanish: CGFloat = 1439
   /// Environment variable that opens the window at its least size (LayoutSweep.smallestKey).
   static let smallestKey = "TICKR_SMALLEST_WINDOW"
   /// Environment variable that opens Overview with the Safety · bot card at its top
