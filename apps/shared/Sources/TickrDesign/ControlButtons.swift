@@ -208,7 +208,7 @@ private struct IconButtonBody: View {
 ///
 /// Under the Mac's pointer an enabled regular chip lights its outline in its full tone
 /// (`.u-chip:hover`), its words in `textPrimary`; the fill and size stay, so the chosen chip (the
-/// same outline plus the tone's wash) still reads apart and nothing moves (owner 2026-11-19: a
+/// same outline plus the tone's wash) still reads apart and nothing moves (a
 /// softer outline did not read as lit). A small chip shows data and does not answer the pointer.
 public struct ChipFace: ViewModifier {
   @Environment(\.isEnabled) private var enabled

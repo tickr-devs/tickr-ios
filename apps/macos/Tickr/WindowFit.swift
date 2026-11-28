@@ -4,7 +4,7 @@ import AppKit
 import SwiftUI
 import TickrDesign
 
-/// The main window fits the screen it is on (owner decision 2026-11-16, option A "Окно под экран").
+/// The main window fits the screen it is on (option A, "window fits the screen").
 ///
 /// The window's comfortable least size (`TickrMacApp.leastWidth`, `minHeight`: no screen cut, the
 /// title bar's line whole) can be larger than a small display (a 1280 × 800 laptop, a 1024 × 768

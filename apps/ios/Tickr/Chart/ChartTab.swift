@@ -97,7 +97,7 @@ struct ChartTab: View {
     }
   }
 
-  /// One layout from the first read on (owner, 2026-11-19: no jerky loaders): the bar, the symbol
+  /// One layout from the first read on (no jerky loaders): the bar, the symbol
   /// chips, the chart, its controls and the day's cards keep their places while the days, the
   /// day and its bars load, each piece as skeleton in its own size until it is read; nothing
   /// moves or blinks when the data arrives, and a re-read keeps what is shown.

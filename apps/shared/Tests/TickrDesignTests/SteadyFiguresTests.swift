@@ -14,8 +14,8 @@ import TickrKit
       == ["00.00", "000.0K", "00.0K", "+0.00%", "\u{2212}0.00%"])
   }
 
-  /// Figures with fixed decimals (prices, changes): the ends of each bucket hold the widest. The
-  /// owner's screenshots: the change lost its plus.
+  /// Figures with fixed decimals (prices, changes): the ends of each bucket hold the widest, so
+  /// the change never loses its plus.
   @Test func bucketsHoldTheWidestFigureOfFixedDecimals() {
     let prices: [Double] = [97.41, 97.52, 0.9871, 1_002.5, 9.996, 12]
     let changes: [Double] = [0.0008, -0.0007, 0, -0.1234, 0.000_04]

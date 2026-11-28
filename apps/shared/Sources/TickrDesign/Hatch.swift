@@ -168,7 +168,7 @@ final class HatchLayerView: PlatformView {
     drift.toValue = Self.period
     drift.duration = Self.period / Self.speed
     drift.timingFunction = CAMediaTimingFunction(name: .linear)
-    // decorative: owner-requested session stripes (2026-11-16); gated like the radar, they show no data.
+    // decorative: session stripes; gated like the radar, they show no data.
     drift.repeatCount = .infinity
     drift.isRemovedOnCompletion = false
     stripes.add(drift, forKey: Self.driftKey)

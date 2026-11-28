@@ -117,7 +117,7 @@ public enum ApiText {
   }
 
   /// Where the bot trades (`environment` of status and settings) in words. The three known
-  /// environments read localized; any other is a name the owner chose in config/bot.toml, so it
+  /// environments read localized; any other is a name set in config/bot.toml, so it
   /// reads as written (like a strategy name), and only an empty one reads as "Unknown environment".
   public static func environment(_ raw: String) -> String {
     if let known = BotEnvironment(rawValue: raw) { return String(localized: known.title) }

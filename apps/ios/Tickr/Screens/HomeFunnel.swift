@@ -39,7 +39,7 @@ struct FunnelCard: View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       RowStack {
         // The title alone (board IOSHome): a stale status is said once, by the headline and the
-        // age line, never again on each card (owner, 2026-11-28).
+        // age line, never again on each card.
         CardLabel(L10n.Flow.funnel)
         Spacer(minLength: 0)
         NavigationLink {
@@ -103,7 +103,7 @@ struct FunnelCard: View {
           bar(stage, in: all)
         }
       }
-      // decorative: owner-approved funnel sheet dots (mockup v159, 2026-11-26)
+      // decorative: funnel sheet dots (mockup v159)
       .overlay { FunnelDrops(moving: moving && current) }
       CardFooterLink(L10n.Flow.symbolsAtEachStage) { pick(.stage(.screeners)) }
     }

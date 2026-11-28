@@ -52,7 +52,7 @@ public enum DesignGlyph: Sendable, CaseIterable {
   static let labPath = "M12+3l2.2+5.3L20+9l-4.4+3.8L17+19l-5-3l-5+3l1.4-6.2L4+9l5.8-.7z"
   /// Home's bot control: a ring open at the top.
   static let powerPath = "M12+3v9M6.5+6.5a8+8+0+1+0+11+0"
-  /// Settings: a gear of twelve rounded teeth around a hub ring (mockup v94, owner 2026-11-16),
+  /// Settings: a gear of twelve rounded teeth around a hub ring (mockup v94),
   /// in pieces that keep each line readable.
   static let settingsPath = settingsPart1 + settingsPart2 + settingsPart3 + settingsPart4 + settingsPart5 +
     settingsPart6 + settingsPart7 + settingsPart8 + settingsPart9

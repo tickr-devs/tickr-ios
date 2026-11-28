@@ -1,13 +1,13 @@
 import Foundation
 
 /// Whether the bot is meant to be running now, by its trading calendar (GET /status `schedule`),
-/// and what its silence means (owner-approved 2026-11-28, mockup v190, page p-off): off by the
+/// and what its silence means (mockup v190, page p-off): off by the
 /// schedule is calm ("Bot is off until Mon 04:00 ET"); red only when the bot should be running and
 /// is silent. Pure, so both apps and the tests share it.
 ///
 /// Nil leaves the screens as they were, alarmed by a stale status: the schedule is unknown (an
 /// older API, or the calendar cannot say, `scheduleCause`), or the last status shows a position or
-/// a working entry order, which the schedule must never hide (Fable, review of tickr-bot#20), or
+/// a working entry order, which the schedule must never hide (review of tickr-bot#20), or
 /// there is no status at all, so what the bot holds is unknown.
 public enum BotRun: Equatable, Sendable {
   /// Off by the schedule until `start`; its run ends at `end`. `weekend`: today is a Saturday or
@@ -16,7 +16,7 @@ public enum BotRun: Equatable, Sendable {
   /// Off by the schedule, its start less than `soonMinutes` away.
   case startingSoon(start: Date, end: Date)
   /// Meant to run since `start`, which is less than the status stale limit ago: the bot has not
-  /// had the time any status gets to be written (Fable: decide from the status age around the
+  /// had the time any status gets to be written (decided from the status age around the
   /// start minute, never from `expected_running` alone).
   case starting(start: Date)
   /// Meant to run and its status is fresh: nothing to add. Also a fresh status off the schedule

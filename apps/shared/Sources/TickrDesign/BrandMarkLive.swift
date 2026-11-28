@@ -98,7 +98,7 @@ final class BrandMarkLiveView: PlatformView {
     breath.duration = BrandMark.breathSeconds / 2
     breath.autoreverses = true
     breath.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-    // decorative: the brand mark's level is an ornament (owner, 2026-11-15).
+    // decorative: the brand mark's level is an ornament.
     breath.repeatCount = .infinity
     breath.isRemovedOnCompletion = false
     level.add(breath, forKey: Self.breathKey)

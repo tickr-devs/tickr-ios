@@ -165,7 +165,7 @@ final class FunnelDropsLayerView: PlatformView {
       group.animations = falls
       group.duration = Tokens.Motion.funnelDropSeconds
       group.beginTime = dot.convertTime(CACurrentMediaTime(), from: nil) + Tokens.Motion.funnelDropDelays[index]
-      // decorative: owner-approved funnel sheet dots (mockup v159, 2026-11-26)
+      // decorative: funnel sheet dots (mockup v159)
       group.repeatCount = .infinity
       group.isRemovedOnCompletion = false
       dot.add(group, forKey: Self.fallKey)

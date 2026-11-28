@@ -1,7 +1,7 @@
 import Foundation
 
 /// Where the apps reach the bot: its API behind TLS on the cloud server, the same for every build
-/// (owner, 2026-11-27: no address to type, no pairing link). The owner signs in once with his
+/// (no address to type, no pairing link). The owner signs in once with his
 /// tickr.bot account (`AccountSignIn`) and the bot gives this device its own tokens (`BotSession`).
 public enum BotAddress {
   /// The bot's API.

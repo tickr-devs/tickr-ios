@@ -70,7 +70,7 @@ public struct RegularScreens: View {
     .modifier(SidebarOverScreen(over: !roomy))
     // The Mac screens are laid out for the Mac's type sizes (their least widths are measured in
     // them); iOS's default sizes are 1 to 4 points larger and cut them in portrait. The smallest
-    // standard size is the nearest to the Mac's; an accessibility size the owner chose stays.
+    // standard size is the nearest to the Mac's; an accessibility size chosen in Settings stays.
     .dynamicTypeSize(typeSize.isAccessibilitySize ? typeSize : Self.macLikeTypeSize)
     // Narrower than the sidebar beside the widest least screen (the unfolded Duo, an iPad in
     // portrait or in Split View), the sidebar starts closed and its button opens it: open beside

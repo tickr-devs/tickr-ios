@@ -847,8 +847,8 @@ struct CandleChart: View {
   /// The time scale of every pane below the price pane and of the time axis: what the price pane
   /// draws, measured on its plot, so a minute (its candle, gridline and the crosshair on it) sits
   /// at the same x in every pane. Computing the window here as well (`windowDomain`) and handing
-  /// it to the lower panes while the price pane scrolled by its own reckoning put them apart
-  /// (owner, 2026-11-18). `windowDomain` only until the price pane has been drawn once.
+  /// it to the lower panes while the price pane scrolled by its own reckoning put them apart.
+  /// `windowDomain` only until the price pane has been drawn once.
   var paneDomain: ClosedRange<Date> { shown.domain ?? windowDomain }
 
   var scrollPosition: Binding<Date> {
@@ -1289,7 +1289,7 @@ struct ChartReadout: View {
     if let index = pointed ?? series.candles.indices.last {
       let candle = series.candles[index]
       let shapes = plot.readoutShapes
-      // Always one line at one width while the pointer moves (owner, 2026-11-20, as on the
+      // Always one line at one width while the pointer moves (as on the
       // iPhone): each figure keeps the width of the widest of its column on the whole chart
       // (`SteadyFigure`); where the line does not fit across, its gaps tighten. Nothing is cut.
       OneLineFit(font: Tokens.Typography.annotation, compactFont: Tokens.Typography.annotation,
@@ -1349,7 +1349,7 @@ private struct ChartLegend: View {
       if !items.isEmpty {
         // As many lines' values as fit across, the rest on the next row: none is cut. One item
         // per line: its colour as a short stroke, the name muted, the value prominent; the price
-        // pane's lines, then the studies, apart by a divider (owner, 2026-11-18: one run of
+        // pane's lines, then the studies, apart by a divider (one run of
         // coloured names and numbers was hard to read).
         ChipFlow(spacing: Tokens.Space.l) {
           ForEach(Array(items.enumerated()), id: \.offset) { offset, item in
@@ -1374,7 +1374,7 @@ private struct ChartLegend: View {
   private func entries(_ index: Int) -> [ReadoutEntry] {
     var items: [ReadoutEntry] = []
     // Each value keeps the width of the widest of its line on the whole chart (`SteadyFigure`),
-    // so the legend never reflows while the pointer moves (owner, 2026-11-20).
+    // so the legend never reflows while the pointer moves.
     func add(_ name: LocalizedStringResource, _ values: [Double?], _ color: Color, study: Bool = false) {
       guard values.indices.contains(index), let value = values[index] else { return }
       items.append(ReadoutEntry(name: name, value: value, color: color, study: study,

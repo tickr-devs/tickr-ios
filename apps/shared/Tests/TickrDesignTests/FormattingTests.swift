@@ -55,7 +55,7 @@ func d(_ text: String) -> Decimal { Decimal(string: text, locale: Locale(identif
   // no locale (a "." separator and the U+2212 minus whatever the person's language), so a figure
   // reads alike on both apps and in both languages. Only `DayText` follows the language.
 
-  @Test("Owner rule: a price below a dollar shows four decimals, from a dollar two; half rounds up")
+  @Test("Rule: a price below a dollar shows four decimals, from a dollar two; half rounds up")
   func priceTicksByOwnerRule() {
     #expect(Money.price(d("0.4567")) == "0.4567")
     #expect(Money.price(d("0.5")) == "0.5000")

@@ -281,7 +281,7 @@ public struct SettingsVersionV1: Codable, Hashable, Sendable {
   public let at: WireTime
   /// `local`, `phone`, `simulator` or `bot`, decided by the server.
   public let device: String
-  /// The app said the owner confirmed with Face ID; the server cannot check it.
+  /// The app said the person confirmed with Face ID; the server cannot check it.
   public let biometricConfirmed: Bool
   public let rollbackTo: Int?
   /// `writing`, `done`, `not_written` or `unknown`.

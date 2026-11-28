@@ -18,12 +18,12 @@ the approved design canvas. Code follows it one to one:
 2. **No user-facing text in code.** Every string a person reads is defined once, in the target's `L10n.swift`, as `LocalizedStringResource("key", defaultValue: "English")`, and translated in the String Catalog (`Localizable.xcstrings`) beside it. A catalog is committed exactly as Xcode writes it (`apps/scripts/format_xcstrings.py` rewrites it so), and a key's `table:` is a string literal or left out: Xcode's extraction cannot follow a constant, so it would copy the keys into `Localizable.xcstrings` on every build.
    - Views use `L10n` entries. `Text("…")`, `Button("…")`, `Text(verbatim: "…")` and computed properties returning English all fail CI (rule `text`). Other string literals may only be SF Symbol names, documented `static let` identifiers and enum raw values; the one capitalised protocol token allowed in a documented constant is the HTTP scheme `Bearer`.
    - CI fails when an `L10n` key has no Spanish (`es`) translation in the catalog (rule `catalog`).
-   - English is the development language, with a Spanish translation for the US market (owner, 2026-11-19), and the app follows the system language. The catalog language is plain `es`, written in US and Latin American usage, so every Spanish system language (es-US, es-419, es-MX, es-ES) gets it.
-   - The user-facing names of the broker environments are "Paper trading" (Webull Sandbox) and "Live trading" (Webull Production), in Spanish "Trading simulado" and "Trading real" (owner, 2026-11-19). Code, config and the bot keep the words sandbox and production.
+   - English is the development language, with a Spanish translation for the US market, and the app follows the system language. The catalog language is plain `es`, written in US and Latin American usage, so every Spanish system language (es-US, es-419, es-MX, es-ES) gets it.
+   - The user-facing names of the broker environments are "Paper trading" (Webull Sandbox) and "Live trading" (Webull Production), in Spanish "Trading simulado" and "Trading real". Code, config and the bot keep the words sandbox and production.
    - Protocol values from the bot (`exit_reason`, fence `kind`) are shown through a localized title and never translated in place.
 3. **System appearance only.** Light and dark follow macOS/iOS; there is no theme switch. Light is designed on its own (soft glows and a tinted shadow), not as an inverted dark.
 4. **Components carry the spacing.** Cards, rows, section labels, badges and tags come from shared components. A screen arranges components; it does not restyle them.
-5. **Motion has meaning and respects Reduce Motion.** Every animation uses a `Tokens.Motion` curve. With Reduce Motion on, every piece shows its still final state. Anything that reads as data or activity (status dots, flow stages, alarms, counts) moves only when the bot's data changes: one pulse, flight or fade per real event, still in between, never on a timer. Only pure ornament may loop, marked `// decorative: <why>` in code: the brand mark's breathing level, the empty-positions radar (sweep and blips), the event ticker's and the screener chips' scroll, the Settings session card's drifting pre/post-market stripes (owner's request, 2026-11-16), and the ticker dots falling through the iPhone's "Funnel today" sheet (`FunnelDrops`, Core Animation; owner-approved, mockup v159, 2026-11-26). Each loops only while `OrnamentGate` holds (macOS and iOS: Reduce Motion off, the live day shown, fresh status, the bot running), still otherwise. The one exception is loading (mockup v102, see "Loading" below): the skeleton's shimmer and the button spinner mark only that a read or a command is in flight and are on screen only while one is, so they move whenever they show, in Core Animation like the brand level; under Reduce Motion nothing sweeps or turns and they pulse gently in opacity instead. The `loop` rule of `check_swift_rules.py` rejects any other `repeatForever`, `TimelineView(.animation)` or Core Animation `repeatCount = .infinity` (owner, 2026-11-15).
+5. **Motion has meaning and respects Reduce Motion.** Every animation uses a `Tokens.Motion` curve. With Reduce Motion on, every piece shows its still final state. Anything that reads as data or activity (status dots, flow stages, alarms, counts) moves only when the bot's data changes: one pulse, flight or fade per real event, still in between, never on a timer. Only pure ornament may loop, marked `// decorative: <why>` in code: the brand mark's breathing level, the empty-positions radar (sweep and blips), the event ticker's and the screener chips' scroll, the Settings session card's drifting pre/post-market stripes, and the ticker dots falling through the iPhone's "Funnel today" sheet (`FunnelDrops`, Core Animation; mockup v159). Each loops only while `OrnamentGate` holds (macOS and iOS: Reduce Motion off, the live day shown, fresh status, the bot running), still otherwise. The one exception is loading (mockup v102, see "Loading" below): the skeleton's shimmer and the button spinner mark only that a read or a command is in flight and are on screen only while one is, so they move whenever they show, in Core Animation like the brand level; under Reduce Motion nothing sweeps or turns and they pulse gently in opacity instead. The `loop` rule of `check_swift_rules.py` rejects any other `repeatForever`, `TimelineView(.animation)` or Core Animation `repeatCount = .infinity`.
 6. **Formatting: Swift uses 2-space indentation.**
    - `.editorconfig`, SwiftLint's `indentation_width` (every app) and the rules check (rule `indent`, every app) enforce it.
    - Planned with each app's move: the Xcode projects' text settings get the same values, so Xcode indents with 2.
@@ -95,14 +95,14 @@ text colour at 4.5:1 on `surface` and shows that `info` fails it).
 
 ## One meaning, one look (`Meanings.swift`, `Formatting.swift`)
 
-Operator-facing safety and money signals look the same on every screen of both apps (owner rule
-2026-11-16). Each has one map in TickrDesign (which builds on TickrKit's models); screens never
+Operator-facing safety and money signals look the same on every screen of both apps.
+Each has one map in TickrDesign (which builds on TickrKit's models); screens never
 pick these colours, symbols or number formats themselves.
 
 | Meaning | Shared piece | Look |
 |---|---|---|
 | A stop's protection | `StopState.isProtected` (TickrKit), `StopState.symbol` / `.tone`, `StopState.worst` / `combinedTone` / `combinedSymbol` / `stageTone`, `StopGlyph`, `StopDot` | Mockup v100: verified `checkmark.shield` `profit` (green); pending `hourglass` `warning` (amber); missing `xmark.shield` and unknown `exclamationmark.shield` `loss` (red). A stop's price level: `StopState.levelSymbol` (`shield`) in the state's tone. `StopGlyph(state:symbol:price:style:)` is the glyph tile beside a position's symbol (`.tile` on the Mac Positions card, `.compact` in rows and the menu bar, iOS Home); its label is "ABCD · pending". `StopDot` is on every position tab (both apps) in the state's tone, and the tab's accessibility value says the state. A set of stops (the Mac "Broker stops" safety tile) takes the worst state's tone and symbol (`combinedTone`, `combinedSymbol`: never a fixed check; the bare shield, neutral, with no position). The live flow's broker-stop stage (Mac Overview, Mac menu bar, iOS Home) is `stageTone`: green (its stage colour, mockup v152) with no open position unless a trade of the day ended without a confirmed stop, else the worst of the open and the day's stops. The Symbols screen's stop stage is named by the bare shield |
-| The status headline | `Severity.tone`, `Headline.tone`, `EntryGate.tone`, `HeadlineBanner` | Mockup v108. Tone by severity only: calm `accent` (teal), attention `warning` (amber), alarm `loss` (red); a recorded day `highlight`. `HeadlineBanner` is one pill that hugs its text: `PulseDot` in the tone's fill, the title bold in `textPrimary` and the detail (`Headline.detail`: open positions and how many are protected, or "No open position"; after the holding headline "stops verified", mockup v111: "Holding 2 positions · stops verified", «Позиции: 2 · стопы подтверждены») in `textTertiary`, on the tone at `Headline.tint` (12 %) inside a `Headline.border` (45 %) `Stroke.thin` edge, corners `Headline.pillRadius` (a capsule). `.inline` (Mac Overview, menu-bar panel): title · detail on one line in `Headline.title`/`detail` (13 pt), the title's own full stop dropped when a detail follows (both arrangements; an alarm keeps it). `.stacked` (iOS Home, on its own row above the day ring): title over detail (14 / 12.5 pt Dynamic Type styles), corners `Headline.stackedRadius`. Beside it one unsplittable group (`.fixedSize`): a clock, the countdown (`SessionCountdown`, from the bot's `/jobs` on the bot's clock, redrawn every minute, mockup v111: "Closes in 42 m" inside today's regular session; otherwise to the next regular open (`next_session`), "Opens in 10 h 25 m" under a day, overnight too, and from a day away its weekday and New York time, "Opens Mon 09:30" («Откроется Пн 09:30»); hidden only when the calendar cannot answer) and the gate `Badge` (`EntryGate`: "Gate open" `profit`, "Entries paused" `warning`, "Gate closed" `neutral` grey with `Symbols.gateClosed`, the lock, before its words, mockup v109), live day only. Headline priority (mockup v109): alarm, then a block that needs the operator (warning), then held positions ("Holding N …"), then a trading gate closed in config (a calm "Entries off · trading gate closed in config", never a warning), then the calm rest; with the gate closed the grey "Gate closed" badge stands beside whichever headline is shown (an alarm hides it). Layout by fit (`ViewThatFits`), never by character counts: pill and facts on one row, else the facts under the pill, else the pill takes the row and wraps with corners `Headline.wrappedRadius` (12). An alarm always takes the whole row: `Headline.alarmTint` (16 %), the full tone at `Stroke.regular`, title in the tone's text colour, detail `textSecondary`, no gate badge |
+| The status headline | `Severity.tone`, `Headline.tone`, `EntryGate.tone`, `HeadlineBanner` | Mockup v108. Tone by severity only: calm `accent` (teal), attention `warning` (amber), alarm `loss` (red); a recorded day `highlight`. `HeadlineBanner` is one pill that hugs its text: `PulseDot` in the tone's fill, the title bold in `textPrimary` and the detail (`Headline.detail`: open positions and how many are protected, or "No open position"; after the holding headline "stops verified", mockup v111: "Holding 2 positions · stops verified") in `textTertiary`, on the tone at `Headline.tint` (12 %) inside a `Headline.border` (45 %) `Stroke.thin` edge, corners `Headline.pillRadius` (a capsule). `.inline` (Mac Overview, menu-bar panel): title · detail on one line in `Headline.title`/`detail` (13 pt), the title's own full stop dropped when a detail follows (both arrangements; an alarm keeps it). `.stacked` (iOS Home, on its own row above the day ring): title over detail (14 / 12.5 pt Dynamic Type styles), corners `Headline.stackedRadius`. Beside it one unsplittable group (`.fixedSize`): a clock, the countdown (`SessionCountdown`, from the bot's `/jobs` on the bot's clock, redrawn every minute, mockup v111: "Closes in 42 m" inside today's regular session; otherwise to the next regular open (`next_session`), "Opens in 10 h 25 m" under a day, overnight too, and from a day away its weekday and New York time, "Opens Mon 09:30"; hidden only when the calendar cannot answer) and the gate `Badge` (`EntryGate`: "Gate open" `profit`, "Entries paused" `warning`, "Gate closed" `neutral` grey with `Symbols.gateClosed`, the lock, before its words, mockup v109), live day only. Headline priority (mockup v109): alarm, then a block that needs the operator (warning), then held positions ("Holding N …"), then a trading gate closed in config (a calm "Entries off · trading gate closed in config", never a warning), then the calm rest; with the gate closed the grey "Gate closed" badge stands beside whichever headline is shown (an alarm hides it). Layout by fit (`ViewThatFits`), never by character counts: pill and facts on one row, else the facts under the pill, else the pill takes the row and wraps with corners `Headline.wrappedRadius` (12). An alarm always takes the whole row: `Headline.alarmTint` (16 %), the full tone at `Stroke.regular`, title in the tone's text colour, detail `textSecondary`, no gate badge |
 | A verdict | `Verdict.color` | ENTER and HOLD `accentText`, WATCH `infoText`, IGNORE `seriesATRText`, EXIT `warningText`: the Chart's explain card and decisions, Watching closely (tag and bar), both apps |
 | A trade's reason tag | `Tone.exit(_:)` (on `Board.exitLook`), `Tone.openPosition`, `Tone.refused`, `Tone.notEvaluated` | By the reason, never the result (mockup v99, MacTrades and IOSActivity): OPEN and STRATEGY EXIT `accent`, STOPPED OUT `series` (pink), CLOSED, END-OF-DAY and every other close (operator, lost stream, an entry not filled, a reason this app does not know) `neutral`; a protection failure (stop rejected, unprotected too long; no board draws one) `loss`; REFUSED `warning`, NOT EVALUATED `neutral` |
 | A bot event | `Tone(Board.Event.Tone)` | The bot's event tones (ticker, journal, stage details) mapped once to design tones |
@@ -113,7 +113,7 @@ Spanish.
 
 | API | Output | Use |
 |---|---|---|
-| `Money.price` | "0.4567", "0.5000", "1.00", "12.35" (half away from zero), "1,234.50" | Every price: chart axes, readouts, tags, positions, trades, stops, entries. Owner rule: below $1 four decimals, from $1 two (`subPennyBelow`, `subPennyDigits`); from a thousand grouped with "," in every language. A chart `Double` is read through its shortest text (`Money.decimal`), so 12.345 shows 12.35 |
+| `Money.price` | "0.4567", "0.5000", "1.00", "12.35" (half away from zero), "1,234.50" | Every price: chart axes, readouts, tags, positions, trades, stops, entries. Rule: below $1 four decimals, from $1 two (`subPennyBelow`, `subPennyDigits`); from a thousand grouped with "," in every language. A chart `Double` is read through its shortest text (`Money.decimal`), so 12.345 shows 12.35 |
 | `Money.value` | "0.4567", "−0.0123", "1,234.50" | A chart study's value or scale (VWAP, EMA, MACD, RSI, ATR): a price's tick with its minus |
 | `Money.signedUSD` | "+$11.80", "−$1,234.50", "$0.00" | A money result (a day, a trade, an open position, MAE/MFE), zero unsigned, grouped with "," |
 | `Money.signed` | "+0.6", "−1.0" | A signed figure that is not money, with its digits named (R, a delta of a count); a calendar cell's compact day result is the one figure on purpose without "$", marked `// figure:` |
@@ -233,7 +233,7 @@ and `display` → `.largeTitle`; `heading` → `.title2`; `quote` → `.title3`;
 
 ## Text is never cut
 
-Owner rule (2026-11-16): no truncated or clipped text anywhere in the apps, in English and Spanish.
+Rule: no truncated or clipped text anywhere in the apps, in English and Spanish.
 A text that does not fit wraps, or its layout adapts (a row stacks, a column widens, a card grows
 or its pane scrolls); a font never shrinks below its token, and nothing is hidden to make room.
 A text that must stay on one line (a chip, a badge, a figure) takes its whole width with
@@ -249,7 +249,7 @@ A card link ("Open chart", "Details") ends only with the disclosure chevron (`He
 
 ## One look per element
 
-Owner rule (2026-11-16): the same element looks the same on every screen of both apps, and the
+Rule: the same element looks the same on every screen of both apps, and the
 apps follow the design boards. A control drawn on both apps is one TickrDesign component; an app
 arranges components and never restyles them. `apps/scripts/check_swift_rules.py` checks it in
 apps/macos and apps/ios on every pull request:
@@ -462,7 +462,7 @@ scroll (`ChartViewport.take`): a fitted chart stays fitted, a window at the live
 recorded day from the bot's capture (regular session only). Every screen that shows a symbol's
 bars or last price of a day (the Chart, the Overview's and the Positions tab's position cards, the
 Symbols detail's line) reads them through `DayBars` (TickrKit), so they never show two prices
-for one moment (owner rule: one source of truth per value). Choosing Day opens the whole session in
+for one moment (one source of truth per value). Choosing Day opens the whole session in
 5-minute candles, 5D in 30-minute ones. A cold 5D the chart's request budget fills shows how far
 it got (`ProgressLine`, "Loading 3 of 5 days") and asks again when the bot says (`pending`).
 
@@ -495,13 +495,13 @@ profit factor with 2 decimals, win rate and confidence in whole percents.
 | Live-flow stage | pipeline | `Size.stage` circle filled with the stage colour at `Opacity.glow` over the card, `Stroke.bold` ring and a soft glow in the stage colour; name in the stage's text colour |
 | Accent | `.tint` | `info` for links, selection and system controls on both apps, never the system blue |
 | Planned tag | `Badge(planned: true)` (Mac: `Badge.backlog`) | BACKLOG: the `Badge` in `highlight`, dashed `dashFine` outline, no fill, `Radius.small` |
-| Planned stretch | `Hatch` (TickrDesign) | `highlight` stripes running down to the right, 6 pt (Mac) or 4 pt (iPhone) wide with gaps as wide, at 18% (Mac) or 25% (iPhone); `moving:` drifts them right at 28.3 pt/s (the design's 34 px per 1.2 s, Core Animation), an owner-requested ornament only while the bot runs with live, fresh status (`OrnamentGate`) |
+| Planned stretch | `Hatch` (TickrDesign) | `highlight` stripes running down to the right, 6 pt (Mac) or 4 pt (iPhone) wide with gaps as wide, at 18% (Mac) or 25% (iPhone); `moving:` drifts them right at 28.3 pt/s (the design's 34 px per 1.2 s, Core Animation), an ornament only while the bot runs with live, fresh status (`OrnamentGate`) |
 | Pulse dot | `PulseDot` | `Size.dot`; while `pulsing`, one ring of `pulseSeconds` each time its `event` changes (a new status read, a fill). Still without an event: nothing on screen moves except on real events |
 | Headline pill | `HeadlineBanner` (`Tokens.Headline`) | See "One meaning, one look": the pill and, beside it, the countdown and the gate badge (mockup v108) |
 
 ## Scrolling
 
-No scroll indicators anywhere, on the Mac or the phone (owner, 2026-11-18, repeated 2026-11-19).
+No scroll indicators anywhere, on the Mac or the phone.
 Every scroll hides its own indicators with TickrDesign's `withoutScrollIndicators()`
 (`scrollIndicators(.never)`, which also beats the Mac's "Always show scroll bars" and the bars a
 connected mouse brings): `scrollEdgeHints()` and `scrollEdgeFades()` apply it to the vertical
@@ -511,14 +511,14 @@ appearing in the UI tests (#711). Each scene's root applies it too, but that alo
 views (bars on Overview and Trades, 2026-11-19). The `scrollbars` rule of `check_swift_rules.py`
 rejects indicators set by hand and any of these scrolls without its modifier.
 
-In their place every vertical scroll view, form and list shows `scrollEdgeHints()` (owner's pick,
-variant B of the 2026-11-18 mockups, `Tokens.Scroll`): an edge with more content beyond it fades
+In their place every vertical scroll view, form and list shows `scrollEdgeHints()` (variant B
+of the mockups, `Tokens.Scroll`): an edge with more content beyond it fades
 the content out over `fade` (72 pt iPhone, 56 pt Mac; above a bar such as the iPhone's tab bar,
 the content under the bar is hidden while more is below), and while more is below, a `surface`
 capsule with `Symbols.scrollMore` sits on the bottom edge; a click or tap scrolls 80% of the
 visible height. At the top and the end the hints fade away in 0.2 s (none with Reduce Motion).
 A scroll view at its end stays at its end when content grows under it while nobody scrolls
-(the first bars widening the Positions tiles brought the chevron back, owner 2026-11-20); at the
+(the first bars widening the Positions tiles brought the chevron back); at the
 top, growth leaves the top in view and the chevron appears. A screen that drives its scroll position itself passes it: `scrollEdgeHints(position:)`. A `Form`
 or `List` gets `scrollEdgeFades()`, the fades without the chevron: a scroll position cannot move a
 form (checked on the iPhone simulator), and a chevron that does nothing would be a dead control.
@@ -527,7 +527,7 @@ fewer `scrollEdgeFades` calls than forms and lists.
 
 ## Sheets
 
-A sheet is as tall as its content (owner, 2026-11-20: the bot actions opened at half height,
+A sheet is as tall as its content (the bot actions opened at half height,
 scrolled, and the chevron sat on Cancel): its root applies TickrDesign's `sheetFitsContent()`.
 The sheet's scroll view (with `scrollEdgeHints()` or `scrollEdgeFades()`) reports how far its
 content runs past its visible height, and the sheet takes its own height plus that as its one
@@ -543,7 +543,7 @@ rule of `check_swift_rules.py` rejects anything else in the apps: `ProgressView`
 (removed), `.redacted(reason: .placeholder)`, a `…Shimmer…`, `…Spinner…` or `…Loader…` type of
 an app's own, and a radar outside the empty-positions state.
 
-**Nothing moves when data arrives** (owner, 2026-11-19, after jerky loaders on the iPhone Chart).
+**Nothing moves when data arrives** (after jerky loaders on the iPhone Chart).
 A skeleton sits in the same place of the screen's layout as the content it stands for and has
 its size: the same cards, rows, row heights and pane heights, never a separate layout of its own
 that the content then replaces. Where a value or a line of text loads inside a laid-out view,
@@ -558,7 +558,7 @@ content on screen and never goes back to the skeleton; controls around the loadi
 | Piece | Component | Rule |
 |---|---|---|
 | Where it loads | `LoadingSlot`, `.skeleton(_:_:)`, `.loadsInPlace(_:)` | See the rule above: the skeleton in the content's place and size, the swap instant, a re-read never back to skeleton |
-| Content loading | `Skeleton` + `SkeletonBlock`, `SkeletonGridLine`, and the shapes `SkeletonLines`, `SkeletonRows`, `SkeletonTiles`, `SkeletonCandles`, `SkeletonPane`, `SkeletonTimeAxis` | The shape of the real layout, in its own frame and column grid; nothing real is shown until the data is ready. Blocks: `separatorStrong` mixed 60% into `surfaceSunken`, radius 5; a text line 9 high (radius 4), a value 16, a pill 20 (radius 6). Grid lines `separator` at 45%. Loader E, "assembly" (owner 2026-11-25, replacing the breath of mockup v121): the blocks stand still; a skeleton that names what loads (or `runs: true`) has a `RunningBar` 8 pt above it, in the card's padding, as an overlay that takes no room: a 2 pt track in `accent` at 10% whose ends fade out over 10%, and an `accent` segment 32% of its width crossing it once every 2 s, eased `cubic-bezier(.45, 0, .55, 1)`. The run is a function of the wall clock (`RunningBar.offset(at:)`), so every bar runs together and one built again goes on. Reduce Motion or an inactive app: the segment stands still in the middle. A sweeping shimmer over the blocks stays forbidden (owner 2026-11-19): the `breath` rule of `check_swift_rules.py` rejects one anywhere in the apps or TickrDesign. One VoiceOver element, "Loading…" (or the Chart's caption) |
+| Content loading | `Skeleton` + `SkeletonBlock`, `SkeletonGridLine`, and the shapes `SkeletonLines`, `SkeletonRows`, `SkeletonTiles`, `SkeletonCandles`, `SkeletonPane`, `SkeletonTimeAxis` | The shape of the real layout, in its own frame and column grid; nothing real is shown until the data is ready. Blocks: `separatorStrong` mixed 60% into `surfaceSunken`, radius 5; a text line 9 high (radius 4), a value 16, a pill 20 (radius 6). Grid lines `separator` at 45%. Loader E, "assembly" (replacing the breath of mockup v121): the blocks stand still; a skeleton that names what loads (or `runs: true`) has a `RunningBar` 8 pt above it, in the card's padding, as an overlay that takes no room: a 2 pt track in `accent` at 10% whose ends fade out over 10%, and an `accent` segment 32% of its width crossing it once every 2 s, eased `cubic-bezier(.45, 0, .55, 1)`. The run is a function of the wall clock (`RunningBar.offset(at:)`), so every bar runs together and one built again goes on. Reduce Motion or an inactive app: the segment stands still in the middle. A sweeping shimmer over the blocks stays forbidden: the `breath` rule of `check_swift_rules.py` rejects one anywhere in the apps or TickrDesign. One VoiceOver element, "Loading…" (or the Chart's caption) |
 | Chart loading (both apps) | `LoadingChart` of each app | The axis grid, a faint candle silhouette that builds (loader E: `SkeletonCandles(builds: true)`; in a 5.6 s cycle the candles rise in left to right from 35% height and clear, each over 8% of the cycle with starts spread over 42%, hold to 78%, fade out together by 93%; on the wall clock; Reduce Motion: every candle still; no running bar on the chart), the price and time axes and every enabled study pane, in the chart's own card and pane heights; the header's price, change and OHLC (Mac) or the bar's symbol, price, change and day's high, low and volume (iOS) as `.skeleton` of themselves in their places; the toolbar (Mac) and the controls under the chart (iOS) stay live; "Loading ABCD · 1 min bars" in the plot's top left (Mac) or on the readout's line (iOS) |
 | Symbols loading | each app's `SymbolsSkeleton` | Mac: 18 skeleton rows in the rows' column grid and a skeleton detail card; iOS: 9 two-line rows |
 | Command in flight | `.inFlight(_:)` on a `.command` or `.action` button | `Spinner` in the glyph's place (Mac 16 pt / 2 pt stroke, iOS 20 pt / 2.5 pt; track `textTertiary` at 22%, a quarter arc in `textTertiary`, one turn in 0.9 s, linear; Reduce Motion: still, pulsing), the label becomes the in-progress words ("Closing ABCD position", `OperatorCommand.inFlightTitle`, `InFlightText`); the button is not dimmed, a second click does nothing, VoiceOver reads the words |
@@ -596,7 +596,7 @@ still reads it. Every control takes a `Tone`.
 | `StatusPill` | A state that needs its word (bot running, a stop's state in a row) | Capsule, `PulseDot` (one pulse per `event` while live) or a `systemImage` in its place, `Typography.badge` uppercase |
 | `IconMetric` | A figure named by a symbol (entry, stop, quantity, time) | Symbol in the tone, `Typography.chipValue` figure, sunken `Radius.medium` chip; the name is its hint. `compact`: a `Radius.small` chip that fits its figure (`captionMono`), in rows under a list item |
 | `ChipFlow` | A row of chips under a list item | Layout that wraps chips onto new lines (`Space.xs` apart) instead of clipping on a narrow phone or at large Dynamic Type |
-| `SteadyFigure` / `FigureShapes` / `ReadoutShapes` | A figure that changes while the pointer or finger moves (the Chart's readout and legends, both apps) | The value drawn over room as wide as the widest shape of its column on the whole chart (digits written as one digit, `FigureShapes.of` takes each sign and power of ten's smallest and largest), so the row never reflows or jumps while scrubbing (owner, 2026-11-20) |
+| `SteadyFigure` / `FigureShapes` / `ReadoutShapes` | A figure that changes while the pointer or finger moves (the Chart's readout and legends, both apps) | The value drawn over room as wide as the widest shape of its column on the whole chart (digits written as one digit, `FigureShapes.of` takes each sign and power of ten's smallest and largest), so the row never reflows or jumps while scrubbing |
 | `OneLineFit` | A row that must stay on one line (the Chart's readout, both apps) | One line, as tall as one line of its font whatever is drawn: its gaps tighten, then its text steps down to the compact font, where it does not fit across; never cut, never wrapped |
 | `MetricChip` | A figure whose label must stay visible | Uppercase `label`, `chipValue` figure, unit in `captionMono`, tone rail on the leading edge |
 | `DeltaTag` | A money change | Triangle up or down, signed figure, `Tone.result` wash |
@@ -617,8 +617,7 @@ still reads it. Every control takes a `Tone`.
 ## Brand: app icon and launch screen
 
 The product name people see is **Tickr** (bundle display name and the String Catalogs); code,
-targets and the repository keep their code name. The mark is "the letter-level" (owner's choice
-of six concepts, 2026-11-25): a lowercase t on a 24-unit grid (3-unit strokes, edges on 1.5-unit
+targets and the repository keep their code name. The mark is "the letter-level": a lowercase t on a 24-unit grid (3-unit strokes, edges on 1.5-unit
 steps, concentric hook arcs of radii 3 and 6, both ends cut at 45 degrees) whose crossbar has
 broken off into a teal price level (`brandLine`); the stem and hook (`brandLetter`) are the price
 path that meets the level and turns up. It sits on a dark tile (`brandTileTop` to
@@ -641,7 +640,7 @@ plus "ickr" in Manrope 700 and ".bot" in a muted grey.
   and level (`BrandLetter` in `textPrimary`, level in `brandLine`, `brandMuted` when muted)
   cropped to `Wordmark.crop`, then "ickr" (Manrope 700, `textPrimary`) and ".bot" (Manrope 500,
   `wordmarkDomain`, as the site) in bundled subsets (`TickrWordmark-Bold/Medium.ttf`, OFL) at `wordmarkTextShare` of its
-  height: it reads "tickr.bot" (owner, 2026-11-28); the Home Screen and Dock name stays "tickr".
+  height: it reads "tickr.bot"; the Home Screen and Dock name stays "tickr".
   `rest` (0…1) shows that much of "ickr.bot", for the openings. Heights: `wordmark` (Mac Overview header, iPhone Home bar and
   sign-in), `wordmarkSmall`, `wordmarkLaunch` (openings, Mac and iPad sign-in). No "Operator"
   word anywhere: the header is the wordmark and the Paper/Live badge.
@@ -658,7 +657,7 @@ plus "ickr" in Manrope 700 and ".bot" in a muted grey.
   hidden until the flying one lands on it, so two are never seen. Once per launch
   (`AppModel.openingPlayed`), not on reopening the window. Reduce Motion: the same cross-fade.
 - The mark stands for the app only: launch, opening, headers, icons and the menu bar. Empty
-  screens never show it (owner, 2026-11-25): `EmptyState` is the system's `ContentUnavailableView`
+  screens never show it: `EmptyState` is the system's `ContentUnavailableView`
   with a quiet SF Symbol (`nothingSymbol`, or `unavailableSymbol` when the list could not be
   read), and loading uses the shared loaders (skeleton, spinner, 2 pt bar). Errors keep a warning
   SF Symbol, so they never look like a calm empty state.

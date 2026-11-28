@@ -3,7 +3,7 @@ import Testing
 @testable import Tickr
 import TickrKit
 
-/// A picked past day on Activity shows only its own trades (owner report 2026-11-17).
+/// A picked past day on Activity shows only its own trades.
 @MainActor
 @Suite struct ActivityDayTests {
   @Test func theAskedDaysDocumentLoads() throws {
@@ -23,7 +23,7 @@ import TickrKit
   }
 }
 
-/// One shown day for every tab (owner report 2026-11-17: Home stepped to yesterday while every
+/// One shown day for every tab (Home stepped to yesterday while every
 /// other tab stayed on today).
 @MainActor
 @Suite struct SharedDayTests {

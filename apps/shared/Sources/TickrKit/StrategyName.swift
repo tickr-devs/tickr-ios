@@ -1,7 +1,7 @@
 import Foundation
 
 /// A strategy's name for a person: "Price action" for the bot's `price-action-v1`, never the raw
-/// id on a screen (owner, 2026-11-28; the board's "Model l2 12-01a"). An id this app does not
+/// id on a screen (the board's "Model l2 12-01a"). An id this app does not
 /// know reads as the bot sent it.
 public enum StrategyName {
   /// The suffix the bot's ids carry for their generation ("-v1"); the version shown is the

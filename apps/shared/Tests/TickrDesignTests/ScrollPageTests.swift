@@ -16,7 +16,7 @@ import Testing
     #expect(page.next == .offset(container * Tokens.Scroll.pageShare))
   }
 
-  @Test("With no more than a page left, a tap goes to the very bottom (owner, 2026-11-19)")
+  @Test("With no more than a page left, a tap goes to the very bottom")
   func shortRestGoesToBottom() {
     let page = ScrollPage()
     // The owner's Home: a little more than the screen, 150 pt below the visible area.

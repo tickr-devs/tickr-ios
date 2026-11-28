@@ -6,7 +6,7 @@ import TickrKit
 
 /// Picking a past day (calendar, day list, title-bar menu, ⌘[): every part of it is read at once,
 /// a day read before shows at once, and the trades are never replaced by the earlier day's, zeros
-/// or silence (owner reports 2026-11-17: picking yesterday seemed to do nothing while the day's
+/// or silence (picking yesterday seemed to do nothing while the day's
 /// other reads took a minute, then Not taken and performance came 20-30 s late).
 extension AppModelTests {
   /// Days of the fixtures (status-response-v1.json serves 2026-11-16 as today).

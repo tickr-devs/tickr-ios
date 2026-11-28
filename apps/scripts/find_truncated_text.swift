@@ -1,4 +1,4 @@
-// Finds truncated text in the layout sweep's pictures (owner rule 2026-11-16: no truncated or
+// Finds truncated text in the layout sweep's pictures (no truncated or
 // clipped text anywhere in the apps, in English and Spanish). SwiftUI ends a text that does not
 // fit with an ellipsis, so every picture is read with Vision's text recognition and every line
 // with an ellipsis is a failure, unless the ellipsis is part of the text itself: a string of the

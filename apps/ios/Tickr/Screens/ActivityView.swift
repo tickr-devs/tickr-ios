@@ -604,7 +604,7 @@ private struct DayCard: View {
     .onChange(of: figures.result) { _, result in count(to: result) }
   }
 
-  /// Rolls the shown result to `result`; at once when the owner asked for less motion.
+  /// Rolls the shown result to `result`; at once under Reduce Motion.
   private func count(to result: Decimal) {
     if reduceMotion {
       shown = result

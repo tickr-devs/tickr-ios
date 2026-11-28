@@ -3,7 +3,7 @@ import SwiftUI
 /// The two ways a card leads somewhere else, as on the Controls board: a light-blue capsule in
 /// the card's header (`HeaderLink`: Details, Lab, Open chart, Review) and a full-width row along
 /// the card's bottom edge (`CardFooterLink`: Show all). Both end only in the disclosure chevron
-/// (owner: chevron only, no arrow).
+/// (chevron only, no arrow).
 
 /// A card header's link: a capsule in its tone (`info` unless the card asks for another) holding an
 /// optional leading symbol, the title and the chevron. `Size.headerLink` tall; on iOS its touch

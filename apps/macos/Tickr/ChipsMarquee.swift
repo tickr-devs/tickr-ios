@@ -27,8 +27,8 @@ import TickrDesign
 ///   (`ChipsMarqueeView`) tracks the pointer in its own coordinates, the very ones it draws the
 ///   row in. SwiftUI hover on the strip did not: the pages' nested hosting views keep tracking
 ///   areas at their frames, not where Core Animation draws them, so the hover went stale or never
-///   began over parts of the strip and the outline lit a chip beside the pointer (owner,
-///   2026-11-19). Paused, the view knows which slots each page draws and where each chip is, so
+///   began over parts of the strip and the outline lit a chip beside the pointer.
+///   Paused, the view knows which slots each page draws and where each chip is, so
 ///   the strip outlines and opens the chip that is under the pointer.
 struct ChipsMarquee<Item: Hashable, Chip: View>: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -206,7 +206,7 @@ struct MarqueePages: Equatable {
 /// screen. Reading the drawn position (the layer's presentation) gave a stale answer in the same
 /// turn of the run loop as a hold or a release: the new scroll was not on screen yet, so the
 /// redraw that follows a release (the outline goes away) read the row as a whole page further on,
-/// and the row jumped to another chip under the pointer (owner, 2026-11-17). So the clock stops
+/// and the row jumped to another chip under the pointer. So the clock stops
 /// while the row is held and the row goes on from the very point where it stopped.
 struct MarqueeClock: Equatable {
   /// Points along the lead page where the current scroll started, or where the row stands still.
@@ -510,7 +510,7 @@ final class ChipsMarqueeView: NSView {
     animation.beginTime = layer.convertTime(now, from: nil)
     animation.fillMode = .backwards
     let scrolled = generation
-    // decorative: the screeners' ticker is ornament; its caller moves it only while the bot runs (owner, 2026-11-16).
+    // decorative: the screeners' ticker is ornament; its caller moves it only while the bot runs.
     CATransaction.setCompletionBlock { [weak self] in
       Task { @MainActor in self?.scrolledOut(scrolled) }
     }

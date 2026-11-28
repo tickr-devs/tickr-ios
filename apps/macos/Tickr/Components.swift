@@ -470,8 +470,8 @@ extension AppModel {
       }
     }
     let events = Board.events(status)
-    // While the bot rests by its schedule the last session's events are not news (a weekend
-    // would show Friday's "shutting down" fence): the quiet item.
+    // While the bot rests by its schedule the last session's events are not news (a stale
+    // "shutting down" from the previous session would read as current): the quiet item.
     if events.isEmpty || botRun?.calm == true {
       return [TickerItem(id: Self.quietTickerID, tag: String(localized: L10n.Flow.quietTag),
         text: String(localized: L10n.Flow.nothingYet), tone: .muted)]
