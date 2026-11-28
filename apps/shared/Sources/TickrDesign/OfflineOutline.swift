@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A card's content while the link to the bot is down and nothing was ever read (mockup "no
-/// connection" v2, owner 2026-11-18): the quiet grey outline of text lines, never zeros, "nothing
+/// connection" v2): the quiet grey outline of text lines, never zeros, "nothing
 /// today" or an error of its own; the one connection banner above says why. It holds still: no
 /// read is in flight to show (a loading `Skeleton` sweeps, this does not).
 public struct OfflineOutline: View {

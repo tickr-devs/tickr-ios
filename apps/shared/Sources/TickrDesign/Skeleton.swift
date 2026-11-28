@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Content loading (mockup v102, loader E "assembly", owner 2026-11-25): the shape of the real
+/// Content loading (mockup v102, loader E "assembly"): the shape of the real
 /// layout in `SkeletonBlock`s that stand still, and, on a skeleton that names what loads, a 2 pt
 /// `RunningBar` just above it whose `accent` segment crosses once every `Loading.barSeconds`.
-/// Never a sweeping shimmer over the blocks (owner 2026-11-19), never a radar and never the
+/// Never a sweeping shimmer over the blocks, never a radar and never the
 /// system spinner; nothing real is shown until the data is ready.
 ///
 /// Put the blocks (and grid lines, `SkeletonGridLine`) inside, laid out exactly as the content

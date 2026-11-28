@@ -5,7 +5,7 @@ import TickrKit
 /// Where the bot trades, as the iOS Settings board draws it: Sandbox | Production with the bot's
 /// environment raised and Production locked. The phone only shows it: Sandbox or Production is set
 /// in config on the Mac, and Production also needs the owner's authorization file there, so
-/// nothing here can be tapped. Another environment (the demo day, a name the owner chose) raises
+/// nothing here can be tapped. Another environment (the demo day, a name set in config) raises
 /// no segment and is named by its badge above them. A section of its own, as is
 /// `NotificationsSection`, so the Safety screen (IOSGateAlerts, still a backlog board with no screen
 /// in the app) shows the same one.

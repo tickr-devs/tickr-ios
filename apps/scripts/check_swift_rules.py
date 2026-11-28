@@ -44,7 +44,7 @@ format   (apps/macos, apps/ios) Numbers are formatted only by TickrDesign (`Mone
          `FloatingPointFormatStyle`, `NumberFormatter`, `String(format:` or `.currency(code:`.
          A line that sets an `accessibilityValue` may let VoiceOver read a number in the
          person's locale.
-         Money is always in dollars (owner rule 2026-11-16, one meaning one look). `Money.signed`,
+         Money is always in dollars (one meaning one look). `Money.signed`,
          `Money.plain` and `Money.number` write a bare figure, so a call that leaves their cents
          default (or passes `Money.centsDigits`) is an amount without its "$": use
          `Money.signedUSD` / `Money.usd`, `Money.price` for a price, or name the digits of a
@@ -55,15 +55,15 @@ format   (apps/macos, apps/ios) Numbers are formatted only by TickrDesign (`Mone
 stopsymbol  (apps/macos, apps/ios) A stop's symbols (every SF Symbol with "shield") come only
          from TickrDesign's `StopState` constants, one symbol per meaning. A shield that means
          something else is marked `// symbol: <meaning>` on its line or the line above.
-breath   A skeleton stands still under its running bar (loader E, owner 2026-11-25): no
+breath   A skeleton stands still under its running bar (loader E): no
          sweeping shimmer band over the blocks anywhere, TickrDesign included (no identifier
          holding "shimmer").
-truncation  No text is ever cut (owner rule 2026-11-16, docs/design-system.md "Text is never
+truncation  No text is ever cut (docs/design-system.md "Text is never
          cut"): no `.lineLimit`, `.truncationMode`, `.minimumScaleFactor` or
          `.allowsTightening`. A text that does not fit wraps or its layout adapts; one that must
          stay on one line takes its whole width with `.fixedSize()`.
 
-One look per element (owner rule 2026-11-16: the same element looks the same on every screen of
+One look per element (the same element looks the same on every screen of
 both apps; docs/design-system.md "One look per element"). Checked in the apps (apps/macos,
 apps/ios), not in TickrDesign, where the shared looks live:
 styles   No `ButtonStyle`, `PrimitiveButtonStyle`, `ToggleStyle` or `LabelStyle` of an app's own:
@@ -528,7 +528,7 @@ def settings_violations(path: Path) -> list[tuple[int, str]]:
 
 
 # Motion that runs on its own clock: a repeating animation or a TimelineView redrawn every frame.
-# The owner's rule (docs/design-system.md, "Motion"): anything that reads as data or activity
+# The rule of docs/design-system.md, "Motion": anything that reads as data or activity
 # moves only when the bot's data changes. Pure decoration (the brand mark, an empty-state
 # ornament) may loop, marked `// decorative: <why>` on the same line or the line above.
 LOOP = re.compile(
@@ -538,7 +538,7 @@ LOOP = re.compile(
 DECORATIVE = "// decorative:"
 
 
-# A sweeping shimmer band, the loader the owner had replaced (2026-11-19).
+# A sweeping shimmer band, the replaced loader.
 SHIMMER = re.compile(r"[Ss]himmer")
 
 
@@ -894,7 +894,7 @@ def cause_violations(path: Path) -> list[tuple[int, str]]:
 
 
 
-# Scroll indicators: the owner wants none, anywhere (2026-11-18). Each scene's root hides them once
+# Scroll indicators: none, anywhere. Each scene's root hides them once
 # with TickrDesign's `withoutScrollIndicators()`; an app never sets them view by view.
 OWN_INDICATORS = re.compile(r"\bshowsIndicators\s*:|\.scrollIndicators\s*\(")
 # A scene of an app: its root view must hide the indicators.
@@ -902,7 +902,7 @@ SCENE = re.compile(
     r"\b(?:WindowGroup|Window|Settings|MenuBarExtra|DocumentGroup|UtilityWindow)\s*[({]")
 APP_TYPE = re.compile(r":\s*App\s*\{")
 NO_INDICATORS = ".withoutScrollIndicators()"
-# In place of the indicators (owner's pick, 2026-11-18): a scroll view that may scroll vertically
+# In place of the indicators: a scroll view that may scroll vertically
 # shows TickrDesign's `scrollEdgeHints()` (edge fade and chevron); a form or a list, which a scroll
 # position cannot move, `scrollEdgeFades()` (the fade only).
 VERTICAL_SCROLL = re.compile(r"\bScrollView\s*(?:\((?!\s*\.horizontal\b)|\{)")
@@ -910,8 +910,8 @@ EDGE_HINTS = ".scrollEdgeHints("
 FORM_SCROLL = re.compile(r"\b(?:Form|List)\s*[({]")
 EDGE_FADES = ".scrollEdgeFades("
 # A scroll that shows no edge hints (a sideways scroll view, a table) hides its indicators itself:
-# on the Mac a scene root's `withoutScrollIndicators()` did not reach the screens' scroll views
-# (owner, 2026-11-19). A scrolling chart is left out: on the Mac chart with every study the
+# on the Mac a scene root's `withoutScrollIndicators()` did not reach the screens' scroll views.
+# A scrolling chart is left out: on the Mac chart with every study the
 # modifier kept the chart screen from appearing in the UI tests (#711).
 PLAIN_SCROLL = re.compile(r"\bScrollView\s*\(\s*\.horizontal\b|\bTable\s*[({<]")
 
@@ -933,7 +933,7 @@ def scrollbar_violations(path: Path) -> list[tuple[int, str]]:
         found.extend(plain)
     return found
 
-# A sheet's height (owner, 2026-11-20: the bot actions opened at half height, scrolled, and the
+# A sheet's height (the bot actions opened at half height, scrolled, and the
 # chevron sat on Cancel): every sheet is as tall as its content through TickrDesign's
 # `sheetFitsContent()`; an app never picks a detent of its own.
 OWN_DETENT = re.compile(r"\.presentationDetents\s*\(")

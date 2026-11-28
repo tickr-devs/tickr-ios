@@ -159,8 +159,8 @@ struct CandleChart: View {
 
   /// Where the finger is on the chart while it touches.
   @State private var touched: Date?
-  /// The candle the finger last rested on, held after it lifts so its values can be read
-  /// (owner, 2026-11-18); a tap lets it go.
+  /// The candle the finger last rested on, held after it lifts so its values can be read;
+  /// a tap lets it go.
   @State private var held: Date?
   /// The candle the readout, legends and crosshair show: the touched one, else the held one.
   private var selected: Date? { touched ?? held }
@@ -340,8 +340,8 @@ struct CandleChart: View {
     .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { chartWidth = $0 })
     .chartXSelection(value: touch)
-    // A tap on a mark holds its candle, so its label and the readout say what it is (owner,
-    // 2026-11-20: the dots could not be tapped); any other tap lets a held candle go.
+    // A tap on a mark holds its candle, so its label and the readout say what it is
+    // (the marks alone are too small to tap); any other tap lets a held candle go.
     .simultaneousGesture(SpatialTapGesture().onEnded { tap in
       held = markedCandle(atX: tap.location.x).map(middle)
     })
@@ -1234,7 +1234,7 @@ struct CandleChart: View {
   }
 
   /// The touched candle's open, high, low, close, volume and change, or the chart's caption: always
-  /// one line at one height (owner, 2026-11-20: the line broke in two and back while scrubbing,
+  /// one line at one height (the line broke in two and back while scrubbing,
   /// as the volume grew a digit, and the chart jumped). Each figure keeps the width of the widest
   /// of its column on the whole chart (`SteadyFigure`), so the line's width holds while the
   /// finger moves; where it does not fit across, its gaps tighten, then its text steps down a size.

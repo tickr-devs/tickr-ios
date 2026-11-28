@@ -87,7 +87,7 @@ struct DayArrowsTests {
   @Test("A Saturday with the last status on Wednesday: the live page is Wednesday, back goes before it")
   func liveDayIsTheLastStatusDay() throws {
     let saturday = try WireDate("2026-11-28")
-    // Wednesday 2026-11-25 20:00 ET, the owner's recording.
+    // Wednesday 2026-11-25 20:00 ET.
     let wednesday = Date(timeIntervalSince1970: 1_795_654_800)
     let live = DaySteps.liveDay(today: saturday, lastStatus: wednesday)
     #expect(live.text == "2026-11-25")

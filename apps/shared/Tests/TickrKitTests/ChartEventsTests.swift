@@ -69,7 +69,7 @@ struct ChartEventsTests {
     #expect(events[0].candle == Self.base.addingTimeInterval(Self.minute))
   }
 
-  /// The owner's ABX day (2026-11-17): WATCH bars broken by IGNORE and HOLD, and WATCH bars whose
+  /// An ABX day: WATCH bars broken by IGNORE and HOLD, and WATCH bars whose
   /// checks changed, drew dozens of watch dots. One watch is one mark until something else.
   @Test("IGNORE and HOLD between WATCH bars do not start a new watch; an EXIT does")
   func watchThroughIgnore() throws {

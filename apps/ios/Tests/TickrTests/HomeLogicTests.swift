@@ -73,8 +73,7 @@ import TickrKit
   }
 
   /// While the bot rests by its schedule (a weekend), its last session's status is old by design:
-  /// a quiet grey dot and "updated 2 d ago", never an amber "· stale" (owner's screenshot,
-  /// 2026-11-28).
+  /// a quiet grey dot and "updated 2 d ago", never an amber "· stale".
   @Test func restingBotsOldStatusIsNotStale() throws {
     let stale = try fixture(StatusResponseV1.self, "status-response-v1.stale.json")
     #expect(ConnectionFreshness.color(response: stale, fetchError: nil, rests: true) == Palette.textQuaternary)

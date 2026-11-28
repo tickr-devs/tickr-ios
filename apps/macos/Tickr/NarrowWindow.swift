@@ -1,8 +1,8 @@
 import SwiftUI
 import TickrDesign
 
-/// What a main window narrower than its comfortable least size changes (owner decision
-/// 2026-11-16, option A; the MainNarrow v110 board): what the title bar holds, and whether the
+/// What a main window narrower than its comfortable least size changes (option A,
+/// the MainNarrow v110 board): what the title bar holds, and whether the
 /// sidebar is an icon rail. Read from the window's width and the title bar's data only, never from
 /// a layout pass, so a resize crosses each threshold once and nothing feeds back into the width.
 struct WindowWidthFit: Equatable {
@@ -36,7 +36,7 @@ struct WindowWidthFit: Equatable {
 }
 
 /// What the title bar holds beside its line, the first of these that fits the window whole
-/// (owner rule 2026-11-16: no text in the title bar is cut or moved into the "»" overflow menu).
+/// (no text in the title bar is cut or moved into the "»" overflow menu).
 struct TitleBarFit: Equatable {
   /// The day stepper ‹ day › and Today stay in the title bar; otherwise they sit in Overview's
   /// header beside the wordmark (MainNarrow v110).

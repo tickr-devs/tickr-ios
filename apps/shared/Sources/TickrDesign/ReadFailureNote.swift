@@ -32,7 +32,7 @@ public extension EnvironmentValues {
 }
 
 /// A card's own failed read, said the same everywhere: while the link to the bot is down, nothing
-/// at all (the one connection banner says why, owner 2026-11-18: no card repeats it); while it
+/// at all (the one connection banner says why; no card repeats it); while it
 /// is up, a short plain message, with the technical cause (the API client's words) only behind
 /// "Details".
 public struct ReadFailureNote: View {

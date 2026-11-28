@@ -242,7 +242,7 @@ final class ChartPointer {
   @ObservationIgnored var time: Date?
   /// The pane under the pointer and where in it, for the horizontal line and its value tag.
   var hover: ChartHover?
-  /// A click held the crosshair on its candle (owner, 2026-11-18): the pointer may leave to read
+  /// A click held the crosshair on its candle: the pointer may leave to read
   /// the values, and the crosshair, readout and legend stay on that candle until the next click.
   private(set) var pinned = false
 

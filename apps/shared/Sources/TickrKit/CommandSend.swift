@@ -134,7 +134,7 @@ public final class CommandKeyStore {
   public private(set) var server: URL?
   /// Commands being sent now, by any model: a second press of one in the other layout while its
   /// first send has no answer yet would go out under a new key (the first is not lost yet), so it
-  /// is refused instead (Fable on #847, 2026-11-26).
+  /// is refused instead.
   public private(set) var sending: Set<OperatorCommand> = []
 
   public init() {}

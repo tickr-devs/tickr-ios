@@ -71,7 +71,7 @@ extension Tokens {
   /// A list that grows with the day or the history inside a card (`CappedList`).
   public enum Lists {
     /// Least rows a card shows of such a list before "Show all N ›"; a card the window makes
-    /// taller shows more (owner, 2026-11-18: never an ever-longer card, never a scroll inside it).
+    /// taller shows more (never an ever-longer card, never a scroll inside it).
     /// Events of the day or of the history: fills, signals not taken, refusals by cause.
     public static let cappedRows = 5
     /// Things compared side by side: strategy versions, a symbol's trades.
@@ -82,7 +82,7 @@ extension Tokens {
     public static let journalRows = 10
     /// Trading days in the day picker's popover before "Show all trading days" (board MacDayPicker).
     public static let dayPickerRows = 7
-    /// The watchdog's restarts on the System card (owner, 2026-11-19; at most one a day).
+    /// The watchdog's restarts on the System card (at most one a day).
     public static let restartRows = 5
   }
 }

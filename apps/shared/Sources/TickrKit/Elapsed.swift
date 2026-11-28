@@ -1,7 +1,7 @@
 import Foundation
 
 /// How long ago something happened, short and readable at any length: "47 s", "12 min", "5 h",
-/// "2 d", never "179,318 s" (owner, 2026-11-28: raw seconds on a stale status). The apps put it
+/// "2 d", never "179,318 s" (raw seconds on a stale status). The apps put it
 /// in their own sentence ("updated 47 s ago", "no answer for 12 min").
 public enum Elapsed {
   /// Up to this many seconds the text counts seconds (2 min), then minutes.

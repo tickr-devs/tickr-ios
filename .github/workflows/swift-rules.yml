@@ -27,6 +27,8 @@ jobs:
       # Here, not in the Python tests: this job runs on every pull request, docs-only ones too.
       - name: No git conflict markers in tracked files
         run: python3 .github/scripts/check_conflict_markers.py
+      - name: No chat quotes or decision attributions in tracked files
+        run: python3 .github/scripts/check_no_chat.py
       - name: Swift code rules (apps/scripts/check_swift_rules.py)
         run: python3 apps/scripts/check_swift_rules.py
       # The tests of the rule scripts, brand assets and translations (tests/): stdlib plus pytest,

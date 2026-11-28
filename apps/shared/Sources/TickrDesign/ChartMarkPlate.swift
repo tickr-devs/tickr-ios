@@ -3,7 +3,7 @@ import SwiftUI
 /// A trade's or a decision's label on a chart's price pane, both apps: bold mono on a plate
 /// washed in its colour, over the surface so it stays readable on the candles. Shown while few
 /// marks are on screen (`Tokens.Chart.markLabelLimit`), and on the iPhone over the marks of the
-/// candle a finger holds or taps (owner, 2026-11-20: "what are these dots, I can't tap them").
+/// candle a finger holds or taps, since the marks alone are too small to tap.
 public struct ChartMarkPlate: View {
   let text: LocalizedStringResource
   let color: Color

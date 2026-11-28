@@ -11,7 +11,7 @@ struct ElapsedTests {
       == String(localized: L10n.elapsedSeconds(Elapsed.secondsShownUpTo - 1)))
     #expect(Elapsed.text(seconds: Elapsed.secondsShownUpTo) == String(localized: L10n.elapsedMinutes(2)))
     #expect(Elapsed.text(seconds: 3 * 3_600) == String(localized: L10n.elapsedHours(3)))
-    // The owner's screenshot (2026-11-28): a status 179,318 s old reads "2 d", never seconds.
+    // A status 179,318 s old reads "2 d", never seconds.
     #expect(Elapsed.text(seconds: 179_318) == String(localized: L10n.elapsedDays(2)))
   }
 

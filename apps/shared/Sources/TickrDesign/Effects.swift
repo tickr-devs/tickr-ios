@@ -67,7 +67,7 @@ public struct Rise: ViewModifier {
 
   public func body(content: Content) -> some View {
     // Content that takes a skeleton's place (`LoadingSlot`) shows at once, where the skeleton
-    // was: a rise there read as the loader jumping (owner, 2026-11-19).
+    // was: a rise there read as the loader jumping.
     let isShown = shown || inPlace
     let still = reduceMotion || inPlace
     // Applied when drawing, not in layout: animated as plain opacity and offset, each frame of the

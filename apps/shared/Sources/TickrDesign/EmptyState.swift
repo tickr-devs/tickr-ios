@@ -3,7 +3,7 @@ import SwiftUI
 /// A view with nothing to show yet, said the same everywhere in both apps: the system's empty
 /// state (a quiet SF Symbol, a plain title and an optional line under it), centred in the room it
 /// is given (never pinned to a corner of its card). The brand mark is not used here: it stands
-/// for the app, not for missing data (owner, 2026-11-25). A refused or failed read is
+/// for the app, not for missing data. A refused or failed read is
 /// `UnavailableState` instead.
 public struct EmptyState: View {
   /// Nothing yet: a calm, normal emptiness.

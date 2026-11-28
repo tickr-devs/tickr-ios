@@ -261,8 +261,8 @@ public final class AppModel {
   /// again behind it (`PastDays`).
   @ObservationIgnored private var pastDays = PastDays<DayParts>()
   /// Today's parts as last shown before a past day was picked: back on today they show at once
-  /// and are read again behind it, instead of empty cards refilling (owner's live check
-  /// 2026-11-17). Only for the New York date they were read on.
+  /// and are read again behind it, instead of empty cards refilling.
+  /// Only for the New York date they were read on.
   @ObservationIgnored private var todayParts: (day: WireDate, parts: DayParts)?
   public private(set) var todayDocument: DayV1?
   /// The active strategy's ENTERs on the shown day that did not become a position; nil until read.
@@ -984,7 +984,7 @@ public final class AppModel {
 
   /// Reads every card of the picked day at once (flow, watched symbols, symbols, fast movers,
   /// journal, Not taken, performance) and shows them together once all have answered,
-  /// each with its document or its own cause (owner 2026-11-22: what cannot show at once shows
+  /// each with its document or its own cause (what cannot show at once shows
   /// its loader, then all of it at once, never cards popping in one by one). The API keeps a
   /// past day's answers once built (api/settled.py), so they normally all answer within
   /// milliseconds; a day it has not built yet it builds in one pass for all of them, so they
@@ -1094,7 +1094,7 @@ public final class AppModel {
   /// Reads every part of the picked day at once: its trades, shown as soon as they come (the
   /// document every screen of a past day shows), and its cards, shown together
   /// (`readDayCards`). One after another, each waited for the ones before it, and the last (Not
-  /// taken, performance) came seconds after the trades (owner report 2026-11-17).
+  /// taken, performance) came seconds after the trades.
   private func loadSelectedDay() async {
     async let documentRead: Void = readSelectedDayDocument()
     async let cardsRead: Void = readDayCards()

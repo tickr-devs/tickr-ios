@@ -222,8 +222,7 @@ struct SymbolsView: View {
       Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin)
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.m) {
         // Fast movers: the flagged symbols, and apart from them the open positions and waiting
-        // symbols pinned on top, so the tab's count and this line agree (owner test 2026-11-18:
-        // 74 vs 79).
+        // symbols pinned on top, so the tab's count and this line agree.
         let pinned = tab == .fastMovers ? shown.filter { $0.mover == nil }.count : 0
         Text(pinned > 0 ? L10n.Symbols.showingMovers(shown.count - pinned, pinned) : L10n.Symbols.showingAll(shown.count))
         Spacer(minLength: 0)
@@ -388,7 +387,7 @@ private struct SymbolsGrid: View {
   static let dollarsWidth: CGFloat = 64
   static let stageWidth: CGFloat = 142
   /// The time column is as wide as its clock ("09:32:01") in the lines' font, never a set width:
-  /// a time on two lines read "09:32" over ":01" (owner, 2026-11-23).
+  /// a time on two lines read "09:32" over ":01".
   static let timeShapes = FigureShapes.shapes([ClockText.seconds(.distantPast)])
   /// Every second line is striped.
   static let stripeEvery = 2

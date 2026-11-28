@@ -1019,7 +1019,7 @@ private struct NotTakenCard: View {
   @State private var arrived: Set<SkippedGroup.ID> = []
   let showOnChart: (String) -> Void
 
-  /// Rows the card shows before "Show all N ›" (owner, MacTrades v139).
+  /// Rows the card shows before "Show all N ›" (mockup board MacTrades v139).
   static let rows = 3
   /// A new row's flash reaches a little past it, as the design's row background does.
   static let rowOutset = EdgeInsets(

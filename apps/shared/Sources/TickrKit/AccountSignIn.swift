@@ -3,7 +3,7 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Signing in with the owner's tickr.bot account on the app's own screens (owner, 2026-11-27: no
+/// Signing in with the owner's tickr.bot account on the app's own screens (no
 /// web sheet, the site's own ways in). tickr.bot's headless API for apps: a passkey, email and
 /// password, or a code by email, then a second step (authenticator code, passkey or recovery code)
 /// when the account asks for one. Once signed in, tickr.bot gives a one-minute grant for the bot
