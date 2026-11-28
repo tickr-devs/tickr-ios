@@ -69,11 +69,6 @@ struct ScrollEdges: Equatable {
   static func keepsEnd(old: ScrollEdges, new: ScrollEdges, idle: Bool) -> Bool {
     idle && old.above && !old.below && new.below
   }
-
-  /// How far the content runs past the visible height (negative when it is shorter).
-  static func overflow(_ geometry: ScrollGeometry) -> CGFloat {
-    geometry.contentSize.height - geometry.containerSize.height
-  }
 }
 
 /// Where the chevron takes the scroll view next: one more page, or the very bottom.
@@ -153,16 +148,30 @@ struct ScrollEdgeHints: ViewModifier {
       .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { _, new in
         page.follow(new)
       }
-      .onScrollGeometryChange(for: CGFloat.self) { ScrollEdges.overflow($0) } action: { _, new in
+      // In a sheet as tall as its content: the sheet around this scroll view, read with the
+      // scroll view's own height in one pass, and the content's height (`SheetFitting`).
+      .onGeometryChange(for: CGFloat?.self) { proxy in
+        proxy.bounds(of: .named(SheetHeight.space)).flatMap {
+          SheetHeight.chrome(sheet: $0.height, scroll: proxy.size.height)
+        }
+      } action: { chrome in
+        guard let sheet, let chrome else { return }
+        sheet.chrome = chrome
+        needed = sheet.needed
+      }
+      // The content with the top inset a sheet's own navigation bar puts over it (70 pt on a
+      // 6.3-inch iPhone): the bar is not part of the sheet area the chrome is read from. The
+      // bottom inset is the home indicator's, which a detent's height leaves out.
+      .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height + $0.contentInsets.top } action: { _, new in
         guard let sheet else { return }
-        sheet.overflow = new
+        sheet.content = new
         needed = sheet.needed
       }
       .onAppear {
         // Back on this page: its height as it was, until its own scroll view measures again.
         if let sheet, let needed {
           sheet.needed = needed
-          sheet.overflow = nil
+          sheet.content = nil
         }
       }
       // The scroll view's frame stops at the insets while its content runs on under the bars:
