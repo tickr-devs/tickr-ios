@@ -9,10 +9,12 @@ private final class OneAnswer: APITransport {
   private let status: Int
   private let body: Data
   private let fails: Bool
+  private let headers: [String: String]?
 
-  init(_ status: Int, _ body: Data) {
+  init(_ status: Int, _ body: Data, headers: [String: String]? = nil) {
     self.status = status
     self.body = body
+    self.headers = headers
     fails = false
   }
 
@@ -20,6 +22,7 @@ private final class OneAnswer: APITransport {
   init(failing: Void) {
     status = 0
     body = Data()
+    headers = nil
     fails = true
   }
 
@@ -29,7 +32,7 @@ private final class OneAnswer: APITransport {
     asked.withLock { $0.append(request) }
     if fails { throw URLError(.networkConnectionLost) }
     let url = try #require(request.url)
-    let response = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil))
+    let response = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: headers))
     return (body, response)
   }
 }
@@ -64,6 +67,12 @@ private final class OneAnswer: APITransport {
     let outcome = await CommandSend.send(.flatten, key: Self.key, client: try client(transport))
     guard case .refused(let cause) = outcome else { Issue.record("\(outcome)"); return }
     #expect(!cause.contains("409") && !cause.contains("conflict"))
+  }
+
+  @Test func aBudgetWithRetryAfterQueuedNothing() async throws {
+    let transport = OneAnswer(429, try refusal("auth_rate_limited"), headers: [APIClient.retryAfterHeader: "120"])
+    let outcome = await CommandSend.send(.flatten, key: Self.key, client: try client(transport))
+    guard case .refused = outcome else { Issue.record("\(outcome)"); return }
   }
 
   @Test func aLostAnswerOrAServerErrorIsUnknown() async throws {
