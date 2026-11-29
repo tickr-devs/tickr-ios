@@ -82,6 +82,9 @@ struct TickrMacApp: App {
       SettingsView()
         .withoutScrollIndicators()
         .hintHost()
+        // The tour's Settings tips, in the Settings window the tour opens for them.
+        .tourHost(.settings)
+        .tourRegularScreens()
         .readFailureContext(model)
         .environment(model)
         .tint(Palette.info)
@@ -281,7 +284,7 @@ private struct MainWindow: View {
         .background(ScreenRoomReader { if room != $0 { room = $0 } })
         .overlay { OpeningOverlay() }
         // The first-run tour's tips over the window, in the Mac's words.
-        .tourHost()
+        .tourHost(.screens)
         .tourRegularScreens()
         .readFailureContext(model)
         .environment(model)

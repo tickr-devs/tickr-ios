@@ -100,7 +100,7 @@ public enum AlertText {
   public static var routingUnusable: LocalizedStringResource {
     LocalizedStringResource("kit.alerts.routingUnusable",
       // swiftlint:disable:next line_length
-      defaultValue: "The routing file cannot be used, so every alert goes everywhere. Delete it on the Mac to choose again.", bundle: bundle)
+      defaultValue: "The routing file cannot be used, so every alert goes everywhere. Delete it on the server to choose again.", bundle: bundle)
   }
   /// Note under the alert switches.
   public static var appliesNext: LocalizedStringResource {

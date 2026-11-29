@@ -29,7 +29,7 @@ enum Pace {
 
 /// What the API answered to Start.
 public enum BotStartOutcome: Equatable, Sendable {
-  /// launchd took the start; `stopCleared` says an earlier Stop was removed first.
+  /// The bot's host took the start; `stopCleared` says an earlier Stop was removed first.
   case accepted(stopCleared: Bool)
   /// Not started, with the API's cause.
   case refused(String)
@@ -1227,7 +1227,7 @@ public final class AppModel {
   /// Stop is the stop-bot command: the bot drains itself and refuses while a trade is open.
   public var canStopBot: Bool { commandsEnabled && status?.botState == .running }
 
-  /// Asks the API to start the bot job through launchd (POST /commands/start-bot), once.
+  /// Asks the API to start the bot job on its host (POST /commands/start-bot), once.
   public func startBot() async {
     guard canStartBot else { return }
     if let ownerCheck {

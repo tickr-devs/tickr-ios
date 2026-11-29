@@ -269,7 +269,7 @@ enum L10n {
     static func stoppedOpen(_ count: Int) -> LocalizedStringResource {
       LocalizedStringResource("bot.stoppedOpen",
         // swiftlint:disable:next line_length
-        defaultValue: "Open positions: \(count). Each stays under its broker stop, a DAY order: nothing closes it at the session's end. Close them in Webull, or run tickr clear-stop on this Mac and start the bot to trade again.",
+        defaultValue: "Open positions: \(count). Each stays under its broker stop, a DAY order: nothing closes it at the session's end. Close them in Webull, or start the bot to trade again, which clears the earlier Stop.",
         bundle: L10n.bundle)
     }
     static var silentTitle: LocalizedStringResource {
@@ -278,7 +278,7 @@ enum L10n {
     static func silentOpen(_ count: Int) -> LocalizedStringResource {
       LocalizedStringResource("bot.silentOpen",
         // swiftlint:disable:next line_length
-        defaultValue: "Open positions: \(count). The bot's status is stale: it may have stopped. Each position stays under its broker stop, a DAY order: nothing closes it at the session's end. Check the bot on this Mac or close the positions in Webull.",
+        defaultValue: "Open positions: \(count). The bot's status is stale: it may have stopped. Each position stays under its broker stop, a DAY order: nothing closes it at the session's end. Check the bot on the server or close the positions in Webull.",
         bundle: L10n.bundle)
     }
     static var ownerNotConfirmed: LocalizedStringResource {
@@ -836,7 +836,7 @@ enum L10n {
     }
     static var configFootnote: LocalizedStringResource {
       LocalizedStringResource("settings.configFootnote",
-        defaultValue: "Read-only. Change it in the config on the Mac.",
+        defaultValue: "Read-only. Change it in the bot's config on the server.",
         bundle: L10n.bundle)
     }
     static var notReachable: LocalizedStringResource {
@@ -919,7 +919,7 @@ enum L10n {
     }
     static var jobsFooter: LocalizedStringResource {
       LocalizedStringResource("settings.jobsFooter",
-        defaultValue: "launch: Mac local time · other times ET",
+        defaultValue: "all times ET",
         bundle: L10n.bundle)
     }
     static var notRunning: LocalizedStringResource {
@@ -971,7 +971,7 @@ enum L10n {
     }
     static var environmentFixed: LocalizedStringResource {
       LocalizedStringResource("settings.environmentFixed",
-        defaultValue: "Set in the config on the Mac. The app cannot switch it, by design.",
+        defaultValue: "The app shows the environment the bot trades in.",
         bundle: L10n.bundle)
     }
     static var recordedDays: LocalizedStringResource {
@@ -1003,7 +1003,7 @@ enum L10n {
     static var cleanup: LocalizedStringResource {
       LocalizedStringResource("settings.cleanup",
         // swiftlint:disable:next line_length
-        defaultValue: "Clean-up runs on the Mac while the bot is stopped: it compresses finished days and trims caches and old archives.",
+        defaultValue: "Clean-up runs on the server while the bot is stopped: it compresses finished days and trims caches and old archives.",
         bundle: L10n.bundle)
     }
     static var themeSystem: LocalizedStringResource {
@@ -2763,7 +2763,7 @@ enum L10n {
     static var replayNote: LocalizedStringResource {
       LocalizedStringResource("lab.replayNote",
         // swiftlint:disable:next line_length
-        defaultValue: "Replays a strategy version over the data fetched on the Mac, at low priority. Simulated: the bot never reads it.",
+        defaultValue: "Replays a strategy version over the data fetched on the server, at low priority. Simulated: the bot never reads it.",
         bundle: L10n.bundle)
     }
     /// Card: every model version and its role.
@@ -2790,7 +2790,7 @@ enum L10n {
     static var replayPriority: LocalizedStringResource {
       LocalizedStringResource("lab.replayPriority",
         // swiftlint:disable:next line_length
-        defaultValue: "Replays on the Mac at low priority, one version after the other over the same days. Outside the session only; during it the button rests with the reason.",
+        defaultValue: "Replays on the server at low priority, one version after the other over the same days. Outside the session only; during it the button rests with the reason.",
         bundle: L10n.bundle)
     }
     /// Replay button once a run has a result.

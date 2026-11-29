@@ -27,7 +27,8 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
   /// The section a tour tip's screen is on: positions live on the Overview.
   init(_ screen: TourScreen) {
     switch screen {
-    case .home, .positions: self = .overview
+    // Settings has its own window, over Overview.
+    case .home, .positions, .settings: self = .overview
     case .activity: self = .trades
     case .chart: self = .chart
     }
@@ -96,7 +97,15 @@ struct RootView: View {
 
   private var section: AppSection { model.section }
 
-  private var fit: WindowWidthFit { WindowWidthFit.make(width: windowWidth, model: model, chart: chart) }
+  /// The first-run tour: its day tip shows the day controls in Overview's header, as a narrow
+  /// window does, since a tip can light only what the window's content draws, not the title bar.
+  @State private var tour = Container.shared.tour()
+
+  private var fit: WindowWidthFit {
+    var fit = WindowWidthFit.make(width: windowWidth, model: model, chart: chart)
+    if tour.step == .days { fit.titleBar.stepper = false }
+    return fit
+  }
 
   /// In a window narrow enough for the icon rail, what the sidebar button switches: the full
   /// sidebar in place of the rail.
@@ -164,6 +173,9 @@ struct ScreenColumn: View {
   @State private var opened: Set<AppSection> = []
   /// The first-run tour: each tip opens the section it shows on.
   @State private var tour = Container.shared.tour()
+  #if os(macOS)
+  @Environment(\.openSettings) private var openSettings
+  #endif
 
   private var section: AppSection { model.section }
 
@@ -215,6 +227,13 @@ struct ScreenColumn: View {
     .animation(Tokens.Motion.standard, value: model.unattendedPositions)
     .animation(Tokens.Motion.standard, value: model.connectionState)
     .onChange(of: section) { old, _ in opened.insert(old) }
+    #if os(macOS)
+    // The tour's Settings tips open the Settings window; it closes itself after them. The iPad's
+    // Settings sheet opens from its own root.
+    .onChange(of: tour.step?.screen == .settings) { _, inSettings in
+      if inSettings { openSettings() }
+    }
+    #endif
     .onChange(of: tour.step, initial: true) { _, step in
       guard let step else { return }
       model.section = AppSection(step.screen)

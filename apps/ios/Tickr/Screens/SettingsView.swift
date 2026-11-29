@@ -36,60 +36,64 @@ struct SettingsView: View {
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    Form {
-      // As on the design: where the bot is, then the bot itself.
-      connectionCard.cardRise(step: Order.connection.rawValue)
-      if let status = model.status { botCard(status).cardRise(step: Order.bot.rawValue) }
+    // The reader lets the tour's Settings tips scroll their section into view.
+    ScrollViewReader { reader in
+      Form {
+        // As on the design: where the bot is, then the bot itself.
+        connectionCard.cardRise(step: Order.connection.rawValue)
+        if let status = model.status { botCard(status).cardRise(step: Order.bot.rawValue) }
 
-      // The demo day switch (#411), in the design's card style.
-      SettingsCard(L10n.Settings.demoDay, note: L10n.Settings.demoDayFooter) {
-        Toggle(isOn: Binding(get: { model.connection.demo }, set: { model.connection = model.connection.demo($0) })) {
-          Label { Text(L10n.Settings.demoDay) } icon: { SettingsIcon(Self.demoSymbol, tone: .warning) }
+        // The demo day switch (#411), in the design's card style.
+        SettingsCard(L10n.Settings.demoDay, note: L10n.Settings.demoDayFooter) {
+          Toggle(isOn: Binding(get: { model.connection.demo }, set: { model.connection = model.connection.demo($0) })) {
+            Label { Text(L10n.Settings.demoDay) } icon: { SettingsIcon(Self.demoSymbol, tone: .warning) }
+          }
+          .tint(Palette.warning)
+          .accessibilityIdentifier(Self.demoDayID)
         }
-        .tint(Palette.warning)
-        .accessibilityIdentifier(Self.demoDayID)
-      }
-      .cardRise(step: Order.demo.rawValue)
+        .cardRise(step: Order.demo.rawValue)
 
-      NotificationsSection().cardRise(step: Order.notifications.rawValue)
+        NotificationsSection().cardTour(.alerts).cardRise(step: Order.notifications.rawValue)
 
-      if let status = model.status {
-        EnvironmentSection(status: status).cardRise(step: Order.environment.rawValue)
-      }
-      if model.isConfigured {
-        SessionSection(session: model.settings?.session, times: model.jobs?.session,
-          cause: model.jobs?.sessionCauseText, moving: SessionSection.stripesMove(reduceMotion: reduceMotion, model: model))
-          .cardRise(step: Order.session.rawValue)
-        PreflightSection().cardRise(step: Order.preflight.rawValue)
-        JobsSection().cardRise(step: Order.jobs.rawValue)
-        SystemSection().cardRise(step: Order.system.rawValue)
-      }
+        if let status = model.status {
+          EnvironmentSection(status: status).cardTour(.settings).cardRise(step: Order.environment.rawValue)
+        }
+        if model.isConfigured {
+          SessionSection(session: model.settings?.session, times: model.jobs?.session,
+            cause: model.jobs?.sessionCauseText, moving: SessionSection.stripesMove(reduceMotion: reduceMotion, model: model))
+            .cardRise(step: Order.session.rawValue)
+          PreflightSection().cardRise(step: Order.preflight.rawValue)
+          JobsSection().cardRise(step: Order.jobs.rawValue)
+          SystemSection().cardRise(step: Order.system.rawValue)
+        }
 
-      // Help (board IOSSystem): the first-run tour again, from the first screen.
-      SettingsCard(TourWords.help) {
-        Button {
-          dismiss()
-          tour.replay()
-        } label: {
-          SettingsRow(TourWords.replay, systemImage: Self.helpSymbol, tone: .highlight) {
-            Image(systemName: Symbols.next)
-              .font(Tokens.Typography.chevron)
-              .foregroundStyle(Palette.textQuaternary)
+        // Help (board IOSSystem): the first-run tour again, from the first screen.
+        SettingsCard(TourWords.help) {
+          Button {
+            dismiss()
+            tour.replay()
+          } label: {
+            SettingsRow(TourWords.replay, systemImage: Self.helpSymbol, tone: .highlight) {
+              Image(systemName: Symbols.next)
+                .font(Tokens.Typography.chevron)
+                .foregroundStyle(Palette.textQuaternary)
+            }
+          }
+          .foregroundStyle(Palette.textPrimary)
+        }
+        .cardRise(step: Order.help.rawValue)
+
+        SettingsCard(L10n.Settings.about) {
+          SettingsRow(L10n.Settings.app, systemImage: Self.appSymbol, tone: .accent) {
+            AppVersionValue()
+          }
+          SettingsRow(L10n.Settings.contract, systemImage: Self.contractSymbol, tone: .info) {
+            Text(L10n.Settings.contractVersion(Wire.apiVersion))
           }
         }
-        .foregroundStyle(Palette.textPrimary)
+        .cardRise(step: Order.about.rawValue)
       }
-      .cardRise(step: Order.help.rawValue)
-
-      SettingsCard(L10n.Settings.about) {
-        SettingsRow(L10n.Settings.app, systemImage: Self.appSymbol, tone: .accent) {
-          AppVersionValue()
-        }
-        SettingsRow(L10n.Settings.contract, systemImage: Self.contractSymbol, tone: .info) {
-          Text(L10n.Settings.contractVersion(Wire.apiVersion))
-        }
-      }
-      .cardRise(step: Order.about.rawValue)
+      .tourScroll(reader)
     }
     .scrollEdgeFades()
     .scrollContentBackground(.hidden)
@@ -143,7 +147,7 @@ struct SettingsView: View {
         Text(status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count))
       }
       // The design's command under the state: Stop bot (destructive; bot control confirms it) while
-      // it runs, Start bot (primary; the Mac's launchd starts the bot job, preflight first) when
+      // it runs, Start bot (primary; the bot's host starts the bot job, preflight first) when
       // stopped.
       let tag = model.connection.demo ? Text(L10n.Control.demoTag) : nil
       if running && model.canCommand {

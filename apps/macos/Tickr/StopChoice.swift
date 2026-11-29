@@ -51,7 +51,7 @@ struct StopStepsSection: View {
   }
 }
 
-/// Start the bot on Overview (`AppModel.startBot`, preflight first) as the button library's
+/// Start the bot on Overview (`AppModel.startBot`, the API's start on the bot's host, preflight first) as the button library's
 /// action card, held 1 s: the hold is the confirmation.
 struct OverviewStartButton: View {
   @Environment(AppModel.self) private var model

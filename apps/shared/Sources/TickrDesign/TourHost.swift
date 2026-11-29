@@ -3,7 +3,7 @@ import TickrKit
 
 // The first-run tour on the real screens (mockup page "common", board TourSpec): the screen
 // dimmed, one thing lit with an accent ring, and a tip in the system's tip style beside it with
-// an arrow, "3 of 12", Skip tour, Back and Next. The screens mark what a tip points at with
+// an arrow and its row of round buttons (TourControls.swift). The screens mark what a tip points at with
 // `tourTarget(_:)`; the window's root draws the tour over everything with `tourHost()`.
 
 public extension View {
@@ -19,15 +19,35 @@ public extension View {
     environment(\.tourRegularScreens, regular)
   }
 
-  /// Draws the running tour over this view, the window's root, edge to edge.
-  func tourHost() -> some View {
-    modifier(TourHost())
+  /// Draws the running tour over this view, the window's root, edge to edge: the tips of
+  /// `place`'s screens.
+  func tourHost(_ place: TourPlace = .everywhere) -> some View {
+    modifier(TourHost(place: place))
   }
 
   /// Scrolls the screen's content so that the current tip's target shows: put on the content of
   /// a `ScrollView`, inside a `ScrollViewReader` whose `proxy` this is.
   func tourScroll(_ proxy: ScrollViewProxy) -> some View {
     modifier(TourScroll(proxy: proxy))
+  }
+}
+
+/// Which tips a tour host draws: Settings in a window or sheet of its own has its own host.
+public enum TourPlace: Sendable {
+  /// Every tip: Settings is pushed in the same window (the iPhone).
+  case everywhere
+  /// The tips of the main screens: Settings has its own window or sheet.
+  case screens
+  /// The tips of Settings, in its own window or sheet.
+  case settings
+
+  /// Whether this host draws `step`.
+  func draws(_ step: TourStep) -> Bool {
+    switch self {
+    case .everywhere: true
+    case .screens: step.screen != .settings
+    case .settings: step.screen == .settings
+    }
   }
 }
 
@@ -64,7 +84,17 @@ struct TourTargetMark: ViewModifier {
   }
 }
 
-/// Scrolls to the current tip's first target when the tip changes.
+/// `tourTarget(_:)` when there is a target.
+struct TourMarkIf: ViewModifier {
+  let target: TourTarget?
+
+  func body(content: Content) -> some View {
+    if let target { content.tourTarget(target) } else { content }
+  }
+}
+
+/// Scrolls to what the current tip points at when the tip changes, and again when its target
+/// first shows (a view the tip itself brings, the Mac's day controls in Overview's header).
 struct TourScroll: ViewModifier {
   let proxy: ScrollViewProxy
   @State private var tour = Container.shared.tour()
@@ -72,29 +102,86 @@ struct TourScroll: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .onChange(of: tour.step, initial: true) { _, step in
-        guard let target = step?.targets.first else { return }
-        withAnimation(reduceMotion ? nil : Tokens.Motion.standard) {
-          proxy.scrollTo(target, anchor: .center)
-        }
+      .onChange(of: tour.step, initial: true) { _, _ in scroll() }
+      .onChange(of: tour.spot == nil) { _, missing in
+        if !missing { scroll() }
       }
+  }
+
+  /// The tip's first target on screen, else its first.
+  private func scroll() {
+    guard let targets = tour.step?.targets, let first = targets.first else { return }
+    let target = targets.first { tour.frames[$0] != nil } ?? first
+    withAnimation(reduceMotion ? nil : Tokens.Motion.standard) {
+      proxy.scrollTo(target, anchor: .center)
+    }
   }
 }
 
-/// The tour over the window: nothing while it does not run.
+/// The tour over the window: nothing while it does not run, and for a moment after it was ended
+/// early, where to find it again.
 struct TourHost: ViewModifier {
+  let place: TourPlace
   @State private var tour = Container.shared.tour()
+  /// The "Tour ended" toast shows.
+  @State private var ended = false
+  @Environment(\.tourRegularScreens) private var regular
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func body(content: Content) -> some View {
     content
       .overlay {
-        if let step = tour.step {
+        if let step = tour.step, place.draws(step) {
           TourLayer(tour: tour, step: step)
             .transition(.opacity)
         }
       }
+      .overlay(alignment: .bottom) {
+        if ended {
+          TourEndedToast()
+            .padding(.bottom, regular ? Tokens.Space.l : Tokens.Tour.toastLift)
+            .transition(.opacity.combined(with: .move(edge: .bottom)))
+        }
+      }
       .animation(reduceMotion ? nil : Tokens.Motion.quick, value: tour.running)
+      .animation(reduceMotion ? nil : Tokens.Motion.standard, value: ended)
+      #if os(iOS)
+      .sensoryFeedback(.impact(weight: .light), trigger: place == .settings ? 0 : tour.endedEarly)
+      #endif
+      // The main screens' host says where the tour is again; Settings' own host stays quiet.
+      .task(id: tour.endedEarly) {
+        guard tour.endedEarly > 0, place != .settings else { return }
+        ended = true
+        AccessibilityNotification.Announcement(String(localized: TourEndedToast.words)).post()
+        try? await Task.sleep(for: .seconds(Tokens.Tour.toastSeconds))
+        guard !Task.isCancelled else { return }
+        ended = false
+      }
+  }
+}
+
+/// Where to find the tour again after it was ended early, in the style of the app's toasts.
+struct TourEndedToast: View {
+  /// The toast's words on this platform.
+  static var words: LocalizedStringResource {
+    #if os(macOS)
+    TourWords.endedMac
+    #else
+    TourWords.ended
+    #endif
+  }
+
+  var body: some View {
+    Text(Self.words)
+      .font(Tokens.Typography.callout.weight(.semibold))
+      .foregroundStyle(Palette.textPrimary)
+      .multilineTextAlignment(.center)
+      .fixedSize(horizontal: false, vertical: true)
+      .padding(.horizontal, Tokens.Space.l)
+      .padding(.vertical, Tokens.Space.m)
+      .glassEffect(.regular, in: Capsule())
+      .padding(.horizontal, Tokens.Space.l)
+      .allowsHitTesting(false)
   }
 }
 
@@ -132,10 +219,9 @@ struct TourLayer: View {
         // Below the target when there is more room below it, else above.
         let below = spot.map { proxy.size.height - $0.maxY >= $0.minY } ?? true
         TourTipPlacement(target: spot, below: below) {
+          // One tip that moves with the ring from target to target, in the same animation, rather
+          // than a new tip after each move.
           TourTip(step: step, tour: tour, regular: regular)
-            .id(step)
-            .transition(reduceMotion ? AnyTransition.opacity
-              : .opacity.combined(with: .scale(scale: Tokens.Motion.pressScale, anchor: below ? .top : .bottom)))
           if spot != nil {
             TourArrow(up: below)
               .fill(Palette.surface)
@@ -234,103 +320,5 @@ struct TourTipPlacement: Layout {
     let edge = below ? y + Tokens.Stroke.thin : y + size.height - Tokens.Stroke.thin
     subviews[1].place(at: CGPoint(x: arrowX, y: edge), anchor: below ? .bottom : .top,
       proposal: ProposedViewSize(width: Tokens.Tour.arrowWidth, height: Tokens.Tour.arrowHeight))
-  }
-}
-
-/// One tip, in the system's tip style: its title and sentence, then where it is in the tour and
-/// its three ways on. The row wraps under the count rather than cut a word (the Spanish is wider).
-struct TourTip: View {
-  let step: TourStep
-  let tour: Tour
-  /// The Mac's screens (on the Mac or an iPad): their own words where the iPhone's differ.
-  let regular: Bool
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-      Text(step.title(regular: regular))
-        .font(Tokens.Typography.headline)
-        .foregroundStyle(Palette.textPrimary)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityAddTraits(.isHeader)
-      if let message = step.message(regular: regular) {
-        Text(message)
-          .font(Tokens.Typography.subheadline)
-          .foregroundStyle(Palette.textTertiary)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: Tokens.Space.m) {
-          count
-          Spacer(minLength: 0)
-          actions
-        }
-        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-          count
-          HStack(spacing: Tokens.Space.m) { actions }
-        }
-      }
-      .font(Tokens.Typography.subheadlineStrong)
-      .padding(.top, Tokens.Space.xxs)
-    }
-    .padding(.horizontal, Tokens.Space.l)
-    .padding(.vertical, Tokens.Space.m)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.surface, in: RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous))
-    .overlay {
-      RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous)
-        .strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin)
-    }
-    .shadow(color: Palette.scrim.opacity(Tokens.Tour.shadowOpacity), radius: Tokens.Tour.shadowRadius,
-      y: Tokens.Tour.shadowDrop)
-    .accessibilityElement(children: .contain)
-    .accessibilityAddTraits(.isModal)
-    .accessibilityAction(.escape) { tour.skip() }
-    // → and ← step through the tips from a keyboard; Esc skips (Skip tour's shortcut), Return is
-    // Next. Drawn nowhere and hidden from VoiceOver, which has the tip's own buttons.
-    .background {
-      Group {
-        Button { tour.next() } label: { EmptyView() }
-          .keyboardShortcut(.rightArrow, modifiers: [])
-        Button { tour.back() } label: { EmptyView() }
-          .keyboardShortcut(.leftArrow, modifiers: [])
-      }
-      .buttonStyle(.glyph)
-      .opacity(0)
-      // Keys only: a tap on the tip never reaches them.
-      .allowsHitTesting(false)
-      .accessibilityHidden(true)
-    }
-  }
-
-  private var count: some View {
-    Text(TourWords.count(step.number, TourStep.count))
-      .font(Tokens.Typography.caption)
-      .foregroundStyle(Palette.textQuaternary)
-      .fixedSize()
-  }
-
-  @ViewBuilder
-  private var actions: some View {
-    Button { tour.skip() } label: {
-      Text(TourWords.skip).fixedSize()
-    }
-    .keyboardShortcut(.cancelAction)
-    .buttonStyle(.glyph)
-    .foregroundStyle(Palette.infoText)
-    if step.previous != nil {
-      Button { tour.back() } label: {
-        Text(TourWords.back).fixedSize()
-      }
-      .buttonStyle(.glyph)
-      .foregroundStyle(Palette.infoText)
-    }
-    Button { tour.next() } label: {
-      Text(step.next == nil ? TourWords.done : TourWords.next)
-        .fontWeight(.bold)
-        .fixedSize()
-    }
-    .buttonStyle(.glyph)
-    .foregroundStyle(Palette.accentText)
-    .keyboardShortcut(.defaultAction)
   }
 }

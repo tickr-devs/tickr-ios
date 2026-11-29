@@ -52,6 +52,7 @@ struct AdaptiveRoot: View {
   @Environment(\.risesHeld) private var risesHeld
   @Environment(\.launchMarkHeld) private var markHeld
   @State private var showsSettings = false
+  @State private var tour = Container.shared.tour()
   /// The window's size, which tells an unfolded iPhone Duo in landscape from a Pro Max.
   @State private var window: CGSize = .zero
   /// The Mac screens' section, kept while the iPhone screens show so that a round trip (fold and
@@ -85,6 +86,13 @@ struct AdaptiveRoot: View {
             settings: { showsSettings = true })
           .sheet(isPresented: $showsSettings) {
             NavigationStack { SettingsView() }
+              // The tour's Settings tips over the sheet, which covers the screens' own host.
+              .tourHost(.settings)
+              .tourRegularScreens()
+          }
+          // The tour's Settings tips open the sheet, and the tips after them close it.
+          .onChange(of: tour.step?.screen == .settings) { _, inSettings in
+            showsSettings = inSettings
           }
         }
       }
@@ -93,7 +101,7 @@ struct AdaptiveRoot: View {
     .modifier(NoticeOverlay())
     // The first-run tour's tips over the screens, under the sheets, in the words of the layout
     // shown (the Mac's screens step between days with arrows).
-    .tourHost()
+    .tourHost(layout == .regular ? .screens : .everywhere)
     .tourRegularScreens(layout == .regular)
     // The iPhone screens' model reads the bot only while they are shown and the app is in front
     // (`RegularScreens` does the same for its own).
