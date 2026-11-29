@@ -18161,23 +18161,6 @@
         }
       }
     },
-    "kit.tour.count" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$lld"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld de %2$lld"
-          }
-        }
-      }
-    },
     "kit.tour.days" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18229,6 +18212,57 @@
         }
       }
     },
+    "kit.tour.end" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End tour"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar guía"
+          }
+        }
+      }
+    },
+    "kit.tour.ended" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour ended · Show it again in Settings › Help"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guía terminada · Puede verla de nuevo en Ajustes › Ayuda"
+          }
+        }
+      }
+    },
+    "kit.tour.endedMac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour ended · Show it again in Help › Show the Tour"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guía terminada · Puede verla de nuevo en Ayuda › Ver la guía"
+          }
+        }
+      }
+    },
     "kit.tour.funnel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18259,6 +18293,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ayuda"
+          }
+        }
+      }
+    },
+    "kit.tour.holdToEnd" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold to end the tour"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenga pulsado para terminar la guía"
+          }
+        }
+      }
+    },
+    "kit.tour.left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tip left won't be shown"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tips left won't be shown"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se mostrará %lld consejo más"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se mostrarán %lld consejos más"
+                }
+              }
+            }
           }
         }
       }
@@ -18416,19 +18508,19 @@
         }
       }
     },
-    "kit.tour.skip" : {
+    "kit.tour.step" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skip tour"
+            "value" : "Step %1$lld of %2$lld"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Omitir guía"
+            "value" : "Paso %1$lld de %2$lld"
           }
         }
       }

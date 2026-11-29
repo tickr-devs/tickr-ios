@@ -50,6 +50,18 @@ import Testing
     #expect(tour.endings == 1)
     tour.skip()
     #expect(tour.endings == 1)
+    #expect(tour.endedEarly == 1)
+  }
+
+  @Test func doneIsNotAnEarlyEndAndEachTipKnowsWhatIsLeft() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.replay()
+    for _ in TourStep.allCases { tour.next() }
+    #expect(tour.endings == 1)
+    #expect(tour.endedEarly == 0)
+    #expect(TourStep.paper.left == TourStep.count - 1)
+    #expect(TourStep.alerts.left == 0)
+    #expect(TourStep.paper < TourStep.today)
   }
 
   @Test func anInterruptionEndsItWithoutCountingItSeen() {

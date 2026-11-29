@@ -68,6 +68,9 @@ public enum TourStep: Int, CaseIterable, Sendable {
     return message
   }
 
+  /// How many tips come after this one.
+  public var left: Int { TourStep.count - number }
+
   /// The tip's title on the iPhone.
   var title: LocalizedStringResource {
     switch self {
@@ -98,6 +101,11 @@ public enum TourStep: Int, CaseIterable, Sendable {
     case .paper, .funnel, .days, .close, .chart, .settings: nil
     }
   }
+}
+
+extension TourStep: Comparable {
+  /// Earlier in the tour.
+  public static func < (lhs: TourStep, rhs: TourStep) -> Bool { lhs.rawValue < rhs.rawValue }
 }
 
 /// The screen a tip shows on.
@@ -139,7 +147,7 @@ public enum TourTarget: Hashable, Sendable {
 
 /// The first-run tour: which tip shows, where its targets are on screen, and whether this device
 /// has seen it. It starts once, on the first screens after sign-in, and again from Settings ›
-/// Help; Skip tour or the last tip's Done end it and keep it from starting again. It only reads
+/// Help; End tour or the last tip's Done end it and keep it from starting again. It only reads
 /// and moves between screens: it sends nothing and never blocks the bot. One per app run
 /// (`Container.tour`).
 @MainActor
@@ -158,6 +166,9 @@ public final class Tour {
   /// How many times the tour ended, finished or skipped, or interrupted and then the screen freed:
   /// what waited for it (the notifications screen) follows a change.
   public private(set) var endings = 0
+  /// How many times the tour was ended before its last tip (End tour): the tip host shows where
+  /// to find it again after a change.
+  public private(set) var endedEarly = 0
   /// What more urgent holds the screen now: the tour goes at once and a first start waits until
   /// the screen is free (`hold(_:_:)`).
   @ObservationIgnored private var holds: Set<TourHold> = []
@@ -238,10 +249,11 @@ public final class Tour {
     show(previous)
   }
 
-  /// Skip tour: ends it here, and it does not start again on its own.
+  /// End tour: ends it here, before its last tip, and it does not start again on its own.
   public func skip() {
     guard step != nil else { return }
     end()
+    endedEarly += 1
   }
 
   /// Something more urgent took the screen (`hold(_:_:)`): the tour goes at once and is not counted as
