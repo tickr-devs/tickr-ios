@@ -97,6 +97,16 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
     /// The first update after a silence, with the bot calm again.
     public var isAnswering: Bool { state == .open && reasonCode == Self.botAnswering }
 
+    /// The content as shown: once iOS marked the activity stale (no push came before the stale
+    /// date the bot sets, so the server itself is silent), the silent bot's alarm with the rows
+    /// and the last status time as last pushed. A flat day ends instead and is never stale.
+    public func shown(stale: Bool) -> Self {
+      guard stale, state != .flat, !isSilent else { return self }
+      return Self(
+        state: .alarm, dayPnlCents: dayPnlCents, positions: positions, stopsConfirmedAt: stopsConfirmedAt,
+        reasonCode: Self.botSilent, alarmSymbol: nil, statusAt: statusAt)
+    }
+
     /// Why entries are paused, in the person's language: a cause this app does not know reads as
     /// "Other reason" (and goes to the diagnostics log); nil when the bot sent none.
     public var pauseReason: String? {
