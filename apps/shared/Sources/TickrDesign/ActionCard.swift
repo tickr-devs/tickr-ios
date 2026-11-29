@@ -44,12 +44,13 @@ public struct ActionCard: View {
   ///   - consequence: one line on what it does, as "Positions stay at the broker with their stops".
   ///   - symbol: the SF Symbol on the tile.
   ///   - tone: the card's colour, by meaning (see the type's description).
+  ///   - tag: a `CommandTag` pill after the title, as "DEMO" while commands go to the demo day.
   public init(
     _ title: Text, done: Text, consequence: Text, symbol: String, tone: Tone, press: Press = .tap,
-    phase: Phase = .ready, action: @escaping () -> Void
+    phase: Phase = .ready, tag: Text? = nil, action: @escaping () -> Void
   ) {
     content = ActionCardContent(title: title, done: done, consequence: consequence, symbol: symbol, tone: tone,
-      held: press != .tap)
+      held: press != .tap, tag: tag)
     self.press = press
     self.phase = phase
     self.action = action
@@ -78,6 +79,7 @@ struct ActionCardContent {
   let symbol: String
   let tone: Tone
   let held: Bool
+  let tag: Text?
 }
 
 /// A tap card: the face, pressed while the finger or the pointer is down.
@@ -205,11 +207,14 @@ private struct ActionCardFace: View {
     HStack(spacing: Tokens.ActionCard.gap) {
       tile
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        (phase == .done ? content.done : content.title)
-          .font(Tokens.ActionCard.title)
-          .foregroundStyle(Palette.textPrimary)
-          .fixedSize(horizontal: false, vertical: true)
-          .contentTransition(.opacity)
+        HStack(spacing: Tokens.Space.xs) {
+          (phase == .done ? content.done : content.title)
+            .font(Tokens.ActionCard.title)
+            .foregroundStyle(Palette.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+            .contentTransition(.opacity)
+          if let tag = content.tag { CommandTag(tag) }
+        }
         (phase == .loading ? Text(ButtonText.sentOnce) : content.consequence)
           .font(Tokens.ActionCard.consequence)
           .foregroundStyle(Palette.textSecondary)
