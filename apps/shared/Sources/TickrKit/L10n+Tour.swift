@@ -57,6 +57,14 @@ extension L10n {
     LocalizedStringResource("kit.tour.problemsLine",
       defaultValue: "Connection, broker key or a paused entry.", bundle: bundle)
   }
+  static var tourSettingsLine: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.settingsLine",
+      defaultValue: "Turn on live trading, check your broker key and see your limits.", bundle: bundle)
+  }
+  static var tourSettingsMacLine: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.settingsMacLine",
+      defaultValue: "Settings opens by itself on this step. Later: ⌘ , or tickr.bot › Settings…", bundle: bundle)
+  }
   static var tourAlerts: LocalizedStringResource {
     LocalizedStringResource("kit.tour.alerts", defaultValue: "Alerts and Live Activity", bundle: bundle)
   }
@@ -79,13 +87,31 @@ extension L10n {
 
 /// The tour tip's own words, for the tip (TickrDesign) and the ways to play it again.
 public enum TourWords {
-  /// Where the tip is in the tour: "3 of 12".
-  public static func count(_ number: Int, _ total: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.tour.count", defaultValue: "\(number) of \(total)", bundle: L10n.bundle)
+  /// End tour: the tip's ✕, held to end the tour; it does not start again on its own.
+  public static var end: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.end", defaultValue: "End tour", bundle: L10n.bundle)
   }
-  /// Skip tour: ends the tour; it does not start again on its own.
-  public static var skip: LocalizedStringResource {
-    LocalizedStringResource("kit.tour.skip", defaultValue: "Skip tour", bundle: L10n.bundle)
+  /// What the ✕ asks for: shown over it while touched or hovered, and its VoiceOver hint.
+  public static var holdToEnd: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.holdToEnd", defaultValue: "Hold to end the tour", bundle: L10n.bundle)
+  }
+  /// Under the ✕'s ask: how many tips ending the tour leaves out.
+  public static func left(_ count: Int) -> LocalizedStringResource {
+    LocalizedStringResource("kit.tour.left", defaultValue: "\(count) tips left won't be shown", bundle: L10n.bundle)
+  }
+  /// The progress dots, for VoiceOver: "Step 4 of 12".
+  public static func step(_ number: Int, _ total: Int) -> LocalizedStringResource {
+    LocalizedStringResource("kit.tour.step", defaultValue: "Step \(number) of \(total)", bundle: L10n.bundle)
+  }
+  /// The toast after the tour was ended early, on the iPhone and the iPad.
+  public static var ended: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.ended", defaultValue: "Tour ended · Show it again in Settings › Help",
+      bundle: L10n.bundle)
+  }
+  /// The toast after the tour was ended early, on the Mac.
+  public static var endedMac: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.endedMac", defaultValue: "Tour ended · Show it again in Help › Show the Tour",
+      bundle: L10n.bundle)
   }
   /// Next: the tip after this one.
   public static var next: LocalizedStringResource {

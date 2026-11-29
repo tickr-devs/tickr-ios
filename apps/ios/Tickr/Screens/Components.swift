@@ -399,6 +399,8 @@ extension AppTab {
     case .positions: self = .positions
     case .activity: self = .activity
     case .chart: self = .chart
+    // Settings opens from Home.
+    case .settings: self = .home
     }
   }
 
@@ -664,6 +666,7 @@ struct SettingsIcon: View {
 /// `cardRise` step the whole card (rows and background) rises in as the screen's `step`-th block.
 struct SettingsCard<Accessory: View, Content: View>: View {
   @Environment(\.cardRiseStep) private var step
+  @Environment(\.cardTourTarget) private var tourTarget
   let title: LocalizedStringResource
   var note: LocalizedStringResource?
   let accessory: Accessory
@@ -689,6 +692,8 @@ struct SettingsCard<Accessory: View, Content: View>: View {
         }
       }
       .modifier(RiseStep(step: step))
+      // Each row marks the card: the tour lights the area they cover together.
+      .modifier(CardTourMark(target: tourTarget))
     }
     .listRowBackground(Palette.surface.modifier(RiseStep(step: step)))
   }
@@ -697,12 +702,26 @@ struct SettingsCard<Accessory: View, Content: View>: View {
 extension EnvironmentValues {
   /// Which block of its screen a `SettingsCard` rises in as (`rise(step:)`); nil stays still.
   @Entry var cardRiseStep: Int?
+  /// What the tour's tips point at in the `SettingsCard` inside (`cardTour(_:)`); nil for none.
+  @Entry var cardTourTarget: TourTarget?
 }
 
 extension View {
   /// Makes the `SettingsCard` inside rise in as the screen's `step`-th block, rows and background
   /// together (a form's rows are separate views, so each row and its background rise alike).
   func cardRise(step: Int) -> some View { environment(\.cardRiseStep, step) }
+
+  /// Marks the `SettingsCard` inside as what the tour's tips with `target` point at, every row.
+  func cardTour(_ target: TourTarget) -> some View { environment(\.cardTourTarget, target) }
+}
+
+/// `tourTarget(_:)` when there is a target.
+private struct CardTourMark: ViewModifier {
+  let target: TourTarget?
+
+  func body(content: Content) -> some View {
+    if let target { content.tourTarget(target) } else { content }
+  }
 }
 
 /// `rise(step:)` when there is a step; still otherwise.

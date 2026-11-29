@@ -224,7 +224,8 @@ public struct APIClient: Sendable {
     try await perform(request(path: Self.pendingPath, body: nil), expect: Self.ok)
   }
 
-  /// What runs on its own on the Mac (reconcile, backup, launchd jobs) and today's session times.
+  /// What runs on its own on the bot's host (reconcile, backup, scheduled jobs) and today's session
+  /// times.
   public func jobs() async throws -> JobsV1 {
     try await perform(request(path: Self.jobsPath, body: nil), expect: Self.ok)
   }
@@ -312,8 +313,9 @@ public struct APIClient: Sendable {
     return try await perform(post, expect: Self.accepted)
   }
 
-  /// Start the bot job through launchd on the Mac (never inside the API). Accepted (202) means
-  /// launchd took the start; the bot's preflight may still refuse, so follow the status. The API
+  /// Start the bot job on the bot's host (never inside the API): the API runs its configured start
+  /// command. Accepted (202) means the host took the start; the bot's preflight may still refuse,
+  /// so follow the status. The API
   /// refuses while the bot is alive with 409 `conflict`, and answers 503 `unavailable` where no
   /// start command is configured or it failed; both throw `APIError.refused`.
   public func startBot() async throws -> BotStartV1 {

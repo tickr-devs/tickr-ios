@@ -51,7 +51,7 @@ struct StopStepsSection: View {
   }
 }
 
-/// Start bot on Overview: the existing start (`AppModel.startBot`, launchd, preflight first),
+/// Start bot on Overview: the existing start (`AppModel.startBot`, the API's start on the bot's host, preflight first),
 /// asking first with the same words as Settings.
 struct OverviewStartButton: View {
   @Environment(AppModel.self) private var model

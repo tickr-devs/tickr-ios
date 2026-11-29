@@ -53,7 +53,7 @@ extension OperatorCommand {
 
 /// What other buttons say while their action is in flight, on both apps.
 public enum InFlightText {
-  /// Start bot, while the Mac starts the bot's job.
+  /// Start bot, while the bot's host starts the bot's job.
   public static var startBot: LocalizedStringResource {
     LocalizedStringResource("kit.inFlight.startBot", defaultValue: "Starting the bot", bundle: L10n.bundle)
   }

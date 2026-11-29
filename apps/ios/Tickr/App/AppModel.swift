@@ -739,8 +739,8 @@ final class AppModel {
     return status.botState == .stopped
   }
 
-  /// Asks the bot server to start the bot (POST /commands/start-bot), once, after the owner's
-  /// Face ID when `confirmOwner` is given (live trading, `BotControl.needsOwnerToStart`): Start
+  /// Asks the API to start the bot job on its host (POST /commands/start-bot), once, after the
+  /// owner's Face ID when `confirmOwner` is given (live trading, `BotControl.needsOwnerToStart`): Start
   /// clears an operator stop and lets the bot trade again.
   func startBot(confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
     let title = String(localized: L10n.Control.startBot)

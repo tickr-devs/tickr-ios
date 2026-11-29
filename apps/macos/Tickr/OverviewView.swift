@@ -307,9 +307,9 @@ private struct Header: View {
     // The gate badge sits with the countdown beside the headline (mockup v108), live only.
     return HeadlineBanner(content.title, detail: content.detail, tone: content.tone, alarm: content.alarm,
       pulse: model.isLive ? AnyHashable(content.pulse) : nil, facts: model.isLive ? model.headlineFacts : nil)
+      .tourMarked()
       .modifier(AlarmPulse(active: content.alarm))
       .textSelection(.enabled)
-      .tourTarget(.headline)
   }
 
   private struct Content {

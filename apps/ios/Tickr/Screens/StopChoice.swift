@@ -98,7 +98,7 @@ struct StopStepsPane: View {
   }
 }
 
-/// Start the bot (the bot server starts it, preflight first) as the library's action card, held
+/// Start the bot (the API starts the bot job on its host, preflight first) as the library's action card, held
 /// 1 s, on Home and in Settings; while the bot trades real money Face ID follows the hold
 /// (`BotControl.needsOwnerToStart`).
 struct StartBotCard: View {

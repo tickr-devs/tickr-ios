@@ -13,6 +13,9 @@ struct HomeView: View {
 
   @Environment(AppModel.self) private var model
   @State private var showControl = false
+  /// Settings is pushed: from the gear, or by the tour for its Settings tips.
+  @State private var showSettings = false
+  @State private var tour = Container.shared.tour()
   @State private var prices = Container.shared.positionsModel()
   @State private var dayModel = Container.shared.homeDayModel()
   /// The Symbols tab the funnel sheet picked, pushed on Home.
@@ -66,15 +69,14 @@ struct HomeView: View {
       .accessibilityLabel(Text(L10n.Control.title))
       .accessibilityIdentifier(AccessibilityID.botControl)
       .tourTarget(.botControl)
-      NavigationLink {
-        SettingsView()
+      Button {
+        showSettings = true
       } label: {
         HeaderIcon(.settings)
           .foregroundStyle(Palette.textPrimary)
       }
       .accessibilityLabel(Text(L10n.Home.settings))
       .accessibilityIdentifier(AccessibilityID.settings)
-      .tourTarget(.settings)
       // In landscape the day's button moves into the title row (IOS2Landscape board).
       if compactHeight { daySwitch }
     } content: {
@@ -98,6 +100,11 @@ struct HomeView: View {
     .brandTitle()
     .botControl(isPresented: $showControl)
     .navigationDestination(item: $symbolsTab) { SymbolsView(tab: $0) }
+    .navigationDestination(isPresented: $showSettings) { SettingsView() }
+    // The tour's Settings tips open Settings, and the tips after them come back to Home.
+    .onChange(of: tour.step?.screen == .settings) { _, inSettings in
+      showSettings = inSettings
+    }
     // Another day lands at once: no crossfade of one day's figures over the other's.
     .jumps(on: model.shownDay)
     .refreshable {
@@ -478,7 +485,7 @@ private struct Summary: View {
         HeadlineBanner(text, detail: detail, tone: tone, alarm: past == nil && headline.severity == .alarm,
           pulse: past == nil && (headline.severity != .ok || model.response?.stale == false) ? AnyHashable(pulse) : nil,
           arrangement: .stacked, facts: past == nil ? facts : nil)
-          .tourTarget(.headline)
+          .tourMarked()
       }
       RowStack(spacing: Tokens.Space.l) {
         if showsRing { ring(stats: stats, result: result) }

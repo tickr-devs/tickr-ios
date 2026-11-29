@@ -111,6 +111,9 @@ public extension Tokens {
     /// The inset UIKit adds above the content while it refreshes, in points: the gap the turning
     /// ring stands in (measured there: the top inset went from 168 to 228).
     public static let refreshInset: CGFloat = 60
+    /// The least time the ring turns once the refresh starts, in seconds: one turn
+    /// (`spinnerTurnSeconds`), so a reply that comes at once still shows the refresh ran.
+    public static let refreshMinimumSeconds = spinnerTurnSeconds
     #else
     /// The spinner in a command's button: side and stroke, in points (Mac 16 / 2).
     public static let spinner: CGFloat = 16

@@ -17,6 +17,9 @@ struct SettingsView: View {
   /// Height of the title bar the window still reserves above the content (measured): the tab
   /// strip is drawn into it, so the pane asks for that much less height.
   @State private var titleInset: CGFloat = 0
+  /// The first-run tour: its Settings tips show their tab here, and the window closes after them.
+  @State private var tour = Container.shared.tour()
+  @Environment(\.dismissWindow) private var dismissWindow
 
   /// Width of the Settings window, in points (the design's compact 680).
   static let width: CGFloat = 680
@@ -32,9 +35,12 @@ struct SettingsView: View {
     VStack(spacing: 0) {
       SettingsTabBar(selection: $tab)
       ScrollView {
-        pane
-          .padding(Tokens.Space.l)
-          .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        ScrollViewReader { reader in
+          pane
+            .padding(Tokens.Space.l)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+            .tourScroll(reader)
+        }
       }
       .scrollEdgeHints(position: $scroll)
       .scrollBounceBehavior(.basedOnSize)
@@ -59,6 +65,15 @@ struct SettingsView: View {
       if titleInset == 0 { titleInset = inset }
     }
     .task(id: model.endpoint) { await model.followJobs() }
+    .onChange(of: tour.step, initial: true) { old, step in
+      switch step {
+      case .settings: tab = .trading
+      case .alerts: tab = .notifications
+      default:
+        // The tour left its Settings tips: the window it opened for them goes.
+        if old?.screen == .settings { dismissWindow() }
+      }
+    }
   }
 
   @ViewBuilder private var pane: some View {
@@ -301,6 +316,8 @@ private struct TradingSettings: View {
         }
       }
       .fixedSize(horizontal: false, vertical: true)
+      // The tour's Settings tip lights the trading cards.
+      .tourTarget(.settings)
       Text(L10n.Settings.configFootnote)
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textQuaternary)
@@ -343,6 +360,7 @@ private struct NotificationSettings: View {
         AlertRoutingPanelLoading()
       }
     }
+    .tourTarget(.alerts)
     .task(id: model.endpoint) { await model.refreshAlerts() }
   }
 }
@@ -485,8 +503,8 @@ private struct AdvancedSettings: View {
   }
 }
 
-/// The design's "Bot" card: the bot's state with a power glyph, Start (the API kickstarts the
-/// launchd job, which runs the morning check first) and Stop (the stop-bot command, refused by
+/// The design's "Bot" card: the bot's state with a power glyph, Start (the API starts the bot
+/// job on its host, which runs the morning check first) and Stop (the stop-bot command, refused by
 /// the bot while a trade is open). Stop asks first, inside the card, as the design draws the
 /// question; Start does not, as on the board.
 private struct BotServiceCard: View {
