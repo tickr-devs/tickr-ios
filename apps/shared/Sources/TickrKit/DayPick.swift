@@ -62,7 +62,6 @@ public enum DayPick {
   }
 }
 
-
 extension StatusResponseV1 {
   /// The New York date of the bot's next run by its schedule (`next_start_at`); nil without one.
   public var nextSessionDay: WireDate? {
