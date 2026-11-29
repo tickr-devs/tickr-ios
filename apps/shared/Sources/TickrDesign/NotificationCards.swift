@@ -306,8 +306,11 @@ struct NotificationSample: View {
   }
 
   private func peek(_ shape: RoundedRectangle, shade: Double) -> some View {
+    // A hairline gives the banner its edge in both appearances; a dark shade hid it in dark mode
+    // and read as a heavy grey slab in light.
     shape.fill(Palette.notificationSample)
-      .overlay { shape.fill(Palette.scrim.opacity(shade)) }
+      .overlay { shape.strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin) }
+      .opacity(shade)
       .frame(height: Tokens.Notifications.peekHeight)
       .accessibilityHidden(true)
   }

@@ -38,13 +38,15 @@ public extension Tokens {
     /// The bullet before each alert of a theme, and how far the alert is indented.
     public static let bullet: CGFloat = 5
     public static let itemIndent: CGFloat = 36
+    /// The least width that takes the wide layout: an iPad's Settings sheet and up, never an iPhone.
+    public static let wideWidth: CGFloat = 700
     /// Columns of the themes on a wide screen.
     public static let wideThemeColumns = 3
     /// Width of the sample notification on a wide screen, beside the card's words.
     public static let wideSample: CGFloat = 380
     /// The sample notification: corner radius, the red ring's strength, and the two banners
     /// peeking behind it (their height, how far each is drawn in from the sides, how far each
-    /// sits above the stack's bottom, and how much darker each is).
+    /// sits above the stack's bottom, and how strongly each shows).
     public static let sampleRadius: CGFloat = 20
     /// The wordmark's height in the sample's header.
     public static let sampleWordmark: CGFloat = 14
@@ -53,8 +55,8 @@ public extension Tokens {
     public static let peekInsetNear: CGFloat = 10
     public static let peekInsetFar: CGFloat = 22
     public static let peekLiftNear: CGFloat = 8
-    public static let peekShadeNear = 0.2
-    public static let peekShadeFar = 0.38
+    public static let peekShadeNear = 0.8
+    public static let peekShadeFar = 0.55
     /// Room under the sample for the peeking banners.
     public static let peekRoom: CGFloat = 16
     /// The disclosure chevron's turn when open, in degrees.

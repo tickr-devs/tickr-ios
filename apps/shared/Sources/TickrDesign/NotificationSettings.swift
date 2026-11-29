@@ -4,7 +4,7 @@ import TickrKit
 // The notification settings screen on both apps (GET /alerts, PUT /alerts/routing; mockup p-notif
 // variant A: IOSNotif, MacNotif, IPadNotif): a health line for the channels, the Urgent card with
 // every alert that is always on, then one card per group the owner can switch, each opening to its
-// alerts with a Channel chip per channel. `wide` (the Mac, an iPad in a regular width) puts the
+// alerts with a Channel chip per channel. `wide` (the Mac, a wide iPad window) puts the
 // Urgent card's sample beside its words, its themes in columns and the group cards side by side.
 // Each app gives the screen its title, its scrolling and its first read.
 
@@ -24,9 +24,12 @@ public struct NotificationSettingsView: View {
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Notifications.cardGap) {
-      AlertHealthLine(alerts)
+      // The line while every channel works; else the channels themselves, never both, since the
+      // line would only repeat the first row.
       if !alerts.allChannelsWork, !alerts.channels.isEmpty {
         channels
+      } else {
+        AlertHealthLine(alerts)
       }
       if alerts.routingCause != nil {
         InfoCaption(AlertText.routingUnusable, systemImage: Symbols.failure, tone: .warning)
@@ -45,14 +48,35 @@ public struct NotificationSettingsView: View {
     }
   }
 
-  /// Each channel with what the morning check proved, shown only while one is not known to work.
+  /// Each channel with what the morning check proved, shown only while one is not known to work:
+  /// its symbol, its name and state, and where it goes, as plain lines that wrap.
   private var channels: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
       ForEach(alerts.channels, id: \.channel) { channel in
-        SystemRow(channel.channel.title, symbol: channel.channel.symbol, health: channel.health,
-          note: Text(channel.channel.note)) {
-          Text(channel.state).foregroundStyle(channel.configured ? Tone.profit.text : Palette.textTertiary)
+        HStack(alignment: .top, spacing: Tokens.Space.m) {
+          Image(systemName: channel.channel.symbol)
+            .font(Tokens.Typography.caption.weight(.semibold))
+            .foregroundStyle(Palette.onTile)
+            .frame(width: Tokens.Size.iconButtonCompact, height: Tokens.Size.iconButtonCompact)
+            .background {
+              RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous).fill(channel.channel.tint)
+            }
+            .accessibilityHidden(true)
+          VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+            Text(channel.channel.title)
+              .font(Tokens.Typography.body.weight(.semibold))
+              .foregroundStyle(Palette.textPrimary)
+            Text(channel.state)
+              .font(Tokens.Typography.callout)
+              .foregroundStyle(channel.health.tone == .neutral ? Palette.textTertiary : channel.health.tone.text)
+            Text(channel.channel.note)
+              .font(Tokens.Typography.caption)
+              .foregroundStyle(Palette.textQuaternary)
+          }
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .accessibilityElement(children: .combine)
       }
     }
     .padding(Tokens.Notifications.cardPadding)
