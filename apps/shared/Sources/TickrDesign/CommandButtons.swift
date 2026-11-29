@@ -7,7 +7,7 @@ import SwiftUI
 /// go to the demo day) a small "DEMO" pill. Three looks, never confusable:
 /// `secondary` (pause, resume, cancel orders) on the card surface with a glyph tinted in its tone;
 /// `destructive` (flatten, stop bot) washed red with a solid red (`lossFill`) glyph tile; `primary` (start the
-/// bot) in the accent fill. The emergency stop is its own button (`EmergencyButton`).
+/// bot) in the accent fill.
 ///
 /// Give it a `Label` (title and SF Symbol). A title never truncates: it wraps onto more lines.
 public struct CommandButtonStyle: ButtonStyle {
@@ -219,16 +219,13 @@ private struct CommandGlyph<Icon: View>: View {
   }
 }
 
-/// The small violet pill at a command's end while commands go to the demo day ("DEMO"); white on
-/// the emergency stop's red. Its edge is dashed like the demo day's `EnvironmentBadge` (the
+/// The small violet pill at a command's end while commands go to the demo day ("DEMO"). Its edge is dashed like the demo day's `EnvironmentBadge` (the
 /// IOSHome board's `.dm`), so the demo reads in one look on every surface.
 public struct CommandTag: View {
   let text: Text
-  let onFill: Bool
 
-  public init(_ text: Text, onFill: Bool = false) {
+  public init(_ text: Text) {
     self.text = text
-    self.onFill = onFill
   }
 
   public var body: some View {
@@ -237,47 +234,12 @@ public struct CommandTag: View {
       .font(Tokens.Typography.badge)
       .tracking(Tokens.Typography.badgeTracking)
       .fixedSize()
-      .foregroundStyle(onFill ? Palette.onLoss : Palette.highlightText)
+      .foregroundStyle(Palette.highlightText)
       .padding(.horizontal, Tokens.Space.xs + Tokens.Space.xxs)
       .padding(.vertical, Tokens.Space.xxs)
-      .background(Capsule().fill(onFill ? Palette.onLoss.opacity(Tokens.Opacity.glow)
-        : Palette.highlight.opacity(Tokens.Opacity.glow)))
-      .overlay(Capsule().strokeBorder(onFill ? Palette.onLoss.opacity(Tokens.Opacity.medium)
-        : Palette.highlight.opacity(Tokens.Opacity.border),
+      .background(Capsule().fill(Palette.highlight.opacity(Tokens.Opacity.glow)))
+      .overlay(Capsule().strokeBorder(Palette.highlight.opacity(Tokens.Opacity.border),
         style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine)))
-  }
-}
-
-/// The hairline with a small mono caption ("LAST RESORT") that sets the emergency stop apart from
-/// the commands above it, so it never sits next to Flatten.
-public struct LastResortDivider: View {
-  let title: Text
-
-  public init(_ title: Text) {
-    self.title = title
-  }
-
-  public var body: some View {
-    HStack(spacing: Tokens.Space.s) {
-      #if os(iOS)
-      line
-      #endif
-      title
-        .textCase(.uppercase)
-        .font(Tokens.Typography.label)
-        .tracking(Tokens.Command.captionTracking)
-        .foregroundStyle(Palette.textLabel)
-        // Two short words: always on one line; the hairlines give way.
-        .fixedSize()
-      line
-    }
-    .padding(.top, Tokens.Space.xxs)
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(.isHeader)
-  }
-
-  private var line: some View {
-    Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin).frame(minWidth: Tokens.Space.l)
   }
 }
 
