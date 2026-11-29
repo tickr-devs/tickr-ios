@@ -227,16 +227,9 @@ struct AlertGroupCard: View {
 
   private func chip(_ kind: AlertKindV1, _ channel: AlertChannel) -> some View {
     let key = AlertCell(kind: kind.kind, channel: channel)
-<<<<<<< HEAD
     let name = AlertText.chip(String(localized: AlertText.kind(kind.kind)), String(localized: channel.title))
     return Toggle(isOn: Binding(get: { routing.isOn(kind, channel) }, set: { change(key, $0) })) {
       Text(name)
-=======
-    let label = String(localized: AlertText.kind(kind.kind)) + AlertRoutingPanel.separator
-      + String(localized: channel.title)
-    return Toggle(isOn: Binding(get: { routing.isOn(kind, channel) }, set: { change(key, $0) })) {
-      Text(verbatim: label)
->>>>>>> c48cf94ba2c048846661a887b427ea1679882de2
     }
     // One change at a time: a tap while one is on its way changes nothing (`AlertRouting.set`).
     .toggleStyle(.channelChip(channel, pending: routing.pending[key] != nil))
