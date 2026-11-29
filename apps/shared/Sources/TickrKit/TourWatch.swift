@@ -10,8 +10,8 @@ public enum TourWatch {
 
   /// Reads the bot at `endpoint` until the task is cancelled (the tour ended), holding the tour
   /// while its headline is an alarm. Nothing to watch without a bot: no endpoint, or the demo day
-  /// itself (the "Demo day" switch is on). A failed read changes nothing: the screens say so once
-  /// the bot's data is back.
+  /// itself (the "Demo day" switch is on). A failed read changes nothing: an unreachable bot shows
+  /// only once the tour ends and the screens read it again; push alerts still arrive meanwhile.
   @MainActor
   public static func watch(_ endpoint: APIClient.Endpoint?, tour: Tour) async {
     defer { tour.hold(.botAlarm, false) }

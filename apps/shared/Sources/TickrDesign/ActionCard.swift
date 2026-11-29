@@ -76,6 +76,21 @@ public struct ActionCard: View {
     guard phase == .ready else { return }
     action()
   }
+
+  /// A hold that ends: acts only on the commands' destination it began on (`commandsOnDemo`).
+  /// A hold that spans a switch between the demo day and the bot (the tour ending by itself)
+  /// never sends to the other one.
+  static func actAfterHold(_ phase: Phase, began: Bool?, now: Bool, _ action: () -> Void) {
+    guard began == now else { return }
+    act(phase, action)
+  }
+}
+
+extension EnvironmentValues {
+  /// Where the screen's commands go now: true while they go to the demo day (its switch on, or
+  /// the tour running), false while they go to the bot. Set at the window's root; a hold card
+  /// lets go when it changes.
+  @Entry public var commandsOnDemo = false
 }
 
 /// What an action card shows.
@@ -106,6 +121,9 @@ private struct ActionCardHold: View {
   @State private var holding = false
   @State private var progress: CGFloat = 0
   @State private var confirming = false
+  /// Where the commands went as the hold began (`commandsOnDemo`); nil before the first press.
+  @State private var holdOnDemo: Bool?
+  @Environment(\.commandsOnDemo) private var onDemo
   /// Haptic triggers: a hold began, a hold completed.
   @State private var began = 0
   @State private var completed = 0
@@ -139,15 +157,20 @@ private struct ActionCardHold: View {
       }
       .sensoryFeedback(.impact(weight: .light), trigger: began)
       .sensoryFeedback(.success, trigger: completed)
+      // The commands now go elsewhere (the demo day or the bot): a hold in progress lets go.
+      .onChange(of: onDemo) { count.release() }
   }
 
   /// The shared hold: the wash runs while held, and the action runs once at its end (the card
   /// then waits for the screen's new phase).
   private var count: HoldCount {
     HoldCount(seconds: seconds, enabled: enabled && phase == .ready, progress: $progress, holding: $holding,
-      began: { began += 1 }, action: {
+      began: {
+        began += 1
+        holdOnDemo = onDemo
+      }, action: {
         completed += 1
-        ActionCard.act(phase, action)
+        ActionCard.actAfterHold(phase, began: holdOnDemo, now: onDemo, action)
       })
   }
 }

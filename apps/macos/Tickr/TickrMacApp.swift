@@ -227,6 +227,8 @@ private struct MacSignInGate: View {
         }
       }
     }
+    // Where the commands go now: a hold card lets go when the tour or the switch moves them.
+    .environment(\.commandsOnDemo, model.demoDay)
     .onChange(of: state.signedIn, initial: true) { _, signedIn in model.use(signedIn: signedIn) }
     .task(id: SupportCheck(endpoint: model.endpoint, active: scenePhase == .active)) {
       if scenePhase == .active { await gate.check(model.endpoint) }

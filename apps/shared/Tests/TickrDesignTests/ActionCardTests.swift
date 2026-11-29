@@ -25,6 +25,16 @@ import TickrKit
     #expect(runs == (phase == .ready ? 1 : 0))
   }
 
+  /// The tour can end by itself during a hold: the commands then go to the bot, not the demo day.
+  @Test("A hold acts only on the destination it began on", arguments: [false, true])
+  func holdKeepsItsDestination(_ began: Bool) {
+    var runs = 0
+    ActionCard.actAfterHold(.ready, began: began, now: began) { runs += 1 }
+    ActionCard.actAfterHold(.ready, began: began, now: !began) { runs += 1 }
+    ActionCard.actAfterHold(.ready, began: nil, now: began) { runs += 1 }
+    #expect(runs == 1)
+  }
+
   @Test("Holds grow with what a command risks: start, then stop and close, then close all and live on")
   func holdOrder() {
     #expect(Tokens.Hold.startSeconds < Tokens.Hold.stopSeconds)

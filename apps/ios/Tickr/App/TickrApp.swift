@@ -100,6 +100,8 @@ private struct PhoneSignInGate: View {
         AdaptiveRoot()
       }
     }
+    // Where the commands go now: a hold card lets go when the tour or the switch moves them.
+    .environment(\.commandsOnDemo, model.connection.showsDemo)
     .onChange(of: state.signedIn) { _, signedIn in model.connection = model.connection.signedIn(signedIn) }
     .task(id: SupportCheck(endpoint: endpoint, active: scenePhase == .active)) {
       if scenePhase == .active, let endpoint { await gate.check(endpoint) }
