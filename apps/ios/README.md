@@ -22,9 +22,9 @@ Push: once notifications are allowed, the app registers for the bot's push alert
 sends its device token to the bot (`POST /push-token`) after it has reached the bot. The trading
 day's Live Activity (Lock Screen and Dynamic Island) is the widget extension `TickrWidgets`
 (`Widgets/`): the bot starts, updates and ends it by push only, from its push-to-start and update
-tokens, which the app sends the same way. A Debug build tells the bot its token is for APNs
-development, a Release build (an archive) production (`TICKR_APS_ENVIRONMENT`,
-`apps/Config/Identity.xcconfig`).
+tokens, which the app sends the same way. The app tells the bot which APNs environment its tokens
+belong to from the profile it is signed with (TickrKit `PushIdentity`): any build installed from
+Xcode, Debug or Release, is development; TestFlight and the App Store are production.
 
 ## Run it
 
