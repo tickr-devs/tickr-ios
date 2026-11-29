@@ -17980,13 +17980,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every step and its reason"
+            "value" : "Review the day"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada paso y su motivo"
+            "value" : "Revise el día"
           }
         }
       }
@@ -17997,13 +17997,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activity shows what the bot did and why, including what it skipped."
+            "value" : "Review key trading events and recorded reasons for skipped entries."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actividad muestra qué hizo el bot y por qué, también lo que omitió."
+            "value" : "Revise los eventos clave y los motivos registrados de las entradas omitidas."
           }
         }
       }
@@ -18038,6 +18038,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stops, ejecuciones y problemas le llegan con la app cerrada. Live Activity muestra las posiciones abiertas."
+          }
+        }
+      }
+    },
+    "kit.tour.alertsMac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alerts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas"
+          }
+        }
+      }
+    },
+    "kit.tour.alertsMacLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops, fills and problems reach you even with the app closed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops, ejecuciones y problemas le llegan con la app cerrada."
           }
         }
       }
@@ -18099,13 +18133,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pause or stop here"
+            "value" : "Open bot controls"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pause o detenga aquí"
+            "value" : "Abrir controles del bot"
           }
         }
       }
@@ -18116,13 +18150,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One tap pauses new entries or stops the bot. Stops stay at the broker."
+            "value" : "Pause new entries or review the options for stopping the bot."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un toque pausa las entradas o detiene el bot. Los stops siguen en el bróker."
+            "value" : "Pause nuevas entradas o revise las opciones para detener el bot."
           }
         }
       }
@@ -18157,6 +18191,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deslice a días pasados"
+          }
+        }
+      }
+    },
+    "kit.tour.daysRegular" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step back to past days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelva a días pasados"
           }
         }
       }
@@ -18212,6 +18263,23 @@
         }
       }
     },
+    "kit.tour.menu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the Tour"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver la guía"
+          }
+        }
+      }
+    },
     "kit.tour.next" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18252,13 +18320,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every position has a stop"
+            "value" : "Check your stop"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada posición tiene un stop"
+            "value" : "Revise su stop"
           }
         }
       }
@@ -18269,13 +18337,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It counts as open only after its stop is confirmed at your broker."
+            "value" : "After a fill, check whether the broker has confirmed a stop for all your shares."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuenta como abierta solo cuando su stop está confirmado en su bróker."
+            "value" : "Tras una ejecución, revise si el bróker confirmó un stop para todas sus acciones."
           }
         }
       }

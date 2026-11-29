@@ -132,14 +132,14 @@ struct OverviewView: View {
           CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l,
             minHeight: max(viewport.size.height - Self.padding * CardArrangement.paddedEdges, 0)) {
             Header().rise(step: Order.header.rawValue)
-            DayResult().rise(step: Order.result.rawValue)
-            LiveFlowCard().rise(step: Order.flow.rawValue)
+            DayResult().tourTarget(.dayResult).rise(step: Order.result.rawValue)
+            LiveFlowCard().tourTarget(.funnel).rise(step: Order.flow.rawValue)
             WatchingCard().filling().rise(step: Order.watching.rawValue)
-            PositionsCard().filling().rise(step: Order.positions.rawValue).id(PositionsCard.id)
+            PositionsCard().filling().tourTarget(.position).rise(step: Order.positions.rawValue).id(PositionsCard.id)
               .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).minY } action: { _ in
                 showSafetyFirstIfAsked(proxy)
               }
-            SafetyCard().filling().rise(step: Order.middle.rawValue).id(SafetyCard.id)
+            SafetyCard().filling().tourTarget(.botControl).rise(step: Order.middle.rawValue).id(SafetyCard.id)
               // Also when a card above it changes height while the page's height stays the same
               // (the bottom row fills the rest), which moves it without a content-size change. Its
               // place among the cards, not on screen: measured in the scroll view's space, the
@@ -158,6 +158,8 @@ struct OverviewView: View {
           }
           .padding(Self.padding)
           .coordinateSpace(.named(Self.contentSpace))
+          // The first-run tour's tip brings its card into view.
+          .tourScroll(proxy)
           // The cards that change with the board (the day's result, Watching closely) read it
           // from the same width the grid picks its arrangement from.
           .environment(\.overviewLayout,
@@ -288,6 +290,7 @@ private struct Header: View {
       if let status = model.status {
         EnvironmentBadge(ApiText.environment(status.environment), raw: status.environment,
           accessibilityLabel: ApiText.environmentLabel(status.environment))
+          .tourTarget(.environment)
       }
       // The shown day's clean-day verdict from the bot's journal, only when it needs a look
       // (mockup Main: a clean day says nothing new here).
@@ -304,6 +307,7 @@ private struct Header: View {
       pulse: model.isLive ? AnyHashable(content.pulse) : nil, facts: model.isLive ? model.headlineFacts : nil)
       .modifier(AlarmPulse(active: content.alarm))
       .textSelection(.enabled)
+      .tourTarget(.headline)
   }
 
   private struct Content {
@@ -920,7 +924,7 @@ private struct PositionsCard: View {
         }
         // Close all beside the tabs (mockup Main): it pauses entries, cancels the working entry
         // orders and closes every position; shown only while one is open.
-        CloseAllButton()
+        CloseAllButton().tourTarget(.closePositions)
         HeaderLink(L10n.Position.openChart, systemImage: AppSection.chartSymbol) {
           if let shown { chartSymbol = shown.position.symbol }
           model.section = .chart

@@ -47,8 +47,29 @@ public enum TourStep: Int, CaseIterable, Sendable {
     }
   }
 
-  /// The tip's title.
-  public var title: LocalizedStringResource {
+  /// The tip's title; `regular` on the Mac's screens (the Mac, an iPad), which step between days
+  /// with arrows instead of a swipe. The Mac has no Live Activity.
+  public func title(regular: Bool) -> LocalizedStringResource {
+    switch self {
+    case .days where regular: return L10n.tourDaysRegular
+    #if os(macOS)
+    case .alerts: return L10n.tourAlertsMac
+    #endif
+    default: return title
+    }
+  }
+
+  /// The tip's sentence under its title, where the design gives one, in the words of the screens
+  /// it shows on (`title(regular:)`).
+  public func message(regular: Bool) -> LocalizedStringResource? {
+    #if os(macOS)
+    if self == .alerts { return L10n.tourAlertsMacLine }
+    #endif
+    return message
+  }
+
+  /// The tip's title on the iPhone.
+  var title: LocalizedStringResource {
     switch self {
     case .paper: L10n.tourPaper
     case .today: L10n.tourToday
@@ -65,8 +86,8 @@ public enum TourStep: Int, CaseIterable, Sendable {
     }
   }
 
-  /// The tip's sentence under its title, where the design gives one.
-  public var message: LocalizedStringResource? {
+  /// The tip's sentence on the iPhone.
+  var message: LocalizedStringResource? {
     switch self {
     case .today: L10n.tourTodayLine
     case .position: L10n.tourPositionLine
@@ -183,6 +204,14 @@ public final class Tour {
   public func skip() {
     guard step != nil else { return }
     end()
+  }
+
+  /// Something more urgent took the screen (an alarm, Update required): the tour goes at once and
+  /// is not counted as seen, so it starts again on the next first screens.
+  public func interrupt() {
+    guard step != nil else { return }
+    step = nil
+    frames = [:]
   }
 
   /// Where a marked target is on screen, in the window's coordinates, as the view `mark` drew it.

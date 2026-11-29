@@ -18,18 +18,18 @@ extension L10n {
     LocalizedStringResource("kit.tour.funnel", defaultValue: "How many stocks passed each check", bundle: bundle)
   }
   static var tourPosition: LocalizedStringResource {
-    LocalizedStringResource("kit.tour.position", defaultValue: "Every position has a stop", bundle: bundle)
+    LocalizedStringResource("kit.tour.position", defaultValue: "Check your stop", bundle: bundle)
   }
   static var tourPositionLine: LocalizedStringResource {
     LocalizedStringResource("kit.tour.positionLine",
-      defaultValue: "It counts as open only after its stop is confirmed at your broker.", bundle: bundle)
+      defaultValue: "After a fill, check whether the broker has confirmed a stop for all your shares.", bundle: bundle)
   }
   static var tourControl: LocalizedStringResource {
-    LocalizedStringResource("kit.tour.control", defaultValue: "Pause or stop here", bundle: bundle)
+    LocalizedStringResource("kit.tour.control", defaultValue: "Open bot controls", bundle: bundle)
   }
   static var tourControlLine: LocalizedStringResource {
     LocalizedStringResource("kit.tour.controlLine",
-      defaultValue: "One tap pauses new entries or stops the bot. Stops stay at the broker.", bundle: bundle)
+      defaultValue: "Pause new entries or review the options for stopping the bot.", bundle: bundle)
   }
   static var tourDays: LocalizedStringResource {
     LocalizedStringResource("kit.tour.days", defaultValue: "Swipe to past days", bundle: bundle)
@@ -38,11 +38,11 @@ extension L10n {
     LocalizedStringResource("kit.tour.close", defaultValue: "Close one position or all", bundle: bundle)
   }
   static var tourActivity: LocalizedStringResource {
-    LocalizedStringResource("kit.tour.activity", defaultValue: "Every step and its reason", bundle: bundle)
+    LocalizedStringResource("kit.tour.activity", defaultValue: "Review the day", bundle: bundle)
   }
   static var tourActivityLine: LocalizedStringResource {
     LocalizedStringResource("kit.tour.activityLine",
-      defaultValue: "Activity shows what the bot did and why, including what it skipped.", bundle: bundle)
+      defaultValue: "Review key trading events and recorded reasons for skipped entries.", bundle: bundle)
   }
   static var tourChart: LocalizedStringResource {
     LocalizedStringResource("kit.tour.chart", defaultValue: "Entries, exits and the stop on the price", bundle: bundle)
@@ -64,6 +64,16 @@ extension L10n {
     LocalizedStringResource("kit.tour.alertsLine",
       defaultValue: "Stops, fills and problems reach you even with the app closed. Live Activity shows open positions.",
       bundle: bundle)
+  }
+  static var tourDaysRegular: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.daysRegular", defaultValue: "Step back to past days", bundle: bundle)
+  }
+  static var tourAlertsMac: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.alertsMac", defaultValue: "Alerts", bundle: bundle)
+  }
+  static var tourAlertsMacLine: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.alertsMacLine",
+      defaultValue: "Stops, fills and problems reach you even with the app closed.", bundle: bundle)
   }
 }
 
@@ -92,6 +102,10 @@ public enum TourWords {
   /// The Settings section (and the Mac's menu) that holds the tour again.
   public static var help: LocalizedStringResource {
     LocalizedStringResource("kit.tour.help", defaultValue: "Help", bundle: L10n.bundle)
+  }
+  /// The Mac's Help menu item that plays the tour again.
+  public static var menu: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.menu", defaultValue: "Show the Tour", bundle: L10n.bundle)
   }
   /// The row that plays the tour again from its first tip.
   public static var replay: LocalizedStringResource {

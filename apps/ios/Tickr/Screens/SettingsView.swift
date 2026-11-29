@@ -65,24 +65,21 @@ struct SettingsView: View {
         SystemSection().cardRise(step: Order.system.rawValue)
       }
 
-      // Help (board IOSSystem): the first-run tour again, from Home. The iPad shows the Mac's
-      // screens, which have no tour marks yet.
-      if !Self.isPad {
-        SettingsCard(TourWords.help) {
-          Button {
-            dismiss()
-            tour.replay()
-          } label: {
-            SettingsRow(TourWords.replay, systemImage: Self.helpSymbol, tone: .highlight) {
-              Image(systemName: Symbols.next)
-                .font(Tokens.Typography.chevron)
-                .foregroundStyle(Palette.textQuaternary)
-            }
+      // Help (board IOSSystem): the first-run tour again, from the first screen.
+      SettingsCard(TourWords.help) {
+        Button {
+          dismiss()
+          tour.replay()
+        } label: {
+          SettingsRow(TourWords.replay, systemImage: Self.helpSymbol, tone: .highlight) {
+            Image(systemName: Symbols.next)
+              .font(Tokens.Typography.chevron)
+              .foregroundStyle(Palette.textQuaternary)
           }
-          .foregroundStyle(Palette.textPrimary)
         }
-        .cardRise(step: Order.help.rawValue)
+        .foregroundStyle(Palette.textPrimary)
       }
+      .cardRise(step: Order.help.rawValue)
 
       SettingsCard(L10n.Settings.about) {
         SettingsRow(L10n.Settings.app, systemImage: Self.appSymbol, tone: .accent) {

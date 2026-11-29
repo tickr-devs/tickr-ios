@@ -142,6 +142,10 @@ struct AppCommands: Commands {
       Button(String(localized: L10n.App.about)) { AboutPanel.show() }
       CheckForUpdatesItem()
     }
+    // Help › Show the Tour: the first-run tour again, from its first tip.
+    CommandGroup(replacing: .help) {
+      Button(String(localized: TourWords.menu)) { Container.shared.tour().replay() }
+    }
     CommandMenu(String(localized: L10n.App.dayMenu)) {
       Button(String(localized: L10n.App.previousTradingDay)) { model.showPreviousDay() }
         .keyboardShortcut("[", modifiers: .command)
@@ -199,6 +203,7 @@ private struct MacSignInGate: View {
   @State private var state = Container.shared.signInState()
   @State private var gate = Container.shared.appUpdateGate()
   @State private var notifications = Container.shared.notificationPermission()
+  @State private var tour = Container.shared.tour()
 
   /// What starts a read of the minimum: another bot, or the app coming to the front.
   private struct SupportCheck: Equatable {
@@ -231,8 +236,18 @@ private struct MacSignInGate: View {
     }
     // "Turn on notifications" (board PushAsk) comes once the screens show after the opening,
     // never while the app loads or the sign-in shows.
+    // The first-run tour (board TourSpec) comes first, once, on a run someone can answer; its
+    // last tip is about notifications, so the screen that asks follows the tour's end.
     .onChange(of: model.openingPlayed && !model.needsSignIn, initial: true) { _, ready in
-      if ready { Task { await notifications.screensShown() } }
+      guard ready, !gate.blocks else { return }
+      if !MacAppDelegate.asksForNotifications || !tour.screensShown() { Task { await notifications.screensShown() } }
+    }
+    .onChange(of: tour.endings) { _, _ in
+      Task { await notifications.screensShown() }
+    }
+    // Update required takes the screen from the tour at once.
+    .onChange(of: gate.blocks) { _, blocks in
+      if blocks { tour.interrupt() }
     }
     .sheet(isPresented: $notifications.asking) {
       NotificationsAsk(sheet: true, liveActivity: false).environment(notifications)
@@ -264,6 +279,9 @@ private struct MainWindow: View {
       MacSignInGate()
         .background(ScreenRoomReader { if room != $0 { room = $0 } })
         .overlay { OpeningOverlay() }
+        // The first-run tour's tips over the window, in the Mac's words.
+        .tourHost()
+        .tourRegularScreens()
         .readFailureContext(model)
         .environment(model)
         .environment(chart)
