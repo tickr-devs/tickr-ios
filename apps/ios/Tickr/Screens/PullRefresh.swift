@@ -99,15 +99,17 @@ struct PullRefresh: ViewModifier {
   /// The scroll view whose refresh this ends (`close()`), once the probe found it.
   weak var scroll: UIScrollView?
 
-  /// Ends the scroll view's refresh and glides its content back to the top. A Form's list,
-  /// left to drop the refresh inset by itself at rest, jumped its content up past the top in one
-  /// frame and collapsed the large title; a ScrollView closes the same way. The system's own end
-  /// that follows the refresh action finds nothing left to end.
+  /// Ends the scroll view's refresh and, while the content still stands below the top in the
+  /// gap, glides it back to the top. A Form's list, left to drop the refresh inset by itself at
+  /// rest, jumped its content up past the top in one frame and collapsed the large title; a
+  /// ScrollView closes the same way. Content scrolled down during the refresh stays where it is.
+  /// The system's own end that follows the refresh action finds nothing left to end.
   func close() {
     guard let scroll, let control = scroll.refreshControl, control.isRefreshing else { return }
     control.endRefreshing()
-    scroll.setContentOffset(
-      CGPoint(x: scroll.contentOffset.x, y: -scroll.adjustedContentInset.top), animated: true)
+    let top = -scroll.adjustedContentInset.top
+    guard scroll.contentOffset.y < top else { return }
+    scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: top), animated: true)
   }
 
   /// The scroll view is held or moving (true) or at rest (false); resting frees every waiter.
@@ -191,12 +193,13 @@ final class RefreshBandProbeView: UIView {
 
   /// The refresh control's top in window coordinates, once the scroll view and its control exist.
   func bandTop() -> CGFloat? {
-    if scroll?.refreshControl == nil {
-      scroll = Self.find(from: self)
-      lift.scroll = scroll
+    if scroll?.refreshControl == nil, let found = Self.find(from: self), found !== scroll {
+      scroll?.panGestureRecognizer.removeTarget(self, action: #selector(panned(_:)))
+      scroll = found
+      lift.scroll = found
       // The pan says when the finger lifts on a ScrollView and a Form alike; a Form's List
-      // reports no scroll phase to SwiftUI.
-      scroll?.panGestureRecognizer.addTarget(self, action: #selector(panned(_:)))
+      // reports no scroll phase to SwiftUI. Added once per scroll view found.
+      found.panGestureRecognizer.addTarget(self, action: #selector(panned(_:)))
     }
     guard let control = scroll?.refreshControl, control.window != nil else { return nil }
     return control.convert(control.bounds, to: nil).minY
