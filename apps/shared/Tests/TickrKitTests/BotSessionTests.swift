@@ -171,6 +171,7 @@ final class Ends: Sendable {
     #expect(sent.httpMethod == "POST")
     #expect(sent.value(forHTTPHeaderField: "Authorization") == nil)
     #expect(transport.body(0)?["refresh_token"] as? String == "r1")
+    #expect(sent.value(forHTTPHeaderField: "Tickr-Device-OS") == DeviceHeaders.current.os)
     #expect(items.text?.contains("r2") == true)
     // Kept across a restart: a new session reads the Keychain.
     #expect(try await session(ScriptedTransport([])).accessToken() == "a2")
