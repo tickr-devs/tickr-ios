@@ -70,6 +70,12 @@ public enum TourStep: Int, CaseIterable, Sendable {
     return message
   }
 
+  /// The first tip's warning that the tour shows an example day, not the bot's own: the tour runs
+  /// on the demo day the app carries.
+  public var example: LocalizedStringResource? {
+    self == .paper ? L10n.tourExample : nil
+  }
+
   /// How many tips come after this one.
   public var left: Int { TourStep.count - number }
 
@@ -187,6 +193,12 @@ public final class Tour {
   /// Every marked target's last frame, kept while the tour does not run so that a tip finds its
   /// target at once. Not observed: a scroll moves these on every frame.
   @ObservationIgnored private var latest: [TourTarget: [UUID: CGRect]] = [:]
+  /// Where the tour's controls stand: the shown screen's room above its tab bar and below its
+  /// edge, in the window's coordinates (`reportRoom`); nil where no screen marks one, and the
+  /// controls keep to the window. Changes only when the window does.
+  public private(set) var room: CGRect?
+  /// Every marked room, the last reported last: the room shown is that one's.
+  @ObservationIgnored private var rooms: [(mark: UUID, frame: CGRect)] = []
   @ObservationIgnored private let enabled: Bool
   @ObservationIgnored private let defaults: UserDefaults
 
@@ -297,6 +309,29 @@ public final class Tour {
     guard latest[target]?.removeValue(forKey: mark) != nil else { return }
     if latest[target]?.isEmpty == true { latest[target] = nil }
     update(target)
+  }
+
+  /// The screen marked `mark` has `frame` as the room for the tour's controls: the last screen to
+  /// report its room owns it, until it leaves and the one before it does again.
+  public func reportRoom(_ frame: CGRect, mark: UUID) {
+    guard frame.width > 0, frame.height > 0 else {
+      roomGone(mark: mark)
+      return
+    }
+    rooms.removeAll { $0.mark == mark }
+    rooms.append((mark, frame))
+    showRoom()
+  }
+
+  /// The screen marked `mark` left: its room is no longer the controls'.
+  public func roomGone(mark: UUID) {
+    rooms.removeAll { $0.mark == mark }
+    showRoom()
+  }
+
+  private func showRoom() {
+    let shown = rooms.last?.frame
+    if room != shown { room = shown }
   }
 
   /// The area every view drawing `target` covers; nil when none does.

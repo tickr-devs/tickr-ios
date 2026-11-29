@@ -243,4 +243,28 @@ import Testing
     #expect(TourStep.problems.targets == [.headline])
     #expect(TourStep.alerts.message(regular: false) != nil)
   }
+
+  @Test func theBarStandsInTheLastScreenShownUntilItLeaves() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    let home = UUID()
+    let settings = UUID()
+    let homeRoom = CGRect(x: 0, y: 0, width: 390, height: 700)
+    let settingsRoom = CGRect(x: 0, y: 0, width: 390, height: 780)
+    #expect(tour.room == nil)
+    tour.reportRoom(homeRoom, mark: home)
+    tour.reportRoom(settingsRoom, mark: settings)
+    #expect(tour.room == settingsRoom)
+    // The last screen to report its room owns the bar.
+    tour.reportRoom(homeRoom.insetBy(dx: 1, dy: 1), mark: home)
+    #expect(tour.room == homeRoom.insetBy(dx: 1, dy: 1))
+    tour.reportRoom(settingsRoom, mark: settings)
+    tour.roomGone(mark: settings)
+    #expect(tour.room == homeRoom.insetBy(dx: 1, dy: 1))
+    tour.reportRoom(.zero, mark: home)
+    #expect(tour.room == nil)
+  }
+
+  @Test func onlyTheFirstTipSaysTheDayIsAnExample() {
+    #expect(TourStep.allCases.filter { $0.example != nil } == [.paper])
+  }
 }

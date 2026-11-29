@@ -250,6 +250,11 @@ private struct MacSignInGate: View {
       guard !gate.blocks else { return }
       Task { await notifications.screensShown() }
     }
+    // The tour runs on the demo day the app carries (board PTourBar): nothing it shows or asks
+    // reaches the bot, and the bot's own data comes back when it ends, however it ends.
+    .onChange(of: tour.running, initial: true) { _, running in
+      model.setTouring(running)
+    }
     // Update required takes the screen from the tour at once.
     .onChange(of: gate.blocks, initial: true) { _, blocks in
       tour.hold(.update, blocks)

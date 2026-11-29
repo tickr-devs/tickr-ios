@@ -27,15 +27,44 @@ public extension Tokens {
     public static let shadowOpacity = 0.35
 
     #if os(macOS)
-    /// The tip's round buttons (✕, ‹, › / ✓), in points: a pointer's size on the Mac, where
-    /// keys do the same.
-    public static let button: CGFloat = 32
+    /// The tour bar's height, in points (its round buttons fit it less its padding): a pointer's
+    /// size on the Mac, where keys do the same.
+    public static let barHeight: CGFloat = 58
+    /// The bar's width, in points, centred in the window.
+    public static let barWidth: CGFloat = 460
+    /// The bar's ✕ and ‹, in points.
+    public static let button: CGFloat = 36
+    /// The bar's › Next and ✓ Done, in points: the bar's height less its padding.
+    public static let nextButton: CGFloat = 42
     #else
-    /// The tip's round buttons (✕, ‹, › / ✓), in points: a finger's size on the iPhone and iPad.
+    /// The tour bar's height, in points: a finger's size on the iPhone and iPad.
+    public static let barHeight: CGFloat = 66
+    /// The bar's width on the iPad, in points, centred in the screen beside the sidebar; the
+    /// iPhone's bar is as wide as the screen less its margins.
+    public static let barWidth: CGFloat = 440
+    /// The bar's ✕ and ‹, in points.
     public static let button: CGFloat = 44
+    /// The bar's › Next and ✓ Done, in points: the bar's height less its padding.
+    public static let nextButton: CGFloat = 50
     #endif
+    /// The bar's padding around its buttons and its corner radius, in points.
+    public static let barPadding: CGFloat = 8
+    public static let barRadius: CGFloat = 30
+    /// The bar's distance from the screen's sides and from the tab bar (or the bottom edge), and
+    /// the least gap between a tip and the bar, in points.
+    public static let barMargin: CGFloat = 12
+    /// "4 of 12" under the dots: 11 pt semibold.
+    public static let countFont = Font.system(size: 11, weight: .semibold)
+    /// The "Demo data" pill: its height and its dot, in points, and its fill's strength.
+    public static let pillHeight: CGFloat = 28
+    public static let pillDot: CGFloat = 6
+    public static let pillFill = 0.14
+    /// The row the pill sits in at the top of the iPhone and iPad screens: the system navigation
+    /// bar's row, in points.
+    public static let pillRow: CGFloat = 44
     /// A button's glyph, as a share of the button (about 46%), semibold.
     public static let glyph = Font.system(size: button * 0.46, weight: .semibold)
+    public static let nextGlyph = Font.system(size: nextButton * 0.46, weight: .semibold)
     /// The fill behind ✕ and ‹: the label colour at this strength.
     public static let buttonFill = 0.09
     /// ‹ on the first tip: drawn dim and disabled, never hidden, so the row keeps its place.

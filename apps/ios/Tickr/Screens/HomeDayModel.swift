@@ -22,7 +22,7 @@ final class HomeDayModel {
   /// The day the switcher stands on: the chosen past day, else the live page's day.
   var day: WireDate { app.selectedDay ?? liveDay }
   /// The switcher stands still: the demo day is the only day while its switch is on.
-  var locked: Bool { app.connection.demo }
+  var locked: Bool { app.connection.showsDemo }
   var canGoBack: Bool { !locked && DaySteps.previous(day, in: days) != nil }
   var canGoForward: Bool { app.selectedDay != nil }
   /// The day switch's steps (`DaySwitch`, `daySwipe`): none while the day is locked or no other

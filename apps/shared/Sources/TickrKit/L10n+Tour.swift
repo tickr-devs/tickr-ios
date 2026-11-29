@@ -83,6 +83,12 @@ extension L10n {
     LocalizedStringResource("kit.tour.alertsMacLine",
       defaultValue: "Stops, fills and problems reach you even with the app closed.", bundle: bundle)
   }
+  static var tourExample: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.example",
+      // swiftlint:disable:next line_length
+      defaultValue: "For the tour this is an example day: nothing is sent to your bot, and your own data comes back when the tour ends.",
+      bundle: bundle)
+  }
 }
 
 /// The tour tip's own words, for the tip (TickrDesign) and the ways to play it again.
@@ -103,14 +109,30 @@ public enum TourWords {
   public static func step(_ number: Int, _ total: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.tour.step", defaultValue: "Step \(number) of \(total)", bundle: L10n.bundle)
   }
-  /// The toast after the tour was ended early, on the iPhone and the iPad.
-  public static var ended: LocalizedStringResource {
-    LocalizedStringResource("kit.tour.ended", defaultValue: "Tour ended · Show it again in Settings › Help",
+  /// Under the dots: how far the tour is, "4 of 12".
+  public static func count(_ number: Int, _ total: Int) -> LocalizedStringResource {
+    LocalizedStringResource("kit.tour.count", defaultValue: "\(number) of \(total)", bundle: L10n.bundle)
+  }
+  /// The tour's bar at the bottom, for VoiceOver.
+  public static var controls: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.controls", defaultValue: "Tour controls", bundle: L10n.bundle)
+  }
+  /// The Mac's keys, under the tour's bar.
+  public static var keys: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.keys", defaultValue: "Esc hold to end · ← → back · next", bundle: L10n.bundle)
+  }
+  /// The pill that stays while the tour shows the demo day.
+  public static var demo: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.demo", defaultValue: "Demo data", bundle: L10n.bundle)
+  }
+  /// The pill, for VoiceOver.
+  public static var demoSpoken: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.demoSpoken", defaultValue: "Demo data: an example day for the tour",
       bundle: L10n.bundle)
   }
-  /// The toast after the tour was ended early, on the Mac.
-  public static var endedMac: LocalizedStringResource {
-    LocalizedStringResource("kit.tour.endedMac", defaultValue: "Tour ended · Show it again in Help › Show the Tour",
+  /// The toast after the tour, however it ended: the screens show the bot's own data again.
+  public static var dataBack: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.dataBack", defaultValue: "Tour ended · your own data is back",
       bundle: L10n.bundle)
   }
   /// Next: the tip after this one.

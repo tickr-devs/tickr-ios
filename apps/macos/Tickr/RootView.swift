@@ -223,6 +223,11 @@ struct ScreenColumn: View {
     }
     // The title bar's hairline over the screen (the sidebar draws its own).
     .overlay(alignment: .top) { Hairline(axis: .horizontal) }
+    #if os(iOS)
+    // On the iPad the tour's bar stands in the screen beside the sidebar; the Mac's is centred
+    // in the window.
+    .tourBarRoom()
+    #endif
     .animation(Tokens.Motion.standard, value: model.toast)
     .animation(Tokens.Motion.standard, value: model.unattendedPositions)
     .animation(Tokens.Motion.standard, value: model.connectionState)
@@ -240,8 +245,9 @@ struct ScreenColumn: View {
       // A tip on the Overview shows the Overview itself, not the Symbols screen over it.
       model.symbolsTab = nil
     }
-    // An alarm takes the screen from the tour at once, and a first tour waits until it clears.
-    .onChange(of: model.headline.severity == .alarm, initial: true) { _, alarm in
+    // An alarm takes the screen from the tour at once, and a first tour waits until it clears. The
+    // demo day's own alarms are an example, never the bot's.
+    .onChange(of: model.headline.severity == .alarm && !DemoDay.isDemo(model.baseURL), initial: true) { _, alarm in
       tour.hold(.alarm, alarm)
     }
     // Hints of the screen, the banner and the toast, drawn above all of them.
@@ -531,6 +537,8 @@ private struct WindowChrome: ViewModifier {
   let fit: WindowWidthFit
   let section: AppSection
   let sidebarButton: Binding<NavigationSplitViewVisibility>?
+  /// The first-run tour: its "Demo data" pill stays in the title bar while it runs.
+  @State private var tour = Container.shared.tour()
 
   func body(content: Content) -> some View {
     content
@@ -540,7 +548,7 @@ private struct WindowChrome: ViewModifier {
       .navigationTitle(Text(section.title))
       #if os(macOS)
       .toolbar(removing: .title)
-      .toolbar { WindowToolbar(fit: fit.titleBar, sidebarButton: sidebarButton) }
+      .toolbar { WindowToolbar(fit: fit.titleBar, sidebarButton: sidebarButton, demo: tour.running) }
       .toolbarBackground(Palette.titleBar, for: .windowToolbar)
       .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
       #endif
@@ -552,6 +560,8 @@ private struct WindowToolbar: ToolbarContent {
   let fit: TitleBarFit
   /// The sidebar button, in the rail's window (elsewhere the sidebar column holds it).
   var sidebarButton: Binding<NavigationSplitViewVisibility>?
+  /// The tour runs on the demo day: its pill at the title bar's right.
+  var demo = false
 
   var body: some ToolbarContent {
     if let sidebarButton {
@@ -567,6 +577,10 @@ private struct WindowToolbar: ToolbarContent {
       DayStepper(fit: fit)
     }
     .sharedBackgroundVisibility(.hidden)
+    if demo {
+      ToolbarItem(placement: .primaryAction) { TourDemoPill() }
+        .sharedBackgroundVisibility(.hidden)
+    }
   }
 }
 
