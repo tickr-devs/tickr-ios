@@ -41,7 +41,6 @@ struct PullRefresh: ViewModifier {
         }
         .onScrollPhaseChange { _, phase in
           idle = phase == .idle
-          lift.touch(phase == .interacting)
           settle()
         }
         .refreshable {
@@ -57,7 +56,7 @@ struct PullRefresh: ViewModifier {
           refreshing = false
           settle()
         }
-        .background { RefreshBandProbe(top: $bandTop, offset: offset) }
+        .background { RefreshBandProbe(top: $bandTop, lift: lift, offset: offset) }
         .overlay(alignment: .top) {
           GeometryReader { geometry in
             if gap > 0 {
@@ -143,10 +142,12 @@ enum PullRefreshGap {
 /// one with a refresh control) and reads the control's frame as the scroll position changes.
 struct RefreshBandProbe: UIViewRepresentable {
   @Binding var top: CGFloat?
+  /// Told when a finger touches and leaves the scroll view (its pan gesture).
+  let lift: FingerLift
   /// The scroll position, only so the frame is read again as it changes.
   let offset: CGFloat
 
-  func makeUIView(context: Context) -> RefreshBandProbeView { RefreshBandProbeView() }
+  func makeUIView(context: Context) -> RefreshBandProbeView { RefreshBandProbeView(lift: lift) }
 
   func updateUIView(_ view: RefreshBandProbeView, context: Context) {
     let read = view.bandTop()
@@ -160,9 +161,11 @@ struct RefreshBandProbe: UIViewRepresentable {
 /// The view behind `RefreshBandProbe`.
 final class RefreshBandProbeView: UIView {
   private weak var scroll: UIScrollView?
+  private let lift: FingerLift
 
-  override init(frame: CGRect) {
-    super.init(frame: frame)
+  init(lift: FingerLift) {
+    self.lift = lift
+    super.init(frame: .zero)
     isUserInteractionEnabled = false
   }
 
@@ -170,9 +173,21 @@ final class RefreshBandProbeView: UIView {
 
   /// The refresh control's top in window coordinates, once the scroll view and its control exist.
   func bandTop() -> CGFloat? {
-    if scroll?.refreshControl == nil { scroll = Self.find(from: self) }
+    if scroll?.refreshControl == nil {
+      scroll = Self.find(from: self)
+      // The pan says when the finger lifts on a ScrollView and a Form alike; a Form's List
+      // reports no scroll phase to SwiftUI.
+      scroll?.panGestureRecognizer.addTarget(self, action: #selector(panned(_:)))
+    }
     guard let control = scroll?.refreshControl, control.window != nil else { return nil }
     return control.convert(control.bounds, to: nil).minY
+  }
+
+  @objc private func panned(_ pan: UIPanGestureRecognizer) {
+    switch pan.state {
+    case .began, .changed: lift.touch(true)
+    default: lift.touch(false)
+    }
   }
 
   /// The nearest scroll view with a refresh control among this view's ancestors' subtrees.
