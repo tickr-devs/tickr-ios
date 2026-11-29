@@ -272,7 +272,7 @@ extension HomeView {
     if let stopped = model.stoppedPositions {
       // Bot stopped with positions open (board IOSHome): the stopped bot's last knowledge
       // of them in place of the live rows, with Start bot.
-      StoppedPositionsPanel(stopped) { HomeStartButton() }
+      StoppedPositionsPanel(stopped) { StartBotCard() }
         .tourTarget(.position)
         .rise(step: Order.positions.rawValue)
     } else {
