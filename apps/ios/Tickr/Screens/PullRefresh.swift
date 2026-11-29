@@ -25,6 +25,8 @@ struct PullRefresh: ViewModifier {
   /// The top of the band the system gives its refresh spinner, in global coordinates
   /// (`RefreshBandProbe`).
   @State private var bandTop: CGFloat?
+  /// Whether a finger is on the scroll view, and who waits for it to lift (`FingerLift`).
+  @State private var lift = FingerLift()
 
   func body(content: Content) -> some View {
     if let refresh {
@@ -39,6 +41,7 @@ struct PullRefresh: ViewModifier {
         }
         .onScrollPhaseChange { _, phase in
           idle = phase == .idle
+          lift.touch(phase == .interacting)
           settle()
         }
         .refreshable {
@@ -47,6 +50,9 @@ struct PullRefresh: ViewModifier {
           let started = clock.now
           await refresh()
           try? await clock.sleep(until: started + .seconds(Tokens.Loading.refreshMinimumSeconds))
+          // Ended under a finger, UIKit snaps a large title and the content up for a frame and
+          // lands them elsewhere; ended after the lift, the gap closes in one movement.
+          await lift.lifted()
           closing = true
           refreshing = false
           settle()
@@ -80,6 +86,31 @@ struct PullRefresh: ViewModifier {
     guard idle && !refreshing else { return }
     if rest != inset { rest = inset }
     if closing && PullRefreshGap.gap(offset: offset, rest: inset) == 0 { closing = false }
+  }
+}
+
+/// Whether a finger is on the scroll view, and the refreshes waiting for it to lift.
+/// Held in `@State` only to keep one per scroll view; nothing on screen reads it.
+@MainActor final class FingerLift {
+  private var waiting: [CheckedContinuation<Void, Never>] = []
+  private(set) var touching = false
+
+  /// A finger touched (true) or left (false) the scroll view; leaving it frees every waiter.
+  func touch(_ on: Bool) {
+    touching = on
+    if !on { release() }
+  }
+
+  /// Returns once no finger is on the scroll view (at once when none is).
+  func lifted() async {
+    guard touching else { return }
+    await withCheckedContinuation { waiting.append($0) }
+  }
+
+  private func release() {
+    let ready = waiting
+    waiting = []
+    ready.forEach { $0.resume() }
   }
 }
 

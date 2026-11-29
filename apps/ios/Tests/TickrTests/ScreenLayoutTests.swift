@@ -73,6 +73,16 @@ import TickrScreens
 /// refresh runs the gap is UIKit's refresh inset. The bar's gap to the first card never shrinks
 /// below the old title row's.
 @Suite struct PullRefreshTests {
+  @MainActor @Test func aRefreshEndsOnlyOnceTheFingerLifts() async {
+    let lift = FingerLift()
+    await lift.lifted()
+    lift.touch(true)
+    let waiter = Task { await lift.lifted() }
+    lift.touch(false)
+    await waiter.value
+    #expect(!lift.touching)
+  }
+
   @Test func arcFillsWithThePull() {
     #expect(PullRefreshGap.fill(pull: 0) == 0)
     #expect(PullRefreshGap.fill(pull: Tokens.Loading.refreshTrigger / 2) == 0.5)
