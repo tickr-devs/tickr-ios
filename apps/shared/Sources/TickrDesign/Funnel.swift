@@ -74,6 +74,9 @@ public struct FunnelRings: View {
       }
     }
     .frame(height: Tokens.Size.funnelLine)
+    // One layer under any fade from above (a screen dimmed while it shows last-known data): faded
+    // piece by piece, each opaque disc turned translucent and the rail showed through the rings.
+    .compositingGroup()
     .accessibilityHidden(true)
   }
 
