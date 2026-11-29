@@ -256,7 +256,9 @@ final class OverviewCommandsUITests: XCTestCase {
       guard let count = Self.choices[id] else { continue }
       button.press(forDuration: Self.stopHold)
       let sheet = app.sheets.firstMatch
-      XCTAssertTrue(sheet.waitForExistence(timeout: Self.timeout), "\(id) held asks what happens to the positions")
+      XCTAssertTrue(sheet.waitForExistence(timeout: Self.timeout),
+        "\(id) held asks what happens to the positions; sent instead: "
+          + "\(app.descendants(matching: .any)[Self.toast].firstMatch.exists)\n\(app.debugDescription)")
       // Every choice is there and can be pressed; none is pressed here.
       XCTAssertEqual(sheet.buttons.count, count, "\(id) offers its choices\n\(sheet.debugDescription)")
       for index in 0..<sheet.buttons.count {
