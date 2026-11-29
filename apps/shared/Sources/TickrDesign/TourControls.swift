@@ -66,6 +66,8 @@ struct TourBar: View {
   @State private var pressing = false
   /// The pointer is over ✕: its ask shows.
   @State private var hovering = false
+  /// The hold reached its end and the tour ends: the ring stays full.
+  @State private var ending = false
   /// The ✕ ask's height as drawn, to set it above the bar.
   @State private var askHeight: CGFloat = 0
   /// Esc is down: its hold runs.
@@ -177,8 +179,10 @@ struct TourBar: View {
     withAnimation(.linear(duration: Tokens.Tour.holdSeconds)) { held = 1 }
   }
 
+  /// Let go before the end: the ring empties. (`held` is already 1 while its animation runs, so
+  /// only `ending` tells a finished hold from one let go.)
   private func resetHold() {
-    guard held < 1 else { return }
+    guard !ending else { return }
     withAnimation(reduceMotion ? nil : .easeOut(duration: Tokens.Tour.holdResetSeconds)) { held = 0 }
   }
 
@@ -195,6 +199,7 @@ struct TourBar: View {
   }
 
   private func end() {
+    ending = true
     held = 1
     pressing = false
     tour.skip()
