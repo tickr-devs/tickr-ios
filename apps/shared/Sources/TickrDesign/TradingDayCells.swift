@@ -208,7 +208,8 @@ struct DayPickLegend: View {
     if let total {
       Text(DayPickWords.monthTotal(days, Money.signedUSD(total)))
         .foregroundStyle(Palette.result(total))
-        .fixedSize()
+        // Wraps at the largest text sizes rather than widening the calendar past the screen.
+        .fixedSize(horizontal: false, vertical: true)
     }
   }
 
@@ -236,27 +237,45 @@ struct DayPickSummary: View {
   let today: WireDate
 
   var body: some View {
-    HStack(spacing: Tokens.Space.m) {
-      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(verbatim: DayText.day(day))
-          .font(Tokens.Typography.bodyMedium)
-          .foregroundStyle(Palette.textPrimary)
-        Text(verbatim: counts)
-          .font(Tokens.Typography.caption)
-          .foregroundStyle(Palette.textTertiary)
-          .fixedSize(horizontal: false, vertical: true)
+    // The result beside the day, or under it when both don't fit (the largest text sizes).
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Tokens.Space.m) {
+        words
+        Spacer(minLength: Tokens.Space.s)
+        result
       }
-      Spacer(minLength: Tokens.Space.s)
-      if let summary, day != today {
-        Text(verbatim: Money.signedUSD(summary.resultUsd.value))
-          .font(Tokens.Typography.headlineMono)
-          .foregroundStyle(Palette.result(summary.resultUsd.value))
-          .fixedSize()
+      VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+        words
+        result
       }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .padding(Tokens.Space.m)
     .background(Palette.surfaceSunken, in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
     .accessibilityElement(children: .combine)
+  }
+
+  private var words: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      Text(verbatim: DayText.day(day))
+        .font(Tokens.Typography.bodyMedium)
+        .foregroundStyle(Palette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
+      Text(verbatim: counts)
+        .font(Tokens.Typography.caption)
+        .foregroundStyle(Palette.textTertiary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  @ViewBuilder
+  private var result: some View {
+    if let summary, day != today {
+      Text(verbatim: Money.signedUSD(summary.resultUsd.value))
+        .font(Tokens.Typography.headlineMono)
+        .foregroundStyle(Palette.result(summary.resultUsd.value))
+        .fixedSize()
+    }
   }
 
   private var counts: String {

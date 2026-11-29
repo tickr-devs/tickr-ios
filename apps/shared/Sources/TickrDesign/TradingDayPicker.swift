@@ -20,15 +20,21 @@ public struct TradingDayPicker: View {
   let today: WireDate
   let next: WireDate?
   let pick: @MainActor (WireDate?) -> Void
+  /// The month's swipe goes before every other gesture under it (`TradingDaysPopover`): in the
+  /// iPad's popover a sideways pan below the calendar otherwise takes a drag to the right, so the
+  /// month never turned and the popover could close. In the iPhone's sheet it goes beside them, so
+  /// a vertical drag that starts on the month still scrolls the sheet.
+  let swipeFirst: Bool
   @State private var month: DayCalendar.Month
   @State private var chosen: WireDate
 
   /// `shown` the day shown now (today when live); `next` the day of the bot's next run by its
-  /// schedule; `pick` shows a day (nil: today, live).
+  /// schedule; `pick` shows a day (nil: today, live); `swipeFirst` in a popover.
   public init(
-    days: [DaySummary], today: WireDate, shown: WireDate, next: WireDate?,
+    days: [DaySummary], today: WireDate, shown: WireDate, next: WireDate?, swipeFirst: Bool = false,
     pick: @escaping @MainActor (WireDate?) -> Void
   ) {
+    self.swipeFirst = swipeFirst
     self.days = days
     self.today = today
     self.next = next
@@ -53,8 +59,8 @@ public struct TradingDayPicker: View {
         // keep growing, and a long press on a day shows its words large.
         .dynamicTypeSize(...Self.largestGridText)
         .contentShape(Rectangle())
-        // Beside the cells' own taps, so a sideways drag that starts on a day still turns the month.
-        .simultaneousGesture(swipe)
+        // A tap ends before the swipe's least distance, so the cells' own taps still pick a day.
+        .modifier(MonthSwipe(gesture: swipe, first: swipeFirst))
       DayPickLegend(days: DayPick.recordedDays(in: month, days: days),
         total: DayCalendar.total(of: month, days: days.filter { $0.session != .closed }))
       DayPickSummary(day: chosen, summary: days.first { $0.day == chosen }, today: today)
@@ -188,6 +194,20 @@ public struct TradingDayPicker: View {
           month = later
         }
       }
+  }
+}
+
+/// The month's swipe, before every other gesture (`first`) or beside them.
+private struct MonthSwipe<Swipe: Gesture>: ViewModifier {
+  let gesture: Swipe
+  let first: Bool
+
+  func body(content: Content) -> some View {
+    if first {
+      content.highPriorityGesture(gesture)
+    } else {
+      content.simultaneousGesture(gesture)
+    }
   }
 }
 

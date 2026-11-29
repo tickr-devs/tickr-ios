@@ -15,11 +15,13 @@ struct TradingDaysPopover: View {
 
   var body: some View {
     TradingDayPicker(days: model.days, today: model.today, shown: model.shownDay,
-      next: model.response?.nextSessionDay) { picked in
+      next: model.response?.nextSessionDay, swipeFirst: true) { picked in
       if let picked, picked != model.today { model.selectedDay = picked } else { model.showToday() }
       close()
     }
     .padding(Tokens.Space.l)
     .frame(width: Self.width)
+    // Only a pick, a tap outside or Escape closes it, never a drag inside.
+    .interactiveDismissDisabled()
   }
 }
