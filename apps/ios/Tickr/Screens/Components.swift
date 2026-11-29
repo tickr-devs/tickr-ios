@@ -720,7 +720,7 @@ private struct CardTourMark: ViewModifier {
   let target: TourTarget?
 
   func body(content: Content) -> some View {
-    if let target { content.tourTarget(target) } else { content }
+    if let target { content.tourTarget(target, part: true) } else { content }
   }
 }
 

@@ -45,6 +45,8 @@ struct PositionsView: View {
               Text(L10n.Positions.watching)
             }
           }
+          // Without positions the Close tip lights what says so.
+          .tourTarget(.position)
           .rise()
         } else {
           PositionChips(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })

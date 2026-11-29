@@ -39,7 +39,7 @@ public enum TourStep: Int, CaseIterable, Sendable {
     case .position: [.position]
     case .control: [.botControl]
     case .days: [.daySwitch]
-    case .close: [.closePositions, .tab(.positions), .position]
+    case .close: [.closePositions, .position, .tab(.positions)]
     case .activity: [.tab(.activity)]
     case .chart: [.chart, .tab(.chart)]
     case .settings: [.settings]
@@ -275,16 +275,20 @@ public final class Tour {
   }
 
   /// Where a marked target is on screen, in the window's coordinates, as the view `mark` drew it.
-  /// A target can be drawn by several views: a form section's rows, or for a moment two copies
-  /// (each tab has its own tab bar, and the one leaving goes after the next one came). It is lit
-  /// as the area all of them cover.
+  /// A target can be drawn by several views. Copies of one view (each tab has its own tab bar,
+  /// kept while its tab is hidden): the last to report it owns it, never the area of all copies.
+  /// Parts of one target (`part`: a form section's rows): it is lit as the area they cover.
   /// A view drawn with no area (a button that draws nothing without positions) is not there.
-  public func report(_ target: TourTarget, frame: CGRect, mark: UUID) {
+  public func report(_ target: TourTarget, frame: CGRect, mark: UUID, part: Bool = false) {
     guard frame.width > 0, frame.height > 0 else {
       gone(target, mark: mark)
       return
     }
-    latest[target, default: [:]][mark] = frame
+    if part {
+      latest[target, default: [:]][mark] = frame
+    } else {
+      latest[target] = [mark: frame]
+    }
     update(target)
   }
 

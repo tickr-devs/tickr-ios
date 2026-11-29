@@ -213,11 +213,23 @@ import Testing
     for _ in 1..<TourStep.alerts.number { tour.next() }
     let first = UUID()
     let second = UUID()
-    tour.report(.alerts, frame: CGRect(x: 16, y: 200, width: 340, height: 44), mark: first)
-    tour.report(.alerts, frame: CGRect(x: 16, y: 244, width: 340, height: 60), mark: second)
+    tour.report(.alerts, frame: CGRect(x: 16, y: 200, width: 340, height: 44), mark: first, part: true)
+    tour.report(.alerts, frame: CGRect(x: 16, y: 244, width: 340, height: 60), mark: second, part: true)
     #expect(tour.spot == CGRect(x: 16, y: 200, width: 340, height: 104))
     tour.gone(.alerts, mark: first)
     #expect(tour.spot == CGRect(x: 16, y: 244, width: 340, height: 60))
+  }
+
+  /// Each tab keeps its own tab bar while hidden, drawn elsewhere: the tip lights the copy that
+  /// reported last, never the area of every copy.
+  @Test func copiesOfATargetAreNeverJoined() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.replay()
+    for _ in 1..<TourStep.close.number { tour.next() }
+    let shown = CGRect(x: 150, y: 1290, width: 115, height: 75)
+    tour.report(.tab(.positions), frame: CGRect(x: 590, y: 545, width: 115, height: 75), mark: UUID())
+    tour.report(.tab(.positions), frame: shown, mark: UUID())
+    #expect(tour.spot == shown)
   }
 
   @Test func theMacsScreensStepBetweenDaysWithArrows() {
