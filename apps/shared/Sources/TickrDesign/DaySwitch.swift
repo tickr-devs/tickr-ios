@@ -2,36 +2,41 @@ import SwiftUI
 import TickrKit
 
 /// The shown day on an iPhone screen, as on the IOS2 boards (mockup v155): a capsule with the day
-/// ("Today", or "Fri Nov 13") and a down chevron. A tap opens the picker sheet: the day in full,
-/// then Today, Previous and Next trading day (a row that leads nowhere is dimmed and refuses taps;
-/// a pick closes the sheet) and the hint that a sideways swipe changes the day too (`daySwipe`).
-/// With nowhere to go (the demo day, or today with no other recorded day) the day is plain text,
+/// ("Today", or "Fri Nov 13") and a down chevron. A tap opens the trading day calendar in a sheet
+/// (`TradingDayPicker`, p-daypick); a pick closes it. A sideways swipe on the page still steps the
+/// day (`daySwipe`). With nowhere to go (the demo day, or today with no other recorded day) the day is plain text,
 /// never a button that does nothing. The app passes the day's texts and what each step does.
 public struct DaySwitch: View {
   /// The capsule's caption: nil on today ("Today"), else the shown day ("Fri Nov 13": a recorded
   /// day, or the last session on a day without one).
   let caption: String?
-  /// The day in full, in the sheet and for VoiceOver ("Mon Nov 16 · today").
+  /// The day in full, for VoiceOver ("Mon Nov 16 · today").
   let day: String
   /// Another day than the live one is shown: the way back to today leads somewhere.
   let away: Bool
   let steps: DayArrows
-  let today: @MainActor () -> Void
-  let back: @MainActor () -> Void
-  let forward: @MainActor () -> Void
+  /// What the calendar shows (`TradingDayPicker`): the recorded days, today, the shown day and the
+  /// next session's day; `pick` shows a day (nil: today, live).
+  let days: [DaySummary]
+  let today: WireDate
+  let shown: WireDate
+  let next: WireDate?
+  let pick: @MainActor (WireDate?) -> Void
   @State private var open = false
 
   public init(
-    caption: String?, day: String, away: Bool, steps: DayArrows, today: @escaping @MainActor () -> Void,
-    back: @escaping @MainActor () -> Void, forward: @escaping @MainActor () -> Void
+    caption: String?, day: String, away: Bool, steps: DayArrows, days: [DaySummary], today: WireDate,
+    shown: WireDate, next: WireDate?, pick: @escaping @MainActor (WireDate?) -> Void
   ) {
     self.caption = caption
     self.day = day
     self.away = away
     self.steps = steps
+    self.days = days
     self.today = today
-    self.back = back
-    self.forward = forward
+    self.shown = shown
+    self.next = next
+    self.pick = pick
   }
 
   /// Somewhere to go from the shown day: an older or newer day, or back to today.
@@ -52,59 +57,12 @@ public struct DaySwitch: View {
     }
   }
 
-  /// The day in full, the three steps and the swipe hint.
+  /// The trading day calendar (p-daypick); a pick closes the sheet.
   private var picker: some View {
-    VStack(spacing: Tokens.Space.m) {
-      Text(verbatim: day)
-        .font(Tokens.Typography.quote)
-        .foregroundStyle(Palette.textPrimary)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity)
-      VStack(spacing: 0) {
-        row(DayWords.today, enabled: away, action: today)
-        Divider().overlay(Palette.separator)
-        row(DayWords.previous, enabled: steps.canGoBack, action: back)
-        Divider().overlay(Palette.separator)
-        row(DayWords.next, enabled: steps.canGoForward, action: forward)
-      }
-      .background(Palette.surfaceSunken, in: RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous))
-      .overlay {
-        RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous)
-          .strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin)
-      }
-      if steps.visible {
-        Text(DayWords.swipeHint)
-          .font(Tokens.Typography.footnote)
-          .foregroundStyle(Palette.textQuaternary)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity)
-      }
-    }
-  }
-
-  private func row(_ title: LocalizedStringResource, enabled: Bool, action: @escaping @MainActor () -> Void) -> some View {
-    Button {
+    TradingDayPicker(days: days, today: today, shown: shown, next: next) { picked in
       open = false
-      action()
-    } label: {
-      HStack(spacing: Tokens.Space.s) {
-        Text(title)
-          .font(Tokens.Typography.bodyMedium)
-          .foregroundStyle(Palette.textPrimary)
-          .multilineTextAlignment(.leading)
-          .fixedSize(horizontal: false, vertical: true)
-        Spacer(minLength: Tokens.Space.s)
-        FooterChevronChip()
-      }
-      .padding(.horizontal, Tokens.Space.l)
-      .frame(maxWidth: .infinity, minHeight: Tokens.Size.dayRow, alignment: .leading)
-      .contentShape(Rectangle())
-      .dimmedWhenDisabled()
+      pick(picked)
     }
-    .buttonStyle(.washPress(Palette.info))
-    .disabled(!enabled)
   }
 }
 

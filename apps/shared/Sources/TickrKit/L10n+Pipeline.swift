@@ -19,29 +19,16 @@ public extension PipelineStage {
   }
 }
 
-/// The words of the shown day's switch on the iPhone (`DaySwitch`): the picker sheet's title, its
-/// rows and the swipe hint under them.
+/// The words of the shown day's switch on the iPhone (`DaySwitch`): its caption on today, the
+/// calendar sheet's title and the button's VoiceOver label.
 public enum DayWords {
-  /// The day button's caption on today, and the picker's row back to it.
+  /// The day button's caption on today.
   public static var today: LocalizedStringResource {
     LocalizedStringResource("kit.day.today", defaultValue: "Today", bundle: L10n.bundle)
   }
   /// The picker sheet's title.
   public static var title: LocalizedStringResource {
     LocalizedStringResource("kit.day.title", defaultValue: "Trading day", bundle: L10n.bundle)
-  }
-  /// The picker's row to the recorded day before the shown one.
-  public static var previous: LocalizedStringResource {
-    LocalizedStringResource("kit.day.previous", defaultValue: "Previous trading day", bundle: L10n.bundle)
-  }
-  /// The picker's row to the day after the shown one (a recorded day, or today).
-  public static var next: LocalizedStringResource {
-    LocalizedStringResource("kit.day.next", defaultValue: "Next trading day", bundle: L10n.bundle)
-  }
-  /// Under the picker's rows: the page changes the day with a sideways swipe too.
-  public static var swipeHint: LocalizedStringResource {
-    LocalizedStringResource("kit.day.swipeHint", defaultValue: "You can also swipe the page left or right.",
-      bundle: L10n.bundle)
   }
   /// VoiceOver label of the day button; argument: the day in full ("Fri Nov 13 · today").
   public static func label(_ day: String) -> LocalizedStringResource {

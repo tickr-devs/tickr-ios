@@ -30,8 +30,6 @@ extension Tokens.Size {
   public static let funnelDropShift: CGFloat = 34
   /// The day button's least height (the board's `.daycap`); its touch target is `touchTarget`.
   public static let dayButton: CGFloat = 36
-  /// A row of the day picker (the board's `.dlist > button`).
-  public static let dayRow: CGFloat = 48
 }
 
 extension Tokens.Opacity {

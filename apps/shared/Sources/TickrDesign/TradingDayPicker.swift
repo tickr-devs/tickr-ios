@@ -1,0 +1,200 @@
+import SwiftUI
+import TickrKit
+
+/// The trading day calendar (p-daypick): quick chips back to today and to the last trading day, a
+/// Monday-to-Friday month with each trading day's result and its marks (closed, half day, needs a
+/// look, next session), a legend with the month's total, the picked day's summary and Show this
+/// day. The iPhone's day sheet and the Mac and iPad day popover; read from GET /days alone.
+public struct TradingDayPicker: View {
+  /// Points a sideways swipe on the month travels before it counts, and before it changes the
+  /// month.
+  static let swipeStart: CGFloat = 20
+  static let swipeDistance: CGFloat = 40
+  /// Accessibility id of the calendar, for the UI tests.
+  public static let id = "day-picker"
+
+  let days: [DaySummary]
+  let today: WireDate
+  let next: WireDate?
+  let pick: @MainActor (WireDate?) -> Void
+  @State private var month: DayCalendar.Month
+  @State private var chosen: WireDate
+
+  /// `shown` the day shown now (today when live); `next` the next session's day when the bot is
+  /// off by its schedule; `pick` shows a day (nil: today, live).
+  public init(
+    days: [DaySummary], today: WireDate, shown: WireDate, next: WireDate?,
+    pick: @escaping @MainActor (WireDate?) -> Void
+  ) {
+    self.days = days
+    self.today = today
+    self.next = next
+    self.pick = pick
+    _month = State(initialValue: DayCalendar.Month(shown))
+    _chosen = State(initialValue: shown)
+  }
+
+  private var months: [DayCalendar.Month] { DayCalendar.months(days, including: today) }
+  /// The months before and after the shown one that hold a recorded day (or today).
+  private var previousMonth: DayCalendar.Month? { months.first { $0 < month } }
+  private var nextMonth: DayCalendar.Month? { months.last { $0 > month } }
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.m) {
+      chips
+      header
+      DayPickGrid(month: month, days: days, today: today, next: next, chosen: chosen) { chosen = $0 }
+        .id(month)
+        .contentShape(Rectangle())
+        .gesture(swipe)
+      DayPickLegend(days: DayPick.recordedDays(in: month, days: days),
+        total: DayCalendar.total(of: month, days: days.filter { $0.session != .closed }))
+      DayPickSummary(day: chosen, summary: days.first { $0.day == chosen }, today: today)
+      Button {
+        pick(chosen == today ? nil : chosen)
+      } label: {
+        Text(DayPickWords.show).frame(maxWidth: .infinity)
+      }
+      .buttonStyle(.action(.primary))
+    }
+    .animation(Tokens.Motion.standard, value: month)
+    .sensoryFeedback(.selection, trigger: chosen)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(Self.id)
+  }
+
+  /// Today, live, and the last trading day: each shows its day at once.
+  private var chips: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Tokens.Space.s) { chipButtons }
+      VStack(alignment: .leading, spacing: Tokens.Space.s) { chipButtons }
+    }
+  }
+
+  @ViewBuilder
+  private var chipButtons: some View {
+    Button {
+      pick(nil)
+    } label: {
+      HStack(spacing: Tokens.Space.xs) {
+        Circle()
+          .fill(Palette.accent)
+          .frame(width: Tokens.Size.dotSmall, height: Tokens.Size.dotSmall)
+          .accessibilityHidden(true)
+        Text(DayPickWords.todayLive)
+      }
+    }
+    .buttonStyle(.chip(selected: chosen == today, tone: .accent))
+    if let last = DayPick.lastTradingDay(days, before: today) {
+      Button {
+        pick(last)
+      } label: {
+        Text(DayPickWords.lastDay)
+      }
+      .buttonStyle(.chip(selected: chosen == last))
+    }
+  }
+
+  /// ‹ November 2026 ›: the arrows always, the one that leads nowhere dimmed.
+  private var header: some View {
+    HStack(spacing: Tokens.Space.s) {
+      Button {
+        if let previous = previousMonth { month = previous }
+      } label: {
+        arrow(Symbols.previous)
+      }
+      .disabled(previousMonth == nil)
+      .accessibilityLabel(Text(DayPickWords.previousMonth))
+      Spacer(minLength: 0)
+      if let first = month.firstDay {
+        Text(first, format: Self.monthStyle)
+          .font(Tokens.Typography.calloutMono.bold())
+          .foregroundStyle(Palette.textPrimary)
+          // The month and year wrap at large text sizes, never shrink or get cut.
+          .multilineTextAlignment(.center)
+          .contentTransition(.opacity)
+      }
+      Spacer(minLength: 0)
+      Button {
+        if let later = nextMonth { month = later }
+      } label: {
+        arrow(Symbols.next)
+      }
+      .disabled(nextMonth == nil)
+      .accessibilityLabel(Text(DayPickWords.nextMonth))
+    }
+    .buttonStyle(.glyph)
+  }
+
+  /// A month's name and year, in New York's calendar whatever the device's time zone.
+  static var monthStyle: Date.FormatStyle {
+    var style = Date.FormatStyle.dateTime.month(.wide).year()
+    style.timeZone = WireDate.newYork.timeZone
+    return style
+  }
+
+  private func arrow(_ symbol: String) -> some View {
+    Image(systemName: symbol)
+      .font(Tokens.Typography.chevron)
+      .foregroundStyle(Palette.infoText)
+      .frame(minWidth: Tokens.Size.touchTarget, minHeight: Tokens.Size.touchTarget)
+      .dimmedWhenDisabled()
+  }
+
+  /// A sideways swipe on the month: to the right the month before, to the left the month after.
+  private var swipe: some Gesture {
+    DragGesture(minimumDistance: Self.swipeStart)
+      .onEnded { value in
+        let distance = value.translation.width
+        if distance > Self.swipeDistance, let previous = previousMonth {
+          month = previous
+        } else if distance < -Self.swipeDistance, let later = nextMonth {
+          month = later
+        }
+      }
+  }
+}
+
+/// The month's weeks, Monday to Friday, under the weekdays' short names.
+struct DayPickGrid: View {
+  let month: DayCalendar.Month
+  let days: [DaySummary]
+  let today: WireDate
+  let next: WireDate?
+  let chosen: WireDate
+  let choose: (WireDate) -> Void
+
+  var body: some View {
+    let largest = DayPick.largest(in: month, days: days)
+    Grid(horizontalSpacing: Tokens.Space.xs, verticalSpacing: Tokens.Space.xs) {
+      GridRow {
+        ForEach(Self.weekdays, id: \.self) { name in
+          Text(verbatim: name)
+            .font(Tokens.Typography.label)
+            .foregroundStyle(Palette.textQuaternary)
+            .frame(maxWidth: .infinity)
+        }
+      }
+      .accessibilityHidden(true)
+      ForEach(Array(DayCalendar.weeks(of: month, days: days).enumerated()), id: \.offset) { _, week in
+        GridRow {
+          ForEach(Array(week.enumerated()), id: \.offset) { _, cell in
+            if let cell {
+              DayPickCell(day: cell.day,
+                kind: DayPick.kind(cell.day, summary: cell.summary, today: today, next: next),
+                largest: largest, chosen: cell.day == chosen) { choose(cell.day) }
+            } else {
+              Color.clear.frame(maxWidth: .infinity, minHeight: DayPickCell.height)
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /// Short weekday names, Monday to Friday, in the user's language.
+  static var weekdays: [String] {
+    let names = Calendar.current.shortStandaloneWeekdaySymbols
+    return Array(names[(DayCalendar.monday - 1)...(DayCalendar.friday - 1)])
+  }
+}
