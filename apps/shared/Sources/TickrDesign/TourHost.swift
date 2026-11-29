@@ -132,6 +132,10 @@ struct TourMarkIf: ViewModifier {
 
 /// Scrolls to what the current tip points at when the tip changes, and again when its target
 /// first shows (a view the tip itself brings, the Mac's day controls in Overview's header).
+/// While the tip's target is missing it scrolls again each time the content moves or resizes: a
+/// sheet still presenting, or a form that builds its rows only as they come into view, drops
+/// the first scroll. While the tour runs the content ends the bar's height lower, so a target at
+/// its very end can scroll clear of the bar.
 struct TourScroll: ViewModifier {
   let proxy: ScrollViewProxy
   @State private var tour = Container.shared.tour()
@@ -139,17 +143,22 @@ struct TourScroll: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .onChange(of: tour.step, initial: true) { _, _ in scroll() }
+      .padding(.bottom, tour.running ? Tokens.Tour.barHeight + Tokens.Tour.barMargin : 0)
+      .onChange(of: tour.step, initial: true) { _, _ in scroll(animated: true) }
       .onChange(of: tour.spot == nil) { _, missing in
-        if !missing { scroll() }
+        if !missing { scroll(animated: true) }
+      }
+      .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { _ in
+        if tour.step != nil, tour.spot == nil { scroll(animated: false) }
       }
   }
 
-  /// The tip's first target on screen, else its first.
-  private func scroll() {
+  /// The tip's first target on screen, else its first. Unanimated, a repeat lands at once: its
+  /// own move reports no further change.
+  private func scroll(animated: Bool) {
     guard let targets = tour.step?.targets, let first = targets.first else { return }
     let target = targets.first { tour.frames[$0] != nil } ?? first
-    withAnimation(reduceMotion ? nil : Tokens.Motion.standard) {
+    withAnimation(animated && !reduceMotion ? Tokens.Motion.standard : nil) {
       proxy.scrollTo(target, anchor: .center)
     }
   }
