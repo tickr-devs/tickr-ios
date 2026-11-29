@@ -53,6 +53,7 @@ struct PullRefresh: ViewModifier {
           // UIKit snaps a large title and the content up for a frame and lands them elsewhere;
           // ended once the scroll view rests, the gap closes in one movement.
           await lift.lifted()
+          lift.close()
           closing = true
           refreshing = false
           settle()
@@ -95,6 +96,19 @@ struct PullRefresh: ViewModifier {
 @MainActor final class FingerLift {
   private var waiting: [CheckedContinuation<Void, Never>] = []
   private(set) var touching = false
+  /// The scroll view whose refresh this ends (`close()`), once the probe found it.
+  weak var scroll: UIScrollView?
+
+  /// Ends the scroll view's refresh and glides its content back to the top. A Form's list,
+  /// left to drop the refresh inset by itself at rest, jumped its content up past the top in one
+  /// frame and collapsed the large title; a ScrollView closes the same way. The system's own end
+  /// that follows the refresh action finds nothing left to end.
+  func close() {
+    guard let scroll, let control = scroll.refreshControl, control.isRefreshing else { return }
+    control.endRefreshing()
+    scroll.setContentOffset(
+      CGPoint(x: scroll.contentOffset.x, y: -scroll.adjustedContentInset.top), animated: true)
+  }
 
   /// The scroll view is held or moving (true) or at rest (false); resting frees every waiter.
   func touch(_ on: Bool) {
@@ -179,6 +193,7 @@ final class RefreshBandProbeView: UIView {
   func bandTop() -> CGFloat? {
     if scroll?.refreshControl == nil {
       scroll = Self.find(from: self)
+      lift.scroll = scroll
       // The pan says when the finger lifts on a ScrollView and a Form alike; a Form's List
       // reports no scroll phase to SwiftUI.
       scroll?.panGestureRecognizer.addTarget(self, action: #selector(panned(_:)))
