@@ -920,13 +920,10 @@ private struct PositionsCard: View {
               .withoutScrollIndicators()
           }
         }
-        // Cancel entry for the entry shown (mockups v160, v162), beside Close all.
+        // Cancel entry for the entry shown (mockups v160, v162).
         if let entry, entry.phase != .cancelled, model.stoppedPositions == nil {
           CancelEntryButton(row: entry)
         }
-        // Close all beside the tabs (mockup Main): it pauses entries, cancels the working entry
-        // orders and closes every position; shown only while one is open.
-        CloseAllButton().tourTarget(.closePositions)
         HeaderLink(L10n.Position.openChart, systemImage: AppSection.chartSymbol) {
           if let shown { chartSymbol = shown.position.symbol }
           model.section = .chart
@@ -1113,8 +1110,13 @@ private struct PositionDetail: View {
         quantity: row.quantity).map(Money.usd) ?? Format.missing)
         .tip(Text(L10n.Position.maxLossHelp))
       Spacer(minLength: Tokens.Space.s)
-      BotCommandButton(action: .flatten(symbol: symbol), place: .window, size: .regular,
-        title: L10n.Bot.closeSymbol(symbol), identifier: Self.closePrefix + symbol)
+      // Close this position, and Close all (the emergency: entries paused, the working entry
+      // orders cancelled, every position closed), as the library's held cards.
+      CommandColumns(columns: BotControls.columns) {
+        BotCommandCard(action: .flatten(symbol: symbol), place: .window, identifier: Self.closePrefix + symbol)
+        BotCommandCard(action: .closeAll, place: .window)
+          .tourTarget(.closePositions)
+      }
     }
   }
 

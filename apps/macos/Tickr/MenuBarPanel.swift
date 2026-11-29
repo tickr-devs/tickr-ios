@@ -241,7 +241,7 @@ struct MenuPosition: View {
   }
 }
 
-/// The panel's one command, as designed: pause entries (or resume them), sent at once as on
+/// The panel's one command, as designed: pause entries on a tap (or resume them, held), as on
 /// Overview; closing positions and stopping the bot are left to the window, and a line says so.
 private struct MenuControls: View {
   @Environment(AppModel.self) private var model
@@ -250,8 +250,7 @@ private struct MenuControls: View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       // Pause or Resume only once the status says which applies: never guessed while unknown.
       if model.status != nil {
-        BotCommandButton(action: model.pauseAction, place: .menuBar, size: .compact)
-          .frame(maxWidth: .infinity)
+        BotCommandCard(action: model.pauseAction, place: .menuBar)
       }
       Text(L10n.MenuBar.moreInApp)
         .font(Tokens.Typography.annotation)

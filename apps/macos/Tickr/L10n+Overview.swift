@@ -33,10 +33,6 @@ extension L10n.Bot {
   static var checksHint: LocalizedStringResource {
     LocalizedStringResource("bot.checksHint", defaultValue: "Shows every check in plain words", bundle: L10n.bundle)
   }
-  /// The selected position's close command ("Close ABCD"): the same command as Close ABCD position.
-  static func closeSymbol(_ symbol: String) -> LocalizedStringResource {
-    LocalizedStringResource("bot.closeSymbol", defaultValue: "Close \(symbol)", bundle: L10n.bundle)
-  }
 }
 
 extension L10n.Position {

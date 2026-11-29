@@ -90,4 +90,7 @@ public enum CommandCardText {
   public static var passcode: LocalizedStringResource {
     LocalizedStringResource("kit.card.passcode", defaultValue: "the passcode", bundle: L10n.bundle)
   }
+  public static var password: LocalizedStringResource {
+    LocalizedStringResource("kit.card.password", defaultValue: "your password", bundle: L10n.bundle)
+  }
 }

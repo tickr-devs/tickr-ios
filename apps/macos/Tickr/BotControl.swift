@@ -100,8 +100,30 @@ enum BotAction: Identifiable, Equatable {
     }
   }
 
-  /// Pausing and resuming are reversible and act at once; the rest ask first.
+  /// Pausing and resuming are reversible and act at once; the rest ask first, unless pressed
+  /// on their action card (`AppModel.press(_:in:held:)`).
   var needsConfirmation: Bool { isDestructive }
+
+  /// How the action's card is pressed (button library): protective actions on a tap, the rest
+  /// held for as long as they risk.
+  var press: ActionCard.Press {
+    switch self {
+    case .pauseEntries, .cancelEntry: return .tap
+    case .resumeEntries: return .hold(seconds: Tokens.Hold.startSeconds)
+    case .stopBot: return .hold(seconds: Tokens.Hold.stopSeconds)
+    case .flatten: return .hold(seconds: Tokens.Hold.closeSeconds)
+    case .closeAll: return .hold(seconds: Tokens.Hold.closeAllSeconds)
+    }
+  }
+
+  /// The card's tone: amber pauses, teal resumes, red cannot be undone.
+  var tone: Tone {
+    switch self {
+    case .pauseEntries: return .warning
+    case .resumeEntries: return .accent
+    case .flatten, .closeAll, .stopBot, .cancelEntry: return .loss
+    }
+  }
 
   var question: String {
     switch self {
@@ -170,9 +192,19 @@ struct BotControls: View {
 
   var body: some View {
     CommandColumns(columns: Self.columns) {
-      BotCommandButton(action: model.pauseAction, place: .window, size: .regular)
-      BotCommandButton(action: .stopBot, place: .window, size: .regular)
+      BotCommandCard(action: shownPause, place: .window)
+      if model.status?.botState == .running || model.phase(.stopBot) != .ready {
+        BotCommandCard(action: .stopBot, place: .window)
+      }
     }
+  }
+
+  /// Pause shows while entries run, Resume while they are paused; the one just pressed stays
+  /// until its card showed done.
+  private var shownPause: BotAction {
+    if model.phase(.pauseEntries) != .ready { return .pauseEntries }
+    if model.phase(.resumeEntries) != .ready { return .resumeEntries }
+    return model.pauseAction
   }
 
   /// A confirmation's message with where the command goes: the demo day or the bot.
@@ -181,29 +213,65 @@ struct BotControls: View {
   }
 }
 
-/// Close all in the Positions card's header (mockup Main): shown while a position is open, it
-/// asks first and then sends the API's emergency command (`BotAction.closeAll`).
-struct CloseAllButton: View {
-  @Environment(AppModel.self) private var model
-
-  var body: some View {
-    // Not on a stopped bot's positions: its panel stands in their place.
-    if !model.positions.isEmpty && model.stoppedPositions == nil {
-      BotCommandButton(action: .closeAll, place: .window, size: .small)
-        // A few words: always whole, on one line.
-        .fixedSize()
-    }
-  }
-}
-
-/// Cancel entry (mockup v160): asks first, then sends cancel-own-orders for the entry's symbol
-/// (`BotAction.cancelEntry`). Off while its cancel is on its way.
+/// Cancel entry (mockup v160) in the Positions card's header: a tap sends cancel-own-orders
+/// for the entry's symbol at once (button library: cancelling lowers the risk and leaves every
+/// stop alone). Off while its cancel is on its way.
 struct CancelEntryButton: View {
   let row: EntryRow
 
   var body: some View {
-    BotCommandButton(action: .cancelEntry(row), place: .window, size: .small)
+    BotCommandButton(action: .cancelEntry(row), place: .window, size: .small, held: true)
       .disabled(row.phase != .working)
+  }
+}
+
+/// One bot command as the button library's action card, with the "DEMO" pill while commands go
+/// to the demo day. Its hold, or its tap for the protective ones, is the confirmation
+/// (`AppModel.press(_:in:held:)`); Stop the bot with positions open then asks what happens to
+/// them. The card shows the send in flight, then done for a moment once the bot accepted it.
+struct BotCommandCard: View {
+  @Environment(AppModel.self) private var model
+  let action: BotAction
+  let place: CommandPlace
+  /// Accessibility id in place of the action's, for a second control of the same command.
+  var identifier: String?
+
+  var body: some View {
+    let phase = model.phase(action)
+    let words = words
+    ActionCard(Text(words.title), done: Text(words.done), consequence: Text(words.line), symbol: action.symbol,
+      tone: action.tone, press: action.press, phase: phase, tag: model.demoDay ? Text(L10n.Bot.demoTag) : nil) {
+      model.press(action, in: place, held: true)
+    }
+    .disabled(phase == .ready && !model.commandsEnabled)
+    .accessibilityIdentifier(identifier ?? action.id)
+  }
+
+  /// The card's title, its title once done, and its consequence line.
+  private var words: (title: LocalizedStringResource, done: LocalizedStringResource, line: LocalizedStringResource) {
+    switch action {
+    case .pauseEntries:
+      return (CommandCardText.pauseTitle, CommandCardText.pauseDone, CommandCardText.pauseLine)
+    case .resumeEntries:
+      return (CommandCardText.resumeTitle, CommandCardText.resumeDone,
+        model.cardLine(CommandCardText.resumeLine, for: action.command))
+    case .stopBot:
+      return (CommandCardText.stopTitle, CommandCardText.stopDone, CommandCardText.stopLine)
+    case .flatten(let symbol):
+      let quantity = model.positions.first { $0.position.symbol == symbol }?.position.quantity.text ?? Format.missing
+      return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol), CommandCardText.closeLine(quantity))
+    case .closeAll:
+      let rows = model.positions
+      return (CommandCardText.closeAllTitle(rows.count), CommandCardText.closeAllDone(rows.count),
+        CommandCardText.closeAllLine(Money.usd(Self.worth(rows))))
+    case .cancelEntry(let row):
+      return (CommandCardText.cancelTitle(row.symbol), CommandCardText.cancelDone, CommandCardText.cancelLine)
+    }
+  }
+
+  /// About what the positions are worth: quantity times the current price, else the entry price.
+  static func worth(_ rows: [PositionRow]) -> Decimal {
+    rows.reduce(0) { $0 + $1.quantity * ($1.price ?? $1.entry) }
   }
 }
 
@@ -219,10 +287,12 @@ struct BotCommandButton: View {
   var title: LocalizedStringResource?
   /// Accessibility id in place of the action's, for a second button of the same command.
   var identifier: String?
+  /// The press is the confirmation (Cancel entry's tap): nothing is asked first.
+  var held = false
 
   var body: some View {
     Button(role: action.isDestructive ? .destructive : nil) {
-      model.press(action, in: place)
+      model.press(action, in: place, held: held)
     } label: {
       Label { Text(title ?? action.label) } icon: { Image(systemName: action.symbol) }
     }

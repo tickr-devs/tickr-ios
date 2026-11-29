@@ -51,32 +51,24 @@ struct StopStepsSection: View {
   }
 }
 
-/// Start bot on Overview: the existing start (`AppModel.startBot`, the API's start on the bot's host, preflight first),
-/// asking first with the same words as Settings.
+/// Start the bot on Overview (`AppModel.startBot`, the API's start on the bot's host, preflight first) as the button library's
+/// action card, held 1 s: the hold is the confirmation, and while the bot trades live Touch ID
+/// or the password follows it (`AppModel.needsOwner`).
 struct OverviewStartButton: View {
   @Environment(AppModel.self) private var model
-  @State private var asking = false
 
-  /// Accessibility id of the button, for the UI tests.
+  /// Accessibility id of the card, for the UI tests.
   static let id = "start-bot"
 
   var body: some View {
-    Button { asking = true } label: {
-      Label { Text(L10n.Settings.startBotAction) } icon: { Image(systemName: BotAction.resumeSymbol) }
+    let phase = model.startPhase
+    ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
+      consequence: Text(model.cardLine(CommandCardText.startLine, for: nil)), symbol: BotAction.resumeSymbol, tone: .accent,
+      press: .hold(seconds: Tokens.Hold.startSeconds), phase: phase,
+      tag: model.demoDay ? Text(L10n.Bot.demoTag) : nil) {
+      Task { await model.startBot() }
     }
-    .buttonStyle(.command(.secondary(.accent), size: .regular))
-    .disabled(!model.canStartBot)
-    .inFlight(model.botStarting ? Text(InFlightText.startBot) : nil)
-    .hint(L10n.Settings.startBotHint)
+    .disabled(phase == .ready && !model.canStartBot)
     .accessibilityIdentifier(Self.id)
-    .alert(Text(L10n.Settings.startQuestion), isPresented: $asking) {
-      Button { Task { await model.startBot() } } label: { Text(L10n.Settings.startBotAction) }
-      Button(String(localized: L10n.Common.cancel), role: .cancel) {}
-    } message: {
-      Text(L10n.Settings.startExplanation)
-    }
-    .onChange(of: model.canStartBot) { _, enabled in
-      if !enabled { asking = false }
-    }
   }
 }
