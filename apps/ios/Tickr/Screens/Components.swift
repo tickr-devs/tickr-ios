@@ -687,7 +687,9 @@ struct SettingsCard<Accessory: View, Content: View>: View {
   var body: some View {
     Section {
       Group {
-        SectionHeader(title) { accessory }
+        // The tour scrolls a form to a row's own id: a mark inside a row the form has not built
+        // yet is unknown to it.
+        SectionHeader(title) { accessory }.modifier(CardTourID(target: tourTarget))
         content
         if let note {
           InfoCaption(note)
@@ -723,6 +725,15 @@ private struct CardTourMark: ViewModifier {
 
   func body(content: Content) -> some View {
     if let target { content.tourTarget(target, part: true) } else { content }
+  }
+}
+
+/// The target as the row's own id when there is a target (the tour scrolls the form to it).
+private struct CardTourID: ViewModifier {
+  let target: TourTarget?
+
+  func body(content: Content) -> some View {
+    if let target { content.id(target) } else { content }
   }
 }
 

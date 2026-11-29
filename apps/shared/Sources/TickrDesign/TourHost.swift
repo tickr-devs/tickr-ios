@@ -130,12 +130,13 @@ struct TourMarkIf: ViewModifier {
   }
 }
 
-/// Scrolls to what the current tip points at when the tip changes, and again when its target
-/// first shows (a view the tip itself brings, the Mac's day controls in Overview's header).
-/// While the tip's target is missing it scrolls again each time the content moves or resizes: a
-/// sheet still presenting, or a form that builds its rows only as they come into view, drops
-/// the first scroll. While the tour runs the content ends the bar's height lower, so a target at
-/// its very end can scroll clear of the bar.
+/// Scrolls to what the current tip points at: when the tip changes, and again when the target to
+/// scroll to changes (a tab that shows its screen only now: the tip first lights the tab, then
+/// the view on the screen once it reports). While the tip's best target has not reported yet it
+/// scrolls again, unanimated, each time the content moves or resizes: a sheet still presenting,
+/// or a form that builds its rows only as it lays them out, drops the first scroll. While the
+/// tour runs the content ends the bar's height lower, so a target at its very end can scroll
+/// clear of the bar.
 struct TourScroll: ViewModifier {
   let proxy: ScrollViewProxy
   @State private var tour = Container.shared.tour()
@@ -145,19 +146,26 @@ struct TourScroll: ViewModifier {
     content
       .padding(.bottom, tour.running ? Tokens.Tour.barHeight + Tokens.Tour.barMargin : 0)
       .onChange(of: tour.step, initial: true) { _, _ in scroll(animated: true) }
-      .onChange(of: tour.spot == nil) { _, missing in
-        if !missing { scroll(animated: true) }
-      }
-      .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { _ in
-        if tour.step != nil, tour.spot == nil { scroll(animated: false) }
-      }
+      .onChange(of: aim) { _, _ in scroll(animated: true) }
+      .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { _ in retry() }
+      .onScrollGeometryChange(for: CGSize.self) { $0.contentSize } action: { _, _ in retry() }
   }
 
-  /// The tip's first target on screen, else its first. Unanimated, a repeat lands at once: its
-  /// own move reports no further change.
-  private func scroll(animated: Bool) {
-    guard let targets = tour.step?.targets, let first = targets.first else { return }
-    let target = targets.first { tour.frames[$0] != nil } ?? first
+  /// What to scroll to: the tip's first target on screen, else its first.
+  private var aim: TourTarget? {
+    guard let targets = tour.step?.targets else { return nil }
+    return targets.first { tour.frames[$0] != nil } ?? targets.first
+  }
+
+  /// The tip's best target has not reported: the last scroll may have been dropped.
+  private func retry() {
+    guard let best = tour.step?.targets.first, tour.frames[best] == nil else { return }
+    scroll(to: best, animated: false)
+  }
+
+  /// Unanimated, a repeat lands at once: its own move reports no further change.
+  private func scroll(to target: TourTarget? = nil, animated: Bool) {
+    guard let target = target ?? aim else { return }
     withAnimation(animated && !reduceMotion ? Tokens.Motion.standard : nil) {
       proxy.scrollTo(target, anchor: .center)
     }
