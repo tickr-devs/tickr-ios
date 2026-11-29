@@ -5,9 +5,8 @@ import TickrKit
 // boards PTipCtl and PTourBar): ✕ held to end the tour, the progress dots over "4 of 12",
 // ‹ Back and › Next.
 
-/// One tip, in the system's tip style: its title and sentence, the sentence's strong words in the
-/// warning colour (the first tip's: the tour shows an example day). Its controls are the bar's
-/// (`TourBar`).
+/// One tip, in the system's tip style: its title and sentence, and on the first tip the warning
+/// that the tour shows an example day. Its controls are the bar's (`TourBar`).
 struct TourTip: View {
   let step: TourStep
   /// The Mac's screens (on the Mac or an iPad): their own words where the iPhone's differ.
@@ -21,9 +20,15 @@ struct TourTip: View {
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
       if let message = step.message(regular: regular) {
-        Text(Self.marked(message))
+        Text(message)
           .font(Tokens.Typography.subheadline)
           .foregroundStyle(Palette.textTertiary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      if let example = step.example {
+        Text(example)
+          .font(Tokens.Typography.subheadlineStrong)
+          .foregroundStyle(Palette.warningText)
           .fixedSize(horizontal: false, vertical: true)
       }
     }
@@ -38,16 +43,6 @@ struct TourTip: View {
     .shadow(color: Palette.scrim.opacity(Tokens.Tour.shadowOpacity), radius: Tokens.Tour.shadowRadius,
       y: Tokens.Tour.shadowDrop)
     .accessibilityElement(children: .contain)
-  }
-
-  /// `message` with its strong words (Markdown `**…**`) semibold in the warning colour.
-  static func marked(_ message: LocalizedStringResource) -> AttributedString {
-    var text = AttributedString(localized: message)
-    for run in text.runs where run.inlinePresentationIntent?.contains(.stronglyEmphasized) == true {
-      text[run.range].foregroundColor = Palette.warningText
-      text[run.range].font = Tokens.Typography.subheadlineStrong
-    }
-    return text
   }
 }
 
@@ -127,10 +122,6 @@ struct TourBar: View {
     .overlay { shape.strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin) }
     .shadow(color: Palette.scrim.opacity(Tokens.Tour.shadowOpacity), radius: Tokens.Tour.shadowRadius,
       y: Tokens.Tour.shadowDrop)
-    // The tour shows the demo day: said on the bar's top edge, in one place on every screen.
-    .overlay(alignment: .top) {
-      TourDemoPill().offset(y: -Tokens.Tour.pillHeight / 2)
-    }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text(TourWords.controls))
     .onChange(of: asking ? askHeight + Tokens.Tour.gap : 0, initial: true) { _, reach in ask = reach }
@@ -201,10 +192,11 @@ struct TourBar: View {
   }
 }
 
-/// The pill on the tour bar's top edge while the tour shows the demo day: never lit, never a
-/// target.
-struct TourDemoPill: View {
-  var body: some View {
+/// The pill that stays while the tour shows the demo day: never lit, never a target.
+public struct TourDemoPill: View {
+  public init() {}
+
+  public var body: some View {
     HStack(spacing: Tokens.Space.xs) {
       Circle()
         .fill(Palette.warning)

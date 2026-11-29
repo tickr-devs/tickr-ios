@@ -5,13 +5,7 @@ import Foundation
 
 extension L10n {
   static var tourPaper: LocalizedStringResource {
-    LocalizedStringResource("kit.tour.paper", defaultValue: "Where the bot trades", bundle: bundle)
-  }
-  static var tourPaperLine: LocalizedStringResource {
-    LocalizedStringResource("kit.tour.paperLine",
-      // swiftlint:disable:next line_length
-      defaultValue: "This badge says Paper trading or Live trading. **During the tour it reads Demo:** an example day, nothing is sent to your bot, and your own data comes back when the tour ends.",
-      bundle: bundle)
+    LocalizedStringResource("kit.tour.paper", defaultValue: "Paper trading", bundle: bundle)
   }
   static var tourToday: LocalizedStringResource {
     LocalizedStringResource("kit.tour.today", defaultValue: "Your day at a glance", bundle: bundle)
@@ -88,6 +82,12 @@ extension L10n {
   static var tourAlertsMacLine: LocalizedStringResource {
     LocalizedStringResource("kit.tour.alertsMacLine",
       defaultValue: "Stops, fills and problems reach you even with the app closed.", bundle: bundle)
+  }
+  static var tourExample: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.example",
+      // swiftlint:disable:next line_length
+      defaultValue: "For the tour this is an example day: nothing is sent to your bot, and your own data comes back when the tour ends.",
+      bundle: bundle)
   }
 }
 
