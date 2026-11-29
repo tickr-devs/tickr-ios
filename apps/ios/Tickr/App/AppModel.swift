@@ -114,8 +114,9 @@ final class AppModel {
   var notice: Notice?
   var selectedTab: AppTab = .home
   /// Centre of Home's wordmark on screen (global coordinates), where the opening animation lands;
-  /// the sign-in's wordmark while the phone has no sign-in.
-  @ObservationIgnored var homeMarkCentre: CGPoint?
+  /// the sign-in's wordmark while the phone has no sign-in. Observed: the flight re-aims when it
+  /// changes (`LaunchHandoff`).
+  var homeMarkCentre: CGPoint?
   /// The height of the wordmark the opening lands on: Home's, or the sign-in's.
   @ObservationIgnored var homeMarkHeight = Tokens.Size.wordmark
   var selectedSymbol: String?

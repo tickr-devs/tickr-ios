@@ -22,8 +22,8 @@ struct LaunchHandoff: View {
   @Environment(AppModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var revealed = false
-  /// Where the wordmark lands, in window coordinates: set once, as the flight starts.
-  @State private var landing: CGPoint?
+  /// Whether the wordmark's flight has started.
+  @State private var flown = false
   @State private var faded = false
   /// This view's origin on screen, to place the estimated landing before Home reports its own.
   @State private var origin = CGPoint.zero
@@ -37,10 +37,15 @@ struct LaunchHandoff: View {
   let finished: () -> Void
 
   var body: some View {
+    // Home's wordmark as it last reported its place, else where the bar puts it: followed while
+    // the flight runs, as Home may report its place only as the wordmark lands.
+    let estimate = CGPoint(x: origin.x + Tokens.Space.l + Wordmark.width(height: model.homeMarkHeight) / 2,
+      y: origin.y + Self.navigationBarHeight / 2)
     ZStack {
-      LaunchFlight(landing: landing, scale: model.homeMarkHeight / Tokens.Size.wordmarkLaunch)
+      LaunchFlight(landing: flown ? model.homeMarkCentre ?? estimate : nil,
+        scale: model.homeMarkHeight / Tokens.Size.wordmarkLaunch)
         .ignoresSafeArea()
-      if landing == nil {
+      if !flown {
         GeometryReader { geometry in
           Wordmark(height: Tokens.Size.wordmarkLaunch, rest: revealed ? 1 : .zero)
             .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
@@ -67,9 +72,7 @@ struct LaunchHandoff: View {
       withAnimation(Tokens.Motion.wordmarkReveal) { revealed = true } completion: { done.resume() }
     }
     try? await Task.sleep(for: .seconds(Tokens.Motion.launchHoldSeconds))
-    let estimate = CGPoint(x: origin.x + Tokens.Space.l + Wordmark.width(height: model.homeMarkHeight) / 2,
-      y: origin.y + Self.navigationBarHeight / 2)
-    landing = model.homeMarkCentre ?? estimate
+    flown = true
     flying()
     try? await Task.sleep(for: .seconds(Tokens.Motion.launchFlySeconds))
     // Home's wordmark shows at once under the landed one, which covers it exactly (same place,
@@ -88,9 +91,11 @@ enum LaunchLanding {
   /// a passing layout by the width of "ickr.bot".
   static let widthTolerance: CGFloat = 2
 
-  /// Whether `frame` holds the whole wordmark at `height`, not a passing layout of it.
+  /// Whether `frame` holds the whole wordmark at `height` on screen, not a passing layout of it:
+  /// while the bar places its items it reports the wordmark narrower, and whole but partly off the
+  /// screen's left edge (47 pt left of its place on an iPhone 17 Pro Max).
   static func isWhole(_ frame: CGRect, height: CGFloat) -> Bool {
-    abs(frame.width - Wordmark.width(height: height)) <= widthTolerance
+    abs(frame.width - Wordmark.width(height: height)) <= widthTolerance && frame.minX >= .zero
   }
 }
 
@@ -99,7 +104,8 @@ enum LaunchLanding {
 /// the display's rate whatever the main thread does. The wordmark stays hidden until the flight
 /// starts (`LaunchHandoff` draws it during the reveal).
 struct LaunchFlight: UIViewRepresentable {
-  /// Where the wordmark's centre goes, in window coordinates; nil while it waits centred.
+  /// Where the wordmark's centre goes, in window coordinates; nil while it waits centred. A new
+  /// place while it flies re-aims the rest of the flight.
   let landing: CGPoint?
   /// The wordmark's size in Home's title against its launch size.
   let scale: CGFloat
@@ -120,6 +126,9 @@ final class LaunchFlightView: UIView {
   private let backdrop = UIView()
   private let mark = UIHostingController(rootView: LaunchMark())
   private var flying = false
+  /// Where the flight aims, in this view's coordinates, and when it lands (media time).
+  private var aim: CGPoint?
+  private var arrival: CFTimeInterval = .zero
 
   init() {
     super.init(frame: .zero)
@@ -148,23 +157,46 @@ final class LaunchFlightView: UIView {
   }
 
   /// Flies the wordmark's centre to `landing` (window coordinates) at `scale`, as the background
-  /// fades: once, on the first call.
+  /// fades. A later call with another place re-aims the wordmark from where it is, to land at the
+  /// same moment.
   func fly(to landing: CGPoint, scale: CGFloat) {
-    guard !flying else { return }
-    layoutIfNeeded()
-    flying = true
-    mark.view.isHidden = false
     let target = convert(landing, from: nil)
-    let start = mark.view.center
-    let move = CGAffineTransform(translationX: target.x - start.x, y: target.y - start.y)
-      .scaledBy(x: scale, y: scale)
+    guard target != aim else { return }
+    aim = target
+    if !flying {
+      layoutIfNeeded()
+      flying = true
+      mark.view.isHidden = false
+      arrival = CACurrentMediaTime() + Tokens.Motion.launchFlySeconds
+      let move = placement(at: target, scale: scale)
+      Task {
+        _ = await UIView.animate(withDuration: Tokens.Motion.launchFlySeconds, delay: .zero,
+          options: [.curveEaseInOut]) {
+          self.mark.view.transform = move
+          self.backdrop.alpha = .zero
+        }
+      }
+      return
+    }
+    let move = placement(at: target, scale: scale)
+    let left = arrival - CACurrentMediaTime()
+    guard left > .zero else {
+      mark.view.transform = move
+      return
+    }
     Task {
-      _ = await UIView.animate(withDuration: Tokens.Motion.launchFlySeconds, delay: .zero,
-        options: [.curveEaseInOut]) {
+      _ = await UIView.animate(withDuration: left, delay: .zero,
+        options: [.beginFromCurrentState, .curveEaseOut]) {
         self.mark.view.transform = move
-        self.backdrop.alpha = .zero
       }
     }
+  }
+
+  /// The wordmark's transform that puts its centre on `target` at `scale`.
+  private func placement(at target: CGPoint, scale: CGFloat) -> CGAffineTransform {
+    let start = mark.view.center
+    return CGAffineTransform(translationX: target.x - start.x, y: target.y - start.y)
+      .scaledBy(x: scale, y: scale)
   }
 }
 
