@@ -39,3 +39,17 @@ struct DeviceHeadersTests {
     #expect(request.value(forHTTPHeaderField: "Tickr-Device-OS") == "iOS 26.1")
   }
 }
+
+/// Which requests name the device. In the APIClient suite, which runs one test at a time, because
+/// it answers through `StubProtocol`.
+extension APIClientTests {
+  @Test func onlySignInAndRefreshNameTheDevice() async throws {
+    StubProtocol.answer = (200, Data(sessionJSON("a1", "r1").utf8))
+    _ = try? await client.status()
+    let sent = try #require(StubProtocol.seen.last)
+    #expect(sent.value(forHTTPHeaderField: "Tickr-Device-Model") == nil)
+    #expect(sent.value(forHTTPHeaderField: "Tickr-Device-OS") == nil)
+    let refresh = try client.refreshRequest(refreshToken: "r1")
+    #expect(refresh.value(forHTTPHeaderField: "Tickr-Device-OS") == DeviceHeaders.current.os)
+  }
+}

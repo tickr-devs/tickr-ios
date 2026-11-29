@@ -215,16 +215,6 @@ final class StubProtocol: URLProtocol {
     #expect(sent.value(forHTTPHeaderField: "Tickr-Device-OS") == DeviceHeaders.current.os)
   }
 
-  @Test func onlySignInAndRefreshNameTheDevice() async throws {
-    StubProtocol.answer = (200, Data(sessionJSON("a1", "r1").utf8))
-    _ = try? await client.status()
-    let sent = try #require(StubProtocol.seen.last)
-    #expect(sent.value(forHTTPHeaderField: "Tickr-Device-Model") == nil)
-    #expect(sent.value(forHTTPHeaderField: "Tickr-Device-OS") == nil)
-    let refresh = try client.refreshRequest(refreshToken: "r1")
-    #expect(refresh.value(forHTTPHeaderField: "Tickr-Device-OS") == DeviceHeaders.current.os)
-  }
-
   @Test func refusedGrantIsATypedRefusal() async throws {
     let remote = APIClient(baseURL: BotAddress.url, transport: StubProtocol.session())
     let body = Data(#"{"error":"unauthorized","cause":"the grant has expired; sign in again","api_version":1}"#.utf8)

@@ -90,7 +90,7 @@ public struct DeviceHeaders: Hashable, Sendable {
     guard sysctlbyname(name, nil, &size, nil, .zero) == .zero, size > .zero else { return nil }
     var bytes = [UInt8](repeating: .zero, count: size)
     guard sysctlbyname(name, &bytes, &size, nil, .zero) == .zero else { return nil }
-    return String(decoding: bytes.prefix { $0 != .zero }, as: UTF8.self)
+    return String(bytes: bytes.prefix { $0 != .zero }, encoding: .utf8)
     #else
     return nil
     #endif
