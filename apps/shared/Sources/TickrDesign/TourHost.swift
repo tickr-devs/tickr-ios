@@ -221,7 +221,7 @@ struct TourLayer: View {
         TourTipPlacement(target: spot, below: below) {
           // One tip that moves with the ring from target to target, in the same animation, rather
           // than a new tip after each move.
-          TourTip(step: step, tour: tour, regular: regular)
+          TourTip(step: step, tour: tour, regular: regular, below: below)
           if spot != nil {
             TourArrow(up: below)
               .fill(Palette.surface)

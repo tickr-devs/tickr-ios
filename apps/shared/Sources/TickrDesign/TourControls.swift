@@ -11,12 +11,17 @@ struct TourTip: View {
   let tour: Tour
   /// The Mac's screens (on the Mac or an iPad): their own words where the iPhone's differ.
   let regular: Bool
+  /// The tip stands below its target: the ✕ ask goes under the tip, away from the target and
+  /// never over the tip itself; above it otherwise.
+  var below = true
   /// How far ✕ (or Esc) has been held, from 0 to 1.
   @State private var held = 0.0
   /// ✕ (or Esc) is pressed: its ask shows over ✕.
   @State private var pressing = false
   /// The pointer is over ✕: its ask shows over it.
   @State private var hovering = false
+  /// The ✕ ask's height as drawn, to set it off the tip's edge.
+  @State private var askHeight: CGFloat = 0
   /// Esc is down: its hold runs.
   @State private var escape: Task<Void, Never>?
   @FocusState private var focused: Bool
@@ -75,6 +80,7 @@ struct TourTip: View {
     }
     .shadow(color: Palette.scrim.opacity(Tokens.Tour.shadowOpacity), radius: Tokens.Tour.shadowRadius,
       y: Tokens.Tour.shadowDrop)
+    .overlay(alignment: below ? .bottomLeading : .topLeading) { endAsk }
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
     .accessibilityAction(.escape) { tour.skip() }
@@ -105,6 +111,20 @@ struct TourTip: View {
       return .handled
     }
     .onDisappear { escape?.cancel() }
+  }
+
+  /// The ✕ ask, outside the tip on the side away from the target, a gap off its edge: it never
+  /// covers the tip's words or buttons.
+  @ViewBuilder private var endAsk: some View {
+    if pressing || hovering {
+      let shift = askHeight + Tokens.Tour.gap
+      TourEndAsk(left: step.left)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { askHeight = $0 }
+        .offset(y: below ? shift : -shift)
+        .opacity(askHeight > 0 ? 1 : 0)
+        .transition(.opacity)
+        .allowsHitTesting(false)
+    }
   }
 
   /// SF Symbols of the row's buttons.
@@ -168,13 +188,6 @@ struct TourEndButton: View {
         }
         .frame(width: Tokens.Tour.holdRingSize, height: Tokens.Tour.holdRingSize)
         .allowsHitTesting(false)
-      }
-      .overlay(alignment: .topLeading) {
-        if asking {
-          TourEndAsk(left: step.left)
-            .alignmentGuide(.top) { $0[.bottom] + Tokens.Tour.gap + Tokens.Tour.holdRingGap }
-            .transition(.opacity)
-        }
       }
       .contentShape(Circle())
       .accessibilityElement()
