@@ -80,6 +80,11 @@ emergency command tiers from the palette's values (`Swatch`) and fails below 4.5
 | `lime` / `limeText` | Live-flow stage Checked (the broker matches our records) | `#65A30D` / `#4D7C0F` | `#A3E635` / `#A3E635` |
 | `seriesUniverse` | Universe stage of the live flow | = `seriesATR` | = `seriesATR` |
 | `funnelDrop` / `funnelDropRim` | The ticker dots falling through the iPhone funnel sheet's bars (`FunnelDrops`), their glow, and their rim (at `Opacity.funnelDropRim`, 28%) | `#FFFFFF` / `#000000` | `#FFFFFF` / `#000000` |
+| `telegram`, `push` | The alert channels' chips (`ChannelChipStyle`): tint 20% fill, 75% stroke, check badge | `#2AABEE`, `#FF453A` | same |
+| `urgentTop`/`urgentBottom`, `soonTop`/`soonBottom`, `tradingTop`/`tradingBottom`, `dayTop`/`dayBottom`, `labTop`/`labBottom` | Notification settings card tiles (gradient top to bottom; the top colour is the card's glow) | `#FF6A5F`/`#E5243B`, `#FDBA74`/`#EA580C`, `#4ADE80`/`#16A34A`, `#7DD3FC`/`#0EA5E9`, `#C4B5FD`/`#8B5CF6` | same |
+| `themePositions`, `themeOrders`, `themeBot`, `themeWatchdog`, `themeSecurity`, `themeOther` | The Urgent card's theme tiles | `#FF453A`, `#FF9F0A`, `#FFB340`, `#BF5AF2`, `#FF375F`, `#8E8E93` | same |
+| `onTile` | Symbols on those tiles and on a channel chip's check badge | `#FFFFFF` | `#FFFFFF` |
+| `notificationSample` | The Urgent card's sample notification (card tinted 7% toward `#8090C0`) | `#F6F7FB` | `#161C31` |
 | `glowIndigo`, `glowTeal` | Light background corner glows (at `Opacity.glow`, reach 420 pt; teal centred on the right edge, a fifth down) | `#6366F1`, `#14B8A6` | not drawn |
 | `shadow` | Light card shadow (at `Opacity.shadow`) | `#283C96` | not drawn |
 | `scrim` | Dimmed backdrop behind a Mac overlay panel (at `Opacity.faint`) and that panel's shadow; the emergency stop's hold sweep (at `Command.sweepOpacity`) | `#080C1E` | `#080C1E` |

@@ -76,7 +76,7 @@ extension AlertChannelV1 {
 public struct AlertRoutingPanel: View {
   /// Symbols of the channels, the always-on rows and the note under the grid.
   nonisolated static let telegramSymbol = "paperplane.fill"
-  nonisolated static let pushSymbol = "iphone"
+  nonisolated static let pushSymbol = "bell.fill"
   static let lockSymbol = Symbols.gateClosed
   static let feedSymbol = "tray.full"
 
