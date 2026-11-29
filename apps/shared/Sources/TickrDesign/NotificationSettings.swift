@@ -13,13 +13,19 @@ public struct NotificationSettingsView: View {
   let routing: AlertRouting
   let wide: Bool
   let change: (AlertCell, Bool) -> Void
+  let changeAll: ([AlertCell], Bool) -> Void
 
-  /// `change`: send one cell's new value (the app's model calls `AlertRouting.set` with its client).
-  public init(_ alerts: AlertsV1, routing: AlertRouting, wide: Bool, change: @escaping (AlertCell, Bool) -> Void) {
+  /// `change`: send one cell's new value; `changeAll`: send a group card's cells on one channel
+  /// as one change (the app's model calls `AlertRouting.set` with its client).
+  public init(
+    _ alerts: AlertsV1, routing: AlertRouting, wide: Bool, change: @escaping (AlertCell, Bool) -> Void,
+    changeAll: @escaping ([AlertCell], Bool) -> Void
+  ) {
     self.alerts = alerts
     self.routing = routing
     self.wide = wide
     self.change = change
+    self.changeAll = changeAll
   }
 
   public var body: some View {
@@ -89,14 +95,19 @@ public struct NotificationSettingsView: View {
       LazyVGrid(columns: [GridItem(.flexible(), spacing: Tokens.Notifications.cardGap, alignment: .top),
         GridItem(.flexible(), alignment: .top)], alignment: .leading, spacing: Tokens.Notifications.cardGap) {
         ForEach(sections, id: \.group) { section in
-          AlertGroupCard(group: section.group, kinds: section.kinds, alerts: alerts, routing: routing, change: change)
+          card(section)
         }
       }
     } else {
       ForEach(sections, id: \.group) { section in
-        AlertGroupCard(group: section.group, kinds: section.kinds, alerts: alerts, routing: routing, change: change)
+        card(section)
       }
     }
+  }
+
+  private func card(_ section: (group: AlertGroup, kinds: [AlertKindV1])) -> some View {
+    AlertGroupCard(group: section.group, kinds: section.kinds, alerts: alerts, routing: routing, change: change,
+      changeAll: changeAll)
   }
 }
 
@@ -180,10 +191,9 @@ extension AlertGroup {
   }
 }
 
-/// A group the owner can switch: its tile, name, count and line, and "Choose for each alert ›"
-/// opening its alerts, each with a Channel chip per channel. The card's own Telegram and Push
-/// buttons (all of the group at once) wait for the bot's batch change, so one tap is never sent
-/// as a run of single changes.
+/// A group the owner can switch: its tile, name, count and line, a big Channel chip per channel
+/// (every alert of the card at once, sent as one batch change, never a run of single changes),
+/// and "Choose for each alert ›" opening its alerts, each with a Channel chip per channel.
 struct AlertGroupCard: View {
   @State private var open = false
   let group: AlertGroup
@@ -191,6 +201,7 @@ struct AlertGroupCard: View {
   let alerts: AlertsV1
   let routing: AlertRouting
   let change: (AlertCell, Bool) -> Void
+  let changeAll: ([AlertCell], Bool) -> Void
 
   var body: some View {
     NotificationCard(title: group.title, count: kinds.count, symbol: group.symbol, gradient: group.gradient) {
@@ -200,6 +211,11 @@ struct AlertGroupCard: View {
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
+      // Side by side; one above the other when the words do not fit (large text).
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Tokens.Space.s) { groupChips }
+        VStack(spacing: Tokens.Space.s) { groupChips }
+      }
       Disclosure(title: Text(AlertText.chooseEach), open: $open) {
         VStack(spacing: 0) {
           ForEach(Array(kinds.enumerated()), id: \.element.kind) { index, kind in
@@ -208,6 +224,20 @@ struct AlertGroupCard: View {
           }
         }
       }
+    }
+  }
+
+  private var groupChips: some View {
+    ForEach(alerts.columns, id: \.self) { channel in
+      let cells = kinds.map { AlertCell(kind: $0.kind, channel: channel) }
+      let on = routing.onCount(kinds, channel)
+      let name = AlertText.groupChip(String(localized: group.title), String(localized: channel.title))
+      GroupChannelChip(channel, on: on, of: kinds.count, pending: cells.contains { routing.pending[$0] != nil },
+        name: Text(name)) {
+        // All on turns all off; otherwise every alert of the card goes on.
+        changeAll(cells, on != kinds.count)
+      }
+      .disabled(!alerts.canChange(channel))
     }
   }
 

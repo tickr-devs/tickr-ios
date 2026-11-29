@@ -22,6 +22,8 @@ struct NotificationsView: View {
       if let alerts = routing.alerts {
         NotificationSettingsView(alerts, routing: routing, wide: width >= Tokens.Notifications.wideWidth) { cell, on in
           Task { await model.setAlertRoute(cell, on: on) }
+        } changeAll: { cells, on in
+          Task { await model.setAlertRoutes(cells, on: on) }
         }
       } else if let error = routing.readError {
         ReadFailureNote(AlertText.readFailed, detail: error)
