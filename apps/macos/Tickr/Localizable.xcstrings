@@ -188,6 +188,23 @@
         }
       }
     },
+    "bot.becameLive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not sent: the bot now trades real money; hold it again to confirm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no enviado: el bot ahora opera con dinero real; mantén pulsado de nuevo para confirmar"
+          }
+        }
+      }
+    },
     "bot.checksCount" : {
       "extractionState" : "manual",
       "localizations" : {

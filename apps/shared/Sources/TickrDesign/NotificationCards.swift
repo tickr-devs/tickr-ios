@@ -19,9 +19,12 @@ enum NotificationSymbol {
   static let watchdog = "eye.fill"
   static let security = "key.fill"
   static let other = "ellipsis"
+<<<<<<< HEAD
   /// Channels: Telegram, push.
   static let telegram = "paperplane.fill"
   static let push = "bell.fill"
+=======
+>>>>>>> c48cf94ba2c048846661a887b427ea1679882de2
 }
 
 /// A notification settings card: a gradient tile with its symbol, the title and "N alerts", an

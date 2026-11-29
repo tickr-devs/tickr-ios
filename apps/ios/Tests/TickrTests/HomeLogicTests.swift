@@ -93,6 +93,18 @@ import TickrKit
     #expect(worth == expected && worth > 0)
   }
 
+  /// A press decided in paper that meets a live status at the send needs the owner it never
+  /// asked, and is refused; one that asked, or that the live status does not guard, goes on.
+  @Test func pressDecidedInPaperIsRefusedOnceLive() {
+    #expect(BotControl.unasked(.entryStop(on: false), asked: false, live: true))
+    #expect(BotControl.unasked(nil, asked: false, live: true))
+    #expect(!BotControl.unasked(.entryStop(on: false), asked: true, live: true))
+    #expect(!BotControl.unasked(nil, asked: true, live: true))
+    #expect(!BotControl.unasked(.entryStop(on: false), asked: false, live: false))
+    #expect(!BotControl.unasked(nil, asked: false, live: false))
+    #expect(!BotControl.unasked(.flatten, asked: false, live: true))
+  }
+
   /// Face ID follows a hold only where the bot may trade real money again: resuming entries or
   /// starting the bot while live. Stopping, closing, cancelling and pausing need only their hold
   /// or tap, in paper and live alike.

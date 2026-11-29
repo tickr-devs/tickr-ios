@@ -32,9 +32,12 @@ final class TickrUITests: XCTestCase {
   /// The open position in status-response-v1.json and its Close button id on the Positions card
   /// (PositionDetail.closePrefix).
   static let flattenButton = "position-close-ABCD"
-  /// English texts from the catalog: the confirmation's cancel button and the account badge for a
-  /// broker read that matches the bot's records (account-response-v1.json).
-  static let cancel = "Cancel"
+  /// The command toast (CommandToast.id), shown whenever a command is sent, and how long it is
+  /// watched for after a click, in seconds.
+  static let toast = "command-toast"
+  static let noToast: TimeInterval = 1
+  /// English text from the catalog: the account badge for a broker read that matches the bot's
+  /// records (account-response-v1.json).
   static let matches = "All match"
   /// The Overview header's one environment badge for the fixtures' environment (sandbox in
   /// status-response-v1.json), as its English text reads (environmentLabel, upper-cased as every
@@ -190,7 +193,7 @@ final class TickrUITests: XCTestCase {
   }
 
   @MainActor
-  func testFlattenAsksBeforeSending() {
+  func testCloseSendsNothingOnAClick() {
     // Overview opens with the Positions card at its top: the click lands where the position's
     // Close stands, never after XCUITest's own scroll, which could leave it at the screen's bottom
     // edge under a hidden Dock rising at the pointer.
@@ -204,13 +207,12 @@ final class TickrUITests: XCTestCase {
     // Cards rise in and the screen reflows as reads arrive: click only once the button is still.
     waitUntilStill(flatten, "flatten button", in: app)
     XCTAssertTrue(flatten.isHittable, "flatten is not hittable\n\(app.debugDescription)")
+    // Close is a held action card (button library): its hold is the confirmation, so a click is
+    // too short to send and asks nothing either.
     flatten.click()
-    let sheet = app.sheets.firstMatch
-    XCTAssertTrue(sheet.waitForExistence(timeout: Self.timeout), "flatten asks for confirmation")
-    sheet.buttons[Self.cancel].click()
-    let gone = NSPredicate(format: "exists == false")
-    expectation(for: gone, evaluatedWith: sheet)
-    waitForExpectations(timeout: Self.timeout)
+    XCTAssertFalse(app.descendants(matching: .any)[Self.toast].firstMatch.waitForExistence(timeout: Self.noToast),
+      "Close was sent on a click, without its hold")
+    XCTAssertFalse(app.sheets.firstMatch.exists, "Close asked on a click\n\(app.debugDescription)")
   }
 
   @MainActor
