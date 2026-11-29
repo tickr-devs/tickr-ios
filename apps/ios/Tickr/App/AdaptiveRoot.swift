@@ -47,6 +47,10 @@ struct AdaptiveRoot: View {
   @Environment(AppModel.self) private var model
   @Environment(\.horizontalSizeClass) private var width
   @Environment(\.scenePhase) private var scenePhase
+  /// The launch's opening (`TickrApp`): the cards wait until its wordmark flies, the Overview's own
+  /// wordmark until it has landed.
+  @Environment(\.risesHeld) private var risesHeld
+  @Environment(\.launchMarkHeld) private var markHeld
   @State private var showsSettings = false
   /// The window's size, which tells an unfolded iPhone Duo in landscape from a Pro Max.
   @State private var window: CGSize = .zero
@@ -72,6 +76,11 @@ struct AdaptiveRoot: View {
         if let url = model.connection.url {
           RegularScreens(
             endpoint: model.connection.endpoint(for: url), section: $section, active: active,
+            opening: (flying: !risesHeld, landed: !markHeld),
+            markMoved: { centre in
+              model.homeMarkCentre = centre
+              model.homeMarkHeight = Tokens.Size.wordmark
+            },
             ownerCheck: { command, title in await Self.confirmOwner(command, title: title) },
             settings: { showsSettings = true })
           .sheet(isPresented: $showsSettings) {
