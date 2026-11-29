@@ -18,6 +18,9 @@ enum Pace {
   /// The day's flow (screener chips, stage counts, stops, reconciliation) and the symbols the
   /// strategy is watching closely; both change with every decision.
   static let flowSeconds: Double = 5
+  /// The day's cards and the quotes while nothing moves them: a recorded past day (its answers
+  /// are settled), or the bot resting by its schedule.
+  static let restSeconds: Double = 60
   /// The broker account read the bot keeps (GET /account); the API serves the bot's last read.
   static let accountSeconds: Double = 15
   /// The Lab's replay (GET /lab/replay) while the Lab is open: idle or done, and while it runs.
@@ -355,6 +358,10 @@ public final class AppModel {
   }
   /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
   /// schedule is unknown or the last status holds a position or an entry order.
+  /// The bot rests by its schedule (off until its next session, or about to start): nothing it
+  /// reads changes then.
+  public var restsBySchedule: Bool { botRun?.calm == true }
+
   public var botRun: BotRun? {
     let staleSeconds = settings.map { NSDecimalNumber(decimal: $0.statusStaleSeconds.value).doubleValue }
     return BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: botNow)
@@ -561,7 +568,7 @@ public final class AppModel {
       while !Task.isCancelled {
         guard let self else { return }
         await self.refreshFlow()
-        try? await Task.sleep(for: .seconds(Pace.flowSeconds))
+        try? await Task.sleep(for: .seconds(self.isLive && !self.restsBySchedule ? Pace.flowSeconds : Pace.restSeconds))
       }
     })
     tasks.append(Task { [weak self] in
@@ -574,6 +581,11 @@ public final class AppModel {
     tasks.append(Task { [weak self] in
       while !Task.isCancelled {
         guard let self else { return }
+        // No session, no new prices: the quotes are read again once the bot is up.
+        guard !self.restsBySchedule else {
+          try? await Task.sleep(for: .seconds(Pace.restSeconds))
+          continue
+        }
         // Until the settings say how often (an older API has no /quotes), wait as the status does.
         let seconds = LiveQuotes.pollSeconds(self.settings)
         if seconds != nil { await self.quotes.refresh(self.client) }
@@ -908,6 +920,12 @@ public final class AppModel {
   /// shown; a refusal is kept in `alertRouting.changeError`.
   public func setAlertRoute(_ cell: AlertCell, on: Bool) async {
     await alertRouting.set(cell, on: on, client: client)
+  }
+
+  /// Turns every cell of a group card on one channel on or off as one change (PUT
+  /// /alerts/routing with an array): all or nothing.
+  public func setAlertRoutes(_ cells: [AlertCell], on: Bool) async {
+    await alertRouting.set(all: cells, on: on, client: client)
   }
 
   public func refreshConfig() async {

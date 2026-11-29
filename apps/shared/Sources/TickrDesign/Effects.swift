@@ -111,6 +111,11 @@ public extension View {
 
   /// Rises in after `delay` seconds. Prefer `rise(step:)`, which keeps one rhythm on every screen.
   func rise(_ delay: Double = 0) -> some View { modifier(Rise(delay: delay)) }
+
+  /// A screen pushed onto a navigation stack: its cards show in place, with no `rise`. The push's
+  /// slide is the screen's entrance; a rise on top of it moved each card (in a form, each row and
+  /// its background apart) while the screen slid in, so the cards seemed to close up as it landed.
+  func pushedScreen() -> some View { environment(\.arrivesInPlace, true) }
 }
 
 /// A line through `values`, scaled to fill its frame. Animates when the values change.

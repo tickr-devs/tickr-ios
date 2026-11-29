@@ -414,6 +414,12 @@ private struct DayResult: View {
         .frame(maxWidth: .infinity, alignment: .trailing)
       }
     }
+    // A not-clean recorded day: its causes in plain words under the result (board DayReasons).
+    .safeAreaInset(edge: .bottom, spacing: Tokens.Space.m) {
+      if !model.isLive, let clean = model.days.first(where: { $0.day == model.shownDay })?.clean {
+        DayReasonsBlock(clean).frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }
     .onAppear { countUp() }
     .onChange(of: model.shownResult) { countUp() }
     .onChange(of: model.shownDay) { countUp() }
@@ -486,7 +492,7 @@ private struct LiveFlowCard: View {
       }
       // A failed /flow read: the stages and dots below then lack the day's flow.
       if let error = model.flowError {
-        ReadFailureNote(L10n.Screener.unavailable(error), detail: nil)
+        ReadFailureNote(L10n.ReadFailed.flow, detail: error)
       }
       let marks = self.marks
       Pipeline(stages: stages(marks), marks: marks, moving: model.isLive,

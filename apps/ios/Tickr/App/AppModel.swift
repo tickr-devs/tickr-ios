@@ -163,6 +163,9 @@ final class AppModel {
   static let minimumPollSeconds = 1.0
   /// Seconds between two reads of the live flow (screener passes and decisions change it).
   static let flowSeconds = 15.0
+  /// Seconds between two reads of the day's cards and of the quotes while nothing moves them: a
+  /// recorded past day (its answers are settled), or the bot resting by its schedule.
+  static let restSeconds = 60.0
   /// A change of the bot's clock offset smaller than this (network delay) is ignored, in seconds.
   static let clockToleranceSeconds: TimeInterval = 2
 
@@ -260,6 +263,11 @@ final class AppModel {
     quotesTask = Task { [weak self] in
       while !Task.isCancelled {
         guard let self else { return }
+        // No session, no new prices: the quotes are read again once the bot is up.
+        guard !self.restsBySchedule else {
+          try? await Task.sleep(for: .seconds(Self.restSeconds))
+          continue
+        }
         await self.refreshQuotes()
         // Until the settings say how often (an older API has no /quotes), wait as the status does.
         try? await Task.sleep(for: .seconds(LiveQuotes.pollSeconds(self.settings) ?? self.pollSeconds))
@@ -476,6 +484,13 @@ final class AppModel {
     await alertRouting.set(cell, on: on, client: Container.shared.apiClient(connection.endpoint(for: url)))
   }
 
+  /// Turns every cell of a group card on one channel on or off as one change (PUT
+  /// /alerts/routing with an array): all or nothing.
+  func setAlertRoutes(_ cells: [AlertCell], on: Bool) async {
+    guard let url = connection.url else { return }
+    await alertRouting.set(all: cells, on: on, client: Container.shared.apiClient(connection.endpoint(for: url)))
+  }
+
   func refreshConfig() async {
     guard let url = connection.url else { return }
     do {
@@ -598,11 +613,12 @@ final class AppModel {
   /// The first /flow answer for the shown day has not come yet (a new address, a new day).
   var flowPending: Bool { flowAnsweredDay != shownDay }
 
-  /// Reads the shown day's flow every `flowSeconds` until cancelled; used while Home is on screen.
+  /// Reads the shown day's flow until cancelled, every `flowSeconds` while the bot trades today,
+  /// else every `restSeconds`; used while Home is on screen.
   func followFlow() async {
     while !Task.isCancelled {
       await refreshFlow()
-      try? await Task.sleep(for: .seconds(Self.flowSeconds))
+      try? await Task.sleep(for: .seconds(isLive && !restsBySchedule ? Self.flowSeconds : Self.restSeconds))
     }
   }
 

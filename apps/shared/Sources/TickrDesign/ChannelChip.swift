@@ -70,16 +70,7 @@ private struct ChannelChipFace: View {
         shape.strokeBorder(isOn ? channel.tint.opacity(Tokens.Notifications.chipStroke) : Palette.separatorStrong,
           lineWidth: Tokens.Stroke.regular)
       }
-      .overlay(alignment: .topTrailing) {
-        Image(systemName: ChannelChipStyle.checkSymbol)
-          .font(Tokens.Notifications.badgeFont)
-          .foregroundStyle(Palette.onTile)
-          .frame(width: Tokens.Notifications.badge, height: Tokens.Notifications.badge)
-          .background { Circle().fill(channel.tint) }
-          .offset(x: Tokens.Notifications.badgeOut, y: -Tokens.Notifications.badgeOut)
-          .scaleEffect(isOn ? 1 : 0)
-          .accessibilityHidden(true)
-      }
+      .overlay(alignment: .topTrailing) { ChipBadge(channel: channel, shown: isOn) }
       .opacity(enabled ? 1 : Tokens.Opacity.faint)
       .animation(Tokens.Motion.quick, value: isOn)
       #if os(iOS)
@@ -98,5 +89,99 @@ private struct ChipPress: ButtonStyle {
     configuration.label
       .scaleEffect(configuration.isPressed && !reduceMotion ? Tokens.Notifications.chipPressed : 1)
       .animation(Tokens.Motion.quick, value: configuration.isPressed)
+  }
+}
+
+/// The check badge in an on chip's corner, in the channel's colour.
+private struct ChipBadge: View {
+  let channel: AlertChannel
+  let shown: Bool
+
+  var body: some View {
+    Image(systemName: ChannelChipStyle.checkSymbol)
+      .font(Tokens.Notifications.badgeFont)
+      .foregroundStyle(Palette.onTile)
+      .frame(width: Tokens.Notifications.badge, height: Tokens.Notifications.badge)
+      .background { Circle().fill(channel.tint) }
+      .offset(x: Tokens.Notifications.badgeOut, y: -Tokens.Notifications.badgeOut)
+      .scaleEffect(shown ? 1 : 0)
+      .accessibilityHidden(true)
+  }
+}
+
+/// The big Channel chip on a group card (ButtonLib "Channel chip", big): every alert of the card
+/// on one channel, with the channel's name and "All N", "k of N" or "Off". All on is the channel's
+/// colour with the check badge, some on a tinted outline, none a hairline. A tap turns every alert
+/// of the card on, or off when all are on, as one change (`AlertRouting.set(all:)`).
+public struct GroupChannelChip: View {
+  @Environment(\.isEnabled) private var enabled
+  let channel: AlertChannel
+  let on: Int
+  let count: Int
+  let pending: Bool
+  let name: Text
+  let action: () -> Void
+
+  /// `on` of `count` alerts go to `channel`; `name` is VoiceOver's ("Trading · Telegram").
+  public init(_ channel: AlertChannel, on: Int, of count: Int, pending: Bool, name: Text, action: @escaping () -> Void) {
+    self.channel = channel
+    self.on = on
+    self.count = count
+    self.pending = pending
+    self.name = name
+    self.action = action
+  }
+
+  private var all: Bool { on == count }
+
+  private var state: LocalizedStringResource {
+    if all { return AlertText.groupAll(count) }
+    return on == 0 ? AlertText.groupOff : AlertText.groupSome(on, count)
+  }
+
+  public var body: some View {
+    let shape = RoundedRectangle(cornerRadius: Tokens.Notifications.bigChipRadius, style: .continuous)
+    Button(action: action) {
+      HStack(spacing: Tokens.Space.s) {
+        Image(systemName: channel.symbol)
+          .font(Tokens.Notifications.chipFont)
+          .foregroundStyle(on == 0 ? Palette.textQuaternary : channel.tint)
+        VStack(alignment: .leading, spacing: 0) {
+          Text(channel.title)
+            .font(Tokens.Typography.callout.weight(.semibold))
+            .foregroundStyle(Palette.textPrimary)
+          Text(state)
+            .font(Tokens.Typography.caption)
+            .foregroundStyle(Palette.textTertiary)
+            .contentTransition(.numericText())
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        Spacer(minLength: 0)
+      }
+      .padding(.horizontal, Tokens.Notifications.bigChipPadding)
+      .padding(.vertical, Tokens.Space.xs)
+      .frame(maxWidth: .infinity, minHeight: Tokens.Notifications.bigChipHeight)
+      .background { shape.fill(all ? channel.tint.opacity(Tokens.Notifications.chipFill) : .clear) }
+      .overlay { shape.strokeBorder(outline, lineWidth: Tokens.Stroke.regular) }
+      .overlay(alignment: .topTrailing) { ChipBadge(channel: channel, shown: all) }
+      .opacity(enabled ? 1 : Tokens.Opacity.faint)
+      .animation(Tokens.Motion.quick, value: on)
+      .contentShape(shape)
+    }
+    .buttonStyle(ChipPress())
+    .opacity(pending ? Tokens.Opacity.medium : 1)
+    #if os(iOS)
+    .sensoryFeedback(.selection, trigger: on)
+    #endif
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(name)
+    .accessibilityValue(Text(state))
+    .accessibilityHint(Text(all ? AlertText.groupChipOffHint : AlertText.groupChipOnHint))
+    .accessibilityAddTraits(.isButton)
+  }
+
+  private var outline: Color {
+    if all { return channel.tint.opacity(Tokens.Notifications.chipStroke) }
+    return on == 0 ? Palette.separatorStrong : channel.tint.opacity(Tokens.Notifications.bigChipSome)
   }
 }
