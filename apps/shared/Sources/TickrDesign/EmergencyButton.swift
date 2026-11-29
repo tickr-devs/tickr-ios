@@ -104,20 +104,10 @@ private struct HoldToAct: View {
   var body: some View {
     EmergencyFace(content: content, pressed: holding, progress: progress,
       hint: holding ? hold.holding : hold.prompt)
-      .onLongPressGesture(minimumDuration: hold.seconds, maximumDistance: Tokens.Command.holdSlop) {
-        guard enabled else { return }
-        configuration.trigger()
-      } onPressingChanged: { pressing in
-        holding = pressing && enabled
-        if holding && !reduceMotion {
-          withAnimation(.linear(duration: hold.seconds)) { progress = 1 }
-        } else {
-          // Let go (or done): the sweep empties at once; with Reduce Motion it never moves.
-          var still = Transaction()
-          still.disablesAnimations = true
-          withTransaction(still) { progress = 0 }
-        }
-      }
+      // The button library's hold; let go, the sweep empties at once, and with Reduce Motion
+      // it never moves.
+      .holdPress(HoldCount(seconds: hold.seconds, enabled: enabled, fills: !reduceMotion, drains: false,
+        progress: $progress, holding: $holding, action: configuration.trigger), slop: Tokens.Command.holdSlop)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(content.title)
       .accessibilityAddTraits(.isButton)
