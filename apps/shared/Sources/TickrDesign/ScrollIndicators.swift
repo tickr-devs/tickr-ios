@@ -15,10 +15,10 @@ public extension View {
     scrollIndicators(.never, axes: [.horizontal, .vertical])
   }
 
-  /// What stands in for the hidden indicators on a vertical scroll view, list or form
-  /// (variant B of the mockups): an edge with more content beyond it fades the
-  /// content out, and while more is below, a small capsule with a down chevron sits on the bottom
-  /// edge; a click or tap on it scrolls a page. At the top and the end the hints go away.
+  /// What stands in for the hidden indicators on a vertical scroll view, list or form: on the
+  /// iPhone and iPad the system's soft scroll edge under the bars, on the Mac a fade at an edge
+  /// with more content beyond it; and while more is below, a small capsule with a down chevron
+  /// on the bottom edge, which scrolls a page on a click or tap. At the end the chevron goes away.
   /// Apply it on the scroll view itself (it reads that view's geometry and position).
   func scrollEdgeHints() -> some View {
     modifier(ScrollEdgeHints(external: nil, pages: true))
@@ -174,42 +174,50 @@ struct ScrollEdgeHints: ViewModifier {
           sheet.content = nil
         }
       }
-      // The scroll view's frame stops at the insets while its content runs on under the bars.
-      // At the bottom the mask reaches under the bar by the bottom inset, so content there shows
-      // as before unless more is beyond. At the top it stops at the frame, so content under the
-      // top bar is always hidden and the fade starts right under the bar: any part of a mask above
-      // the frame (by ignoring the safe area, or by a negative top padding, even a constant one)
-      // made SwiftUI add the bar's height to the scroll view's top safe area again each time a
-      // bounce came to rest under an inline bar (Home: 116, 232, 348 pt on the iPhone 17 Pro
-      // simulator), which pushed the content down.
+      #if os(iOS)
+      // The system's soft scroll edge under the navigation bar and the tab bar (a `safeAreaBar`):
+      // drawn by the system at the display's rate, never over a large title. A mask over the
+      // whole scroll view rendered all of its content offscreen on every frame of a scroll, and
+      // its height changes at the ends ran as a band across the screen.
+      .scrollEdgeEffectStyle(.soft, for: .vertical)
+      #else
+      // The content fades at an edge with more beyond it. The fades keep their height and only
+      // their colour changes, so reaching an end lays nothing out again. At the bottom the mask
+      // reaches under a bar by the bottom inset. The top stops at the frame: any part of a mask
+      // above the frame made SwiftUI add a bar's height to the top safe area again.
       .mask {
         fadeMask
           .padding(.bottom, -edges.insetBottom)
           .animation(motion, value: edges)
       }
+      #endif
+      // Only the chevron animates when the end is reached or left: an animation on the whole
+      // scroll view would carry along any other change in that update.
       .overlay(alignment: .bottom) {
-        if pages && edges.below {
-          chevron
-            .padding(.bottom, Tokens.Space.s)
-            .transition(.opacity)
+        ZStack {
+          if pages && edges.below {
+            chevron
+              .padding(.bottom, Tokens.Space.s)
+              .transition(.opacity)
+          }
         }
+        .animation(motion, value: edges.below)
       }
-      .animation(motion, value: edges.below)
   }
 
-  /// Opaque where the content shows, fading to clear over `Tokens.Scroll.fade` at an edge with
-  /// more beyond it; past the bottom edge (under the tab bar) the content is hidden while more is
-  /// there. The top starts at the frame (`body`).
+  #if os(macOS)
+  /// Opaque where the content shows; at an edge with more beyond it, clear at the edge and
+  /// opaque `Tokens.Scroll.fade` in. Only the gradients' colours follow the edges.
   private var fadeMask: some View {
     VStack(spacing: 0) {
-      LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-        .frame(height: edges.above ? Tokens.Scroll.fade : 0)
+      LinearGradient(colors: [edges.above ? .clear : .black, .black], startPoint: .top, endPoint: .bottom)
+        .frame(height: Tokens.Scroll.fade)
       Color.black
-      LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-        .frame(height: edges.below ? Tokens.Scroll.fade : 0)
-      Color.clear.frame(height: edges.below ? edges.insetBottom : 0)
+      LinearGradient(colors: [.black, edges.below ? .clear : .black], startPoint: .top, endPoint: .bottom)
+        .frame(height: Tokens.Scroll.fade)
     }
   }
+  #endif
 
   private var chevron: some View {
     Button {
