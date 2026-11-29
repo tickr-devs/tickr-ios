@@ -199,6 +199,15 @@ struct BotControl: ViewModifier {
 
   /// Whether Start the bot needs Face ID after its hold: while the bot trades real money.
   static func needsOwnerToStart(live: Bool) -> Bool { live }
+
+  /// Whether `command` (nil: Start) would go out without the owner's Face ID it now needs: the
+  /// status read right before the send says the bot trades live (`live`), and the press was
+  /// decided by an older status that did not, so nothing asked (`asked` false).
+  static func unasked(_ command: OperatorCommand?, asked: Bool, live: Bool) -> Bool {
+    guard !asked else { return false }
+    guard let command else { return needsOwnerToStart(live: live) }
+    return needsOwner(command, live: live)
+  }
 }
 
 extension View {
