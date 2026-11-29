@@ -1229,10 +1229,6 @@ enum L10n {
     static func context(_ day: String, _ time: String) -> LocalizedStringResource {
       LocalizedStringResource("symbols.context", defaultValue: "\(day) · \(time) ET", bundle: L10n.bundle)
     }
-    /// A failed read of the symbols or movers; argument: the error.
-    static func unavailable(_ error: String) -> LocalizedStringResource {
-      LocalizedStringResource("symbols.unavailable", defaultValue: "Unavailable: \(error)", bundle: L10n.bundle)
-    }
     /// Search field: filters the rows by symbol.
     static var search: LocalizedStringResource {
       LocalizedStringResource("symbols.search", defaultValue: "Search symbol", bundle: L10n.bundle)
@@ -1286,10 +1282,6 @@ enum L10n {
     /// The card with no fast mover.
     static var none: LocalizedStringResource {
       LocalizedStringResource("fastMovers.none", defaultValue: "No fast movers yet today.", bundle: L10n.bundle)
-    }
-    /// A failed read of GET /movers; argument: the error.
-    static func unavailable(_ error: String) -> LocalizedStringResource {
-      LocalizedStringResource("fastMovers.unavailable", defaultValue: "Fast movers unavailable: \(error)", bundle: L10n.bundle)
     }
   }
   enum Watching {
@@ -1834,6 +1826,18 @@ enum L10n {
   /// A read of one card's data that failed while the link to the bot is up (its cause is behind
   /// Details).
   enum ReadFailed {
+    /// Home's funnel when the day's /flow read failed.
+    static var flow: LocalizedStringResource {
+      LocalizedStringResource("readFailed.flow", defaultValue: "Couldn't read the day's funnel", bundle: L10n.bundle)
+    }
+    /// The Symbols screen when the day's /symbols read failed.
+    static var symbols: LocalizedStringResource {
+      LocalizedStringResource("readFailed.symbols", defaultValue: "Couldn't read the day's symbols", bundle: L10n.bundle)
+    }
+    /// The Fast movers card and screen when the day's /movers read failed.
+    static var movers: LocalizedStringResource {
+      LocalizedStringResource("readFailed.movers", defaultValue: "Couldn't read the fast movers", bundle: L10n.bundle)
+    }
     static var config: LocalizedStringResource {
       LocalizedStringResource("readFailed.config", defaultValue: "Couldn't read the configuration file",
         bundle: L10n.bundle)
