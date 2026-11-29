@@ -128,3 +128,14 @@ def test_every_refusal_code_the_api_sends_has_words_in_the_apps():
     # codes.json leaves out UNKNOWN (a cause the API cannot read exactly) on purpose: the apps
     # show "Other reason" for it, as for a code from a newer bot.
     assert swift_refusal_codes() == set(sent()["refusal_codes"])
+
+
+LIVE_ACTIVITY = ROOT / "apps/shared/Sources/TickrKit/LiveActivity.swift"
+
+
+def test_every_live_activity_reason_has_a_constant_the_widget_reads():
+    """The activity's own reasons (bot_silent, bot_answering) are each a documented constant of
+    the content-state, which the widget's look and words test against."""
+    reasons = set(sent()["live_activity_reasons"])
+    constants = set(re.findall(r'public static let \w+ = "([a-z_]+)"', LIVE_ACTIVITY.read_text("utf-8")))
+    assert reasons and reasons <= constants

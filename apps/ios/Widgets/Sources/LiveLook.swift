@@ -3,8 +3,9 @@ import TickrDesign
 import TickrKit
 
 // What the Live Activity says and in which colour (mockup v138): teal while every stop is
-// protected, amber while entries are paused, red only for the alarm (a stop not confirmed), grey
-// once flat; the day's result green when up and pink when down (`Palette.result`).
+// protected, amber while entries are paused, red only for the alarm (a stop not confirmed, or the
+// bot silent: mockup p-livesilent), grey once flat; the day's result green when up and pink when
+// down (`Palette.result`), grey while the bot is silent.
 
 extension LiveActivityState {
   /// The state dot's tone.
@@ -25,15 +26,31 @@ extension TickrActivityAttributes.ContentState {
   /// The minimal island's dot: the day's sign while open, the state's tone otherwise.
   var minimalTone: Tone { state == .open ? Tone.result(dayResult) : state.tone }
 
-  /// The coloured line of a state that is not plain open: why entries are paused, which stop is
-  /// not confirmed, or the day's last word once flat.
+  /// The coloured line of a state that is not plain open: the first answer after a silence, why
+  /// entries are paused, which stop is not confirmed, or the day's last word once flat. The
+  /// silent bot's line carries a time, so `LiveStateLine` draws it (`silentLine`).
   var stateLine: LocalizedStringResource? {
     switch state {
-    case .open: nil
+    case .open: isAnswering ? L10n.answering : nil
     case .paused: pauseReason.map(L10n.pausedBecause) ?? L10n.paused
-    case .alarm: alarmSymbol.map(L10n.alarmFor) ?? L10n.alarm
+    case .alarm: isSilent ? L10n.silent : alarmSymbol.map(L10n.alarmFor) ?? L10n.alarm
     case .flat: L10n.flatDay(Money.signedUSD(dayResult))
     }
+  }
+
+  /// The silent bot's line with the time of its last fresh status: "Bot silent since 10:42".
+  var silentLine: Text? {
+    guard isSilent, let time = statusTime else { return nil }
+    return Text(TextSlot(String(localized: L10n.silentSince(TextSlot.marker))),
+      around: Text(time, style: .time))
+  }
+
+  /// The silent bot's footnote in place of the stops line: "Last update 10:42 · positions under
+  /// broker stops" (the Lock Screen: "· stops stay at the broker").
+  func silentFootnote(lockScreen: Bool) -> Text? {
+    guard isSilent, let time = statusTime else { return nil }
+    let sentence = lockScreen ? L10n.silentFootnoteLock(TextSlot.marker) : L10n.silentFootnote(TextSlot.marker)
+    return Text(TextSlot(String(localized: sentence)), around: Text(time, style: .time))
   }
 
   /// Whether a row is tinted red: the alarm's position, or one without a stop.
@@ -83,16 +100,18 @@ struct LiveDot: View {
   }
 }
 
-/// The day's result in dollars: green up, pink down, tabular so it never shifts.
+/// The day's result in dollars: green up, pink down, tabular so it never shifts; grey while the
+/// bot is silent (`muted`), since it is the last one pushed.
 struct LiveDayResult: View {
   let result: Decimal
   let font: Font
+  var muted = false
 
   var body: some View {
     Text(Money.signedUSD(result))
       .font(font)
       .monospacedDigit()
-      .foregroundStyle(Palette.result(result))
+      .foregroundStyle(muted ? Palette.textTertiary : Palette.result(result))
       .fixedSize()
   }
 }
@@ -105,7 +124,12 @@ struct LiveStopsLine: View {
   var prices = false
 
   var body: some View {
-    if let subject = state.stopsSubject(prices: prices), let confirmed = state.stopsConfirmed {
+    if let footnote = state.silentFootnote(lockScreen: prices) {
+      footnote
+        .font(Tokens.LiveActivity.footnote)
+        .foregroundStyle(Palette.textTertiary)
+        .fixedSize(horizontal: false, vertical: true)
+    } else if let subject = state.stopsSubject(prices: prices), let confirmed = state.stopsConfirmed {
       Text(TextSlot(String(localized: L10n.confirmed(subject, TextSlot.marker))),
         around: Text(confirmed, style: .relative))
         .font(Tokens.LiveActivity.footnote)

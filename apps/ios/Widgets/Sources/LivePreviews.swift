@@ -28,6 +28,16 @@ enum LiveSamples {
     stopsConfirmedAt: confirmedAt, reasonCode: nil, alarmSymbol: abcd.symbol)
   static let flat = TickrActivityAttributes.ContentState(state: .flat, dayPnlCents: flatCents, positions: [],
     stopsConfirmedAt: nil, reasonCode: nil, alarmSymbol: nil)
+  /// The bot's last fresh status, a few minutes before the previews open.
+  static let statusAt = Int(Date.now.timeIntervalSince1970) - silentSeconds
+  /// How long the silent preview's bot has written nothing, in seconds.
+  static let silentSeconds = 240
+  static let silent = TickrActivityAttributes.ContentState(state: .alarm, dayPnlCents: dayCents,
+    positions: [abcd, klmn], stopsConfirmedAt: confirmedAt, reasonCode: TickrActivityAttributes.ContentState.botSilent,
+    alarmSymbol: nil, statusAt: statusAt)
+  static let answering = TickrActivityAttributes.ContentState(state: .open, dayPnlCents: dayCents,
+    positions: [abcd, klmn], stopsConfirmedAt: confirmedAt,
+    reasonCode: TickrActivityAttributes.ContentState.botAnswering, alarmSymbol: nil, statusAt: confirmedAt)
 }
 
 #Preview(as: .content, using: TickrActivityAttributes()) {
@@ -36,6 +46,8 @@ enum LiveSamples {
   LiveSamples.open
   LiveSamples.paused
   LiveSamples.alarm
+  LiveSamples.silent
+  LiveSamples.answering
   LiveSamples.flat
 }
 
@@ -45,6 +57,8 @@ enum LiveSamples {
   LiveSamples.open
   LiveSamples.paused
   LiveSamples.alarm
+  LiveSamples.silent
+  LiveSamples.answering
   LiveSamples.flat
 }
 
@@ -54,6 +68,8 @@ enum LiveSamples {
   LiveSamples.open
   LiveSamples.paused
   LiveSamples.alarm
+  LiveSamples.silent
+  LiveSamples.answering
   LiveSamples.flat
 }
 
@@ -63,6 +79,8 @@ enum LiveSamples {
   LiveSamples.open
   LiveSamples.paused
   LiveSamples.alarm
+  LiveSamples.silent
+  LiveSamples.answering
   LiveSamples.flat
 }
 #endif
