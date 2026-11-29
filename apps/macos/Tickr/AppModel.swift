@@ -739,6 +739,8 @@ public final class AppModel {
     } catch {
       guard asked == link else { return false }
       reads.failed(error, hadAnswer: lastReadAt != nil, at: now())
+      // A build the bot no longer serves still hands it the push tokens: it may keep alerts.
+      if error as? APIError == .updateRequired { pushRegistrar.reached(endpoint) }
     }
     // A stale status or a failed read turns commands off: an open question goes with them.
     withdrawIfCommandsOff()

@@ -20,6 +20,10 @@ extension L10n {
     static var updateAvailable: LocalizedStringResource {
       LocalizedStringResource("updates.updateAvailable", defaultValue: "Update available", bundle: L10n.bundle)
     }
+    /// The Mac Settings' row of this build's version.
+    static var version: LocalizedStringResource {
+      LocalizedStringResource("updates.version", defaultValue: "Version", bundle: L10n.bundle)
+    }
     /// The Mac's app menu item.
     static var checkForUpdates: LocalizedStringResource {
       LocalizedStringResource("updates.checkForUpdates", defaultValue: "Check for Updates…", bundle: L10n.bundle)

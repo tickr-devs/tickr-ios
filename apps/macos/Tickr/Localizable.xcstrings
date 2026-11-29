@@ -16203,6 +16203,23 @@
         }
       }
     },
+    "updates.version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versión"
+          }
+        }
+      }
+    },
     "watching.close" : {
       "extractionState" : "manual",
       "localizations" : {
