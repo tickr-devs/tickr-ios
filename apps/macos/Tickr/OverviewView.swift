@@ -7,6 +7,7 @@ import TickrKit
 /// bot controls. For a recorded day it shows that day read-only.
 struct OverviewView: View {
   @Environment(AppModel.self) private var model
+  @State private var updates = Container.shared.appUpdates()
 
   /// The order in which the cards rise in as the screen appears.
   private enum Order: Int { case header = 0, result, flow, watching, positions, middle, right }
@@ -172,6 +173,14 @@ struct OverviewView: View {
         } action: { _, _ in
           showSafetyFirstIfAsked(proxy)
         }
+      }
+    }
+    // A newer App Store version above the cards (boards MacUpdates, IPadUpdates); without one
+    // nothing shows and the cards keep the whole height.
+    .safeAreaInset(edge: .top, spacing: .zero) {
+      if updates.showsCard {
+        UpdateAvailableCard()
+          .padding([.horizontal, .top], Self.padding)
       }
     }
     // The cards wait under the launch's opening and rise as its mark flies to the header.

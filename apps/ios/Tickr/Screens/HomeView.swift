@@ -1,6 +1,7 @@
 import SwiftUI
 import TickrDesign
 import TickrKit
+import TickrScreens
 
 /// The first screen (IOS2Home board, mockup v155): the shown day's button, the one line that says
 /// what the bot is doing, the day's result, the day's events as a ticker, open positions, the
@@ -76,6 +77,8 @@ struct HomeView: View {
         // Every command from here goes to the demo day: said at the top, as loud as a warning.
         WarningBanner(L10n.Home.demoTitle, detail: L10n.Home.demoDetail, systemImage: SettingsView.demoSymbol)
       }
+      // A newer App Store version (board IOSUpdates): nothing shows without one.
+      UpdateAvailableCard()
       if !compactHeight { daySwitch.rise(step: Order.day.rawValue) }
       // Only the day's content follows a sideways swipe: the title row, the tab bar and the
       // background stay put (the whole screen, tab bar and all,

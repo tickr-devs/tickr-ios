@@ -22,6 +22,8 @@ public enum APIError: Error, LocalizedError, Equatable {
   /// older than the app, or, for the demo day, a read its recording does not hold. Said in the
   /// person's language, never as "API refused (404 not_found): no resource '/movers'".
   case notServed(demo: Bool)
+  /// The bot no longer serves this build (409 `app_update_required`): the app must be updated.
+  case updateRequired
 
   public var errorDescription: String? {
     switch self {
@@ -32,6 +34,7 @@ public enum APIError: Error, LocalizedError, Equatable {
     case .offline(let detail): return String(localized: L10n.apiOffline(detail))
     case .limited(let cause, _): return cause
     case .notServed(let demo): return String(localized: demo ? L10n.apiNotRecordedDemo : L10n.apiNotServed)
+    case .updateRequired: return String(localized: L10n.apiUpdateRequired)
     }
   }
 }

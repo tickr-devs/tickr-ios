@@ -13,6 +13,12 @@ extension L10n {
       bundle: bundle)
   }
 
+  /// The bot refused this build as too old (409 `app_update_required`).
+  static var apiUpdateRequired: LocalizedStringResource {
+    LocalizedStringResource("kit.api.updateRequired",
+      defaultValue: "This version no longer works with the bot. Update to keep trading.", bundle: bundle)
+  }
+
   // MARK: Connection card (ConnectionMessage, board ConnCard)
 
   /// Title when nothing answers at the bot's address; argument: its host ("api.tickr.bot").

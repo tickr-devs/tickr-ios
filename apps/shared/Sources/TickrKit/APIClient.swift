@@ -331,6 +331,7 @@ public struct APIClient: Sendable {
     var request = URLRequest(url: url)
     request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
     request.setValue(Self.json, forHTTPHeaderField: Self.acceptHeader)
+    Self.nameBuild(&request)
     if let token {
       request.setValue("\(Self.bearerScheme) \(token)", forHTTPHeaderField: Self.authorizationHeader)
     }
@@ -375,7 +376,10 @@ public struct APIClient: Sendable {
       await session.rejected(sentToken)
     }
     if http.statusCode != expect {
-      throw Self.refusal(request, http: http, data: data, demo: DemoDay.isDemo(baseURL))
+      let refusal = Self.refusal(request, http: http, data: data, demo: DemoDay.isDemo(baseURL))
+      // The bot no longer serves this build: every screen gives way to "Update required".
+      if refusal == .updateRequired { Task { @MainActor in Container.shared.appUpdateGate().refused() } }
+      throw refusal
     }
     if T.self == Empty.self, let empty = Empty() as? T { return empty }
     do {
