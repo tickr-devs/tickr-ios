@@ -75,7 +75,7 @@ struct ConfigView: View {
     }
     // The tables take the skeleton's place without rising in (design-system "Loading").
     .loadsInPlace(model.config != nil || model.configError != nil)
-    .scrollEdgeFades()
+    .scrollEdgeFades(largeTitle: true)
     .pullRefreshRing()
     .pushedScreen(L10n.Settings.configuration)
     .formBar(back: L10n.Settings.title)

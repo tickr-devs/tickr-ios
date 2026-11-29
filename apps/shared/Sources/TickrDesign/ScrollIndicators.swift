@@ -20,22 +20,25 @@ public extension View {
   /// content out, and while more is below, a small capsule with a down chevron sits on the bottom
   /// edge; a click or tap on it scrolls a page. At the top and the end the hints go away.
   /// Apply it on the scroll view itself (it reads that view's geometry and position).
-  func scrollEdgeHints() -> some View {
-    modifier(ScrollEdgeHints(external: nil, pages: true))
+  /// `largeTitle`: the scroll view sits under a large navigation title, which the system draws in
+  /// the scroll view's top inset: the fade then starts at the top of that inset, so the title
+  /// shows and content scrolled up under it is not cut off at the frame.
+  func scrollEdgeHints(largeTitle: Bool = false) -> some View {
+    modifier(ScrollEdgeHints(external: nil, pages: true, largeTitle: largeTitle))
   }
 
   /// `scrollEdgeHints()` for a `Form` or `List`: the edge fades only, no chevron. A scroll
   /// position cannot move a form (checked on the iPhone simulator, 2026-11-18: neither
   /// `scrollTo(y:)` nor `scrollTo(edge:)` moves it), and a chevron that does nothing on a tap is
   /// a control that lies.
-  func scrollEdgeFades() -> some View {
-    modifier(ScrollEdgeHints(external: nil, pages: false))
+  func scrollEdgeFades(largeTitle: Bool = false) -> some View {
+    modifier(ScrollEdgeHints(external: nil, pages: false, largeTitle: largeTitle))
   }
 
   /// `scrollEdgeHints()` for a scroll view whose position the screen also drives (a pane that
   /// goes back to the top when another tab is picked): the hints scroll through the same binding.
   func scrollEdgeHints(position: Binding<ScrollPosition>) -> some View {
-    modifier(ScrollEdgeHints(external: position, pages: true))
+    modifier(ScrollEdgeHints(external: position, pages: true, largeTitle: false))
   }
 }
 
@@ -116,6 +119,8 @@ struct ScrollEdgeHints: ViewModifier {
   let external: Binding<ScrollPosition>?
   /// Whether the chevron shows (it pages the scroll view down).
   let pages: Bool
+  /// Whether a large navigation title sits in the scroll view's top inset (`scrollEdgeHints`).
+  let largeTitle: Bool
   @State private var own = ScrollPosition(edge: .top)
   @State private var edges = ScrollEdges()
   @State private var page = ScrollPage()
@@ -181,9 +186,12 @@ struct ScrollEdgeHints: ViewModifier {
       // the frame (by ignoring the safe area, or by a negative top padding, even a constant one)
       // made SwiftUI add the bar's height to the scroll view's top safe area again each time a
       // bounce came to rest under an inline bar (Home: 116, 232, 348 pt on the iPhone 17 Pro
-      // simulator), which pushed the content down.
+      // simulator), which pushed the content down. Under a large title the mask does reach up by
+      // the top inset: the system draws that title inside the inset, and a mask stopping at the
+      // frame cut it in half at rest and hid it with every card scrolled under it.
       .mask {
         fadeMask
+          .padding(.top, largeTitle ? -edges.insetTop : 0)
           .padding(.bottom, -edges.insetBottom)
           .animation(motion, value: edges)
       }

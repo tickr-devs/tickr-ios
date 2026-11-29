@@ -173,7 +173,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
         .tourScroll(reader)
       }
     }
-    .scrollEdgeHints()
+    .scrollEdgeHints(largeTitle: titleShown)
     .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())

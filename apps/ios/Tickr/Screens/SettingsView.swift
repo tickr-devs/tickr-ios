@@ -93,7 +93,7 @@ struct SettingsView: View {
       }
       .tourScroll(reader)
     }
-    .scrollEdgeFades()
+    .scrollEdgeFades(largeTitle: true)
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
     .listSectionSpacing(Tokens.Space.m)
