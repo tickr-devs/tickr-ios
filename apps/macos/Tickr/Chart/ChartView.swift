@@ -622,6 +622,7 @@ struct ChartView: View {
         // only when what it draws changed.
         .equatable()
         .id(ChartID(symbol: symbol, day: model.shownDay, timeframe: interval, range: range))
+        .tourTarget(.chart)
         // Days still to come while the chart's budget fills a cold 5D (mockup v102's progress).
         .overlay(alignment: .top) {
           if let pending = chart.pending {

@@ -65,6 +65,16 @@ extension L10n {
       defaultValue: "Stops, fills and problems reach you even with the app closed. Live Activity shows open positions.",
       bundle: bundle)
   }
+  static var tourDaysRegular: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.daysRegular", defaultValue: "Step back to past days", bundle: bundle)
+  }
+  static var tourAlertsMac: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.alertsMac", defaultValue: "Alerts", bundle: bundle)
+  }
+  static var tourAlertsMacLine: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.alertsMacLine",
+      defaultValue: "Stops, fills and problems reach you even with the app closed.", bundle: bundle)
+  }
 }
 
 /// The tour tip's own words, for the tip (TickrDesign) and the ways to play it again.
@@ -92,6 +102,10 @@ public enum TourWords {
   /// The Settings section (and the Mac's menu) that holds the tour again.
   public static var help: LocalizedStringResource {
     LocalizedStringResource("kit.tour.help", defaultValue: "Help", bundle: L10n.bundle)
+  }
+  /// The Mac's Help menu item that plays the tour again.
+  public static var menu: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.menu", defaultValue: "Show the Tour", bundle: L10n.bundle)
   }
   /// The row that plays the tour again from its first tip.
   public static var replay: LocalizedStringResource {

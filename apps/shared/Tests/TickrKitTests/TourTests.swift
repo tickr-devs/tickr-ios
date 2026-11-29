@@ -124,8 +124,14 @@ import Testing
     #expect(tour.spot == nil)
   }
 
+  @Test func theMacsScreensStepBetweenDaysWithArrows() {
+    #expect(TourStep.days.title(regular: true).key == "kit.tour.daysRegular")
+    #expect(TourStep.days.title(regular: false).key == "kit.tour.days")
+    #expect(TourStep.today.title(regular: true).key == TourStep.today.title(regular: false).key)
+  }
+
   @Test func theLastTipPointsAtNothing() {
     #expect(TourStep.alerts.targets.isEmpty)
-    #expect(TourStep.alerts.message != nil)
+    #expect(TourStep.alerts.message(regular: false) != nil)
   }
 }

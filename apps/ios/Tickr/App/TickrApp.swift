@@ -23,8 +23,6 @@ struct TickrApp: App {
           if opening { LaunchHandoff { landed = true } finished: { opening = false } }
         }
         .readFailureContext(model)
-        // The first-run tour's tips over every screen, under the sheets.
-        .tourHost()
         .environment(model)
         .tint(Palette.info)
         // Live Activities may be turned on in Settings while the app is away.
@@ -87,12 +85,11 @@ private struct PhoneSignInGate: View {
     }
     // "Turn on notifications" (board PushAsk) comes once the screens show after the opening,
     // never while the app loads or the sign-in shows: the iPhone's own screen, a sheet on the iPad.
-    // The first-run tour (board TourSpec) comes first on the iPhone, once; its last tip is about
-    // notifications, so the screen that asks follows the tour's end. The iPad's screens are the
-    // Mac's, which have no tour marks yet: the notifications screen comes at once there.
+    // The first-run tour (board TourSpec) comes first, once; its last tip is about
+    // notifications, so the screen that asks follows the tour's end.
     .onChange(of: !opening && !model.connection.needsSignIn, initial: true) { _, ready in
       guard ready else { return }
-      if Self.isPad || !tour.screensShown() { Task { await notifications.screensShown() } }
+      if !tour.screensShown() { Task { await notifications.screensShown() } }
     }
     .onChange(of: tour.endings) { _, _ in
       Task { await notifications.screensShown() }

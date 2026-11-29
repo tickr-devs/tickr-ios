@@ -82,6 +82,10 @@ struct AdaptiveRoot: View {
     }
     .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
     .modifier(NoticeOverlay())
+    // The first-run tour's tips over the screens, under the sheets, in the words of the layout
+    // shown (the Mac's screens step between days with arrows).
+    .tourHost()
+    .tourRegularScreens(layout == .regular)
     // The iPhone screens' model reads the bot only while they are shown and the app is in front
     // (`RegularScreens` does the same for its own).
     // One screen across the two layouts: folding or unfolding a Duo, or resizing an iPad window,

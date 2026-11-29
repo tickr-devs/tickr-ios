@@ -17703,6 +17703,40 @@
         }
       }
     },
+    "kit.tour.alertsMac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alerts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas"
+          }
+        }
+      }
+    },
+    "kit.tour.alertsMacLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops, fills and problems reach you even with the app closed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops, ejecuciones y problemas le llegan con la app cerrada."
+          }
+        }
+      }
+    },
     "kit.tour.back" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17822,6 +17856,23 @@
         }
       }
     },
+    "kit.tour.daysRegular" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step back to past days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelva a días pasados"
+          }
+        }
+      }
+    },
     "kit.tour.done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17869,6 +17920,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ayuda"
+          }
+        }
+      }
+    },
+    "kit.tour.menu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the Tour"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver la guía"
           }
         }
       }

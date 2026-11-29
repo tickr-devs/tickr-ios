@@ -13,6 +13,12 @@ public extension View {
     modifier(TourTargetMark(target: target))
   }
 
+  /// Whether the tour host below draws over the Mac's screens (the Mac, an iPad in regular
+  /// width): the tips then use their words where the iPhone's differ (no swipe between days).
+  func tourRegularScreens(_ regular: Bool = true) -> some View {
+    environment(\.tourRegularScreens, regular)
+  }
+
   /// Draws the running tour over this view, the window's root, edge to edge.
   func tourHost() -> some View {
     modifier(TourHost())
@@ -23,6 +29,11 @@ public extension View {
   func tourScroll(_ proxy: ScrollViewProxy) -> some View {
     modifier(TourScroll(proxy: proxy))
   }
+}
+
+extension EnvironmentValues {
+  /// The tour runs over the Mac's screens (`tourRegularScreens()`).
+  @Entry var tourRegularScreens = false
 }
 
 /// Reports where the marked view is on screen to the one `Tour`, until it leaves.
@@ -39,7 +50,8 @@ struct TourTargetMark: ViewModifier {
         Container.shared.tour().report(target, frame: frame, mark: mark)
       }
       .onDisappear { Container.shared.tour().gone(target, mark: mark) }
-      .id(target)
+      // The scroll's id on a mark behind the view: the view keeps its own identity and id.
+      .background { Color.clear.id(target) }
   }
 }
 
@@ -81,6 +93,7 @@ struct TourHost: ViewModifier {
 struct TourLayer: View {
   let tour: Tour
   let step: TourStep
+  @Environment(\.tourRegularScreens) private var regular
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -109,7 +122,7 @@ struct TourLayer: View {
         // Below the target when there is more room below it, else above.
         let below = spot.map { proxy.size.height - $0.maxY >= $0.minY } ?? true
         TourTipPlacement(target: spot, below: below) {
-          TourTip(step: step, tour: tour)
+          TourTip(step: step, tour: tour, regular: regular)
             .id(step)
             .transition(reduceMotion ? AnyTransition.opacity
               : .opacity.combined(with: .scale(scale: Tokens.Motion.pressScale, anchor: below ? .top : .bottom)))
@@ -219,15 +232,17 @@ struct TourTipPlacement: Layout {
 struct TourTip: View {
   let step: TourStep
   let tour: Tour
+  /// The Mac's screens (on the Mac or an iPad): their own words where the iPhone's differ.
+  let regular: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-      Text(step.title)
+      Text(step.title(regular: regular))
         .font(Tokens.Typography.headline)
         .foregroundStyle(Palette.textPrimary)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
-      if let message = step.message {
+      if let message = step.message(regular: regular) {
         Text(message)
           .font(Tokens.Typography.subheadline)
           .foregroundStyle(Palette.textTertiary)
@@ -260,6 +275,21 @@ struct TourTip: View {
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
     .accessibilityAction(.escape) { tour.skip() }
+    // → and ← step through the tips from a keyboard; Esc skips (Skip tour's shortcut), Return is
+    // Next. Drawn nowhere and hidden from VoiceOver, which has the tip's own buttons.
+    .background {
+      Group {
+        Button { tour.next() } label: { EmptyView() }
+          .keyboardShortcut(.rightArrow, modifiers: [])
+        Button { tour.back() } label: { EmptyView() }
+          .keyboardShortcut(.leftArrow, modifiers: [])
+      }
+      .buttonStyle(.glyph)
+      .opacity(0)
+      // Keys only: a tap on the tip never reaches them.
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+    }
   }
 
   private var count: some View {
@@ -274,6 +304,7 @@ struct TourTip: View {
     Button { tour.skip() } label: {
       Text(TourWords.skip).fixedSize()
     }
+    .keyboardShortcut(.cancelAction)
     .buttonStyle(.glyph)
     .foregroundStyle(Palette.infoText)
     if step.previous != nil {

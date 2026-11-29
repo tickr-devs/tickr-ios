@@ -12,9 +12,11 @@ final class TickrUITests: XCTestCase {
   /// `fixturesOn`'s value.
   static let positionsFirstKey = "TICKR_OVERVIEW_POSITIONS_FIRST"
   /// Pins the app to English so the texts below match the String Catalog's English values.
-  /// Also starts without restoring windows saved by an earlier run.
+  /// Also starts without restoring windows saved by an earlier run, and without the first-run
+  /// tour over the screens (Tour.showsKey).
   static let languageArguments = [
     "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-ApplePersistenceIgnoreState", "YES",
+    "-showTour", "NO",
   ]
   /// A development address (Defaults.apiBaseURL in the app), which needs no sign-in: the screens
   /// show the fixtures at once. Without it the app reads the bot's own address and shows the

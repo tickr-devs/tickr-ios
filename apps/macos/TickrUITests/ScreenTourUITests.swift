@@ -78,6 +78,8 @@ final class ScreenTourUITests: XCTestCase {
     app.launchArguments = [
       "-apiBaseURL", api, "-appearance", appearance.lowercased(),
       "-AppleLanguages", "(\(Self.language))", "-ApplePersistenceIgnoreState", "YES",
+      // No first-run tour over the screens (Tour.showsKey).
+      "-showTour", "NO",
     ]
     app.launch()
     let window = app.windows.firstMatch

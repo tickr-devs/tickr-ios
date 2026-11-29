@@ -24,6 +24,24 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
   static let chartSymbol = "chart.line.uptrend.xyaxis"
   static let tradesSymbol = "text.alignleft"
 
+  /// The section a tour tip's screen is on: positions live on the Overview.
+  init(_ screen: TourScreen) {
+    switch screen {
+    case .home, .positions: self = .overview
+    case .activity: self = .trades
+    case .chart: self = .chart
+    }
+  }
+
+  /// The tour's name of the screen whose own row this is; nil for a row no tip points at.
+  var tourScreen: TourScreen? {
+    switch self {
+    case .trades: return .activity
+    case .chart: return .chart
+    case .overview, .risk, .lab: return nil
+    }
+  }
+
   /// Accessibility ids of a section's sidebar row and its screen (the UI tests find them by these).
   static let rowIDPrefix = "sidebar-"
   static let screenIDPrefix = "screen-"
@@ -144,6 +162,8 @@ struct ScreenColumn: View {
   /// Sections already shown since launch: going back to one shows its cards in place, without
   /// their entrance again (a sidebar is used many times a day; the rise is for the first look).
   @State private var opened: Set<AppSection> = []
+  /// The first-run tour: each tip opens the section it shows on.
+  @State private var tour = Container.shared.tour()
 
   private var section: AppSection { model.section }
 
@@ -195,6 +215,12 @@ struct ScreenColumn: View {
     .animation(Tokens.Motion.standard, value: model.unattendedPositions)
     .animation(Tokens.Motion.standard, value: model.connectionState)
     .onChange(of: section) { old, _ in opened.insert(old) }
+    .onChange(of: tour.step, initial: true) { _, step in
+      guard let step else { return }
+      model.section = AppSection(step.screen)
+      // A tip on the Overview shows the Overview itself, not the Symbols screen over it.
+      model.symbolsTab = nil
+    }
     // Hints of the screen, the banner and the toast, drawn above all of them.
     .hintHost()
   }
@@ -246,6 +272,7 @@ struct Sidebar: View {
           .buttonStyle(.plain)
           .accessibilityIdentifier(item.rowID)
           .accessibilityAddTraits(selection == item ? .isSelected : [])
+          .background { if let screen = item.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
         }
       }
       // ↑ and ↓ move between the sections, as in a sidebar list; a click on a row (or Tab) gives
@@ -320,6 +347,7 @@ private struct SidebarRail: View {
         .accessibilityLabel(Text(item.title))
         .accessibilityIdentifier(item.rowID)
         .accessibilityAddTraits(selection == item ? .isSelected : [])
+        .background { if let screen = item.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
       }
       Spacer(minLength: 0)
       PulseDot(BotStateCard.color(model), pulsing: model.isLive, event: model.status?.botState)
@@ -678,6 +706,7 @@ struct DayControls: View {
           .fixedSize()
       }
     }
+    .tourTarget(.daySwitch)
   }
 
   /// The controls' width, in points, the widest of their three forms: ‹ day › and Today (`today`
