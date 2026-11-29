@@ -141,6 +141,35 @@ public enum Palette {
   public static let funnelDrop = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
   public static let funnelDropRim = Color(light: 0x000000, dark: 0x000000)
 
+  // MARK: notifications
+
+  /// The alert channels' own hues (Channel chip, mockup p-notif): Telegram's blue and push red.
+  public static let telegram = Color(light: 0x2AABEE, dark: 0x2AABEE)
+  public static let push = Color(light: 0xFF453A, dark: 0xFF453A)
+  /// The notification settings cards' tiles, top to bottom of their gradient, the first also the
+  /// card's glow: Urgent red, needs-you-soon orange, trading green, day cyan, lab violet.
+  public static let urgentTop = Color(light: 0xFF6A5F, dark: 0xFF6A5F)
+  public static let urgentBottom = Color(light: 0xE5243B, dark: 0xE5243B)
+  public static let soonTop = Color(light: 0xFDBA74, dark: 0xFDBA74)
+  public static let soonBottom = Color(light: 0xEA580C, dark: 0xEA580C)
+  public static let tradingTop = Color(light: 0x4ADE80, dark: 0x4ADE80)
+  public static let tradingBottom = Color(light: 0x16A34A, dark: 0x16A34A)
+  public static let dayTop = Color(light: 0x7DD3FC, dark: 0x7DD3FC)
+  public static let dayBottom = Color(light: 0x0EA5E9, dark: 0x0EA5E9)
+  public static let labTop = Color(light: 0xC4B5FD, dark: 0xC4B5FD)
+  public static let labBottom = Color(light: 0x8B5CF6, dark: 0x8B5CF6)
+  /// The Urgent list's theme tiles: positions, orders, the bot, the watchdog, security, other.
+  public static let themePositions = Color(light: 0xFF453A, dark: 0xFF453A)
+  public static let themeOrders = Color(light: 0xFF9F0A, dark: 0xFF9F0A)
+  public static let themeBot = Color(light: 0xFFB340, dark: 0xFFB340)
+  public static let themeWatchdog = Color(light: 0xBF5AF2, dark: 0xBF5AF2)
+  public static let themeSecurity = Color(light: 0xFF375F, dark: 0xFF375F)
+  public static let themeOther = Color(light: 0x8E8E93, dark: 0x8E8E93)
+  /// Symbols on those tiles and on the channel chips' check badge.
+  public static let onTile = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
+  /// The sample notification's surface: the card tinted a little blue, as a system banner.
+  public static let notificationSample = Color(light: 0xF6F7FB, dark: 0x161C31)
+
   // MARK: light-mode depth
 
   /// The two soft corner glows of the light background (indigo top left, teal right).

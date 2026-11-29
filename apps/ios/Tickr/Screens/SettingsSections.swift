@@ -272,26 +272,32 @@ struct PreflightSection: View {
   }
 }
 
-/// Which alerts go where (GET /alerts, PUT /alerts/routing): the shared `AlertRoutingPanel`, the
-/// Mac's Notifications pane, in this app's card. Each switch is one change sent to the bot at once.
+/// Which alerts go where (GET /alerts, PUT /alerts/routing): a row opening the Notifications
+/// screen (`NotificationsView`), the channels' health line under its name once read.
 struct NotificationsSection: View {
+  /// The row's symbol.
+  static let symbol = "bell.badge.fill"
+
   @Environment(AppModel.self) private var model
 
   var body: some View {
-    let routing = model.alertRouting
     SettingsCard(AlertText.title) {
-      if let alerts = routing.alerts {
-        AlertRoutingPanel(alerts, routing: routing) { cell, on in
-          Task { await model.setAlertRoute(cell, on: on) }
+      NavigationLink {
+        NotificationsView()
+      } label: {
+        SettingsRow(AlertText.open, systemImage: Self.symbol, tone: .info) {
+          EmptyView()
+        } subtitle: {
+          if let alerts = model.alertRouting.alerts { AlertHealthLine(alerts) }
         }
-      } else if let error = routing.readError {
-        ReadFailureNote(AlertText.readFailed, detail: error)
-      } else {
-        AlertRoutingPanelLoading()
       }
+      .accessibilityIdentifier(Self.openID)
     }
     .task(id: model.connection.url) { await model.refreshAlerts() }
   }
+
+  /// The row's accessibility identifier, for the UI tests.
+  static let openID = "settings.notifications"
 }
 
 /// Places each label under its share (0 to 1) of the width: centred there, moved in so it stays
