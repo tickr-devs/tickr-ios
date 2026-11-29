@@ -18,12 +18,14 @@ import Testing
     #expect(TourStep.count == 12)
     #expect(TourStep.allCases.map(\.number) == Array(1...12))
     #expect(TourStep.paper.next == .today)
-    #expect(TourStep.alerts.next == nil)
+    #expect(TourStep.problems.next == nil)
     #expect(TourStep.paper.previous == nil)
     #expect(TourStep.close.screen == .positions)
     #expect(TourStep.activity.screen == .activity)
     #expect(TourStep.chart.screen == .chart)
-    #expect(TourStep.settings.screen == .home)
+    #expect(TourStep.settings.screen == .settings)
+    #expect(TourStep.alerts.screen == .settings)
+    #expect(TourStep.problems.screen == .home)
   }
 
   @Test func startsOnceOnTheFirstScreensThenNeverOnItsOwn() {
@@ -60,7 +62,7 @@ import Testing
     #expect(tour.endings == 1)
     #expect(tour.endedEarly == 0)
     #expect(TourStep.paper.left == TourStep.count - 1)
-    #expect(TourStep.alerts.left == 0)
+    #expect(TourStep.problems.left == 0)
     #expect(TourStep.paper < TourStep.today)
   }
 
@@ -204,14 +206,29 @@ import Testing
     #expect(tour.spot == card)
   }
 
+  /// A form section's rows each mark the section: the tip lights all of them as one area.
+  @Test func aTargetDrawnByRowsIsLitAsTheirWholeArea() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.replay()
+    for _ in 1..<TourStep.alerts.number { tour.next() }
+    let first = UUID()
+    let second = UUID()
+    tour.report(.alerts, frame: CGRect(x: 16, y: 200, width: 340, height: 44), mark: first)
+    tour.report(.alerts, frame: CGRect(x: 16, y: 244, width: 340, height: 60), mark: second)
+    #expect(tour.spot == CGRect(x: 16, y: 200, width: 340, height: 104))
+    tour.gone(.alerts, mark: first)
+    #expect(tour.spot == CGRect(x: 16, y: 244, width: 340, height: 60))
+  }
+
   @Test func theMacsScreensStepBetweenDaysWithArrows() {
     #expect(TourStep.days.title(regular: true).key == "kit.tour.daysRegular")
     #expect(TourStep.days.title(regular: false).key == "kit.tour.days")
     #expect(TourStep.today.title(regular: true).key == TourStep.today.title(regular: false).key)
   }
 
-  @Test func theLastTipPointsAtNothing() {
-    #expect(TourStep.alerts.targets.isEmpty)
+  @Test func everyTipPointsAtSomething() {
+    #expect(TourStep.allCases.allSatisfy { !$0.targets.isEmpty })
+    #expect(TourStep.problems.targets == [.headline])
     #expect(TourStep.alerts.message(regular: false) != nil)
   }
 }

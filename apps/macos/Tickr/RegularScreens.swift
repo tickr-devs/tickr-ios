@@ -143,7 +143,6 @@ private struct RegularToolbar: ToolbarContent {
         Label { Text(L10n.Toolbar.settings) } icon: { Image(systemName: PowerButton.settingsSymbol) }
       }
       .tint(Palette.textTertiary)
-      .tourTarget(.settings)
     }
   }
 }

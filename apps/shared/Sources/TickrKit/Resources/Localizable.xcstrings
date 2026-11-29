@@ -18508,6 +18508,40 @@
         }
       }
     },
+    "kit.tour.settingsLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on live trading, check your broker key and see your limits."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active el trading real, revise su clave del bróker y vea sus límites."
+          }
+        }
+      }
+    },
+    "kit.tour.settingsMacLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings opens by itself on this step. Later: ⌘ , or tickr.bot › Settings…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes se abre solo en este paso. Después: ⌘ , o tickr.bot › Ajustes…"
+          }
+        }
+      }
+    },
     "kit.tour.step" : {
       "extractionState" : "manual",
       "localizations" : {

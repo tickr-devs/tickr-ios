@@ -57,6 +57,14 @@ extension L10n {
     LocalizedStringResource("kit.tour.problemsLine",
       defaultValue: "Connection, broker key or a paused entry.", bundle: bundle)
   }
+  static var tourSettingsLine: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.settingsLine",
+      defaultValue: "Turn on live trading, check your broker key and see your limits.", bundle: bundle)
+  }
+  static var tourSettingsMacLine: LocalizedStringResource {
+    LocalizedStringResource("kit.tour.settingsMacLine",
+      defaultValue: "Settings opens by itself on this step. Later: ⌘ , or tickr.bot › Settings…", bundle: bundle)
+  }
   static var tourAlerts: LocalizedStringResource {
     LocalizedStringResource("kit.tour.alerts", defaultValue: "Alerts and Live Activity", bundle: bundle)
   }

@@ -19,15 +19,35 @@ public extension View {
     environment(\.tourRegularScreens, regular)
   }
 
-  /// Draws the running tour over this view, the window's root, edge to edge.
-  func tourHost() -> some View {
-    modifier(TourHost())
+  /// Draws the running tour over this view, the window's root, edge to edge: the tips of
+  /// `place`'s screens.
+  func tourHost(_ place: TourPlace = .everywhere) -> some View {
+    modifier(TourHost(place: place))
   }
 
   /// Scrolls the screen's content so that the current tip's target shows: put on the content of
   /// a `ScrollView`, inside a `ScrollViewReader` whose `proxy` this is.
   func tourScroll(_ proxy: ScrollViewProxy) -> some View {
     modifier(TourScroll(proxy: proxy))
+  }
+}
+
+/// Which tips a tour host draws: Settings in a window or sheet of its own has its own host.
+public enum TourPlace: Sendable {
+  /// Every tip: Settings is pushed in the same window (the iPhone).
+  case everywhere
+  /// The tips of the main screens: Settings has its own window or sheet.
+  case screens
+  /// The tips of Settings, in its own window or sheet.
+  case settings
+
+  /// Whether this host draws `step`.
+  func draws(_ step: TourStep) -> Bool {
+    switch self {
+    case .everywhere: true
+    case .screens: step.screen != .settings
+    case .settings: step.screen == .settings
+    }
   }
 }
 
@@ -101,6 +121,7 @@ struct TourScroll: ViewModifier {
 /// The tour over the window: nothing while it does not run, and for a moment after it was ended
 /// early, where to find it again.
 struct TourHost: ViewModifier {
+  let place: TourPlace
   @State private var tour = Container.shared.tour()
   /// The "Tour ended" toast shows.
   @State private var ended = false
@@ -110,7 +131,7 @@ struct TourHost: ViewModifier {
   func body(content: Content) -> some View {
     content
       .overlay {
-        if let step = tour.step {
+        if let step = tour.step, place.draws(step) {
           TourLayer(tour: tour, step: step)
             .transition(.opacity)
         }
@@ -125,10 +146,11 @@ struct TourHost: ViewModifier {
       .animation(reduceMotion ? nil : Tokens.Motion.quick, value: tour.running)
       .animation(reduceMotion ? nil : Tokens.Motion.standard, value: ended)
       #if os(iOS)
-      .sensoryFeedback(.impact(weight: .light), trigger: tour.endedEarly)
+      .sensoryFeedback(.impact(weight: .light), trigger: place == .settings ? 0 : tour.endedEarly)
       #endif
+      // The main screens' host says where the tour is again; Settings' own host stays quiet.
       .task(id: tour.endedEarly) {
-        guard tour.endedEarly > 0 else { return }
+        guard tour.endedEarly > 0, place != .settings else { return }
         ended = true
         AccessibilityNotification.Announcement(String(localized: TourEndedToast.words)).post()
         try? await Task.sleep(for: .seconds(Tokens.Tour.toastSeconds))
