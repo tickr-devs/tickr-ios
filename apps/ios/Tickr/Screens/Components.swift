@@ -576,13 +576,13 @@ struct ConnectionPrompt: View {
 /// The command notice floating at the bottom centre of the screen, above the design's tab bar when
 /// one shows and above the home indicator on a pushed screen, with haptics: where the app's other
 /// toasts are (the Mac and iPad command toast, the tour's), clear of the navigation bar, its back
-/// button and the title. A success or an info leaves by itself after a few seconds; a failure stays
+/// button and the title; VoiceOver reads it out. A success or an info leaves by itself after a few seconds; a failure stays
 /// until it is dismissed. A swipe down dismisses it, following the finger (and resisting a push
 /// up); a touch holds it while the finger is on it; a tap dismisses it too.
 struct NoticeOverlay: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Seconds a success or an info stays on screen once nobody touches it.
-  static let seconds = 4.0
+  static let seconds = 2.6
   /// Points of downward travel that dismiss the notice when the finger lifts.
   static let dismissDistance: CGFloat = 24
   /// Downward speed, in points per second, that dismisses it even after a short swipe (a flick).
@@ -612,6 +612,10 @@ struct NoticeOverlay: ViewModifier {
         }
       }
       .animation(Tokens.Motion.standard, value: model.notice)
+      // VoiceOver reads a new notice out, wherever the focus is.
+      .onChange(of: model.notice) { _, new in
+        if let new { AccessibilityNotification.Announcement(new.text).post() }
+      }
       .sensoryFeedback(trigger: model.notice) { _, new in
         switch new?.tone {
         case .success: return .success
