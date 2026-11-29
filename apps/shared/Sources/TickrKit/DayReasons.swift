@@ -19,8 +19,8 @@ public struct DayReason: Hashable, Sendable, Identifiable {
   public static func list(_ clean: CleanDay) -> [DayReason] {
     guard clean.verdict == .notClean else { return [] }
     return clean.causes.enumerated().map { index, cause in
-      DayReason(id: index, kind: cause.kind, title: String(localized: title(cause.kind)),
-        hint: String(localized: hint(cause.kind)), raw: ApiText.prose(cause.textCodes, text: cause.text),
+      DayReason(id: index, kind: cause.kind, title: String(localized: title(cause.kind, count: cause.count)),
+        hint: String(localized: hint(cause.kind, count: cause.count)), raw: ApiText.prose(cause.textCodes, text: cause.text),
         journalSeqs: cause.journalSeqs)
     }
   }
@@ -33,6 +33,27 @@ public struct DayReason: Hashable, Sendable, Identifiable {
     guard !journalSeqs.isEmpty else { return nil }
     let seqs = journalSeqs.map(String.init).formatted(.list(type: .and))
     return String(localized: journalSeqs.count == 1 ? L10n.dayReasonJournalRow(seqs) : L10n.dayReasonJournalRows(seqs))
+  }
+
+  /// The title of a cause with the bot's `count` of it: the number of orders still unresolved, or
+  /// of the passes that found a difference (from two, as one adds nothing). Other kinds, or no
+  /// count, keep the plain title.
+  static func title(_ kind: CleanCauseKind, count: Int?) -> LocalizedStringResource {
+    switch (kind, count) {
+    case (.unknownOrderOutcome, let count?) where count > 0: L10n.dayReasonUnknownOrders(count)
+    case (.reconcileMismatch, let count?) where count > 1: L10n.dayReasonMismatches(count)
+    default: title(kind)
+    }
+  }
+
+  /// The hint of a cause with the bot's `count` of it: a day-end cause says how many trades were
+  /// still open, or, with none open, that the records disagreed. Other kinds keep the plain hint.
+  static func hint(_ kind: CleanCauseKind, count: Int?) -> LocalizedStringResource {
+    switch (kind, count) {
+    case (.dayEndNotClean, 0?): L10n.dayReasonDayEndDisagreeHint
+    case (.dayEndNotClean, let count?): L10n.dayReasonDayEndOpen(count)
+    default: hint(kind)
+    }
   }
 
   static func title(_ kind: CleanCauseKind) -> LocalizedStringResource {

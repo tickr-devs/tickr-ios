@@ -4067,6 +4067,23 @@
         }
       }
     },
+    "kit.dayReason.dayEndDisagreeHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No trade was open, but the records and the broker didn't agree at the end."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No había operaciones abiertas, pero los registros y el bróker no coincidían al final."
+          }
+        }
+      }
+    },
     "kit.dayReason.dayEndHint" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4080,6 +4097,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Algunas operaciones seguían abiertas al final."
+          }
+        }
+      }
+    },
+    "kit.dayReason.dayEndOpen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld trade was still open at the end."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld trades were still open at the end."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld operación seguía abierta al final."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld operaciones seguían abiertas al final."
+                }
+              }
+            }
           }
         }
       }
@@ -4148,6 +4206,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los registros y el bróker no coincidieron"
+          }
+        }
+      }
+    },
+    "kit.dayReason.mismatches" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Records and the broker differed %lld time"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Records and the broker differed %lld times"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Los registros y el bróker no coincidieron %lld vez"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Los registros y el bróker no coincidieron %lld veces"
+                }
+              }
+            }
           }
         }
       }
@@ -4284,6 +4383,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Revíselas en la app del bróker. El bot nunca envía una orden dos veces."
+          }
+        }
+      }
+    },
+    "kit.dayReason.unknownOrders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld order had no known result at day end"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld orders had no known result at day end"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld orden sin resultado conocido al cierre del día"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld órdenes sin resultado conocido al cierre del día"
+                }
+              }
+            }
           }
         }
       }

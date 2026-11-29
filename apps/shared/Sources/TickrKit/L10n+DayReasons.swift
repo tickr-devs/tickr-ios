@@ -9,12 +9,22 @@ extension L10n {
   static var dayReasonUnknownOrder: LocalizedStringResource {
     LocalizedStringResource("kit.dayReason.unknownOrder", defaultValue: "Orders had no known result at day end", bundle: bundle)
   }
+  /// The same, with the number of orders still unresolved ("2 orders had no known result at day end").
+  static func dayReasonUnknownOrders(_ count: Int) -> LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.unknownOrders",
+      defaultValue: "\(count) orders had no known result at day end", bundle: bundle)
+  }
   static var dayReasonUnknownOrderHint: LocalizedStringResource {
     LocalizedStringResource("kit.dayReason.unknownOrderHint",
       defaultValue: "Check them in the broker app. The bot never sends an order twice.", bundle: bundle)
   }
   static var dayReasonMismatch: LocalizedStringResource {
     LocalizedStringResource("kit.dayReason.mismatch", defaultValue: "Records and the broker differed", bundle: bundle)
+  }
+  /// The same, with the number of reconcile passes and fences that found a difference.
+  static func dayReasonMismatches(_ count: Int) -> LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.mismatches", defaultValue: "Records and the broker differed \(count) times",
+      bundle: bundle)
   }
   static var dayReasonMismatchHint: LocalizedStringResource {
     LocalizedStringResource("kit.dayReason.mismatchHint",
@@ -39,6 +49,16 @@ extension L10n {
   }
   static var dayReasonDayEndHint: LocalizedStringResource {
     LocalizedStringResource("kit.dayReason.dayEndHint", defaultValue: "Some trades were still open at the end.", bundle: bundle)
+  }
+  /// The day-end hint with the number of trades still open ("2 trades were still open at the end.").
+  static func dayReasonDayEndOpen(_ count: Int) -> LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.dayEndOpen", defaultValue: "\(count) trades were still open at the end.",
+      bundle: bundle)
+  }
+  /// The day-end hint when no trade was open: the check failed on the records, not on a position.
+  static var dayReasonDayEndDisagreeHint: LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.dayEndDisagreeHint",
+      defaultValue: "No trade was open, but the records and the broker didn't agree at the end.", bundle: bundle)
   }
   static var dayReasonOther: LocalizedStringResource {
     LocalizedStringResource("kit.dayReason.other", defaultValue: "Other reason", bundle: bundle)

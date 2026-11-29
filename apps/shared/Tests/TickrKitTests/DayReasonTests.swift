@@ -15,7 +15,8 @@ struct DayReasonTests {
     #expect(reasons.count == dirty.clean.causes.count)
     for (reason, cause) in zip(reasons, dirty.clean.causes) {
       #expect(reason.kind == cause.kind)
-      #expect(reason.title == String(localized: DayReason.title(cause.kind)))
+      #expect(reason.title == String(localized: DayReason.title(cause.kind, count: cause.count)))
+      #expect(reason.hint == String(localized: DayReason.hint(cause.kind, count: cause.count)))
       #expect(!reason.title.contains(cause.text))
       #expect(reason.raw == ApiText.prose(cause.textCodes, text: cause.text))
       #expect(reason.journalSeqs == cause.journalSeqs)
@@ -54,9 +55,27 @@ struct DayReasonTests {
     #expect(none.journalLine == nil)
   }
 
-  private func notClean(seqs: [Int]) throws -> CleanDay {
+  @Test("The bot's count reads into the words: orders unresolved, passes that differed, trades left open")
+  func counts() throws {
+    func reason(_ kind: String, _ count: Int?) throws -> DayReason {
+      try #require(DayReason.list(notClean(seqs: [1], kind: kind, count: count)).first)
+    }
+    #expect(try reason("unknown_order_outcome", 2).title == String(localized: L10n.dayReasonUnknownOrders(2)))
+    #expect(try reason("unknown_order_outcome", nil).title == String(localized: L10n.dayReasonUnknownOrder))
+    #expect(try reason("reconcile_mismatch", 3).title == String(localized: L10n.dayReasonMismatches(3)))
+    // One pass adds nothing to "Records and the broker differed".
+    #expect(try reason("reconcile_mismatch", 1).title == String(localized: L10n.dayReasonMismatch))
+    #expect(try reason("day_end_not_clean", 2).hint == String(localized: L10n.dayReasonDayEndOpen(2)))
+    // A day-end cause with no open trade is never "0 trades were still open".
+    #expect(try reason("day_end_not_clean", 0).hint == String(localized: L10n.dayReasonDayEndDisagreeHint))
+    #expect(try reason("day_end_not_clean", nil).hint == String(localized: L10n.dayReasonDayEndHint))
+    #expect(try reason("safety_exit", 4).title == String(localized: L10n.dayReasonSafetyExit))
+  }
+
+  private func notClean(seqs: [Int], kind: String = "reconcile_mismatch", count: Int? = nil) throws -> CleanDay {
     let seqText = seqs.map(String.init).joined(separator: ",")
-    let json = #"{"verdict": "not_clean", "cause": null, "causes": [{"kind": "reconcile_mismatch", "text": "t", "#
+    let countText = count.map(String.init) ?? "null"
+    let json = #"{"verdict": "not_clean", "cause": null, "causes": [{"kind": "\#(kind)", "text": "t", "count": \#(countText), "#
       + #""journal_seqs": [\#(seqText)], "text_codes": []}], "reconcile_rows": 1, "first_reconcile_at": null, "#
       + #""last_reconcile_at": null, "day_end_seq": null, "cause_codes": []}"#
     return try Wire.decoder().decode(CleanDay.self, from: Data(json.utf8))
