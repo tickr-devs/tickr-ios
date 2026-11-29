@@ -35,6 +35,15 @@ import TickrKit
     #expect(runs == 1)
   }
 
+  /// A scene that never set `commandsOnDemo` (a new window, the menu bar panel left out): its
+  /// hold cards refuse rather than guess the bot.
+  @Test("A hold card in a scene that never said where commands go never acts")
+  func unsetDestinationRefuses() {
+    var runs = 0
+    ActionCard.actAfterHold(.ready, began: nil, now: nil) { runs += 1 }
+    #expect(runs == 0)
+  }
+
   @Test("Holds grow with what a command risks: start, then stop and close, then close all and live on")
   func holdOrder() {
     #expect(Tokens.Hold.startSeconds < Tokens.Hold.stopSeconds)

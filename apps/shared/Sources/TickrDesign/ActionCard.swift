@@ -79,18 +79,20 @@ public struct ActionCard: View {
 
   /// A hold that ends: acts only on the commands' destination it began on (`commandsOnDemo`).
   /// A hold that spans a switch between the demo day and the bot (the tour ending by itself)
-  /// never sends to the other one.
-  static func actAfterHold(_ phase: Phase, began: Bool?, now: Bool, _ action: () -> Void) {
-    guard began == now else { return }
+  /// never sends to the other one, and a card whose scene never said where its commands go
+  /// (nil) never acts.
+  static func actAfterHold(_ phase: Phase, began: Bool?, now: Bool?, _ action: () -> Void) {
+    guard let now, began == now else { return }
     act(phase, action)
   }
 }
 
 extension EnvironmentValues {
   /// Where the screen's commands go now: true while they go to the demo day (its switch on, or
-  /// the tour running), false while they go to the bot. Set at the window's root; a hold card
-  /// lets go when it changes.
-  @Entry public var commandsOnDemo = false
+  /// the tour running), false while they go to the bot. Set at the root of every scene that
+  /// shows hold cards; a hold card lets go when it changes. Unset (nil), a hold card never acts:
+  /// there is no default destination.
+  @Entry public var commandsOnDemo: Bool?
 }
 
 /// What an action card shows.

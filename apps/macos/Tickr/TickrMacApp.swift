@@ -87,6 +87,8 @@ struct TickrMacApp: App {
         .tourHost(.settings)
         .tourRegularScreens()
         .readFailureContext(model)
+        // Where the commands go now, for every scene that can show a hold card (ActionCard).
+        .environment(\.commandsOnDemo, model.demoDay)
         .environment(model)
         .tint(Palette.info)
     }
@@ -96,6 +98,8 @@ struct TickrMacApp: App {
         .withoutScrollIndicators()
         .hintHost()
         .readFailureContext(model)
+        // Where the commands go now, for every scene that can show a hold card (ActionCard).
+        .environment(\.commandsOnDemo, model.demoDay)
         .environment(model)
         .tint(Palette.info)
     } label: {
