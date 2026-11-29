@@ -9,6 +9,8 @@ public enum StopState: String, Codable, Sendable { case verified, pending, missi
 
 public enum StreamHealth: String, Codable, Sendable { case fresh, quiet, lost, off }
 
+/// A command's kind. A kind from a newer bot reads as `other`, so one unknown command never fails
+/// a whole status or command list.
 public enum CommandKind: String, Codable, Sendable, CaseIterable {
   case entryStopOn = "entry-stop-on"
   case entryStopOff = "entry-stop-off"
@@ -16,6 +18,16 @@ public enum CommandKind: String, Codable, Sendable, CaseIterable {
   case flatten
   case stopBot = "stop-bot"
   case emergency
+  /// Live trading turned on (by Face ID or Touch ID) or off for the real-money broker key.
+  case liveOn = "live-on"
+  case liveOff = "live-off"
+  /// A kind this app does not know.
+  case other
+
+  public init(from decoder: Decoder) throws {
+    let raw = try decoder.singleValueContainer().decode(String.self)
+    self = Self(rawValue: raw) ?? .other
+  }
 }
 
 public enum CommandOutcome: String, Codable, Sendable { case done, refused }

@@ -2023,6 +2023,57 @@
         }
       }
     },
+    "kit.command.liveOff" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off live trading"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivar trading real"
+          }
+        }
+      }
+    },
+    "kit.command.liveOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on live trading"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar trading real"
+          }
+        }
+      }
+    },
+    "kit.command.other" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other command"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otra orden"
+          }
+        }
+      }
+    },
     "kit.command.pauseEntries" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5530,6 +5581,24 @@
         }
       }
     },
+    "kit.gate.authorization_other_key" : {
+      "comment" : "The trading gate's cause (`Gate.code`). authorization_other_key",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The owner authorization is for another broker key"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La autorización del propietario es para otra clave del bróker"
+          }
+        }
+      }
+    },
     "kit.gate.authorization_valid" : {
       "comment" : "The trading gate's cause (`Gate.code`). authorization_valid",
       "extractionState" : "manual",
@@ -5544,6 +5613,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autorización del propietario válida"
+          }
+        }
+      }
+    },
+    "kit.gate.credential_state_malformed" : {
+      "comment" : "The trading gate's cause (`Gate.code`). credential_state_malformed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker key's state is malformed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El estado de la clave del bróker está mal formado"
+          }
+        }
+      }
+    },
+    "kit.gate.credential_state_missing" : {
+      "comment" : "The trading gate's cause (`Gate.code`). credential_state_missing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker key's state is not found"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra el estado de la clave del bróker"
+          }
+        }
+      }
+    },
+    "kit.gate.credential_state_other_environment" : {
+      "comment" : "The trading gate's cause (`Gate.code`). credential_state_other_environment",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker key's state is for another environment"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El estado de la clave del bróker es para otro entorno"
+          }
+        }
+      }
+    },
+    "kit.gate.credential_state_unreadable" : {
+      "comment" : "The trading gate's cause (`Gate.code`). credential_state_unreadable",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker key's state cannot be read"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer el estado de la clave del bróker"
+          }
+        }
+      }
+    },
+    "kit.gate.credentials_changing" : {
+      "comment" : "The trading gate's cause (`Gate.code`). credentials_changing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker key is changing ({change})"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave del bróker está cambiando ({change})"
+          }
+        }
+      }
+    },
+    "kit.gate.generation_variable_missing" : {
+      "comment" : "The trading gate's cause (`Gate.code`). generation_variable_missing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker key generation variable {variable} is not set"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La variable de generación de la clave del bróker {variable} no está definida"
+          }
+        }
+      }
+    },
+    "kit.gate.no_broker_key" : {
+      "comment" : "The trading gate's cause (`Gate.code`). no_broker_key",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No broker key is connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ninguna clave del bróker conectada"
+          }
+        }
+      }
+    },
+    "kit.gate.restart_pending" : {
+      "comment" : "The trading gate's cause (`Gate.code`). restart_pending",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart pending: broker key generation {generation} is committed, and the bot runs another"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicio pendiente: la generación {generation} de la clave del bróker está confirmada y el bot ejecuta otra"
           }
         }
       }
@@ -7426,6 +7639,24 @@
         }
       }
     },
+    "kit.prose.authorization_missing" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). authorization_missing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live trading is not authorized for this key and account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El trading real no está autorizado para esta clave y cuenta"
+          }
+        }
+      }
+    },
     "kit.prose.backtest_refused" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). backtest_refused",
       "extractionState" : "manual",
@@ -8718,6 +8949,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{fence}: sigue activo al final del día"
+          }
+        }
+      }
+    },
+    "kit.prose.generation_changed" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). generation_changed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker key changed (expected {expected}, now {generation})"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave del bróker cambió (se esperaba {expected}, ahora {generation})"
           }
         }
       }
@@ -10054,6 +10303,42 @@
         }
       }
     },
+    "kit.prose.not_for_bot" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). not_for_bot",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This command kind ({kind}) is not for the bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este tipo de orden ({kind}) no es para el bot"
+          }
+        }
+      }
+    },
+    "kit.prose.not_owner" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). not_owner",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the owner can do this"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo el propietario puede hacer esto"
+          }
+        }
+      }
+    },
     "kit.prose.not_read" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). not_read",
       "extractionState" : "manual",
@@ -11256,6 +11541,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hecho"
+          }
+        }
+      }
+    },
+    "kit.prose.step_up_expired" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). step_up_expired",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID or Touch ID confirmation expired: try again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La confirmación con Face ID o Touch ID venció: inténtalo de nuevo"
+          }
+        }
+      }
+    },
+    "kit.prose.step_up_invalid" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). step_up_invalid",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID or Touch ID confirmation did not verify"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La confirmación con Face ID o Touch ID no se verificó"
+          }
+        }
+      }
+    },
+    "kit.prose.step_up_key_missing" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). step_up_key_missing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device has no Face ID or Touch ID key: sign in again on it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo no tiene clave de Face ID o Touch ID: vuelve a iniciar sesión en él"
           }
         }
       }

@@ -256,4 +256,11 @@ public enum ProseReason: String, CaseIterable, Sendable { // swiftlint:disable:t
   case commandFileMisnamed = "command_file_misnamed"
   case commandFromFuture = "command_from_future"
   case commandExpired = "command_expired"
+  case notForBot = "not_for_bot"
+  case stepUpInvalid = "step_up_invalid"
+  case stepUpExpired = "step_up_expired"
+  case stepUpKeyMissing = "step_up_key_missing"
+  case generationChanged = "generation_changed"
+  case authorizationMissing = "authorization_missing"
+  case notOwner = "not_owner"
 }

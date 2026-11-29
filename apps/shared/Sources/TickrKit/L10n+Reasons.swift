@@ -48,6 +48,51 @@ extension L10n {
     LocalizedStringResource("kit.gate.authorization_digest_mismatch",
       defaultValue: "The owner authorization does not match the current configuration", bundle: bundle)
   }
+  /// The trading gate's cause (`Gate.code`). authorization_other_key
+  static var gateReasonAuthorizationOtherKey: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.authorization_other_key",
+      defaultValue: "The owner authorization is for another broker key", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). credential_state_missing
+  static var gateReasonCredentialStateMissing: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.credential_state_missing",
+      defaultValue: "The broker key's state is not found", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). credential_state_unreadable
+  static var gateReasonCredentialStateUnreadable: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.credential_state_unreadable",
+      defaultValue: "The broker key's state cannot be read", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). credential_state_malformed
+  static var gateReasonCredentialStateMalformed: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.credential_state_malformed",
+      defaultValue: "The broker key's state is malformed", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). credential_state_other_environment
+  static var gateReasonCredentialStateOtherEnvironment: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.credential_state_other_environment",
+      defaultValue: "The broker key's state is for another environment", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). credentials_changing (values: change)
+  static var gateReasonCredentialsChanging: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.credentials_changing",
+      defaultValue: "The broker key is changing ({change})", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). no_broker_key
+  static var gateReasonNoBrokerKey: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.no_broker_key",
+      defaultValue: "No broker key is connected", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). generation_variable_missing (values: variable)
+  static var gateReasonGenerationVariableMissing: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.generation_variable_missing",
+      defaultValue: "The broker key generation variable {variable} is not set", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). restart_pending (values: generation)
+  static var gateReasonRestartPending: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.restart_pending",
+      defaultValue: "Restart pending: broker key generation {generation} is committed, and the bot runs another", bundle: bundle)
+  }
   /// A fence's cause (`Fence.code`). startup_reconcile_pending
   static var fenceReasonStartupReconcilePending: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.startup_reconcile_pending",
@@ -341,50 +386,5 @@ extension L10n {
   static var refusalReasonStopOutStreak: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.STOP_OUT_STREAK",
       defaultValue: "{count} stop-outs in a row today, limit {limit}; no new entries today", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. SYMBOL_COOLDOWN (values: symbol, until)
-  static var refusalReasonSymbolCooldown: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.SYMBOL_COOLDOWN",
-      defaultValue: "{symbol} closed at a loss; no entry before {until}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. DECISION_NOT_ENTER (values: verdict)
-  static var refusalReasonDecisionNotEnter: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.DECISION_NOT_ENTER",
-      defaultValue: "The decision was {verdict}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. DECISION_NOT_ACTIVE (values: strategy, version, active)
-  static var refusalReasonDecisionNotActive: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.DECISION_NOT_ACTIVE",
-      defaultValue: "Decision from {strategy} {version}; the active strategy is {active}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. DECISION_INCOMPLETE (values: fields)
-  static var refusalReasonDecisionIncomplete: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.DECISION_INCOMPLETE",
-      defaultValue: "An entry without {fields}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. DECISION_INVALID (values: stop, entry_low, entry_high)
-  static var refusalReasonDecisionInvalid: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.DECISION_INVALID",
-      defaultValue: "Needs 0 < stop {stop} < entry low {entry_low} ≤ entry high {entry_high}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. ORDER_PRICES_INVALID (values: limit, entry_low, entry_high)
-  static var refusalReasonOrderPricesInvalid: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.ORDER_PRICES_INVALID",
-      defaultValue: "Limit {limit} outside the window {entry_low}–{entry_high}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. ORDER_PRICES_INVALID stop (values: stop, limit)
-  static var refusalReasonOrderPricesInvalidStop: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.ORDER_PRICES_INVALID.stop",
-      defaultValue: "Needs 0 < stop {stop} < limit {limit}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. QUOTE_SYMBOL_MISMATCH (values: quote_symbol, symbol)
-  static var refusalReasonQuoteSymbolMismatch: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.QUOTE_SYMBOL_MISMATCH",
-      defaultValue: "Quote for {quote_symbol}, decision for {symbol}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. QUOTE_INVALID (values: bid, ask)
-  static var refusalReasonQuoteInvalid: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.QUOTE_INVALID",
-      defaultValue: "Bid {bid} / ask {ask} cannot be traded", bundle: bundle)
   }
 }

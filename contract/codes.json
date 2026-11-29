@@ -359,8 +359,41 @@
   "authorization_other_environment": [
    []
   ],
+  "authorization_other_key": [
+   []
+  ],
   "authorization_valid": [
    []
+  ],
+  "credential_state_malformed": [
+   []
+  ],
+  "credential_state_missing": [
+   []
+  ],
+  "credential_state_other_environment": [
+   []
+  ],
+  "credential_state_unreadable": [
+   []
+  ],
+  "credentials_changing": [
+   [
+    "change"
+   ]
+  ],
+  "generation_variable_missing": [
+   [
+    "variable"
+   ]
+  ],
+  "no_broker_key": [
+   []
+  ],
+  "restart_pending": [
+   [
+    "generation"
+   ]
   ],
   "trading_disabled": [
    [
@@ -405,6 +438,9 @@
    []
   ],
   "api_without_config": [
+   []
+  ],
+  "authorization_missing": [
    []
   ],
   "backtest_refused": [
@@ -782,6 +818,12 @@
     "fence"
    ]
   ],
+  "generation_changed": [
+   [
+    "expected",
+    "generation"
+   ]
+  ],
   "half_day_off": [
    [
     "day"
@@ -1100,6 +1142,14 @@
   "not_computed": [
    []
   ],
+  "not_for_bot": [
+   [
+    "kind"
+   ]
+  ],
+  "not_owner": [
+   []
+  ],
   "not_read": [
    []
   ],
@@ -1391,6 +1441,15 @@
    ]
   ],
   "step_done": [
+   []
+  ],
+  "step_up_expired": [
+   []
+  ],
+  "step_up_invalid": [
+   []
+  ],
+  "step_up_key_missing": [
    []
   ],
   "steps_done": [

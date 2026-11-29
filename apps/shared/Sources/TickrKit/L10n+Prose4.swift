@@ -133,4 +133,39 @@ extension L10n {
     LocalizedStringResource("kit.prose.command_expired",
       defaultValue: "Expired: requested {seconds} s ago (limit {limit} s)", bundle: bundle)
   }
+  /// A cause the API writes itself (`<field>_codes`). not_for_bot (values: kind)
+  static var proseReasonNotForBot: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.not_for_bot",
+      defaultValue: "This command kind ({kind}) is not for the bot", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). step_up_invalid
+  static var proseReasonStepUpInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.step_up_invalid",
+      defaultValue: "Face ID or Touch ID confirmation did not verify", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). step_up_expired
+  static var proseReasonStepUpExpired: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.step_up_expired",
+      defaultValue: "Face ID or Touch ID confirmation expired: try again", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). step_up_key_missing
+  static var proseReasonStepUpKeyMissing: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.step_up_key_missing",
+      defaultValue: "This device has no Face ID or Touch ID key: sign in again on it", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). generation_changed (values: expected, generation)
+  static var proseReasonGenerationChanged: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.generation_changed",
+      defaultValue: "The broker key changed (expected {expected}, now {generation})", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). authorization_missing
+  static var proseReasonAuthorizationMissing: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.authorization_missing",
+      defaultValue: "Live trading is not authorized for this key and account", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). not_owner
+  static var proseReasonNotOwner: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.not_owner",
+      defaultValue: "Only the owner can do this", bundle: bundle)
+  }
 }
