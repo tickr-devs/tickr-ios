@@ -16,6 +16,8 @@ struct FunnelCard: View {
   let flow: FlowV1?
   /// The first /flow read has not answered yet: the figures stand as skeleton.
   let flowPending: Bool
+  /// Why the last /flow read failed, while it has; the summary then says so in place of dashes.
+  let flowFailure: String?
   /// The status is fresh and describes today's session.
   let current: Bool
   /// A recorded past day: every value comes from that day's flow and symbols, nothing is live.
@@ -43,7 +45,7 @@ struct FunnelCard: View {
         CardLabel(L10n.Flow.funnel)
         Spacer(minLength: 0)
         NavigationLink {
-          RiskView()
+          RiskView().pushedScreen()
         } label: {
           HeaderLinkLabel(L10n.Home.riskLink)
         }
@@ -79,11 +81,15 @@ struct FunnelCard: View {
   /// "412 found → 4 bought", and under it whether the stops are at the broker.
   private var summary: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-      Text(L10n.Flow.foundBought(figure(count(.screeners)), figure(bought)))
-        .font(Tokens.Typography.subheadline)
-        .foregroundStyle(Palette.textPrimary)
-        .fixedSize(horizontal: false, vertical: true)
-        .skeleton((current || recorded) && flowPending)
+      if let flowFailure, count(.screeners) == nil, !flowPending {
+        ReadFailureNote(L10n.ReadFailed.flow, detail: flowFailure)
+      } else {
+        Text(L10n.Flow.foundBought(figure(count(.screeners)), figure(bought)))
+          .font(Tokens.Typography.subheadline)
+          .foregroundStyle(Palette.textPrimary)
+          .fixedSize(horizontal: false, vertical: true)
+          .skeleton((current || recorded) && flowPending)
+      }
       if let protection {
         Label { Text(protection.text) } icon: { Image(systemName: protection.symbol) }
           .font(Tokens.Typography.footnoteStrong)

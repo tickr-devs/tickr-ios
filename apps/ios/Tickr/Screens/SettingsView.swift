@@ -143,7 +143,7 @@ struct SettingsView: View {
         StartBotCard()
       }
       NavigationLink {
-        ConfigView()
+        ConfigView().pushedScreen()
       } label: {
         SettingsRow(L10n.Settings.configuration, systemImage: Self.configSymbol, tone: .neutral) {
           // Valid or not: a state with its word, as on both apps' Settings boards ("✓ VALID").

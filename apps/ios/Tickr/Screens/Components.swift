@@ -266,6 +266,9 @@ struct BackButton: View {
       BackCapsule(title)
     }
     .buttonStyle(.backCapsule)
+    // A bar item is offered only the room of a round button: without its own width the name was
+    // laid out at zero width and only the chevron showed. The names are short ("Home", "Settings").
+    .fixedSize(horizontal: true, vertical: false)
     .accessibilityLabel(Text(L10n.Common.back))
     .accessibilityValue(Text(title))
     .accessibilityIdentifier(AccessibilityID.back)
@@ -361,7 +364,8 @@ extension View {
     navigationTitle(Text(tab.title))
       // The tour's bar stands in the room above the tab bar.
       .tourBarRoom()
-      .safeAreaInset(edge: .bottom, spacing: 0) { TickrTabBar() }
+      // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
+      .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar() }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
       .contentMargins(.bottom, Tokens.Space.l, for: .scrollContent)
