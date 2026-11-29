@@ -1,0 +1,131 @@
+import Foundation
+import Testing
+@testable import TickrKit
+
+/// The first-run tour (Tour.swift): when it starts, how it moves, what it remembers and which
+/// target a tip points at.
+@MainActor
+@Suite struct TourTests {
+  /// A fresh, empty UserDefaults for one test.
+  private func defaults() -> UserDefaults {
+    let name = "TourTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: name)!
+    defaults.removePersistentDomain(forName: name)
+    return defaults
+  }
+
+  @Test func twelveTipsInTheDesignsOrder() {
+    #expect(TourStep.count == 12)
+    #expect(TourStep.allCases.map(\.number) == Array(1...12))
+    #expect(TourStep.paper.next == .today)
+    #expect(TourStep.alerts.next == nil)
+    #expect(TourStep.paper.previous == nil)
+    #expect(TourStep.close.screen == .positions)
+    #expect(TourStep.activity.screen == .activity)
+    #expect(TourStep.chart.screen == .chart)
+    #expect(TourStep.settings.screen == .home)
+  }
+
+  @Test func startsOnceOnTheFirstScreensThenNeverOnItsOwn() {
+    let store = defaults()
+    let tour = Tour(enabled: true, defaults: store)
+    #expect(tour.screensShown())
+    #expect(tour.step == .paper)
+    #expect(!tour.screensShown())
+    for _ in TourStep.allCases { tour.next() }
+    #expect(tour.step == nil)
+    #expect(tour.seen)
+    #expect(tour.endings == 1)
+    #expect(!Tour(enabled: true, defaults: store).screensShown())
+  }
+
+  @Test func skipEndsItAndRemembers() {
+    let store = defaults()
+    let tour = Tour(enabled: true, defaults: store)
+    tour.screensShown()
+    tour.next()
+    tour.skip()
+    #expect(tour.step == nil)
+    #expect(tour.seen)
+    #expect(tour.endings == 1)
+    tour.skip()
+    #expect(tour.endings == 1)
+  }
+
+  @Test func backStopsAtTheFirstTip() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.screensShown()
+    tour.back()
+    #expect(tour.step == .paper)
+    tour.next()
+    tour.next()
+    tour.back()
+    #expect(tour.step == .today)
+  }
+
+  @Test func replayStartsFromTheFirstTipEvenWhenSeen() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.screensShown()
+    tour.skip()
+    tour.replay()
+    #expect(tour.step == .paper)
+  }
+
+  @Test func turnedOffItNeverStartsOnItsOwnButReplays() {
+    let tour = Tour(enabled: false, defaults: defaults())
+    #expect(!tour.screensShown())
+    #expect(tour.step == nil)
+    tour.replay()
+    #expect(tour.step == .paper)
+  }
+
+  @Test func aTipFindsItsTargetMarkedBeforeItShowedAndPrefersTheFirst() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    let tab = CGRect(x: 10, y: 700, width: 60, height: 50)
+    let close = CGRect(x: 300, y: 60, width: 80, height: 40)
+    let bar = UUID()
+    tour.report(.tab(.positions), frame: tab, mark: bar)
+    tour.screensShown()
+    #expect(tour.frames.isEmpty)
+    #expect(tour.spot == nil)
+    for _ in 1..<TourStep.close.number { tour.next() }
+    #expect(tour.step == .close)
+    #expect(tour.spot == tab)
+    let button = UUID()
+    tour.report(.closePositions, frame: close, mark: button)
+    #expect(tour.spot == close)
+    tour.gone(.closePositions, mark: button)
+    #expect(tour.spot == tab)
+  }
+
+  @Test func onlyTheCurrentTipsTargetsAreObserved() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.screensShown()
+    tour.report(.funnel, frame: CGRect(x: 0, y: 0, width: 1, height: 1), mark: UUID())
+    #expect(tour.frames.isEmpty)
+    tour.next()
+    tour.next()
+    #expect(tour.step == .funnel)
+    #expect(tour.spot == CGRect(x: 0, y: 0, width: 1, height: 1))
+  }
+
+  @Test func aLeavingCopyOfATargetDoesNotTakeTheNewOnesFrame() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.replay()
+    for _ in 1..<TourStep.activity.number { tour.next() }
+    let frame = CGRect(x: 200, y: 780, width: 70, height: 50)
+    let leaving = UUID()
+    let shown = UUID()
+    tour.report(.tab(.activity), frame: frame, mark: leaving)
+    tour.report(.tab(.activity), frame: frame, mark: shown)
+    tour.gone(.tab(.activity), mark: leaving)
+    #expect(tour.spot == frame)
+    tour.gone(.tab(.activity), mark: shown)
+    #expect(tour.spot == nil)
+  }
+
+  @Test func theLastTipPointsAtNothing() {
+    #expect(TourStep.alerts.targets.isEmpty)
+    #expect(TourStep.alerts.message != nil)
+  }
+}

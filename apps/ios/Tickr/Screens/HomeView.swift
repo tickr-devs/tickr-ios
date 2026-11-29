@@ -51,6 +51,7 @@ struct HomeView: View {
       if let environment = model.status?.environment {
         EnvironmentBadge(ApiText.environment(environment), raw: environment,
           accessibilityLabel: ApiText.environmentLabel(environment))
+          .tourTarget(.environment)
       }
       Button {
         showControl = true
@@ -61,6 +62,7 @@ struct HomeView: View {
       .disabled(!model.canCommand || !model.isLive)
       .accessibilityLabel(Text(L10n.Control.title))
       .accessibilityIdentifier(AccessibilityID.botControl)
+      .tourTarget(.botControl)
       NavigationLink {
         SettingsView()
       } label: {
@@ -69,6 +71,7 @@ struct HomeView: View {
       }
       .accessibilityLabel(Text(L10n.Home.settings))
       .accessibilityIdentifier(AccessibilityID.settings)
+      .tourTarget(.settings)
       // In landscape the day's button moves into the title row (IOS2Landscape board).
       if compactHeight { daySwitch }
     } content: {
@@ -180,6 +183,7 @@ extension HomeView {
       steps: dayModel.arrows, today: { step { dayModel.showToday() } }, back: { step { dayModel.back() } },
       forward: { step { dayModel.forward() } })
       .accessibilityIdentifier(AccessibilityID.daySwitch)
+      .tourTarget(.daySwitch)
   }
 
   /// An iPhone in landscape: Home lays out in two columns, the day's button in the title row.
@@ -230,6 +234,7 @@ extension HomeView {
       sources: StageSources(flow: dayFlow, skipped: model.skipped?.day == model.shownDay ? model.skipped : nil,
         watching: nil, status: nil, settings: model.settings),
       symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false) { symbolsTab = $0 }
+      .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
 
@@ -256,10 +261,14 @@ extension HomeView {
       // Bot stopped with positions open (board IOSHome): the stopped bot's last knowledge
       // of them in place of the live rows, with Start bot.
       StoppedPositionsPanel(stopped) { HomeStartButton() }
+        .tourTarget(.position)
         .rise(step: Order.positions.rawValue)
     } else {
       ForEach(Array(Board.positions(status).enumerated()), id: \.element.symbol) { index, position in
         PositionRow(position: position, marks: prices.marks[position.symbol])
+          // The first row is the one the tour's tip points at; a mark behind it keeps the
+          // rows' own identity when the order changes.
+          .background { if index == 0 { Color.clear.tourTarget(.position) } }
           .rise(step: Order.positions.rawValue + index)
       }
     }
@@ -277,6 +286,7 @@ extension HomeView {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Tokens.Space.l)
         .tickrCard()
+        .tourTarget(.position)
         .rise(step: Order.positions.rawValue)
     }
   }
@@ -292,6 +302,7 @@ extension HomeView {
       sources: StageSources(flow: todayFlow, skipped: todaySkipped, watching: nil,
         status: current ? status : nil, settings: model.settings),
       symbols: model.symbols?.day == model.today ? model.symbols : nil, moving: ornamentMoves) { symbolsTab = $0 }
+      .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
 
@@ -462,6 +473,7 @@ private struct Summary: View {
         HeadlineBanner(text, detail: detail, tone: tone, alarm: past == nil && headline.severity == .alarm,
           pulse: past == nil && (headline.severity != .ok || model.response?.stale == false) ? AnyHashable(pulse) : nil,
           arrangement: .stacked, facts: past == nil ? facts : nil)
+          .tourTarget(.headline)
       }
       RowStack(spacing: Tokens.Space.l) {
         if showsRing { ring(stats: stats, result: result) }
@@ -519,6 +531,7 @@ private struct Summary: View {
           }
         }
       }
+      .tourTarget(.dayResult)
     }
     .animation(Tokens.Motion.standard, value: pulse)
   }

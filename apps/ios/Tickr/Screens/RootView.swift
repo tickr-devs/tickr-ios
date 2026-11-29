@@ -4,6 +4,8 @@ import TickrKit
 /// Five tabs, ordered by use during a trading day. Settings live behind the gear on Home.
 struct RootView: View {
   @Environment(AppModel.self) private var model
+  /// The first-run tour: each tip opens the tab it shows on.
+  @State private var tour = Container.shared.tour()
 
   /// The iPhone screens (compact width); pairing links and notices are the app root's
   /// (`AdaptiveRoot`).
@@ -24,6 +26,9 @@ struct RootView: View {
         }
       }
       .environment(\.screenBottomInset, proxy.safeAreaInsets.bottom)
+    }
+    .onChange(of: tour.step, initial: true) { _, step in
+      if let step { model.selectedTab = AppTab(step.screen) }
     }
   }
 

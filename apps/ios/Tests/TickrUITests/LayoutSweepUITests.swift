@@ -64,6 +64,8 @@ final class LayoutSweepUITests: XCTestCase {
           "-apiBaseURL", api, "-AppleLanguages", "(\(language))", "-UIPreferredContentSizeCategoryName", size,
           // No notification question over the screens (NotificationPermission.asksKey).
           "-askForNotifications", "NO",
+          // No first-run tour over the screens (Tour.showsKey).
+          "-showTour", "NO",
         ]
         app.launch()
         let tabs = Self.tabs.map { app.buttons[$0] }

@@ -168,6 +168,7 @@ struct ChartTab: View {
     } placeholder: {
       notDrawn
     }
+    .tourTarget(.chart)
   }
 
   /// Why the bot acted on the symbol, then its trades of the day.

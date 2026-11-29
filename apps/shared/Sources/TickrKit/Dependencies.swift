@@ -81,6 +81,13 @@ extension Container {
     self { SignInState(signedIn: BotTokens.kept(in: self.keychain()) != nil) }.cached
   }
 
+  /// The first-run tour (`Tour`): one per app run, so the tip, the screens it opens and the
+  /// targets the screens mark are the same one. Tests give their own.
+  @MainActor
+  public var tour: Factory<Tour> {
+    self { Tour(enabled: Tour.showsOnThisRun) }.cached
+  }
+
   /// A new sign-in with the owner's tickr.bot account for this app (`AccountSignIn`).
   public var accountSignIn: ParameterFactory<AccountSignIn.Client, AccountSignIn> {
     self { client in AccountSignIn(client: client, transport: self.urlSession()) }

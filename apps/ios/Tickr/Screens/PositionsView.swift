@@ -24,6 +24,7 @@ struct PositionsView: View {
         }
         if !status.positions.isEmpty {
           PositionsCloseAll(symbols: Board.positions(status).map(\.symbol))
+            .tourTarget(.closePositions)
         }
       }
     } content: {

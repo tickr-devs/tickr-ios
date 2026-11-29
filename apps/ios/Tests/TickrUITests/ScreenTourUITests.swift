@@ -71,8 +71,10 @@ final class ScreenTourUITests: XCTestCase {
     XCUIDevice.shared.orientation = .portrait
     let api = Self.variable("TOUR_API") ?? Self.defaultAPI
     let language = Self.variable("TOUR_LANGUAGE") ?? Self.defaultLanguage
-    // No notification question over the screens (NotificationPermission.asksKey).
-    app.launchArguments = ["-apiBaseURL", api, "-AppleLanguages", "(\(language))", "-askForNotifications", "NO"]
+    // No notification question nor first-run tour over the screens (NotificationPermission.asksKey,
+    // Tour.showsKey).
+    app.launchArguments = ["-apiBaseURL", api, "-AppleLanguages", "(\(language))", "-askForNotifications", "NO",
+      "-showTour", "NO"]
     app.launch()
     sleep(Self.settle)
   }
