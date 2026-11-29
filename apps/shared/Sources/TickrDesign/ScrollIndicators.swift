@@ -174,23 +174,7 @@ struct ScrollEdgeHints: ViewModifier {
           sheet.content = nil
         }
       }
-      #if os(iOS)
-      // The system's soft scroll edge under the navigation bar and the tab bar (a `safeAreaBar`):
-      // drawn by the system at the display's rate, never over a large title. A mask over the
-      // whole scroll view rendered all of its content offscreen on every frame of a scroll, and
-      // its height changes at the ends ran as a band across the screen.
-      .scrollEdgeEffectStyle(.soft, for: .vertical)
-      #else
-      // The content fades at an edge with more beyond it. The fades keep their height and only
-      // their colour changes, so reaching an end lays nothing out again. At the bottom the mask
-      // reaches under a bar by the bottom inset. The top stops at the frame: any part of a mask
-      // above the frame made SwiftUI add a bar's height to the top safe area again.
-      .mask {
-        fadeMask
-          .padding(.bottom, -edges.insetBottom)
-          .animation(motion, value: edges)
-      }
-      #endif
+      .modifier(EdgeFade(edges: edges, motion: motion))
       // Only the chevron animates when the end is reached or left: an animation on the whole
       // scroll view would carry along any other change in that update.
       .overlay(alignment: .bottom) {
@@ -204,20 +188,6 @@ struct ScrollEdgeHints: ViewModifier {
         .animation(motion, value: edges.below)
       }
   }
-
-  #if os(macOS)
-  /// Opaque where the content shows; at an edge with more beyond it, clear at the edge and
-  /// opaque `Tokens.Scroll.fade` in. Only the gradients' colours follow the edges.
-  private var fadeMask: some View {
-    VStack(spacing: 0) {
-      LinearGradient(colors: [edges.above ? .clear : .black, .black], startPoint: .top, endPoint: .bottom)
-        .frame(height: Tokens.Scroll.fade)
-      Color.black
-      LinearGradient(colors: [.black, edges.below ? .clear : .black], startPoint: .top, endPoint: .bottom)
-        .frame(height: Tokens.Scroll.fade)
-    }
-  }
-  #endif
 
   private var chevron: some View {
     Button {
@@ -242,4 +212,45 @@ struct ScrollEdgeHints: ViewModifier {
     .accessibilityLabel(Text(ScrollText.more))
     .hint(ScrollText.more)
   }
+}
+
+/// The edges of a scroll view with more beyond them, shown on the content.
+private struct EdgeFade: ViewModifier {
+  let edges: ScrollEdges
+  let motion: Animation?
+
+  func body(content: Content) -> some View {
+    content
+      #if os(iOS)
+      // The system's soft scroll edge under the navigation bar and the tab bar (a `safeAreaBar`):
+      // drawn by the system at the display's rate, never over a large title. A mask over the
+      // whole scroll view rendered all of its content offscreen on every frame of a scroll, and
+      // its height changes at the ends ran as a band across the screen.
+      .scrollEdgeEffectStyle(.soft, for: .vertical)
+      #else
+      // The content fades at an edge with more beyond it. The fades keep their height and only
+      // their colour changes, so reaching an end lays nothing out again. At the bottom the mask
+      // reaches under a bar by the bottom inset. The top stops at the frame: any part of a mask
+      // above the frame made SwiftUI add a bar's height to the top safe area again.
+      .mask {
+        fadeMask
+          .padding(.bottom, -edges.insetBottom)
+          .animation(motion, value: edges)
+      }
+      #endif
+  }
+
+  #if os(macOS)
+  /// Opaque where the content shows; at an edge with more beyond it, clear at the edge and
+  /// opaque `Tokens.Scroll.fade` in. Only the gradients' colours follow the edges.
+  private var fadeMask: some View {
+    VStack(spacing: 0) {
+      LinearGradient(colors: [edges.above ? .clear : .black, .black], startPoint: .top, endPoint: .bottom)
+        .frame(height: Tokens.Scroll.fade)
+      Color.black
+      LinearGradient(colors: [.black, edges.below ? .clear : .black], startPoint: .top, endPoint: .bottom)
+        .frame(height: Tokens.Scroll.fade)
+    }
+  }
+  #endif
 }
