@@ -109,6 +109,19 @@ import Testing
     #expect(try !decode(Self.alarm).isSilent)
   }
 
+  @Test func aStaleActivityShowsTheSilentBotWithItsRows() throws {
+    let open = try decode(Self.open)
+    #expect(open.shown(stale: false) == open)
+    let stale = open.shown(stale: true)
+    #expect(stale.isSilent && stale.state == .alarm && stale.alarmSymbol == nil)
+    #expect(stale.positions == open.positions && stale.dayPnlCents == open.dayPnlCents)
+    #expect(stale.statusAt == open.statusAt)
+    let silent = try decode(Self.silent)
+    #expect(silent.shown(stale: true) == silent)  // already the silent look
+    let flat = try decode(Self.open.replacingOccurrences(of: "\"open\"", with: "\"flat\""))
+    #expect(flat.shown(stale: true) == flat)
+  }
+
   @Test func progressStaysOnTheBar() {
     let below = ActivityPosition(symbol: "A", last: 9, stop: 10, target: 12, unrealizedCents: nil)
     let above = ActivityPosition(symbol: "A", last: 13, stop: 10, target: 12, unrealizedCents: nil)
