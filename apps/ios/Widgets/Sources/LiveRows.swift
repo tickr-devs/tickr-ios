@@ -42,7 +42,8 @@ struct LiveRow: View {
   }
 }
 
-/// Every open position's row, in the bot's order.
+/// Every open position's row, in the bot's order; dimmed while the bot is silent, since they are
+/// the last ones pushed.
 struct LiveRows: View {
   let state: TickrActivityAttributes.ContentState
 
@@ -52,6 +53,7 @@ struct LiveRows: View {
         LiveRow(position: position, alarmed: state.alarmed(position))
       }
     }
+    .opacity(state.isSilent ? Tokens.LiveActivity.silentRows : 1)
   }
 }
 
@@ -63,7 +65,7 @@ struct LiveStateLine: View {
     if let line = state.stateLine {
       HStack(spacing: Tokens.Space.s) {
         LiveDot(tone: state.state.tone, ringed: state.state.ringed)
-        Text(line)
+        (state.silentLine ?? Text(line))
           .font(Tokens.LiveActivity.line)
           .foregroundStyle(state.state.tone.text)
           .fixedSize(horizontal: false, vertical: true)

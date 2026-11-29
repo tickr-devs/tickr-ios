@@ -144,7 +144,7 @@ def test_any_violation_fails(tmp_path, monkeypatch):
     assert module.main([]) == 1
 
 
-def test_only_the_bearer_scheme_may_be_a_capitalised_constant(tmp_path):
+def test_only_protocol_tokens_may_be_capitalised_constants(tmp_path):
     source = (
         'static let undocumentedScheme = "Bearer"\n'
         "/// The authentication scheme.\n"
@@ -155,6 +155,8 @@ def test_only_the_bearer_scheme_may_be_a_capitalised_constant(tmp_path):
         'static let tradesHeader = "Trades"\n'
         "/// A capitalised word that is not a protocol token.\n"
         'static let title = "Overview"\n'
+        "/// The provisioning profile's entitlements key.\n"
+        'static let entitlementsKey = "Entitlements"\n'
     )
     found = load().text_violations(write(tmp_path, source))
     assert [line for line, _ in found] == [1, 5, 7, 9]

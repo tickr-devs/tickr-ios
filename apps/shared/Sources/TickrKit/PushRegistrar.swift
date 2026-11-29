@@ -11,6 +11,8 @@ import os
 public final class PushRegistrar {
   /// Where a refused or failed registration is recorded (subsystem `ApiText.diagnosticsSubsystem`).
   static let logCategory = "push-token"
+  /// Logged once when this build registers nothing: no APNs environment in its signing profile.
+  static let noIdentity = "no-aps-environment"
 
   /// One registration sent: a kind's token to one address.
   struct Sent: Hashable {
@@ -30,7 +32,7 @@ public final class PushRegistrar {
 
   public init(identity: PushIdentity?) {
     self.identity = identity
-    if identity == nil { log.error("\(PushIdentity.environmentKey, privacy: .public)") }
+    if identity == nil { log.error("\(Self.noIdentity, privacy: .public)") }
   }
 
   /// A new token of `kind` from the system. Returns the registration it starts, if any.

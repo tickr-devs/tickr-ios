@@ -34,7 +34,7 @@ struct TickrLiveActivity: Widget {
           }
         }
         DynamicIslandExpandedRegion(.trailing) {
-          LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.headerFigure)
+          LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.headerFigure, muted: state.isSilent)
         }
         DynamicIslandExpandedRegion(.bottom) {
           VStack(alignment: .leading, spacing: Tokens.Space.s) {
@@ -80,7 +80,7 @@ struct LiveCompactLeading: View {
 }
 
 /// The compact island's trailing side: the day's result, or during the alarm the red "!" and
-/// the symbol whose stop is not confirmed.
+/// the symbol whose stop is not confirmed, or "Bot" while the bot is silent.
 struct LiveCompactTrailing: View {
   /// The alarm's badge.
   static let alarmSymbol = "exclamationmark.circle.fill"
@@ -88,12 +88,18 @@ struct LiveCompactTrailing: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
-    if state.state == .alarm, let symbol = state.alarmSymbol {
+    if state.state == .alarm, state.isSilent || state.alarmSymbol != nil {
       HStack(spacing: Tokens.Space.xs) {
         Image(systemName: Self.alarmSymbol)
           .foregroundStyle(Palette.onLoss, Palette.lossFill)
-        Text(symbol)
-          .foregroundStyle(Palette.lossText)
+        Group {
+          if let symbol = state.alarmSymbol {
+            Text(symbol)
+          } else {
+            Text(L10n.botShort)
+          }
+        }
+        .foregroundStyle(Palette.lossText)
       }
       .font(Tokens.LiveActivity.compact)
       .fixedSize()
@@ -111,7 +117,7 @@ struct LiveLockScreen: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        if state.state == .open {
+        if state.state == .open, !state.isAnswering {
           HStack(spacing: Tokens.Space.s) {
             LiveDot(tone: state.state.tone, ringed: true)
             Text(L10n.protected(state.positions.count))
@@ -123,7 +129,7 @@ struct LiveLockScreen: View {
           LiveStateLine(state: state)
         }
         Spacer(minLength: Tokens.Space.s)
-        LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.headerFigure)
+        LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.headerFigure, muted: state.isSilent)
       }
       if state.state != .flat {
         LiveRows(state: state)
