@@ -102,13 +102,19 @@ struct PullRefresh: ViewModifier {
   /// Ends the scroll view's refresh and, while the content still stands below the top in the
   /// gap, glides it back to the top. A Form's list, left to drop the refresh inset by itself at
   /// rest, jumped its content up past the top in one frame and collapsed the large title; a
-  /// ScrollView closes the same way. Content scrolled down during the refresh stays where it is.
-  /// The system's own end that follows the refresh action finds nothing left to end.
+  /// ScrollView closes the same way. Content scrolled down during the refresh stays where it is:
+  /// ending the refresh moves the offset by the inset it drops, so the offset from before is put
+  /// back and the content does not shift by the ring's height. The system's own end that follows
+  /// the refresh action finds nothing left to end.
   func close() {
     guard let scroll, let control = scroll.refreshControl, control.isRefreshing else { return }
+    let before = scroll.contentOffset
     control.endRefreshing()
     let top = -scroll.adjustedContentInset.top
-    guard scroll.contentOffset.y < top else { return }
+    guard before.y < top else {
+      if scroll.contentOffset != before { scroll.contentOffset = before }
+      return
+    }
     scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: top), animated: true)
   }
 
