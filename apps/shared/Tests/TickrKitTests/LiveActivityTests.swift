@@ -81,6 +81,34 @@ import Testing
     #expect(try decode(Self.open).pauseReason == nil)
   }
 
+  static let silent = """
+    {"state": "alarm", "day_pnl_cents": 1540, "positions": [
+      {"symbol": "ABCD", "last": "12.48", "stop": "11.90", "target": null, "unrealized_cents": 210}],
+     "stops_confirmed_at": 1763305200, "reason_code": "bot_silent", "alarm_symbol": null,
+     "status_at": 1763305260}
+    """
+
+  @Test func decodesTheSilentBotAndTheTimeOfItsLastStatus() throws {
+    let state = try decode(Self.silent)
+    #expect(state.isSilent && !state.isAnswering)
+    #expect(state.statusTime == Date(timeIntervalSince1970: 1_763_305_260))
+    let again = try JSONDecoder().decode(State.self, from: JSONEncoder().encode(state))
+    #expect(again == state)
+  }
+
+  @Test func readsAnOlderBotWithoutStatusAt() throws {
+    let state = try decode(Self.open)
+    #expect(state.statusAt == nil && state.statusTime == nil && !state.isSilent)
+  }
+
+  @Test func theAnsweringLineIsOnlyOpenWithItsCode() throws {
+    let answering = try decode(Self.open.replacingOccurrences(
+      of: "\"reason_code\": null", with: "\"reason_code\": \"\(State.botAnswering)\""))
+    #expect(answering.isAnswering && !answering.isSilent)
+    // The fence alarm with a reason of its own is not the silent bot.
+    #expect(try !decode(Self.alarm).isSilent)
+  }
+
   @Test func progressStaysOnTheBar() {
     let below = ActivityPosition(symbol: "A", last: 9, stop: 10, target: 12, unrealizedCents: nil)
     let above = ActivityPosition(symbol: "A", last: 13, stop: 10, target: 12, unrealizedCents: nil)

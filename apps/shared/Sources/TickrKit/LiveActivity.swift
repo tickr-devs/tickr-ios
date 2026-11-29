@@ -24,6 +24,15 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
     public let reasonCode: String?
     /// Alarm: the first position whose stop is not verified.
     public let alarmSymbol: String?
+    /// Unix seconds the bot wrote its last status the watchdog read fresh; nil from a bot that
+    /// does not send it yet.
+    public let statusAt: Int?
+
+    /// The activity's own reason codes (contract/codes.json `live_activity_reasons`): the bot has
+    /// written no fresh status for longer than the watchdog's measure of a bot that is down, and
+    /// the first answer after it.
+    public static let botSilent = "bot_silent"
+    public static let botAnswering = "bot_answering"
 
     enum CodingKeys: String, CodingKey {
       case state, positions
@@ -31,11 +40,12 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       case stopsConfirmedAt = "stops_confirmed_at"
       case reasonCode = "reason_code"
       case alarmSymbol = "alarm_symbol"
+      case statusAt = "status_at"
     }
 
     public init(
       state: LiveActivityState, dayPnlCents: Int, positions: [ActivityPosition], stopsConfirmedAt: Int?,
-      reasonCode: String?, alarmSymbol: String?
+      reasonCode: String?, alarmSymbol: String?, statusAt: Int? = nil
     ) {
       self.state = state
       self.dayPnlCents = dayPnlCents
@@ -43,6 +53,7 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       self.stopsConfirmedAt = stopsConfirmedAt
       self.reasonCode = reasonCode
       self.alarmSymbol = alarmSymbol
+      self.statusAt = statusAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -53,6 +64,7 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       stopsConfirmedAt = try c.decodeNullable(Int.self, forKey: .stopsConfirmedAt)
       reasonCode = try c.decodeNullable(String.self, forKey: .reasonCode)
       alarmSymbol = try c.decodeNullable(String.self, forKey: .alarmSymbol)
+      statusAt = try c.decodeIfPresent(Int.self, forKey: .statusAt)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -63,6 +75,7 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       try c.encodeNullable(stopsConfirmedAt, forKey: .stopsConfirmedAt)
       try c.encodeNullable(reasonCode, forKey: .reasonCode)
       try c.encodeNullable(alarmSymbol, forKey: .alarmSymbol)
+      try c.encodeNullable(statusAt, forKey: .statusAt)
     }
 
     /// The day's result in dollars.
@@ -72,6 +85,17 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
     public var stopsConfirmed: Date? {
       stopsConfirmedAt.map { Date(timeIntervalSince1970: TimeInterval($0)) }
     }
+
+    /// When the bot last wrote a fresh status.
+    public var statusTime: Date? {
+      statusAt.map { Date(timeIntervalSince1970: TimeInterval($0)) }
+    }
+
+    /// The alarm of a bot that writes no fresh status: the rows are as last pushed.
+    public var isSilent: Bool { state == .alarm && reasonCode == Self.botSilent }
+
+    /// The first update after a silence, with the bot calm again.
+    public var isAnswering: Bool { state == .open && reasonCode == Self.botAnswering }
 
     /// Why entries are paused, in the person's language: a cause this app does not know reads as
     /// "Other reason" (and goes to the diagnostics log); nil when the bot sent none.

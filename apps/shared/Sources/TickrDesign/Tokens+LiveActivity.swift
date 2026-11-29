@@ -45,5 +45,8 @@ extension Tokens {
     public static let knob: CGFloat = 12
     /// The state dot's ring around it (open and alarm), in points.
     public static let dotRing: CGFloat = 14
+    /// The rows while the bot is silent: as last pushed, dimmed to this opacity, because the bot
+    /// no longer updates them (mockup p-livesilent).
+    public static let silentRows: Double = 0.45
   }
 }

@@ -59,6 +59,35 @@ enum L10n {
   static func symbolStopAt(_ symbol: String, _ price: String) -> LocalizedStringResource {
     LocalizedStringResource("live.symbolStopAt", defaultValue: "\(symbol) stop \(price)", bundle: bundle)
   }
+  /// The alarm of a silent bot: "Bot silent since 10:42". `time` is where the time of its last
+  /// fresh status goes (`TextSlot`).
+  static func silentSince(_ time: String) -> LocalizedStringResource {
+    LocalizedStringResource("live.silentSince", defaultValue: "Bot silent since \(time)", bundle: bundle)
+  }
+  /// The alarm of a silent bot without the time of its last status.
+  static var silent: LocalizedStringResource {
+    LocalizedStringResource("live.silent", defaultValue: "Bot silent", bundle: bundle)
+  }
+  /// The compact island's trailing side while the bot is silent, beside the red "!".
+  static var botShort: LocalizedStringResource {
+    LocalizedStringResource("live.botShort", defaultValue: "Bot", bundle: bundle)
+  }
+  /// The first update after a silence.
+  static var answering: LocalizedStringResource {
+    LocalizedStringResource("live.answering", defaultValue: "Bot answering again", bundle: bundle)
+  }
+  /// The island's footnote while the bot is silent: "Last update 10:42 · positions under broker
+  /// stops". `time` is a `TextSlot`.
+  static func silentFootnote(_ time: String) -> LocalizedStringResource {
+    // swiftlint:disable:next line_length
+    LocalizedStringResource("live.silentFootnote", defaultValue: "Last update \(time) · positions under broker stops", bundle: bundle)
+  }
+  /// The Lock Screen's footnote while the bot is silent: "Last update 10:42 · stops stay at the
+  /// broker". `time` is a `TextSlot`.
+  static func silentFootnoteLock(_ time: String) -> LocalizedStringResource {
+    // swiftlint:disable:next line_length
+    LocalizedStringResource("live.silentFootnoteLock", defaultValue: "Last update \(time) · stops stay at the broker", bundle: bundle)
+  }
   /// When the broker last confirmed the stops: "Stops confirmed at broker 2 s ago". `age` is
   /// where the counting time goes (`TextSlot`).
   static func confirmed(_ subject: String, _ age: String) -> LocalizedStringResource {
