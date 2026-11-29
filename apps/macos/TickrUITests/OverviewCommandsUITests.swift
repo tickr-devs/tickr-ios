@@ -254,7 +254,8 @@ final class OverviewCommandsUITests: XCTestCase {
       XCTAssertFalse(app.descendants(matching: .any)[Self.toast].firstMatch.waitForExistence(timeout: Self.noToast),
         "\(id) was sent on a click, without its hold")
       guard let count = Self.choices[id] else { continue }
-      button.press(forDuration: Self.stopHold)
+      // A mouse hold on the card: the button down for the hold, then up where it went down.
+      button.click(forDuration: Self.stopHold, thenDragTo: button)
       let sheet = app.sheets.firstMatch
       XCTAssertTrue(sheet.waitForExistence(timeout: Self.timeout),
         "\(id) held asks what happens to the positions; sent instead: "
