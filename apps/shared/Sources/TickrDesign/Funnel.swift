@@ -74,6 +74,9 @@ public struct FunnelRings: View {
       }
     }
     .frame(height: Tokens.Size.funnelLine)
+    // One layer under any fade from above (a screen dimmed while it shows last-known data): faded
+    // piece by piece, each opaque disc turned translucent and the rail showed through the rings.
+    .compositingGroup()
     .accessibilityHidden(true)
   }
 
@@ -108,16 +111,20 @@ public struct FunnelRings: View {
 
   private func ring(_ stage: FunnelStage) -> some View {
     let lit = stage.value != nil
+    // A stage not reported is faint, but its disc stays opaque: faded as a whole, the rail showed
+    // through the ring and crossed its glyph.
     return ZStack {
       Circle().fill(Palette.surface)
-      Circle().fill(stage.color.opacity(Tokens.Opacity.glow))
-      Circle().strokeBorder(stage.color, lineWidth: Tokens.Stroke.regular)
-      DesignGlyphView(stage.stage.glyph, side: Tokens.Size.funnelGlyph)
-        .foregroundStyle(stage.color)
+      ZStack {
+        Circle().fill(stage.color.opacity(Tokens.Opacity.glow))
+        Circle().strokeBorder(stage.color, lineWidth: Tokens.Stroke.regular)
+        DesignGlyphView(stage.stage.glyph, side: Tokens.Size.funnelGlyph)
+          .foregroundStyle(stage.color)
+      }
+      .opacity(lit ? 1 : Tokens.Opacity.faint)
     }
     .frame(width: Tokens.Size.funnelRing, height: Tokens.Size.funnelRing)
     .shadow(color: lit ? stage.color.opacity(Tokens.Opacity.faint) : .clear, radius: Tokens.Size.funnelRing / 2)
-    .opacity(lit ? 1 : Tokens.Opacity.faint)
     .eventPulse(Circle(), color: stage.color, scale: Tokens.Motion.pulseScale, event: lit && moving ? stage.value : nil)
   }
 }

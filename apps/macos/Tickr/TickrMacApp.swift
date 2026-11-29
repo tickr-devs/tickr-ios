@@ -140,6 +140,7 @@ struct AppCommands: Commands {
   var body: some Commands {
     CommandGroup(replacing: .appInfo) {
       Button(String(localized: L10n.App.about)) { AboutPanel.show() }
+      CheckForUpdatesItem()
     }
     CommandMenu(String(localized: L10n.App.dayMenu)) {
       Button(String(localized: L10n.App.previousTradingDay)) { model.showPreviousDay() }
@@ -152,6 +153,22 @@ struct AppCommands: Commands {
         .keyboardShortcut(Self.todayKey, modifiers: .command)
         .disabled(model.isLive || model.dayLocked)
     }
+  }
+}
+
+/// The app menu's "Check for Updates…" (board MacUpdates): brings the main window forward and
+/// opens its sheet, which shows the check and its answer.
+private struct CheckForUpdatesItem: View {
+  @Environment(\.openWindow) private var openWindow
+  @State private var updates = Container.shared.appUpdates()
+
+  var body: some View {
+    Button(String(localized: L10n.Updates.checkForUpdates)) {
+      openWindow(id: WindowID.main)
+      NSApp.activate()
+      Task { await updates.checkNow() }
+    }
+    .disabled(updates.check != nil)
   }
 }
 
@@ -173,15 +190,27 @@ private struct OpeningOverlay: View {
 
 /// The screens once this Mac is signed in with the bot, the sign-in until then (mockup v174,
 /// board MacSignIn). A development address and the demo day need no sign-in. The launch's opening
-/// lands on the sign-in's mark when there is no sign-in, else on the Overview's.
+/// lands on the sign-in's mark when there is no sign-in, else on the Overview's. A build the bot no
+/// longer serves shows "Update required" in place of all of them (board MacUpdates); the bot's
+/// minimum is read at launch and whenever the app comes back, before sign-in too.
 private struct MacSignInGate: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.scenePhase) private var scenePhase
   @State private var state = Container.shared.signInState()
+  @State private var gate = Container.shared.appUpdateGate()
   @State private var notifications = Container.shared.notificationPermission()
+
+  /// What starts a read of the minimum: another bot, or the app coming to the front.
+  private struct SupportCheck: Equatable {
+    let endpoint: APIClient.Endpoint
+    let active: Bool
+  }
 
   var body: some View {
     Group {
-      if !model.needsSignIn {
+      if gate.blocks {
+        UpdateRequiredScreen(endpoint: model.endpoint)
+      } else if !model.needsSignIn {
         RootView()
       } else {
         SignInScreen(device: .mac, ended: state.ended, markShown: model.openingPlayed) { centre in
@@ -190,6 +219,16 @@ private struct MacSignInGate: View {
       }
     }
     .onChange(of: state.signedIn, initial: true) { _, signedIn in model.use(signedIn: signedIn) }
+    .task(id: SupportCheck(endpoint: model.endpoint, active: scenePhase == .active)) {
+      if scenePhase == .active { await gate.check(model.endpoint) }
+    }
+    // Back at the front: a push registration the bot refused goes again, and the App Store's
+    // newest version is read again.
+    .onChange(of: scenePhase) { _, phase in
+      guard phase == .active else { return }
+      Container.shared.pushRegistrar().activated()
+      Task { await Container.shared.appUpdates().refresh() }
+    }
     // "Turn on notifications" (board PushAsk) comes once the screens show after the opening,
     // never while the app loads or the sign-in shows.
     .onChange(of: model.openingPlayed && !model.needsSignIn, initial: true) { _, ready in
@@ -216,6 +255,8 @@ private struct MainWindow: View {
   /// The room the window's screen leaves its content (`ScreenRoomReader`); nil until the window
   /// is on a screen.
   @State private var room: CGSize?
+  /// "Check for Updates…" (`CheckForUpdatesItem`) shows its sheet over this window.
+  @State private var updates = Container.shared.appUpdates()
 
   var body: some View {
     let comfortable = CGSize(width: TickrMacApp.leastWidth(model: model, chart: chart), height: TickrMacApp.minHeight)
@@ -228,6 +269,9 @@ private struct MainWindow: View {
         .environment(chart)
         // The design's accent for links, selection and controls (as on iOS), not the system blue.
         .tint(Palette.info)
+        .sheet(isPresented: Binding(get: { updates.check != nil }, set: { if !$0 { updates.check = nil } })) {
+          UpdateCheckSheet().tint(Palette.info)
+        }
     }
   }
 }

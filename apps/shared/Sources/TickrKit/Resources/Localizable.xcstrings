@@ -1207,6 +1207,23 @@
         }
       }
     },
+    "kit.api.updateRequired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version no longer works with the bot. Update to keep trading."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión ya no funciona con el bot. Actualice para seguir operando."
+          }
+        }
+      }
+    },
     "kit.block.after_last_entry" : {
       "comment" : "Why entries are blocked: after_last_entry",
       "extractionState" : "manual",

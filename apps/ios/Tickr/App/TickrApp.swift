@@ -29,7 +29,10 @@ struct TickrApp: App {
         .tint(Palette.info)
         // Live Activities may be turned on in Settings while the app is away.
         .onChange(of: scenePhase) { _, phase in
-          if phase == .active { LiveActivityTokens.current(Container.shared.pushRegistrar()) }
+          guard phase == .active else { return }
+          LiveActivityTokens.current(Container.shared.pushRegistrar())
+          Container.shared.pushRegistrar().activated()
+          Task { await Container.shared.appUpdates().refresh() }
         }
     }
   }
@@ -38,20 +41,37 @@ struct TickrApp: App {
 /// The app's screens once the phone is signed in with the bot, the sign-in until then (mockup
 /// v174, boards IOSSignIn and IPadSignIn: the iPad takes the Mac's sign-in at touch sizes). The
 /// demo day and a development address need no sign-in. The launch's opening lands on the
-/// sign-in's wordmark when there is no sign-in, else on Home's.
+/// sign-in's wordmark when there is no sign-in, else on Home's. A build the bot no longer serves
+/// shows "Update required" in place of all of them (board IOSUpdates); the bot's minimum is read
+/// at launch and whenever the app comes back, before sign-in too.
 private struct PhoneSignInGate: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.scenePhase) private var scenePhase
   @State private var state = Container.shared.signInState()
+  @State private var gate = Container.shared.appUpdateGate()
   @State private var notifications = Container.shared.notificationPermission()
   @State private var tour = Container.shared.tour()
   let opening: Bool
+
+  /// The bot whose minimum build is read: the configured address, signed in or not.
+  private var endpoint: APIClient.Endpoint? {
+    model.connection.url.map { model.connection.endpoint(for: $0) }
+  }
+
+  /// What starts a read of the minimum: another bot, or the app coming to the front.
+  private struct SupportCheck: Equatable {
+    let endpoint: APIClient.Endpoint?
+    let active: Bool
+  }
 
   /// Whether this is an iPad, where the screen is a sheet over the Mac's screens.
   private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
   var body: some View {
     Group {
-      if model.connection.needsSignIn {
+      if gate.blocks {
+        UpdateRequiredScreen(endpoint: endpoint)
+      } else if model.connection.needsSignIn {
         let device = SignInDevice.current
         SignInScreen(device: device, ended: state.ended, markShown: !opening) { centre in
           model.homeMarkCentre = centre
@@ -62,6 +82,9 @@ private struct PhoneSignInGate: View {
       }
     }
     .onChange(of: state.signedIn) { _, signedIn in model.connection = model.connection.signedIn(signedIn) }
+    .task(id: SupportCheck(endpoint: endpoint, active: scenePhase == .active)) {
+      if scenePhase == .active, let endpoint { await gate.check(endpoint) }
+    }
     // "Turn on notifications" (board PushAsk) comes once the screens show after the opening,
     // never while the app loads or the sign-in shows: the iPhone's own screen, a sheet on the iPad.
     // The first-run tour (board TourSpec) comes first on the iPhone, once; its last tip is about

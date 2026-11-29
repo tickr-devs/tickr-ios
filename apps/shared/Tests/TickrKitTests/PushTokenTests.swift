@@ -145,13 +145,21 @@ extension APIClientTests {
     #expect(StubProtocol.seen.isEmpty)
   }
 
-  @MainActor @Test func refusedRegistrationIsNotSentAgain() async throws {
+  @MainActor @Test func refusedRegistrationGoesAgainOnlyWhenTheAppComesBack() async throws {
     Container.shared.urlSession.register { StubProtocol.session() }
     StubProtocol.answer = (400, Data(#"{"error":"bad_request","cause":"bundle id","api_version":1}"#.utf8))
     let registrar = PushRegistrar(identity: Self.identity)
+    let bot = APIClient.Endpoint(baseURL: try #require(URL(string: "http://127.0.0.1:8766")))
     registrar.received(Data([0xAB]), kind: .alert)
-    await registrar.reached(APIClient.Endpoint(baseURL: try #require(URL(string: "http://127.0.0.1:8766"))))?.value
-    #expect(registrar.reached(APIClient.Endpoint(baseURL: try #require(URL(string: "http://127.0.0.1:8766")))) == nil)
+    await registrar.reached(bot)?.value
+    // Every status read reaches the bot again: a failed registration never goes in a loop.
+    #expect(registrar.reached(bot) == nil)
     #expect(StubProtocol.seen.count == 1)
+    // Back in front, it goes once more; taken this time, it never goes again.
+    StubProtocol.answer = (200, Self.registered)
+    await registrar.activated()?.value
+    #expect(StubProtocol.seen.count == 2)
+    #expect(registrar.activated() == nil)
+    #expect(registrar.reached(bot) == nil)
   }
 }

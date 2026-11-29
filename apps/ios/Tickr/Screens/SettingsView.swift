@@ -6,8 +6,6 @@ import TickrScreens
 /// Settings, behind the gear on Home: what the bot reports about itself, what this phone does, and
 /// where the bot is. A grouped form whose sections are the design's cards, with no tab bar.
 struct SettingsView: View {
-  /// Info.plist key of the app's marketing version.
-  static let versionKey = "CFBundleShortVersionString"
   /// Symbols of the rows' icons.
   static let statusSymbol = "antenna.radiowaves.left.and.right"
   static let signOutSymbol = "rectangle.portrait.and.arrow.right"
@@ -88,8 +86,7 @@ struct SettingsView: View {
 
       SettingsCard(L10n.Settings.about) {
         SettingsRow(L10n.Settings.app, systemImage: Self.appSymbol, tone: .accent) {
-          Text(verbatim: Bundle.main.object(forInfoDictionaryKey: Self.versionKey) as? String ?? Format.missing)
-            .font(Tokens.Typography.bodyMono)
+          AppVersionValue()
         }
         SettingsRow(L10n.Settings.contract, systemImage: Self.contractSymbol, tone: .info) {
           Text(L10n.Settings.contractVersion(Wire.apiVersion))
