@@ -97,7 +97,7 @@ import TickrScreens
   }
 }
 
-@Suite struct LaunchLandingTests {
+@MainActor @Suite struct LaunchLandingTests {
   @Test func landsOnlyOnTheWholeWordmark() {
     let height = Tokens.Size.wordmark
     let whole = CGRect(x: 16, y: 70, width: Wordmark.width(height: height), height: height)
