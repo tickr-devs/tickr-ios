@@ -52,7 +52,8 @@ struct CleanBadge: View {
 
   var body: some View {
     switch clean.verdict {
-    case .clean: badge(verbatim: String(localized: L10n.Trades.cleanBadge), note: L10n.Trades.recordsAgree, color: Palette.profitText)
+    case .clean:
+      badge(verbatim: String(localized: L10n.Trades.cleanBadge), note: L10n.Trades.recordsAgree, color: Palette.profitText)
     case .notClean: badge(verbatim: clean.needsLookTitle, note: L10n.Trades.recordsDiffer, color: Palette.warningText)
     case .unknown: EmptyView()
     }
