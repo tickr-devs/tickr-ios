@@ -36,11 +36,13 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case folder
   case free
   case freeMb = "free_mb"
+  case generation
   case held
   case host
   case interval
   case key
   case keys
+  case kind
   case limit
   case max
   case maxGap = "max_gap"

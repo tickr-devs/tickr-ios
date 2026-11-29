@@ -58,7 +58,7 @@ extension ApiText {
   /// one is not a command this app knows (show the bot's words then).
   static func stepTitles(_ steps: String) -> String? {
     let names = steps.components(separatedBy: stepsSeparator)
-    let titles = names.compactMap { CommandKind(rawValue: $0).map(Board.commandTitle) }
+    let titles = names.compactMap { CommandKind(rawValue: $0).flatMap { $0 == .other ? nil : $0 }.map(Board.commandTitle) }
     guard titles.count == names.count else { return nil }
     return titles.joined(separator: stepsSeparator)
   }

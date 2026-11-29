@@ -1818,6 +1818,37 @@ GROUPS = [
                 "Expired: requested {seconds} s ago (limit {limit} s)",
                 "Vencido: solicitado hace {seconds} s (límite {limit} s)",
             ),
+            (
+                "not_for_bot",
+                "This command kind ({kind}) is not for the bot",
+                "Este tipo de orden ({kind}) no es para el bot",
+            ),
+            (
+                "step_up_invalid",
+                "Face ID or Touch ID confirmation did not verify",
+                "La confirmación con Face ID o Touch ID no se verificó",
+            ),
+            (
+                "step_up_expired",
+                "Face ID or Touch ID confirmation expired: try again",
+                "La confirmación con Face ID o Touch ID venció: inténtalo de nuevo",
+            ),
+            (
+                "step_up_key_missing",
+                "This device has no Face ID or Touch ID key: sign in again on it",
+                "Este dispositivo no tiene clave de Face ID o Touch ID: vuelve a iniciar sesión en él",
+            ),
+            (
+                "generation_changed",
+                "The broker key changed (expected {expected}, now {generation})",
+                "La clave del bróker cambió (se esperaba {expected}, ahora {generation})",
+            ),
+            (
+                "authorization_missing",
+                "Live trading is not authorized for this key and account",
+                "El trading real no está autorizado para esta clave y cuenta",
+            ),
+            ("not_owner", "Only the owner can do this", "Solo el propietario puede hacer esto"),
         ],
         "Prose",
     ),

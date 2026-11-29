@@ -60,10 +60,14 @@ public struct CommandV1: Codable, Hashable, Sendable {
   public let symbol: String?
   /// A stop-bot's mode (added after version 1 shipped); nil for every other command and a stop-bot without one.
   public let mode: StopMode?
+  /// The broker environment a live-on or live-off names (config `[broker]` name) and the key
+  /// generation it was confirmed for; nil for every other command and from an older API.
+  public let environment: String?
+  public let generation: Int?
   public let schemaVersion: Int
 
   enum CodingKeys: String, CodingKey {
-    case kind, source, symbol, mode
+    case kind, source, symbol, mode, environment, generation
     case commandId = "command_id"
     case requestedAt = "requested_at"
     case schemaVersion = "schema_version"
@@ -78,6 +82,8 @@ public struct CommandV1: Codable, Hashable, Sendable {
     source = try c.decode(String.self, forKey: .source)
     symbol = try c.decodeNullable(String.self, forKey: .symbol)
     mode = try c.decodeIfPresent(StopMode.self, forKey: .mode)
+    environment = try c.decodeIfPresent(String.self, forKey: .environment)
+    generation = try c.decodeIfPresent(Int.self, forKey: .generation)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -88,6 +94,8 @@ public struct CommandV1: Codable, Hashable, Sendable {
     try c.encode(source, forKey: .source)
     try c.encodeNullable(symbol, forKey: .symbol)
     try c.encodeNullable(mode, forKey: .mode)
+    try c.encodeNullable(environment, forKey: .environment)
+    try c.encodeNullable(generation, forKey: .generation)
     try c.encode(schemaVersion, forKey: .schemaVersion)
   }
 }
