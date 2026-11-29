@@ -251,8 +251,14 @@ public enum Tokens {
     public static let riseOffset: CGFloat = 12
     /// Smallest comfortable touch target (Apple HIG): large buttons are at least this tall.
     public static let touchTarget: CGFloat = 44
-    /// Round icon buttons, regular and compact.
-    public static let iconButton: CGFloat = 36
+    #if os(iOS)
+    /// A round icon button's side: the button library's 44 pt on iOS.
+    public static let iconButton: CGFloat = 44
+    #else
+    /// A round icon button's side: the button library's 32 pt on the Mac.
+    public static let iconButton: CGFloat = 32
+    #endif
+    /// A compact round icon button's side.
     public static let iconButtonCompact: CGFloat = 28
     /// State glyph tiles (`StateGlyph`), regular and compact.
     public static let glyph: CGFloat = 30
