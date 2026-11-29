@@ -99,8 +99,8 @@ struct HomeView: View {
     }
     .brandTitle()
     .botControl(isPresented: $showControl)
-    .navigationDestination(item: $symbolsTab) { SymbolsView(tab: $0) }
-    .navigationDestination(isPresented: $showSettings) { SettingsView() }
+    .navigationDestination(item: $symbolsTab) { SymbolsView(tab: $0).pushedScreen() }
+    .navigationDestination(isPresented: $showSettings) { SettingsView().pushedScreen() }
     // The tour's Settings tips open Settings, and the tips after them come back to Home.
     .onChange(of: tour.step?.screen == .settings) { _, inSettings in
       showSettings = inSettings

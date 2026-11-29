@@ -43,7 +43,7 @@ struct FunnelCard: View {
         CardLabel(L10n.Flow.funnel)
         Spacer(minLength: 0)
         NavigationLink {
-          RiskView()
+          RiskView().pushedScreen()
         } label: {
           HeaderLinkLabel(L10n.Home.riskLink)
         }
