@@ -78,7 +78,7 @@ private struct ActionButtonBody: View {
       ZStack {
         configuration.label.labelStyle(ControlLabelStyle()).hidden()
         HStack(spacing: Tokens.Space.xs) {
-          Spinner()
+          Spinner(color: foreground)
           inFlight
         }
       }

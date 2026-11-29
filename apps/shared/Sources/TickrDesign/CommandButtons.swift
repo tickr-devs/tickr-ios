@@ -158,7 +158,7 @@ private struct CommandLabelStyle: LabelStyle {
   func makeBody(configuration: Configuration) -> some View {
     HStack(spacing: small ? Tokens.Space.xs + Tokens.Space.xxs : Tokens.Command.gap) {
       if inFlight != nil {
-        CommandGlyph(icon: Spinner(), small: small, color: glyphColor, fill: .clear)
+        CommandGlyph(icon: Spinner(color: glyphColor), small: small, color: glyphColor, fill: .clear)
       } else {
         CommandGlyph(icon: configuration.icon, small: small, color: glyphColor, fill: glyphFill)
       }
