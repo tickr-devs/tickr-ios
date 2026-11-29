@@ -236,16 +236,16 @@ enum L10n {
     static func outcomeUnknown(_ command: String, _ cause: String) -> LocalizedStringResource {
       LocalizedStringResource("notice.outcomeUnknown",
         // swiftlint:disable:next line_length
-        defaultValue: "\(command): no answer from the Mac (\(cause)). Checking whether it was queued; pressing it again cannot queue it twice.",
+        defaultValue: "\(command): no answer from the server (\(cause)). Checking whether it was queued; pressing it again cannot queue it twice.",
         bundle: L10n.bundle)
     }
     /// The receipt of a lost send says it never reached the queue.
     static func notQueued(_ command: String) -> LocalizedStringResource {
       LocalizedStringResource("notice.notQueued",
-        defaultValue: "\(command) was not queued: the Mac never received it. Send it again if you still want it.",
+        defaultValue: "\(command) was not queued: the server never received it. Send it again if you still want it.",
         bundle: L10n.bundle)
     }
-    /// A lost send whose outcome can no longer be read: too old to check, or the Mac keeps no receipts.
+    /// A lost send whose outcome can no longer be read: too old to check, or the server keeps no receipts.
     static func outcomeNotKnown(_ command: String) -> LocalizedStringResource {
       LocalizedStringResource("notice.outcomeNotKnown",
         defaultValue: "\(command): whether it was queued is not known. Check the bot's status before sending it again.",
@@ -261,7 +261,7 @@ enum L10n {
     static var startWarning: LocalizedStringResource {
       LocalizedStringResource("control.startWarning",
         // swiftlint:disable:next line_length
-        defaultValue: "The Mac starts the bot job through launchd, as on a scheduled morning: preflight first, then trading if every check passes. An earlier Stop is cleared, so scheduled starts run again. Face ID confirms.",
+        defaultValue: "The server starts the bot as on a scheduled morning: preflight first, then trading if every check passes. An earlier Stop is cleared, so scheduled starts run again. Face ID confirms.",
         bundle: L10n.bundle)
     }
     static var startTitle: LocalizedStringResource {
@@ -1511,7 +1511,7 @@ enum L10n {
     /// What the replay is.
     static var replayNote: LocalizedStringResource {
       LocalizedStringResource("lab.replayNote",
-        defaultValue: "Replays a strategy version over the data fetched on the Mac. Simulated: the bot never reads it.",
+        defaultValue: "Replays a strategy version over the data fetched on the server. Simulated: the bot never reads it.",
         bundle: L10n.bundle)
     }
     /// Before any replay.
@@ -1663,15 +1663,15 @@ enum L10n {
     static var demoDayFooter: LocalizedStringResource {
       LocalizedStringResource("settings.demoDayFooter",
         // swiftlint:disable:next line_length
-        defaultValue: "Shows the made-up demo day this app carries, and only that day; it needs neither the Mac nor the bot. The address and pairing stay as they are.",
+        defaultValue: "Shows the made-up demo day this app carries, and only that day; it needs neither the server nor the bot. Your sign-in stays as it is.",
         bundle: L10n.bundle)
     }
     static var jobs: LocalizedStringResource {
-      LocalizedStringResource("settings.jobs", defaultValue: "Jobs on the Mac", bundle: L10n.bundle)
+      LocalizedStringResource("settings.jobs", defaultValue: "Jobs on the server", bundle: L10n.bundle)
     }
     static var jobsFooter: LocalizedStringResource {
       LocalizedStringResource("settings.jobsFooter",
-        defaultValue: "Launch times are in the Mac's local time; other times are New York time.", bundle: L10n.bundle)
+        defaultValue: "All times are New York time.", bundle: L10n.bundle)
     }
     static var botService: LocalizedStringResource {
       LocalizedStringResource("settings.botService", defaultValue: "Bot service", bundle: L10n.bundle)
@@ -1717,7 +1717,8 @@ enum L10n {
       LocalizedStringResource("settings.backupFailed", defaultValue: "Failed \(time)", bundle: L10n.bundle)
     }
     static var environmentFooter: LocalizedStringResource {
-      LocalizedStringResource("settings.environmentFooter", defaultValue: "Live trading is enabled only on the Mac",
+      LocalizedStringResource("settings.environmentFooter",
+        defaultValue: "Live trading is enabled only in the bot's config on the server",
         bundle: L10n.bundle)
     }
     static var session: LocalizedStringResource {

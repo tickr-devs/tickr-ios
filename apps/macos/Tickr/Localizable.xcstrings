@@ -687,13 +687,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open positions: %lld. The bot's status is stale: it may have stopped. Each position stays under its broker stop, a DAY order: nothing closes it at the session's end. Check the bot on this Mac or close the positions in Webull."
+            "value" : "Open positions: %lld. The bot's status is stale: it may have stopped. Each position stays under its broker stop, a DAY order: nothing closes it at the session's end. Check the bot on the server or close the positions in Webull."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posiciones abiertas: %lld. El estado del bot está desactualizado: puede que se haya detenido. Cada posición sigue bajo su stop del bróker, una orden DAY: nada la cierra al final de la sesión. Revisa el bot en esta Mac o cierra las posiciones en Webull."
+            "value" : "Posiciones abiertas: %lld. El estado del bot está desactualizado: puede que se haya detenido. Cada posición sigue bajo su stop del bróker, una orden DAY: nada la cierra al final de la sesión. Revisa el bot en el servidor o cierra las posiciones en Webull."
           }
         }
       }
@@ -755,13 +755,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open positions: %lld. Each stays under its broker stop, a DAY order: nothing closes it at the session's end. Close them in Webull, or run tickr clear-stop on this Mac and start the bot to trade again."
+            "value" : "Open positions: %lld. Each stays under its broker stop, a DAY order: nothing closes it at the session's end. Close them in Webull, or start the bot to trade again, which clears the earlier Stop."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posiciones abiertas: %lld. Cada una sigue bajo su stop del bróker, una orden DAY: nada la cierra al final de la sesión. Ciérralas en Webull, o ejecuta tickr clear-stop en esta Mac e inicia el bot para volver a operar."
+            "value" : "Posiciones abiertas: %lld. Cada una sigue bajo su stop del bróker, una orden DAY: nada la cierra al final de la sesión. Ciérralas en Webull, o inicia el bot para volver a operar, lo que borra el Detener anterior."
           }
         }
       }
@@ -6226,13 +6226,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Replays a strategy version over the data fetched on the Mac, at low priority. Simulated: the bot never reads it."
+            "value" : "Replays a strategy version over the data fetched on the server, at low priority. Simulated: the bot never reads it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Repite una versión de la estrategia sobre los datos descargados en la Mac, con prioridad baja. Simulado: el bot nunca lo lee."
+            "value" : "Repite una versión de la estrategia sobre los datos descargados en el servidor, con prioridad baja. Simulado: el bot nunca lo lee."
           }
         }
       }
@@ -6294,13 +6294,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Replays on the Mac at low priority, one version after the other over the same days. Outside the session only; during it the button rests with the reason."
+            "value" : "Replays on the server at low priority, one version after the other over the same days. Outside the session only; during it the button rests with the reason."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Repite en la Mac con prioridad baja, una versión tras otra sobre los mismos días. Solo fuera de la sesión; durante ella el botón queda inactivo con el motivo."
+            "value" : "Repite en el servidor con prioridad baja, una versión tras otra sobre los mismos días. Solo fuera de la sesión; durante ella el botón queda inactivo con el motivo."
           }
         }
       }
@@ -10160,13 +10160,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clean-up runs on the Mac while the bot is stopped: it compresses finished days and trims caches and old archives."
+            "value" : "Clean-up runs on the server while the bot is stopped: it compresses finished days and trims caches and old archives."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La limpieza se ejecuta en la Mac con el bot detenido: comprime los días terminados y depura las cachés y los archivos antiguos."
+            "value" : "La limpieza se ejecuta en el servidor con el bot detenido: comprime los días terminados y depura las cachés y los archivos antiguos."
           }
         }
       }
@@ -10228,13 +10228,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Read-only. Change it in the config on the Mac."
+            "value" : "Read-only. Change it in the bot's config on the server."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo lectura. Cámbialo en la configuración de la Mac."
+            "value" : "Solo lectura. Cámbialo en la configuración del bot en el servidor."
           }
         }
       }
@@ -10517,13 +10517,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set in the config on the Mac. The app cannot switch it, by design."
+            "value" : "Set in the bot's config on the server. The app cannot switch it, by design."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se define en la configuración de la Mac. La app no puede cambiarlo, por diseño."
+            "value" : "Se define en la configuración del bot en el servidor. La app no puede cambiarlo, por diseño."
           }
         }
       }
@@ -10789,13 +10789,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "launch: Mac local time · other times ET"
+            "value" : "all times ET"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "inicio: hora local de la Mac · otras horas ET"
+            "value" : "todas las horas ET"
           }
         }
       }
@@ -11537,13 +11537,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "launchd starts the bot job as on a scheduled morning: preflight first, then trading if every check passes. An earlier Stop is cleared, so scheduled starts run again."
+            "value" : "The server starts the bot as on a scheduled morning: preflight first, then trading if every check passes. An earlier Stop is cleared, so scheduled starts run again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "launchd inicia el trabajo del bot como en una mañana programada: primero la verificación previa y luego el trading si pasan todas las comprobaciones. Se borra un Detener anterior, así que los inicios programados vuelven a ejecutarse."
+            "value" : "El servidor inicia el bot como en una mañana programada: primero la verificación previa y luego el trading si pasan todas las comprobaciones. Se borra un Detener anterior, así que los inicios programados vuelven a ejecutarse."
           }
         }
       }

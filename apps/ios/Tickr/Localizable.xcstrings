@@ -4852,13 +4852,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The Mac starts the bot job through launchd, as on a scheduled morning: preflight first, then trading if every check passes. An earlier Stop is cleared, so scheduled starts run again. Face ID confirms."
+            "value" : "The server starts the bot as on a scheduled morning: preflight first, then trading if every check passes. An earlier Stop is cleared, so scheduled starts run again. Face ID confirms."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La Mac inicia el trabajo del bot mediante launchd, como en una mañana programada: primero la verificación previa y luego el trading si pasan todas las comprobaciones. Se borra un Detener anterior, así que los inicios programados vuelven a ejecutarse. Face ID lo confirma."
+            "value" : "El servidor inicia el bot como en una mañana programada: primero la verificación previa y luego el trading si pasan todas las comprobaciones. Se borra un Detener anterior, así que los inicios programados vuelven a ejecutarse. Face ID lo confirma."
           }
         }
       }
@@ -6610,13 +6610,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Replays a strategy version over the data fetched on the Mac. Simulated: the bot never reads it."
+            "value" : "Replays a strategy version over the data fetched on the server. Simulated: the bot never reads it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Repite una versión de la estrategia sobre los datos descargados en la Mac. Simulado: el bot nunca lo lee."
+            "value" : "Repite una versión de la estrategia sobre los datos descargados en el servidor. Simulado: el bot nunca lo lee."
           }
         }
       }
@@ -7212,13 +7212,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ was not queued: the Mac never received it. Send it again if you still want it."
+            "value" : "%@ was not queued: the server never received it. Send it again if you still want it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ no quedó en cola: la Mac no lo recibió. Envíalo otra vez si aún lo quieres."
+            "value" : "%@ no quedó en cola: el servidor no lo recibió. Envíalo otra vez si aún lo quieres."
           }
         }
       }
@@ -7246,13 +7246,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: no answer from the Mac (%@). Checking whether it was queued; pressing it again cannot queue it twice."
+            "value" : "%@: no answer from the server (%@). Checking whether it was queued; pressing it again cannot queue it twice."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: sin respuesta de la Mac (%@). Comprobando si quedó en cola; pulsarlo de nuevo no lo pondrá en cola dos veces."
+            "value" : "%@: sin respuesta del servidor (%@). Comprobando si quedó en cola; pulsarlo de nuevo no lo pondrá en cola dos veces."
           }
         }
       }
@@ -9140,13 +9140,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shows the made-up demo day this app carries, and only that day; it needs neither the Mac nor the bot. The address and pairing stay as they are."
+            "value" : "Shows the made-up demo day this app carries, and only that day; it needs neither the server nor the bot. Your sign-in stays as it is."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muestra el día demo ficticio que trae esta app, y solo ese día; no necesita la Mac ni el bot. La dirección y la vinculación se quedan como están."
+            "value" : "Muestra el día demo ficticio que trae esta app, y solo ese día; no necesita el servidor ni el bot. Tu sesión se queda como está."
           }
         }
       }
@@ -9174,13 +9174,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Live trading is enabled only on the Mac"
+            "value" : "Live trading is enabled only in the bot's config on the server"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El trading real solo se activa en la Mac"
+            "value" : "El trading real solo se activa en la configuración del bot en el servidor"
           }
         }
       }
@@ -9378,13 +9378,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jobs on the Mac"
+            "value" : "Jobs on the server"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trabajos en la Mac"
+            "value" : "Trabajos en el servidor"
           }
         }
       }
@@ -9395,13 +9395,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Launch times are in the Mac's local time; other times are New York time."
+            "value" : "All times are New York time."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las horas de inicio están en la hora local de la Mac; las demás horas son de Nueva York."
+            "value" : "Todas las horas son de Nueva York."
           }
         }
       }
