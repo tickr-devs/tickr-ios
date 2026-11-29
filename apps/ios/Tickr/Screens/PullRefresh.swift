@@ -49,8 +49,9 @@ struct PullRefresh: ViewModifier {
           let started = clock.now
           await refresh()
           try? await clock.sleep(until: started + .seconds(Tokens.Loading.refreshMinimumSeconds))
-          // Ended under a finger, UIKit snaps a large title and the content up for a frame and
-          // lands them elsewhere; ended after the lift, the gap closes in one movement.
+          // Ended under a finger, or while a Form's list still bounces back from the release,
+          // UIKit snaps a large title and the content up for a frame and lands them elsewhere;
+          // ended once the scroll view rests, the gap closes in one movement.
           await lift.lifted()
           closing = true
           refreshing = false
@@ -88,19 +89,20 @@ struct PullRefresh: ViewModifier {
   }
 }
 
-/// Whether a finger is on the scroll view, and the refreshes waiting for it to lift.
-/// Held in `@State` only to keep one per scroll view; nothing on screen reads it.
+/// Whether a finger is on the scroll view or its release still moves it, and the refreshes
+/// waiting for it to rest. Held in `@State` only to keep one per scroll view; nothing on screen
+/// reads it.
 @MainActor final class FingerLift {
   private var waiting: [CheckedContinuation<Void, Never>] = []
   private(set) var touching = false
 
-  /// A finger touched (true) or left (false) the scroll view; leaving it frees every waiter.
+  /// The scroll view is held or moving (true) or at rest (false); resting frees every waiter.
   func touch(_ on: Bool) {
     touching = on
     if !on { release() }
   }
 
-  /// Returns once no finger is on the scroll view (at once when none is).
+  /// Returns once the scroll view rests (at once when it does).
   func lifted() async {
     guard touching else { return }
     await withCheckedContinuation { waiting.append($0) }
@@ -142,7 +144,7 @@ enum PullRefreshGap {
 /// one with a refresh control) and reads the control's frame as the scroll position changes.
 struct RefreshBandProbe: UIViewRepresentable {
   @Binding var top: CGFloat?
-  /// Told when a finger touches and leaves the scroll view (its pan gesture).
+  /// Told when a finger touches the scroll view and when the scroll view rests again.
   let lift: FingerLift
   /// The scroll position, only so the frame is read again as it changes.
   let offset: CGFloat
@@ -162,6 +164,8 @@ struct RefreshBandProbe: UIViewRepresentable {
 final class RefreshBandProbeView: UIView {
   private weak var scroll: UIScrollView?
   private let lift: FingerLift
+  /// Ticks each frame after a release that set the scroll view moving, until it rests.
+  private var settling: CADisplayLink?
 
   init(lift: FingerLift) {
     self.lift = lift
@@ -185,9 +189,32 @@ final class RefreshBandProbeView: UIView {
 
   @objc private func panned(_ pan: UIPanGestureRecognizer) {
     switch pan.state {
-    case .began, .changed: lift.touch(true)
-    default: lift.touch(false)
+    case .began, .changed:
+      stopSettling()
+      lift.touch(true)
+    default:
+      // A release past the top bounces the content back to the refresh inset: the scroll view
+      // decelerates until it rests there.
+      if scroll?.isDecelerating == true {
+        guard settling == nil else { return }
+        let link = CADisplayLink(target: self, selector: #selector(ticked))
+        link.add(to: .main, forMode: .common)
+        settling = link
+      } else {
+        lift.touch(false)
+      }
     }
+  }
+
+  @objc private func ticked() {
+    guard scroll?.isDecelerating != true else { return }
+    stopSettling()
+    lift.touch(false)
+  }
+
+  private func stopSettling() {
+    settling?.invalidate()
+    settling = nil
   }
 
   /// The nearest scroll view with a refresh control among this view's ancestors' subtrees that
