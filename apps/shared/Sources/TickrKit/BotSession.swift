@@ -110,7 +110,8 @@ extension BotSessionError: LocalizedError {
 /// (`Container.botSession`), so two screens never renew at once: a refresh token sent twice is
 /// reuse to the bot, which signs the device out. A renewal is sent once and never resent; when its
 /// answer may have been lost, the refresh token may already be retired, so the device signs in
-/// again (docs/api.md) instead of guessing.
+/// again (docs/api.md) instead of guessing. An attempt that wrote no byte reached no one: it is
+/// not a send, and goes once more.
 public actor BotSession {
   private let keychain: Keychain
   private let transport: any APITransport
@@ -225,7 +226,7 @@ public actor BotSession {
     let data: Data
     let response: URLResponse
     do {
-      (data, response) = try await transport.response(to: request)
+      (data, response) = try await sendOnce(request)
     } catch {
       // Signed out or in again meanwhile: this renewal's sign-in is gone, nothing to keep or end.
       guard generation == started else { throw BotSessionError.signInAgain }
@@ -256,8 +257,20 @@ public actor BotSession {
     return renewed
   }
 
+  /// The renewal's answer. A first attempt that wrote no byte (a connection that died while the
+  /// app was suspended fails so on its first request) reached no one, so it is sent once more,
+  /// on a new connection; a failure after any byte left is never resent.
+  private func sendOnce(_ request: URLRequest) async throws -> (Data, URLResponse) {
+    do {
+      return try await transport.answerOnce(to: request)
+    } catch is UnsentRequest {
+      return try await transport.answerOnce(to: request)
+    }
+  }
+
   /// A renewal that got no answer: kept when it never left this device, else ended (never resent).
   private func failed(_ error: any Error) -> BotSessionError {
+    if let unsent = error as? UnsentRequest { return .offline(unsent.error.localizedDescription) }
     if let code = (error as? URLError)?.code, Self.neverSent.contains(code) {
       return .offline(error.localizedDescription)
     }
