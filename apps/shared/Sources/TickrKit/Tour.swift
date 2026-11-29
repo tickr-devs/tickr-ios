@@ -38,7 +38,7 @@ public enum TourStep: Int, CaseIterable, Sendable {
     case .position: [.position]
     case .control: [.botControl]
     case .days: [.daySwitch]
-    case .close: [.closePositions, .tab(.positions)]
+    case .close: [.closePositions, .tab(.positions), .position]
     case .activity: [.tab(.activity)]
     case .chart: [.chart, .tab(.chart)]
     case .settings: [.settings]
@@ -269,7 +269,12 @@ public final class Tour {
   /// Where a marked target is on screen, in the window's coordinates, as the view `mark` drew it.
   /// A target can be drawn twice for a moment (each tab has its own tab bar, and the one leaving
   /// goes after the next one came): the last view to report it owns it.
+  /// A view drawn with no area (a button that draws nothing without positions) is not there.
   public func report(_ target: TourTarget, frame: CGRect, mark: UUID) {
+    guard frame.width > 0, frame.height > 0 else {
+      gone(target, mark: mark)
+      return
+    }
     latest[target] = Mark(frame: frame, owner: mark)
     guard let step, step.targets.contains(target) else { return }
     if frames[target] != frame { frames[target] = frame }

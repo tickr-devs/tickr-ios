@@ -50,6 +50,9 @@ public struct HeadlineBanner: View {
   let pulse: AnyHashable?
   let arrangement: Arrangement
   let facts: Facts?
+  /// What the tour's tips point at here (`tourMarked()`): the pill and its facts as drawn, not
+  /// the whole row the banner takes.
+  private var tourTarget: TourTarget?
 
   /// `pulse`: what a new pulse marks (`Headline.pulse`); nil for a headline that never pulses (a
   /// recorded day, a past view). `alarm`: the headline's severity is `.alarm`.
@@ -115,7 +118,15 @@ public struct HeadlineBanner: View {
         if hasFacts { factsRow(countdown: countdown, gate: gate) }
       }
     }
+    .modifier(TourMarkIf(target: tourTarget))
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// This banner is the headline the tour points at (`TourTarget.headline`).
+  public func tourMarked() -> HeadlineBanner {
+    var banner = self
+    banner.tourTarget = .headline
+    return banner
   }
 
   // MARK: pill

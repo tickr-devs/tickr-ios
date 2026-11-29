@@ -96,7 +96,15 @@ struct RootView: View {
 
   private var section: AppSection { model.section }
 
-  private var fit: WindowWidthFit { WindowWidthFit.make(width: windowWidth, model: model, chart: chart) }
+  /// The first-run tour: its day tip shows the day controls in Overview's header, as a narrow
+  /// window does, since a tip can light only what the window's content draws, not the title bar.
+  @State private var tour = Container.shared.tour()
+
+  private var fit: WindowWidthFit {
+    var fit = WindowWidthFit.make(width: windowWidth, model: model, chart: chart)
+    if tour.step == .days { fit.titleBar.stepper = false }
+    return fit
+  }
 
   /// In a window narrow enough for the icon rail, what the sidebar button switches: the full
   /// sidebar in place of the rail.

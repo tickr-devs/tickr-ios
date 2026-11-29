@@ -187,6 +187,23 @@ import Testing
     #expect(tour.spot == frame)
   }
 
+  /// Close all draws nothing without positions: its empty frame is no target, and the tip lights
+  /// the positions card instead of a dot.
+  @Test func aTargetWithNoAreaIsNotLitAndTheTipFallsBack() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.replay()
+    for _ in 1..<TourStep.close.number { tour.next() }
+    let card = CGRect(x: 20, y: 300, width: 400, height: 200)
+    let button = UUID()
+    tour.report(.closePositions, frame: CGRect(x: 380, y: 310, width: 0, height: 0), mark: button)
+    tour.report(.position, frame: card, mark: UUID())
+    #expect(tour.spot == card)
+    tour.report(.closePositions, frame: CGRect(x: 380, y: 310, width: 80, height: 28), mark: button)
+    #expect(tour.spot?.width == 80)
+    tour.report(.closePositions, frame: .zero, mark: button)
+    #expect(tour.spot == card)
+  }
+
   @Test func theMacsScreensStepBetweenDaysWithArrows() {
     #expect(TourStep.days.title(regular: true).key == "kit.tour.daysRegular")
     #expect(TourStep.days.title(regular: false).key == "kit.tour.days")

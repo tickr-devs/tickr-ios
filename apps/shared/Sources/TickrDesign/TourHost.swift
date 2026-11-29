@@ -64,7 +64,17 @@ struct TourTargetMark: ViewModifier {
   }
 }
 
-/// Scrolls to the current tip's first target when the tip changes.
+/// `tourTarget(_:)` when there is a target.
+struct TourMarkIf: ViewModifier {
+  let target: TourTarget?
+
+  func body(content: Content) -> some View {
+    if let target { content.tourTarget(target) } else { content }
+  }
+}
+
+/// Scrolls to what the current tip points at when the tip changes, and again when its target
+/// first shows (a view the tip itself brings, the Mac's day controls in Overview's header).
 struct TourScroll: ViewModifier {
   let proxy: ScrollViewProxy
   @State private var tour = Container.shared.tour()
@@ -72,12 +82,19 @@ struct TourScroll: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .onChange(of: tour.step, initial: true) { _, step in
-        guard let target = step?.targets.first else { return }
-        withAnimation(reduceMotion ? nil : Tokens.Motion.standard) {
-          proxy.scrollTo(target, anchor: .center)
-        }
+      .onChange(of: tour.step, initial: true) { _, _ in scroll() }
+      .onChange(of: tour.spot == nil) { _, missing in
+        if !missing { scroll() }
       }
+  }
+
+  /// The tip's first target on screen, else its first.
+  private func scroll() {
+    guard let targets = tour.step?.targets, let first = targets.first else { return }
+    let target = targets.first { tour.frames[$0] != nil } ?? first
+    withAnimation(reduceMotion ? nil : Tokens.Motion.standard) {
+      proxy.scrollTo(target, anchor: .center)
+    }
   }
 }
 
@@ -180,10 +197,9 @@ struct TourLayer: View {
         // Below the target when there is more room below it, else above.
         let below = spot.map { proxy.size.height - $0.maxY >= $0.minY } ?? true
         TourTipPlacement(target: spot, below: below) {
+          // One tip that moves with the ring from target to target, in the same animation, rather
+          // than a new tip after each move.
           TourTip(step: step, tour: tour, regular: regular)
-            .id(step)
-            .transition(reduceMotion ? AnyTransition.opacity
-              : .opacity.combined(with: .scale(scale: Tokens.Motion.pressScale, anchor: below ? .top : .bottom)))
           if spot != nil {
             TourArrow(up: below)
               .fill(Palette.surface)

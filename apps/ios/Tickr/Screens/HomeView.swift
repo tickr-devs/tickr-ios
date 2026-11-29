@@ -476,7 +476,7 @@ private struct Summary: View {
         HeadlineBanner(text, detail: detail, tone: tone, alarm: past == nil && headline.severity == .alarm,
           pulse: past == nil && (headline.severity != .ok || model.response?.stale == false) ? AnyHashable(pulse) : nil,
           arrangement: .stacked, facts: past == nil ? facts : nil)
-          .tourTarget(.headline)
+          .tourMarked()
       }
       RowStack(spacing: Tokens.Space.l) {
         if showsRing { ring(stats: stats, result: result) }
