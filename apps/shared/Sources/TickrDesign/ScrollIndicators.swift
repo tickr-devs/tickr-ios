@@ -176,7 +176,16 @@ struct ScrollEdgeHints: ViewModifier {
       }
       // The scroll view's frame stops at the insets while its content runs on under the bars:
       // the mask reaches under them too, so content there shows as before unless more is beyond.
-      .mask { fadeMask.animation(motion, value: edges).ignoresSafeArea() }
+      // It reaches there by the scroll view's own insets, not by ignoring the safe area: under an
+      // inline bar (Home), a mask that ignored the safe area made SwiftUI add the bar's height to
+      // the scroll view's top safe area again each time a bounce came to rest (116, 232, 348 pt on
+      // the iPhone 17 Pro simulator), which pushed the content down.
+      .mask {
+        fadeMask
+          .padding(.top, -edges.insetTop)
+          .padding(.bottom, -edges.insetBottom)
+          .animation(motion, value: edges)
+      }
       .overlay(alignment: .bottom) {
         if pages && edges.below {
           chevron
