@@ -10,13 +10,19 @@ public enum CleanVerdict: String, Codable, Sendable {
   case unknown
 }
 
-/// What made a day not clean.
-public enum CleanCauseKind: String, Codable, Sendable {
+/// What made a day not clean. A kind from a newer bot reads as `other`, never as a failed read.
+public enum CleanCauseKind: String, Codable, Sendable, CaseIterable {
   case reconcileMismatch = "reconcile_mismatch"
   case unknownOrderOutcome = "unknown_order_outcome"
   case unprotectedPosition = "unprotected_position"
   case safetyExit = "safety_exit"
   case dayEndNotClean = "day_end_not_clean"
+  case other
+
+  public init(from decoder: Decoder) throws {
+    let raw = try decoder.singleValueContainer().decode(String.self)
+    self = CleanCauseKind(rawValue: raw) ?? .other
+  }
 }
 
 /// One reason a day was not clean, with the journal entries that show it.

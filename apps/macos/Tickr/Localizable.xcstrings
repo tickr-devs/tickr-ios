@@ -14921,23 +14921,6 @@
         }
       }
     },
-    "trades.needsLookBadge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Needs a look"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requiere revisión"
-          }
-        }
-      }
-    },
     "trades.nextMonth" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15019,23 +15002,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin registros"
-          }
-        }
-      }
-    },
-    "trades.notCleanDay" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not clean: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No limpio: %@"
           }
         }
       }

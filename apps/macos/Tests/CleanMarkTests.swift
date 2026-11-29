@@ -11,13 +11,15 @@ struct CleanMarkTests {
     return try Wire.decoder().decode(DaysV1.self, from: data).days
   }
 
-  @Test("A not-clean day lists every cause in the person's language; an unknown one says why")
+  @Test("A not-clean day lists every cause in plain words, never the bot's text; an unknown one says why")
   func text() throws {
     let days = try days()
     let dirty = try #require(days.first { $0.clean.verdict == .notClean })
     let text = CleanMark.text(dirty.clean)
-    for cause in dirty.clean.causes {
-      #expect(text.contains(ApiText.prose(cause.textCodes, text: cause.text)))
+    #expect(text.contains(dirty.clean.needsLookTitle))
+    for reason in DayReason.list(dirty.clean) {
+      #expect(text.contains(reason.title))
+      #expect(!text.contains(reason.raw))
     }
     let open = try #require(days.first { $0.clean.verdict == .unknown })
     let why = try #require(ApiText.prose(open.clean.causeCodes, text: open.clean.cause))

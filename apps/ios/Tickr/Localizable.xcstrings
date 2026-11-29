@@ -5628,23 +5628,6 @@
         }
       }
     },
-    "home.needsLookBadge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Needs a look"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requiere revisión"
-          }
-        }
-      }
-    },
     "home.noPosition" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5675,23 +5658,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SIN STOP"
-          }
-        }
-      }
-    },
-    "home.notClean" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not a clean day (reasons: %lld): %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No es un día limpio (motivos: %lld): %@"
           }
         }
       }

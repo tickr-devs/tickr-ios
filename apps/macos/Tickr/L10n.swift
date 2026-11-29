@@ -1852,10 +1852,6 @@ enum L10n {
         defaultValue: "Clean day: the broker and the bot's records agreed, every position had its stop, and the day ended flat.",
         bundle: L10n.bundle)
     }
-    /// Tooltip of a day that was not clean, with what made it so.
-    static func notCleanDay(_ causes: String) -> LocalizedStringResource {
-      LocalizedStringResource("trades.notCleanDay", defaultValue: "Not clean: \(causes)", bundle: L10n.bundle)
-    }
     /// Tooltip of a day whose clean-day verdict is unknown.
     static func cleanUnknown(_ cause: String) -> LocalizedStringResource {
       LocalizedStringResource("trades.cleanUnknown", defaultValue: "Verdict unknown: \(cause)", bundle: L10n.bundle)
@@ -1871,10 +1867,6 @@ enum L10n {
     /// Note after the needs-a-look badge on Trades & days.
     static var recordsDiffer: LocalizedStringResource {
       LocalizedStringResource("trades.recordsDiffer", defaultValue: "records differ", bundle: L10n.bundle)
-    }
-    /// Day header badge: the day was not clean.
-    static var needsLookBadge: LocalizedStringResource {
-      LocalizedStringResource("trades.needsLookBadge", defaultValue: "Needs a look", bundle: L10n.bundle)
     }
     /// Calendar legend of the green dot.
     static var cleanLegend: LocalizedStringResource {

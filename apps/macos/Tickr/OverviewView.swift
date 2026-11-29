@@ -414,6 +414,12 @@ private struct DayResult: View {
         .frame(maxWidth: .infinity, alignment: .trailing)
       }
     }
+    // A not-clean recorded day: its causes in plain words under the result (board DayReasons).
+    .safeAreaInset(edge: .bottom, spacing: Tokens.Space.m) {
+      if !model.isLive, let clean = model.days.first(where: { $0.day == model.shownDay })?.clean {
+        DayReasonsBlock(clean).frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }
     .onAppear { countUp() }
     .onChange(of: model.shownResult) { countUp() }
     .onChange(of: model.shownDay) { countUp() }
