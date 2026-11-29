@@ -9,8 +9,10 @@ import TickrKit
 public extension View {
   /// Marks this view as what the tour's tips with `target` point at, and as the place a screen
   /// scrolls to for them (`tourScroll`).
-  func tourTarget(_ target: TourTarget) -> some View {
-    modifier(TourTargetMark(target: target))
+  /// `part`: this view is one of several that draw the target together (a form section's
+  /// rows), lit as the area they cover; otherwise the last view to report it is lit alone.
+  func tourTarget(_ target: TourTarget, part: Bool = false) -> some View {
+    modifier(TourTargetMark(target: target, part: part))
   }
 
   /// Whether the tour host below draws over the Mac's screens (the Mac, an iPad in regular
@@ -61,6 +63,8 @@ extension EnvironmentValues {
 /// geometry change reports them, while the copy that leaves takes the target with it.
 struct TourTargetMark: ViewModifier {
   let target: TourTarget
+  /// One of several views drawing the target together (`tourTarget(_:part:)`).
+  let part: Bool
   /// This view among others drawing the same target (each tab's own tab bar).
   @State private var mark = UUID()
   /// Where the view was last drawn, for its next appearance.
@@ -72,11 +76,11 @@ struct TourTargetMark: ViewModifier {
         proxy.frame(in: .global)
       } action: { frame in
         self.frame = frame
-        Container.shared.tour().report(target, frame: frame, mark: mark)
+        Container.shared.tour().report(target, frame: frame, mark: mark, part: part)
       }
       .onAppear {
         guard let frame else { return }
-        Container.shared.tour().report(target, frame: frame, mark: mark)
+        Container.shared.tour().report(target, frame: frame, mark: mark, part: part)
       }
       .onDisappear { Container.shared.tour().gone(target, mark: mark) }
       // The scroll's id on a mark behind the view: the view keeps its own identity and id.
