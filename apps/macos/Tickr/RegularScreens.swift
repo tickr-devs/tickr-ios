@@ -35,6 +35,11 @@ public struct RegularScreens: View {
   /// body 14 against 13), the one the Mac screens are drawn at on the iPad.
   static let macLikeTypeSize = DynamicTypeSize.xSmall
   let active: Bool
+  /// The iOS launch's opening: its wordmark flies (the cards may rise) and has landed on the
+  /// Overview's (whose own shows from then on).
+  let opening: (flying: Bool, landed: Bool)
+  /// Where the Overview's wordmark stands on screen, for the opening to land on.
+  let markMoved: (CGPoint) -> Void
   let ownerCheck: @MainActor (OperatorCommand?, String) async -> Bool
   let settings: () -> Void
 
@@ -42,16 +47,21 @@ public struct RegularScreens: View {
   ///   - endpoint: the iPad's connection: where to read and send, with its token.
   ///   - section: the shown section, shared with the iPhone screens' tab.
   ///   - active: the scene is in front and this layout is the one shown.
+  ///   - opening: whether the launch's wordmark flies, and whether it has landed.
+  ///   - markMoved: told where the Overview's wordmark stands, while the opening may land on it.
   ///   - ownerCheck: Face ID or the passcode before a command (`AppModel.ownerCheck`).
   ///   - settings: opens the iPad's settings.
   public init(
     endpoint: APIClient.Endpoint, section: Binding<AppSection>, active: Bool,
+    opening: (flying: Bool, landed: Bool), markMoved: @escaping (CGPoint) -> Void,
     ownerCheck: @escaping @MainActor (OperatorCommand?, String) async -> Bool,
     settings: @escaping () -> Void
   ) {
     self.endpoint = endpoint
     _section = section
     self.active = active
+    self.opening = opening
+    self.markMoved = markMoved
     self.ownerCheck = ownerCheck
     self.settings = settings
   }
@@ -89,11 +99,14 @@ public struct RegularScreens: View {
     .environment(model)
     .environment(chart)
     .tint(Palette.info)
-    .onAppear {
-      // No launch opening here (the iPhone screens' own plays at launch): the cards rise at once.
-      model.openingPlayed = true
-      model.ownerCheck = ownerCheck
+    // The iOS launch's opening lands on the Overview's wordmark: hidden until it has landed, the
+    // cards held until it flies, as on the Mac.
+    .onChange(of: opening.flying, initial: true) { _, flying in model.openingFlying = flying }
+    .onChange(of: opening.landed, initial: true) { _, landed in model.openingPlayed = landed }
+    .onChange(of: model.overviewMarkCentre, initial: true) { _, centre in
+      if let centre { markMoved(centre) }
     }
+    .onAppear { model.ownerCheck = ownerCheck }
     .onChange(of: endpoint, initial: true) { _, new in model.connect(to: new) }
     .onChange(of: active, initial: true) { _, on in poll(on) }
     .onDisappear { poll(false) }

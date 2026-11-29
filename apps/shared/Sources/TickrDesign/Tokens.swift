@@ -315,6 +315,10 @@ public enum Tokens {
     /// A timing curve, not a spring: it ends exactly at its seconds, where the fade that follows
     /// starts (a spring still trails points behind its target then, and fades beside it).
     public static let launchFly = Animation.easeInOut(duration: launchFlySeconds)
+    /// Seconds the landed wordmark stays over Home's own before it goes: a few frames for Home's to
+    /// be drawn under it. The two cover each other exactly, so the wait shows nothing; going at
+    /// once left the header empty for about 100 ms.
+    public static let launchHandoverSeconds = 0.1
     /// Seconds the window shows the plain background before the mark starts drawing.
     public static let openingDelaySeconds = 0.1
     /// Seconds the opening waits for its window to come to the front; then it plays anyway, so a

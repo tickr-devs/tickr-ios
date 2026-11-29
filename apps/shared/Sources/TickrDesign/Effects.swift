@@ -62,6 +62,7 @@ public struct Rise: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.risesHeld) private var held
   @Environment(\.arrivesInPlace) private var inPlace
+  @Environment(\.risesLead) private var lead
   @State private var shown = false
   let delay: Double
 
@@ -85,7 +86,7 @@ public struct Rise: ViewModifier {
 
   private func show() {
     guard !shown else { return }
-    withAnimation(Tokens.Motion.entrance.delay(delay)) { shown = true }
+    withAnimation(Tokens.Motion.entrance.delay(lead + delay)) { shown = true }
   }
 }
 
@@ -93,6 +94,11 @@ public extension EnvironmentValues {
   /// Holds every `rise` below it until cleared: the macOS opening sets it while its mark covers
   /// the screen, so the cards rise as the mark flies off, as the design times them.
   @Entry var risesHeld = false
+
+  /// Seconds every `rise` below waits beyond its own delay once it is released: the iPhone opening
+  /// releases the rises as its flight starts, so the screen's first update runs under the flight
+  /// (which Core Animation plays whatever the main thread does), and the cards rise as it lands.
+  @Entry var risesLead: Double = 0
 
   /// Set by `LoadingSlot` on the content that replaces its skeleton: every `rise` inside shows at
   /// once, in place, instead of fading in and rising.

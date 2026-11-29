@@ -279,13 +279,15 @@ private struct Header: View {
         .accessibilityAddTraits(.isHeader)
         // Hidden while the launch's opening flies its own wordmark here; shown as that one lands.
         .opacity(model.openingPlayed ? 1 : 0)
-        .onGeometryChange(for: CGPoint.self) { proxy in
-          let frame = proxy.frame(in: .global)
-          return CGPoint(x: frame.midX, y: frame.midY)
-        } action: { centre in
+        .onGeometryChange(for: CGRect.self) { proxy in
+          proxy.frame(in: .global)
+        } action: { frame in
           // Only while the opening can still land here: afterwards a scroll would write the
-          // model on every frame for nobody.
-          if !model.openingPlayed { model.overviewMarkCentre = centre }
+          // model on every frame for nobody. A frame partly past the window's left edge is a
+          // passing layout (an iPad's split view placing its column), never the landing.
+          if !model.openingPlayed && frame.minX >= .zero {
+            model.overviewMarkCentre = CGPoint(x: frame.midX, y: frame.midY)
+          }
         }
       if let status = model.status {
         EnvironmentBadge(ApiText.environment(status.environment), raw: status.environment,
