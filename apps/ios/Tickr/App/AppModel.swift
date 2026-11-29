@@ -476,6 +476,13 @@ final class AppModel {
     await alertRouting.set(cell, on: on, client: Container.shared.apiClient(connection.endpoint(for: url)))
   }
 
+  /// Turns every cell of a group card on one channel on or off as one change (PUT
+  /// /alerts/routing with an array): all or nothing.
+  func setAlertRoutes(_ cells: [AlertCell], on: Bool) async {
+    guard let url = connection.url else { return }
+    await alertRouting.set(all: cells, on: on, client: Container.shared.apiClient(connection.endpoint(for: url)))
+  }
+
   func refreshConfig() async {
     guard let url = connection.url else { return }
     do {

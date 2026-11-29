@@ -356,6 +356,8 @@ private struct NotificationSettings: View {
       if let alerts = routing.alerts {
         NotificationSettingsView(alerts, routing: routing, wide: true) { cell, on in
           Task { await model.setAlertRoute(cell, on: on) }
+        } changeAll: { cells, on in
+          Task { await model.setAlertRoutes(cells, on: on) }
         }
       } else if let error = routing.readError {
         SettingsCard(AlertText.title) { ReadFailureNote(AlertText.readFailed, detail: error) }
