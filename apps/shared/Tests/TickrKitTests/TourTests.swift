@@ -60,9 +60,10 @@ import Testing
     tour.hold(.alarm, true)
     #expect(tour.step == nil)
     #expect(!tour.seen)
-    #expect(tour.endings == 1)
+    #expect(tour.endings == 0)
     tour.hold(.alarm, false)
     #expect(tour.step == nil)
+    #expect(tour.endings == 1)
     #expect(Tour(enabled: true, defaults: store).screensShown())
   }
 

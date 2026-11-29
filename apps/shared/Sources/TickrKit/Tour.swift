@@ -155,14 +155,16 @@ public final class Tour {
   public private(set) var step: TourStep?
   /// The current tip's targets on screen, in the window's coordinates.
   public private(set) var frames: [TourTarget: CGRect] = [:]
-  /// How many times the tour ended, finished, skipped or interrupted: what waited for it (the
-  /// notifications screen) follows a change.
+  /// How many times the tour ended, finished or skipped, or interrupted and then the screen freed:
+  /// what waited for it (the notifications screen) follows a change.
   public private(set) var endings = 0
   /// What more urgent holds the screen now: the tour goes at once and a first start waits until
   /// the screen is free (`hold(_:_:)`).
   @ObservationIgnored private var holds: Set<TourHold> = []
   /// The first start came while the screen was held.
   @ObservationIgnored private var waiting = false
+  /// A hold ended the tour: what waited for it follows once nothing holds the screen.
+  @ObservationIgnored private var interrupted = false
   /// Every marked target's last frame, kept while the tour does not run so that a tip finds its
   /// target at once. Not observed: a scroll moves these on every frame.
   @ObservationIgnored private var latest: [TourTarget: Mark] = [:]
@@ -207,9 +209,14 @@ public final class Tour {
     if on { holds.insert(reason) } else { holds.remove(reason) }
     if !wasHeld, !holds.isEmpty {
       interrupt()
-    } else if wasHeld, holds.isEmpty, waiting {
-      waiting = false
-      show(.paper)
+    } else if wasHeld, holds.isEmpty {
+      if waiting {
+        waiting = false
+        show(.paper)
+      } else if interrupted {
+        interrupted = false
+        endings += 1
+      }
     }
   }
 
@@ -238,12 +245,13 @@ public final class Tour {
   }
 
   /// Something more urgent took the screen (`hold(_:_:)`): the tour goes at once and is not counted as
-  /// seen, so it starts again on the next first screens; what waited for it follows.
-  func interrupt() {
+  /// seen, so it starts again on the next first screens; what waited for it follows once the
+  /// screen is free.
+  private func interrupt() {
     guard step != nil else { return }
     step = nil
     frames = [:]
-    endings += 1
+    interrupted = true
   }
 
   /// Where a marked target is on screen, in the window's coordinates, as the view `mark` drew it.
