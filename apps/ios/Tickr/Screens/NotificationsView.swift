@@ -26,7 +26,7 @@ struct NotificationsView: View {
       } else if let error = routing.readError {
         ReadFailureNote(AlertText.readFailed, detail: error)
       } else {
-        AlertRoutingPanelLoading()
+        NotificationSettingsLoading()
       }
     }
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }

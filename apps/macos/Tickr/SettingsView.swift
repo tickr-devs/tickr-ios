@@ -21,8 +21,10 @@ struct SettingsView: View {
   @State private var tour = Container.shared.tour()
   @Environment(\.dismissWindow) private var dismissWindow
 
-  /// Width of the Settings window, in points (the design's compact 680).
+  /// Width of the Settings window, in points (the design's compact 680), and of its Notifications
+  /// pane, whose cards sit side by side (mockup MacNotif's 1100).
   static let width: CGFloat = 680
+  static let notificationsWidth: CGFloat = 1100
   /// Tallest the pane area grows to its content before it scrolls, in points.
   static let maxPaneHeight: CGFloat = 600
 
@@ -47,7 +49,7 @@ struct SettingsView: View {
       .frame(height: min(max(contentHeight, 1), Self.maxPaneHeight))
       .onChange(of: tab) { _, _ in scroll.scrollTo(edge: .top) }
     }
-    .frame(width: Self.width)
+    .frame(width: tab == .notifications ? Self.notificationsWidth : Self.width)
     .background(Palette.background)
     // The window still adds the title bar's height below a view drawn up into it; the view asks
     // for that much less, so the window ends where the pane does, with no empty band.
@@ -342,22 +344,23 @@ private struct TradingSettings: View {
 
 // MARK: - Notifications
 
-/// Which alerts go where (GET /alerts, PUT /alerts/routing): the shared `AlertRoutingPanel` in
-/// this app's settings card. Each switch is one change sent to the bot at once.
+/// Which alerts go where (GET /alerts, PUT /alerts/routing; mockup p-notif, MacNotif): the shared
+/// `NotificationSettingsView` in its wide layout, the window widened for it. Each chip is one
+/// change sent to the bot at once.
 private struct NotificationSettings: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
     let routing = model.alertRouting
-    SettingsCard(AlertText.title) {
+    Group {
       if let alerts = routing.alerts {
-        AlertRoutingPanel(alerts, routing: routing) { cell, on in
+        NotificationSettingsView(alerts, routing: routing, wide: true) { cell, on in
           Task { await model.setAlertRoute(cell, on: on) }
         }
       } else if let error = routing.readError {
-        ReadFailureNote(AlertText.readFailed, detail: error)
+        SettingsCard(AlertText.title) { ReadFailureNote(AlertText.readFailed, detail: error) }
       } else {
-        AlertRoutingPanelLoading()
+        SettingsCard(AlertText.title) { NotificationSettingsLoading() }
       }
     }
     .tourTarget(.alerts)

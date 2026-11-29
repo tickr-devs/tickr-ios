@@ -86,6 +86,10 @@ extension AlertText {
     LocalizedStringResource("kit.alerts.exampleBody",
       defaultValue: "WXYZ 25 sh has no verified stop. New entries are blocked.", bundle: bundle)
   }
+  /// VoiceOver's name of a Channel chip: the alert, then the channel.
+  public static func chip(_ kind: String, _ channel: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.alerts.chip", defaultValue: "\(kind) · \(channel)", bundle: bundle)
+  }
   /// The Settings row that opens the screen.
   public static var open: LocalizedStringResource {
     LocalizedStringResource("kit.alerts.open", defaultValue: "Alerts and where they go", bundle: bundle)
