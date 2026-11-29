@@ -13,7 +13,6 @@ struct SettingsView: View {
   @State private var tab: SettingsTab
   /// Where the pane is scrolled; back to the top on each tab, never the last tab's offset.
   @State private var scroll = ScrollPosition(edge: .top)
-  @State private var contentHeight: CGFloat = 0
   /// Height of the title bar the window still reserves above the content (measured): the tab
   /// strip is drawn into it, so the pane asks for that much less height.
   @State private var titleInset: CGFloat = 0
@@ -21,12 +20,11 @@ struct SettingsView: View {
   @State private var tour = Container.shared.tour()
   @Environment(\.dismissWindow) private var dismissWindow
 
-  /// Width of the Settings window, in points (the design's compact 680), and of its Notifications
-  /// pane, whose cards sit side by side (mockup MacNotif's 1100).
-  static let width: CGFloat = 680
-  static let notificationsWidth: CGFloat = 1100
-  /// Tallest the pane area grows to its content before it scrolls, in points.
-  static let maxPaneHeight: CGFloat = 600
+  /// Size of the Settings window's pane area, in points: one size for every tab, so switching
+  /// tabs never resizes the window; a longer pane scrolls inside it. The width is the widest
+  /// pane's, Notifications with its cards side by side (mockup MacNotif's 1100).
+  static let width: CGFloat = 1100
+  static let paneHeight: CGFloat = 600
 
   /// The window opens on General; previews and the layout checks open another pane.
   init(tab: SettingsTab = .general) {
@@ -40,16 +38,15 @@ struct SettingsView: View {
         ScrollViewReader { reader in
           pane
             .padding(Tokens.Space.l)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             .tourScroll(reader)
         }
       }
       .scrollEdgeHints(position: $scroll)
       .scrollBounceBehavior(.basedOnSize)
-      .frame(height: min(max(contentHeight, 1), Self.maxPaneHeight))
+      .frame(height: Self.paneHeight)
       .onChange(of: tab) { _, _ in scroll.scrollTo(edge: .top) }
     }
-    .frame(width: tab == .notifications ? Self.notificationsWidth : Self.width)
+    .frame(width: Self.width)
     .background(Palette.background)
     // The window still adds the title bar's height below a view drawn up into it; the view asks
     // for that much less, so the window ends where the pane does, with no empty band.
@@ -131,52 +128,42 @@ private struct GeneralSettings: View {
     }
   }
 
-  /// The design's "Connection" (mockup v174, MacSystem > General): who this Mac is signed in as,
-  /// the bot's address (built into the app) with the link's state, "Notifications · Off" while
-  /// they are (board PushAsk), and Sign Out with what it does. A development address shows only
-  /// its address and state.
+  /// The design's "Connection" (MacSystem > General): who this Mac is signed in as beside the
+  /// account's initial, one small line under it with the bot's address and the link's state,
+  /// "Notifications · Off" while they are (board PushAsk), the version, then Sign Out (a destructive
+  /// command) with what it does. A development address shows only its address and state.
   private var connection: some View {
-    let reachable = model.fetchError == nil
     let ownAddress = model.address == BotAddress.url
+    let signedIn = ownAddress && model.signedIn
     return SettingsCard(L10n.SignIn.connection) {
-      if ownAddress, model.signedIn {
-        Text(signIn.email.map { L10n.SignIn.signedInMac($0) } ?? L10n.SignIn.signedInNoEmail)
-          .font(Tokens.Typography.callout)
-          .foregroundStyle(Palette.textPrimary)
+      HStack(alignment: .center, spacing: Tokens.Space.m) {
+        if signedIn { AccountInitial(email: signIn.email) }
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          if signedIn {
+            Text(signIn.email.map { L10n.SignIn.signedInMac($0) } ?? L10n.SignIn.signedInNoEmail)
+              .font(Tokens.Typography.callout.weight(.semibold))
+              .foregroundStyle(Palette.textPrimary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          linkLine
+        }
+      }
+      if signedIn, notifications.state == .notAsked || notifications.state == .denied {
+        NotificationsOffRow(permission: notifications)
       }
       // This build, and "Update available ›" when the App Store has a newer one (board MacUpdates).
       SettingsRow(L10n.Updates.version) { AppVersionValue() }
-      HStack(spacing: Tokens.Space.s) {
-        Text(L10n.SignIn.bot)
-          .font(Tokens.Typography.calloutMono)
-          .foregroundStyle(Palette.textTertiary)
-          .fixedSize()
-        Text(verbatim: model.address.host() ?? model.address.absoluteString)
-          .font(Tokens.Typography.calloutMono)
-          .textSelection(.enabled)
-        Spacer(minLength: Tokens.Space.s)
-        // One pulse when the bot becomes reachable or unreachable, never per read.
-        HStack(spacing: Tokens.Space.xs) {
-          PulseDot(reachable ? Palette.profit : Palette.loss, event: reachable)
-          if let error = model.fetchError {
-            ReadFailureNote(L10n.Settings.notReachable, detail: error, tone: .loss, defersToConnection: false)
-          } else {
-            Text(L10n.Settings.connectedTo(model.baseURL.absoluteString))
-          }
-        }
-        .font(Tokens.Typography.callout)
-        .foregroundStyle(reachable ? Palette.profitText : Palette.lossText)
-      }
-      if ownAddress, model.signedIn, notifications.state == .notAsked || notifications.state == .denied {
-        NotificationsOffRow(permission: notifications)
-      }
-      if ownAddress, model.signedIn {
+      if signedIn {
+        Divider()
         HStack(spacing: Tokens.Space.m) {
-          Button(String(localized: L10n.SignIn.signOut)) { askingSignOut = true }
-            .buttonStyle(.action(.secondary, size: .compact))
+          Button(role: .destructive) { askingSignOut = true } label: {
+            Label { Text(L10n.SignIn.signOut) } icon: { Image(systemName: Self.signOutSymbol) }
+          }
+          .buttonStyle(.command(.destructive))
+          .fixedSize()
           Text(L10n.SignIn.outHintMac)
-            .font(Tokens.Typography.annotation)
-            .foregroundStyle(Palette.textQuaternary)
+            .font(Tokens.Typography.caption)
+            .foregroundStyle(Palette.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
         }
       }
@@ -188,6 +175,58 @@ private struct GeneralSettings: View {
     } message: {
       Text(L10n.SignIn.outBody)
     }
+  }
+
+  /// SF Symbol of Sign Out's glyph tile.
+  private static let signOutSymbol = "rectangle.portrait.and.arrow.right"
+
+  /// "Bot · api.tickr.bot · ● Connected": the address in mono, the state in the body font. One pulse
+  /// when the bot becomes reachable or unreachable, never per read.
+  private var linkLine: some View {
+    let reachable = model.fetchError == nil
+    return HStack(spacing: Tokens.Space.s) {
+      Text(L10n.SignIn.bot)
+        .foregroundStyle(Palette.textTertiary)
+      Text(verbatim: model.address.host() ?? model.address.absoluteString)
+        .font(Tokens.Typography.captionMono)
+        .foregroundStyle(Palette.textSecondary)
+        .textSelection(.enabled)
+      HStack(spacing: Tokens.Space.xs) {
+        PulseDot(reachable ? Palette.profit : Palette.loss, event: reachable)
+        if let error = model.fetchError {
+          ReadFailureNote(L10n.Settings.notReachable, detail: error, tone: .loss, defersToConnection: false)
+        } else {
+          Text(L10n.Settings.linkConnected)
+        }
+      }
+      .foregroundStyle(reachable ? Palette.profitText : Palette.lossText)
+    }
+    .font(Tokens.Typography.caption)
+    .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+/// The account's initial in a round tinted tile beside "Signed in as …" (MacSystem > General).
+private struct AccountInitial: View {
+  /// Side of the tile, in points.
+  private static let side: CGFloat = 36
+  /// SF Symbol shown when the account's email was not kept.
+  private static let personSymbol = "person.fill"
+  let email: String?
+
+  var body: some View {
+    Group {
+      if let letter = email?.first {
+        Text(verbatim: String(letter).uppercased())
+      } else {
+        Image(systemName: Self.personSymbol)
+      }
+    }
+    .font(Tokens.Typography.body.weight(.semibold))
+    .foregroundStyle(Palette.accentText)
+    .frame(width: Self.side, height: Self.side)
+    .background(Palette.accent.opacity(Tokens.Opacity.wash), in: Circle())
+    .accessibilityHidden(true)
   }
 }
 
@@ -206,7 +245,7 @@ private struct NotificationsOffRow: View {
           .font(Tokens.Typography.callout)
           .foregroundStyle(Palette.textPrimary)
         Text(L10n.Notifications.rowLine)
-          .font(Tokens.Typography.annotation)
+          .font(Tokens.Typography.caption)
           .foregroundStyle(Palette.textQuaternary)
       }
       .fixedSize(horizontal: false, vertical: true)
@@ -321,7 +360,7 @@ private struct TradingSettings: View {
       // The tour's Settings tip lights the trading cards.
       .tourTarget(.settings)
       Text(L10n.Settings.configFootnote)
-        .font(Tokens.Typography.annotation)
+        .font(Tokens.Typography.caption)
         .foregroundStyle(Palette.textQuaternary)
         .padding(.horizontal, Tokens.Space.l)  // level with the text inside the cards
     } else {
@@ -729,7 +768,7 @@ struct SessionSection: View {
       }
     } trailing: {
       Text(L10n.Settings.timesET)
-        .font(Tokens.Typography.annotation)
+        .font(Tokens.Typography.caption)
         .foregroundStyle(Palette.textQuaternary)
     }
   }
@@ -771,7 +810,7 @@ struct JobsSection: View {
       }
     } trailing: {
       Text(L10n.Settings.jobsFooter)
-        .font(Tokens.Typography.annotation)
+        .font(Tokens.Typography.caption)
         .foregroundStyle(Palette.textQuaternary)
     }
   }

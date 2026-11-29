@@ -87,7 +87,7 @@ struct SymbolsView: View {
   private var context: String {
     let day = DayText.day(model.shownDay)
     guard let symbols = model.symbols else {
-      return [day, model.symbolsError.map { String(localized: L10n.Symbols.unavailable($0)) }]
+      return [day, model.symbolsError.map { _ in String(localized: L10n.ReadFailed.symbols) }]
         .compactMap { $0 }.joined(separator: Format.itemSeparator)
     }
     guard let asOf = symbols.asOf?.date else {
@@ -100,7 +100,7 @@ struct SymbolsView: View {
   /// The fast mover rule in one sentence, or why there is none; nil before the movers are read.
   private var fastRule: String? {
     guard let movers = model.movers else {
-      return model.moversError.map { String(localized: L10n.Symbols.unavailable($0)) }
+      return model.moversError.map { _ in String(localized: L10n.ReadFailed.movers) }
     }
     return movers.rules.map(SymbolsBoard.fastRule) ?? movers.rulesCauseText
   }
@@ -249,10 +249,10 @@ struct SymbolsView: View {
       return String(localized: L10n.Symbols.noMatch(search))
     }
     if tab == .fastMovers {
-      return model.moversError.map { String(localized: L10n.Symbols.unavailable($0)) }
+      return model.moversError.map { _ in String(localized: L10n.ReadFailed.movers) }
         ?? String(localized: L10n.Symbols.noMovers)
     }
-    return model.symbolsError.map { String(localized: L10n.Symbols.unavailable($0)) }
+    return model.symbolsError.map { _ in String(localized: L10n.ReadFailed.symbols) }
       ?? model.symbols?.asOfCause ?? String(localized: L10n.Symbols.noneHere)
   }
 
