@@ -1,6 +1,7 @@
 import SwiftUI
 import Testing
 @testable import TickrDesign
+import TickrKit
 
 /// The button library's action card and hold policy.
 @MainActor
@@ -38,7 +39,8 @@ import Testing
     arguments: PaletteContrastTests.Appearance.allCases)
   func tileContrast(_ appearance: PaletteContrastTests.Appearance) {
     let ink = PaletteContrastTests.RGB(Swatch.onActionTile, appearance)
-    for (name, fill) in [("accent", Swatch.accent), ("warning", .warning), ("loss", .loss), ("highlight", .highlight)] {
+    let fills: [(String, Swatch)] = [("accent", .accent), ("warning", .warning), ("loss", .loss), ("highlight", .highlight)]
+    for (name, fill) in fills {
       let ratio = PaletteContrastTests.ratio(ink, PaletteContrastTests.RGB(fill, appearance))
       #expect(ratio >= Self.graphicMinimum, "\(appearance.rawValue) \(name): \(ratio)")
     }
