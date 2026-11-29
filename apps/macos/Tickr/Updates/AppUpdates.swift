@@ -60,22 +60,24 @@ public final class AppUpdates {
     _ = await lookUp()
   }
 
-  /// "Check for Updates…": the sheet shows checking, then the answer.
+  /// "Check for Updates…": the sheet shows checking, then the answer. A sheet closed while it
+  /// checks stays closed.
   public func checkNow() async {
     check = .checking
-    let channel = await readChannel()
-    switch channel {
+    let answer: Check
+    switch await readChannel() {
     case .testFlight:
-      check = .testFlight
+      answer = .testFlight
     case .unknown:
-      check = .failed
+      answer = .failed
     case .appStore:
       switch await lookUp() {
-      case .newer(let release): check = .available(release)
-      case .current: check = .upToDate
-      case .unknown: check = .failed
+      case .newer(let release): answer = .available(release)
+      case .current: answer = .upToDate
+      case .unknown: answer = .failed
       }
     }
+    if check == .checking { check = answer }
   }
 
   /// Closes the Overview card until a newer version.

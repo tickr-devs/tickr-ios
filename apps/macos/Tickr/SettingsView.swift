@@ -127,6 +127,8 @@ private struct GeneralSettings: View {
           .font(Tokens.Typography.callout)
           .foregroundStyle(Palette.textPrimary)
       }
+      // This build, and "Update available ›" when the App Store has a newer one (board MacUpdates).
+      SettingsRow(L10n.Updates.version) { AppVersionValue() }
       HStack(spacing: Tokens.Space.s) {
         Text(L10n.SignIn.bot)
           .font(Tokens.Typography.calloutMono)
