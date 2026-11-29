@@ -103,7 +103,7 @@ struct StopStepsPane: View {
   }
 }
 
-/// Start bot (the existing start: the Mac's launchd, preflight first), asking first and then
+/// Start bot (the existing start: the API starts the bot job on its host, preflight first), asking first and then
 /// for Face ID, as in Settings.
 struct HomeStartButton: View {
   @Environment(AppModel.self) private var model

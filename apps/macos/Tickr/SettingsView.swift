@@ -485,8 +485,8 @@ private struct AdvancedSettings: View {
   }
 }
 
-/// The design's "Bot" card: the bot's state with a power glyph, Start (the API kickstarts the
-/// launchd job, which runs the morning check first) and Stop (the stop-bot command, refused by
+/// The design's "Bot" card: the bot's state with a power glyph, Start (the API starts the bot
+/// job on its host, which runs the morning check first) and Stop (the stop-bot command, refused by
 /// the bot while a trade is open). Stop asks first, inside the card, as the design draws the
 /// question; Start does not, as on the board.
 private struct BotServiceCard: View {

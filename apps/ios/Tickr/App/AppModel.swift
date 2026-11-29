@@ -732,7 +732,7 @@ final class AppModel {
     return status.botState == .stopped
   }
 
-  /// Asks the Mac to start the bot job through launchd (POST /commands/start-bot), once, after
+  /// Asks the API to start the bot job on its host (POST /commands/start-bot), once, after
   /// the owner's Face ID: Start clears an operator stop and lets the bot trade again.
   func startBot(confirmOwner: () async -> Biometrics.Outcome) async {
     let title = String(localized: L10n.Control.startBot)
