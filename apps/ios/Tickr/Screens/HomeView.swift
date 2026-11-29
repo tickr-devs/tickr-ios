@@ -544,6 +544,8 @@ private struct Summary: View {
         }
       }
       .tourTarget(.dayResult)
+      // A not-clean recorded day: its causes in plain words, full width under the ring.
+      if let past { DayReasonsBlock(past.clean) }
     }
     .animation(Tokens.Motion.standard, value: pulse)
   }
@@ -795,8 +797,7 @@ enum OrnamentGate {
 }
 
 /// A recorded day's clean-day verdict from the bot's journal and reconciliation, as on the Mac: the
-/// clean-day `Badge` (clean, or needs a look with its first reason under it), or a line saying
-/// why the verdict is unknown.
+/// clean-day `Badge` (clean, or "Needs a look · N"), or a line saying why the verdict is unknown.
 private struct CleanLine: View {
   let clean: CleanDay
 
@@ -811,12 +812,9 @@ private struct CleanLine: View {
       }
       .accessibilityElement(children: .combine)
     case .notClean:
-      VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-        Badge(L10n.Home.needsLookBadge, color: Palette.warningText)
-        caption(Text(L10n.Home.notClean(
-          clean.causes.first.map { ApiText.prose($0.textCodes, text: $0.text) } ?? Format.missing, clean.causes.count)))
-      }
-      .accessibilityElement(children: .combine)
+      // The badge with the number of causes; the causes themselves, in plain words, run under
+      // the ring (`DayReasonsBlock`).
+      Badge(verbatim: clean.needsLookTitle, color: Palette.warningText)
     case .unknown:
       caption(Text(L10n.Home.cleanUnknown(ApiText.prose(clean.causeCodes, text: clean.cause) ?? Format.missing)))
     }

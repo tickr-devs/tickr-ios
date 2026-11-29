@@ -345,13 +345,6 @@ enum L10n {
     static var cleanNote: LocalizedStringResource {
       LocalizedStringResource("home.cleanNote", defaultValue: "Broker and records agree", bundle: L10n.bundle)
     }
-    /// Clean-day badge: the day was not clean (as the Mac's).
-    static var needsLookBadge: LocalizedStringResource {
-      LocalizedStringResource("home.needsLookBadge", defaultValue: "Needs a look", bundle: L10n.bundle)
-    }
-    static func notClean(_ first: String, _ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("home.notClean", defaultValue: "Not a clean day (reasons: \(count)): \(first)", bundle: L10n.bundle)
-    }
     static func cleanUnknown(_ cause: String) -> LocalizedStringResource {
       LocalizedStringResource("home.cleanUnknown", defaultValue: "Clean day unknown: \(cause)", bundle: L10n.bundle)
     }

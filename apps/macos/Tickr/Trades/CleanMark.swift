@@ -29,8 +29,9 @@ struct CleanMark: View {
     case .clean:
       return String(localized: L10n.Trades.cleanDay)
     case .notClean:
-      return String(localized: L10n.Trades.notCleanDay(
-        clean.causes.map { ApiText.prose($0.textCodes, text: $0.text) }.joined(separator: Format.listSeparator)))
+      // The causes in plain words, one a line, as on the day card; the bot's own text is in
+      // the card's "Details".
+      return ([clean.needsLookTitle] + DayReason.list(clean).map(\.title)).joined(separator: Format.lineSeparator)
     case .unknown:
       return String(localized: L10n.Trades.cleanUnknown(ApiText.prose(clean.causeCodes, text: clean.cause) ?? Format.missing))
     }
@@ -51,15 +52,15 @@ struct CleanBadge: View {
 
   var body: some View {
     switch clean.verdict {
-    case .clean: badge(L10n.Trades.cleanBadge, note: L10n.Trades.recordsAgree, color: Palette.profitText)
-    case .notClean: badge(L10n.Trades.needsLookBadge, note: L10n.Trades.recordsDiffer, color: Palette.warningText)
+    case .clean: badge(verbatim: String(localized: L10n.Trades.cleanBadge), note: L10n.Trades.recordsAgree, color: Palette.profitText)
+    case .notClean: badge(verbatim: clean.needsLookTitle, note: L10n.Trades.recordsDiffer, color: Palette.warningText)
     case .unknown: EmptyView()
     }
   }
 
-  private func badge(_ title: LocalizedStringResource, note: LocalizedStringResource, color: Color) -> some View {
+  private func badge(verbatim title: String, note: LocalizedStringResource, color: Color) -> some View {
     HStack(spacing: Tokens.Space.s) {
-      Badge(title, color: color)
+      Badge(verbatim: title, color: color)
       if showsNote {
         Text(note)
           .font(Tokens.Typography.captionMono)
