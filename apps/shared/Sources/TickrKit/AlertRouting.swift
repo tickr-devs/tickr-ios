@@ -108,24 +108,46 @@ public final class AlertRouting {
     }
   }
 
+  /// How many of `kinds` show as on for `channel` (a change on its way counts as its new value):
+  /// what a group card's channel button reads, "all N", "k of N" or "off".
+  public func onCount(_ kinds: [AlertKindV1], _ channel: AlertChannel) -> Int {
+    kinds.filter { isOn($0, channel) }.count
+  }
+
   /// Turn one cell on or off: sent once; the answer replaces the settings. One change at a time,
   /// so answers can never arrive out of order and leave an older routing on screen. A refusal or
   /// a failed send is kept as `changeError` and the settings are read again, so the screen shows
   /// what the bot holds, never a guess.
   public func set(_ cell: AlertCell, on: Bool, client: APIClient) async {
+    await send([cell: on], client: client) { try await $0.setAlertRoute(kind: cell.kind, channel: cell.channel, on: on) }
+  }
+
+  /// Turn every cell in `cells` on or off in one request, all or nothing (a group card's channel
+  /// button): never a run of single changes, so a failure can not leave the group half changed.
+  /// The same one-change-at-a-time rule, answer and refusal handling as `set`.
+  public func set(all cells: [AlertCell], on: Bool, client: APIClient) async {
+    guard !cells.isEmpty else { return }
+    await send(Dictionary(uniqueKeysWithValues: cells.map { ($0, on) }), client: client) {
+      try await $0.setAlertRoutes(cells.map { (cell: $0, on: on) })
+    }
+  }
+
+  private func send(
+    _ change: [AlertCell: Bool], client: APIClient, request: (APIClient) async throws -> AlertsV1
+  ) async {
     guard pending.isEmpty else { return }
     let asked = generation
     changes += 1
-    pending[cell] = on
+    pending = change
     changeError = nil
     do {
-      let answer = try await client.setAlertRoute(kind: cell.kind, channel: cell.channel, on: on)
+      let answer = try await request(client)
       guard asked == generation else { return }
-      pending[cell] = nil
+      pending = [:]
       alerts = answer
     } catch {
       guard asked == generation else { return }
-      pending[cell] = nil
+      pending = [:]
       changeError = ErrorText.cause(error)
       await refresh(client)
     }

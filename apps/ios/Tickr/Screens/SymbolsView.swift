@@ -49,7 +49,7 @@ struct SymbolsView: View {
     .refreshable { await model.refreshFlow() }
     .task(id: model.connection.url) { await model.followFlow() }
     .navigationDestination(item: $selected) { item in
-      SymbolDetailScreen(line: line(item.id))
+      SymbolDetailScreen(line: line(item.id)).pushedScreen()
     }
   }
 
@@ -534,7 +534,7 @@ struct FastMoversCard: View {
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, alignment: .leading)
     .tickrCard()
-    .navigationDestination(isPresented: $showsAll) { SymbolsView(tab: .fastMovers) }
+    .navigationDestination(isPresented: $showsAll) { SymbolsView(tab: .fastMovers).pushedScreen() }
   }
 
   /// The "i" beside the title: shows or hides the rule, as on the Symbols screen.

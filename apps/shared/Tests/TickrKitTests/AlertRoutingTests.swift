@@ -180,6 +180,48 @@ private final class AlertsAnswers: APITransport {
     #expect(routing.pending.isEmpty)
   }
 
+  @Test func aGroupIsSentAsOneArrayAndCountsShowIt() async throws {
+    let alerts = try alerts()
+    let section = try #require(alerts.switchableGroups.first { $0.kinds.count > 1 })
+    let cells = section.kinds.map { AlertCell(kind: $0.kind, channel: .telegram) }
+    var object = try #require(try JSONSerialization.jsonObject(with: fixture("alerts-v1.json")) as? [String: Any])
+    var kinds = try #require(object["kinds"] as? [[String: Any]])
+    for index in kinds.indices where cells.contains(where: { $0.kind == kinds[index]["kind"] as? String }) {
+      var routes = try #require(kinds[index]["channels"] as? [String: Bool])
+      routes["telegram"] = true
+      kinds[index]["channels"] = routes
+    }
+    object["kinds"] = kinds
+    let transport = AlertsAnswers(
+      read: (200, try fixture("alerts-v1.json")), write: (200, try JSONSerialization.data(withJSONObject: object)))
+    let routing = AlertRouting()
+    await routing.refresh(try client(transport))
+    await routing.set(all: cells, on: true, client: try client(transport))
+    let puts = transport.requests.filter { $0.httpMethod == APIClient.put }
+    #expect(puts.count == 1)
+    let body = try #require(puts.first?.httpBody)
+    let sent = try #require(try JSONSerialization.jsonObject(with: body) as? [[String: Any]])
+    #expect(sent.map { $0["kind"] as? String } == cells.map(\.kind))
+    #expect(sent.allSatisfy { $0["channel"] as? String == "telegram" && $0["on"] as? Bool == true })
+    let shown = try #require(routing.alerts?.kinds.filter { kind in cells.contains { $0.kind == kind.kind } })
+    #expect(routing.onCount(shown, .telegram) == cells.count)
+    #expect(routing.pending.isEmpty && routing.changeError == nil)
+  }
+
+  @Test func aRefusedGroupChangesNothingAndReadsAgain() async throws {
+    let section = try #require(try alerts().switchableGroups.first)
+    let cells = section.kinds.map { AlertCell(kind: $0.kind, channel: .push) }
+    let before = section.kinds.filter(\.channels.push).count
+    let transport = AlertsAnswers(read: (200, try fixture("alerts-v1.json")), write: (409, try refusal()))
+    let routing = AlertRouting()
+    await routing.set(all: cells, on: before != cells.count, client: try client(transport))
+    #expect(routing.changeError != nil)
+    #expect(transport.requests.filter { $0.httpMethod == APIClient.put }.count == 1)
+    let shown = try #require(routing.alerts?.kinds.filter { kind in cells.contains { $0.kind == kind.kind } })
+    #expect(routing.onCount(shown, .push) == before)
+    #expect(routing.pending.isEmpty)
+  }
+
   @Test func clearingDropsEverything() async throws {
     let transport = AlertsAnswers(read: (200, try fixture("alerts-v1.json")), write: nil)
     let routing = AlertRouting()

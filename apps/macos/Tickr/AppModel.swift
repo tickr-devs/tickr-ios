@@ -931,6 +931,12 @@ public final class AppModel {
     await alertRouting.set(cell, on: on, client: client)
   }
 
+  /// Turns every cell of a group card on one channel on or off as one change (PUT
+  /// /alerts/routing with an array): all or nothing.
+  public func setAlertRoutes(_ cells: [AlertCell], on: Bool) async {
+    await alertRouting.set(all: cells, on: on, client: client)
+  }
+
   public func refreshConfig() async {
     let asked = link
     do {

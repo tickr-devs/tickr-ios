@@ -4,7 +4,7 @@ import Foundation
 extension APIClient {
   /// Path of the notification settings read.
   static let alertsPath = "/alerts"
-  /// Path of one routing change.
+  /// Path of a routing change (one cell, or several at once).
   static let alertRoutingPath = "/alerts/routing"
   /// Body keys of PUT /alerts/routing.
   static let alertKindField = "kind"
@@ -23,6 +23,17 @@ extension APIClient {
     let body = try JSONSerialization.data(withJSONObject: [
       Self.alertKindField: kind, Self.alertChannelField: channel.rawValue, Self.alertOnField: on,
     ] as [String: Any], options: [.sortedKeys])
+    return try await perform(request(path: Self.alertRoutingPath, method: Self.put, body: body), expect: Self.ok)
+  }
+
+  /// Turn several cells on or off in one request (the body is an array): the bot checks every
+  /// change first and writes all of them or none. Answers the settings as they now stand; a
+  /// refusal names the first bad change by its position and writes nothing.
+  public func setAlertRoutes(_ changes: [(cell: AlertCell, on: Bool)]) async throws -> AlertsV1 {
+    let items: [[String: Any]] = changes.map {
+      [Self.alertKindField: $0.cell.kind, Self.alertChannelField: $0.cell.channel.rawValue, Self.alertOnField: $0.on]
+    }
+    let body = try JSONSerialization.data(withJSONObject: items, options: [.sortedKeys])
     return try await perform(request(path: Self.alertRoutingPath, method: Self.put, body: body), expect: Self.ok)
   }
 }
