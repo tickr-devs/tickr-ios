@@ -52,6 +52,18 @@ import Testing
     #expect(tour.endings == 1)
   }
 
+  @Test func anInterruptionEndsItWithoutCountingItSeen() {
+    let store = defaults()
+    let tour = Tour(enabled: true, defaults: store)
+    tour.screensShown()
+    tour.next()
+    tour.interrupt()
+    #expect(tour.step == nil)
+    #expect(!tour.seen)
+    #expect(tour.endings == 0)
+    #expect(Tour(enabled: true, defaults: store).screensShown())
+  }
+
   @Test func backStopsAtTheFirstTip() {
     let tour = Tour(enabled: true, defaults: defaults())
     tour.screensShown()

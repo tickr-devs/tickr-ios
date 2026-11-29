@@ -104,8 +104,9 @@ struct TourLayer: View {
         let hole = spot ?? CGRect(x: proxy.size.width / 2, y: proxy.size.height / 2, width: 0, height: 0)
         SpotlightShape(hole: hole)
           .fill(Palette.scrim.opacity(Tokens.Tour.dim), style: FillStyle(eoFill: true))
-          // Taps on the dim go nowhere; the lit target still answers its own.
-          .contentShape(SpotlightShape(hole: hole), eoFill: true)
+          // Taps go nowhere, on the lit target too: a tap meant for the tip never reaches a trading
+          // control under it (Close all, the bot's controls).
+          .contentShape(Rectangle())
           .onTapGesture {}
         if let spot {
           RoundedRectangle(cornerRadius: Tokens.Tour.spotRadius, style: .continuous)

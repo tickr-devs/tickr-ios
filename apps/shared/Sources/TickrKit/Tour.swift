@@ -206,6 +206,14 @@ public final class Tour {
     end()
   }
 
+  /// Something more urgent took the screen (an alarm, Update required): the tour goes at once and
+  /// is not counted as seen, so it starts again on the next first screens.
+  public func interrupt() {
+    guard step != nil else { return }
+    step = nil
+    frames = [:]
+  }
+
   /// Where a marked target is on screen, in the window's coordinates, as the view `mark` drew it.
   /// A target can be drawn twice for a moment (each tab has its own tab bar, and the one leaving
   /// goes after the next one came): the last view to report it owns it.

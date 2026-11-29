@@ -88,11 +88,15 @@ private struct PhoneSignInGate: View {
     // The first-run tour (board TourSpec) comes first, once; its last tip is about
     // notifications, so the screen that asks follows the tour's end.
     .onChange(of: !opening && !model.connection.needsSignIn, initial: true) { _, ready in
-      guard ready else { return }
+      guard ready, !gate.blocks else { return }
       if !tour.screensShown() { Task { await notifications.screensShown() } }
     }
     .onChange(of: tour.endings) { _, _ in
       Task { await notifications.screensShown() }
+    }
+    // Update required takes the screen from the tour at once.
+    .onChange(of: gate.blocks) { _, blocks in
+      if blocks { tour.interrupt() }
     }
     .fullScreenCover(isPresented: Binding(get: { notifications.asking && !Self.isPad },
       set: { notifications.asking = $0 })) {
