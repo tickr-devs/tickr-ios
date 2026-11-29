@@ -262,6 +262,9 @@ public enum Board {
     case .flatten: return String(localized: L10n.commandFlatten)
     case .stopBot: return String(localized: L10n.commandStopBot)
     case .emergency: return String(localized: L10n.commandEmergency)
+    case .liveOn: return String(localized: L10n.commandLiveOn)
+    case .liveOff: return String(localized: L10n.commandLiveOff)
+    case .other: return String(localized: L10n.commandOther)
     }
   }
 

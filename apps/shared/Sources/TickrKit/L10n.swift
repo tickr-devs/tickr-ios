@@ -105,6 +105,18 @@ enum L10n {
   static var commandEmergency: LocalizedStringResource {
     LocalizedStringResource("kit.command.emergency", defaultValue: "Emergency stop", bundle: bundle)
   }
+  /// Operator command: turn live (real-money) trading on, confirmed by Face ID or Touch ID.
+  static var commandLiveOn: LocalizedStringResource {
+    LocalizedStringResource("kit.command.liveOn", defaultValue: "Turn on live trading", bundle: bundle)
+  }
+  /// Operator command: turn live (real-money) trading off.
+  static var commandLiveOff: LocalizedStringResource {
+    LocalizedStringResource("kit.command.liveOff", defaultValue: "Turn off live trading", bundle: bundle)
+  }
+  /// A command of a kind this app does not know (from a newer bot).
+  static var commandOther: LocalizedStringResource {
+    LocalizedStringResource("kit.command.other", defaultValue: "Other command", bundle: bundle)
+  }
 
   // MARK: Headline
 

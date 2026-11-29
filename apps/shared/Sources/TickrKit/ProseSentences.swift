@@ -262,6 +262,13 @@ extension ProseReason {
     case .commandFileMisnamed: [ReasonSentence(L10n.proseReasonCommandFileMisnamed, [])]
     case .commandFromFuture: [ReasonSentence(L10n.proseReasonCommandFromFuture, [.seconds])]
     case .commandExpired: [ReasonSentence(L10n.proseReasonCommandExpired, [.seconds, .limit])]
+    case .notForBot: [ReasonSentence(L10n.proseReasonNotForBot, [.kind])]
+    case .stepUpInvalid: [ReasonSentence(L10n.proseReasonStepUpInvalid, [])]
+    case .stepUpExpired: [ReasonSentence(L10n.proseReasonStepUpExpired, [])]
+    case .stepUpKeyMissing: [ReasonSentence(L10n.proseReasonStepUpKeyMissing, [])]
+    case .generationChanged: [ReasonSentence(L10n.proseReasonGenerationChanged, [.expected, .generation])]
+    case .authorizationMissing: [ReasonSentence(L10n.proseReasonAuthorizationMissing, [])]
+    case .notOwner: [ReasonSentence(L10n.proseReasonNotOwner, [])]
     }
   }
 

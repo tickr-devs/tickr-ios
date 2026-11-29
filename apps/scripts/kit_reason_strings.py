@@ -76,6 +76,53 @@ GROUPS = [
                 "The owner authorization does not match the current configuration",
                 "La autorización del propietario no coincide con la configuración actual",
             ),
+            (
+                "authorization_other_key",
+                "The owner authorization is for another broker key",
+                "La autorización del propietario es para otra clave del bróker",
+            ),
+            (
+                "credential_state_missing",
+                "The broker key's state is not found",
+                "No se encuentra el estado de la clave del bróker",
+            ),
+            (
+                "credential_state_unreadable",
+                "The broker key's state cannot be read",
+                "No se puede leer el estado de la clave del bróker",
+            ),
+            (
+                "credential_state_malformed",
+                "The broker key's state is malformed",
+                "El estado de la clave del bróker está mal formado",
+            ),
+            (
+                "credential_state_other_environment",
+                "The broker key's state is for another environment",
+                "El estado de la clave del bróker es para otro entorno",
+            ),
+            (
+                "credentials_changing",
+                "The broker key is changing ({change})",
+                "La clave del bróker está cambiando ({change})",
+            ),
+            (
+                "no_broker_key",
+                "No broker key is connected",
+                "No hay ninguna clave del bróker conectada",
+            ),
+            (
+                "generation_variable_missing",
+                "The broker key generation variable {variable} is not set",
+                "La variable de generación de la clave del bróker {variable} no está definida",
+            ),
+            (
+                "restart_pending",
+                "Restart pending: broker key generation {generation} is committed, and the bot "
+                "runs another",
+                "Reinicio pendiente: la generación {generation} de la clave del bróker está "
+                "confirmada y el bot ejecuta otra",
+            ),
         ],
         "Reasons",
     ),
@@ -1818,6 +1865,37 @@ GROUPS = [
                 "Expired: requested {seconds} s ago (limit {limit} s)",
                 "Vencido: solicitado hace {seconds} s (límite {limit} s)",
             ),
+            (
+                "not_for_bot",
+                "This command kind ({kind}) is not for the bot",
+                "Este tipo de orden ({kind}) no es para el bot",
+            ),
+            (
+                "step_up_invalid",
+                "Face ID or Touch ID confirmation did not verify",
+                "La confirmación con Face ID o Touch ID no se verificó",
+            ),
+            (
+                "step_up_expired",
+                "Face ID or Touch ID confirmation expired: try again",
+                "La confirmación con Face ID o Touch ID venció: inténtalo de nuevo",
+            ),
+            (
+                "step_up_key_missing",
+                "This device has no Face ID or Touch ID key: sign in again on it",
+                "Este dispositivo no tiene clave de Face ID o Touch ID: vuelve a iniciar sesión en él",
+            ),
+            (
+                "generation_changed",
+                "The broker key changed (expected {expected}, now {generation})",
+                "La clave del bróker cambió (se esperaba {expected}, ahora {generation})",
+            ),
+            (
+                "authorization_missing",
+                "Live trading is not authorized for this key and account",
+                "El trading real no está autorizado para esta clave y cuenta",
+            ),
+            ("not_owner", "Only the owner can do this", "Solo el propietario puede hacer esto"),
         ],
         "Prose",
     ),

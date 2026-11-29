@@ -70,10 +70,13 @@ public struct SettingsV1: Codable, Hashable, Sendable {
   /// `deciderCause` (a code) when its file cannot be read, and nil from an older API.
   public let decider: DeciderV1?
   public let deciderCause: String?
+  /// When the decider (a model) was trained; nil for a strategy and from an older API.
+  public let deciderTrainedAt: WireTime?
 
   enum CodingKeys: String, CodingKey {
     case environment, observers, risk, session, decider
     case deciderCause = "decider_cause"
+    case deciderTrainedAt = "decider_trained_at"
     case activeStrategy = "active_strategy"
     case statusStaleSeconds = "status_stale_seconds"
     case pollSeconds = "poll_seconds"
@@ -102,6 +105,7 @@ public struct SettingsV1: Codable, Hashable, Sendable {
     commandMaxAgeSeconds = try c.decodeIfPresent(DecimalString.self, forKey: .commandMaxAgeSeconds)
     decider = try c.decodeIfPresent(DeciderV1.self, forKey: .decider)
     deciderCause = try c.decodeIfPresent(String.self, forKey: .deciderCause)
+    deciderTrainedAt = try c.decodeIfPresent(WireTime.self, forKey: .deciderTrainedAt)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -121,6 +125,7 @@ public struct SettingsV1: Codable, Hashable, Sendable {
     try c.encode(apiVersion, forKey: .apiVersion)
     try c.encodeNullable(decider, forKey: .decider)
     try c.encodeNullable(deciderCause, forKey: .deciderCause)
+    try c.encodeNullable(deciderTrainedAt, forKey: .deciderTrainedAt)
   }
 }
 
