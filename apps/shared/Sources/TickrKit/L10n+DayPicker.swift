@@ -3,7 +3,7 @@ import Foundation
 /// Texts of the trading day calendar (`TradingDayPicker`): the iPhone's day sheet and the Mac and
 /// iPad day popover.
 public enum DayPickWords {
-  static var bundle: Bundle { L10n.bundle }
+  static var bundle: LocalizedStringResource.BundleDescription { L10n.bundle }
 
   /// The quick chip back to the live day.
   public static var todayLive: LocalizedStringResource {
