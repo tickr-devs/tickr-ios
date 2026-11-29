@@ -264,7 +264,8 @@ import Testing
     #expect(tour.room == nil)
   }
 
-  @Test func onlyTheFirstTipSaysTheDayIsAnExample() {
-    #expect(TourStep.allCases.filter { $0.example != nil } == [.paper])
+  @Test func theFirstTipSaysTheDayIsAnExample() throws {
+    let line = try #require(TourStep.paper.message(regular: false))
+    #expect(line.key == "kit.tour.paperLine")
   }
 }
