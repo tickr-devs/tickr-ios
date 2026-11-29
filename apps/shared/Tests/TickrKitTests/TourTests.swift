@@ -57,11 +57,29 @@ import Testing
     let tour = Tour(enabled: true, defaults: store)
     tour.screensShown()
     tour.next()
-    tour.interrupt()
+    tour.hold(.alarm, true)
     #expect(tour.step == nil)
     #expect(!tour.seen)
-    #expect(tour.endings == 0)
+    #expect(tour.endings == 1)
+    tour.hold(.alarm, false)
+    #expect(tour.step == nil)
     #expect(Tour(enabled: true, defaults: store).screensShown())
+  }
+
+  @Test func aFirstStartWaitsUntilNothingHoldsTheScreen() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.hold(.alarm, true)
+    tour.hold(.update, true)
+    #expect(tour.screensShown())
+    #expect(tour.step == nil)
+    #expect(!tour.screensShown())
+    tour.replay()
+    #expect(tour.step == nil)
+    tour.hold(.alarm, false)
+    #expect(tour.step == nil)
+    tour.hold(.update, false)
+    #expect(tour.step == .paper)
+    #expect(tour.endings == 0)
   }
 
   @Test func backStopsAtTheFirstTip() {
@@ -134,6 +152,26 @@ import Testing
     #expect(tour.spot == frame)
     tour.gone(.tab(.activity), mark: shown)
     #expect(tour.spot == nil)
+  }
+
+  /// Back from a tab and Next to it again: the tab shown again reports its unchanged frame when
+  /// it appears, before the copy of the tab that leaves goes.
+  @Test func aTargetShownAgainAfterBackAndNextIsLitAgain() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.replay()
+    for _ in 1..<TourStep.activity.number { tour.next() }
+    let frame = CGRect(x: 200, y: 780, width: 70, height: 50)
+    let activityBar = UUID()
+    let positionsBar = UUID()
+    tour.report(.tab(.activity), frame: frame, mark: activityBar)
+    tour.back()
+    tour.report(.tab(.activity), frame: frame, mark: positionsBar)
+    tour.gone(.tab(.activity), mark: activityBar)
+    tour.next()
+    tour.report(.tab(.activity), frame: frame, mark: activityBar)
+    tour.gone(.tab(.activity), mark: positionsBar)
+    #expect(tour.step == .activity)
+    #expect(tour.spot == frame)
   }
 
   @Test func theMacsScreensStepBetweenDaysWithArrows() {

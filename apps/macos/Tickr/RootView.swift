@@ -221,9 +221,9 @@ struct ScreenColumn: View {
       // A tip on the Overview shows the Overview itself, not the Symbols screen over it.
       model.symbolsTab = nil
     }
-    // An alarm takes the screen from the tour at once.
-    .onChange(of: model.headline.severity == .alarm) { _, alarm in
-      if alarm { tour.interrupt() }
+    // An alarm takes the screen from the tour at once, and a first tour waits until it clears.
+    .onChange(of: model.headline.severity == .alarm, initial: true) { _, alarm in
+      tour.hold(.alarm, alarm)
     }
     // Hints of the screen, the banner and the toast, drawn above all of them.
     .hintHost()

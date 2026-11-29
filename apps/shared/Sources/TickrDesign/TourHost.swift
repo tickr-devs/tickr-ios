@@ -36,17 +36,26 @@ extension EnvironmentValues {
   @Entry var tourRegularScreens = false
 }
 
-/// Reports where the marked view is on screen to the one `Tour`, until it leaves.
+/// Reports where the marked view is on screen to the one `Tour`, until it leaves, and again each
+/// time it comes back: a tab or section shown again keeps its views and their frames, so no
+/// geometry change reports them, while the copy that leaves takes the target with it.
 struct TourTargetMark: ViewModifier {
   let target: TourTarget
   /// This view among others drawing the same target (each tab's own tab bar).
   @State private var mark = UUID()
+  /// Where the view was last drawn, for its next appearance.
+  @State private var frame: CGRect?
 
   func body(content: Content) -> some View {
     content
       .onGeometryChange(for: CGRect.self) { proxy in
         proxy.frame(in: .global)
       } action: { frame in
+        self.frame = frame
+        Container.shared.tour().report(target, frame: frame, mark: mark)
+      }
+      .onAppear {
+        guard let frame else { return }
         Container.shared.tour().report(target, frame: frame, mark: mark)
       }
       .onDisappear { Container.shared.tour().gone(target, mark: mark) }
