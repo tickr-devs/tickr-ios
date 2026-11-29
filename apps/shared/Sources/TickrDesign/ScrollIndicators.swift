@@ -174,15 +174,16 @@ struct ScrollEdgeHints: ViewModifier {
           sheet.content = nil
         }
       }
-      // The scroll view's frame stops at the insets while its content runs on under the bars:
-      // the mask reaches under them too, so content there shows as before unless more is beyond.
-      // It reaches there by the scroll view's own insets, not by ignoring the safe area: under an
-      // inline bar (Home), a mask that ignored the safe area made SwiftUI add the bar's height to
-      // the scroll view's top safe area again each time a bounce came to rest (116, 232, 348 pt on
-      // the iPhone 17 Pro simulator), which pushed the content down.
+      // The scroll view's frame stops at the insets while its content runs on under the bars.
+      // At the bottom the mask reaches under the bar by the bottom inset, so content there shows
+      // as before unless more is beyond. At the top it stops at the frame, so content under the
+      // top bar is always hidden and the fade starts right under the bar: any part of a mask above
+      // the frame (by ignoring the safe area, or by a negative top padding, even a constant one)
+      // made SwiftUI add the bar's height to the scroll view's top safe area again each time a
+      // bounce came to rest under an inline bar (Home: 116, 232, 348 pt on the iPhone 17 Pro
+      // simulator), which pushed the content down.
       .mask {
         fadeMask
-          .padding(.top, -edges.insetTop)
           .padding(.bottom, -edges.insetBottom)
           .animation(motion, value: edges)
       }
@@ -197,10 +198,10 @@ struct ScrollEdgeHints: ViewModifier {
   }
 
   /// Opaque where the content shows, fading to clear over `Tokens.Scroll.fade` at an edge with
-  /// more beyond it; past that edge (under a bar) the content is hidden while more is there.
+  /// more beyond it; past the bottom edge (under the tab bar) the content is hidden while more is
+  /// there. The top starts at the frame (`body`).
   private var fadeMask: some View {
     VStack(spacing: 0) {
-      Color.clear.frame(height: edges.above ? edges.insetTop : 0)
       LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
         .frame(height: edges.above ? Tokens.Scroll.fade : 0)
       Color.black
