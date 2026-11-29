@@ -1,6 +1,7 @@
 import SwiftUI
 import TickrDesign
 import TickrKit
+import TickrScreens
 
 /// The first screen (IOS2Home board, mockup v155): the shown day's button, the one line that says
 /// what the bot is doing, the day's result, the day's events as a ticker, open positions, the
