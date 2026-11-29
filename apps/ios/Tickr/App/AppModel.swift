@@ -264,8 +264,9 @@ final class AppModel {
       while !Task.isCancelled {
         guard let self else { return }
         // No session, no new prices: the quotes are read again once the bot is up.
+        // Looks again at the status's pace, so the quotes follow the session's start at once.
         guard !self.restsBySchedule else {
-          try? await Task.sleep(for: .seconds(Self.restSeconds))
+          try? await Task.sleep(for: .seconds(self.pollSeconds))
           continue
         }
         await self.refreshQuotes()
@@ -614,11 +615,18 @@ final class AppModel {
   var flowPending: Bool { flowAnsweredDay != shownDay }
 
   /// Reads the shown day's flow until cancelled, every `flowSeconds` while the bot trades today,
-  /// else every `restSeconds`; used while Home is on screen.
+  /// else every `restSeconds`; used while Home is on screen. A new shown day restarts it.
   func followFlow() async {
+    var readAt: Date?
     while !Task.isCancelled {
-      await refreshFlow()
-      try? await Task.sleep(for: .seconds(isLive && !restsBySchedule ? Self.flowSeconds : Self.restSeconds))
+      // Calm: read once per `restSeconds`, but look every `flowSeconds`, so the session's start
+      // is followed at once.
+      let calm = !isLive || restsBySchedule
+      if !calm || readAt.map({ Date.now.timeIntervalSince($0) >= Self.restSeconds }) ?? true {
+        readAt = Date.now
+        await refreshFlow()
+      }
+      try? await Task.sleep(for: .seconds(Self.flowSeconds))
     }
   }
 

@@ -263,6 +263,9 @@ public final class AppModel {
   @ObservationIgnored private var cardsDay: WireDate?
   /// Number of the newest `readDayCards`; only it lifts `cardsDay` when it ends.
   @ObservationIgnored private var cardsRead = 0
+  /// When the periodic flow read last ran (`start`), which reads calmly on a past day or while
+  /// the bot rests.
+  @ObservationIgnored private var flowReadAt: Date?
   /// What was read of the past days shown last: a day picked again shows at once, then is read
   /// again behind it (`PastDays`).
   @ObservationIgnored private var pastDays = PastDays<DayParts>()
@@ -356,12 +359,11 @@ public final class AppModel {
   public var headline: Headline {
     Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
-  /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
-  /// schedule is unknown or the last status holds a position or an entry order.
   /// The bot rests by its schedule (off until its next session, or about to start): nothing it
   /// reads changes then.
   public var restsBySchedule: Bool { botRun?.calm == true }
-
+  /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
+  /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {
     let staleSeconds = settings.map { NSDecimalNumber(decimal: $0.statusStaleSeconds.value).doubleValue }
     return BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: botNow)
@@ -567,8 +569,14 @@ public final class AppModel {
     tasks.append(Task { [weak self] in
       while !Task.isCancelled {
         guard let self else { return }
-        await self.refreshFlow()
-        try? await Task.sleep(for: .seconds(self.isLive && !self.restsBySchedule ? Pace.flowSeconds : Pace.restSeconds))
+        // Calm (a past day, or the bot resting): read once per `restSeconds`, but look every
+        // `flowSeconds`, so the session's start is followed at once.
+        let calm = !self.isLive || self.restsBySchedule
+        if !calm || self.flowReadAt.map({ Date.now.timeIntervalSince($0) >= Pace.restSeconds }) ?? true {
+          self.flowReadAt = Date.now
+          await self.refreshFlow()
+        }
+        try? await Task.sleep(for: .seconds(Pace.flowSeconds))
       }
     })
     tasks.append(Task { [weak self] in
@@ -582,8 +590,9 @@ public final class AppModel {
       while !Task.isCancelled {
         guard let self else { return }
         // No session, no new prices: the quotes are read again once the bot is up.
+        // Looks again at the status's pace, so the quotes follow the session's start at once.
         guard !self.restsBySchedule else {
-          try? await Task.sleep(for: .seconds(Pace.restSeconds))
+          try? await Task.sleep(for: .seconds(self.pollSeconds))
           continue
         }
         // Until the settings say how often (an older API has no /quotes), wait as the status does.
