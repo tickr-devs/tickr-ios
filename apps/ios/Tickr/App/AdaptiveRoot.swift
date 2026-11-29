@@ -122,10 +122,11 @@ struct AdaptiveRoot: View {
     }
   }
 
-  /// Face ID or the passcode before a command from the Mac screens, as the iPhone screens ask it
-  /// (`BotControl.needsOwner`): every command but pausing entries, and starting the bot (`nil`).
+  /// Face ID or the passcode before a command from the Mac screens: every command but pausing
+  /// entries, and starting the bot (`nil`). The Mac screens still confirm with a tap (the power
+  /// button, alerts), so they keep Face ID behind it until they get the library's held cards.
   static func confirmOwner(_ command: OperatorCommand?, title: String) async -> Bool {
-    if let command, !BotControl.needsOwner(command) { return true }
+    if command == .entryStop(on: true) { return true }
     return await Biometrics.confirm(String(localized: L10n.Control.reason(title))) == .confirmed
   }
 }
