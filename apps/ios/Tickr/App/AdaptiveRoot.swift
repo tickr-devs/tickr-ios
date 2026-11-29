@@ -55,6 +55,8 @@ struct AdaptiveRoot: View {
   @State private var tour = Container.shared.tour()
   /// The window's size, which tells an unfolded iPhone Duo in landscape from a Pro Max.
   @State private var window: CGSize = .zero
+  /// Where the shown tab bar starts, for the notice to float above it (`TickrTabBar`).
+  @State private var tabBarTops: [AppTab: CGFloat] = [:]
   /// The Mac screens' section, kept while the iPhone screens show so that a round trip (fold and
   /// unfold) returns to it, unless a tab was picked meanwhile.
   @State private var section: AppSection = .overview
@@ -98,7 +100,8 @@ struct AdaptiveRoot: View {
       }
     }
     .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
-    .modifier(NoticeOverlay())
+    .modifier(NoticeOverlay(barTops: tabBarTops))
+    .environment(\.tabBarTops, $tabBarTops)
     // The first-run tour's tips over the screens, under the sheets, in the words of the layout
     // shown (the Mac's screens step between days with arrows).
     .tourHost(layout == .regular ? .screens : .everywhere)

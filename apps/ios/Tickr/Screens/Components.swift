@@ -363,7 +363,7 @@ extension View {
   func tabRoot(_ tab: AppTab) -> some View {
     navigationTitle(Text(tab.title))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
-      .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar() }
+      .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar().reportsTop(of: tab) }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
       .contentMargins(.bottom, Tokens.Space.l, for: .scrollContent)
@@ -435,6 +435,28 @@ extension AppTab {
 /// bar floats at the design's distance from the screen's edge rather than from the safe area.
 extension EnvironmentValues {
   @Entry var screenBottomInset: CGFloat = 0
+  /// Where each tab's bar's top edge is while it is on screen, kept by the app's root so that the
+  /// command notice (`NoticeOverlay`) floats above the bar.
+  @Entry var tabBarTops: Binding<[AppTab: CGFloat]> = .constant([:])
+}
+
+private struct TabBarTopReport: ViewModifier {
+  let tab: AppTab
+  @Environment(\.tabBarTops) private var tops
+
+  func body(content: Content) -> some View {
+    content
+      .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
+        tops.wrappedValue[tab] = $0
+      }
+      // A pushed screen covers the tab's own screen and its bar.
+      .onDisappear { tops.wrappedValue[tab] = nil }
+  }
+}
+
+extension View {
+  /// Reports where this tab's bar starts while it is on screen (`EnvironmentValues.tabBarTops`).
+  func reportsTop(of tab: AppTab) -> some View { modifier(TabBarTopReport(tab: tab)) }
 }
 
 /// The design's tab bar: a floating capsule on a blurred surface with a hairline and a soft shadow;
@@ -552,22 +574,28 @@ struct ConnectionPrompt: View {
   }
 }
 
-/// The command notice floating at the top of the screen, with haptics. A success or an info leaves
-/// by itself after a few seconds; a failure stays until it is dismissed. A swipe up dismisses it,
-/// following the finger (and resisting a pull down); a touch holds it while the finger is on it; a
-/// tap dismisses it too.
+/// The command notice floating at the bottom centre of the screen, above the design's tab bar when
+/// one shows and above the home indicator on a pushed screen, with haptics: where the app's other
+/// toasts are (the Mac and iPad command toast, the tour's), clear of the navigation bar, its back
+/// button and the title; VoiceOver reads it out. A success or an info leaves by itself after a few seconds; a failure stays
+/// until it is dismissed. A swipe down dismisses it, following the finger (and resisting a push
+/// up); a touch holds it while the finger is on it; a tap dismisses it too.
 struct NoticeOverlay: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Seconds a success or an info stays on screen once nobody touches it.
-  static let seconds = 4.0
-  /// Points of upward travel that dismiss the notice when the finger lifts.
+  static let seconds = 2.6
+  /// Points of downward travel that dismiss the notice when the finger lifts.
   static let dismissDistance: CGFloat = 24
-  /// Upward speed, in points per second, that dismisses it even after a short swipe (a flick).
+  /// Downward speed, in points per second, that dismisses it even after a short swipe (a flick).
   static let dismissVelocity: CGFloat = 300
-  /// Points a pull down can stretch the notice at most (rubber band).
+  /// Points a push up can stretch the notice at most (rubber band).
   static let stretchLimit: CGFloat = 40
   /// Points a touch may move and still count as a tap.
   static let tapSlop: CGFloat = 4
+
+  /// Top edge of the tab bar of each tab, in global coordinates, while that bar is on screen
+  /// (`TickrTabBar` reports it; a pushed screen has none).
+  let barTops: [AppTab: CGFloat]
 
   @Environment(AppModel.self) private var model
   /// Vertical offset of the notice while the finger drags it.
@@ -577,32 +605,18 @@ struct NoticeOverlay: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .overlay(alignment: .top) {
-        if let notice = model.notice {
-          Text(verbatim: notice.text)
-            .font(Tokens.Typography.subheadlineStrong)
-            .foregroundStyle(color(notice.tone))
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, Tokens.Space.l)
-            .padding(.vertical, Tokens.Space.m)
-            .glassEffect(.regular, in: Capsule())
-            .padding(.horizontal, Tokens.Space.xl)
-            .padding(.top, Tokens.Space.s)
-            .offset(y: offset)
-            .gesture(drag)
-            .transition(.moving(from: .top, reduceMotion: reduceMotion))
-            .id(notice.id)
-            .task(id: touching) {
-              guard notice.tone != .failure, !touching else { return }
-              try? await Task.sleep(for: .seconds(Self.seconds))
-              if !Task.isCancelled, model.notice?.id == notice.id { model.notice = nil }
-            }
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { model.notice = nil }
-            .accessibilityIdentifier(AccessibilityID.notice)
+      .overlay {
+        GeometryReader { proxy in
+          notice
+            .padding(.bottom, lift(above: proxy.frame(in: .global).maxY) + Tokens.Space.s)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
       }
       .animation(Tokens.Motion.standard, value: model.notice)
+      // VoiceOver reads a new notice out, wherever the focus is.
+      .onChange(of: model.notice) { _, new in
+        if let new { AccessibilityNotification.Announcement(new.text).post() }
+      }
       .sensoryFeedback(trigger: model.notice) { _, new in
         switch new?.tone {
         case .success: return .success
@@ -613,20 +627,52 @@ struct NoticeOverlay: ViewModifier {
       }
   }
 
-  /// Follows the finger 1:1 upward and stretches less and less downward; on release a far enough
-  /// or fast enough swipe up (or a tap) dismisses, anything else springs back.
+  /// Points from the bottom of the safe area up to the shown tab's bar; 0 when no bar shows.
+  private func lift(above safeBottom: CGFloat) -> CGFloat {
+    guard let top = barTops[model.selectedTab] else { return 0 }
+    return max(0, safeBottom - top)
+  }
+
+  @ViewBuilder
+  private var notice: some View {
+    if let notice = model.notice {
+      Text(verbatim: notice.text)
+        .font(Tokens.Typography.subheadlineStrong)
+        .foregroundStyle(color(notice.tone))
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, Tokens.Space.l)
+        .padding(.vertical, Tokens.Space.m)
+        .glassEffect(.regular, in: Capsule())
+        .padding(.horizontal, Tokens.Space.xl)
+        .offset(y: offset)
+        .gesture(drag)
+        .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
+        .id(notice.id)
+        .task(id: touching) {
+          guard notice.tone != .failure, !touching else { return }
+          try? await Task.sleep(for: .seconds(Self.seconds))
+          if !Task.isCancelled, model.notice?.id == notice.id { model.notice = nil }
+        }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { model.notice = nil }
+        .accessibilityIdentifier(AccessibilityID.notice)
+    }
+  }
+
+  /// Follows the finger 1:1 downward and stretches less and less upward; on release a far enough
+  /// or fast enough swipe down (or a tap) dismisses, anything else springs back.
   private var drag: some Gesture {
     DragGesture(minimumDistance: 0)
       .onChanged { value in
         touching = true
         let dy = value.translation.height
-        offset = dy < 0 ? dy : Self.stretchLimit * dy / (dy + Self.stretchLimit)
+        offset = dy > 0 ? dy : -Self.stretchLimit * -dy / (-dy + Self.stretchLimit)
       }
       .onEnded { value in
         touching = false
         let dy = value.translation.height
         let tapped = abs(dy) < Self.tapSlop && abs(value.translation.width) < Self.tapSlop
-        if tapped || dy < -Self.dismissDistance || value.velocity.height < -Self.dismissVelocity {
+        if tapped || dy > Self.dismissDistance || value.velocity.height > Self.dismissVelocity {
           model.notice = nil
           offset = 0
         } else {
