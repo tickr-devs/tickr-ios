@@ -8,6 +8,13 @@
 // uploaded there.
 TICKR_BUNDLE_ID_PREFIX = bot.tickr
 
+// App Sandbox for the Mac app's Release builds: the archives for TestFlight and the Mac App Store,
+// which require it. Xcode adds com.apple.security.app-sandbox and com.apple.security.network.client
+// (the app only reads the bot) when it signs. Debug builds stay outside the sandbox, so the layout
+// sweep can write its pictures and fixture mode can read the repository's fixtures.
+ENABLE_APP_SANDBOX[config=Release][sdk=macosx*] = YES
+ENABLE_OUTGOING_NETWORK_CONNECTIONS[config=Release][sdk=macosx*] = YES
+
 // The Mac app's entitlements (push): none by default, since an app signed for this Mac only
 // cannot carry them (it would not launch); Team.xcconfig names the file along with the team.
 TICKR_MAC_ENTITLEMENTS =

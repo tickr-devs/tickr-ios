@@ -2,14 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- App Sandbox, required for TestFlight and the Mac App Store, where this app's updates come
-	     from. The app only reads the bot over the network (network.client); it keeps its settings
-	     in its own container and the sign-in in its own keychain items. Like the keys below it
-	     applies only when the app is signed with a team (TICKR_MAC_ENTITLEMENTS). -->
-	<key>com.apple.security.app-sandbox</key>
-	<true/>
-	<key>com.apple.security.network.client</key>
-	<true/>
 	<!-- The bot's push alerts (APNs). Used only when the app is signed with a team
 	     (TICKR_MAC_ENTITLEMENTS in apps/Config/Team.xcconfig). Exporting for distribution sets
 	     production from the profile, which the app reads to tell the bot its tokens' environment. -->
