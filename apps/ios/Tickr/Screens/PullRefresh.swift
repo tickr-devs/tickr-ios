@@ -190,20 +190,28 @@ final class RefreshBandProbeView: UIView {
     }
   }
 
-  /// The nearest scroll view with a refresh control among this view's ancestors' subtrees.
+  /// The nearest scroll view with a refresh control among this view's ancestors' subtrees that
+  /// is on screen where this view is: a pushed screen's own, never the refreshable list of the
+  /// screen under it in the navigation stack.
   private static func find(from view: UIView) -> UIScrollView? {
+    guard view.window != nil else { return nil }
+    let centre = view.convert(CGPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
     var ancestor = view.superview
     while let current = ancestor {
-      if let found = search(current) { return found }
+      if let found = search(current, at: centre) { return found }
       ancestor = current.superview
     }
     return nil
   }
 
-  private static func search(_ view: UIView) -> UIScrollView? {
-    if let scroll = view as? UIScrollView, scroll.refreshControl != nil { return scroll }
+  private static func search(_ view: UIView, at centre: CGPoint) -> UIScrollView? {
+    guard view.window != nil, !view.isHidden else { return nil }
+    if let scroll = view as? UIScrollView, scroll.refreshControl != nil,
+      scroll.convert(scroll.bounds, to: nil).contains(centre) {
+      return scroll
+    }
     for child in view.subviews {
-      if let found = search(child) { return found }
+      if let found = search(child, at: centre) { return found }
     }
     return nil
   }
