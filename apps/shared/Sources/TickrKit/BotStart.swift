@@ -2,7 +2,7 @@ import Foundation
 
 // Swift mirror of bot-start-v1 (POST /commands/start-bot) in src/tickr/api/contract.py.
 
-/// launchd accepted the start of the bot job. The bot is not running yet: its preflight runs
+/// The bot's host accepted the start of the bot job. The bot is not running yet: its preflight runs
 /// first and may still refuse, so the status says what happened next.
 public struct BotStartV1: Codable, Hashable, Sendable {
   public let requestedAt: WireTime

@@ -147,7 +147,7 @@ struct SettingsView: View {
         Text(status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count))
       }
       // The design's command under the state: Stop bot (destructive; bot control confirms it) while
-      // it runs, Start bot (primary; the Mac's launchd starts the bot job, preflight first) when
+      // it runs, Start bot (primary; the bot's host starts the bot job, preflight first) when
       // stopped.
       let tag = model.connection.demo ? Text(L10n.Control.demoTag) : nil
       if running && model.canCommand {

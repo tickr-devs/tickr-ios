@@ -1009,13 +1009,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The routing file cannot be used, so every alert goes everywhere. Delete it on the Mac to choose again."
+            "value" : "The routing file cannot be used, so every alert goes everywhere. Delete it on the server to choose again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El archivo de rutas no se puede usar, así que cada alerta va a todas partes. Bórralo en el Mac para volver a elegir."
+            "value" : "El archivo de rutas no se puede usar, así que cada alerta va a todas partes. Bórralo en el servidor para volver a elegir."
           }
         }
       }
