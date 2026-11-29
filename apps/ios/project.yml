@@ -57,6 +57,9 @@ targets:
     info:
       path: Support/Info.plist
       properties:
+        # ProMotion iPhones draw Core Animation at up to 120 Hz in this app (the launch flight);
+        # without it iOS caps an app's animations at 60 Hz.
+        CADisableMinimumFrameDurationOnPhone: true
         CFBundleDisplayName: Tickr
         # Languages the String Catalogs translate (app and shared package); the app follows the
         # system language (docs/design-system.md). check_swift_rules.py keeps it complete.

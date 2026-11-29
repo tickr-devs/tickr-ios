@@ -24,8 +24,6 @@ struct HomeView: View {
   @State private var dayStepped = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.verticalSizeClass) private var verticalSizeClass
-  /// The opening's wordmark is still on its way to this one's place.
-  @Environment(\.risesHeld) private var launchHolds
 
   /// Whether Home's looping ornaments (the brand mark's halo, the ticker's scroll) move: they read
   /// as "the bot is at work", so only on the live day with a fresh status while the bot runs.
@@ -40,16 +38,20 @@ struct HomeView: View {
       // The wordmark the opening flies into (LaunchHandoff), in place of the title (mockup v189,
       // board IOSHome). Its level is muted while the link is down: it says nothing about a bot it
       // cannot hear.
-      Wordmark(tone: model.fetchError == nil ? .brand : .muted)
-        // While the opening's wordmark flies here, this one waits unseen: one wordmark on screen at
-        // any moment, the flying one handing over once it has landed (`LaunchHandoff`).
-        .opacity(launchHolds ? 0 : 1)
+      LaunchHeldWordmark(tone: model.fetchError == nil ? .brand : .muted)
         .accessibilityAddTraits(.isHeader)
-        .onGeometryChange(for: CGPoint.self) { proxy in
-          let frame = proxy.frame(in: .global)
-          return CGPoint(x: frame.midX, y: frame.midY)
-        } action: { centre in
-          model.homeMarkCentre = centre
+        .onGeometryChange(for: CGRect.self) { proxy in
+          proxy.frame(in: .global)
+        } action: { frame in
+          // Only the wordmark laid out whole: while the bar places its items, or the wordmark
+          // has not measured "ickr.bot" yet, it passes through narrower frames, and an opening
+          // aimed at one of those flew past the screen's left edge.
+          if LaunchLanding.isWhole(frame, height: Tokens.Size.wordmark) {
+            model.homeMarkCentre = CGPoint(x: frame.midX, y: frame.midY)
+            // Set with the place, so a wordmark the sign-in reported for a moment at launch (on an
+            // iPad, larger than Home's) never sets the landing's size.
+            model.homeMarkHeight = Tokens.Size.wordmark
+          }
         }
     } actions: {
       if let environment = model.status?.environment {
@@ -826,4 +828,24 @@ private struct CleanLine: View {
       .foregroundStyle(Palette.textQuaternary)
       .fixedSize(horizontal: false, vertical: true)
   }
+}
+
+/// Home's wordmark, unseen while the opening's flies to its place: one wordmark on screen at any
+/// moment, the flying one handing over once it has landed (`LaunchHandoff`). It reads the hold
+/// itself, so the change redraws only this view: read in Home's body, it changed the bar's items,
+/// and the system faded the wordmark in over about 400 ms, under a flying one already gone.
+private struct LaunchHeldWordmark: View {
+  @Environment(\.launchMarkHeld) private var held
+  let tone: BrandMark.Tone
+
+  var body: some View {
+    Wordmark(tone: tone)
+      .opacity(held ? 0 : 1)
+      .animation(nil, value: held)
+  }
+}
+
+extension EnvironmentValues {
+  /// Set while the opening's wordmark has not landed: Home's own stays unseen (`LaunchHeldWordmark`).
+  @Entry var launchMarkHeld = false
 }

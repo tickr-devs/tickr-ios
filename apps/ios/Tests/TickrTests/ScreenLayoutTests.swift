@@ -96,3 +96,17 @@ import TickrScreens
     #expect(ScreenBarMetrics.systemMargin + ScreenBarMetrics.gapBelow >= ScreenBarMetrics.oldGap)
   }
 }
+
+@MainActor @Suite struct LaunchLandingTests {
+  @Test func landsOnlyOnTheWholeWordmark() {
+    let height = Tokens.Size.wordmark
+    let whole = CGRect(x: 16, y: 70, width: Wordmark.width(height: height), height: height)
+    #expect(LaunchLanding.isWhole(whole, height: height))
+    // The mark alone, before "ickr.bot" has been measured.
+    let narrow = CGRect(x: 16, y: 70, width: Wordmark.markWidth(height: height), height: height)
+    #expect(!LaunchLanding.isWhole(narrow, height: height))
+    // Whole, but still sliding in from the left as the bar places it.
+    let sliding = CGRect(x: -27, y: 64, width: Wordmark.width(height: height), height: height)
+    #expect(!LaunchLanding.isWhole(sliding, height: height))
+  }
+}

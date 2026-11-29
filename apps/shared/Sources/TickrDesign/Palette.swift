@@ -244,6 +244,11 @@ public extension Color {
 }
 
 #if canImport(UIKit)
+public extension Palette {
+  /// `background` for a UIKit view (the iOS launch flight's backdrop).
+  static var backgroundUIKit: UIColor { UIColor(background) }
+}
+
 extension UIColor {
   convenience init(rgb: UInt32) {
     self.init(

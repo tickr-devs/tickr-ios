@@ -14,15 +14,16 @@ struct TickrWidgetBundle: WidgetBundle {
 
 /// The trading day's Live Activity (mockup v138), started, updated and ended by the bot's push
 /// only: the Lock Screen card and the Dynamic Island (compact, minimal, expanded). The island is
-/// always black; the rows are the Lock Screen card's.
+/// always black; the rows are the Lock Screen card's. A stale activity (no push before its stale
+/// date: the server itself is silent) shows the silent bot's look.
 struct TickrLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: TickrActivityAttributes.self) { context in
-      LiveLockScreen(state: context.state)
+      LiveLockScreen(state: context.state.shown(stale: context.isStale))
         .activityBackgroundTint(Palette.surface)
         .activitySystemActionForegroundColor(Palette.textPrimary)
     } dynamicIsland: { context in
-      let state = context.state
+      let state = context.state.shown(stale: context.isStale)
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           HStack(spacing: Tokens.Space.s) {
