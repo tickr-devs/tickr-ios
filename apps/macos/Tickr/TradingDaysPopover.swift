@@ -21,7 +21,5 @@ struct TradingDaysPopover: View {
     }
     .padding(Tokens.Space.l)
     .frame(width: Self.width)
-    // Only a pick, a tap outside or Escape closes it, never a drag inside.
-    .interactiveDismissDisabled()
   }
 }
