@@ -6,8 +6,8 @@ import UIKit
 import AppKit
 #endif
 
-/// A command in flight (mockup v102, docs/design-system.md "Loading"): a neutral ring with a
-/// quarter arc turning once every `Loading.spinnerTurnSeconds`, in the button's glyph place while
+/// A command in flight (mockup v102, docs/design-system.md "Loading"): a neutral ring (on a
+/// filled button, in the button's text colour) with a quarter arc turning once every `Loading.spinnerTurnSeconds`, in the button's glyph place while
 /// the bot or the broker answers. Mac 16 pt, iOS 20 pt. Under Reduce Motion the arc stands still
 /// and the ring pulses gently in opacity instead.
 ///
@@ -20,12 +20,17 @@ public struct Spinner: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
   @ScaledMetric(relativeTo: .callout) private var side = Tokens.Loading.spinner
+  let color: Color
 
-  public init() {}
+  /// - Parameter color: the ring's colour; on a filled button, the button's text colour, so the
+  ///   ring reads on the fill (the neutral grey vanishes on the accent).
+  public init(color: Color = Palette.textTertiary) {
+    self.color = color
+  }
 
   public var body: some View {
     SpinnerRing(
-      motion: reduceMotion ? .pulse : .sweep, color: Palette.textTertiary,
+      motion: reduceMotion ? .pulse : .sweep, color: color,
       active: scenePhase == .active)
       .frame(width: side, height: side)
       .accessibilityHidden(true)

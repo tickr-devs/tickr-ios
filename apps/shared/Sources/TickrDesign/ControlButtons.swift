@@ -2,13 +2,16 @@ import SwiftUI
 
 // MARK: - buttons
 
-/// The apps' text button. `primary` is the one main action of a view (an accent fill with a soft
-/// glow), `secondary` an ordinary command on a sunken surface, `ghost` a quiet link-like action in
-/// the accent colour, `destructive` an action that closes positions or stops the bot. A
-/// `secondary` button given `role: .destructive` draws as `destructive`.
+/// The apps' text button, as the button library draws it (mockup page "common", board ButtonLib).
+/// `primary` is the one main action of a view (an accent fill with a soft glow), `secondary` the
+/// second choice on a sunken surface, `link` a card link in a small blue capsule whose title ends
+/// in "›" (`Chevron`), `ghost` a quiet action in the accent colour, `destructive` an action that
+/// closes positions or stops the bot. A `secondary` button given `role: .destructive` draws as
+/// `destructive`. Primary and secondary at `regular` and `large` are `Tokens.Buttons.height` tall
+/// with `Tokens.Buttons.radius` corners. Bot commands are action cards (`ActionCard`), not these.
 public struct ActionButtonStyle: ButtonStyle {
   public enum Kind: Sendable, Hashable, CaseIterable {
-    case primary, secondary, ghost, destructive
+    case primary, secondary, ghost, link, destructive
   }
 
   public enum Size: Sendable, Hashable, CaseIterable {
@@ -45,13 +48,13 @@ private struct ActionButtonBody: View {
   let size: ActionButtonStyle.Size
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
     label
-      .font(size == .compact || size == .medium ? Tokens.Typography.buttonCompact : Tokens.Typography.button)
+      .font(font)
       .foregroundStyle(foreground)
       .padding(.horizontal, horizontalPadding)
-      .padding(.vertical, verticalPadding)
-      .frame(minHeight: size == .large ? Tokens.Size.touchTarget : nil)
+      .padding(.vertical, kind == .link ? 0 : verticalPadding)
+      .frame(minHeight: minHeight)
       .background { fill(shape) }
       .overlay { shape.strokeBorder(border, lineWidth: Tokens.Stroke.thin) }
       .shadow(color: kind == .primary && enabled ? Palette.accent.opacity(Tokens.Opacity.faint) : .clear,
@@ -78,7 +81,7 @@ private struct ActionButtonBody: View {
       ZStack {
         configuration.label.labelStyle(ControlLabelStyle()).hidden()
         HStack(spacing: Tokens.Space.xs) {
-          Spinner()
+          Spinner(color: foreground)
           inFlight
         }
       }
@@ -88,6 +91,27 @@ private struct ActionButtonBody: View {
   }
 
   private var active: Bool { enabled && (hovered || configuration.isPressed) }
+
+  /// A link is a capsule; every other kind the library's rounded rectangle.
+  private var radius: CGFloat {
+    kind == .link ? Tokens.Buttons.linkHeight / 2 : Tokens.Buttons.radius
+  }
+
+  private var font: Font {
+    if kind == .link { return Tokens.Buttons.link }
+    return size == .compact || size == .medium ? Tokens.Typography.buttonCompact : Tokens.Buttons.title
+  }
+
+  /// A link is always `Tokens.Buttons.linkHeight` tall; primary and secondary at regular and large
+  /// sizes the library's button height; the rest their content's.
+  private var minHeight: CGFloat? {
+    if kind == .link { return Tokens.Buttons.linkHeight }
+    switch size {
+    case .regular: return kind == .ghost ? nil : Tokens.Buttons.height
+    case .large: return kind == .ghost ? Tokens.Size.touchTarget : Tokens.Buttons.height
+    case .compact, .medium: return nil
+    }
+  }
   private var lifted: Bool { enabled && hovered && !configuration.isPressed }
 
   @ViewBuilder private func fill(_ shape: RoundedRectangle) -> some View {
@@ -101,6 +125,8 @@ private struct ActionButtonBody: View {
       shape.fill(Palette.surfaceSunken)
     case .ghost:
       shape.fill(active ? Palette.accent.opacity(Tokens.Opacity.wash) : .clear)
+    case .link:
+      shape.fill(Palette.info.opacity(active ? Tokens.Buttons.linkWashActive : Tokens.Buttons.linkWash))
     case .destructive:
       shape.fill(Palette.loss.opacity(active ? Tokens.Opacity.glow : Tokens.Opacity.wash))
     }
@@ -111,6 +137,7 @@ private struct ActionButtonBody: View {
     case .primary: return Palette.onAccent
     case .secondary: return Palette.textPrimary
     case .ghost: return Palette.accentText
+    case .link: return Palette.infoText
     case .destructive: return Palette.lossText
     }
   }
@@ -119,12 +146,13 @@ private struct ActionButtonBody: View {
     switch kind {
     case .primary: return Palette.accentFill
     case .secondary: return active ? Palette.accent.opacity(Tokens.Opacity.border) : Palette.separatorStrong
-    case .ghost: return .clear
+    case .ghost, .link: return .clear
     case .destructive: return Palette.loss.opacity(Tokens.Opacity.border)
     }
   }
 
   private var horizontalPadding: CGFloat {
+    if kind == .link { return Tokens.Space.s + Tokens.Space.xxs }
     switch size {
     case .compact: return Tokens.Space.s
     case .medium: return Tokens.Space.s + Tokens.Space.xxs
@@ -140,59 +168,6 @@ private struct ActionButtonBody: View {
     case .regular: return Tokens.Space.s
     case .large: return Tokens.Space.m
     }
-  }
-}
-
-/// A round button holding one SF Symbol: refresh, settings, close, an alarm action. Give it an
-/// accessibility label (a `Label` whose title is read by VoiceOver and hidden on screen). On iOS
-/// it answers taps over `Size.touchTarget` around the circle.
-public struct IconButtonStyle: ButtonStyle {
-  let tone: Tone
-  let compact: Bool
-
-  public init(_ tone: Tone = .neutral, compact: Bool = false) {
-    self.tone = tone
-    self.compact = compact
-  }
-
-  public func makeBody(configuration: Configuration) -> some View {
-    IconButtonBody(configuration: configuration, tone: tone, compact: compact)
-  }
-}
-
-private struct IconButtonBody: View {
-  @Environment(\.isEnabled) private var enabled
-  @State private var hovered = false
-  let configuration: ButtonStyleConfiguration
-  let tone: Tone
-  let compact: Bool
-
-  var body: some View {
-    let side = compact ? Tokens.Size.iconButtonCompact : Tokens.Size.iconButton
-    let neutral = tone == .neutral
-    let active = enabled && (hovered || configuration.isPressed)
-    configuration.label
-      .labelStyle(.iconOnly)
-      .font(compact ? Tokens.Typography.symbolCompact : Tokens.Typography.symbol)
-      .foregroundStyle(neutral ? Palette.textPrimary : tone.text)
-      .frame(width: side, height: side)
-      .background(Circle().fill(neutral
-        ? (active ? Palette.accent.opacity(Tokens.Opacity.wash) : Palette.surfaceSunken)
-        : tone.fill.opacity(active ? Tokens.Opacity.glow : Tokens.Opacity.wash)))
-      .overlay(Circle().strokeBorder(neutral && !active ? Palette.separatorStrong
-        : (neutral ? Palette.accent : tone.fill).opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin))
-      #if os(iOS)
-      // The circle stays its size; the touch target around it is the HIG's 44 points.
-      .frame(minWidth: Tokens.Size.touchTarget, minHeight: Tokens.Size.touchTarget)
-      .contentShape(Rectangle())
-      #else
-      .contentShape(Circle())
-      #endif
-      .opacity(enabled ? 1 : Tokens.Opacity.faint)
-      .scaleEffect(configuration.isPressed ? Tokens.Motion.pressScale : 1)
-      .animation(Tokens.Motion.quick, value: configuration.isPressed)
-      .animation(Tokens.Motion.quick, value: hovered)
-      .onHover { hovered = $0 }
   }
 }
 
@@ -323,13 +298,6 @@ public extension ButtonStyle where Self == ActionButtonStyle {
   static func action(_ kind: ActionButtonStyle.Kind = .secondary, size: ActionButtonStyle.Size = .regular)
     -> ActionButtonStyle {
     ActionButtonStyle(kind, size: size)
-  }
-}
-
-public extension ButtonStyle where Self == IconButtonStyle {
-  /// `.buttonStyle(.icon())`, `.buttonStyle(.icon(.loss))`.
-  static func icon(_ tone: Tone = .neutral, compact: Bool = false) -> IconButtonStyle {
-    IconButtonStyle(tone, compact: compact)
   }
 }
 

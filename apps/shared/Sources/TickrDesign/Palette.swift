@@ -70,6 +70,9 @@ public enum Palette {
   /// Fill of a primary button, and the text drawn on it (4.5:1 in both appearances).
   public static let accentFill = Color(light: 0x0B766F, dark: 0x2DD4BF)
   public static let onAccent = Color(light: 0xFFFFFF, dark: 0x04131A)
+  /// The symbol on an action card's tile, which is filled in the card's tone (`ActionCard`): a
+  /// deep ink that reads on teal, amber, red and violet fills in both appearances.
+  public static let onActionTile = Color(Swatch.onActionTile)
   /// The light sheen across the top of a filled control.
   public static let sheen = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
   /// Money gained, a verified stop, healthy state.
@@ -220,6 +223,7 @@ public struct Swatch: Sendable, Hashable {
   public static let lossFill = Swatch(light: 0xB91C1C, dark: 0x991B1B)
   public static let onLoss = Swatch(light: 0xFFFFFF, dark: 0xFFFFFF)
   public static let scrim = Swatch(light: 0x080C1E, dark: 0x080C1E)
+  public static let onActionTile = Swatch(light: 0x0A0E1C, dark: 0x0A0E1C)
 }
 
 public extension Color {

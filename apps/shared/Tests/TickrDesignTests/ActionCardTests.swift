@@ -1,0 +1,51 @@
+import SwiftUI
+import Testing
+@testable import TickrDesign
+import TickrKit
+
+/// The button library's action card and hold policy.
+@MainActor
+@Suite struct ActionCardTests {
+  @Test("A hold card shows HOLD, a tap card TAP")
+  func pressTag() {
+    let text = Text(ButtonText.tap)
+    let held = ActionCard(text, done: text, consequence: text, symbol: Symbols.passed, tone: .accent,
+      press: .hold(seconds: Tokens.Hold.startSeconds)) {}
+    let tapped = ActionCard(text, done: text, consequence: text, symbol: Symbols.passed, tone: .warning) {}
+    #expect(held.content.held)
+    #expect(!tapped.content.held)
+  }
+
+  /// VoiceOver, Switch Control and the keyboard reach a card that hit testing has turned off:
+  /// a sent or done card must still not run its command again.
+  @Test("Only a ready card runs its action", arguments: [ActionCard.Phase.ready, .loading, .done])
+  func onlyReadyActs(_ phase: ActionCard.Phase) {
+    var runs = 0
+    ActionCard.act(phase) { runs += 1 }
+    #expect(runs == (phase == .ready ? 1 : 0))
+  }
+
+  @Test("Holds grow with what a command risks: start, then stop and close, then close all and live on")
+  func holdOrder() {
+    #expect(Tokens.Hold.startSeconds < Tokens.Hold.stopSeconds)
+    #expect(Tokens.Hold.stopSeconds == Tokens.Hold.closeSeconds)
+    #expect(Tokens.Hold.closeSeconds < Tokens.Hold.closeAllSeconds)
+    #expect(Tokens.Hold.closeAllSeconds == Tokens.Hold.liveOnSeconds)
+    #expect(Tokens.Hold.rollbackSeconds < Tokens.Hold.startSeconds)
+  }
+
+  /// The tile's symbol is a graphic: 3:1 against its fill (WCAG 1.4.11).
+  @Test("The tile's ink reads on every action tone's fill in both appearances",
+    arguments: PaletteContrastTests.Appearance.allCases)
+  func tileContrast(_ appearance: PaletteContrastTests.Appearance) {
+    let ink = PaletteContrastTests.RGB(Swatch.onActionTile, appearance)
+    let fills: [(String, Swatch)] = [("accent", .accent), ("warning", .warning), ("loss", .loss), ("highlight", .highlight)]
+    for (name, fill) in fills {
+      let ratio = PaletteContrastTests.ratio(ink, PaletteContrastTests.RGB(fill, appearance))
+      #expect(ratio >= Self.graphicMinimum, "\(appearance.rawValue) \(name): \(ratio)")
+    }
+  }
+
+  /// WCAG non-text contrast.
+  static let graphicMinimum = 3.0
+}

@@ -1,0 +1,95 @@
+import SwiftUI
+
+// Measures and timings of the button library (mockup page "common", board ButtonLib): the action
+// card (`ActionCard`), its press-and-hold, and the hold durations of each bot command.
+
+public extension Tokens {
+  /// How long each command is held before it acts, in seconds, and how a hold behaves. Read by
+  /// `ActionCard` and by the screens that place each command.
+  enum Hold {
+    /// Resume entries and start the bot: they add risk, so a short hold.
+    public static let startSeconds = 1.0
+    /// Stop the bot.
+    public static let stopSeconds = 1.5
+    /// Close one position at market.
+    public static let closeSeconds = 1.5
+    /// Close every open position at market.
+    public static let closeAllSeconds = 2.0
+    /// Turn live trading on, before Face ID or Touch ID.
+    public static let liveOnSeconds = 2.0
+    /// How long a hold released early takes to empty, in seconds.
+    public static let rollbackSeconds = 0.2
+    /// How long a card shows its done state (a checkmark and the result title) once the bot
+    /// accepted the command, in seconds, before it is ready again.
+    public static let doneSeconds = 2.0
+    /// How far, in points, a finger or the pointer may move while holding before the hold is
+    /// cancelled (a scroll then wins).
+    public static let slop: CGFloat = 12
+  }
+
+  /// Primary, secondary and link buttons (`ActionButtonStyle`).
+  enum Buttons {
+    #if os(iOS)
+    /// Height of a primary or secondary button, in points.
+    public static let height: CGFloat = 50
+    #else
+    /// Height of a primary or secondary button on the Mac, in points.
+    public static let height: CGFloat = 32
+    #endif
+    /// Corner radius of a primary or secondary button, in points.
+    public static let radius: CGFloat = 14
+    /// A primary or secondary button's title (16 pt semibold at the default size).
+    public static let title = Font.system(.callout, weight: .semibold)
+    /// A link's capsule: height in points, title, and its blue wash at rest and when lit.
+    public static let linkHeight: CGFloat = 30
+    public static let link = Font.system(.subheadline, weight: .semibold)
+    public static let linkWash = 0.14
+    public static let linkWashActive = 0.24
+  }
+
+  /// The action card: a tinted card with a tile, the title, the consequence and a TAP or HOLD tag.
+  enum ActionCard {
+    #if os(iOS)
+    /// Least height of a card, in points.
+    public static let height: CGFloat = 72
+    /// Title (17 pt semibold at the default size; follows Dynamic Type) and consequence (13 pt).
+    public static let title = Font.system(.body, weight: .semibold)
+    public static let consequence = Font.footnote
+    #else
+    /// Least height of a card, in points (two cards per row).
+    public static let height: CGFloat = 64
+    /// Title and consequence: the Mac's body and subheadline text styles.
+    public static let title = Font.system(.body, weight: .semibold)
+    public static let consequence = Font.subheadline
+    #endif
+    /// Corner radius of the card, in points.
+    public static let radius: CGFloat = 20
+    /// The tile before the title: side and corner radius, in points, and its symbol's font.
+    public static let tile: CGFloat = 44
+    public static let tileRadius: CGFloat = 14
+    public static let tileSymbol = Font.system(.title3, weight: .semibold)
+    /// Space between the tile and the title, in points.
+    public static let gap: CGFloat = 14
+    /// Padding inside the card, in points: leading, trailing, top and bottom (the bottom leaves
+    /// room for the hold bar).
+    public static let leading: CGFloat = 12
+    public static let trailing: CGFloat = 16
+    public static let top: CGFloat = 12
+    public static let bottom: CGFloat = 14
+    /// Height of the hold bar along the bottom edge, in points.
+    public static let bar: CGFloat = 4
+    /// The tone's tint at the card's top and bottom, its wash while held, and its border, at
+    /// rest and under the pointer.
+    public static let tintTop = 0.16
+    public static let tintBottom = 0.08
+    public static let wash = 0.14
+    public static let border = 0.4
+    public static let borderHover = 0.7
+    /// The tile's tone while a sent command waits for the bot.
+    public static let tileLoading = 0.3
+    /// How far a held or pressed card shrinks (none with Reduce Motion).
+    public static let pressedScale: CGFloat = 0.985
+    /// Opacity of a disabled card.
+    public static let disabledOpacity = 0.38
+  }
+}
