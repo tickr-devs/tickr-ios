@@ -537,8 +537,6 @@ private struct WindowChrome: ViewModifier {
   let fit: WindowWidthFit
   let section: AppSection
   let sidebarButton: Binding<NavigationSplitViewVisibility>?
-  /// The first-run tour: its "Demo data" pill stays in the title bar while it runs.
-  @State private var tour = Container.shared.tour()
 
   func body(content: Content) -> some View {
     content
@@ -548,7 +546,7 @@ private struct WindowChrome: ViewModifier {
       .navigationTitle(Text(section.title))
       #if os(macOS)
       .toolbar(removing: .title)
-      .toolbar { WindowToolbar(fit: fit.titleBar, sidebarButton: sidebarButton, demo: tour.running) }
+      .toolbar { WindowToolbar(fit: fit.titleBar, sidebarButton: sidebarButton) }
       .toolbarBackground(Palette.titleBar, for: .windowToolbar)
       .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
       #endif
@@ -560,8 +558,6 @@ private struct WindowToolbar: ToolbarContent {
   let fit: TitleBarFit
   /// The sidebar button, in the rail's window (elsewhere the sidebar column holds it).
   var sidebarButton: Binding<NavigationSplitViewVisibility>?
-  /// The tour runs on the demo day: its pill at the title bar's right.
-  var demo = false
 
   var body: some ToolbarContent {
     if let sidebarButton {
@@ -577,10 +573,6 @@ private struct WindowToolbar: ToolbarContent {
       DayStepper(fit: fit)
     }
     .sharedBackgroundVisibility(.hidden)
-    if demo {
-      ToolbarItem(placement: .primaryAction) { TourDemoPill() }
-        .sharedBackgroundVisibility(.hidden)
-    }
   }
 }
 

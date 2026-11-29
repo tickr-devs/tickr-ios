@@ -70,12 +70,6 @@ public enum TourStep: Int, CaseIterable, Sendable {
     return message
   }
 
-  /// The first tip's warning that the tour shows an example day, not the bot's own: the tour runs
-  /// on the demo day the app carries.
-  public var example: LocalizedStringResource? {
-    self == .paper ? L10n.tourExample : nil
-  }
-
   /// How many tips come after this one.
   public var left: Int { TourStep.count - number }
 
@@ -97,9 +91,11 @@ public enum TourStep: Int, CaseIterable, Sendable {
     }
   }
 
-  /// The tip's sentence on the iPhone.
+  /// The tip's sentence on the iPhone. Its strong words (Markdown `**…**`) are a warning (the
+  /// first tip's: the tour shows the demo day).
   var message: LocalizedStringResource? {
     switch self {
+    case .paper: L10n.tourPaperLine
     case .today: L10n.tourTodayLine
     case .position: L10n.tourPositionLine
     case .control: L10n.tourControlLine
@@ -107,7 +103,7 @@ public enum TourStep: Int, CaseIterable, Sendable {
     case .settings: L10n.tourSettingsLine
     case .alerts: L10n.tourAlertsLine
     case .problems: L10n.tourProblemsLine
-    case .paper, .funnel, .days, .close, .chart: nil
+    case .funnel, .days, .close, .chart: nil
     }
   }
 }

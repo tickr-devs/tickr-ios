@@ -19321,23 +19321,6 @@
         }
       }
     },
-    "kit.tour.example" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For the tour this is an example day: nothing is sent to your bot, and your own data comes back when the tour ends."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Durante la guía es un día de ejemplo: no se envía nada a su bot y sus datos vuelven al terminar."
-          }
-        }
-      }
-    },
     "kit.tour.funnel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19487,13 +19470,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paper trading"
+            "value" : "Where the bot trades"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paper trading"
+            "value" : "Dónde opera el bot"
+          }
+        }
+      }
+    },
+    "kit.tour.paperLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This badge says Paper trading or Live trading. **During the tour it reads Demo:** an example day, nothing is sent to your bot, and your own data comes back when the tour ends."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta etiqueta indica Paper trading o Live trading. **Durante la guía dice Demo:** un día de ejemplo, no se envía nada a su bot y sus datos vuelven al terminar."
           }
         }
       }

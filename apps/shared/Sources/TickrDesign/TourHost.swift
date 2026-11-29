@@ -219,8 +219,8 @@ struct TourEndedToast: View {
   }
 }
 
-/// The dimmed screen with its lit target, the tip, the tour's bar at the bottom and, on the iPhone
-/// and iPad, the "Demo data" pill at the top (the Mac's is in its title bar).
+/// The dimmed screen with its lit target, the tip, and the tour's bar at the bottom with the
+/// "Demo data" pill on its edge.
 struct TourLayer: View {
   let tour: Tour
   let step: TourStep
@@ -265,15 +265,13 @@ struct TourLayer: View {
         let global = proxy.frame(in: .global)
         let spot = Self.spot(tour.spot, in: global)
         let room = Self.room(usesRoom ? tour.room : nil, in: global)
-        // The tip keeps a margin above the bar, and above the ✕ ask while it shows.
-        let floor = (barTop ?? proxy.size.height) - Tokens.Tour.barMargin - ask
+        // The tip keeps a margin above the bar and the pill on its edge, and above the ✕ ask
+        // while it shows.
+        let top = (barTop ?? proxy.size.height) - Tokens.Tour.pillHeight / 2
+        let floor = top - Tokens.Tour.barMargin - ask
         let reach = Tokens.Tour.gap + Tokens.Tour.arrowHeight
         // Below the target where the tip fits above the bar, else above it.
         let below = spot.map { $0.maxY + reach + tipHeight <= floor } ?? true
-        #if os(iOS)
-        TourDemoPill()
-          .position(x: proxy.size.width / 2, y: Tokens.Tour.pillRow / 2)
-        #endif
         TourTipPlacement(target: spot, below: below, floor: floor) {
           // One tip that moves with the ring from target to target, in the same animation, rather
           // than a new tip after each move.
