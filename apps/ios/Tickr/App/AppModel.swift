@@ -106,6 +106,12 @@ final class AppModel {
   private(set) var sending = false
   /// The command being sent, while it is: its button shows the spinner (`.inFlight`).
   private(set) var inFlight: OperatorCommand?
+  /// The command the bot last accepted from this app, for `Tokens.Hold.doneSeconds`: its action
+  /// card shows done meanwhile. `startedBot` is the same for Start the bot.
+  private(set) var doneCommand: OperatorCommand?
+  private(set) var startedBot = false
+  /// Clears `doneCommand` and `startedBot` once their moment is over; a newer one replaces it.
+  @ObservationIgnored private var doneClear: Task<Void, Never>?
   /// The close-and-stop the bot reports, followed across reads for its steps' times and its
   /// refusal (`StopWatch`, the bot-control sheet's steps).
   private(set) var stopWatch = StopWatch()
@@ -667,7 +673,7 @@ final class AppModel {
     switch outcome {
     case .queued(let accepted):
       keys.settled(command)
-      queued(accepted, title: title)
+      queued(accepted, command: command, title: title)
     case .refused(let cause):
       keys.settled(command)
       notice = Notice(L10n.Notice.failed(title, cause), tone: .failure)
@@ -678,9 +684,10 @@ final class AppModel {
     await refresh()
   }
 
-  /// A queued command: awaited in recent_commands, and said so.
-  private func queued(_ accepted: CommandAcceptedV1, title: String) {
+  /// A queued command: awaited in recent_commands, said so, and done on its card for a moment.
+  private func queued(_ accepted: CommandAcceptedV1, command: OperatorCommand, title: String) {
     awaited[accepted.command.commandId] = accepted.command.kind
+    showDone { $0.doneCommand = command }
     entryWatch.queued(accepted.command)
     if let warning = accepted.warning {
       notice = Notice(L10n.Notice.queuedWarning(title, warning), tone: .failure)
@@ -711,7 +718,7 @@ final class AppModel {
       switch outcome {
       case .queued(let accepted):
         keys.settled(command)
-        queued(accepted, title: title)
+        queued(accepted, command: command, title: title)
       case .notQueued:
         keys.settled(command)
         notice = Notice(L10n.Notice.notQueued(title), tone: .failure)
@@ -732,9 +739,10 @@ final class AppModel {
     return status.botState == .stopped
   }
 
-  /// Asks the Mac to start the bot job through launchd (POST /commands/start-bot), once, after
-  /// the owner's Face ID: Start clears an operator stop and lets the bot trade again.
-  func startBot(confirmOwner: () async -> Biometrics.Outcome) async {
+  /// Asks the bot server to start the bot (POST /commands/start-bot), once, after the owner's
+  /// Face ID when `confirmOwner` is given (live trading, `BotControl.needsOwnerToStart`): Start
+  /// clears an operator stop and lets the bot trade again.
+  func startBot(confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
     let title = String(localized: L10n.Control.startBot)
     guard canStartBot, let url = connection.url else {
       notice = Notice(L10n.Notice.notCurrent(title), tone: .failure)
@@ -743,22 +751,59 @@ final class AppModel {
     botStarting = true
     defer { botStarting = false }
     stopWatch.forget()
-    switch await confirmOwner() {
-    case .confirmed: break
-    case .declined: return
-    case .unavailable(let cause):
-      notice = Notice(L10n.Notice.notConfirmed(title, cause), tone: .failure)
-      return
+    if let confirmOwner {
+      switch await confirmOwner() {
+      case .confirmed: break
+      case .declined: return
+      case .unavailable(let cause):
+        notice = Notice(L10n.Notice.notConfirmed(title, cause), tone: .failure)
+        return
+      }
     }
     guard connection.url == url else { return }
     do {
       let answer = try await Container.shared.apiClient(connection.endpoint(for: url)).startBot()
+      showDone { $0.startedBot = true }
       notice = Notice(answer.stopMarkerCleared ? L10n.Notice.startRequestedCleared : L10n.Notice.startRequested,
         tone: .info)
     } catch {
       notice = Notice(L10n.Notice.failed(title, ErrorText.text(error)), tone: .failure)
     }
     await refresh()
+  }
+
+  /// Where a command's action card stands: loading from the press until the send has an answer,
+  /// done for a moment once the bot accepted it, ready otherwise.
+  func phase(_ command: OperatorCommand) -> ActionCard.Phase {
+    if inFlight == command { return .loading }
+    return doneCommand == command ? .done : .ready
+  }
+
+  /// Start the bot's card, as `phase(_:)`.
+  var startPhase: ActionCard.Phase {
+    if botStarting { return .loading }
+    return startedBot ? .done : .ready
+  }
+
+  /// The bot trades real money: its status names Production, or an environment the app does not
+  /// know, or there is no status to say (never taken for paper).
+  var tradesLive: Bool {
+    guard let name = status?.environment, let environment = BotEnvironment(rawValue: name) else { return true }
+    return environment == .production
+  }
+
+  /// Marks a card done (`mark`) and clears every done mark after `Tokens.Hold.doneSeconds`.
+  private func showDone(_ mark: (AppModel) -> Void) {
+    doneClear?.cancel()
+    doneCommand = nil
+    startedBot = false
+    mark(self)
+    doneClear = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(Tokens.Hold.doneSeconds))
+      guard !Task.isCancelled, let self else { return }
+      doneCommand = nil
+      startedBot = false
+    }
   }
 
   /// Signs this phone out (`DeviceSignOut`); the screens turn to the sign-in.

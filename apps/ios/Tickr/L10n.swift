@@ -258,37 +258,14 @@ enum L10n {
     static var stopsStay: LocalizedStringResource {
       LocalizedStringResource("control.stopsStay", defaultValue: "Broker stops stay in place", bundle: L10n.bundle)
     }
-    static var startWarning: LocalizedStringResource {
-      LocalizedStringResource("control.startWarning",
-        // swiftlint:disable:next line_length
-        defaultValue: "The Mac starts the bot job through launchd, as on a scheduled morning: preflight first, then trading if every check passes. An earlier Stop is cleared, so scheduled starts run again. Face ID confirms.",
-        bundle: L10n.bundle)
-    }
-    static var startTitle: LocalizedStringResource {
-      LocalizedStringResource("control.startTitle", defaultValue: "Start the bot?", bundle: L10n.bundle)
-    }
     static var startBot: LocalizedStringResource {
       LocalizedStringResource("control.startBot", defaultValue: "Start bot", bundle: L10n.bundle)
-    }
-    static var stopTitle: LocalizedStringResource {
-      LocalizedStringResource("control.stopTitle",
-        defaultValue: "Stop the bot?",
-        bundle: L10n.bundle)
-    }
-    static var stopWarning: LocalizedStringResource {
-      LocalizedStringResource("control.stopWarning",
-        // swiftlint:disable:next line_length
-        defaultValue: "It stays stopped, also tomorrow, until you press Start bot in Settings. Refused while a trade is open or entering: close it first. Face ID confirms.",
-        bundle: L10n.bundle)
     }
     static var resume: LocalizedStringResource {
       LocalizedStringResource("control.resume", defaultValue: "Resume entries", bundle: L10n.bundle)
     }
     static var pause: LocalizedStringResource {
       LocalizedStringResource("control.pause", defaultValue: "Pause entries", bundle: L10n.bundle)
-    }
-    static var flattenAll: LocalizedStringResource {
-      LocalizedStringResource("control.flattenAll", defaultValue: "Close all", bundle: L10n.bundle)
     }
     static var stopBot: LocalizedStringResource {
       LocalizedStringResource("control.stopBot", defaultValue: "Stop bot", bundle: L10n.bundle)
@@ -300,15 +277,6 @@ enum L10n {
     /// The pill on every command while commands go to the demo day.
     static var demoTag: LocalizedStringResource {
       LocalizedStringResource("control.demoTag", defaultValue: "Demo", bundle: L10n.bundle)
-    }
-    /// A command confirmation's message with where the command goes: the demo day.
-    static func toDemo(_ message: String) -> LocalizedStringResource {
-      LocalizedStringResource("control.toDemo",
-        defaultValue: "\(message)\n\nDEMO day: nothing is sent, the app only plays its recording.", bundle: L10n.bundle)
-    }
-    /// A command confirmation's message with where the command goes: the real bot.
-    static func toBot(_ message: String) -> LocalizedStringResource {
-      LocalizedStringResource("control.toBot", defaultValue: "\(message)\n\nSent to: the bot.", bundle: L10n.bundle)
     }
     static var unknown: LocalizedStringResource {
       LocalizedStringResource("control.unknown", defaultValue: "Bot status unknown", bundle: L10n.bundle)
@@ -549,28 +517,6 @@ enum L10n {
     static func checkedAt(_ time: String) -> LocalizedStringResource {
       LocalizedStringResource("positions.checkedAt", defaultValue: "Checked \(time)", bundle: L10n.bundle)
     }
-    /// Close one position: the confirmation's message, with its quantity.
-    static func closeMessage(_ quantity: String) -> LocalizedStringResource {
-      LocalizedStringResource("positions.closeMessage",
-        // swiftlint:disable:next line_length
-        defaultValue: "The bot cancels the stop, re-reads the quantity and sells \(quantity) shares at market. Other positions are not touched.",
-        bundle: L10n.bundle)
-    }
-    /// Close all (POST /commands/emergency): the confirmation's title with several positions.
-    static func closeAllTitle(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("positions.closeAllTitle", defaultValue: "Close all \(count) positions?", bundle: L10n.bundle)
-    }
-    /// Close all with one position left.
-    static var closeLastTitle: LocalizedStringResource {
-      LocalizedStringResource("positions.closeLastTitle", defaultValue: "Close the last position?", bundle: L10n.bundle)
-    }
-    /// Close all: what the emergency command does, with the symbols it closes.
-    static func closeAllMessage(_ symbols: String) -> LocalizedStringResource {
-      LocalizedStringResource("positions.closeAllMessage",
-        // swiftlint:disable:next line_length
-        defaultValue: "The bot pauses entries, cancels its working entry orders and closes every position at market (\(symbols)), so it does not enter again.",
-        bundle: L10n.bundle)
-    }
     static func slots(_ used: Int, _ limit: Int) -> LocalizedStringResource {
       LocalizedStringResource("positions.slots", defaultValue: "\(used) of \(limit) slots", bundle: L10n.bundle)
     }
@@ -595,13 +541,6 @@ enum L10n {
     }
     static var toStop: LocalizedStringResource {
       LocalizedStringResource("positions.toStop", defaultValue: "To stop", bundle: L10n.bundle)
-    }
-    /// The close button under a position: closes this one position, after a confirmation.
-    static var closePosition: LocalizedStringResource {
-      LocalizedStringResource("positions.closePosition", defaultValue: "Close position", bundle: L10n.bundle)
-    }
-    static func closeNow(_ symbol: String) -> LocalizedStringResource {
-      LocalizedStringResource("positions.closeNow", defaultValue: "Close \(symbol) now?", bundle: L10n.bundle)
     }
     static var openChart: LocalizedStringResource {
       LocalizedStringResource("positions.openChart", defaultValue: "Full chart", bundle: L10n.bundle)

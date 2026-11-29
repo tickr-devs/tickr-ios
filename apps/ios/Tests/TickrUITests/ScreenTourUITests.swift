@@ -21,6 +21,8 @@ final class ScreenTourUITests: XCTestCase {
   private static let wait: TimeInterval = 10
   /// Seconds a withdrawn question is watched for a command notice, which a send always shows.
   private static let noNotice: TimeInterval = 1
+  /// Seconds Stop the bot's card is held: its 1.5 s hold (`Tokens.Hold.stopSeconds`) and a margin.
+  private static let stopHold: TimeInterval = 2
   /// Most extra screenshots taken while scrolling one screen down.
   private static let maxScrolls = 4
   /// Accessibility identifiers the tour taps, the same in every language (the app's
@@ -164,9 +166,9 @@ final class ScreenTourUITests: XCTestCase {
     }
   }
 
-  /// With positions open, Stop bot asks what happens to them (V4 variant A): Close and stop and
-  /// Leave open are both offered, Cancel withdraws, and nothing is sent (no command notice). Skipped
-  /// when the bot holds nothing, where Stop bot keeps its plain confirmation.
+  /// With positions open, Stop the bot held asks what happens to them (V4 variant A): Close and
+  /// stop and Leave open are both offered, Cancel withdraws, and nothing is sent (no command
+  /// notice). The demo day holds positions, so the hold never sends a stop here.
   private func stopChoices() {
     guard tap(app.buttons[Identifier.botControl]) else { return }
     let stop = app.buttons[Identifier.botControlStop].firstMatch
@@ -174,7 +176,7 @@ final class ScreenTourUITests: XCTestCase {
       dismiss()
       return
     }
-    stop.tap()
+    stop.press(forDuration: Self.stopHold)
     for id in [Identifier.stopCloseAndStop, Identifier.stopLeaveOpen] {
       let answer = app.buttons[id].firstMatch
       XCTAssertTrue(answer.waitForExistence(timeout: Self.wait), "Stop bot does not offer \(id)")

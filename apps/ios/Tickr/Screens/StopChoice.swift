@@ -3,7 +3,7 @@ import TickrDesign
 import TickrKit
 
 // Stop bot with open positions on the iPhone (backlog V4 variant A; board IOSHome): the choice
-// in the bot-control sheet, the close-and-stop steps in it, and Start bot on Home's
+// in the bot-control sheet, the close-and-stop steps in it, and Start the bot on Home's
 // stopped-with-positions card.
 
 extension AppModel {
@@ -17,18 +17,15 @@ extension AppModel {
   var stoppedPositions: StoppedPositions? { StoppedPositions.make(status) }
 }
 
-/// The sheet's question when Stop bot is pressed with positions open: what happens to them, the
-/// two answers with what each does, and Cancel. Each answer asks for Face ID before it sends.
+/// The sheet's question once Stop the bot was held with positions open: what happens to them,
+/// as two action cards, and Cancel. Leave open stops the bot on a tap (the stop was already
+/// held); Close and stop sells everything at market, so it is held as long as Close all.
 struct StopChoicePane: View {
+  @Environment(AppModel.self) private var model
   let symbols: [String]
   /// The "DEMO" pill while commands go to the demo day.
   let tag: Text?
-  /// Commands are on (a current status); the answers are off otherwise.
-  let enabled: Bool
-  /// Close and stop is on its way.
-  let closing: Bool
-  let closeAndStop: () -> Void
-  let leaveOpen: () -> Void
+  let send: (OperatorCommand) -> Void
   let cancel: () -> Void
 
   /// SF Symbols of the two answers.
@@ -48,32 +45,30 @@ struct StopChoicePane: View {
         .foregroundStyle(Palette.textTertiary)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-      answer(StopText.closeAndStop, detail: StopText.closeAndStopDetail(list), symbol: Self.closeSymbol,
-        tier: .destructive, id: AccessibilityID.stopCloseAndStop, perform: closeAndStop)
-        .inFlight(closing ? Text(OperatorCommand.stopBotMode(.closeAndStop).inFlightTitle) : nil)
-      answer(StopText.leaveOpen, detail: StopText.leaveOpenDetail, symbol: Self.leaveSymbol,
-        tier: .secondary(.warning), id: AccessibilityID.stopLeaveOpen, perform: leaveOpen)
+      answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen, done: CommandCardText.stopDone,
+        detail: StopText.leaveOpenDetail, symbol: Self.leaveSymbol, tone: .warning, press: .tap)
+        .accessibilityIdentifier(AccessibilityID.stopLeaveOpen)
+      answer(.stopBotMode(.closeAndStop), title: StopText.closeAndStop, done: CommandCardText.closeAllDone(symbols.count),
+        detail: StopText.closeAndStopDetail(list), symbol: Self.closeSymbol, tone: .loss,
+        press: .hold(seconds: Tokens.Hold.closeAllSeconds))
+        .accessibilityIdentifier(AccessibilityID.stopCloseAndStop)
       Button(role: .cancel, action: cancel) {
         Text(L10n.Common.cancel)
           .frame(maxWidth: .infinity)
       }
-      .buttonStyle(.action(.ghost, size: .large))
+      .buttonStyle(.action(.secondary, size: .large))
       .accessibilityIdentifier(AccessibilityID.botControlCancel)
     }
   }
 
   private func answer(
-    _ title: LocalizedStringResource, detail: LocalizedStringResource, symbol: String, tier: CommandButtonStyle.Tier,
-    id: String, perform: @escaping () -> Void
+    _ command: OperatorCommand, title: LocalizedStringResource, done: LocalizedStringResource,
+    detail: LocalizedStringResource, symbol: String, tone: Tone, press: ActionCard.Press
   ) -> some View {
-    Button(role: tier == .destructive ? .destructive : nil, action: perform) {
-      Label { Text(title) } icon: { Image(systemName: symbol) }
-    }
-    .buttonStyle(.command(tier, detail: Text(detail), tag: tag))
-    // As tall as its words need (they wrap at large text sizes, never cut).
-    .fixedSize(horizontal: false, vertical: true)
-    .disabled(!enabled || closing)
-    .accessibilityIdentifier(id)
+    let phase = model.phase(command)
+    return ActionCard(Text(title), done: Text(done), consequence: Text(detail), symbol: symbol, tone: tone,
+      press: press, phase: phase, tag: tag) { send(command) }
+      .disabled(phase == .ready && !model.canCommand)
   }
 }
 
@@ -91,7 +86,7 @@ struct StopStepsPane: View {
         .foregroundStyle(Palette.textPrimary)
       StopStepsList(rows, event: model.status?.writtenAt)
       if rows.last?.phase == .done {
-        HomeStartButton()
+        StartBotCard()
       }
       Button(action: done) {
         Text(L10n.Control.done)
@@ -103,35 +98,30 @@ struct StopStepsPane: View {
   }
 }
 
-/// Start bot (the existing start: the Mac's launchd, preflight first), asking first and then
-/// for Face ID, as in Settings.
-struct HomeStartButton: View {
+/// Start the bot (the bot server starts it, preflight first) as the library's action card, held
+/// 1 s, on Home and in Settings; while the bot trades real money Face ID follows the hold
+/// (`BotControl.needsOwnerToStart`).
+struct StartBotCard: View {
   @Environment(AppModel.self) private var model
-  @State private var asking = false
 
   var body: some View {
-    Button { asking = true } label: {
-      Label { Text(L10n.Control.startBot) } icon: { Image(systemName: BotControl.resumeSymbol) }
-    }
-    .buttonStyle(.command(.primary, tag: model.connection.demo ? Text(L10n.Control.demoTag) : nil))
-    .fixedSize(horizontal: false, vertical: true)
-    .disabled(!model.canStartBot)
-    .inFlight(model.botStarting ? Text(InFlightText.startBot) : nil)
-    .alert(Text(L10n.Control.startTitle), isPresented: $asking) {
-      Button {
-        Task {
+    let live = BotControl.needsOwnerToStart(live: model.tradesLive)
+    let phase = model.startPhase
+    ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
+      consequence: Text(live
+        ? CommandCardText.thenBiometry(String(localized: CommandCardText.startLine), Biometrics.name)
+        : CommandCardText.startLine),
+      symbol: BotControl.resumeSymbol, tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds), phase: phase,
+      tag: model.connection.demo ? Text(L10n.Control.demoTag) : nil) {
+      Task {
+        if live {
           let reason = String(localized: L10n.Control.reason(String(localized: L10n.Control.startBot)))
           await model.startBot(confirmOwner: { await Biometrics.confirm(reason) })
+        } else {
+          await model.startBot()
         }
-      } label: {
-        Text(L10n.Control.startBot)
       }
-      Button(role: .cancel) {} label: { Text(L10n.Common.cancel) }
-    } message: {
-      Text(L10n.Control.startWarning)
     }
-    .onChange(of: model.canStartBot) { _, enabled in
-      if !enabled { asking = false }
-    }
+    .disabled(phase == .ready && !model.canStartBot)
   }
 }

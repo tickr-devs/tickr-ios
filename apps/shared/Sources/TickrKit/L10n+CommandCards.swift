@@ -77,4 +77,17 @@ public enum CommandCardText {
   public static func cancelTitle(_ symbol: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.cancelTitle", defaultValue: "Cancel the \(symbol) order", bundle: L10n.bundle)
   }
+  /// The owner checks a device offers, named in `thenBiometry`.
+  public static var faceID: LocalizedStringResource {
+    LocalizedStringResource("kit.card.faceID", defaultValue: "Face ID", bundle: L10n.bundle)
+  }
+  public static var touchID: LocalizedStringResource {
+    LocalizedStringResource("kit.card.touchID", defaultValue: "Touch ID", bundle: L10n.bundle)
+  }
+  public static var opticID: LocalizedStringResource {
+    LocalizedStringResource("kit.card.opticID", defaultValue: "Optic ID", bundle: L10n.bundle)
+  }
+  public static var passcode: LocalizedStringResource {
+    LocalizedStringResource("kit.card.passcode", defaultValue: "the passcode", bundle: L10n.bundle)
+  }
 }

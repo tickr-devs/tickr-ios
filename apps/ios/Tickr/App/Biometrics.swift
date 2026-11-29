@@ -1,7 +1,22 @@
 import LocalAuthentication
+import TickrKit
 
-/// Face ID (or the device passcode) before a command that cancels orders or closes positions.
+/// Face ID (or the device passcode) before a command that lets the bot trade real money again.
 enum Biometrics {
+  /// The check this device asks for, as an action card names it ("… · then Face ID").
+  static var name: String {
+    let context = LAContext()
+    guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else {
+      return String(localized: CommandCardText.passcode)
+    }
+    switch context.biometryType {
+    case .faceID: return String(localized: CommandCardText.faceID)
+    case .touchID: return String(localized: CommandCardText.touchID)
+    case .opticID: return String(localized: CommandCardText.opticID)
+    default: return String(localized: CommandCardText.passcode)
+    }
+  }
+
   enum Outcome: Equatable {
     case confirmed
     case declined

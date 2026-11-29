@@ -2,33 +2,23 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// The bot actions behind the power button, in a sheet with a clear Cancel: Pause (or Resume)
-/// entries and Stop bot. Commands other than pausing ask for Face ID first.
+/// The bot actions behind the power button, in a sheet with a clear Cancel, as the button
+/// library's action cards: Pause entries (a tap), or Resume entries (held 1 s), and Stop the bot
+/// (held 1.5 s). Stop with positions open asks next whether to keep them with their stops or
+/// close them all. The hold is the confirmation; only what lets the bot trade real money again
+/// (resuming entries while live) asks for Face ID after it (`needsOwner`).
 struct BotControl: ViewModifier {
   @Environment(AppModel.self) private var model
   @Binding var isPresented: Bool
-  /// Stop bot, waiting for its own confirmation.
-  @State private var severe: OperatorCommand?
-  /// The action chosen in the sheet, run once the sheet has gone so its alert can show.
-  @State private var chosen: (() -> Void)?
-  /// Stop bot pressed with positions open: the sheet asks Close and stop or Leave open.
+  /// Stop the bot held with positions open: the sheet asks Close and stop or Leave open.
   @State private var choosing = false
 
   func body(content: Content) -> some View {
     content
-      .alert(Text(L10n.Control.stopTitle), isPresented: Binding(get: { severe != nil }, set: { if !$0 { severe = nil } }),
-        presenting: severe) { command in
-        Button(role: .destructive) { run(command) } label: { Text(L10n.Control.stopBot) }
-        Button(role: .cancel) {} label: { Text(L10n.Common.cancel) }
-      } message: { _ in
-        Text(Self.target(String(localized: L10n.Control.stopWarning), demo: model.connection.demo))
-      }
       // A sheet, not a confirmation dialog: on iOS 26 a dialog turns into a popover without its
       // Cancel button, pointing away from the power button.
       .sheet(isPresented: $isPresented, onDismiss: {
         choosing = false
-        chosen?()
-        chosen = nil
       }, content: {
         // As tall as the state, the actions and Cancel: nothing waits below the fold, and only at
         // accessibility text sizes, taller than the screen, does it scroll.
@@ -36,6 +26,11 @@ struct BotControl: ViewModifier {
           .sheetFitsContent()
           .presentationCornerRadius(Self.sheetRadius)
       })
+      // A command from the sheet the bot accepted: its card showed done, then the sheet goes.
+      .onChange(of: model.doneCommand) { old, new in
+        guard isPresented, new == nil, let old, Self.sheetCommands.contains(old) else { return }
+        isPresented = false
+      }
   }
 
   /// The bot's state, one line on what the actions do to broker stops, the actions and Cancel.
@@ -48,13 +43,8 @@ struct BotControl: ViewModifier {
         if let rows = model.stopSteps {
           StopStepsPane(rows: rows) { isPresented = false }
         } else if choosing, case .choose(let symbols) = StopQuestion.asked(positions: model.status?.positions ?? []) {
-          StopChoicePane(symbols: symbols, tag: tag, enabled: model.canCommand,
-            closing: model.inFlight == .stopBotMode(.closeAndStop)) {
-            // Face ID over the sheet, which then shows the steps as the bot reports them.
-            run(.stopBotMode(.closeAndStop))
-          } leaveOpen: {
-            chosen = { run(.stopBotMode(.leaveOpen)) }
-            isPresented = false
+          StopChoicePane(symbols: symbols, tag: tag) { command in
+            run(command)
           } cancel: {
             isPresented = false
           }
@@ -68,7 +58,7 @@ struct BotControl: ViewModifier {
     .background(Palette.background)
   }
 
-  /// The bot's state, one line on broker stops, Pause (or Resume) and Stop bot, then Cancel.
+  /// The bot's state, one line on broker stops, Pause (or Resume) and Stop the bot, then Cancel.
   @ViewBuilder private var controls: some View {
     HStack(spacing: Tokens.Space.s) {
       StateGlyph(stateSymbol, tone: stateTone, label: title, live: model.status?.botState == .running,
@@ -88,31 +78,24 @@ struct BotControl: ViewModifier {
         .foregroundStyle(Palette.lossText)
         .fixedSize(horizontal: false, vertical: true)
     }
-    if let status = model.status, model.canCommand {
+    if let status = model.status {
       // As on the board: pausing (or resuming) entries, then stopping the bot. Closing
-      // positions lives on the Positions tab (Close position, Close all).
+      // positions lives on the Positions tab (Close, Close all). A card that was pressed stays
+      // until it showed done, even once the status has turned.
       VStack(spacing: Tokens.Space.s) {
-        if status.entryStop {
-          action(L10n.Control.resume, symbol: Self.resumeSymbol, tier: .secondary(.accent)) {
-            run(.entryStop(on: false))
-          }
+        if pausing(status) {
+          card(.entryStop(on: true), title: CommandCardText.pauseTitle, done: CommandCardText.pauseDone,
+            line: CommandCardText.pauseLine, symbol: Symbols.pause, tone: .warning, press: .tap)
         } else {
-          action(L10n.Control.pause, symbol: Symbols.pause, tier: .secondary(.warning)) {
-            run(.entryStop(on: true))
-          }
+          card(.entryStop(on: false), title: CommandCardText.resumeTitle, done: CommandCardText.resumeDone,
+            line: CommandCardText.resumeLine, symbol: Self.resumeSymbol, tone: .accent,
+            press: .hold(seconds: Tokens.Hold.startSeconds))
         }
-        if status.botState == .running {
-          if status.positions.isEmpty {
-            action(L10n.Control.stopBot, symbol: Self.stopSymbol, tier: .destructive) { severe = .stopBot }
-          } else {
-            // With positions open the sheet asks what happens to them (boards IOSHome).
-            Button(role: .destructive) { choosing = true } label: {
-              Label { Text(L10n.Control.stopBot) } icon: { Image(systemName: Self.stopSymbol) }
-            }
-            .buttonStyle(.command(.destructive, tag: tag))
-            .fixedSize(horizontal: false, vertical: true)
+        if status.botState == .running || model.phase(.stopBot) != .ready {
+          card(.stopBot, title: CommandCardText.stopTitle, done: CommandCardText.stopDone,
+            line: CommandCardText.stopLine, symbol: Self.stopSymbol, tone: .loss,
+            press: .hold(seconds: Tokens.Hold.stopSeconds))
             .accessibilityIdentifier(AccessibilityID.botControlStop)
-          }
         }
       }
     }
@@ -120,23 +103,35 @@ struct BotControl: ViewModifier {
       Text(L10n.Common.cancel)
         .frame(maxWidth: .infinity)
     }
-    .buttonStyle(.action(.ghost, size: .large))
+    .buttonStyle(.action(.secondary, size: .large))
     .accessibilityIdentifier(AccessibilityID.botControlCancel)
   }
 
-  /// One action across the sheet, in its tier; it runs once the sheet has closed.
-  private func action(
-    _ title: LocalizedStringResource, symbol: String, tier: CommandButtonStyle.Tier, _ perform: @escaping () -> Void
+  /// Pause shows while entries run, Resume while they are paused; the one just pressed stays.
+  private func pausing(_ status: StatusV1) -> Bool {
+    if model.phase(.entryStop(on: true)) != .ready { return true }
+    if model.phase(.entryStop(on: false)) != .ready { return false }
+    return !status.entryStop
+  }
+
+  /// One command's action card across the sheet. Stop the bot with positions open asks what
+  /// happens to them before anything is sent.
+  private func card(
+    _ command: OperatorCommand, title: LocalizedStringResource, done: LocalizedStringResource,
+    line: LocalizedStringResource, symbol: String, tone: Tone, press: ActionCard.Press
   ) -> some View {
-    Button(role: tier == .destructive ? .destructive : nil) {
-      chosen = perform
-      isPresented = false
-    } label: {
-      Label { Text(title) } icon: { Image(systemName: symbol) }
+    let phase = model.phase(command)
+    let asks = Self.needsOwner(command, live: model.tradesLive)
+    return ActionCard(Text(title), done: Text(done),
+      consequence: Text(asks ? CommandCardText.thenBiometry(String(localized: line), Biometrics.name) : line),
+      symbol: symbol, tone: tone, press: press, phase: phase, tag: tag) {
+      if command == .stopBot, !(model.status?.positions.isEmpty ?? true) {
+        choosing = true
+      } else {
+        run(command)
+      }
     }
-    .buttonStyle(.command(tier, tag: tag))
-    // One row: as tall as its title needs (it wraps at large text sizes, never cut).
-    .fixedSize(horizontal: false, vertical: true)
+    .disabled(phase == .ready && !model.canCommand)
   }
 
   /// The "DEMO" pill on every command while commands go to the demo day.
@@ -171,35 +166,39 @@ struct BotControl: ViewModifier {
     return status.entryStop ? L10n.Control.statePaused(state) : L10n.Control.state(state)
   }
 
-  /// A confirmation's message with where the command goes, named every time: a demo switch left
-  /// on must never swallow a real command unnoticed.
-  static func target(_ message: String, demo: Bool) -> LocalizedStringResource {
-    demo ? L10n.Control.toDemo(message) : L10n.Control.toBot(message)
-  }
+  /// The commands this sheet sends that it closes after, once done; a close-and-stop keeps it
+  /// open for its steps (`StopStepsPane`).
+  static let sheetCommands: [OperatorCommand] = [
+    .entryStop(on: true), .entryStop(on: false), .stopBot, .stopBotMode(.leaveOpen),
+  ]
 
   private func run(_ command: OperatorCommand) {
-    Task { await Self.confirmAndSend(command, model: model) }
+    Task { await Self.send(command, model: model) }
   }
 
-  /// Face ID for anything that cancels, closes, stops or lets the bot trade again; only pausing
-  /// entries is safe without it. The model checks freshness before and after Face ID.
-  static func confirmAndSend(_ command: OperatorCommand, model: AppModel) async {
+  /// Sends a held or tapped command once, asking for Face ID first only when `needsOwner` says
+  /// so. The model checks freshness before and after Face ID.
+  static func send(_ command: OperatorCommand, model: AppModel) async {
     let reason = String(localized: L10n.Control.reason(Board.commandTitle(command.kind)))
-    if needsOwner(command) {
+    if needsOwner(command, live: model.tradesLive) {
       await model.send(command, confirmOwner: { await Biometrics.confirm(reason) })
     } else {
       await model.send(command)
     }
   }
 
-  /// Whether `command` needs the owner's Face ID or passcode: all but pausing entries. Resuming
-  /// entries lets the bot open trades again, so an unlocked phone alone is not enough for it.
-  static func needsOwner(_ command: OperatorCommand) -> Bool {
+  /// Whether `command` needs the owner's Face ID or passcode after its hold: only resuming
+  /// entries while the bot trades real money (`live`), which lets it open live trades again.
+  /// Stopping, closing and cancelling lower the risk, and their hold already confirms them.
+  static func needsOwner(_ command: OperatorCommand, live: Bool) -> Bool {
     switch command {
-    case .entryStop(let on): return !on
-    case .cancelOwnOrders, .cancelEntry, .flatten, .flattenSymbol, .stopBot, .stopBotMode, .emergency: return true
+    case .entryStop(let on): return !on && live
+    case .cancelOwnOrders, .cancelEntry, .flatten, .flattenSymbol, .stopBot, .stopBotMode, .emergency: return false
     }
   }
+
+  /// Whether Start the bot needs Face ID after its hold: while the bot trades real money.
+  static func needsOwnerToStart(live: Bool) -> Bool { live }
 }
 
 extension View {

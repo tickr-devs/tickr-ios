@@ -4744,23 +4744,6 @@
         }
       }
     },
-    "control.flattenAll" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close all"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cerrar todo"
-          }
-        }
-      }
-    },
     "control.pause" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4825,40 +4808,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Iniciar bot"
-          }
-        }
-      }
-    },
-    "control.startTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start the bot?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Iniciar el bot?"
-          }
-        }
-      }
-    },
-    "control.startWarning" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Mac starts the bot job through launchd, as on a scheduled morning: preflight first, then trading if every check passes. An earlier Stop is cleared, so scheduled starts run again. Face ID confirms."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La Mac inicia el trabajo del bot mediante launchd, como en una mañana programada: primero la verificación previa y luego el trading si pasan todas las comprobaciones. Se borra un Detener anterior, así que los inicios programados vuelven a ejecutarse. Face ID lo confirma."
           }
         }
       }
@@ -4931,40 +4880,6 @@
         }
       }
     },
-    "control.stopTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop the bot?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Detener el bot?"
-          }
-        }
-      }
-    },
-    "control.stopWarning" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It stays stopped, also tomorrow, until you press Start bot in Settings. Refused while a trade is open or entering: close it first. Face ID confirms."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sigue detenido, también mañana, hasta que pulses Iniciar bot en Ajustes. Se rechaza mientras haya una operación abierta o entrando: ciérrala primero. Face ID lo confirma."
-          }
-        }
-      }
-    },
     "control.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4978,40 +4893,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Control del bot"
-          }
-        }
-      }
-    },
-    "control.toBot" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@\n\nSent to: the bot."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@\n\nEnviado a: el bot."
-          }
-        }
-      }
-    },
-    "control.toDemo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@\n\nDEMO day: nothing is sent, the app only plays its recording."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@\n\nDía DEMO: no se envía nada, la app solo reproduce su grabación."
           }
         }
       }
@@ -7474,108 +7355,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Revisado %@"
-          }
-        }
-      }
-    },
-    "positions.closeAllMessage" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The bot pauses entries, cancels its working entry orders and closes every position at market (%@), so it does not enter again."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El bot pausa las entradas, cancela sus órdenes de entrada pendientes y cierra todas las posiciones a mercado (%@), así que no vuelve a entrar."
-          }
-        }
-      }
-    },
-    "positions.closeAllTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close all %lld positions?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Cerrar las %lld posiciones?"
-          }
-        }
-      }
-    },
-    "positions.closeLastTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close the last position?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Cerrar la última posición?"
-          }
-        }
-      }
-    },
-    "positions.closeMessage" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The bot cancels the stop, re-reads the quantity and sells %@ shares at market. Other positions are not touched."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El bot cancela el stop, vuelve a leer la cantidad y vende %@ acciones a mercado. Las demás posiciones no se tocan."
-          }
-        }
-      }
-    },
-    "positions.closeNow" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close %@ now?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Cerrar %@ ahora?"
-          }
-        }
-      }
-    },
-    "positions.closePosition" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close position"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cerrar posición"
           }
         }
       }

@@ -10,7 +10,6 @@ struct SettingsView: View {
   static let statusSymbol = "antenna.radiowaves.left.and.right"
   static let signOutSymbol = "rectangle.portrait.and.arrow.right"
   static let stateSymbol = "power"
-  static let startSymbol = "play.fill"
   static let configSymbol = "doc.plaintext.fill"
   static let appSymbol = "app.fill"
   static let contractSymbol = "doc.text.fill"
@@ -31,7 +30,6 @@ struct SettingsView: View {
   @State private var signIn = Container.shared.signInState()
   @State private var notifications = Container.shared.notificationPermission()
   @State private var showControl = false
-  @State private var confirmStart = false
   @State private var tour = Container.shared.tour()
   @Environment(\.dismiss) private var dismiss
 
@@ -101,22 +99,6 @@ struct SettingsView: View {
     .task(id: model.connection.url) { await model.followJobs() }
     .task(id: model.connection.url) { await model.refreshConfig() }
     .botControl(isPresented: $showControl)
-    .alert(Text(L10n.Control.startTitle), isPresented: $confirmStart) {
-      Button {
-        Task {
-          let reason = String(localized: L10n.Control.reason(String(localized: L10n.Control.startBot)))
-          await model.startBot(confirmOwner: { await Biometrics.confirm(reason) })
-        }
-      } label: {
-        Text(L10n.Control.startBot)
-      }
-      Button(role: .cancel) {} label: { Text(L10n.Common.cancel) }
-    } message: {
-      Text(L10n.Control.startWarning)
-    }
-    .onChange(of: model.canStartBot) { _, enabled in
-      if !enabled { confirmStart = false }
-    }
     .confirmationDialog(Text(Self.isPad ? L10n.SignIn.signOutIPad : L10n.SignIn.signOutIPhone),
       isPresented: $confirmSignOut, titleVisibility: .visible) {
       Button(role: .destructive) {
@@ -142,9 +124,8 @@ struct SettingsView: View {
       } subtitle: {
         Text(status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count))
       }
-      // The design's command under the state: Stop bot (destructive; bot control confirms it) while
-      // it runs, Start bot (primary; the Mac's launchd starts the bot job, preflight first) when
-      // stopped.
+      // The design's command under the state: Stop bot, which opens bot control (its Stop card is
+      // held there), while it runs; Start the bot's held card (preflight first) when stopped.
       let tag = model.connection.demo ? Text(L10n.Control.demoTag) : nil
       if running && model.canCommand {
         Button { showControl = true } label: {
@@ -153,13 +134,9 @@ struct SettingsView: View {
         .buttonStyle(.command(.destructive, tag: tag))
         .fixedSize(horizontal: false, vertical: true)
         .inFlight(model.inFlight == .stopBot ? Text(OperatorCommand.stopBot.inFlightTitle) : nil)
-      } else if model.canStartBot && (status.botState == .stopped || model.response?.stale == true) {
-        Button { confirmStart = true } label: {
-          Label { Text(L10n.Control.startBot) } icon: { Image(systemName: Self.startSymbol) }
-        }
-        .buttonStyle(.command(.primary, tag: tag))
-        .fixedSize(horizontal: false, vertical: true)
-        .inFlight(model.botStarting ? Text(InFlightText.startBot) : nil)
+      } else if model.startPhase != .ready
+        || model.canStartBot && (status.botState == .stopped || model.response?.stale == true) {
+        StartBotCard()
       }
       NavigationLink {
         ConfigView()

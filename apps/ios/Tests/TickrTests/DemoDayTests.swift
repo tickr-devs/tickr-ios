@@ -84,14 +84,6 @@ import TickrKit
     defaults.removePersistentDomain(forName: "DemoDayTests")
   }
 
-  @MainActor
-  @Test func everyConfirmationNamesWhereTheCommandGoes() {
-    #expect(BotControl.target("Stops the bot.", demo: true).key == "control.toDemo")
-    #expect(BotControl.target("Stops the bot.", demo: false).key == "control.toBot")
-    let demo = String(localized: BotControl.target("Stops the bot.", demo: true))
-    #expect(demo.hasPrefix("Stops the bot.") && demo.contains("DEMO"))
-  }
-
   /// The file `pair-simulator` leaves: the address and the token, both required.
   @Test func theSimulatorTokenFileNeedsBothFields() {
     let good = Data(#"{"address": "http://127.0.0.1:8767", "token": "abc"}"#.utf8)
