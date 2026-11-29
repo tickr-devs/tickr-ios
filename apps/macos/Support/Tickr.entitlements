@@ -4,7 +4,7 @@
 <dict>
 	<!-- The bot's push alerts (APNs). Used only when the app is signed with a team
 	     (TICKR_MAC_ENTITLEMENTS in apps/Config/Team.xcconfig). Exporting for distribution sets
-	     production from the profile; the token's environment comes from TICKR_APS_ENVIRONMENT. -->
+	     production from the profile, which the app reads to tell the bot its tokens' environment. -->
 	<key>com.apple.developer.aps-environment</key>
 	<string>development</string>
 	<!-- Passkeys of tickr.bot for the native sign-in: tickr.bot's apple-app-site-association lists this app. -->

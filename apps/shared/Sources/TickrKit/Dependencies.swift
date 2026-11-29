@@ -27,6 +27,25 @@ extension Container {
     }
   }
 
+  /// Client of GET /app-support at an address: no token and no sign-in needed (the bot answers
+  /// it to anyone), so a too-old build learns it before it signs in. The demo day's address is
+  /// answered by its recording, which holds no such read.
+  public var appSupportClient: ParameterFactory<APIClient.Endpoint, APIClient> {
+    self { endpoint in
+      if DemoDay.isDemo(endpoint.baseURL) {
+        return APIClient(baseURL: endpoint.baseURL, transport: self.demoSource())
+      }
+      return APIClient(baseURL: endpoint.baseURL, transport: self.urlSession())
+    }
+  }
+
+  /// Whether the bot still serves this build (`AppUpdateGate`): one per app run, so a refusal on
+  /// any screen closes it for all. Tests give one without a build.
+  @MainActor
+  public var appUpdateGate: Factory<AppUpdateGate> {
+    self { AppUpdateGate(build: .main) }.cached
+  }
+
   /// The demo day the apps carry (`DemoDay.jsonl`, `tickr demo --record`), playing in a loop
   /// from the moment it is first asked for. One per app run, so every screen sees the same frame.
   public var demoSource: Factory<DemoSource> {

@@ -90,10 +90,6 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         # The Simulator's own token file on this Mac, read by a Simulator build at launch.
         TickrSimulatorTokenFile: $(TICKR_SIMULATOR_FILE)
-        # The APNs environment of this build's push token (TICKR_APS_ENVIRONMENT in
-        # apps/Config/Identity.xcconfig: development for Debug, production for Release), which the
-        # app tells the bot (TickrKit PushIdentity).
-        TickrApsEnvironment: $(TICKR_APS_ENVIRONMENT)
         # Plain HTTP is allowed only to local addresses (the Simulator reaches the Mac's API on
         # 127.0.0.1). Remote access goes through HTTPS (Tailscale serve).
         NSAppTransportSecurity:
