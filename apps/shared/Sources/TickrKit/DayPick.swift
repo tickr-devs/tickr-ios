@@ -62,12 +62,10 @@ public enum DayPick {
   }
 }
 
-extension BotRun {
-  /// When the bot's next session starts while it is off by its schedule; nil otherwise.
-  public var nextStart: Date? {
-    switch self {
-    case .off(let start, _, _), .startingSoon(let start, _): return start
-    case .starting, .running, .silent: return nil
-    }
+
+extension StatusResponseV1 {
+  /// The New York date of the bot's next run by its schedule (`next_start_at`); nil without one.
+  public var nextSessionDay: WireDate? {
+    schedule.map { WireDate(newYorkDateOf: $0.nextStartAt.date) }
   }
 }

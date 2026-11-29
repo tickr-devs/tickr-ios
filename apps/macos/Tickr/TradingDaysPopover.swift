@@ -15,7 +15,7 @@ struct TradingDaysPopover: View {
 
   var body: some View {
     TradingDayPicker(days: model.days, today: model.today, shown: model.shownDay,
-      next: model.botRun?.nextStart.map { WireDate(newYorkDateOf: $0) }) { picked in
+      next: model.response?.nextSessionDay) { picked in
       if let picked, picked != model.today { model.selectedDay = picked } else { model.showToday() }
       close()
     }

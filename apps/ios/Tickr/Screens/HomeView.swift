@@ -193,7 +193,7 @@ extension HomeView {
       : L10n.Activity.lastSession(DayText.day(written)))
     return DaySwitch(caption: past ?? (isToday ? nil : DayText.day(written)), day: day, away: past != nil,
       steps: dayModel.arrows, days: dayModel.days, today: model.today, shown: dayModel.day,
-      next: model.botRun?.nextStart.map { WireDate(newYorkDateOf: $0) }) { picked in
+      next: model.response?.nextSessionDay) { picked in
         step { dayModel.show(picked) }
       }
       .accessibilityIdentifier(AccessibilityID.daySwitch)

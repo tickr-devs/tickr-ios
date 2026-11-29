@@ -10,6 +10,8 @@ public struct TradingDayPicker: View {
   /// month.
   static let swipeStart: CGFloat = 20
   static let swipeDistance: CGFloat = 40
+  /// Largest text size of the month's grid.
+  static let largestGridText = DynamicTypeSize.xxxLarge
   /// Accessibility id of the calendar, for the UI tests.
   public static let id = "day-picker"
 
@@ -20,8 +22,8 @@ public struct TradingDayPicker: View {
   @State private var month: DayCalendar.Month
   @State private var chosen: WireDate
 
-  /// `shown` the day shown now (today when live); `next` the next session's day when the bot is
-  /// off by its schedule; `pick` shows a day (nil: today, live).
+  /// `shown` the day shown now (today when live); `next` the day of the bot's next run by its
+  /// schedule; `pick` shows a day (nil: today, live).
   public init(
     days: [DaySummary], today: WireDate, shown: WireDate, next: WireDate?,
     pick: @escaping @MainActor (WireDate?) -> Void
@@ -45,8 +47,13 @@ public struct TradingDayPicker: View {
       header
       DayPickGrid(month: month, days: days, today: today, next: next, chosen: chosen) { chosen = $0 }
         .id(month)
+        // Five columns hold the month's figures up to the largest text size before the
+        // accessibility sizes; past it a cell's figure would push the grid off the screen. The
+        // chips, the month, the summary and the button keep growing.
+        .dynamicTypeSize(...Self.largestGridText)
         .contentShape(Rectangle())
-        .gesture(swipe)
+        // Beside the cells' own taps, so a sideways drag that starts on a day still turns the month.
+        .simultaneousGesture(swipe)
       DayPickLegend(days: DayPick.recordedDays(in: month, days: days),
         total: DayCalendar.total(of: month, days: days.filter { $0.session != .closed }))
       DayPickSummary(day: chosen, summary: days.first { $0.day == chosen }, today: today)
@@ -59,6 +66,17 @@ public struct TradingDayPicker: View {
     }
     .animation(Tokens.Motion.standard, value: month)
     .sensoryFeedback(.selection, trigger: chosen)
+    #if os(macOS)
+    // On the Mac ← → move between the days that can be picked and Return shows the one moved to.
+    .focusable()
+    .focusEffectDisabled()
+    .onKeyPress(.leftArrow) { move(-1) }
+    .onKeyPress(.rightArrow) { move(1) }
+    .onKeyPress(.return) {
+      pick(chosen == today ? nil : chosen)
+      return .handled
+    }
+    #endif
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(Self.id)
   }
@@ -140,6 +158,22 @@ public struct TradingDayPicker: View {
       .foregroundStyle(Palette.infoText)
       .frame(minWidth: Tokens.Size.touchTarget, minHeight: Tokens.Size.touchTarget)
       .dimmedWhenDisabled()
+  }
+
+  /// The days ← → step through: the recorded open days and today, oldest first.
+  private var pickable: [WireDate] {
+    Array(Set(days.filter { $0.session != .closed }.map(\.day) + [today])).sorted()
+  }
+
+  /// Moves the picked day `step` places among `pickable`, and the month with it.
+  private func move(_ step: Int) -> KeyPress.Result {
+    let order = pickable
+    guard let index = order.firstIndex(of: chosen) else { return .ignored }
+    let target = index + step
+    guard order.indices.contains(target) else { return .handled }
+    chosen = order[target]
+    month = DayCalendar.Month(chosen)
+    return .handled
   }
 
   /// A sideways swipe on the month: to the right the month before, to the left the month after.

@@ -49,6 +49,9 @@ struct DayPickCell: View {
     }
     .buttonStyle(DayPickPress(scale: reduceMotion ? 1 : Self.pressedScale))
     .disabled(!picks)
+    // The grid stops growing at the largest text size before the accessibility sizes; a long
+    // press shows the cell's words large, as the tab bar does.
+    .accessibilityShowsLargeContentViewer()
     .accessibilityLabel(Text(verbatim: phrase))
     .accessibilityAddTraits(chosen ? .isSelected : [])
   }
