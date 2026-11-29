@@ -12,6 +12,7 @@ struct TickrApp: App {
   @State private var opening = true
   /// Until the flying mark has landed in Home's title: Home's cards wait to rise until then.
   @State private var landed = false
+  @Environment(\.scenePhase) private var scenePhase
 
   var body: some Scene {
     WindowGroup {
@@ -24,6 +25,10 @@ struct TickrApp: App {
         .readFailureContext(model)
         .environment(model)
         .tint(Palette.info)
+        // Live Activities may be turned on in Settings while the app is away.
+        .onChange(of: scenePhase) { _, phase in
+          if phase == .active { LiveActivityTokens.current(Container.shared.pushRegistrar()) }
+        }
     }
   }
 }
