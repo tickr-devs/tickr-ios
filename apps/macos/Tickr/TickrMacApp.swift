@@ -42,6 +42,7 @@ struct TickrMacApp: App {
     PreviewAPI.serveFixturesIfAsked()
     #endif
     let model = Container.shared.appModel()
+    MacOwner.protect(model)
     model.start()
     #if DEBUG
     LayoutSweep.startIfAsked(model: model)

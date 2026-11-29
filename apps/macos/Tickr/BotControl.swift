@@ -253,7 +253,8 @@ struct BotCommandCard: View {
     case .pauseEntries:
       return (CommandCardText.pauseTitle, CommandCardText.pauseDone, CommandCardText.pauseLine)
     case .resumeEntries:
-      return (CommandCardText.resumeTitle, CommandCardText.resumeDone, CommandCardText.resumeLine)
+      return (CommandCardText.resumeTitle, CommandCardText.resumeDone,
+        model.cardLine(CommandCardText.resumeLine, for: action.command))
     case .stopBot:
       return (CommandCardText.stopTitle, CommandCardText.stopDone, CommandCardText.stopLine)
     case .flatten(let symbol):

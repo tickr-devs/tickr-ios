@@ -2088,6 +2088,23 @@
         }
       }
     },
+    "kit.card.password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your password"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tu contraseña"
+          }
+        }
+      }
+    },
     "kit.card.pauseDone" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -52,7 +52,8 @@ struct StopStepsSection: View {
 }
 
 /// Start the bot on Overview (`AppModel.startBot`, the API's start on the bot's host, preflight first) as the button library's
-/// action card, held 1 s: the hold is the confirmation.
+/// action card, held 1 s: the hold is the confirmation, and while the bot trades live Touch ID
+/// or the password follows it (`AppModel.needsOwner`).
 struct OverviewStartButton: View {
   @Environment(AppModel.self) private var model
 
@@ -62,7 +63,7 @@ struct OverviewStartButton: View {
   var body: some View {
     let phase = model.startPhase
     ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
-      consequence: Text(CommandCardText.startLine), symbol: BotAction.resumeSymbol, tone: .accent,
+      consequence: Text(model.cardLine(CommandCardText.startLine, for: nil)), symbol: BotAction.resumeSymbol, tone: .accent,
       press: .hold(seconds: Tokens.Hold.startSeconds), phase: phase,
       tag: model.demoDay ? Text(L10n.Bot.demoTag) : nil) {
       Task { await model.startBot() }

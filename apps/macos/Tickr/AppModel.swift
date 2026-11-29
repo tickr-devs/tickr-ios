@@ -133,11 +133,14 @@ public final class AppModel {
   /// Whether this device is signed in with the bot (`SignInState`): its requests to the bot's
   /// address carry the access token `BotSession` keeps (never in the demo day).
   public private(set) var signedIn: Bool
-  /// Proves the owner is the one pressing (Face ID or the passcode on iPad) before a command is
-  /// sent, `nil` for starting the bot, with the command's title as the reason; false refuses the
-  /// command and sends nothing. Set by the iPad; nil on the Mac, which asks nothing more than the
-  /// screens' own questions.
+  /// Proves the owner is the one pressing before a command is sent, `nil` for starting the bot,
+  /// with the command's title as the reason; false refuses the command and sends nothing. The
+  /// iPad asks Face ID or the passcode for every command but pausing; the Mac asks Touch ID or
+  /// the password only where `needsOwner` says so (`MacOwner`).
   @ObservationIgnored public var ownerCheck: (@MainActor (OperatorCommand?, String) async -> Bool)?
+  /// The check the Mac asks after a card's hold where `needsOwner` says so ("Touch ID"), named on
+  /// the card; nil where the cards name none (the iPad).
+  @ObservationIgnored public var ownerName: String?
   /// Where every read and command of the screens goes: the address with its token.
   public var endpoint: APIClient.Endpoint {
     APIClient.Endpoint(baseURL: baseURL, token: token, signedIn: signedIn && !demoDay && address == BotAddress.url)
@@ -1297,6 +1300,31 @@ public final class AppModel {
     if let inFlight, action.sends(inFlight) { return .loading }
     if let doneCommand, action.sends(doneCommand) { return .done }
     return .ready
+  }
+
+  /// The bot trades real money: its status names Production, or an environment the app does not
+  /// know, or there is no status to say (never taken for paper).
+  var tradesLive: Bool {
+    guard let name = status?.environment, let environment = BotEnvironment(rawValue: name) else { return true }
+    return environment == .production
+  }
+
+  /// Whether `command` (nil: starting the bot) needs the owner's check after its hold on the Mac:
+  /// only what lets the bot trade real money again, resuming entries or starting it, while it
+  /// trades live. Stopping, closing and cancelling lower the risk, and their hold confirms them.
+  static func needsOwner(_ command: OperatorCommand?, live: Bool) -> Bool {
+    guard let command else { return live }
+    switch command {
+    case .entryStop(let on): return !on && live
+    case .cancelOwnOrders, .cancelEntry, .flatten, .flattenSymbol, .stopBot, .stopBotMode, .emergency: return false
+    }
+  }
+
+  /// A card's consequence line, followed by the owner's check where this device asks one after
+  /// the hold ("… · then Touch ID").
+  func cardLine(_ line: LocalizedStringResource, for command: OperatorCommand?) -> LocalizedStringResource {
+    guard let ownerName, Self.needsOwner(command, live: tradesLive) else { return line }
+    return CommandCardText.thenBiometry(String(localized: line), ownerName)
   }
 
   /// Start the bot's card, as `phase(_:)`.
