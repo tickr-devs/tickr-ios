@@ -86,5 +86,12 @@ public extension Tokens {
     public static let themeFont = Font.system(size: themeSymbol, weight: .semibold)
     /// How much a chip shrinks while pressed.
     public static let chipPressed: CGFloat = 0.94
+    /// The big chip on a group card (all of the card's alerts on one channel): height, corner
+    /// radius, and the inner padding beside its symbol and words.
+    public static let bigChipHeight: CGFloat = 44
+    public static let bigChipRadius: CGFloat = 14
+    public static let bigChipPadding: CGFloat = 12
+    /// A big chip with some of the card's alerts on: its outline, as a share of the channel's colour.
+    public static let bigChipSome = 0.45
   }
 }

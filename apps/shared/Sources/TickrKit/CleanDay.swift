@@ -10,13 +10,19 @@ public enum CleanVerdict: String, Codable, Sendable {
   case unknown
 }
 
-/// What made a day not clean.
-public enum CleanCauseKind: String, Codable, Sendable {
+/// What made a day not clean. A kind from a newer bot reads as `other`, never as a failed read.
+public enum CleanCauseKind: String, Codable, Sendable, CaseIterable {
   case reconcileMismatch = "reconcile_mismatch"
   case unknownOrderOutcome = "unknown_order_outcome"
   case unprotectedPosition = "unprotected_position"
   case safetyExit = "safety_exit"
   case dayEndNotClean = "day_end_not_clean"
+  case other
+
+  public init(from decoder: Decoder) throws {
+    let raw = try decoder.singleValueContainer().decode(String.self)
+    self = CleanCauseKind(rawValue: raw) ?? .other
+  }
 }
 
 /// One reason a day was not clean, with the journal entries that show it.
@@ -24,11 +30,15 @@ public struct CleanCause: Codable, Hashable, Sendable {
   public let kind: CleanCauseKind
   public let text: String
   public let journalSeqs: [Int]
+  /// How many orders, trades or journal rows the cause covers; nil when the bot gives no whole
+  /// number or predates the field. A day-end cause can carry 0 (the day did not close flat or
+  /// agree with the broker without an open trade), so it is not a trade count to show as such.
+  public let count: Int?
   /// `text` as codes (docs/api.md, "Reason codes").
   public let textCodes: [ReasonV1]
 
   enum CodingKeys: String, CodingKey {
-    case kind, text
+    case kind, text, count
     case journalSeqs = "journal_seqs"
     case textCodes = "text_codes"
   }
@@ -38,6 +48,7 @@ public struct CleanCause: Codable, Hashable, Sendable {
     kind = try c.decode(CleanCauseKind.self, forKey: .kind)
     text = try c.decode(String.self, forKey: .text)
     journalSeqs = try c.decode([Int].self, forKey: .journalSeqs)
+    count = try c.decodeIfPresent(Int.self, forKey: .count)
     textCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .textCodes) ?? []
   }
 }

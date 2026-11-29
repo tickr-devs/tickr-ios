@@ -18,6 +18,9 @@ enum Pace {
   /// The day's flow (screener chips, stage counts, stops, reconciliation) and the symbols the
   /// strategy is watching closely; both change with every decision.
   static let flowSeconds: Double = 5
+  /// The day's cards and the quotes while nothing moves them: a recorded past day (its answers
+  /// are settled), or the bot resting by its schedule.
+  static let restSeconds: Double = 60
   /// The broker account read the bot keeps (GET /account); the API serves the bot's last read.
   static let accountSeconds: Double = 15
   /// The Lab's replay (GET /lab/replay) while the Lab is open: idle or done, and while it runs.
@@ -124,7 +127,12 @@ public final class AppModel {
   public private(set) var address: URL
   /// The "Demo day" switch (Settings › General): the app shows the demo day it carries (TickrKit
   /// `DemoDay`, played from its recording, never the network), and no other day.
-  public private(set) var demoDay: Bool
+  public private(set) var demoSwitch: Bool
+  /// The first-run tour runs: the app shows the same demo day until it ends, whatever the switch
+  /// says. Never saved: every launch starts on the bot's own data.
+  public private(set) var touring = false
+  /// The app shows the demo day: the switch is on, or the tour runs.
+  public var demoDay: Bool { demoSwitch || touring }
   /// The address the app talks to: `address`, or the demo day's (`DemoDay.address`).
   public var baseURL: URL { DemoDay.address(address, demo: demoDay) }
   /// A fixed token for the bot: the iPad Simulator's own (`pair-simulator`); nil otherwise, a
@@ -141,6 +149,12 @@ public final class AppModel {
   /// The check the Mac asks after a card's hold where `needsOwner` says so ("Touch ID"), named on
   /// the card; nil where the cards name none (the iPad).
   @ObservationIgnored public var ownerName: String?
+  /// The bot's own endpoint while the tour shows the demo day (`TourWatch`); nil when the
+  /// "Demo day" switch is on, and the app shows no bot.
+  public var botEndpoint: APIClient.Endpoint? {
+    guard !demoSwitch else { return nil }
+    return APIClient.Endpoint(baseURL: address, token: token, signedIn: signedIn && address == BotAddress.url)
+  }
   /// Where every read and command of the screens goes: the address with its token.
   public var endpoint: APIClient.Endpoint {
     APIClient.Endpoint(baseURL: baseURL, token: token, signedIn: signedIn && !demoDay && address == BotAddress.url)
@@ -260,6 +274,9 @@ public final class AppModel {
   @ObservationIgnored private var cardsDay: WireDate?
   /// Number of the newest `readDayCards`; only it lifts `cardsDay` when it ends.
   @ObservationIgnored private var cardsRead = 0
+  /// When the periodic flow read last ran (`start`), which reads calmly on a past day or while
+  /// the bot rests.
+  @ObservationIgnored private var flowReadAt: Date?
   /// What was read of the past days shown last: a day picked again shows at once, then is read
   /// again behind it (`PastDays`).
   @ObservationIgnored private var pastDays = PastDays<DayParts>()
@@ -341,7 +358,7 @@ public final class AppModel {
     self.address = baseURL
     self.token = token
     self.signedIn = signedIn
-    self.demoDay = demoDay
+    self.demoSwitch = demoDay
     let shown = DemoDay.address(baseURL, demo: demoDay)
     self.client = Container.shared.apiClient(APIClient.Endpoint(baseURL: shown, token: demoDay ? nil : token,
       signedIn: signedIn && !demoDay && baseURL == BotAddress.url))
@@ -353,6 +370,9 @@ public final class AppModel {
   public var headline: Headline {
     Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
+  /// The bot rests by its schedule (off until its next session, or about to start): nothing it
+  /// reads changes then.
+  public var restsBySchedule: Bool { botRun?.calm == true }
   /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
   /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {
@@ -560,7 +580,13 @@ public final class AppModel {
     tasks.append(Task { [weak self] in
       while !Task.isCancelled {
         guard let self else { return }
-        await self.refreshFlow()
+        // Calm (a past day, or the bot resting): read once per `restSeconds`, but look every
+        // `flowSeconds`, so the session's start is followed at once.
+        let calm = !self.isLive || self.restsBySchedule
+        if !calm || self.flowReadAt.map({ Date.now.timeIntervalSince($0) >= Pace.restSeconds }) ?? true {
+          self.flowReadAt = Date.now
+          await self.refreshFlow()
+        }
         try? await Task.sleep(for: .seconds(Pace.flowSeconds))
       }
     })
@@ -574,6 +600,12 @@ public final class AppModel {
     tasks.append(Task { [weak self] in
       while !Task.isCancelled {
         guard let self else { return }
+        // No session, no new prices: the quotes are read again once the bot is up.
+        // Looks again at the status's pace, so the quotes follow the session's start at once.
+        guard !self.restsBySchedule else {
+          try? await Task.sleep(for: .seconds(self.pollSeconds))
+          continue
+        }
         // Until the settings say how often (an older API has no /quotes), wait as the status does.
         let seconds = LiveQuotes.pollSeconds(self.settings)
         if seconds != nil { await self.quotes.refresh(self.client) }
@@ -613,7 +645,7 @@ public final class AppModel {
     address = endpoint.baseURL
     token = endpoint.token
     signedIn = endpoint.signedIn
-    demoDay = false
+    demoSwitch = false
     selectedDay = nil
     reconnect()
     followSignIn()
@@ -638,8 +670,22 @@ public final class AppModel {
   /// Turn the demo day on or off (Settings › General). On: the demo day, and the day picker
   /// stays on it. Off: back to the bot at `address`, on today.
   public func setDemoDay(_ on: Bool) {
-    guard on != demoDay else { return }
-    demoDay = on
+    guard on != demoSwitch else { return }
+    showing { demoSwitch = on }
+  }
+
+  /// The tour runs, or ended: the demo day while it runs; after it, back to what the switch says.
+  public func setTouring(_ on: Bool) {
+    guard on != touring else { return }
+    showing { touring = on }
+  }
+
+  /// Makes `change` to what turns the demo day on or off, and reads again from nothing when the
+  /// day shown changed.
+  private func showing(_ change: () -> Void) {
+    let was = demoDay
+    change()
+    guard demoDay != was else { return }
     selectedDay = nil
     reconnect()
     followSignIn()
@@ -908,6 +954,12 @@ public final class AppModel {
   /// shown; a refusal is kept in `alertRouting.changeError`.
   public func setAlertRoute(_ cell: AlertCell, on: Bool) async {
     await alertRouting.set(cell, on: on, client: client)
+  }
+
+  /// Turns every cell of a group card on one channel on or off as one change (PUT
+  /// /alerts/routing with an array): all or nothing.
+  public func setAlertRoutes(_ cells: [AlertCell], on: Bool) async {
+    await alertRouting.set(all: cells, on: on, client: client)
   }
 
   public func refreshConfig() async {

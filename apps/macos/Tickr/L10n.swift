@@ -831,8 +831,9 @@ enum L10n {
     static var notReachable: LocalizedStringResource {
       LocalizedStringResource("settings.notReachable", defaultValue: "Not reachable", bundle: L10n.bundle)
     }
-    static func connectedTo(_ address: String) -> LocalizedStringResource {
-      LocalizedStringResource("settings.connectedTo", defaultValue: "Connected to \(address).", bundle: L10n.bundle)
+    /// Settings › Connection: the bot answers.
+    static var linkConnected: LocalizedStringResource {
+      LocalizedStringResource("settings.linkConnected", defaultValue: "Connected", bundle: L10n.bundle)
     }
     static var menuBar: LocalizedStringResource {
       LocalizedStringResource("settings.menuBar", defaultValue: "Menu bar", bundle: L10n.bundle)
@@ -1835,10 +1836,6 @@ enum L10n {
         defaultValue: "Clean day: the broker and the bot's records agreed, every position had its stop, and the day ended flat.",
         bundle: L10n.bundle)
     }
-    /// Tooltip of a day that was not clean, with what made it so.
-    static func notCleanDay(_ causes: String) -> LocalizedStringResource {
-      LocalizedStringResource("trades.notCleanDay", defaultValue: "Not clean: \(causes)", bundle: L10n.bundle)
-    }
     /// Tooltip of a day whose clean-day verdict is unknown.
     static func cleanUnknown(_ cause: String) -> LocalizedStringResource {
       LocalizedStringResource("trades.cleanUnknown", defaultValue: "Verdict unknown: \(cause)", bundle: L10n.bundle)
@@ -1854,10 +1851,6 @@ enum L10n {
     /// Note after the needs-a-look badge on Trades & days.
     static var recordsDiffer: LocalizedStringResource {
       LocalizedStringResource("trades.recordsDiffer", defaultValue: "records differ", bundle: L10n.bundle)
-    }
-    /// Day header badge: the day was not clean.
-    static var needsLookBadge: LocalizedStringResource {
-      LocalizedStringResource("trades.needsLookBadge", defaultValue: "Needs a look", bundle: L10n.bundle)
     }
     /// Calendar legend of the green dot.
     static var cleanLegend: LocalizedStringResource {
@@ -2969,11 +2962,6 @@ enum L10n {
     static var mismatch: LocalizedStringResource {
       LocalizedStringResource("screener.mismatch", defaultValue: "Mismatch", bundle: L10n.bundle)
     }
-    /// Flow read failed.
-    static func unavailable(_ cause: String) -> LocalizedStringResource {
-      LocalizedStringResource("screener.unavailable", defaultValue: "The bot's API did not return the flow: \(cause)",
-        bundle: L10n.bundle)
-    }
   }
   enum Watching {
     /// Card title: symbols the strategy is closest to entering.
@@ -3036,11 +3024,6 @@ enum L10n {
     static var none: LocalizedStringResource {
       LocalizedStringResource("watching.none",
         defaultValue: "Nothing armed right now. A symbol shows here while the strategy waits for its setup.",
-        bundle: L10n.bundle)
-    }
-    /// Watching read failed.
-    static func unavailable(_ cause: String) -> LocalizedStringResource {
-      LocalizedStringResource("watching.unavailable", defaultValue: "The bot's API did not return the watched symbols: \(cause)",
         bundle: L10n.bundle)
     }
     /// Bar and VoiceOver name: how close the deciding check is to passing.
@@ -3140,10 +3123,6 @@ enum L10n {
     static func context(_ day: String, _ time: String, _ caption: String) -> LocalizedStringResource {
       LocalizedStringResource("symbols.context", defaultValue: "\(day) · \(time) ET · \(caption)", bundle: L10n.bundle)
     }
-    /// A failed read of the symbols or movers; argument: the error.
-    static func unavailable(_ error: String) -> LocalizedStringResource {
-      LocalizedStringResource("symbols.unavailable", defaultValue: "Unavailable: \(error)", bundle: L10n.bundle)
-    }
     /// Search field: filters the rows by symbol.
     static var search: LocalizedStringResource {
       LocalizedStringResource("symbols.search", defaultValue: "Search symbol", bundle: L10n.bundle)
@@ -3212,16 +3191,28 @@ enum L10n {
     static var none: LocalizedStringResource {
       LocalizedStringResource("fastMovers.none", defaultValue: "No fast movers yet today.", bundle: L10n.bundle)
     }
-    /// A failed read of GET /movers; argument: the error.
-    static func unavailable(_ error: String) -> LocalizedStringResource {
-      LocalizedStringResource("fastMovers.unavailable", defaultValue: "Fast movers unavailable: \(error)", bundle: L10n.bundle)
-    }
   }
   // END Screens
 
   /// A read of one card's data that failed while the link to the bot is up (its cause is behind
   /// Details).
   enum ReadFailed {
+    /// Overview's flow when the day's /flow read failed.
+    static var flow: LocalizedStringResource {
+      LocalizedStringResource("readFailed.flow", defaultValue: "Couldn't read the day's funnel", bundle: L10n.bundle)
+    }
+    /// The watched symbols when the /watching read failed.
+    static var watching: LocalizedStringResource {
+      LocalizedStringResource("readFailed.watching", defaultValue: "Couldn't read the watched symbols", bundle: L10n.bundle)
+    }
+    /// The Symbols screen when the day's /symbols read failed.
+    static var symbols: LocalizedStringResource {
+      LocalizedStringResource("readFailed.symbols", defaultValue: "Couldn't read the day's symbols", bundle: L10n.bundle)
+    }
+    /// The Fast movers card and screen when the day's /movers read failed.
+    static var movers: LocalizedStringResource {
+      LocalizedStringResource("readFailed.movers", defaultValue: "Couldn't read the fast movers", bundle: L10n.bundle)
+    }
     static var settings: LocalizedStringResource {
       LocalizedStringResource("readFailed.settings", defaultValue: "Couldn't read the bot's settings",
         bundle: L10n.bundle)

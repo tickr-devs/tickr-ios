@@ -112,7 +112,7 @@ struct StartBotCard: View {
         ? CommandCardText.thenBiometry(String(localized: CommandCardText.startLine), Biometrics.name)
         : CommandCardText.startLine),
       symbol: BotControl.resumeSymbol, tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds), phase: phase,
-      tag: model.connection.demo ? Text(L10n.Control.demoTag) : nil) {
+      tag: model.connection.showsDemo ? Text(L10n.Control.demoTag) : nil) {
       Task {
         if live {
           let reason = String(localized: L10n.Control.reason(String(localized: L10n.Control.startBot)))

@@ -26,7 +26,9 @@ enum NotificationSymbol {
 
 /// A notification settings card: a gradient tile with its symbol, the title and "N alerts", an
 /// accessory on the right, then the card's content, on the card surface with a soft glow of the
-/// tile's colour in the top right corner.
+/// tile's colour in the top right corner. With a `side` (the wide Urgent card's sample) the
+/// header and the `lead` under it form the left column and the side stands beside them at the
+/// top, so neither leaves an empty band beside the other.
 struct NotificationCard<Accessory: View, Content: View>: View {
   let title: LocalizedStringResource
   let count: Int
@@ -34,11 +36,16 @@ struct NotificationCard<Accessory: View, Content: View>: View {
   let gradient: (top: Color, bottom: Color)
   let accessory: Accessory
   let content: Content
+  var lead: AnyView?
+  var side: AnyView?
 
   init(
     title: LocalizedStringResource, count: Int, symbol: String, gradient: (top: Color, bottom: Color),
+    lead: AnyView? = nil, side: AnyView? = nil,
     @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content
   ) {
+    self.lead = lead
+    self.side = side
     self.title = title
     self.count = count
     self.symbol = symbol
@@ -50,36 +57,64 @@ struct NotificationCard<Accessory: View, Content: View>: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: Tokens.Notifications.cardRadius, style: .continuous)
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      HStack(spacing: Tokens.Space.m) {
-        NotificationTile(symbol: symbol, gradient: gradient)
-        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-          Text(title)
-            .font(Tokens.Notifications.titleFont)
-            .foregroundStyle(Palette.textPrimary)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
-          Text(AlertText.count(count))
-            .font(Tokens.Typography.caption)
-            .foregroundStyle(Palette.textTertiary)
+      if let side {
+        HStack(alignment: .top, spacing: Tokens.Space.xl) {
+          VStack(alignment: .leading, spacing: Tokens.Space.m) {
+            header
+            lead
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          side.frame(width: Tokens.Notifications.wideSample)
         }
-        Spacer(minLength: Tokens.Space.s)
-        accessory
+      } else {
+        header
+        lead
       }
       content
     }
     .padding(Tokens.Notifications.cardPadding)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(alignment: .topTrailing) {
-      Circle()
-        .fill(gradient.top)
-        .frame(width: Tokens.Notifications.glow, height: Tokens.Notifications.glow)
-        .blur(radius: Tokens.Notifications.glowBlur)
-        .opacity(Tokens.Notifications.glowOpacity)
-        .offset(x: Tokens.Notifications.glowRight, y: -Tokens.Notifications.glowUp)
-        .accessibilityHidden(true)
+    .modifier(CardSurface(shape: shape, glow: gradient.top))
+  }
+
+  private var header: some View {
+    HStack(spacing: Tokens.Space.m) {
+      NotificationTile(symbol: symbol, gradient: gradient)
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        Text(title)
+          .font(Tokens.Notifications.titleFont)
+          .foregroundStyle(Palette.textPrimary)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityAddTraits(.isHeader)
+        Text(AlertText.count(count))
+          .font(Tokens.Typography.caption)
+          .foregroundStyle(Palette.textTertiary)
+      }
+      Spacer(minLength: Tokens.Space.s)
+      accessory
     }
-    .clipShape(shape)
-    .tickrCard(radius: Tokens.Notifications.cardRadius)
+  }
+}
+
+/// The card's surface: full width, the glow of its colour in the top right corner, clipped to
+/// the card's shape.
+private struct CardSurface<S: Shape>: ViewModifier {
+  let shape: S
+  let glow: Color
+
+  func body(content: Content) -> some View {
+    content
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(alignment: .topTrailing) {
+        Circle()
+          .fill(glow)
+          .frame(width: Tokens.Notifications.glow, height: Tokens.Notifications.glow)
+          .blur(radius: Tokens.Notifications.glowBlur)
+          .opacity(Tokens.Notifications.glowOpacity)
+          .offset(x: Tokens.Notifications.glowRight, y: -Tokens.Notifications.glowUp)
+          .accessibilityHidden(true)
+      }
+      .clipShape(shape)
+      .tickrCard(radius: Tokens.Notifications.cardRadius)
   }
 }
 
@@ -188,19 +223,14 @@ struct UrgentAlertsCard: View {
 
   var body: some View {
     let count = alerts.lockedKinds.count
+    // Wide (mockup MacNotif): the header and the sentence on the left, the sample stack beside
+    // them from the top; narrow: one above the other.
     NotificationCard(title: AlertText.urgent, count: count, symbol: NotificationSymbol.urgent,
-      gradient: (Palette.urgentTop, Palette.urgentBottom)) {
+      gradient: (Palette.urgentTop, Palette.urgentBottom), lead: AnyView(note),
+      side: wide ? AnyView(NotificationSample()) : nil) {
       StatusPill(AlertText.locked, systemImage: Symbols.gateClosed, tone: .loss)
     } content: {
-      if wide {
-        HStack(alignment: .top, spacing: Tokens.Space.xl) {
-          note.frame(maxWidth: .infinity, alignment: .leading)
-          NotificationSample().frame(width: Tokens.Notifications.wideSample)
-        }
-      } else {
-        note
-        NotificationSample()
-      }
+      if !wide { NotificationSample() }
       Disclosure(title: Text(AlertText.seeAll(count)), open: $open) { themes }
     }
   }

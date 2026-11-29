@@ -4965,23 +4965,6 @@
         }
       }
     },
-    "fastMovers.unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fast movers unavailable: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Movimiento rápido no disponible: %@"
-          }
-        }
-      }
-    },
     "flow.allProtected" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5628,23 +5611,6 @@
         }
       }
     },
-    "home.needsLookBadge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Needs a look"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requiere revisión"
-          }
-        }
-      }
-    },
     "home.noPosition" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5675,23 +5641,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SIN STOP"
-          }
-        }
-      }
-    },
-    "home.notClean" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not a clean day (reasons: %lld): %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No es un día limpio (motivos: %lld): %@"
           }
         }
       }
@@ -7859,6 +7808,23 @@
         }
       }
     },
+    "readFailed.flow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read the day's funnel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el embudo del día"
+          }
+        }
+      }
+    },
     "readFailed.jobs" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7872,6 +7838,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudieron leer los trabajos"
+          }
+        }
+      }
+    },
+    "readFailed.movers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read the fast movers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el movimiento rápido"
+          }
+        }
+      }
+    },
+    "readFailed.symbols" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read the day's symbols"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer los símbolos del día"
           }
         }
       }
@@ -9963,23 +9963,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Símbolos"
-          }
-        }
-      }
-    },
-    "symbols.unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unavailable: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No disponible: %@"
           }
         }
       }

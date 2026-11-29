@@ -283,7 +283,7 @@ struct NotificationsSection: View {
   var body: some View {
     SettingsCard(AlertText.title) {
       NavigationLink {
-        NotificationsView()
+        NotificationsView().pushedScreen()
       } label: {
         SettingsRow(AlertText.open, systemImage: Self.symbol, tone: .info) {
           EmptyView()

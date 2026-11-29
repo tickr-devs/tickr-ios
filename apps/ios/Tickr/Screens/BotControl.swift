@@ -135,7 +135,7 @@ struct BotControl: ViewModifier {
   }
 
   /// The "DEMO" pill on every command while commands go to the demo day.
-  private var tag: Text? { model.connection.demo ? Text(L10n.Control.demoTag) : nil }
+  private var tag: Text? { model.connection.showsDemo ? Text(L10n.Control.demoTag) : nil }
 
   /// Corner radius of the sheet, in points (the design's bottom sheet).
   static let sheetRadius: CGFloat = 28

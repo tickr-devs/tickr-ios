@@ -41,6 +41,21 @@ struct DemoDayTests {
     #expect(model.address == bot)
   }
 
+  @Test("The tour shows the demo day, leaves the switch alone, and the bot is back after it")
+  func tour() {
+    let model = AppModel(baseURL: bot)
+    model.setTouring(true)
+    #expect(model.baseURL == demo && model.demoDay && model.dayLocked)
+    #expect(!model.demoSwitch && model.address == bot)
+    model.setTouring(false)
+    #expect(model.baseURL == bot && !model.demoDay)
+    // With the switch on, the demo day stays after the tour.
+    model.setDemoDay(true)
+    model.setTouring(true)
+    model.setTouring(false)
+    #expect(model.baseURL == demo && model.demoSwitch)
+  }
+
   @Test("A new bot address while the demo is on is remembered for when it is off")
   func newAddressWhileOn() throws {
     let model = AppModel(baseURL: bot, demoDay: true)

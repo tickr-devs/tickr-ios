@@ -32,6 +32,22 @@ import TickrKit
     #expect(connection.endpoint(for: BotAddress.url).signedIn)
   }
 
+  @Test func theTourShowsTheDemoDayAndLeavesTheSwitchAlone() throws {
+    let touring = signedIn.touring(true)
+    #expect(touring.url == DemoDay.address && touring.showsDemo)
+    #expect(!touring.demo && touring.signedIn && touring.address == BotAddress.url)
+    #expect(!touring.endpoint(for: DemoDay.address).signedIn)
+    // The sign-in follows the account while the tour runs, and the tour stays on.
+    #expect(touring.signedIn(false).tour && touring.demo(true).tour)
+    // After the tour the bot's own data is back.
+    #expect(touring.touring(false) == signedIn)
+    // Never saved: the next launch starts on the bot's own data.
+    let defaults = try #require(UserDefaults(suiteName: "DemoDayTests.tour"))
+    defaults.removePersistentDomain(forName: "DemoDayTests.tour")
+    touring.save(defaults)
+    #expect(!defaults.bool(forKey: Connection.demoKey))
+  }
+
   @Test func theSignInNeverGoesToAnotherHost() throws {
     let elsewhere = try #require(URL(string: "https://elsewhere.example/demo/status"))
     #expect(!signedIn.endpoint(for: elsewhere).signedIn)

@@ -76,6 +76,23 @@ public struct ActionCard: View {
     guard phase == .ready else { return }
     action()
   }
+
+  /// A hold that ends: acts only on the commands' destination it began on (`commandsOnDemo`).
+  /// A hold that spans a switch between the demo day and the bot (the tour ending by itself)
+  /// never sends to the other one, and a card whose scene never said where its commands go
+  /// (nil) never acts.
+  static func actAfterHold(_ phase: Phase, began: Bool?, now: Bool?, _ action: () -> Void) {
+    guard let now, began == now else { return }
+    act(phase, action)
+  }
+}
+
+extension EnvironmentValues {
+  /// Where the screen's commands go now: true while they go to the demo day (its switch on, or
+  /// the tour running), false while they go to the bot. Set at the root of every scene that
+  /// shows hold cards; a hold card lets go when it changes. Unset (nil), a hold card never acts:
+  /// there is no default destination.
+  @Entry public var commandsOnDemo: Bool?
 }
 
 /// What an action card shows.
@@ -106,11 +123,12 @@ private struct ActionCardHold: View {
   @State private var holding = false
   @State private var progress: CGFloat = 0
   @State private var confirming = false
+  /// Where the commands went as the hold began (`commandsOnDemo`); nil before the first press.
+  @State private var holdOnDemo: Bool?
+  @Environment(\.commandsOnDemo) private var onDemo
   /// Haptic triggers: a hold began, a hold completed.
   @State private var began = 0
   @State private var completed = 0
-  /// The keyboard's hold (Space or Return), counting down while the key is down.
-  @State private var keyHold: Task<Void, Never>?
   let content: ActionCardContent
   let phase: ActionCard.Phase
   let seconds: Double
@@ -118,15 +136,9 @@ private struct ActionCardHold: View {
 
   var body: some View {
     ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress)
-      .onLongPressGesture(minimumDuration: seconds, maximumDistance: Tokens.Hold.slop) {
-        finish()
-      } onPressingChanged: { pressing in
-        pressing ? start() : release()
-      }
+      .holdPress(count)
       .focusable(enabled && phase == .ready)
-      .onKeyPress(keys: [.space, .return], phases: [.down, .up]) { press in
-        keyPressed(press.phase)
-      }
+      .holdKeys([.space, .return], count)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(content.title)
       .accessibilityValue(content.consequence)
@@ -147,55 +159,21 @@ private struct ActionCardHold: View {
       }
       .sensoryFeedback(.impact(weight: .light), trigger: began)
       .sensoryFeedback(.success, trigger: completed)
+      // The commands now go elsewhere (the demo day or the bot): a hold in progress lets go.
+      .onChange(of: onDemo) { count.release() }
   }
 
-  /// A press began: the wash runs to the end over `seconds`.
-  private func start() {
-    guard enabled, phase == .ready, !holding else { return }
-    holding = true
-    began += 1
-    withAnimation(.linear(duration: seconds)) { progress = 1 }
-  }
-
-  /// Let go before the end: the wash empties and nothing is sent.
-  private func release() {
-    guard holding else { return }
-    holding = false
-    withAnimation(.easeOut(duration: Tokens.Hold.rollbackSeconds)) { progress = 0 }
-  }
-
-  /// Held to the end: the action runs once, and the card waits for the screen's new phase.
-  private func finish() {
-    guard enabled, phase == .ready, holding else { return }
-    holding = false
-    completed += 1
-    var still = Transaction()
-    still.disablesAnimations = true
-    withTransaction(still) { progress = 0 }
-    ActionCard.act(phase, action)
-  }
-
-  private func keyPressed(_ keyPhase: KeyPress.Phases) -> KeyPress.Result {
-    switch keyPhase {
-    case .down:
-      // A key held down repeats; only its first press starts the count.
-      guard keyHold == nil else { return .handled }
-      start()
-      let seconds = seconds
-      keyHold = Task {
-        try? await Task.sleep(for: .seconds(seconds))
-        guard !Task.isCancelled else { return }
-        finish()
-        keyHold = nil
-      }
-    case .up:
-      keyHold?.cancel()
-      keyHold = nil
-      release()
-    default:
-      break
-    }
-    return .handled
+  /// The shared hold: the wash runs while held, and the action runs once at its end (the card
+  /// then waits for the screen's new phase).
+  private var count: HoldCount {
+    HoldCount(seconds: seconds, enabled: enabled && phase == .ready, progress: $progress, holding: $holding,
+      began: {
+        began += 1
+        holdOnDemo = onDemo
+      }, action: {
+        completed += 1
+        ActionCard.actAfterHold(phase, began: holdOnDemo, now: onDemo, action)
+      })
   }
 }
 
