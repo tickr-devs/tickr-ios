@@ -84,7 +84,9 @@ struct LaunchHandoff: View {
   }
 }
 
-/// Which reported frames of Home's wordmark the opening may land on.
+/// Which reported frames of Home's wordmark the opening may land on. Main-actor isolated, as the
+/// wordmark's measure is.
+@MainActor
 enum LaunchLanding {
   /// How far a frame's width may stand from the whole wordmark's, in points: the text's measure and
   /// the pixel rounding differ by well under this (the landed wordmark stood 0.33 pt from Home's),
@@ -169,13 +171,11 @@ final class LaunchFlightView: UIView {
       mark.view.isHidden = false
       arrival = CACurrentMediaTime() + Tokens.Motion.launchFlySeconds
       let move = placement(at: target, scale: scale)
-      Task {
-        _ = await UIView.animate(withDuration: Tokens.Motion.launchFlySeconds, delay: .zero,
-          options: [.curveEaseInOut]) {
+      UIView.animate(withDuration: Tokens.Motion.launchFlySeconds, delay: .zero,
+        options: [.curveEaseInOut], animations: {
           self.mark.view.transform = move
           self.backdrop.alpha = .zero
-        }
-      }
+        })
       return
     }
     let move = placement(at: target, scale: scale)
@@ -184,12 +184,10 @@ final class LaunchFlightView: UIView {
       mark.view.transform = move
       return
     }
-    Task {
-      _ = await UIView.animate(withDuration: left, delay: .zero,
-        options: [.beginFromCurrentState, .curveEaseOut]) {
+    UIView.animate(withDuration: left, delay: .zero,
+      options: [.beginFromCurrentState, .curveEaseOut], animations: {
         self.mark.view.transform = move
-      }
-    }
+      })
   }
 
   /// The wordmark's transform that puts its centre on `target` at `scale`.
