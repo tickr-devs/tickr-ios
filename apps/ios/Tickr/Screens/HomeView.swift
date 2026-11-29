@@ -44,6 +44,10 @@ struct HomeView: View {
           // aimed at one of those flew past the screen's left edge.
           if LaunchLanding.isWhole(frame, height: Tokens.Size.wordmark) {
             model.homeMarkCentre = CGPoint(x: frame.midX, y: frame.midY)
+            // Set with the place: when the sign-in showed for a moment at launch (before the
+            // phone's sign-in was read), its larger wordmark's height stayed, and the opening
+            // landed too large, its "t" past the screen's left edge.
+            model.homeMarkHeight = Tokens.Size.wordmark
           }
         }
     } actions: {
