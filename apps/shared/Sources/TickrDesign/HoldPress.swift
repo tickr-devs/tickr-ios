@@ -59,11 +59,15 @@ extension View {
   }
 }
 
-/// `holdKeys`: the key's hold counts down while the key is down.
+/// `holdKeys`: the key's hold counts down while the key is down. At its end it bumps `due`, and
+/// `onChange` finishes with the count as the view stands then (its `enabled` and action now, not
+/// as they were at key-down).
 private struct HoldKeys: ViewModifier {
   let keys: Set<KeyEquivalent>
   let count: HoldCount
   @State private var keyHold: Task<Void, Never>?
+  /// Key holds that ran to their end.
+  @State private var due = 0
 
   func body(content: Content) -> some View {
     content
@@ -77,7 +81,7 @@ private struct HoldKeys: ViewModifier {
             try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
             keyHold = nil
-            count.finish()
+            due += 1
           }
         case .up:
           keyHold?.cancel()
@@ -88,6 +92,7 @@ private struct HoldKeys: ViewModifier {
         }
         return .handled
       }
+      .onChange(of: due) { count.finish() }
       .onDisappear { keyHold?.cancel() }
   }
 }
