@@ -158,6 +158,7 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
     let dirty = try #require(days.days.first { $0.clean.verdict == .notClean })
     #expect(dirty.clean.causes.first?.kind == .reconcileMismatch)
     #expect(dirty.clean.causes.first?.journalSeqs == [8410, 8411])
+    #expect(dirty.clean.causes.map(\.count) == [2, 1])
     let open = try #require(days.days.first { $0.clean.verdict == .unknown })
     #expect(open.clean.cause != nil)
     #expect(open.clean.dayEndSeq == nil)
