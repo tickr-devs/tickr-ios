@@ -74,7 +74,6 @@ struct AdaptiveRoot: View {
         RootView()
       case .regular:
         if let url = model.connection.url {
-          let live = model.tradesLive
           RegularScreens(
             endpoint: model.connection.endpoint(for: url), section: $section, active: active,
             opening: (flying: !risesHeld, landed: !markHeld),
@@ -82,7 +81,7 @@ struct AdaptiveRoot: View {
               model.homeMarkCentre = centre
               model.homeMarkHeight = Tokens.Size.wordmark
             },
-            ownerCheck: { command, title in await Self.confirmOwner(command, title: title, live: live) },
+            ownerCheck: { command, title in await Self.confirmOwner(command, title: title) },
             settings: { showsSettings = true })
           .sheet(isPresented: $showsSettings) {
             NavigationStack { SettingsView() }
@@ -115,11 +114,11 @@ struct AdaptiveRoot: View {
     }
   }
 
-  /// Face ID or the passcode before a command from the Mac screens, as the iPhone screens ask it:
-  /// resuming entries (`BotControl.needsOwner`) and starting the bot (`nil`) while `live`.
-  static func confirmOwner(_ command: OperatorCommand?, title: String, live: Bool) async -> Bool {
-    let asks = command.map { BotControl.needsOwner($0, live: live) } ?? BotControl.needsOwnerToStart(live: live)
-    guard asks else { return true }
+  /// Face ID or the passcode before a command from the Mac screens: every command but pausing
+  /// entries, and starting the bot (`nil`). The Mac screens still confirm with a tap (the power
+  /// button, alerts), so they keep Face ID behind it until they get the library's held cards.
+  static func confirmOwner(_ command: OperatorCommand?, title: String) async -> Bool {
+    if command == .entryStop(on: true) { return true }
     return await Biometrics.confirm(String(localized: L10n.Control.reason(title))) == .confirmed
   }
 }
