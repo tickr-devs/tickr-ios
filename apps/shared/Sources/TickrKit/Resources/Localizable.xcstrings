@@ -5581,6 +5581,24 @@
         }
       }
     },
+    "kit.gate.authorization_other_key" : {
+      "comment" : "The trading gate's cause (`Gate.code`). authorization_other_key",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The owner authorization is for another broker key"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La autorización del propietario es para otra clave del bróker"
+          }
+        }
+      }
+    },
     "kit.gate.authorization_valid" : {
       "comment" : "The trading gate's cause (`Gate.code`). authorization_valid",
       "extractionState" : "manual",
@@ -5595,6 +5613,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autorización del propietario válida"
+          }
+        }
+      }
+    },
+    "kit.gate.credential_state_malformed" : {
+      "comment" : "The trading gate's cause (`Gate.code`). credential_state_malformed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker key's state is malformed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El estado de la clave del bróker está mal formado"
+          }
+        }
+      }
+    },
+    "kit.gate.credential_state_missing" : {
+      "comment" : "The trading gate's cause (`Gate.code`). credential_state_missing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker key's state is not found"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra el estado de la clave del bróker"
+          }
+        }
+      }
+    },
+    "kit.gate.credential_state_other_environment" : {
+      "comment" : "The trading gate's cause (`Gate.code`). credential_state_other_environment",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker key's state is for another environment"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El estado de la clave del bróker es para otro entorno"
+          }
+        }
+      }
+    },
+    "kit.gate.credential_state_unreadable" : {
+      "comment" : "The trading gate's cause (`Gate.code`). credential_state_unreadable",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker key's state cannot be read"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer el estado de la clave del bróker"
+          }
+        }
+      }
+    },
+    "kit.gate.credentials_changing" : {
+      "comment" : "The trading gate's cause (`Gate.code`). credentials_changing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker key is changing ({change})"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave del bróker está cambiando ({change})"
+          }
+        }
+      }
+    },
+    "kit.gate.generation_variable_missing" : {
+      "comment" : "The trading gate's cause (`Gate.code`). generation_variable_missing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker key generation variable {variable} is not set"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La variable de generación de la clave del bróker {variable} no está definida"
+          }
+        }
+      }
+    },
+    "kit.gate.no_broker_key" : {
+      "comment" : "The trading gate's cause (`Gate.code`). no_broker_key",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No broker key is connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ninguna clave del bróker conectada"
+          }
+        }
+      }
+    },
+    "kit.gate.restart_pending" : {
+      "comment" : "The trading gate's cause (`Gate.code`). restart_pending",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart pending: broker key generation {generation} is committed, and the bot runs another"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicio pendiente: la generación {generation} de la clave del bróker está confirmada y el bot ejecuta otra"
           }
         }
       }

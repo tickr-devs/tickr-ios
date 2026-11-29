@@ -3,6 +3,51 @@
 import Foundation
 
 extension L10n {
+  /// A refused entry's detail (`refusal.params`), after the rule's title. SYMBOL_COOLDOWN (values: symbol, until)
+  static var refusalReasonSymbolCooldown: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.SYMBOL_COOLDOWN",
+      defaultValue: "{symbol} closed at a loss; no entry before {until}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. DECISION_NOT_ENTER (values: verdict)
+  static var refusalReasonDecisionNotEnter: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.DECISION_NOT_ENTER",
+      defaultValue: "The decision was {verdict}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. DECISION_NOT_ACTIVE (values: strategy, version, active)
+  static var refusalReasonDecisionNotActive: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.DECISION_NOT_ACTIVE",
+      defaultValue: "Decision from {strategy} {version}; the active strategy is {active}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. DECISION_INCOMPLETE (values: fields)
+  static var refusalReasonDecisionIncomplete: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.DECISION_INCOMPLETE",
+      defaultValue: "An entry without {fields}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. DECISION_INVALID (values: stop, entry_low, entry_high)
+  static var refusalReasonDecisionInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.DECISION_INVALID",
+      defaultValue: "Needs 0 < stop {stop} < entry low {entry_low} ≤ entry high {entry_high}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. ORDER_PRICES_INVALID (values: limit, entry_low, entry_high)
+  static var refusalReasonOrderPricesInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.ORDER_PRICES_INVALID",
+      defaultValue: "Limit {limit} outside the window {entry_low}–{entry_high}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. ORDER_PRICES_INVALID stop (values: stop, limit)
+  static var refusalReasonOrderPricesInvalidStop: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.ORDER_PRICES_INVALID.stop",
+      defaultValue: "Needs 0 < stop {stop} < limit {limit}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. QUOTE_SYMBOL_MISMATCH (values: quote_symbol, symbol)
+  static var refusalReasonQuoteSymbolMismatch: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.QUOTE_SYMBOL_MISMATCH",
+      defaultValue: "Quote for {quote_symbol}, decision for {symbol}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. QUOTE_INVALID (values: bid, ask)
+  static var refusalReasonQuoteInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.QUOTE_INVALID",
+      defaultValue: "Bid {bid} / ask {ask} cannot be traded", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. QUOTE_TIME_INVALID (values: seconds, limit)
   static var refusalReasonQuoteTimeInvalid: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.QUOTE_TIME_INVALID",

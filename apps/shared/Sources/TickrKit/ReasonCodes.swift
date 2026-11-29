@@ -16,6 +16,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case calendarDay = "calendar_day"
   case cap
   case ceiling
+  case change
   case close
   case code
   case committed
@@ -96,6 +97,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case trigger
   case until
   case value
+  case variable
   case verdict
   case verified
   case version
@@ -113,6 +115,15 @@ public enum GateReason: String, CaseIterable, Sendable {
   case authorizationKeysWrong = "authorization_keys_wrong"
   case authorizationOtherEnvironment = "authorization_other_environment"
   case authorizationDigestMismatch = "authorization_digest_mismatch"
+  case authorizationOtherKey = "authorization_other_key"
+  case credentialStateMissing = "credential_state_missing"
+  case credentialStateUnreadable = "credential_state_unreadable"
+  case credentialStateMalformed = "credential_state_malformed"
+  case credentialStateOtherEnvironment = "credential_state_other_environment"
+  case credentialsChanging = "credentials_changing"
+  case noBrokerKey = "no_broker_key"
+  case generationVariableMissing = "generation_variable_missing"
+  case restartPending = "restart_pending"
 }
 
 /// A fence's cause (`Fence.code`). An unknown code has no case; show the bot's own text then.

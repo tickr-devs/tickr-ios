@@ -76,6 +76,53 @@ GROUPS = [
                 "The owner authorization does not match the current configuration",
                 "La autorización del propietario no coincide con la configuración actual",
             ),
+            (
+                "authorization_other_key",
+                "The owner authorization is for another broker key",
+                "La autorización del propietario es para otra clave del bróker",
+            ),
+            (
+                "credential_state_missing",
+                "The broker key's state is not found",
+                "No se encuentra el estado de la clave del bróker",
+            ),
+            (
+                "credential_state_unreadable",
+                "The broker key's state cannot be read",
+                "No se puede leer el estado de la clave del bróker",
+            ),
+            (
+                "credential_state_malformed",
+                "The broker key's state is malformed",
+                "El estado de la clave del bróker está mal formado",
+            ),
+            (
+                "credential_state_other_environment",
+                "The broker key's state is for another environment",
+                "El estado de la clave del bróker es para otro entorno",
+            ),
+            (
+                "credentials_changing",
+                "The broker key is changing ({change})",
+                "La clave del bróker está cambiando ({change})",
+            ),
+            (
+                "no_broker_key",
+                "No broker key is connected",
+                "No hay ninguna clave del bróker conectada",
+            ),
+            (
+                "generation_variable_missing",
+                "The broker key generation variable {variable} is not set",
+                "La variable de generación de la clave del bróker {variable} no está definida",
+            ),
+            (
+                "restart_pending",
+                "Restart pending: broker key generation {generation} is committed, and the bot "
+                "runs another",
+                "Reinicio pendiente: la generación {generation} de la clave del bróker está "
+                "confirmada y el bot ejecuta otra",
+            ),
         ],
         "Reasons",
     ),
