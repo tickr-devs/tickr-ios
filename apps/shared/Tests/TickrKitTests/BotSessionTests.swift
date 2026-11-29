@@ -12,6 +12,8 @@ final class ScriptedTransport: APITransport {
     /// An answer with these headers too.
     case headed(Int, String, [String: String])
     case failure(URLError.Code)
+    /// A failure before any byte of the request left this device.
+    case unsent(URLError.Code)
   }
 
   private struct State {
@@ -49,6 +51,8 @@ final class ScriptedTransport: APITransport {
     switch answer {
     case .failure(let code):
       throw URLError(code)
+    case .unsent(let code):
+      throw UnsentRequest(URLError(code))
     case .http(let status, let body):
       return Self.answer(status, body, nil, to: request)
     case .headed(let status, let body, let headers):
@@ -263,6 +267,38 @@ final class Ends: Sendable {
     await #expect(throws: BotSessionError.signInAgain) { try await bot.accessToken() }
     await #expect(throws: BotSessionError.signInAgain) { try await bot.accessToken() }
     #expect(transport.sent.count == 1)
+  }
+
+  @Test func aRenewalThatWroteNoByteGoesOnceMore() async throws {
+    let transport = ScriptedTransport([.unsent(.networkConnectionLost), .http(200, sessionJSON("a2", "r2"))])
+    let bot = session(transport)
+    await bot.signedIn(try signedInAnswer("a1", "r1"))
+    clock.advance(900)
+    #expect(try await bot.accessToken() == "a2")
+    #expect(transport.sent.count == 2)
+    #expect(transport.body(1)?["refresh_token"] as? String == "r1")
+  }
+
+  @Test func twoUnsentAttemptsKeepTheTokensForLater() async throws {
+    let transport = ScriptedTransport([
+      .unsent(.networkConnectionLost), .unsent(.networkConnectionLost), .http(200, sessionJSON("a2", "r2")),
+    ])
+    let bot = session(transport)
+    await bot.signedIn(try signedInAnswer("a1", "r1"))
+    clock.advance(900)
+    await #expect(throws: BotSessionError.self) { try await bot.accessToken() }
+    #expect(await bot.isSignedIn)
+    #expect(try await bot.accessToken() == "a2")
+    #expect(transport.sent.count == 3)
+  }
+
+  @Test func aLostAnswerAfterAnUnsentAttemptIsNeverResent() async throws {
+    let transport = ScriptedTransport([.unsent(.networkConnectionLost), .failure(.networkConnectionLost)])
+    let bot = session(transport)
+    await bot.signedIn(try signedInAnswer("a1", "r1"))
+    clock.advance(900)
+    await #expect(throws: BotSessionError.signInAgain) { try await bot.accessToken() }
+    #expect(transport.sent.count == 2)
   }
 
   @Test func noNetworkKeepsTheTokensForLater() async throws {
