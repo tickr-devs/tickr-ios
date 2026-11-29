@@ -6,10 +6,24 @@ import Security
 /// so polling works when the app reopens. Registered on the container (`Container.keychain`);
 /// nothing else stores the token.
 public struct Keychain: Sendable {
-  /// Keychain service and account of the token item. The item already belongs to this app alone
+  /// Keychain service of the release app's token item. The item already belongs to this app alone
   /// (its team and bundle id), so the service names only what it holds.
-  static let service = "api-token"
+  static let releaseService = "api-token"
+  /// Keychain service of a Debug build's own token item (local runs, UI tests). On the Mac the
+  /// release app's item admits only the signature that created it, so a Debug build asking for it
+  /// raises a password prompt, and a Debug sign-in would otherwise replace the release token.
+  static let debugService = "api-token-debug"
+  /// Keychain account of the token item.
   static let account = "bearer-token"
+
+  /// The service this build reads and writes.
+  static var service: String {
+    #if DEBUG
+    debugService
+    #else
+    releaseService
+    #endif
+  }
 
   /// The Security calls the token goes through (`SecItems` on the phone; tests give their own).
   let items: any KeychainItems
