@@ -486,7 +486,7 @@ private struct LiveFlowCard: View {
       }
       // A failed /flow read: the stages and dots below then lack the day's flow.
       if let error = model.flowError {
-        ReadFailureNote(L10n.Screener.unavailable(error), detail: nil)
+        ReadFailureNote(L10n.ReadFailed.flow, detail: error)
       }
       let marks = self.marks
       Pipeline(stages: stages(marks), marks: marks, moving: model.isLive,

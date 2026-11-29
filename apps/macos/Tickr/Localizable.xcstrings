@@ -4843,23 +4843,6 @@
         }
       }
     },
-    "fastMovers.unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fast movers unavailable: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Movimiento rápido no disponible: %@"
-          }
-        }
-      }
-    },
     "flow.bars" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7910,6 +7893,23 @@
         }
       }
     },
+    "readFailed.flow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read the day's funnel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el embudo del día"
+          }
+        }
+      }
+    },
     "readFailed.history" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7944,6 +7944,23 @@
         }
       }
     },
+    "readFailed.movers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read the fast movers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el movimiento rápido"
+          }
+        }
+      }
+    },
     "readFailed.replay" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7974,6 +7991,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudieron leer los ajustes del bot"
+          }
+        }
+      }
+    },
+    "readFailed.symbols" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read the day's symbols"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer los símbolos del día"
+          }
+        }
+      }
+    },
+    "readFailed.watching" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read the watched symbols"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer los símbolos vigilados"
           }
         }
       }
@@ -9861,23 +9912,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discrepancia"
-          }
-        }
-      }
-    },
-    "screener.unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The bot's API did not return the flow: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La API del bot no devolvió el flujo: %@"
           }
         }
       }
@@ -13697,23 +13731,6 @@
         }
       }
     },
-    "symbols.unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unavailable: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No disponible: %@"
-          }
-        }
-      }
-    },
     "toast.done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16529,23 +16546,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vigilancia cercana"
-          }
-        }
-      }
-    },
-    "watching.unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The bot's API did not return the watched symbols: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La API del bot no devolvió los símbolos vigilados: %@"
           }
         }
       }

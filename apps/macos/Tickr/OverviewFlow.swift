@@ -185,7 +185,7 @@ struct WatchingCard: View {
           }
         }
       } else if let error = model.watchingError {
-        ReadFailureNote(L10n.Watching.unavailable(error), detail: nil)
+        ReadFailureNote(L10n.ReadFailed.watching, detail: error)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.fewRows, badge: true) }
       }
@@ -406,7 +406,7 @@ struct FastMoversCard: View {
           }
         }
       } else if let error = model.moversError {
-        ReadFailureNote(L10n.FastMovers.unavailable(error), detail: nil)
+        ReadFailureNote(L10n.ReadFailed.movers, detail: error)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonRows(Self.rowCap) }
       }
