@@ -87,6 +87,8 @@ struct TickrMacApp: App {
         .tourHost(.settings)
         .tourRegularScreens()
         .readFailureContext(model)
+        // Where the commands go now, for every scene that can show a hold card (ActionCard).
+        .environment(\.commandsOnDemo, model.demoDay)
         .environment(model)
         .tint(Palette.info)
     }
@@ -96,6 +98,8 @@ struct TickrMacApp: App {
         .withoutScrollIndicators()
         .hintHost()
         .readFailureContext(model)
+        // Where the commands go now, for every scene that can show a hold card (ActionCard).
+        .environment(\.commandsOnDemo, model.demoDay)
         .environment(model)
         .tint(Palette.info)
     } label: {
@@ -227,6 +231,8 @@ private struct MacSignInGate: View {
         }
       }
     }
+    // Where the commands go now: a hold card lets go when the tour or the switch moves them.
+    .environment(\.commandsOnDemo, model.demoDay)
     .onChange(of: state.signedIn, initial: true) { _, signedIn in model.use(signedIn: signedIn) }
     .task(id: SupportCheck(endpoint: model.endpoint, active: scenePhase == .active)) {
       if scenePhase == .active { await gate.check(model.endpoint) }
@@ -249,6 +255,18 @@ private struct MacSignInGate: View {
     .onChange(of: tour.endings) { _, _ in
       guard !gate.blocks else { return }
       Task { await notifications.screensShown() }
+    }
+    // The tour runs on the demo day the app carries (board PTourBar), held on its example moment:
+    // nothing it shows or asks reaches the bot, and the bot's own data comes back when it ends,
+    // however it ends.
+    .onChange(of: tour.running, initial: true) { _, running in
+      Container.shared.demoSource().tour(running)
+      model.setTouring(running)
+    }
+    // The bot's own status is still read while the tour shows the demo day: its alarm ends it.
+    .task(id: tour.running) {
+      guard tour.running else { return }
+      await TourWatch.watch(model.botEndpoint, tour: tour)
     }
     // Update required takes the screen from the tour at once.
     .onChange(of: gate.blocks, initial: true) { _, blocks in

@@ -19699,6 +19699,57 @@
         }
       }
     },
+    "kit.tour.controls" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour controls"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controles de la guía"
+          }
+        }
+      }
+    },
+    "kit.tour.count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld"
+          }
+        }
+      }
+    },
+    "kit.tour.dataBack" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour ended · your own data is back"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guía terminada · sus datos han vuelto"
+          }
+        }
+      }
+    },
     "kit.tour.days" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19733,6 +19784,40 @@
         }
       }
     },
+    "kit.tour.demo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demo data"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos de ejemplo"
+          }
+        }
+      }
+    },
+    "kit.tour.demoSpoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demo data: an example day for the tour"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos de ejemplo: un día de ejemplo para la guía"
+          }
+        }
+      }
+    },
     "kit.tour.done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19763,40 +19848,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terminar guía"
-          }
-        }
-      }
-    },
-    "kit.tour.ended" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tour ended · Show it again in Settings › Help"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guía terminada · Puede verla de nuevo en Ajustes › Ayuda"
-          }
-        }
-      }
-    },
-    "kit.tour.endedMac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tour ended · Show it again in Help › Show the Tour"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guía terminada · Puede verla de nuevo en Ayuda › Ver la guía"
           }
         }
       }
@@ -19848,6 +19899,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mantenga pulsado para terminar la guía"
+          }
+        }
+      }
+    },
+    "kit.tour.keys" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc hold to end · ← → back · next"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenga Esc para terminar · ← → atrás · siguiente"
           }
         }
       }
@@ -19933,13 +20001,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paper trading"
+            "value" : "Where the bot trades"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paper trading"
+            "value" : "Dónde opera el bot"
+          }
+        }
+      }
+    },
+    "kit.tour.paperLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This badge says Paper trading or Live trading. **During the tour it reads Demo:** an example day, nothing is sent to your bot, and your own data comes back when the tour ends."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta etiqueta indica Paper trading o Live trading. **Durante la guía dice Demo:** un día de ejemplo, no se envía nada a su bot y sus datos vuelven al terminar."
           }
         }
       }

@@ -91,7 +91,7 @@ struct SettingsView: View {
         }
         .cardRise(step: Order.about.rawValue)
       }
-      .tourScroll(reader)
+      .tourScroll(reader, scrollView: true)
     }
     .scrollEdgeFades()
     .scrollContentBackground(.hidden)
@@ -130,7 +130,7 @@ struct SettingsView: View {
       }
       // The design's command under the state: Stop bot, which opens bot control (its Stop card is
       // held there), while it runs; Start the bot's held card (preflight first) when stopped.
-      let tag = model.connection.demo ? Text(L10n.Control.demoTag) : nil
+      let tag = model.connection.showsDemo ? Text(L10n.Control.demoTag) : nil
       if running && model.canCommand {
         Button { showControl = true } label: {
           Label { Text(L10n.Control.stopBot) } icon: { Image(systemName: BotControl.stopSymbol) }

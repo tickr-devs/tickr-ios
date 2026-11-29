@@ -152,7 +152,7 @@ final class ChartModel {
   var previousDay: WireDate? { dayLocked ? nil : neighbour(1) }
   var nextDay: WireDate? { dayLocked ? nil : neighbour(-1) }
   /// The demo day is on: the chart stays on its day (the API's today).
-  var dayLocked: Bool { Container.shared.appModel().connection.demo }
+  var dayLocked: Bool { Container.shared.appModel().connection.showsDemo }
 
   /// The bot's API at `url`, from the container, with the paired token only where it may go.
   private func client(_ url: URL) -> APIClient {

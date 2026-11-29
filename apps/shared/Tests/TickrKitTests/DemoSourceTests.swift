@@ -146,6 +146,25 @@ final class NetworkTrap: URLProtocol {
     #expect(wrapped.servedAt.date == first.servedAt.date)
   }
 
+  @Test func theTourHoldsAPositionWithAVerifiedStopAndPlaysOnFromThere() async throws {
+    let started = Date(timeIntervalSince1970: 0)
+    let clock = Mutex(started)
+    let source = DemoSource(recording: .success(recording), started: started, now: { clock.withLock { $0 } })
+    let client = APIClient(baseURL: DemoDay.address, transport: source)
+    source.tour(true)
+    let held = try await client.status()
+    let positions = try #require(held.status?.positions)
+    #expect(!positions.isEmpty)
+    // The clock moves on, the tour's moment does not.
+    clock.withLock { $0 = started.addingTimeInterval(TimeInterval(recording.frameSeconds * 7)) }
+    #expect(try await client.status().servedAt.date == held.servedAt.date)
+    // After the tour the day plays on from the held moment.
+    source.tour(false)
+    #expect(try await client.status().servedAt.date == held.servedAt.date)
+    clock.withLock { $0 = $0.addingTimeInterval(TimeInterval(recording.frameSeconds)) }
+    #expect(try await client.status().servedAt.date > held.servedAt.date)
+  }
+
   @Test func theContainerAnswersTheDemoAddressAndNeverTheNetwork() async throws {
     let client = Container.shared.apiClient(APIClient.Endpoint(baseURL: DemoDay.address, token: "t"))
     let status = try await client.status()

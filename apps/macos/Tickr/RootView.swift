@@ -223,6 +223,11 @@ struct ScreenColumn: View {
     }
     // The title bar's hairline over the screen (the sidebar draws its own).
     .overlay(alignment: .top) { Hairline(axis: .horizontal) }
+    #if os(iOS)
+    // On the iPad the tour's bar stands in the screen beside the sidebar; the Mac's is centred
+    // in the window.
+    .tourBarRoom()
+    #endif
     .animation(Tokens.Motion.standard, value: model.toast)
     .animation(Tokens.Motion.standard, value: model.unattendedPositions)
     .animation(Tokens.Motion.standard, value: model.connectionState)
@@ -240,8 +245,9 @@ struct ScreenColumn: View {
       // A tip on the Overview shows the Overview itself, not the Symbols screen over it.
       model.symbolsTab = nil
     }
-    // An alarm takes the screen from the tour at once, and a first tour waits until it clears.
-    .onChange(of: model.headline.severity == .alarm, initial: true) { _, alarm in
+    // An alarm takes the screen from the tour at once, and a first tour waits until it clears. The
+    // demo day's own alarms are an example, never the bot's.
+    .onChange(of: model.headline.severity == .alarm && !DemoDay.isDemo(model.baseURL), initial: true) { _, alarm in
       tour.hold(.alarm, alarm)
     }
     // Hints of the screen, the banner and the toast, drawn above all of them.

@@ -301,7 +301,7 @@ private struct DemoDaySection: View {
   var body: some View {
     SettingsCard(L10n.Settings.demoDay, footnote: Text(L10n.Settings.demoDayExplanation)) {
       HStack(spacing: Tokens.Space.m) {
-        Toggle(isOn: Binding(get: { model.demoDay }, set: { on in
+        Toggle(isOn: Binding(get: { model.demoSwitch }, set: { on in
           demoDay = on
           model.setDemoDay(on)
         })) {
@@ -318,12 +318,12 @@ private struct DemoDaySection: View {
       }
     } trailing: {
       // On: the demo day's own environment badge (dashed violet), the one look of the demo.
-      if model.demoDay {
+      if model.demoSwitch {
         let demo = EnvironmentBadge.Kind.demo.rawValue
         EnvironmentBadge(ApiText.environment(demo), raw: demo, accessibilityLabel: ApiText.environmentLabel(demo))
       }
     }
-    .animation(Tokens.Motion.quick, value: model.demoDay)
+    .animation(Tokens.Motion.quick, value: model.demoSwitch)
   }
 }
 

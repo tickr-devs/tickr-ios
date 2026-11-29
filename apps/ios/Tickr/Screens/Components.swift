@@ -362,6 +362,8 @@ extension View {
   /// design's Settings.
   func tabRoot(_ tab: AppTab) -> some View {
     navigationTitle(Text(tab.title))
+      // The tour's bar stands in the room above the tab bar.
+      .tourBarRoom()
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
       .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar().reportsTop(of: tab) }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
@@ -734,8 +736,13 @@ struct SettingsCard<Accessory: View, Content: View>: View {
 
   var body: some View {
     Section {
+      SectionHeader(title) { accessory }
+        .modifier(RiseStep(step: step))
+        .modifier(CardTourMark(target: tourTarget))
+        // The tour scrolls a form to a row's own id, outermost on the row: a mark inside a row
+        // the form has not built yet is unknown to it.
+        .modifier(CardTourID(target: tourTarget))
       Group {
-        SectionHeader(title) { accessory }
         content
         if let note {
           InfoCaption(note)
@@ -771,6 +778,15 @@ private struct CardTourMark: ViewModifier {
 
   func body(content: Content) -> some View {
     if let target { content.tourTarget(target, part: true) } else { content }
+  }
+}
+
+/// The target as the row's own id when there is a target (the tour scrolls the form to it).
+private struct CardTourID: ViewModifier {
+  let target: TourTarget?
+
+  func body(content: Content) -> some View {
+    if let target { content.id(target) } else { content }
   }
 }
 

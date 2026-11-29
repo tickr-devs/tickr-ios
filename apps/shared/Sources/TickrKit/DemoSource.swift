@@ -171,6 +171,21 @@ public struct DemoRecording: Sendable {
     }
   }
 
+  /// The frame the first-run tour holds: the last moment of the day with an open position whose
+  /// broker stop is verified, the day's trades behind it, so that every tip has its thing on
+  /// screen; the first frame when the day has none.
+  public var tourFrame: Int {
+    let held = changes(route: DemoSource.statusRoute).last { change in
+      guard let document = (try? JSONSerialization.jsonObject(with: change.body)) as? [String: Any],
+        let status = document[DemoSource.Key.status] as? [String: Any],
+        let positions = status[DemoSource.Key.positions] as? [[String: Any]], !positions.isEmpty else { return false }
+      return positions.allSatisfy { position in
+        (position[DemoSource.Key.stop] as? [String: Any])?[DemoSource.Key.state] as? String == DemoSource.verified
+      }
+    }
+    return held?.frame ?? 0
+  }
+
   /// The recorded answer to POST `key` and the bot's record of its outcome, nil when the POST
   /// was not recorded.
   public func post(_ key: String) -> (status: Int, body: Data, outcome: Data?)? {
@@ -213,25 +228,64 @@ public struct DemoSource: APITransport {
     static let servedAt = "served_at"
     static let status = "status"
     static let recentCommands = "recent_commands"
+    static let positions = "positions"
+    static let stop = "stop"
+    static let state = "state"
   }
+  /// A position's stop the broker confirmed (docs/api.md, protocol constant).
+  static let verified = "verified"
 
   private let recording: Result<DemoRecording, APIError>
-  private let started: Date
   private let now: @Sendable () -> Date
   /// Outcomes of the commands sent here, newest first (command-record documents).
   private let sent: Sent
+  /// When the cycle started, and the frame held while the tour runs.
+  private let clock: Clock
 
   /// The commands sent on this demo day: shared by every copy of the source.
   final class Sent: Sendable {
     let records = Mutex<[Data]>([])
   }
 
+  /// The demo's clock, shared by every copy of the source.
+  final class Clock: Sendable {
+    let started: Mutex<Date>
+    let held = Mutex<Int?>(nil)
+
+    init(started: Date) {
+      self.started = Mutex(started)
+    }
+  }
+
   /// Plays `recording` from its first frame at `started`, on the clock `now`.
   public init(recording: Result<DemoRecording, APIError>, started: Date, now: @escaping @Sendable () -> Date) {
     self.recording = recording
-    self.started = started
     self.now = now
     sent = Sent()
+    clock = Clock(started: started)
+  }
+
+  /// The first-run tour runs: the demo stops on its example moment (`DemoRecording.tourFrame`)
+  /// until the tour ends, then plays on from there.
+  public func tour(_ on: Bool) {
+    guard let recording = try? recording.get() else { return }
+    if on {
+      clock.held.withLock { $0 = recording.tourFrame }
+    } else if let frame = clock.held.withLock({ held -> Int? in
+      let frame = held
+      held = nil
+      return frame
+    }) {
+      let played = TimeInterval(frame * recording.frameSeconds)
+      clock.started.withLock { $0 = now().addingTimeInterval(-played) }
+    }
+  }
+
+  /// The frame shown now: the one held for the tour, else the clock's.
+  private func frame(of recording: DemoRecording) -> Int {
+    if let held = clock.held.withLock({ $0 }) { return held }
+    return Self.frame(at: now(), started: clock.started.withLock { $0 }, frameSeconds: recording.frameSeconds,
+      frames: recording.frames)
   }
 
   /// The frame shown at `date`: whole frames since `started`, wrapped to the recorded cycle.
@@ -263,8 +317,7 @@ public struct DemoSource: APITransport {
   public func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     let recording = try recording.get()
     guard let url = request.url else { throw APIError.contract(String(localized: L10n.apiNotHTTP)) }
-    let frame = Self.frame(at: now(), started: started, frameSeconds: recording.frameSeconds,
-      frames: recording.frames)
+    let frame = frame(of: recording)
     let route = Self.route(of: url)
     let answer: (status: Int, body: Data)?
     if request.httpMethod == Self.post {

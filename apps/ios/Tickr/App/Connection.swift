@@ -11,7 +11,8 @@ import TickrKit
 /// needs no sign-in.
 /// The "Demo day" switch (`demo`) never changes the address or the sign-in: on, the app talks to the
 /// demo day it carries (TickrKit `DemoDay.address`, answered from its recording, never the
-/// network); off, it is back on the address.
+/// network); off, it is back on the address. The first-run tour shows the same demo day while it
+/// runs (`tour`), never saved: every launch starts on the bot's own data.
 struct Connection: Equatable {
   /// UserDefaults key of an address that replaces the bot's (a launch argument of UI tests).
   static let addressKey = "apiBaseURL"
@@ -34,33 +35,50 @@ struct Connection: Equatable {
   var signedIn: Bool
   /// The "Demo day" switch: the demo day the app carries, and only that day.
   var demo: Bool
+  /// The first-run tour runs: the screens show the demo day until it ends, whatever the switch
+  /// says. Never saved.
+  var tour: Bool
 
-  init(address: URL = BotAddress.url, simulatorToken: String? = nil, signedIn: Bool = false, demo: Bool = false) {
+  init(
+    address: URL = BotAddress.url, simulatorToken: String? = nil, signedIn: Bool = false, demo: Bool = false,
+    tour: Bool = false
+  ) {
     self.address = address
     self.simulatorToken = simulatorToken
     self.signedIn = signedIn
     self.demo = demo
+    self.tour = tour
   }
+
+  /// The screens show the demo day: the switch is on, or the tour runs. Every command then goes
+  /// to the demo day, never to the bot.
+  var showsDemo: Bool { demo || tour }
 
   /// Whether the phone shows the sign-in: the bot's own address without a sign-in. The demo day
   /// and a development address need none.
-  var needsSignIn: Bool { !demo && address == BotAddress.url && simulatorToken == nil && !signedIn }
+  var needsSignIn: Bool { !showsDemo && address == BotAddress.url && simulatorToken == nil && !signedIn }
 
   /// The address the app talks to: the demo day while the switch is on, else the bot's once this
   /// phone is signed in; nil until then, so nothing is read. A development address needs no sign-in.
   var url: URL? {
-    if demo { return DemoDay.address }
+    if showsDemo { return DemoDay.address }
     return needsSignIn ? nil : address
   }
 
   /// The same connection with the demo day on or off; the address and sign-in are kept as they are.
   func demo(_ on: Bool) -> Connection {
-    Connection(address: address, simulatorToken: simulatorToken, signedIn: signedIn, demo: on)
+    Connection(address: address, simulatorToken: simulatorToken, signedIn: signedIn, demo: on, tour: tour)
+  }
+
+  /// The same connection while the tour runs, or after it; the switch, the address and sign-in
+  /// are kept as they are.
+  func touring(_ on: Bool) -> Connection {
+    Connection(address: address, simulatorToken: simulatorToken, signedIn: signedIn, demo: demo, tour: on)
   }
 
   /// The same connection signed in or out.
   func signedIn(_ signedIn: Bool) -> Connection {
-    Connection(address: address, simulatorToken: simulatorToken, signedIn: signedIn, demo: demo)
+    Connection(address: address, simulatorToken: simulatorToken, signedIn: signedIn, demo: demo, tour: tour)
   }
 
   /// Whether a token may go over plain HTTP to this machine: in a Simulator build only (its own

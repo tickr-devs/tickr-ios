@@ -127,7 +127,12 @@ public final class AppModel {
   public private(set) var address: URL
   /// The "Demo day" switch (Settings › General): the app shows the demo day it carries (TickrKit
   /// `DemoDay`, played from its recording, never the network), and no other day.
-  public private(set) var demoDay: Bool
+  public private(set) var demoSwitch: Bool
+  /// The first-run tour runs: the app shows the same demo day until it ends, whatever the switch
+  /// says. Never saved: every launch starts on the bot's own data.
+  public private(set) var touring = false
+  /// The app shows the demo day: the switch is on, or the tour runs.
+  public var demoDay: Bool { demoSwitch || touring }
   /// The address the app talks to: `address`, or the demo day's (`DemoDay.address`).
   public var baseURL: URL { DemoDay.address(address, demo: demoDay) }
   /// A fixed token for the bot: the iPad Simulator's own (`pair-simulator`); nil otherwise, a
@@ -144,6 +149,12 @@ public final class AppModel {
   /// The check the Mac asks after a card's hold where `needsOwner` says so ("Touch ID"), named on
   /// the card; nil where the cards name none (the iPad).
   @ObservationIgnored public var ownerName: String?
+  /// The bot's own endpoint while the tour shows the demo day (`TourWatch`); nil when the
+  /// "Demo day" switch is on, and the app shows no bot.
+  public var botEndpoint: APIClient.Endpoint? {
+    guard !demoSwitch else { return nil }
+    return APIClient.Endpoint(baseURL: address, token: token, signedIn: signedIn && address == BotAddress.url)
+  }
   /// Where every read and command of the screens goes: the address with its token.
   public var endpoint: APIClient.Endpoint {
     APIClient.Endpoint(baseURL: baseURL, token: token, signedIn: signedIn && !demoDay && address == BotAddress.url)
@@ -347,7 +358,7 @@ public final class AppModel {
     self.address = baseURL
     self.token = token
     self.signedIn = signedIn
-    self.demoDay = demoDay
+    self.demoSwitch = demoDay
     let shown = DemoDay.address(baseURL, demo: demoDay)
     self.client = Container.shared.apiClient(APIClient.Endpoint(baseURL: shown, token: demoDay ? nil : token,
       signedIn: signedIn && !demoDay && baseURL == BotAddress.url))
@@ -634,7 +645,7 @@ public final class AppModel {
     address = endpoint.baseURL
     token = endpoint.token
     signedIn = endpoint.signedIn
-    demoDay = false
+    demoSwitch = false
     selectedDay = nil
     reconnect()
     followSignIn()
@@ -659,8 +670,22 @@ public final class AppModel {
   /// Turn the demo day on or off (Settings › General). On: the demo day, and the day picker
   /// stays on it. Off: back to the bot at `address`, on today.
   public func setDemoDay(_ on: Bool) {
-    guard on != demoDay else { return }
-    demoDay = on
+    guard on != demoSwitch else { return }
+    showing { demoSwitch = on }
+  }
+
+  /// The tour runs, or ended: the demo day while it runs; after it, back to what the switch says.
+  public func setTouring(_ on: Bool) {
+    guard on != touring else { return }
+    showing { touring = on }
+  }
+
+  /// Makes `change` to what turns the demo day on or off, and reads again from nothing when the
+  /// day shown changed.
+  private func showing(_ change: () -> Void) {
+    let was = demoDay
+    change()
+    guard demoDay != was else { return }
     selectedDay = nil
     reconnect()
     followSignIn()

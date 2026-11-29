@@ -100,6 +100,8 @@ private struct PhoneSignInGate: View {
         AdaptiveRoot()
       }
     }
+    // Where the commands go now: a hold card lets go when the tour or the switch moves them.
+    .environment(\.commandsOnDemo, model.connection.showsDemo)
     .onChange(of: state.signedIn) { _, signedIn in model.connection = model.connection.signedIn(signedIn) }
     .task(id: SupportCheck(endpoint: endpoint, active: scenePhase == .active)) {
       if scenePhase == .active, let endpoint { await gate.check(endpoint) }
@@ -115,6 +117,19 @@ private struct PhoneSignInGate: View {
     .onChange(of: tour.endings) { _, _ in
       guard !gate.blocks else { return }
       Task { await notifications.screensShown() }
+    }
+    // The tour runs on the demo day the app carries (board PTourBar), held on its example moment:
+    // nothing it shows or asks reaches the bot, and the bot's own data comes back when it ends,
+    // however it ends.
+    .onChange(of: tour.running, initial: true) { _, running in
+      Container.shared.demoSource().tour(running)
+      model.connection = model.connection.touring(running)
+    }
+    // The bot's own status is still read while the tour shows the demo day: its alarm ends it.
+    .task(id: tour.running) {
+      guard tour.running else { return }
+      let bot = model.connection.touring(false)
+      await TourWatch.watch(bot.url.map { bot.endpoint(for: $0) }, tour: tour)
     }
     // Update required takes the screen from the tour at once.
     .onChange(of: gate.blocks, initial: true) { _, blocks in

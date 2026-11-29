@@ -30,8 +30,9 @@ struct RootView: View {
     .onChange(of: tour.step, initial: true) { _, step in
       if let step { model.selectedTab = AppTab(step.screen) }
     }
-    // An alarm takes the screen from the tour at once, and a first tour waits until it clears.
-    .onChange(of: model.headline.severity == .alarm, initial: true) { _, alarm in
+    // An alarm takes the screen from the tour at once, and a first tour waits until it clears. The
+    // demo day's own alarms are an example, never the bot's.
+    .onChange(of: model.headline.severity == .alarm && !model.connection.showsDemo, initial: true) { _, alarm in
       tour.hold(.alarm, alarm)
     }
   }
