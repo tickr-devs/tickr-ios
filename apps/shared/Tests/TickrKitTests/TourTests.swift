@@ -57,11 +57,29 @@ import Testing
     let tour = Tour(enabled: true, defaults: store)
     tour.screensShown()
     tour.next()
-    tour.interrupt()
+    tour.hold(.alarm, true)
     #expect(tour.step == nil)
     #expect(!tour.seen)
-    #expect(tour.endings == 0)
+    #expect(tour.endings == 1)
+    tour.hold(.alarm, false)
+    #expect(tour.step == nil)
     #expect(Tour(enabled: true, defaults: store).screensShown())
+  }
+
+  @Test func aFirstStartWaitsUntilNothingHoldsTheScreen() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.hold(.alarm, true)
+    tour.hold(.update, true)
+    #expect(tour.screensShown())
+    #expect(tour.step == nil)
+    #expect(!tour.screensShown())
+    tour.replay()
+    #expect(tour.step == nil)
+    tour.hold(.alarm, false)
+    #expect(tour.step == nil)
+    tour.hold(.update, false)
+    #expect(tour.step == .paper)
+    #expect(tour.endings == 0)
   }
 
   @Test func backStopsAtTheFirstTip() {

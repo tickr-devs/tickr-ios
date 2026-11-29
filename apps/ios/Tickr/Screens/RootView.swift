@@ -30,9 +30,9 @@ struct RootView: View {
     .onChange(of: tour.step, initial: true) { _, step in
       if let step { model.selectedTab = AppTab(step.screen) }
     }
-    // An alarm takes the screen from the tour at once.
-    .onChange(of: model.headline.severity == .alarm) { _, alarm in
-      if alarm { tour.interrupt() }
+    // An alarm takes the screen from the tour at once, and a first tour waits until it clears.
+    .onChange(of: model.headline.severity == .alarm, initial: true) { _, alarm in
+      tour.hold(.alarm, alarm)
     }
   }
 

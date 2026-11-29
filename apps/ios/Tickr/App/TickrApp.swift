@@ -92,11 +92,12 @@ private struct PhoneSignInGate: View {
       if !tour.screensShown() { Task { await notifications.screensShown() } }
     }
     .onChange(of: tour.endings) { _, _ in
+      guard !gate.blocks else { return }
       Task { await notifications.screensShown() }
     }
     // Update required takes the screen from the tour at once.
-    .onChange(of: gate.blocks) { _, blocks in
-      if blocks { tour.interrupt() }
+    .onChange(of: gate.blocks, initial: true) { _, blocks in
+      tour.hold(.update, blocks)
     }
     .fullScreenCover(isPresented: Binding(get: { notifications.asking && !Self.isPad },
       set: { notifications.asking = $0 })) {

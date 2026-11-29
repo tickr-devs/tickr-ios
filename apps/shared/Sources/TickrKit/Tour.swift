@@ -105,6 +105,14 @@ public enum TourScreen: Sendable {
   case home, positions, activity, chart
 }
 
+/// What can take the screen from the tour.
+public enum TourHold: Hashable, Sendable {
+  /// The headline shows an alarm.
+  case alarm
+  /// The bot needs a newer app (Update required).
+  case update
+}
+
 /// A view a tip can point at; the screens mark each with `tourTarget(_:)` (TickrDesign).
 public enum TourTarget: Hashable, Sendable {
   /// The Paper trading / Live trading badge.
@@ -147,9 +155,14 @@ public final class Tour {
   public private(set) var step: TourStep?
   /// The current tip's targets on screen, in the window's coordinates.
   public private(set) var frames: [TourTarget: CGRect] = [:]
-  /// How many times the tour ended, finished or skipped: what waited for it (the notifications
-  /// screen) follows a change.
+  /// How many times the tour ended, finished, skipped or interrupted: what waited for it (the
+  /// notifications screen) follows a change.
   public private(set) var endings = 0
+  /// What more urgent holds the screen now: the tour goes at once and a first start waits until
+  /// the screen is free (`hold(_:_:)`).
+  @ObservationIgnored private var holds: Set<TourHold> = []
+  /// The first start came while the screen was held.
+  @ObservationIgnored private var waiting = false
   /// Every marked target's last frame, kept while the tour does not run so that a tip finds its
   /// target at once. Not observed: a scroll moves these on every frame.
   @ObservationIgnored private var latest: [TourTarget: Mark] = [:]
@@ -175,16 +188,34 @@ public final class Tour {
   public var running: Bool { step != nil }
 
   /// The screens show for the first time after sign-in: starts the tour unless this device has
-  /// seen it. True when it started.
+  /// seen it, or once the screen is no longer held. True when it started or waits to start: what
+  /// follows the tour waits for `endings`.
   @discardableResult
   public func screensShown() -> Bool {
-    guard enabled, !seen, step == nil else { return false }
-    show(.paper)
+    guard enabled, !seen, step == nil, !waiting else { return false }
+    if !holds.isEmpty {
+      waiting = true
+    } else {
+      show(.paper)
+    }
     return true
+  }
+
+  /// The screen is held, or freed, for `reason`.
+  public func hold(_ reason: TourHold, _ on: Bool) {
+    let wasHeld = !holds.isEmpty
+    if on { holds.insert(reason) } else { holds.remove(reason) }
+    if !wasHeld, !holds.isEmpty {
+      interrupt()
+    } else if wasHeld, holds.isEmpty, waiting {
+      waiting = false
+      show(.paper)
+    }
   }
 
   /// Settings › Help › Show the tour again: from the first tip, seen or not.
   public func replay() {
+    guard holds.isEmpty else { return }
     show(.paper)
   }
 
@@ -206,12 +237,13 @@ public final class Tour {
     end()
   }
 
-  /// Something more urgent took the screen (an alarm, Update required): the tour goes at once and
-  /// is not counted as seen, so it starts again on the next first screens.
-  public func interrupt() {
+  /// Something more urgent took the screen (`hold(_:_:)`): the tour goes at once and is not counted as
+  /// seen, so it starts again on the next first screens; what waited for it follows.
+  func interrupt() {
     guard step != nil else { return }
     step = nil
     frames = [:]
+    endings += 1
   }
 
   /// Where a marked target is on screen, in the window's coordinates, as the view `mark` drew it.

@@ -243,11 +243,12 @@ private struct MacSignInGate: View {
       if !MacAppDelegate.asksForNotifications || !tour.screensShown() { Task { await notifications.screensShown() } }
     }
     .onChange(of: tour.endings) { _, _ in
+      guard !gate.blocks else { return }
       Task { await notifications.screensShown() }
     }
     // Update required takes the screen from the tour at once.
-    .onChange(of: gate.blocks) { _, blocks in
-      if blocks { tour.interrupt() }
+    .onChange(of: gate.blocks, initial: true) { _, blocks in
+      tour.hold(.update, blocks)
     }
     .sheet(isPresented: $notifications.asking) {
       NotificationsAsk(sheet: true, liveActivity: false).environment(notifications)
