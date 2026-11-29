@@ -286,6 +286,11 @@ enum L10n {
         defaultValue: "not sent: Face ID or the passcode did not confirm the owner",
         bundle: L10n.bundle)
     }
+    static var becameLive: LocalizedStringResource {
+      LocalizedStringResource("bot.becameLive",
+        defaultValue: "not sent: the bot now trades real money; hold it again to confirm",
+        bundle: L10n.bundle)
+    }
     static var alreadySending: LocalizedStringResource {
       LocalizedStringResource("bot.alreadySending",
         defaultValue: "not sent: this command is already being sent",

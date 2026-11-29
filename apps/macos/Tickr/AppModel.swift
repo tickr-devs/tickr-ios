@@ -1234,11 +1234,17 @@ public final class AppModel {
   public func startBot() async {
     guard canStartBot else { return }
     if let ownerCheck {
+      let liveBefore = tradesLive
       guard await ownerCheck(nil, String(localized: L10n.Settings.startBotAction)) else {
         botStart = .refused(String(localized: L10n.Bot.ownerNotConfirmed))
         return
       }
       guard canStartBot else { return }
+      // A status read during the check can turn paper into live: the check was decided without it.
+      guard !Self.becameLive(nil, before: liveBefore, now: tradesLive) else {
+        botStart = .refused(String(localized: L10n.Bot.becameLive))
+        return
+      }
     }
     stopWatch.forget()
     botStarting = true
@@ -1320,6 +1326,12 @@ public final class AppModel {
     }
   }
 
+  /// Whether `command` needs the owner now (`live`) but did not by the status it was pressed in
+  /// (`before`): the bot moved to live trading between the press and the send.
+  static func becameLive(_ command: OperatorCommand?, before: Bool, now live: Bool) -> Bool {
+    needsOwner(command, live: live) && !needsOwner(command, live: before)
+  }
+
   /// A card's consequence line, followed by the owner's check where this device asks one after
   /// the hold ("… · then Touch ID").
   func cardLine(_ line: LocalizedStringResource, for command: OperatorCommand?) -> LocalizedStringResource {
@@ -1392,8 +1404,9 @@ public final class AppModel {
       inFlight = nil
       keyStore.end(command)
     }
-    // The owner first (iPad), while the buttons wait; the status read below comes after it, on
-    // the connection the command was pressed on.
+    // The owner first, while the buttons wait; the status read below comes after it, on the
+    // connection the command was pressed on.
+    let liveBefore = tradesLive
     if let ownerCheck {
       guard await ownerCheck(command, title) else {
         show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
@@ -1404,6 +1417,13 @@ public final class AppModel {
     guard await refreshStatus(), asked == link else {
       show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
         cause: String(localized: L10n.Bot.notSentUntrusted), warning: nil))
+      return
+    }
+    // The check was decided by the status shown at the press; when the read just made says the
+    // bot now trades live and this command needs the owner there, it was never asked for it.
+    guard ownerCheck == nil || !Self.becameLive(command, before: liveBefore, now: tradesLive) else {
+      show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
+        cause: String(localized: L10n.Bot.becameLive), warning: nil))
       return
     }
     let key = keys.key(for: command, now: now(), keepSeconds: keepSeconds)

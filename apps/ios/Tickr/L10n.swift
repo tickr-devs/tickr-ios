@@ -207,6 +207,11 @@ enum L10n {
         defaultValue: "\(command) not sent: owner not confirmed (\(cause)).",
         bundle: L10n.bundle)
     }
+    static func becameLive(_ command: String) -> LocalizedStringResource {
+      LocalizedStringResource("notice.becameLive",
+        defaultValue: "\(command) not sent: the bot now trades real money. Hold it again to confirm.",
+        bundle: L10n.bundle)
+    }
     static func wentStale(_ command: String) -> LocalizedStringResource {
       LocalizedStringResource("notice.wentStale",
         defaultValue: "\(command) not sent: the bot's status went out of date.",

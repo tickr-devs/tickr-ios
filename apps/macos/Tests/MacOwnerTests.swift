@@ -34,7 +34,12 @@ extension AppModelTests {
       .flattenSymbol("ABCD"), .stopBot, .stopBotMode(.closeAndStop), .stopBotMode(.leaveOpen), .emergency]
     for command in lowering {
       #expect(!AppModel.needsOwner(command, live: true), "\(command) lowers the risk; its hold confirms it")
+      #expect(!AppModel.becameLive(command, before: false, now: true))
     }
+    #expect(AppModel.becameLive(.entryStop(on: false), before: false, now: true))
+    #expect(AppModel.becameLive(nil, before: false, now: true))
+    #expect(!AppModel.becameLive(.entryStop(on: false), before: true, now: true))
+    #expect(!AppModel.becameLive(nil, before: false, now: false))
   }
 
   @MainActor @Test("No status or an unknown environment counts as live; sandbox does not")
@@ -94,6 +99,36 @@ extension AppModelTests {
     #expect(String(localized: model.cardLine(line, for: .entryStop(on: false))) == String(localized: line))
     await model.send(.entryStop(on: false), title: "Resume entries")
     #expect(asked.reasons.isEmpty)
+    #expect(Self.sentCount() == 1)
+  }
+
+  @MainActor @Test("A Resume pressed in paper is refused unasked when the re-read before the send says live")
+  func resumeThatTurnedLiveIsRefused() async throws {
+    let accepted = try Data(contentsOf: fixturesDir.appendingPathComponent("command-accepted-v1.json"))
+    let paper = try Self.status(environment: "sandbox")
+    let live = try Self.status(environment: "production")
+    RouteProtocol.routes.withLock {
+      $0.bodies["/status"] = paper
+      $0.bodies["/commands/entry-stop"] = accepted
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    let asked = OwnerAsks()
+    MacOwner.protect(model, name: "Touch ID") { reason in
+      asked.reasons.append(reason)
+      return true
+    }
+    await model.refreshStatus()
+    #expect(!model.tradesLive)
+    // The bot restarted into Production after the last poll: only the read before the send sees it.
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = live }
+    await model.send(.entryStop(on: false), title: "Resume entries")
+    #expect(asked.reasons.isEmpty)
+    #expect(Self.sentCount() == 0)
+    #expect(model.toast?.outcome == .refused)
+    #expect(model.toast?.cause == String(localized: L10n.Bot.becameLive))
+    // Pressed again, now in live, it asks the owner and goes out.
+    await model.send(.entryStop(on: false), title: "Resume entries")
+    #expect(asked.reasons == ["Resume entries"])
     #expect(Self.sentCount() == 1)
   }
 }

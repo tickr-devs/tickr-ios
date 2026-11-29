@@ -665,6 +665,12 @@ final class AppModel {
       notice = Notice(L10n.Notice.wentStale(title), tone: .failure)
       return
     }
+    // Face ID was decided by the status shown at the press; when the read just made says the bot
+    // now trades live and this command needs the owner there, the owner was never asked for it.
+    guard !BotControl.unasked(command, asked: confirmOwner != nil, live: tradesLive) else {
+      notice = Notice(L10n.Notice.becameLive(title), tone: .failure)
+      return
+    }
     let key = keys.key(for: command, now: now(), keepSeconds: keepSeconds)
     let sentAt = now()
     let outcome = await CommandSend.send(command, key: key,
@@ -761,6 +767,11 @@ final class AppModel {
       }
     }
     guard connection.url == url else { return }
+    // A status read during Face ID can turn paper into live: Start then needs the owner too.
+    guard !BotControl.unasked(nil, asked: confirmOwner != nil, live: tradesLive) else {
+      notice = Notice(L10n.Notice.becameLive(title), tone: .failure)
+      return
+    }
     do {
       let answer = try await Container.shared.apiClient(connection.endpoint(for: url)).startBot()
       showDone { $0.startedBot = true }
