@@ -31,6 +31,7 @@ struct DayPickCell: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous)
     Button(action: action) {
+      // The words keep the column's width and wrap if they must, never push the month wider.
       VStack(spacing: Tokens.Space.xxs) {
         HStack(spacing: Tokens.Space.xxs) {
           Text(verbatim: String(day.day))
@@ -49,7 +50,7 @@ struct DayPickCell: View {
     }
     .buttonStyle(DayPickPress(scale: reduceMotion ? 1 : Self.pressedScale))
     .disabled(!picks)
-    // The grid stops growing at the largest text size before the accessibility sizes; a long
+    // The grid stops growing at `TradingDayPicker.largestGridText`; a long
     // press shows the cell's words large, as the tab bar does.
     .accessibilityShowsLargeContentViewer()
     .accessibilityLabel(Text(verbatim: phrase))
@@ -79,16 +80,16 @@ struct DayPickCell: View {
       Text(verbatim: Money.signedWholeUSD(summary.resultUsd.value))
         .font(Tokens.Typography.annotationBold)
         .foregroundStyle(Tone.result(summary.resultUsd.value, fractionDigits: 0).text)
-        .fixedSize()
+        .fixedSize(horizontal: false, vertical: true)
     case .closed:
       Text(DayPickWords.closed)
         .font(Tokens.Typography.annotation)
-        .fixedSize()
+        .fixedSize(horizontal: false, vertical: true)
     case .next:
       Text(DayPickWords.next)
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.infoText)
-        .fixedSize()
+        .fixedSize(horizontal: false, vertical: true)
     case .today:
       Circle()
         .fill(Palette.accent)

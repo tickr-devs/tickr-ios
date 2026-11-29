@@ -10,8 +10,9 @@ public struct TradingDayPicker: View {
   /// month.
   static let swipeStart: CGFloat = 20
   static let swipeDistance: CGFloat = 40
-  /// Largest text size of the month's grid.
-  static let largestGridText = DynamicTypeSize.xxxLarge
+  /// Largest text size of the month's grid: five columns of a result such as "−$1,234" fit a
+  /// 375 pt phone up to it (at the two sizes above it they need about 420 pt).
+  static let largestGridText = DynamicTypeSize.xLarge
   /// Accessibility id of the calendar, for the UI tests.
   public static let id = "day-picker"
 
@@ -47,9 +48,9 @@ public struct TradingDayPicker: View {
       header
       DayPickGrid(month: month, days: days, today: today, next: next, chosen: chosen) { chosen = $0 }
         .id(month)
-        // Five columns hold the month's figures up to the largest text size before the
-        // accessibility sizes; past it a cell's figure would push the grid off the screen. The
-        // chips, the month, the summary and the button keep growing.
+        // Five columns hold the month's figures up to `largestGridText`; past it a cell's figure
+        // would push the grid off the screen. The chips, the month, the summary and the button
+        // keep growing, and a long press on a day shows its words large.
         .dynamicTypeSize(...Self.largestGridText)
         .contentShape(Rectangle())
         // Beside the cells' own taps, so a sideways drag that starts on a day still turns the month.
