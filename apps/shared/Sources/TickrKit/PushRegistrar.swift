@@ -3,10 +3,11 @@ import os
 
 /// Hands this device's APNs tokens to the bot (POST /push-token): the alert token from the app
 /// delegate, and on iOS the Live Activity's push-to-start and update tokens. A token goes once
-/// the app has reached the bot (an answered status read), and each token of a kind goes once to
-/// one address per run: a failed registration is recorded in the diagnostics log and not sent
-/// again until the token, the address or the app run changes, never in a loop.
-/// The token is never logged.
+/// the app has reached the bot (an answered status read, or a refusal of this build as too old:
+/// a too-old build keeps its push alerts), and each token of a kind goes once to one address per
+/// run. A registration counts as sent only once the bot took it: a failed one is recorded in the
+/// diagnostics log and sent again when the app next comes to the front (`activated`), never in a
+/// loop. The token is never logged.
 @MainActor
 public final class PushRegistrar {
   /// Where a refused or failed registration is recorded (subsystem `ApiText.diagnosticsSubsystem`).
@@ -26,6 +27,10 @@ public final class PushRegistrar {
   /// The bot's address, once a status read there has answered.
   private var endpoint: APIClient.Endpoint?
   private var sent: Set<Sent> = []
+  /// Registrations on their way, so a second trigger meanwhile sends none of them again.
+  private var sending: Set<Sent> = []
+  /// Registrations the bot did not take, waiting for the app to come to the front again.
+  private var failedSends: Set<Sent> = []
   private let log = Logger(subsystem: ApiText.diagnosticsSubsystem, category: logCategory)
 
   public init(identity: PushIdentity?) {
@@ -53,7 +58,15 @@ public final class PushRegistrar {
   /// once the next status read answers with the new sign-in (`reached`).
   public func signedIn() {
     sent.removeAll()
+    failedSends.removeAll()
     endpoint = nil
+  }
+
+  /// The app came to the front: registrations that failed go once more.
+  @discardableResult
+  public func activated() -> Task<Void, Never>? {
+    failedSends.removeAll()
+    return registerDue()
   }
 
   /// The system could not give a token of `kind` (no entitlement, no network): recorded only.
@@ -66,18 +79,21 @@ public final class PushRegistrar {
     guard let identity, let endpoint else { return nil }
     let due = PushTokenKind.allCases.compactMap { kind in
       tokens[kind].map { Sent(kind: kind, token: $0, endpoint: endpoint) }
-    }.filter { !sent.contains($0) }
+    }.filter { !sent.contains($0) && !sending.contains($0) && !failedSends.contains($0) }
     guard !due.isEmpty else { return nil }
-    sent.formUnion(due)
+    sending.formUnion(due)
     let client = Container.shared.apiClient(endpoint)
-    let registrations = due.map { PushRegistration(token: $0.token, kind: $0.kind, identity: identity) }
     return Task { [log] in
-      for registration in registrations {
+      for item in due {
+        let registration = PushRegistration(token: item.token, kind: item.kind, identity: identity)
         do {
           _ = try await client.registerPushToken(registration)
+          self.sent.insert(item)
         } catch {
+          self.failedSends.insert(item)
           log.error("\(registration.kind.rawValue, privacy: .public) \(error.localizedDescription, privacy: .public)")
         }
+        self.sending.remove(item)
       }
     }
   }

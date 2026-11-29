@@ -76,6 +76,8 @@ struct HomeView: View {
         // Every command from here goes to the demo day: said at the top, as loud as a warning.
         WarningBanner(L10n.Home.demoTitle, detail: L10n.Home.demoDetail, systemImage: SettingsView.demoSymbol)
       }
+      // A newer App Store version (board IOSUpdates): nothing shows without one.
+      UpdateAvailableCard()
       if !compactHeight { daySwitch.rise(step: Order.day.rawValue) }
       // Only the day's content follows a sideways swipe: the title row, the tab bar and the
       // background stay put (the whole screen, tab bar and all,

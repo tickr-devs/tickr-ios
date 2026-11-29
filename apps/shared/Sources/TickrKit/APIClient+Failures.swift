@@ -28,6 +28,7 @@ extension APIClient {
     if notServed(request, status: http.statusCode, error: refusal.error, demo: demo) {
       return .notServed(demo: demo)
     }
+    if refusal.error == updateRequiredError { return .updateRequired }
     // A budget the bot can say the end of: wait that long (docs/api.md, auth_rate_limited).
     if http.statusCode == tooManyRequests,
       let seconds = http.value(forHTTPHeaderField: retryAfterHeader).flatMap({ Int($0) }) {

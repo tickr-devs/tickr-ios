@@ -32,6 +32,13 @@ extension Container {
     self { NotificationPermission(enabled: NotificationPermission.asksOnThisRun) }.singleton
   }
 
+  /// Newer versions of this app (`AppUpdates`): one per app run, for the Mac, the iPhone and the
+  /// iPad alike, so the Overview card and Settings agree.
+  @MainActor
+  public var appUpdates: Factory<AppUpdates> {
+    self { AppUpdates(build: .main) }.singleton
+  }
+
   /// The system's passkey sheet for the sign-in (`SystemPasskeySheet`); tests answer it.
   @MainActor
   var passkeySheet: Factory<any PasskeySheet> {

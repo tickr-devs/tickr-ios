@@ -360,6 +360,8 @@ final class AppModel {
       pushRegistrar.reached(connection.endpoint(for: url))
     } catch {
       if asked == link { reads.failed(error, hadAnswer: lastReadAt != nil, at: now()) }
+      // A too-old build still reached the bot, which takes its push tokens: alerts keep coming.
+      if error as? APIError == .updateRequired { pushRegistrar.reached(connection.endpoint(for: url)) }
       return false
     }
     await settleLost(url)
