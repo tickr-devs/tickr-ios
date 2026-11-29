@@ -4,10 +4,10 @@ import XCTest
 /// on small ones: Pause entries and Stop bot on the Safety · bot card, Close all and the position's
 /// Close on the Positions card (V4 variant A). The cards sit in a row at least
 /// OverviewView.middleRowHeight tall, so every command must still lie inside its card and the
-/// window, be hittable, and (except pausing, which acts at once and is never pressed here) open its
-/// confirmation on a click; Stop bot, with the fixture's open position, offers its three choices
-/// (Close and stop, Leave open, Cancel). Escape withdraws every confirmation, and nothing is sent:
-/// no command toast ever shows. The commands that left the Safety card (cancel orders, the per-position and
+/// window, be hittable, and (except pausing, which acts at once and is never pressed here) send
+/// nothing on a click, as held action cards; Stop bot held, with the fixture's open position,
+/// offers its three choices (Close and stop, Leave open, Cancel). Escape withdraws the question,
+/// and nothing is sent: no command toast ever shows. The commands that left the Safety card (cancel orders, the per-position and
 /// all-positions close, the emergency stop) must not come back there.
 /// Run in English and in Spanish, whose labels are the longest; the macOS app has one text size
 /// (no Dynamic Type on the Mac, Tokens.Typography). The app reads the contract fixtures.
@@ -32,7 +32,7 @@ final class OverviewCommandsUITests: XCTestCase {
   static let safetyCard = "overview-safety"
   static let positionsCard = "overview-positions"
   /// Command ids (BotAction.id, PositionDetail.closePrefix) with the fixture's one open position,
-  /// ABCD (status-response-v1.json). Pausing acts at once; the others ask first.
+  /// ABCD (status-response-v1.json). Pausing acts at once; the others are held.
   static let pause = "pause"
   static let safetyConfirmed = ["stop"]
   /// Buttons of each question that offers more than a yes: Stop bot with the fixture's open
@@ -78,6 +78,9 @@ final class OverviewCommandsUITests: XCTestCase {
   /// watched for after a confirmation is withdrawn, in seconds.
   static let toast = "command-toast"
   static let noToast: TimeInterval = 1
+  /// How long Stop bot's card is held, in seconds: its 1.5 s hold (`Tokens.Hold.stopSeconds`) and
+  /// a margin.
+  static let stopHold: TimeInterval = 2
   /// How long an element may take to appear, and how long a moving element must keep still
   /// before it is read or clicked, polled every `settlePoll`, in seconds.
   static let timeout: TimeInterval = 10
@@ -210,7 +213,7 @@ final class OverviewCommandsUITests: XCTestCase {
   }
 
   /// The Safety · bot card lies wholly inside the window, holds Pause entries and Stop bot and none
-  /// of the commands that left it; Stop bot asks before it acts.
+  /// of the commands that left it; Stop bot is held, then asks.
   @MainActor
   private func checkSafety(in app: XCUIApplication, window: XCUIElement) {
     let card = app.descendants(matching: .any)[Self.safetyCard].firstMatch
@@ -226,7 +229,7 @@ final class OverviewCommandsUITests: XCTestCase {
   }
 
   /// Close all and the position's Close on the Positions card: each inside the card and the window,
-  /// and each asks before it acts.
+  /// and neither acts on a click.
   @MainActor
   private func checkPositions(in app: XCUIApplication, window: XCUIElement) {
     let card = app.descendants(matching: .any)[Self.positionsCard].firstMatch
@@ -234,8 +237,9 @@ final class OverviewCommandsUITests: XCTestCase {
     checkConfirmed(Self.positionsConfirmed, in: card, app: app, window: window)
   }
 
-  /// Each command lies inside its card and the window and is on; a click opens its question,
-  /// Escape withdraws it, and nothing is sent.
+  /// Each command lies inside its card and the window and is on. Every one is a held action card
+  /// (button library): a click is too short and sends nothing. Stop bot held, with the fixture's
+  /// open position, asks what happens to it; Escape withdraws that, and nothing is sent.
   @MainActor
   private func checkConfirmed(_ ids: [String], in card: XCUIElement, app: XCUIApplication, window: XCUIElement) {
     for id in ids {
@@ -246,22 +250,24 @@ final class OverviewCommandsUITests: XCTestCase {
       XCTAssertTrue(window.frame.contains(button.frame), "\(id) \(button.frame) is not in the window \(window.frame)")
       XCTAssertTrue(button.isEnabled, "\(id) is off")
       button.click()
-      let sheet = app.sheets.firstMatch
-      XCTAssertTrue(sheet.waitForExistence(timeout: Self.timeout), "\(id) asks for confirmation")
-      if let count = Self.choices[id] {
-        // Every choice is there and can be pressed; none is pressed here.
-        XCTAssertEqual(sheet.buttons.count, count, "\(id) offers its choices\n\(sheet.debugDescription)")
-        for index in 0..<sheet.buttons.count {
-          let choice = sheet.buttons.element(boundBy: index)
-          XCTAssertTrue(choice.isHittable && choice.isEnabled, "\(id): choice \(choice.label) cannot be pressed")
-        }
-      }
-      // Escape is the confirmation's cancel in every language.
-      app.typeKey(.escape, modifierFlags: [])
-      XCTAssertTrue(sheet.waitForNonExistence(timeout: Self.timeout), "\(id): the confirmation stays open")
-      // A sent command always shows its toast (AppModel.send): none may come after a withdrawal.
+      // A sent command always shows its toast (AppModel.send): a click on a held card sends none.
       XCTAssertFalse(app.descendants(matching: .any)[Self.toast].firstMatch.waitForExistence(timeout: Self.noToast),
-        "\(id) was sent without a confirmation")
+        "\(id) was sent on a click, without its hold")
+      guard let count = Self.choices[id] else { continue }
+      button.press(forDuration: Self.stopHold)
+      let sheet = app.sheets.firstMatch
+      XCTAssertTrue(sheet.waitForExistence(timeout: Self.timeout), "\(id) held asks what happens to the positions")
+      // Every choice is there and can be pressed; none is pressed here.
+      XCTAssertEqual(sheet.buttons.count, count, "\(id) offers its choices\n\(sheet.debugDescription)")
+      for index in 0..<sheet.buttons.count {
+        let choice = sheet.buttons.element(boundBy: index)
+        XCTAssertTrue(choice.isHittable && choice.isEnabled, "\(id): choice \(choice.label) cannot be pressed")
+      }
+      // Escape is the question's cancel in every language.
+      app.typeKey(.escape, modifierFlags: [])
+      XCTAssertTrue(sheet.waitForNonExistence(timeout: Self.timeout), "\(id): the question stays open")
+      XCTAssertFalse(app.descendants(matching: .any)[Self.toast].firstMatch.waitForExistence(timeout: Self.noToast),
+        "\(id) was sent without an answer")
     }
   }
 

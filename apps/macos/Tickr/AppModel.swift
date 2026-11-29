@@ -297,6 +297,12 @@ public final class AppModel {
   public private(set) var sending = false
   /// The command being sent, while it is: its button shows the spinner (`.inFlight`).
   public private(set) var inFlight: OperatorCommand?
+  /// The command the bot last accepted from this app, for `Tokens.Hold.doneSeconds`: its action
+  /// card shows done meanwhile. `startedBot` is the same for Start the bot.
+  private(set) var doneCommand: OperatorCommand?
+  private(set) var startedBot = false
+  /// Clears `doneCommand` and `startedBot` once their moment is over; a newer one replaces it.
+  @ObservationIgnored private var doneClear: Task<Void, Never>?
   public private(set) var sent: [SentCommand] = []
   public private(set) var toast: SentCommand?
   /// The bot command waiting for the operator's yes, and where it was asked (`BotControls`).
@@ -1239,6 +1245,7 @@ public final class AppModel {
       let answer = try await client.startBot()
       guard asked == link else { return }
       botStart = .accepted(stopCleared: answer.stopMarkerCleared)
+      showDone { $0.startedBot = true }
     } catch {
       guard asked == link else { return }
       botStart = .refused(ErrorText.text(error))
@@ -1247,13 +1254,16 @@ public final class AppModel {
   }
 
   /// A press of a bot command in `place`: a command that asks first only opens its question
-  /// (`confirming`); pausing and resuming are sent at once. Nothing is asked or sent while
-  /// commands are off.
-  func press(_ action: BotAction, in place: CommandPlace) {
+  /// (`confirming`); pausing and resuming are sent at once. A `held` press comes from an action
+  /// card, whose hold (or tap, for the protective ones) is the confirmation: it is sent at once,
+  /// except that Stop the bot with positions open still asks what happens to them. Nothing is
+  /// asked or sent while commands are off.
+  func press(_ action: BotAction, in place: CommandPlace, held: Bool = false) {
     guard commandsEnabled else { return }
     // A new command: an earlier close-and-stop's refusal is no longer the news.
     stopWatch.forget()
-    if action.needsConfirmation {
+    let choosing = action == .stopBot && !(status?.positions ?? []).isEmpty
+    if action.needsConfirmation && (!held || choosing) {
       // Stop bot asks by what is open now: a choice with positions, the plain question without.
       let stop = action == .stopBot ? StopQuestion.asked(positions: status?.positions ?? []) : .confirm
       confirming = PendingConfirmation(action: action, place: place, stop: stop)
@@ -1279,6 +1289,34 @@ public final class AppModel {
     }
     confirming = nil
     return Task { await send(command, title: question.action.title) }
+  }
+
+  /// Where an action's card stands: loading from the press until the send has an answer, done
+  /// for a moment once the bot accepted it, ready otherwise. Stop the bot counts its modes too.
+  func phase(_ action: BotAction) -> ActionCard.Phase {
+    if let inFlight, action.sends(inFlight) { return .loading }
+    if let doneCommand, action.sends(doneCommand) { return .done }
+    return .ready
+  }
+
+  /// Start the bot's card, as `phase(_:)`.
+  var startPhase: ActionCard.Phase {
+    if botStarting { return .loading }
+    return startedBot ? .done : .ready
+  }
+
+  /// Marks a card done (`mark`) and clears every done mark after `Tokens.Hold.doneSeconds`.
+  private func showDone(_ mark: (AppModel) -> Void) {
+    doneClear?.cancel()
+    doneCommand = nil
+    startedBot = false
+    mark(self)
+    doneClear = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(Tokens.Hold.doneSeconds))
+      guard !Task.isCancelled, let self else { return }
+      doneCommand = nil
+      startedBot = false
+    }
   }
 
   /// Closes `question` unanswered (Cancel or Escape); a newer question stays.
@@ -1350,7 +1388,7 @@ public final class AppModel {
     case .queued(let accepted):
       keys.settled(command)
       lostTitles[key] = nil
-      queued(accepted, title: title)
+      queued(accepted, command: command, title: title)
     case .refused(let cause):
       keys.settled(command)
       lostTitles[key] = nil
@@ -1366,7 +1404,8 @@ public final class AppModel {
   }
 
   /// A queued command: kept until its outcome appears in the status, and shown.
-  private func queued(_ accepted: CommandAcceptedV1, title: String) {
+  private func queued(_ accepted: CommandAcceptedV1, command: OperatorCommand, title: String) {
+    showDone { $0.doneCommand = command }
     let record = SentCommand(id: accepted.command.commandId, kind: accepted.command.kind, title: title,
       outcome: nil, cause: nil, warning: accepted.warning)
     sent.insert(record, at: 0)
@@ -1398,7 +1437,7 @@ public final class AppModel {
       case .queued(let accepted):
         keys.settled(command)
         lostTitles[key] = nil
-        queued(accepted, title: title)
+        queued(accepted, command: command, title: title)
       case .notQueued:
         keys.settled(command)
         lostTitles[key] = nil
