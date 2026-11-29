@@ -211,6 +211,8 @@ final class StubProtocol: URLProtocol {
     #expect(sent.value(forHTTPHeaderField: "Authorization") == nil)
     let body = try JSONSerialization.jsonObject(with: StubProtocol.seenBodies[0]) as? [String: String]
     #expect(body == ["grant": "grant", "name": "iPhone"])
+    #expect(sent.value(forHTTPHeaderField: "Tickr-Device-Model") == DeviceHeaders.current.model)
+    #expect(sent.value(forHTTPHeaderField: "Tickr-Device-OS") == DeviceHeaders.current.os)
   }
 
   @Test func refusedGrantIsATypedRefusal() async throws {

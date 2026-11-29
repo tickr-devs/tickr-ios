@@ -81,14 +81,34 @@ import TickrKit
     #expect(Format.age(stale, stale: false).key == "age.updated")
   }
 
-  /// Close all on Positions is the existing emergency command, behind Face ID, and its question
-  /// names how many positions it closes.
-  @Test func closeAllIsTheEmergencyBehindFaceID() {
+  /// Close all on Positions is the existing emergency command, confirmed by its hold, and its
+  /// card counts what the positions are worth at their entry price until a mark is current.
+  @Test func closeAllIsTheEmergencyConfirmedByItsHold() throws {
     #expect(PositionsCloseAll.command == .emergency)
     #expect(PositionsCloseAll.command.path == "/commands/emergency")
-    #expect(BotControl.needsOwner(PositionsCloseAll.command))
-    #expect(PositionsCloseAll.title(1).key == "positions.closeLastTitle")
-    #expect(PositionsCloseAll.title(2).key == "positions.closeAllTitle")
+    #expect(!BotControl.needsOwner(PositionsCloseAll.command, live: true))
+    let status = try #require(try fixture(StatusResponseV1.self, "status-response-v1.json").status)
+    let worth = PositionsCloseAll.worth(status.positions, marks: [:])
+    let expected = status.positions.reduce(Decimal(0)) { $0 + $1.quantity.value * $1.entryPrice.value }
+    #expect(worth == expected && worth > 0)
+  }
+
+  /// Face ID follows a hold only where the bot may trade real money again: resuming entries or
+  /// starting the bot while live. Stopping, closing, cancelling and pausing need only their hold
+  /// or tap, in paper and live alike.
+  @Test func faceIDOnlyGuardsLiveResumeAndStart() {
+    #expect(BotControl.needsOwner(.entryStop(on: false), live: true))
+    #expect(!BotControl.needsOwner(.entryStop(on: false), live: false))
+    #expect(BotControl.needsOwnerToStart(live: true))
+    #expect(!BotControl.needsOwnerToStart(live: false))
+    let lowerRisk: [OperatorCommand] = [
+      .entryStop(on: true), .cancelOwnOrders, .cancelEntry("ABCD"), .flatten, .flattenSymbol("ABCD"), .stopBot,
+      .stopBotMode(.leaveOpen), .stopBotMode(.closeAndStop), .emergency,
+    ]
+    for command in lowerRisk {
+      #expect(!BotControl.needsOwner(command, live: true))
+      #expect(!BotControl.needsOwner(command, live: false))
+    }
   }
 
   /// VoiceOver reads "no data yet" before the day is read, never a $0.00 day with 0 wins.

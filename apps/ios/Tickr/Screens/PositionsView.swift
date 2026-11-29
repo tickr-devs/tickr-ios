@@ -2,9 +2,9 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Open positions (IOS2Position board): Close all in the title row, one picker chip per position,
-/// then the selected one with its result big, its price against entry and stop, its protection
-/// (the broker stop, three figures, the steps behind "How it was protected ›") and Close position.
+/// Open positions (IOS2Position board): one picker chip per position, then the selected one with
+/// its result big, its price against entry and stop, its protection (the broker stop, three
+/// figures, the steps behind "How it was protected ›") and its Close card, then Close all.
 /// Prices come from the captured bars (`PositionsModel`), for display only.
 struct PositionsView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -14,18 +14,12 @@ struct PositionsView: View {
 
   var body: some View {
     Screen(L10n.App.positions, tab: .positions) {
-      // The slots in use, mono and dim at the end of the title row, then Close all, as on the design.
-      if model.isLive, let status = model.status {
-        if let limit = model.settings?.risk.maxOpenPositions {
-          Text(L10n.Positions.slots(status.positions.count, limit))
-            .font(Tokens.Typography.annotation)
-            .foregroundStyle(Palette.textQuaternary)
-            .contentTransition(.numericText())
-        }
-        if !status.positions.isEmpty {
-          PositionsCloseAll(symbols: Board.positions(status).map(\.symbol))
-            .tourTarget(.closePositions)
-        }
+      // The slots in use, mono and dim at the end of the title row, as on the design.
+      if model.isLive, let status = model.status, let limit = model.settings?.risk.maxOpenPositions {
+        Text(L10n.Positions.slots(status.positions.count, limit))
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.textQuaternary)
+          .contentTransition(.numericText())
       }
     } content: {
       if !model.isLive {
@@ -60,6 +54,9 @@ struct PositionsView: View {
               .id(position.symbol)
               .transition(.asymmetric(insertion: .moving(from: .trailing, reduceMotion: reduceMotion), removal: .opacity))
           }
+          PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
+            .tourTarget(.closePositions)
+            .rise(step: PositionDetail.Order.closeAll.rawValue)
         }
         WatchingCard(watching: watching.watching, failure: watching.failure)
           .rise(step: PositionDetail.Order.watching.rawValue)
@@ -100,46 +97,36 @@ struct PositionsView: View {
   }
 }
 
-/// "Close all" in the title row (IOSPosition board): POST /commands/emergency, which pauses
-/// entries, cancels the bot's working entry orders and closes every position it holds at market.
-/// It asks first, with the symbols it closes, then Face ID (`BotControl.confirmAndSend`).
+/// Close all under the positions (button library: a destructive card held 2 s), with their
+/// count and about what they are worth: POST /commands/emergency, which pauses entries, cancels
+/// the bot's working entry orders and closes every position it holds at market. The hold is the
+/// confirmation.
 struct PositionsCloseAll: View {
   @Environment(AppModel.self) private var model
-  @State private var confirm = false
-  /// The open positions' symbols, in the screen's order.
-  let symbols: [String]
+  let positions: [Position]
+  /// Current marks by symbol; a position without one counts at its entry price.
+  let marks: [String: PositionMarks]
 
   /// The command Close all sends: the existing emergency (docs/api.md), never a new one.
   static let command = OperatorCommand.emergency
 
-  /// The confirmation's title: "Close the last position?" for one, else "Close all N positions?".
-  static func title(_ count: Int) -> LocalizedStringResource {
-    count == 1 ? L10n.Positions.closeLastTitle : L10n.Positions.closeAllTitle(count)
+  /// About what the positions are worth: quantity times the current mark, else the entry price.
+  static func worth(_ positions: [Position], marks: [String: PositionMarks]) -> Decimal {
+    positions.reduce(0) { sum, position in
+      sum + position.quantity.value * (marks[position.symbol]?.last ?? position.entryPrice.value)
+    }
   }
 
   var body: some View {
-    Button(role: .destructive) {
-      confirm = true
-    } label: {
-      Label { Text(L10n.Control.flattenAll) } icon: { Image(systemName: BotControl.flattenSymbol) }
-        .fixedSize()
+    let phase = model.phase(Self.command)
+    let count = positions.count
+    ActionCard(Text(CommandCardText.closeAllTitle(count)), done: Text(CommandCardText.closeAllDone(count)),
+      consequence: Text(CommandCardText.closeAllLine(Money.usd(Self.worth(positions, marks: marks)))),
+      symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
+      phase: phase, tag: model.connection.demo ? Text(L10n.Control.demoTag) : nil) {
+      Task { await BotControl.send(Self.command, model: model) }
     }
-    .buttonStyle(.action(.destructive, size: .compact))
-    .disabled(!model.canCommand)
-    .inFlight(model.inFlight == Self.command ? Text(Self.command.inFlightTitle) : nil)
-    .confirmationDialog(Text(Self.title(symbols.count)), isPresented: $confirm, titleVisibility: .visible) {
-      if model.canCommand {
-        Button(role: .destructive) {
-          Task { await BotControl.confirmAndSend(Self.command, model: model) }
-        } label: {
-          Text(L10n.Control.flattenAll)
-        }
-      }
-      Button(role: .cancel) {} label: { Text(L10n.Common.cancel) }
-    } message: {
-      let list = symbols.formatted(.list(type: .and))
-      Text(BotControl.target(String(localized: L10n.Positions.closeAllMessage(list)), demo: model.connection.demo))
-    }
+    .disabled(phase == .ready && !model.canCommand)
   }
 }
 
@@ -239,11 +226,10 @@ private struct PositionChips: View {
 
 private struct PositionDetail: View {
   /// Order in which the blocks rise in (`rise(step:)`).
-  enum Order: Int { case chips = 1, title, levels, protection, close, watching }
+  enum Order: Int { case chips = 1, title, levels, protection, close, closeAll, watching }
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
-  @State private var confirmClose = false
   let position: Position
   let marks: PositionMarks?
 
@@ -300,32 +286,16 @@ private struct PositionDetail: View {
         reconciled: model.isFresh && model.account?.stale == false)
         .rise(step: Order.protection.rawValue)
 
-      Button(role: .destructive) {
-        confirmClose = true
-      } label: {
-        Label { Text(L10n.Positions.closePosition) } icon: { Image(systemName: BotControl.flattenSymbol) }
+      let close = OperatorCommand.flattenSymbol(position.symbol)
+      let phase = model.phase(close)
+      ActionCard(Text(CommandCardText.closeTitle(position.symbol)), done: Text(CommandCardText.closeDone(position.symbol)),
+        consequence: Text(CommandCardText.closeLine(position.quantity.text)), symbol: BotControl.flattenSymbol,
+        tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase,
+        tag: model.connection.demo ? Text(L10n.Control.demoTag) : nil) {
+        Task { await BotControl.send(close, model: model) }
       }
-      .buttonStyle(.command(.destructive, tag: model.connection.demo ? Text(L10n.Control.demoTag) : nil))
-      // As tall as its title needs: it wraps at large text sizes, never cut.
-      .fixedSize(horizontal: false, vertical: true)
-      .disabled(!model.canCommand)
-      .inFlight(model.inFlight == .flattenSymbol(position.symbol)
-        ? Text(OperatorCommand.flattenSymbol(position.symbol).inFlightTitle) : nil)
+      .disabled(phase == .ready && !model.canCommand)
       .rise(step: Order.close.rawValue)
-      .confirmationDialog(Text(L10n.Positions.closeNow(position.symbol)), isPresented: $confirmClose,
-        titleVisibility: .visible) {
-        if model.canCommand {
-          Button(role: .destructive) {
-            Task { await BotControl.confirmAndSend(.flattenSymbol(position.symbol), model: model) }
-          } label: {
-            Text(L10n.Positions.closePosition)
-          }
-        }
-        Button(role: .cancel) {} label: { Text(L10n.Common.cancel) }
-      } message: {
-        Text(BotControl.target(String(localized: L10n.Positions.closeMessage(position.quantity.text)),
-          demo: model.connection.demo))
-      }
     }
   }
 }
