@@ -20,11 +20,14 @@ public struct TradingDayPicker: View {
   let today: WireDate
   let next: WireDate?
   let pick: @MainActor (WireDate?) -> Void
-  /// The month's swipe goes before every other gesture under it (`TradingDaysPopover`): in the
-  /// iPad's popover a sideways pan below the calendar otherwise takes a drag to the right, so the
-  /// month never turned and the popover could close. In the iPhone's sheet it goes beside them, so
-  /// a vertical drag that starts on the month still scrolls the sheet.
+  /// In a popover (`TradingDaysPopover`): the iPad's popover has its own dismissing pan, which takes
+  /// a sideways drag before any gesture of the calendar, so the month never turned and the popover
+  /// could close. While a finger is on the month that pan is switched off and the swipe goes first;
+  /// a tap outside still closes the popover. In the iPhone's sheet the swipe goes beside the other
+  /// gestures, so a vertical drag that starts on the month still scrolls the sheet.
   let swipeFirst: Bool
+  /// A finger is on the month (only tracked in a popover).
+  @GestureState private var touching = false
   @State private var month: DayCalendar.Month
   @State private var chosen: WireDate
 
@@ -61,6 +64,7 @@ public struct TradingDayPicker: View {
         .contentShape(Rectangle())
         // A tap ends before the swipe's least distance, so the cells' own taps still pick a day.
         .modifier(MonthSwipe(gesture: swipe, first: swipeFirst))
+        .simultaneousGesture(touch, including: swipeFirst ? .all : .none)
       DayPickLegend(days: DayPick.recordedDays(in: month, days: days),
         total: DayCalendar.total(of: month, days: days.filter { $0.session != .closed }))
       DayPickSummary(day: chosen, summary: days.first { $0.day == chosen }, today: today)
@@ -71,6 +75,7 @@ public struct TradingDayPicker: View {
       }
       .buttonStyle(.action(.primary))
     }
+    .interactiveDismissDisabled(touching)
     .animation(Tokens.Motion.standard, value: month)
     .sensoryFeedback(.selection, trigger: chosen)
     #if os(macOS)
@@ -181,6 +186,12 @@ public struct TradingDayPicker: View {
     chosen = order[target]
     month = DayCalendar.Month(chosen)
     return .handled
+  }
+
+  /// A finger on the month, from the moment it lands: turns the popover's dismissing pan off before
+  /// it can start, and back on when the finger lifts or the touch is cancelled.
+  private var touch: some Gesture {
+    DragGesture(minimumDistance: 0).updating($touching) { _, touching, _ in touching = true }
   }
 
   /// A sideways swipe on the month: to the right the month before, to the left the month after.
