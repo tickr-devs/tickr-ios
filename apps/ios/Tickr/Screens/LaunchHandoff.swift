@@ -10,15 +10,18 @@ import UIKit
 /// and the screen shows through. Home's cards rise right after it lands (the board's `lrise` after
 /// `lfly`). Under Reduce Motion it only cross-fades.
 ///
-/// The flight and the fade run in Core Animation (`LaunchFlight`), not as SwiftUI animations: those
+/// The reveal is SwiftUI's, centred in the safe area as the launch screen centres the mark. The
+/// flight and the fade run in Core Animation (`LaunchFlight`), not as SwiftUI animations: those
 /// are stepped on the main thread, and Home drawing itself for the first time under the overlay
-/// (about 45 ms on an iPhone 17 Pro Max) cost the flight's last frames.
+/// (about 45 ms on an iPhone 17 Pro Max) cost the flight's last frames. As the flight starts, the
+/// SwiftUI wordmark gives way to the UIKit one in the same frame, at the same place and size.
 struct LaunchHandoff: View {
   /// Height of the navigation bar's row: where Home's wordmark sits until it has reported its place.
   static let navigationBarHeight: CGFloat = 44
 
   @Environment(AppModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var revealed = false
   /// Where the wordmark lands, in window coordinates: set once, as the flight starts.
   @State private var landing: CGPoint?
   @State private var faded = false
@@ -31,14 +34,21 @@ struct LaunchHandoff: View {
   let finished: () -> Void
 
   var body: some View {
-    LaunchFlight(landing: landing, scale: model.homeMarkHeight / Tokens.Size.wordmarkLaunch,
-      reveals: !reduceMotion)
-      .ignoresSafeArea()
-      .opacity(faded ? 0 : 1)
-      .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { origin = $0 }
-      .allowsHitTesting(false)
-      .accessibilityHidden(true)
-      .task { await play() }
+    ZStack {
+      LaunchFlight(landing: landing, scale: model.homeMarkHeight / Tokens.Size.wordmarkLaunch)
+        .ignoresSafeArea()
+      if landing == nil {
+        GeometryReader { geometry in
+          Wordmark(height: Tokens.Size.wordmarkLaunch, rest: revealed ? 1 : .zero)
+            .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+        }
+      }
+    }
+    .opacity(faded ? 0 : 1)
+    .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { origin = $0 }
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+    .task { await play() }
   }
 
   private func play() async {
@@ -47,6 +57,7 @@ struct LaunchHandoff: View {
       withAnimation(.easeOut(duration: Tokens.Motion.launchFadeSeconds)) { faded = true } completion: { finished() }
       return
     }
+    withAnimation(Tokens.Motion.wordmarkReveal) { revealed = true }
     try? await Task.sleep(for: .seconds(Tokens.Motion.wordmarkRevealSeconds + Tokens.Motion.launchHoldSeconds))
     let estimate = CGPoint(x: origin.x + Tokens.Space.l + Wordmark.markWidth(height: model.homeMarkHeight),
       y: origin.y + Self.navigationBarHeight / 2)
@@ -61,19 +72,18 @@ struct LaunchHandoff: View {
   }
 }
 
-/// The launch background and the wordmark on it, moved by Core Animation: the reveal of "ickr" is
-/// SwiftUI's (`LaunchMark`), the flight into Home's title and the background's fade are one UIKit
-/// animation, which the render server plays at the display's rate whatever the main thread does.
+/// The launch background and the whole wordmark on it, moved by Core Animation: the flight into
+/// Home's title and the background's fade are one UIKit animation, which the render server plays at
+/// the display's rate whatever the main thread does. The wordmark stays hidden until the flight
+/// starts (`LaunchHandoff` draws it during the reveal).
 struct LaunchFlight: UIViewRepresentable {
   /// Where the wordmark's centre goes, in window coordinates; nil while it waits centred.
   let landing: CGPoint?
   /// The wordmark's size in Home's title against its launch size.
   let scale: CGFloat
-  /// Whether "ickr" slides out of the mark (not under Reduce Motion, which only fades the mark).
-  let reveals: Bool
 
   func makeUIView(context: Context) -> LaunchFlightView {
-    LaunchFlightView(reveals: reveals)
+    LaunchFlightView()
   }
 
   func updateUIView(_ view: LaunchFlightView, context: Context) {
@@ -82,30 +92,36 @@ struct LaunchFlight: UIViewRepresentable {
 }
 
 /// The view behind `LaunchFlight`: the background colour over the whole window and the hosted
-/// wordmark centred in the safe area, as the system's launch screen draws it.
+/// wordmark centred in the window's safe area, as the system's launch screen centres the mark. The
+/// view itself ignores the safe area, so it reads the window's.
 final class LaunchFlightView: UIView {
   private let backdrop = UIView()
-  private let mark: UIHostingController<LaunchMark>
+  private let mark = UIHostingController(rootView: LaunchMark())
   private var flying = false
 
-  init(reveals: Bool) {
-    mark = UIHostingController(rootView: LaunchMark(reveals: reveals))
+  init() {
     super.init(frame: .zero)
     backdrop.backgroundColor = UIColor(Palette.background)
     addSubview(backdrop)
     mark.view.backgroundColor = .clear
+    mark.view.isHidden = true
     addSubview(mark.view)
   }
 
   required init?(coder: NSCoder) { nil }
 
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    setNeedsLayout()
+  }
+
   override func layoutSubviews() {
     super.layoutSubviews()
     backdrop.frame = bounds
     guard !flying else { return }
-    let size = LaunchMark.size
-    let safe = bounds.inset(by: safeAreaInsets)
-    mark.view.bounds = CGRect(origin: .zero, size: size)
+    let safe = window.map { convert($0.bounds.inset(by: $0.safeAreaInsets), from: $0) }
+      ?? bounds.inset(by: safeAreaInsets)
+    mark.view.bounds = CGRect(origin: .zero, size: LaunchMark.size)
     mark.view.center = CGPoint(x: safe.midX, y: safe.midY)
   }
 
@@ -113,7 +129,9 @@ final class LaunchFlightView: UIView {
   /// fades: once, on the first call.
   func fly(to landing: CGPoint, scale: CGFloat) {
     guard !flying else { return }
+    layoutIfNeeded()
     flying = true
+    mark.view.isHidden = false
     let target = convert(landing, from: nil)
     let start = mark.view.center
     let move = CGAffineTransform(translationX: target.x - start.x, y: target.y - start.y)
@@ -128,23 +146,16 @@ final class LaunchFlightView: UIView {
   }
 }
 
-/// The wordmark at its launch size, sliding "ickr" out of the mark as it appears.
+/// The whole wordmark at its launch size, as the reveal leaves it.
 struct LaunchMark: View {
-  /// The whole wordmark's box at its launch size: "ickr" grows out of the centre within it.
+  /// The whole wordmark's box at its launch size.
   static var size: CGSize {
     CGSize(width: Wordmark.width(height: Tokens.Size.wordmarkLaunch), height: Tokens.Size.wordmarkLaunch)
   }
 
-  let reveals: Bool
-  @State private var revealed = false
-
   var body: some View {
-    Wordmark(height: Tokens.Size.wordmarkLaunch, rest: revealed ? 1 : .zero)
+    Wordmark(height: Tokens.Size.wordmarkLaunch)
       .frame(width: Self.size.width, height: Self.size.height)
-      .task {
-        guard reveals else { return }
-        withAnimation(Tokens.Motion.wordmarkReveal) { revealed = true }
-      }
   }
 }
 
