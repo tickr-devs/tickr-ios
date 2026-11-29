@@ -211,6 +211,18 @@ final class StubProtocol: URLProtocol {
     #expect(sent.value(forHTTPHeaderField: "Authorization") == nil)
     let body = try JSONSerialization.jsonObject(with: StubProtocol.seenBodies[0]) as? [String: String]
     #expect(body == ["grant": "grant", "name": "iPhone"])
+    #expect(sent.value(forHTTPHeaderField: "Tickr-Device-Model") == DeviceHeaders.current.model)
+    #expect(sent.value(forHTTPHeaderField: "Tickr-Device-OS") == DeviceHeaders.current.os)
+  }
+
+  @Test func onlySignInAndRefreshNameTheDevice() async throws {
+    StubProtocol.answer = (200, Data(sessionJSON("a1", "r1").utf8))
+    _ = try? await client.status()
+    let sent = try #require(StubProtocol.seen.last)
+    #expect(sent.value(forHTTPHeaderField: "Tickr-Device-Model") == nil)
+    #expect(sent.value(forHTTPHeaderField: "Tickr-Device-OS") == nil)
+    let refresh = try client.refreshRequest(refreshToken: "r1")
+    #expect(refresh.value(forHTTPHeaderField: "Tickr-Device-OS") == DeviceHeaders.current.os)
   }
 
   @Test func refusedGrantIsATypedRefusal() async throws {
