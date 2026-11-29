@@ -1,7 +1,7 @@
 import SwiftUI
 import TickrKit
 
-/// The trading day calendar (p-daypick): quick chips back to today and to the last trading day, a
+/// The trading day calendar (p-daypick): a quick chip back to today and one to the last trading day, a
 /// Monday-to-Friday month with each trading day's result and its marks (closed, half day, needs a
 /// look, next session), a legend with the month's total, the picked day's summary and Show this
 /// day. The iPhone's day sheet and the Mac and iPad day popover; read from GET /days alone.
@@ -63,7 +63,7 @@ public struct TradingDayPicker: View {
     .accessibilityIdentifier(Self.id)
   }
 
-  /// Today, live, and the last trading day: each shows its day at once.
+  /// Today, live, shown at once; the last trading day, picked in the grid for Show this day.
   private var chips: some View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: Tokens.Space.s) { chipButtons }
@@ -87,7 +87,8 @@ public struct TradingDayPicker: View {
     .buttonStyle(.chip(selected: chosen == today, tone: .accent))
     if let last = DayPick.lastTradingDay(days, before: today) {
       Button {
-        pick(last)
+        chosen = last
+        month = DayCalendar.Month(last)
       } label: {
         Text(DayPickWords.lastDay)
       }
