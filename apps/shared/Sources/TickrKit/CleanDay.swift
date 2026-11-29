@@ -30,11 +30,15 @@ public struct CleanCause: Codable, Hashable, Sendable {
   public let kind: CleanCauseKind
   public let text: String
   public let journalSeqs: [Int]
+  /// How many orders, trades or journal rows the cause covers; nil when the bot gives no whole
+  /// number or predates the field. A day-end cause can carry 0 (the day did not close flat or
+  /// agree with the broker without an open trade), so it is not a trade count to show as such.
+  public let count: Int?
   /// `text` as codes (docs/api.md, "Reason codes").
   public let textCodes: [ReasonV1]
 
   enum CodingKeys: String, CodingKey {
-    case kind, text
+    case kind, text, count
     case journalSeqs = "journal_seqs"
     case textCodes = "text_codes"
   }
@@ -44,6 +48,7 @@ public struct CleanCause: Codable, Hashable, Sendable {
     kind = try c.decode(CleanCauseKind.self, forKey: .kind)
     text = try c.decode(String.self, forKey: .text)
     journalSeqs = try c.decode([Int].self, forKey: .journalSeqs)
+    count = try c.decodeIfPresent(Int.self, forKey: .count)
     textCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .textCodes) ?? []
   }
 }
