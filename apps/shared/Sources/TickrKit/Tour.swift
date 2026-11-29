@@ -127,6 +127,8 @@ public enum TourHold: Hashable, Sendable {
   case alarm
   /// The bot needs a newer app (Update required).
   case update
+  /// The bot's own status shows an alarm while the tour shows the demo day (`TourWatch`).
+  case botAlarm
 }
 
 /// A view a tip can point at; the screens mark each with `tourTarget(_:)` (TickrDesign).

@@ -123,6 +123,12 @@ private struct PhoneSignInGate: View {
       Container.shared.demoSource().tour(running)
       model.connection = model.connection.touring(running)
     }
+    // The bot's own status is still read while the tour shows the demo day: its alarm ends it.
+    .task(id: tour.running) {
+      guard tour.running else { return }
+      let bot = model.connection.touring(false)
+      await TourWatch.watch(bot.url.map { bot.endpoint(for: $0) }, tour: tour)
+    }
     // Update required takes the screen from the tour at once.
     .onChange(of: gate.blocks, initial: true) { _, blocks in
       tour.hold(.update, blocks)

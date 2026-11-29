@@ -257,6 +257,11 @@ private struct MacSignInGate: View {
       Container.shared.demoSource().tour(running)
       model.setTouring(running)
     }
+    // The bot's own status is still read while the tour shows the demo day: its alarm ends it.
+    .task(id: tour.running) {
+      guard tour.running else { return }
+      await TourWatch.watch(model.botEndpoint, tour: tour)
+    }
     // Update required takes the screen from the tour at once.
     .onChange(of: gate.blocks, initial: true) { _, blocks in
       tour.hold(.update, blocks)

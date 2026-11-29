@@ -146,6 +146,12 @@ public final class AppModel {
   /// The check the Mac asks after a card's hold where `needsOwner` says so ("Touch ID"), named on
   /// the card; nil where the cards name none (the iPad).
   @ObservationIgnored public var ownerName: String?
+  /// The bot's own endpoint while the tour shows the demo day (`TourWatch`); nil when the
+  /// "Demo day" switch is on, and the app shows no bot.
+  public var botEndpoint: APIClient.Endpoint? {
+    guard !demoSwitch else { return nil }
+    return APIClient.Endpoint(baseURL: address, token: token, signedIn: signedIn && address == BotAddress.url)
+  }
   /// Where every read and command of the screens goes: the address with its token.
   public var endpoint: APIClient.Endpoint {
     APIClient.Endpoint(baseURL: baseURL, token: token, signedIn: signedIn && !demoDay && address == BotAddress.url)
