@@ -237,7 +237,7 @@ struct TourLayer: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// The layer's coordinate space, for the bar's top.
-  static let space = "tourLayer"
+  nonisolated static let space = "tourLayer"
 
   var body: some View {
     ZStack {
