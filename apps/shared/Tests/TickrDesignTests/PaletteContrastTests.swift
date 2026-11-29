@@ -3,7 +3,7 @@ import Testing
 @testable import TickrDesign
 import TickrKit
 
-/// Every text and its fill in the destructive and emergency command tiers keeps WCAG AA (4.5:1
+/// Every text and its fill in the destructive command tier keeps WCAG AA (4.5:1
 /// for normal text) in both appearances, computed from the palette's own values. A text drawn at
 /// an opacity, and a fill under a shade, are blended first, as the screen shows them.
 @Suite struct PaletteContrastTests {
@@ -59,21 +59,12 @@ import TickrKit
   static func pairs(_ appearance: Appearance) -> [(String, text: RGB, fill: RGB)] {
     let white = RGB(Swatch.onLoss, appearance)
     let fill = RGB(Swatch.lossFill, appearance)
-    let pressed = RGB(Swatch.textPrimary, appearance).over(fill, opacity: Tokens.Command.pressShade)
-    let swept = RGB(Swatch.scrim, appearance).over(fill, opacity: Tokens.Command.sweepOpacity)
-    let tag = white.over(fill, opacity: Tokens.Opacity.glow)
     let surface = RGB(Swatch.surface, appearance)
     let loss = RGB(Swatch.loss, appearance)
     let lossText = RGB(Swatch.lossText, appearance)
     let washed = loss.over(surface, opacity: Tokens.Opacity.wash)
     let washedPressed = loss.over(surface, opacity: Tokens.Opacity.glow)
     var pairs: [(String, text: RGB, fill: RGB)] = []
-    for (name, below) in [("emergency", fill), ("emergency pressed", pressed), ("emergency held", swept)] {
-      pairs.append(("\(name) title", white, below))
-      pairs.append(("\(name) second line", white.over(below, opacity: Tokens.Command.detailOpacity), below))
-      pairs.append(("\(name) hold hint", white.over(below, opacity: Tokens.Opacity.overlay), below))
-    }
-    pairs.append(("emergency DEMO tag", white, tag))
     pairs.append(("destructive glyph tile", white, fill))
     pairs.append(("destructive title and detail", lossText, washed))
     pairs.append(("destructive pressed", lossText, washedPressed))

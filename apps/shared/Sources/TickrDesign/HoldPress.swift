@@ -1,21 +1,16 @@
 import SwiftUI
 
 // The button library's press and hold, the one count behind every held control: the action
-// cards (Start, Stop, Close, Close all, Live on), the tour's ✕ (pointer on ✕, Esc on the bar) and
-// the emergency stop on the Mac.
+// cards (Start, Stop, Close, Close all, Live on) and the tour's ✕ (pointer on ✕, Esc on the bar).
 
 /// One hold's count: `progress` runs from 0 to 1 over `seconds` while the press lasts, and
 /// `action` runs once at its end. Let go before the end, `progress` drains in
 /// `Tokens.Hold.rollbackSeconds` and nothing runs. Nothing counts while `enabled` is false.
-/// `fills` false (Reduce Motion) keeps `progress` at 0 while the hold still counts; `drains`
-/// false empties it at once on letting go instead.
 /// `began` runs as a press starts (a haptic). `holding` is what tells a press let go from one
 /// finished: `progress` is already 1 while its animation runs.
 struct HoldCount {
   let seconds: Double
   var enabled = true
-  var fills = true
-  var drains = true
   @Binding var progress: CGFloat
   @Binding var holding: Bool
   var began: () -> Void = {}
@@ -26,7 +21,6 @@ struct HoldCount {
     guard enabled, !holding else { return }
     holding = true
     began()
-    guard fills else { return }
     withAnimation(.linear(duration: seconds)) { progress = 1 }
   }
 
@@ -34,7 +28,6 @@ struct HoldCount {
   func release() {
     guard holding else { return }
     holding = false
-    guard drains else { return empty() }
     withAnimation(.easeOut(duration: Tokens.Hold.rollbackSeconds)) { progress = 0 }
   }
 
@@ -42,15 +35,10 @@ struct HoldCount {
   func finish() {
     guard enabled, holding else { return }
     holding = false
-    empty()
-    action()
-  }
-
-  /// `progress` back to 0 with no animation.
-  private func empty() {
     var still = Transaction()
     still.disablesAnimations = true
     withTransaction(still) { progress = 0 }
+    action()
   }
 }
 
