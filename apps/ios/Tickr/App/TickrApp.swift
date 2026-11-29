@@ -13,13 +13,21 @@ struct TickrApp: App {
   /// Until the flying mark has landed in Home's title: Home's cards wait to rise until then.
   @State private var landed = false
 
+  /// Applies a change of the opening with no animation: the landed wordmark and Home's cover each
+  /// other exactly, so Home's shows and the flying one goes in a single frame each.
+  private static func atOnce(_ change: () -> Void) {
+    var transaction = Transaction()
+    transaction.disablesAnimations = true
+    withTransaction(transaction, change)
+  }
+
   var body: some Scene {
     WindowGroup {
       PhoneSignInGate(opening: opening)
         .withoutScrollIndicators()
         .environment(\.risesHeld, !landed)
         .overlay {
-          if opening { LaunchHandoff { landed = true } finished: { opening = false } }
+          if opening { LaunchHandoff { Self.atOnce { landed = true } } finished: { Self.atOnce { opening = false } } }
         }
         .readFailureContext(model)
         .environment(model)
