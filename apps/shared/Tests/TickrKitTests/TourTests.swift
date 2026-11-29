@@ -154,6 +154,26 @@ import Testing
     #expect(tour.spot == nil)
   }
 
+  /// Back from a tab and Next to it again: the tab shown again reports its unchanged frame when
+  /// it appears, before the copy of the tab that leaves goes.
+  @Test func aTargetShownAgainAfterBackAndNextIsLitAgain() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.replay()
+    for _ in 1..<TourStep.activity.number { tour.next() }
+    let frame = CGRect(x: 200, y: 780, width: 70, height: 50)
+    let activityBar = UUID()
+    let positionsBar = UUID()
+    tour.report(.tab(.activity), frame: frame, mark: activityBar)
+    tour.back()
+    tour.report(.tab(.activity), frame: frame, mark: positionsBar)
+    tour.gone(.tab(.activity), mark: activityBar)
+    tour.next()
+    tour.report(.tab(.activity), frame: frame, mark: activityBar)
+    tour.gone(.tab(.activity), mark: positionsBar)
+    #expect(tour.step == .activity)
+    #expect(tour.spot == frame)
+  }
+
   @Test func theMacsScreensStepBetweenDaysWithArrows() {
     #expect(TourStep.days.title(regular: true).key == "kit.tour.daysRegular")
     #expect(TourStep.days.title(regular: false).key == "kit.tour.days")
