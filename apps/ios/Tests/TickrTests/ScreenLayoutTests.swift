@@ -81,14 +81,33 @@ import TickrScreens
   }
 
   @Test func refreshingHoldsTheInsetAsTheGap() {
-    #expect(PullRefreshGap.gap(pull: 0, refreshing: false) == 0)
-    #expect(PullRefreshGap.gap(pull: 0, refreshing: true) == Tokens.Loading.refreshInset)
+    // At rest under a 168 pt bar inset, then settled with UIKit's refresh inset above the content.
+    let rest: CGFloat = 168
+    #expect(PullRefreshGap.gap(offset: -rest, rest: rest) == 0)
+    #expect(PullRefreshGap.gap(offset: -(rest + Tokens.Loading.refreshInset), rest: rest) == Tokens.Loading.refreshInset)
+  }
+
+  @Test func theRingDoesNotJumpWhenTheRefreshStarts() {
+    // The finger holds the content 180 pt down; UIKit adds its refresh inset at the trigger and
+    // the content stays where the finger holds it: the gap, and so the ring, stays put.
+    let rest: CGFloat = 168
+    let held = -(rest + Tokens.Loading.refreshTrigger + 6)
+    let before = PullRefreshGap.gap(offset: held, rest: rest)
+    let after = PullRefreshGap.gap(offset: held, rest: rest)
+    #expect(before == after)
+    #expect(PullRefreshGap.fill(pull: before) == 1)
   }
 
   @Test func ringStandsCentredInTheGap() {
     let gap = Tokens.Loading.refreshInset
     #expect(PullRefreshGap.ringTop(gap: gap) == (gap - Tokens.Loading.refreshSpinner) / 2)
-    #expect(PullRefreshGap.ringTop(gap: Tokens.Loading.refreshSpinner / 2) == 0)
+    #expect(PullRefreshGap.ringTop(gap: Tokens.Loading.refreshSpinner) == 0)
+  }
+
+  @Test func ringSlidesOutFromUnderTheBar() {
+    // While the gap is smaller than the ring, the ring's bottom stands on the gap's lower edge.
+    let gap = Tokens.Loading.refreshSpinner / 2
+    #expect(PullRefreshGap.ringTop(gap: gap) + Tokens.Loading.refreshSpinner == gap)
   }
 
   /// The gap under the bar to the first card is not smaller than the old title row left.

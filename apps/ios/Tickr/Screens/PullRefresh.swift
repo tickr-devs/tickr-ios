@@ -4,49 +4,94 @@ import UIKit
 
 /// Pull-to-refresh with the design's own ring (mockup p-refresh v220) over the system's
 /// refresh behaviour, which the screens keep (`.refreshable`): the system's spinner is hidden
-/// (`hideSystemSpinner()`), and the ring (`RefreshRing`) stands centred in the gap the pull
-/// opens under the bar, its arc filling with the pull, then turning while the refresh runs.
+/// (`hideSystemSpinner()`), and the ring (`RefreshRing`) stands in the band the system gives its
+/// own spinner, right under the bar's compact row, centred in the gap the pull opens there and cut
+/// off at the gap's edge, so it never covers the large title or the content. Its arc fills with
+/// the pull, then turns while the refresh runs, at least one turn.
 /// Apply it on the scroll view or form itself, before the screen's `.refreshable`: it wraps that
 /// action to know when the refresh runs. A screen without a refresh action is left as it is.
 struct PullRefresh: ViewModifier {
   @Environment(\.refresh) private var refresh
-  /// How far the content stands below its resting top, in points (UIKit's refresh inset counted
-  /// as rest while it refreshes, measured with the system bar shown).
-  @State private var pull: CGFloat = 0
+  /// The scroll view's top inset at rest: the bar's alone, read only while nobody scrolls and no
+  /// refresh runs, so UIKit's refresh inset never counts as part of it (`PullRefreshGap.gap`).
+  @State private var rest: CGFloat?
+  /// The top inset and offset as last measured, in points.
+  @State private var inset: CGFloat = 0
+  @State private var offset: CGFloat = 0
+  @State private var idle = true
   @State private var refreshing = false
+  /// A refresh has ended and its gap is closing: the ring stays whole until the gap is shut.
+  @State private var closing = false
+  /// The top of the band the system gives its refresh spinner, in global coordinates
+  /// (`RefreshBandProbe`).
+  @State private var bandTop: CGFloat?
 
   func body(content: Content) -> some View {
     if let refresh {
+      let gap = rest.map { PullRefreshGap.gap(offset: offset, rest: $0) } ?? 0
       content
-        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-          max(-(geometry.contentOffset.y + geometry.contentInsets.top), 0)
+        .onScrollGeometryChange(for: [CGFloat].self) { geometry in
+          [geometry.contentInsets.top, geometry.contentOffset.y]
         } action: { _, new in
-          pull = new
+          inset = new[0]
+          offset = new[1]
+          settle()
+        }
+        .onScrollPhaseChange { _, phase in
+          idle = phase == .idle
+          settle()
         }
         .refreshable {
           refreshing = true
+          let clock = ContinuousClock()
+          let started = clock.now
           await refresh()
+          try? await clock.sleep(until: started + .seconds(Tokens.Loading.refreshMinimumSeconds))
+          closing = true
           refreshing = false
+          settle()
         }
+        .background { RefreshBandProbe(top: $bandTop, offset: offset) }
         .overlay(alignment: .top) {
-          let gap = PullRefreshGap.gap(pull: pull, refreshing: refreshing)
-          if gap > 0 {
-            RefreshRing(fill: refreshing ? nil : PullRefreshGap.fill(pull: pull))
-              .offset(y: PullRefreshGap.ringTop(gap: gap))
-              .allowsHitTesting(false)
+          GeometryReader { geometry in
+            if gap > 0 {
+              let top = bandTop.map { $0 - geometry.frame(in: .global).minY } ?? geometry.safeAreaInsets.top
+              Color.clear
+                .frame(width: geometry.size.width, height: gap)
+                .overlay(alignment: .top) {
+                  RefreshRing(fill: refreshing ? nil : closing ? 1 : PullRefreshGap.fill(pull: gap))
+                    .offset(y: PullRefreshGap.ringTop(gap: gap))
+                }
+                .clipped()
+                .offset(y: top)
+            }
           }
+          .ignoresSafeArea()
+          .allowsHitTesting(false)
         }
     } else {
       content
     }
   }
+
+  /// Takes the inset as the resting one while nothing moves and no refresh runs; a closed gap ends
+  /// the closing.
+  private func settle() {
+    guard idle && !refreshing else { return }
+    if rest != inset { rest = inset }
+    if closing && PullRefreshGap.gap(offset: offset, rest: inset) == 0 { closing = false }
+  }
 }
 
-/// Where the pull-to-refresh ring stands, from the pull: pure, so the tests check it.
+/// Where the pull-to-refresh ring stands: pure, so the tests check it.
 enum PullRefreshGap {
-  /// The gap under the bar, in points: the pull, plus UIKit's refresh inset while it refreshes.
-  static func gap(pull: CGFloat, refreshing: Bool) -> CGFloat {
-    pull + (refreshing ? Tokens.Loading.refreshInset : 0)
+  /// The gap under the bar, in points: how far the content's top stands below where it rests.
+  /// Measured against the resting inset, not the current one: UIKit adds its refresh inset
+  /// (`Tokens.Loading.refreshInset`) the moment the refresh starts, while the finger still pulls,
+  /// and a gap read against the current inset fell by that much in one frame, so the full ring
+  /// jumped up and back down.
+  static func gap(offset: CGFloat, rest: CGFloat) -> CGFloat {
+    max(-(offset + rest), 0)
   }
 
   /// The arc's share of the ring while the finger pulls: full where the refresh starts.
@@ -54,9 +99,67 @@ enum PullRefreshGap {
     Double(min(max(pull / Tokens.Loading.refreshTrigger, 0), 1))
   }
 
-  /// The ring's top, centred in the gap; at the gap's top while the gap is smaller than the ring.
+  /// The ring's top in the gap: centred once the gap holds it; before that its bottom follows the
+  /// gap's lower edge, so it slides out from under the bar.
   static func ringTop(gap: CGFloat) -> CGFloat {
-    max((gap - Tokens.Loading.refreshSpinner) / 2, 0)
+    let room = gap - Tokens.Loading.refreshSpinner
+    return room < 0 ? room : room / 2
+  }
+}
+
+/// Reads where the system puts its refresh spinner: the top of the scroll view's refresh control,
+/// in window coordinates. It stands behind the scroll view, finds that scroll view (the nearest
+/// one with a refresh control) and reads the control's frame as the scroll position changes.
+struct RefreshBandProbe: UIViewRepresentable {
+  @Binding var top: CGFloat?
+  /// The scroll position, only so the frame is read again as it changes.
+  let offset: CGFloat
+
+  func makeUIView(context: Context) -> RefreshBandProbeView { RefreshBandProbeView() }
+
+  func updateUIView(_ view: RefreshBandProbeView, context: Context) {
+    let read = view.bandTop()
+    if let read, read != top {
+      let binding = $top
+      Task { @MainActor in binding.wrappedValue = read }
+    }
+  }
+}
+
+/// The view behind `RefreshBandProbe`.
+final class RefreshBandProbeView: UIView {
+  private weak var scroll: UIScrollView?
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    isUserInteractionEnabled = false
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  /// The refresh control's top in window coordinates, once the scroll view and its control exist.
+  func bandTop() -> CGFloat? {
+    if scroll?.refreshControl == nil { scroll = Self.find(from: self) }
+    guard let control = scroll?.refreshControl, control.window != nil else { return nil }
+    return control.convert(control.bounds, to: nil).minY
+  }
+
+  /// The nearest scroll view with a refresh control among this view's ancestors' subtrees.
+  private static func find(from view: UIView) -> UIScrollView? {
+    var ancestor = view.superview
+    while let current = ancestor {
+      if let found = search(current) { return found }
+      ancestor = current.superview
+    }
+    return nil
+  }
+
+  private static func search(_ view: UIView) -> UIScrollView? {
+    if let scroll = view as? UIScrollView, scroll.refreshControl != nil { return scroll }
+    for child in view.subviews {
+      if let found = search(child) { return found }
+    }
+    return nil
   }
 }
 
