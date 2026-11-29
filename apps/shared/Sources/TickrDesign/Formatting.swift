@@ -75,6 +75,13 @@ public enum Money {
     return (value > 0 ? "+" : minus) + body
   }
 
+  /// "+$17", "−$12", "$0": a result in whole dollars, for a calendar cell too small for cents.
+  public static func signedWholeUSD(_ value: Decimal) -> String {
+    let body = dollar + fixed(abs(value), fractionDigits: 0, grouped: true)
+    if rounded(value, 0) == 0 { return body }
+    return (value > 0 ? "+" : minus) + body
+  }
+
   /// "$250.00", "$1,000,011.80", "−$4.10": an amount that is not a result (room, a limit, a
   /// balance, a fee), so never a plus; a minus only when the amount itself is below zero;
   /// thousands grouped with "," in every language.

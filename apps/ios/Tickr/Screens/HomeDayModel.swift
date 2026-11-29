@@ -55,4 +55,10 @@ final class HomeDayModel {
   }
 
   func showToday() { app.selectedDay = nil }
+
+  /// The day picked in the calendar: a recorded day, or today (nil, or today's own date) live.
+  func show(_ day: WireDate?) {
+    guard !locked else { return }
+    app.selectedDay = day == app.today ? nil : day
+  }
 }
