@@ -19,6 +19,9 @@ public extension Tokens {
     public static let liveOnSeconds = 2.0
     /// How long a hold released early takes to empty, in seconds.
     public static let rollbackSeconds = 0.2
+    /// How long a card shows its done state (a checkmark and the result title) once the bot
+    /// accepted the command, in seconds, before it is ready again.
+    public static let doneSeconds = 2.0
     /// How far, in points, a finger or the pointer may move while holding before the hold is
     /// cancelled (a scroll then wins).
     public static let slop: CGFloat = 12
