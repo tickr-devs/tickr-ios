@@ -60,18 +60,14 @@ struct TourBar: View {
   let tour: Tour
   /// How far above the bar the ✕ ask reaches while it shows, else 0: the tip keeps clear of it.
   @Binding var ask: CGFloat
-  /// How far ✕ (or Esc) has been held, from 0 to 1.
-  @State private var held = 0.0
-  /// ✕ (or Esc) is pressed: its ask shows.
-  @State private var pressing = false
+  /// How far ✕ (or Esc) has been held, from 0 to 1 (the button library's hold, `HoldCount`).
+  @State private var held: CGFloat = 0
+  /// ✕ (or Esc) is held: its ask shows.
+  @State private var holding = false
   /// The pointer is over ✕: its ask shows.
   @State private var hovering = false
-  /// The hold reached its end and the tour ends: the ring stays full.
-  @State private var ending = false
   /// The ✕ ask's height as drawn, to set it above the bar.
   @State private var askHeight: CGFloat = 0
-  /// Esc is down: its hold runs.
-  @State private var escape: Task<Void, Never>?
   @FocusState private var focused: Bool
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -81,7 +77,12 @@ struct TourBar: View {
   static let nextSymbol = "chevron.right"
   static let doneSymbol = "checkmark"
 
-  private var asking: Bool { pressing || hovering }
+  private var asking: Bool { holding || hovering }
+
+  /// The hold that ends the tour, shared by ✕ and Esc.
+  private var end: HoldCount {
+    HoldCount(seconds: Tokens.Tour.holdSeconds, progress: $held, holding: $holding) { tour.skip() }
+  }
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: Tokens.Tour.barRadius, style: .continuous)
@@ -89,12 +90,7 @@ struct TourBar: View {
       TourEndButton(step: step, held: held, reduceMotion: reduceMotion) {
         tour.skip()
       }
-      .onLongPressGesture(minimumDuration: Tokens.Tour.holdSeconds, maximumDistance: Tokens.Tour.holdSlop) {
-        end()
-      } onPressingChanged: { pressed in
-        pressing = pressed
-        if pressed { startHold() } else { resetHold() }
-      }
+      .holdPress(end, slop: Tokens.Tour.holdSlop)
       .onHover { hovering = $0 }
       .overlay(alignment: .topLeading) { endAsk }
       .zIndex(1)
@@ -148,19 +144,7 @@ struct TourBar: View {
       tour.back()
       return .handled
     }
-    .onKeyPress(.escape, phases: .all) { press in
-      if press.phase == .repeat { return .handled }
-      if press.phase == .down {
-        holdEscape()
-      } else {
-        escape?.cancel()
-        escape = nil
-        pressing = false
-        resetHold()
-      }
-      return .handled
-    }
-    .onDisappear { escape?.cancel() }
+    .holdKeys([.escape], end)
   }
 
   /// The ✕ ask, risen above the bar over ✕: never over the tip, which keeps clear of it (`ask`).
@@ -173,36 +157,6 @@ struct TourBar: View {
         .transition(.opacity)
         .allowsHitTesting(false)
     }
-  }
-
-  private func startHold() {
-    withAnimation(.linear(duration: Tokens.Tour.holdSeconds)) { held = 1 }
-  }
-
-  /// Let go before the end: the ring empties. (`held` is already 1 while its animation runs, so
-  /// only `ending` tells a finished hold from one let go.)
-  private func resetHold() {
-    guard !ending else { return }
-    withAnimation(reduceMotion ? nil : .easeOut(duration: Tokens.Tour.holdResetSeconds)) { held = 0 }
-  }
-
-  /// Esc held down: the ring fills, and the tour ends when it is full unless Esc came up first.
-  private func holdEscape() {
-    guard escape == nil else { return }
-    pressing = true
-    startHold()
-    escape = Task {
-      try? await Task.sleep(for: .seconds(Tokens.Tour.holdSeconds))
-      guard !Task.isCancelled else { return }
-      end()
-    }
-  }
-
-  private func end() {
-    ending = true
-    held = 1
-    pressing = false
-    tour.skip()
   }
 }
 
@@ -232,7 +186,7 @@ struct TourDemoPill: View {
 /// tour at once, with no hold.
 struct TourEndButton: View {
   let step: TourStep
-  let held: Double
+  let held: CGFloat
   let reduceMotion: Bool
   let end: () -> Void
 
@@ -309,7 +263,7 @@ struct TourRoundGlyph: View {
 /// dim accent. While ✕ is held the dots not yet shown fade and shrink with the ring.
 struct TourDots: View {
   let step: TourStep
-  let held: Double
+  let held: CGFloat
   let reduceMotion: Bool
 
   var body: some View {

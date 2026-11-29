@@ -81,8 +81,6 @@ public extension Tokens {
     public static let holdSeconds = 1.2
     /// How far a finger may slide off ✕ while holding it before the hold lets go, in points.
     public static let holdSlop: CGFloat = 44
-    /// How fast a hold let go too early resets, in seconds.
-    public static let holdResetSeconds = 0.2
     /// The ring that fills around ✕ while held: its width and its gap from the button, in points,
     /// and its track (the line colour) strength.
     public static let holdRing: CGFloat = 3.5
