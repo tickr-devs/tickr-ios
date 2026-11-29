@@ -266,6 +266,9 @@ struct BackButton: View {
       BackCapsule(title)
     }
     .buttonStyle(.backCapsule)
+    // A bar item is offered only the room of a round button: without its own width the name was
+    // laid out at zero width and only the chevron showed. The names are short ("Home", "Settings").
+    .fixedSize(horizontal: true, vertical: false)
     .accessibilityLabel(Text(L10n.Common.back))
     .accessibilityValue(Text(title))
     .accessibilityIdentifier(AccessibilityID.back)
