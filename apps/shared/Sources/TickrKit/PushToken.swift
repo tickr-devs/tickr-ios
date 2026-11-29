@@ -28,7 +28,7 @@ public enum PushPlatform: String, Codable, Sendable {
 
 /// This device's push registration of one kind. `registered` false (after DELETE) has every key
 /// but `kind` null.
-/// `environment` is the build's aps-environment ("development" or "production").
+/// `environment` is the aps-environment the build is signed with ("development" or "production").
 public struct PushTokenV1: Codable, Hashable, Sendable {
   public let registered: Bool
   public let kind: PushTokenKind
@@ -68,19 +68,61 @@ public struct PushTokenV1: Codable, Hashable, Sendable {
   }
 }
 
-/// The APNs environment a build's tokens belong to: its `aps-environment` entitlement. Xcode's
-/// Debug builds talk to APNs development; TestFlight and the App Store to production.
+/// The APNs environment a build's tokens belong to: the `aps-environment` entitlement it was
+/// signed with. A build installed from Xcode (Debug or Release) is signed for development;
+/// TestFlight and the App Store for production.
 public enum ApsEnvironment: String, Sendable, CaseIterable {
   case development, production
+
+  /// The entitlement in the profile an app is signed with, or nil when the profile names none
+  /// (or is not a profile). The plist sits inside the profile's signature as plain XML.
+  static func of(profile: Data) -> ApsEnvironment? {
+    guard let start = profile.range(of: Data(Profile.plistStart.utf8)),
+      let end = profile.range(of: Data(Profile.plistEnd.utf8), in: start.lowerBound..<profile.endIndex),
+      let plist = try? PropertyListSerialization.propertyList(
+        from: profile.subdata(in: start.lowerBound..<end.upperBound), format: nil) as? [String: Any],
+      let entitlements = plist[Profile.entitlementsKey] as? [String: Any]
+    else { return nil }
+    let raw = Profile.environmentKeys.lazy.compactMap { entitlements[$0] as? String }.first
+    return raw.flatMap(ApsEnvironment.init(rawValue:))
+  }
+
+  /// The environment of an app with `profile` (nil: none embedded) on `platform`. An iPhone app
+  /// from TestFlight or the App Store carries no profile and is production; the Simulator has none
+  /// and is development; a Mac app without a profile is not signed for push. Nil registers nothing.
+  static func of(profile: Data?, platform: PushPlatform, simulator: Bool) -> ApsEnvironment? {
+    if let profile { return of(profile: profile) }
+    switch platform {
+    case .ios: return simulator ? .development : .production
+    case .macos: return nil
+    }
+  }
+}
+
+/// Where a signed app keeps its provisioning profile, and the keys read from it.
+enum Profile {
+  /// The iPhone app's profile in its bundle, `embedded.mobileprovision`: its name.
+  static let iosName = "embedded"
+  /// Its extension.
+  static let iosExtension = "mobileprovision"
+  /// The Mac app's profile, relative to the .app.
+  static let macPath = "Contents/embedded.provisionprofile"
+  /// Bounds of the plist inside the signed profile: its XML declaration, and its closing tag.
+  static let plistStart = "<?"
+  static let plistEnd = "</" + plistTag + ">"
+  /// The plist's root element.
+  static let plistTag = "plist"
+  /// The plist's key of the entitlements the profile grants.
+  static let entitlementsKey = "Entitlements"
+  /// The push entitlement on iOS, then on macOS.
+  static let environmentKeys = ["aps-environment", "com.apple.developer.aps-environment"]
+  /// Extension of an app bundle: only an app registers (never a test runner).
+  static let appExtension = "app"
 }
 
 /// What every registration of this build says besides the token: its APNs environment, bundle id
 /// and platform.
 public struct PushIdentity: Hashable, Sendable {
-  /// Info.plist key of the build's APNs environment: `TICKR_APS_ENVIRONMENT` of
-  /// apps/Config/Identity.xcconfig, set per configuration like the entitlement it matches.
-  public static let environmentKey = "TickrApsEnvironment"
-
   public let environment: ApsEnvironment
   public let bundleId: String
   public let platform: PushPlatform
@@ -91,13 +133,25 @@ public struct PushIdentity: Hashable, Sendable {
     self.platform = platform
   }
 
-  /// The identity `bundle` declares, or nil when it names no known environment (a build made
-  /// without the Xcode settings, such as `swift build`), has no bundle id, or `platform` is nil:
-  /// such a build never registers, rather than guess.
+  /// The identity of the app `bundle`, its environment read from the profile it was signed with
+  /// (the same source APNs uses for its tokens), or nil when `bundle` is not an app (a test
+  /// runner), has no bundle id, its environment is unknown, or `platform` is nil: such a build
+  /// never registers, rather than guess.
   public static func of(_ bundle: Bundle, platform: PushPlatform?) -> PushIdentity? {
-    guard let raw = bundle.object(forInfoDictionaryKey: environmentKey) as? String,
-      let environment = ApsEnvironment(rawValue: raw), let bundleId = bundle.bundleIdentifier,
-      let platform else { return nil }
+    guard let platform, bundle.bundleURL.pathExtension == Profile.appExtension,
+      let bundleId = bundle.bundleIdentifier else { return nil }
+    let url: URL? = switch platform {
+    case .ios: bundle.url(forResource: Profile.iosName, withExtension: Profile.iosExtension)
+    case .macos: bundle.bundleURL.appending(path: Profile.macPath)
+    }
+    let profile = url.flatMap { try? Data(contentsOf: $0) }
+    #if targetEnvironment(simulator)
+    let simulator = true
+    #else
+    let simulator = false
+    #endif
+    guard let environment = ApsEnvironment.of(profile: profile, platform: platform, simulator: simulator)
+    else { return nil }
     return PushIdentity(environment: environment, bundleId: bundleId, platform: platform)
   }
 }

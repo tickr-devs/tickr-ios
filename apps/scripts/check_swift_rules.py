@@ -11,8 +11,8 @@ text     No words in code. A string literal holding a letter may appear only
          - as an SF Symbol name, passed to a `systemName:`, `systemImage:` or `symbol:` label;
          - as an identifier (no whitespace, not a capitalised word such as "Overview") in a
            documented `static let` constant or an enum case raw value (protocol values, keys);
-           the one capitalised protocol token allowed is "Bearer" (the HTTP authentication scheme),
-           in a documented constant;
+           the capitalised protocol tokens allowed are "Bearer" (the HTTP authentication scheme)
+           and "Entitlements" (the key of a provisioning profile's plist), in a documented constant;
          - in an `@available` attribute (messages for developers).
          So `Text("Overview")`, `Button("Quit")`, `return "Flatten All"`,
          `Text(verbatim: "Tickr")` and `case overview = "Overview of the day"` all fail.
@@ -123,7 +123,7 @@ L10N_CALL = re.compile(r"\bLocalizedStringResource\(")
 IDENTIFIER = re.compile(r"^[A-Za-z0-9_.:/%+\-]+$")
 TITLE_WORD = re.compile(r"^[A-Z][a-z]+$")
 # Capitalised protocol tokens a documented constant may hold: lower-case header names already pass.
-PROTOCOL_TOKENS = {"Bearer"}
+PROTOCOL_TOKENS = {"Bearer", "Entitlements"}
 USAGE_KEY = re.compile(r"^NS\w*UsageDescription$")
 ESCAPE = re.compile(r"\\(?:u\{[0-9A-Fa-f]+\}|.)")
 LETTER = re.compile(r"[A-Za-zЀ-ӿ]")

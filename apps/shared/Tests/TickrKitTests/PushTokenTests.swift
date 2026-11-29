@@ -51,10 +51,42 @@ extension APIClientTests {
     }
   }
 
-  @Test func buildWithoutAnEnvironmentHasNoIdentity() {
-    // The test runner's bundle names no APNs environment: such a build never registers.
+  @Test func testRunnerHasNoIdentity() {
+    // The test runner is no app: it never registers.
     #expect(PushIdentity.of(.main, platform: .ios) == nil)
     #expect(PushIdentity.of(.main, platform: nil) == nil)
+  }
+
+  /// A signed profile as Xcode embeds it: binary signature around a plain XML plist.
+  static func profile(_ entitlements: String) -> Data {
+    let plist = """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <plist version="1.0"><dict><key>Name</key><string>Tickr</string>
+      <key>Entitlements</key><dict>\(entitlements)</dict></dict></plist>
+      """
+    return Data([0x30, 0x82, 0x00, 0x30]) + Data(plist.utf8) + Data([0xa0, 0x82, 0x00])
+  }
+
+  @Test func environmentComesFromTheSigningProfile() {
+    let ios = Self.profile("<key>aps-environment</key><string>development</string>")
+    let mac = Self.profile("<key>com.apple.developer.aps-environment</key><string>production</string>")
+    #expect(ApsEnvironment.of(profile: ios) == .development)
+    #expect(ApsEnvironment.of(profile: mac) == .production)
+    // A profile without push, an unknown value or no plist at all: no environment, never a guess.
+    #expect(ApsEnvironment.of(profile: Self.profile("")) == nil)
+    #expect(ApsEnvironment.of(profile: Self.profile("<key>aps-environment</key><string>x</string>")) == nil)
+    #expect(ApsEnvironment.of(profile: Data([0x30, 0x82])) == nil)
+  }
+
+  @Test func appWithoutAProfile() {
+    // TestFlight and the App Store strip the iPhone app's profile: production.
+    #expect(ApsEnvironment.of(profile: nil, platform: .ios, simulator: false) == .production)
+    #expect(ApsEnvironment.of(profile: nil, platform: .ios, simulator: true) == .development)
+    // A Mac app without a profile is not signed for push.
+    #expect(ApsEnvironment.of(profile: nil, platform: .macos, simulator: false) == nil)
+    // A profile wins: a Release build installed from Xcode is development.
+    let dev = Self.profile("<key>aps-environment</key><string>development</string>")
+    #expect(ApsEnvironment.of(profile: dev, platform: .ios, simulator: false) == .development)
   }
 
   @MainActor @Test func registrarSendsEachTokenOnceAfterTheBotAnswered() async throws {
