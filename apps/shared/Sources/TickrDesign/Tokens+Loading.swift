@@ -114,6 +114,12 @@ public extension Tokens {
     /// The least time the ring turns once the refresh starts, in seconds: one turn
     /// (`spinnerTurnSeconds`), so a reply that comes at once still shows the refresh ran.
     public static let refreshMinimumSeconds = spinnerTurnSeconds
+    /// The longest the refresh waits, after the finger lifts, for the scroll view's bounce back to
+    /// end before it closes the gap, in seconds. Measured on the iPhone 17 Pro simulator,
+    /// 2026-11-29: the bounce ended 0.63–0.71 s after the release on Home and Config. On an iPhone,
+    /// Home's top inset can flip for a frame every ~0.2 s while the refresh runs, which restarts
+    /// the bounce, so the scroll view never reports rest; past this time the gap closes anyway.
+    public static let refreshSettleSeconds = 1.0
     #else
     /// The spinner in a command's button: side and stroke, in points (Mac 16 / 2).
     public static let spinner: CGFloat = 16
