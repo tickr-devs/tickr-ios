@@ -10,7 +10,10 @@ struct TickrApp: App {
   @State private var model = Container.shared.appModel()
   /// Until the opening animation has handed the launch screen over to Home.
   @State private var opening = true
-  /// Until the flying mark has landed in Home's title: Home's cards wait to rise until then.
+  /// Until the wordmark's flight starts: Home's cards are held until then, and rise as it lands
+  /// (`risesLead`), so Home's first update runs under the flight, not at its end.
+  @State private var flying = false
+  /// Until the flying mark has landed in Home's title: Home's own wordmark stays unseen until then.
   @State private var landed = false
   @Environment(\.scenePhase) private var scenePhase
 
@@ -26,9 +29,19 @@ struct TickrApp: App {
     WindowGroup {
       PhoneSignInGate(opening: opening)
         .withoutScrollIndicators()
-        .environment(\.risesHeld, !landed)
+        .environment(\.risesHeld, !flying && !landed)
+        .environment(\.risesLead, landed ? .zero : Tokens.Motion.launchFlySeconds)
+        .environment(\.launchMarkHeld, !landed)
         .overlay {
-          if opening { LaunchHandoff { Self.atOnce { landed = true } } finished: { Self.atOnce { opening = false } } }
+          if opening {
+            LaunchHandoff {
+              Self.atOnce { flying = true }
+            } landed: {
+              Self.atOnce { landed = true }
+            } finished: {
+              Self.atOnce { opening = false }
+            }
+          }
         }
         .readFailureContext(model)
         .environment(model)

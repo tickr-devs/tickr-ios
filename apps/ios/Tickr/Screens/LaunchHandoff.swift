@@ -27,6 +27,9 @@ struct LaunchHandoff: View {
   @State private var faded = false
   /// This view's origin on screen, to place the estimated landing before Home reports its own.
   @State private var origin = CGPoint.zero
+  /// Called as the wordmark's flight starts (at once under Reduce Motion): the screen below may
+  /// prepare to assemble as it lands.
+  let flying: () -> Void
   /// Called when the wordmark has landed on Home's (at once under Reduce Motion): the screen below
   /// may assemble, and Home's own wordmark shows under the flying one.
   let landed: () -> Void
@@ -53,15 +56,21 @@ struct LaunchHandoff: View {
 
   private func play() async {
     if reduceMotion {
+      flying()
       landed()
       withAnimation(.easeOut(duration: Tokens.Motion.launchFadeSeconds)) { faded = true } completion: { finished() }
       return
     }
-    withAnimation(Tokens.Motion.wordmarkReveal) { revealed = true }
-    try? await Task.sleep(for: .seconds(Tokens.Motion.wordmarkRevealSeconds + Tokens.Motion.launchHoldSeconds))
-    let estimate = CGPoint(x: origin.x + Tokens.Space.l + Wordmark.markWidth(height: model.homeMarkHeight),
+    // The hold counts from the reveal's end, not its start: the reveal may begin late while the
+    // first screen is drawn.
+    await withCheckedContinuation { done in
+      withAnimation(Tokens.Motion.wordmarkReveal) { revealed = true } completion: { done.resume() }
+    }
+    try? await Task.sleep(for: .seconds(Tokens.Motion.launchHoldSeconds))
+    let estimate = CGPoint(x: origin.x + Tokens.Space.l + Wordmark.width(height: model.homeMarkHeight) / 2,
       y: origin.y + Self.navigationBarHeight / 2)
     landing = model.homeMarkCentre ?? estimate
+    flying()
     try? await Task.sleep(for: .seconds(Tokens.Motion.launchFlySeconds))
     // Home's wordmark shows at once under the landed one, which covers it exactly (same place,
     // size and colour); the flying one goes only once Home's is drawn, so the header is never
@@ -69,6 +78,19 @@ struct LaunchHandoff: View {
     landed()
     try? await Task.sleep(for: .seconds(Tokens.Motion.launchHandoverSeconds))
     finished()
+  }
+}
+
+/// Which reported frames of Home's wordmark the opening may land on.
+enum LaunchLanding {
+  /// How far a frame's width may stand from the whole wordmark's, in points: the text's measure and
+  /// the pixel rounding differ by well under this (the landed wordmark stood 0.33 pt from Home's),
+  /// a passing layout by the width of "ickr.bot".
+  static let widthTolerance: CGFloat = 2
+
+  /// Whether `frame` holds the whole wordmark at `height`, not a passing layout of it.
+  static func isWhole(_ frame: CGRect, height: CGFloat) -> Bool {
+    abs(frame.width - Wordmark.width(height: height)) <= widthTolerance
   }
 }
 
@@ -160,6 +182,6 @@ struct LaunchMark: View {
 }
 
 #Preview {
-  Color.clear.overlay { LaunchHandoff {} finished: {} }
+  Color.clear.overlay { LaunchHandoff {} landed: {} finished: {} }
     .environment(Container.shared.appModel())
 }

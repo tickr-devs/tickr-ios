@@ -36,11 +36,15 @@ struct HomeView: View {
       // cannot hear.
       LaunchHeldWordmark(tone: model.fetchError == nil ? .brand : .muted)
         .accessibilityAddTraits(.isHeader)
-        .onGeometryChange(for: CGPoint.self) { proxy in
-          let frame = proxy.frame(in: .global)
-          return CGPoint(x: frame.midX, y: frame.midY)
-        } action: { centre in
-          model.homeMarkCentre = centre
+        .onGeometryChange(for: CGRect.self) { proxy in
+          proxy.frame(in: .global)
+        } action: { frame in
+          // Only the wordmark laid out whole: while the bar places its items, or the wordmark
+          // has not measured "ickr.bot" yet, it passes through narrower frames, and an opening
+          // aimed at one of those flew past the screen's left edge.
+          if LaunchLanding.isWhole(frame, height: Tokens.Size.wordmark) {
+            model.homeMarkCentre = CGPoint(x: frame.midX, y: frame.midY)
+          }
         }
     } actions: {
       if let environment = model.status?.environment {
@@ -805,7 +809,7 @@ private struct CleanLine: View {
 /// itself, so the change redraws only this view: read in Home's body, it changed the bar's items,
 /// and the system faded the wordmark in over about 400 ms, under a flying one already gone.
 private struct LaunchHeldWordmark: View {
-  @Environment(\.risesHeld) private var held
+  @Environment(\.launchMarkHeld) private var held
   let tone: BrandMark.Tone
 
   var body: some View {
@@ -813,4 +817,9 @@ private struct LaunchHeldWordmark: View {
       .opacity(held ? 0 : 1)
       .animation(nil, value: held)
   }
+}
+
+extension EnvironmentValues {
+  /// Set while the opening's wordmark has not landed: Home's own stays unseen (`LaunchHeldWordmark`).
+  @Entry var launchMarkHeld = false
 }
