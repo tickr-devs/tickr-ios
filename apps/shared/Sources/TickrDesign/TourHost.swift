@@ -35,9 +35,10 @@ public extension View {
   }
 
   /// Scrolls the screen's content so that the current tip's target shows: put on the content of
-  /// a `ScrollView`, inside a `ScrollViewReader` whose `proxy` this is.
-  func tourScroll(_ proxy: ScrollViewProxy) -> some View {
-    modifier(TourScroll(proxy: proxy))
+  /// a `ScrollView`, inside a `ScrollViewReader` whose `proxy` this is; `scrollView`: put on the
+  /// scrolling view itself (a `Form`), whose content it cannot reach.
+  func tourScroll(_ proxy: ScrollViewProxy, scrollView: Bool = false) -> some View {
+    modifier(TourScroll(proxy: proxy, scrollView: scrollView))
   }
 }
 
@@ -139,12 +140,19 @@ struct TourMarkIf: ViewModifier {
 /// clear of the bar.
 struct TourScroll: ViewModifier {
   let proxy: ScrollViewProxy
+  /// Put on the scrolling view itself: the room for the bar is a content margin, not padding.
+  let scrollView: Bool
   @State private var tour = Container.shared.tour()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  /// The room the bar takes at the content's end while the tour runs.
+  private var reserve: CGFloat { tour.running ? Tokens.Tour.barHeight + Tokens.Tour.barMargin : 0 }
+
   func body(content: Content) -> some View {
     content
-      .padding(.bottom, tour.running ? Tokens.Tour.barHeight + Tokens.Tour.barMargin : 0)
+      .padding(.bottom, scrollView ? 0 : reserve)
+      // nil keeps the scroll view's own margin while the tour is off, or on content.
+      .contentMargins(.bottom, scrollView && tour.running ? reserve : nil, for: .scrollContent)
       .onChange(of: tour.step, initial: true) { _, _ in scroll(animated: true) }
       .onChange(of: aim) { _, _ in scroll(animated: true) }
       .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { _ in retry() }

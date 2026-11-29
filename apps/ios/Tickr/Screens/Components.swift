@@ -686,10 +686,13 @@ struct SettingsCard<Accessory: View, Content: View>: View {
 
   var body: some View {
     Section {
+      SectionHeader(title) { accessory }
+        .modifier(RiseStep(step: step))
+        .modifier(CardTourMark(target: tourTarget))
+        // The tour scrolls a form to a row's own id, outermost on the row: a mark inside a row
+        // the form has not built yet is unknown to it.
+        .modifier(CardTourID(target: tourTarget))
       Group {
-        // The tour scrolls a form to a row's own id: a mark inside a row the form has not built
-        // yet is unknown to it.
-        SectionHeader(title) { accessory }.modifier(CardTourID(target: tourTarget))
         content
         if let note {
           InfoCaption(note)

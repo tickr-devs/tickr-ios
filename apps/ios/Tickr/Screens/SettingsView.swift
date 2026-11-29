@@ -91,7 +91,7 @@ struct SettingsView: View {
         }
         .cardRise(step: Order.about.rawValue)
       }
-      .tourScroll(reader)
+      .tourScroll(reader, scrollView: true)
     }
     .scrollEdgeFades()
     .scrollContentBackground(.hidden)
