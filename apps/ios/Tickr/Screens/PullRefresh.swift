@@ -186,8 +186,10 @@ struct RefreshBandProbe: UIViewRepresentable {
 final class RefreshBandProbeView: UIView {
   private weak var scroll: UIScrollView?
   private let lift: FingerLift
-  /// Ticks each frame after a release that set the scroll view moving, until it rests.
+  /// Ticks each frame after a release that set the scroll view moving, until it rests or
+  /// `Tokens.Loading.refreshSettleSeconds` have passed since `released`.
   private var settling: CADisplayLink?
+  private var released: CFTimeInterval = .zero
 
   init(lift: FingerLift) {
     self.lift = lift
@@ -197,7 +199,8 @@ final class RefreshBandProbeView: UIView {
 
   required init?(coder: NSCoder) { nil }
 
-  /// The refresh control's top in window coordinates, once the scroll view and its control exist.
+  /// The refresh control's top in window coordinates, once the scroll view and its control exist
+  /// and no refresh runs.
   func bandTop() -> CGFloat? {
     if scroll?.refreshControl == nil, let found = Self.find(from: self), found !== scroll {
       scroll?.panGestureRecognizer.removeTarget(self, action: #selector(panned(_:)))
@@ -207,7 +210,10 @@ final class RefreshBandProbeView: UIView {
       // reports no scroll phase to SwiftUI. Added once per scroll view found.
       found.panGestureRecognizer.addTarget(self, action: #selector(panned(_:)))
     }
-    guard let control = scroll?.refreshControl, control.window != nil else { return nil }
+    // Not read while a refresh runs: the band stands where it stood when the refresh began. On an
+    // iPhone, Home's top inset can flip for a frame while it runs, and following the flip moved
+    // the ring and wrote state on every flip.
+    guard let control = scroll?.refreshControl, control.window != nil, !control.isRefreshing else { return nil }
     return control.convert(control.bounds, to: nil).minY
   }
 
@@ -221,6 +227,7 @@ final class RefreshBandProbeView: UIView {
       // decelerates until it rests there.
       if scroll?.isDecelerating == true {
         guard settling == nil else { return }
+        released = CACurrentMediaTime()
         let link = CADisplayLink(target: self, selector: #selector(ticked))
         link.add(to: .main, forMode: .common)
         settling = link
@@ -231,7 +238,8 @@ final class RefreshBandProbeView: UIView {
   }
 
   @objc private func ticked() {
-    guard scroll?.isDecelerating != true else { return }
+    let waited = CACurrentMediaTime() - released
+    guard scroll?.isDecelerating != true || waited >= Tokens.Loading.refreshSettleSeconds else { return }
     stopSettling()
     lift.touch(false)
   }
