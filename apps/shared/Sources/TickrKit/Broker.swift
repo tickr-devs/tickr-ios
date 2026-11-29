@@ -146,7 +146,7 @@ public enum BrokerChangeState: String, Codable, Sendable {
   }
 }
 
-/// A replacement or removal of the working key the owner asked for on tickr.bot, kept apart from
+/// A replacement or removal of the working key requested on tickr.bot, kept apart from
 /// the working key until it applies.
 public struct BrokerChangeV1: Codable, Hashable, Sendable {
   public let kind: BrokerChangeKind
