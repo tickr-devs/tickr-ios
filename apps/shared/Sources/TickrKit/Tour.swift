@@ -1,0 +1,226 @@
+import Foundation
+import Observation
+
+/// One tip of the first-run tour (mockup page "common", board TourSpec): twelve tips on the real
+/// screens, each pointing at one thing, in the order a trading day is read.
+public enum TourStep: Int, CaseIterable, Sendable {
+  case paper = 1, today, funnel, position, control, days, close, activity, chart, settings, problems, alerts
+
+  /// How many tips the tour has.
+  public static var count: Int { allCases.count }
+
+  /// The tip's place in the tour, counted from 1.
+  public var number: Int { rawValue }
+
+  /// The tip after this one; nil after the last.
+  public var next: TourStep? { TourStep(rawValue: rawValue + 1) }
+
+  /// The tip before this one; nil before the first.
+  public var previous: TourStep? { TourStep(rawValue: rawValue - 1) }
+
+  /// The screen the tip shows on: the tour opens it before the tip appears.
+  public var screen: TourScreen {
+    switch self {
+    case .close: .positions
+    case .activity: .activity
+    case .chart: .chart
+    case .paper, .today, .funnel, .position, .control, .days, .settings, .problems, .alerts: .home
+    }
+  }
+
+  /// What the tip points at, best first: the first of them on screen is lit; with none on screen
+  /// the tip stands in the middle with no arrow (the last tip, and a target the day lacks).
+  public var targets: [TourTarget] {
+    switch self {
+    case .paper: [.environment]
+    case .today: [.dayResult]
+    case .funnel: [.funnel]
+    case .position: [.position]
+    case .control: [.botControl]
+    case .days: [.daySwitch]
+    case .close: [.closePositions, .tab(.positions)]
+    case .activity: [.tab(.activity)]
+    case .chart: [.chart, .tab(.chart)]
+    case .settings: [.settings]
+    case .problems: [.headline]
+    case .alerts: []
+    }
+  }
+
+  /// The tip's title.
+  public var title: LocalizedStringResource {
+    switch self {
+    case .paper: L10n.tourPaper
+    case .today: L10n.tourToday
+    case .funnel: L10n.tourFunnel
+    case .position: L10n.tourPosition
+    case .control: L10n.tourControl
+    case .days: L10n.tourDays
+    case .close: L10n.tourClose
+    case .activity: L10n.tourActivity
+    case .chart: L10n.tourChart
+    case .settings: L10n.tourSettings
+    case .problems: L10n.tourProblems
+    case .alerts: L10n.tourAlerts
+    }
+  }
+
+  /// The tip's sentence under its title, where the design gives one.
+  public var message: LocalizedStringResource? {
+    switch self {
+    case .today: L10n.tourTodayLine
+    case .position: L10n.tourPositionLine
+    case .control: L10n.tourControlLine
+    case .activity: L10n.tourActivityLine
+    case .problems: L10n.tourProblemsLine
+    case .alerts: L10n.tourAlertsLine
+    case .paper, .funnel, .days, .close, .chart, .settings: nil
+    }
+  }
+}
+
+/// The screen a tip shows on.
+public enum TourScreen: Sendable {
+  case home, positions, activity, chart
+}
+
+/// A view a tip can point at; the screens mark each with `tourTarget(_:)` (TickrDesign).
+public enum TourTarget: Hashable, Sendable {
+  /// The Paper trading / Live trading badge.
+  case environment
+  /// The day's result: the ring, wins and losses, the free slots.
+  case dayResult
+  case funnel
+  /// The first open position with its broker stop, or the card that says there is none.
+  case position
+  /// The pause and stop button.
+  case botControl
+  /// The shown day's button with its arrows.
+  case daySwitch
+  /// Close all, on the positions screen.
+  case closePositions
+  /// A screen's own tab or sidebar row.
+  case tab(TourScreen)
+  case chart
+  /// The way into Settings.
+  case settings
+  /// The headline at the top, where a problem shows first.
+  case headline
+}
+
+/// The first-run tour: which tip shows, where its targets are on screen, and whether this device
+/// has seen it. It starts once, on the first screens after sign-in, and again from Settings ›
+/// Help; Skip tour or the last tip's Done end it and keep it from starting again. It only reads
+/// and moves between screens: it sends nothing and never blocks the bot. One per app run
+/// (`Container.tour`).
+@MainActor
+@Observable
+public final class Tour {
+  /// UserDefaults key: the tour was finished or skipped on this device.
+  static let seenKey = "tourSeen"
+  /// UserDefaults key, set to NO as a launch argument by the UI tests (`-showTour NO`), that keeps
+  /// the tour off a run nobody answers.
+  public static let showsKey = "showTour"
+
+  /// The tip on screen; nil while the tour does not run.
+  public private(set) var step: TourStep?
+  /// The current tip's targets on screen, in the window's coordinates.
+  public private(set) var frames: [TourTarget: CGRect] = [:]
+  /// How many times the tour ended, finished or skipped: what waited for it (the notifications
+  /// screen) follows a change.
+  public private(set) var endings = 0
+  /// Every marked target's last frame, kept while the tour does not run so that a tip finds its
+  /// target at once. Not observed: a scroll moves these on every frame.
+  @ObservationIgnored private var latest: [TourTarget: Mark] = [:]
+  @ObservationIgnored private let enabled: Bool
+  @ObservationIgnored private let defaults: UserDefaults
+
+  /// `enabled` false: the tour never starts on its own (UI tests).
+  public init(enabled: Bool, defaults: UserDefaults = .standard) {
+    self.enabled = enabled
+    self.defaults = defaults
+  }
+
+  /// Whether this run may start the tour on its own: not when the UI tests turned it off.
+  public static var showsOnThisRun: Bool {
+    let defaults = UserDefaults.standard
+    return defaults.object(forKey: showsKey) == nil || defaults.bool(forKey: showsKey)
+  }
+
+  /// The tour was finished or skipped on this device.
+  public var seen: Bool { defaults.bool(forKey: Self.seenKey) }
+
+  /// The tour runs.
+  public var running: Bool { step != nil }
+
+  /// The screens show for the first time after sign-in: starts the tour unless this device has
+  /// seen it. True when it started.
+  @discardableResult
+  public func screensShown() -> Bool {
+    guard enabled, !seen, step == nil else { return false }
+    show(.paper)
+    return true
+  }
+
+  /// Settings › Help › Show the tour again: from the first tip, seen or not.
+  public func replay() {
+    show(.paper)
+  }
+
+  /// Next, or Done on the last tip.
+  public func next() {
+    guard let step else { return }
+    if let next = step.next { show(next) } else { end() }
+  }
+
+  /// Back to the tip before; nothing on the first.
+  public func back() {
+    guard let previous = step?.previous else { return }
+    show(previous)
+  }
+
+  /// Skip tour: ends it here, and it does not start again on its own.
+  public func skip() {
+    guard step != nil else { return }
+    end()
+  }
+
+  /// Where a marked target is on screen, in the window's coordinates, as the view `mark` drew it.
+  /// A target can be drawn twice for a moment (each tab has its own tab bar, and the one leaving
+  /// goes after the next one came): the last view to report it owns it.
+  public func report(_ target: TourTarget, frame: CGRect, mark: UUID) {
+    latest[target] = Mark(frame: frame, owner: mark)
+    guard let step, step.targets.contains(target) else { return }
+    if frames[target] != frame { frames[target] = frame }
+  }
+
+  /// The view `mark` that drew `target` left the screen; another view drawing it keeps it.
+  public func gone(_ target: TourTarget, mark: UUID) {
+    guard latest[target]?.owner == mark else { return }
+    latest[target] = nil
+    frames[target] = nil
+  }
+
+  /// The frame the current tip points at: its first target that is on screen.
+  public var spot: CGRect? {
+    step?.targets.lazy.compactMap { self.frames[$0] }.first
+  }
+
+  /// A target's frame and the view that drew it.
+  private struct Mark {
+    let frame: CGRect
+    let owner: UUID
+  }
+
+  private func show(_ next: TourStep) {
+    frames = latest.filter { next.targets.contains($0.key) }.mapValues(\.frame)
+    step = next
+  }
+
+  private func end() {
+    step = nil
+    frames = [:]
+    defaults.set(true, forKey: Self.seenKey)
+    endings += 1
+  }
+}

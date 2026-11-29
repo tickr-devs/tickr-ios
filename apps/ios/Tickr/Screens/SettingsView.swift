@@ -16,12 +16,13 @@ struct SettingsView: View {
   static let contractSymbol = "doc.text.fill"
   static let demoSymbol = "theatermasks.fill"
   static let notificationsSymbol = "bell.fill"
+  static let helpSymbol = "questionmark.circle.fill"
   /// Accessibility id of the demo day switch, for the UI tests.
   static let demoDayID = "settings-demo-day"
 
   /// Order in which the cards rise in (`cardRise(step:)`), as on the design.
   private enum Order: Int {
-    case connection = 1, bot, demo, notifications, environment, session, preflight, jobs, system, about
+    case connection = 1, bot, demo, notifications, environment, session, preflight, jobs, system, help, about
   }
 
   @Environment(AppModel.self) private var model
@@ -31,6 +32,8 @@ struct SettingsView: View {
   @State private var notifications = Container.shared.notificationPermission()
   @State private var showControl = false
   @State private var confirmStart = false
+  @State private var tour = Container.shared.tour()
+  @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     Form {
@@ -60,6 +63,25 @@ struct SettingsView: View {
         PreflightSection().cardRise(step: Order.preflight.rawValue)
         JobsSection().cardRise(step: Order.jobs.rawValue)
         SystemSection().cardRise(step: Order.system.rawValue)
+      }
+
+      // Help (board IOSSystem): the first-run tour again, from Home. The iPad shows the Mac's
+      // screens, which have no tour marks yet.
+      if !Self.isPad {
+        SettingsCard(TourWords.help) {
+          Button {
+            dismiss()
+            tour.replay()
+          } label: {
+            SettingsRow(TourWords.replay, systemImage: Self.helpSymbol, tone: .highlight) {
+              Image(systemName: Symbols.next)
+                .font(Tokens.Typography.chevron)
+                .foregroundStyle(Palette.textQuaternary)
+            }
+          }
+          .foregroundStyle(Palette.textPrimary)
+        }
+        .cardRise(step: Order.help.rawValue)
       }
 
       SettingsCard(L10n.Settings.about) {

@@ -157,16 +157,21 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
 
   var body: some View {
     let scroll = ScrollView {
-      VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        // The link to the bot, said the same on every screen: a banner over the last known
-        // data (drawn dimmer), or an empty state in the card area when nothing was read.
-        ConnectionPrompt()
-        content.lastKnown(model.connectionState.isLastKnown)
+      // The reader inside the scroll view: the scroll modifiers below need the view itself.
+      ScrollViewReader { reader in
+        VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          // The link to the bot, said the same on every screen: a banner over the last known
+          // data (drawn dimmer), or an empty state in the card area when nothing was read.
+          ConnectionPrompt()
+          content.lastKnown(model.connectionState.isLastKnown)
+        }
+        // The gap from the bar to the first card: never less than under the old title row.
+        .padding(.top, ScreenBarMetrics.gapBelow)
+        .padding(.horizontal, Tokens.Space.l)
+        .padding(.bottom, Tokens.Space.xl)
+        // The first-run tour's tip brings its target into view.
+        .tourScroll(reader)
       }
-      // The gap from the bar to the first card: never less than under the old title row.
-      .padding(.top, ScreenBarMetrics.gapBelow)
-      .padding(.horizontal, Tokens.Space.l)
-      .padding(.bottom, Tokens.Space.xl)
     }
     .scrollEdgeHints()
     .pullRefreshRing()
@@ -387,6 +392,27 @@ extension AppTab {
     }
   }
 
+  /// The tab of a screen the tour's tips show on.
+  init(_ screen: TourScreen) {
+    switch screen {
+    case .home: self = .home
+    case .positions: self = .positions
+    case .activity: self = .activity
+    case .chart: self = .chart
+    }
+  }
+
+  /// The tour's name of this tab's screen; nil for a tab no tip shows on.
+  var tourScreen: TourScreen? {
+    switch self {
+    case .home: return .home
+    case .positions: return .positions
+    case .activity: return .activity
+    case .chart: return .chart
+    case .lab: return nil
+    }
+  }
+
   /// The tab button's accessibility identifier (`AccessibilityID`).
   var identifier: String {
     switch self {
@@ -500,6 +526,7 @@ struct TickrTabBar: View {
     }
     .accessibilityAddTraits(selected ? [.isSelected] : [])
     .accessibilityIdentifier(tab.identifier)
+    .background { if let screen = tab.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
   }
 }
 
