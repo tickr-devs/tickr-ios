@@ -4,7 +4,7 @@ import Observation
 /// One tip of the first-run tour (mockup page "common", board TourSpec): twelve tips on the real
 /// screens, each pointing at one thing, in the order a trading day is read.
 public enum TourStep: Int, CaseIterable, Sendable {
-  case paper = 1, today, funnel, position, control, days, close, activity, chart, settings, problems, alerts
+  case paper = 1, today, funnel, position, control, days, close, activity, chart, settings, alerts, problems
 
   /// How many tips the tour has.
   public static var count: Int { allCases.count }
@@ -24,12 +24,13 @@ public enum TourStep: Int, CaseIterable, Sendable {
     case .close: .positions
     case .activity: .activity
     case .chart: .chart
-    case .paper, .today, .funnel, .position, .control, .days, .settings, .problems, .alerts: .home
+    case .settings, .alerts: .settings
+    case .paper, .today, .funnel, .position, .control, .days, .problems: .home
     }
   }
 
   /// What the tip points at, best first: the first of them on screen is lit; with none on screen
-  /// the tip stands in the middle with no arrow (the last tip, and a target the day lacks).
+  /// the tip stands in the middle with no arrow (a target the day lacks).
   public var targets: [TourTarget] {
     switch self {
     case .paper: [.environment]
@@ -38,12 +39,12 @@ public enum TourStep: Int, CaseIterable, Sendable {
     case .position: [.position]
     case .control: [.botControl]
     case .days: [.daySwitch]
-    case .close: [.closePositions, .tab(.positions)]
+    case .close: [.closePositions, .tab(.positions), .position]
     case .activity: [.tab(.activity)]
     case .chart: [.chart, .tab(.chart)]
     case .settings: [.settings]
+    case .alerts: [.alerts]
     case .problems: [.headline]
-    case .alerts: []
     }
   }
 
@@ -64,9 +65,13 @@ public enum TourStep: Int, CaseIterable, Sendable {
   public func message(regular: Bool) -> LocalizedStringResource? {
     #if os(macOS)
     if self == .alerts { return L10n.tourAlertsMacLine }
+    if self == .settings { return L10n.tourSettingsMacLine }
     #endif
     return message
   }
+
+  /// How many tips come after this one.
+  public var left: Int { TourStep.count - number }
 
   /// The tip's title on the iPhone.
   var title: LocalizedStringResource {
@@ -93,16 +98,25 @@ public enum TourStep: Int, CaseIterable, Sendable {
     case .position: L10n.tourPositionLine
     case .control: L10n.tourControlLine
     case .activity: L10n.tourActivityLine
-    case .problems: L10n.tourProblemsLine
+    case .settings: L10n.tourSettingsLine
     case .alerts: L10n.tourAlertsLine
-    case .paper, .funnel, .days, .close, .chart, .settings: nil
+    case .problems: L10n.tourProblemsLine
+    case .paper, .funnel, .days, .close, .chart: nil
     }
   }
+}
+
+extension TourStep: Comparable {
+  /// Earlier in the tour.
+  public static func < (lhs: TourStep, rhs: TourStep) -> Bool { lhs.rawValue < rhs.rawValue }
 }
 
 /// The screen a tip shows on.
 public enum TourScreen: Sendable {
   case home, positions, activity, chart
+  /// Settings: the tour opens it for its tips and closes it after them (the Mac's Settings
+  /// window, the iPad's sheet, the iPhone's pushed screen).
+  case settings
 }
 
 /// What can take the screen from the tour.
@@ -131,15 +145,17 @@ public enum TourTarget: Hashable, Sendable {
   /// A screen's own tab or sidebar row.
   case tab(TourScreen)
   case chart
-  /// The way into Settings.
+  /// Settings' trading mode, broker and limits.
   case settings
+  /// Settings' notifications and Live Activity.
+  case alerts
   /// The headline at the top, where a problem shows first.
   case headline
 }
 
 /// The first-run tour: which tip shows, where its targets are on screen, and whether this device
 /// has seen it. It starts once, on the first screens after sign-in, and again from Settings ›
-/// Help; Skip tour or the last tip's Done end it and keep it from starting again. It only reads
+/// Help; End tour or the last tip's Done end it and keep it from starting again. It only reads
 /// and moves between screens: it sends nothing and never blocks the bot. One per app run
 /// (`Container.tour`).
 @MainActor
@@ -155,17 +171,22 @@ public final class Tour {
   public private(set) var step: TourStep?
   /// The current tip's targets on screen, in the window's coordinates.
   public private(set) var frames: [TourTarget: CGRect] = [:]
-  /// How many times the tour ended, finished, skipped or interrupted: what waited for it (the
-  /// notifications screen) follows a change.
+  /// How many times the tour ended, finished or skipped, or interrupted and then the screen freed:
+  /// what waited for it (the notifications screen) follows a change.
   public private(set) var endings = 0
+  /// How many times the tour was ended before its last tip (End tour): the tip host shows where
+  /// to find it again after a change.
+  public private(set) var endedEarly = 0
   /// What more urgent holds the screen now: the tour goes at once and a first start waits until
   /// the screen is free (`hold(_:_:)`).
   @ObservationIgnored private var holds: Set<TourHold> = []
   /// The first start came while the screen was held.
   @ObservationIgnored private var waiting = false
+  /// A hold ended the tour: what waited for it follows once nothing holds the screen.
+  @ObservationIgnored private var interrupted = false
   /// Every marked target's last frame, kept while the tour does not run so that a tip finds its
   /// target at once. Not observed: a scroll moves these on every frame.
-  @ObservationIgnored private var latest: [TourTarget: Mark] = [:]
+  @ObservationIgnored private var latest: [TourTarget: [UUID: CGRect]] = [:]
   @ObservationIgnored private let enabled: Bool
   @ObservationIgnored private let defaults: UserDefaults
 
@@ -207,9 +228,14 @@ public final class Tour {
     if on { holds.insert(reason) } else { holds.remove(reason) }
     if !wasHeld, !holds.isEmpty {
       interrupt()
-    } else if wasHeld, holds.isEmpty, waiting {
-      waiting = false
-      show(.paper)
+    } else if wasHeld, holds.isEmpty {
+      if waiting {
+        waiting = false
+        show(.paper)
+      } else if interrupted {
+        interrupted = false
+        endings += 1
+      }
     }
   }
 
@@ -231,35 +257,54 @@ public final class Tour {
     show(previous)
   }
 
-  /// Skip tour: ends it here, and it does not start again on its own.
+  /// End tour: ends it here, before its last tip, and it does not start again on its own.
   public func skip() {
     guard step != nil else { return }
     end()
+    endedEarly += 1
   }
 
   /// Something more urgent took the screen (`hold(_:_:)`): the tour goes at once and is not counted as
-  /// seen, so it starts again on the next first screens; what waited for it follows.
-  func interrupt() {
+  /// seen, so it starts again on the next first screens; what waited for it follows once the
+  /// screen is free.
+  private func interrupt() {
     guard step != nil else { return }
     step = nil
     frames = [:]
-    endings += 1
+    interrupted = true
   }
 
   /// Where a marked target is on screen, in the window's coordinates, as the view `mark` drew it.
-  /// A target can be drawn twice for a moment (each tab has its own tab bar, and the one leaving
-  /// goes after the next one came): the last view to report it owns it.
+  /// A target can be drawn by several views: a form section's rows, or for a moment two copies
+  /// (each tab has its own tab bar, and the one leaving goes after the next one came). It is lit
+  /// as the area all of them cover.
+  /// A view drawn with no area (a button that draws nothing without positions) is not there.
   public func report(_ target: TourTarget, frame: CGRect, mark: UUID) {
-    latest[target] = Mark(frame: frame, owner: mark)
-    guard let step, step.targets.contains(target) else { return }
-    if frames[target] != frame { frames[target] = frame }
+    guard frame.width > 0, frame.height > 0 else {
+      gone(target, mark: mark)
+      return
+    }
+    latest[target, default: [:]][mark] = frame
+    update(target)
   }
 
-  /// The view `mark` that drew `target` left the screen; another view drawing it keeps it.
+  /// The view `mark` that drew `target` left the screen; other views drawing it keep it.
   public func gone(_ target: TourTarget, mark: UUID) {
-    guard latest[target]?.owner == mark else { return }
-    latest[target] = nil
-    frames[target] = nil
+    guard latest[target]?.removeValue(forKey: mark) != nil else { return }
+    if latest[target]?.isEmpty == true { latest[target] = nil }
+    update(target)
+  }
+
+  /// The area every view drawing `target` covers; nil when none does.
+  private func covered(_ target: TourTarget) -> CGRect? {
+    latest[target]?.values.reduce(nil) { area, frame in area?.union(frame) ?? frame }
+  }
+
+  /// The current tip's frame of `target` follows its views.
+  private func update(_ target: TourTarget) {
+    guard let step, step.targets.contains(target) else { return }
+    let area = covered(target)
+    if frames[target] != area { frames[target] = area }
   }
 
   /// The frame the current tip points at: its first target that is on screen.
@@ -267,14 +312,8 @@ public final class Tour {
     step?.targets.lazy.compactMap { self.frames[$0] }.first
   }
 
-  /// A target's frame and the view that drew it.
-  private struct Mark {
-    let frame: CGRect
-    let owner: UUID
-  }
-
   private func show(_ next: TourStep) {
-    frames = latest.filter { next.targets.contains($0.key) }.mapValues(\.frame)
+    frames = Dictionary(uniqueKeysWithValues: next.targets.compactMap { target in covered(target).map { (target, $0) } })
     step = next
   }
 

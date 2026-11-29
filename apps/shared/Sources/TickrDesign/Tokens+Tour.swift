@@ -25,5 +25,48 @@ public extension Tokens {
     public static let shadowRadius: CGFloat = 24
     public static let shadowDrop: CGFloat = 10
     public static let shadowOpacity = 0.35
+
+    #if os(macOS)
+    /// The tip's round buttons (✕, ‹, › / ✓), in points: a pointer's size on the Mac, where
+    /// keys do the same.
+    public static let button: CGFloat = 32
+    #else
+    /// The tip's round buttons (✕, ‹, › / ✓), in points: a finger's size on the iPhone and iPad.
+    public static let button: CGFloat = 44
+    #endif
+    /// A button's glyph, as a share of the button (about 46%), semibold.
+    public static let glyph = Font.system(size: button * 0.46, weight: .semibold)
+    /// The fill behind ✕ and ‹: the label colour at this strength.
+    public static let buttonFill = 0.09
+    /// ‹ on the first tip: drawn dim and disabled, never hidden, so the row keeps its place.
+    public static let buttonOff = 0.35
+    /// A button while ✕ is held.
+    public static let heldScale: CGFloat = 0.92
+    /// The progress dots: a dot's size, the gap between dots and the current one's length, in points.
+    public static let dot: CGFloat = 5
+    public static let dotGap: CGFloat = 4
+    public static let dotCurrent: CGFloat = 14
+    /// A dot of a tip already shown: the accent at this strength.
+    public static let dotDone = 0.45
+    /// The dots of tips not yet shown when ✕ was held to the end: their strength and scale.
+    public static let dotGone = 0.15
+    public static let dotGoneScale: CGFloat = 0.6
+    /// How long ✕ (or Esc on the Mac) is held to end the tour, in seconds.
+    public static let holdSeconds = 1.2
+    /// How fast a hold let go too early resets, in seconds.
+    public static let holdResetSeconds = 0.2
+    /// The ring that fills around ✕ while held: its width and its gap from the button, in points,
+    /// and its track (the line colour) strength.
+    public static let holdRing: CGFloat = 3.5
+    public static let holdRingGap: CGFloat = 3
+    public static let holdTrack = 0.5
+    /// The ring's whole width, in points: the button, the gap and the ring on both sides.
+    public static let holdRingSize: CGFloat = button + (holdRingGap + holdRing / 2) * 2
+    /// Where the ring starts filling: twelve o'clock, going clockwise.
+    public static let holdRingStart = Angle.degrees(-90)
+    /// The "Tour ended" toast: how long it shows, in seconds, and its lift above the iPhone's tab
+    /// bar, in points.
+    public static let toastSeconds = 3.0
+    public static let toastLift: CGFloat = 76
   }
 }
