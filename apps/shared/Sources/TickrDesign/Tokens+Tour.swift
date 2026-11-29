@@ -53,6 +53,8 @@ public extension Tokens {
     public static let dotGoneScale: CGFloat = 0.6
     /// How long ✕ (or Esc on the Mac) is held to end the tour, in seconds.
     public static let holdSeconds = 1.2
+    /// How far a finger may slide off ✕ while holding it before the hold lets go, in points.
+    public static let holdSlop: CGFloat = 44
     /// How fast a hold let go too early resets, in seconds.
     public static let holdResetSeconds = 0.2
     /// The ring that fills around ✕ while held: its width and its gap from the button, in points,

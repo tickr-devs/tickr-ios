@@ -13,8 +13,10 @@ struct TourTip: View {
   let regular: Bool
   /// How far ✕ (or Esc) has been held, from 0 to 1.
   @State private var held = 0.0
-  /// ✕ is touched or hovered: its ask shows over it.
-  @State private var asking = false
+  /// ✕ (or Esc) is pressed: its ask shows over ✕.
+  @State private var pressing = false
+  /// The pointer is over ✕: its ask shows over it.
+  @State private var hovering = false
   /// Esc is down: its hold runs.
   @State private var escape: Task<Void, Never>?
   @FocusState private var focused: Bool
@@ -34,15 +36,17 @@ struct TourTip: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       HStack(spacing: Tokens.Space.s) {
-        TourEndButton(step: step, held: held, asking: asking, reduceMotion: reduceMotion) { tour.skip() }
-          .onLongPressGesture(minimumDuration: Tokens.Tour.holdSeconds, maximumDistance: Tokens.Tour.button) {
-            end()
-          } onPressingChanged: { pressing in
-            asking = pressing
-            if pressing { startHold() } else { resetHold() }
-          }
-          .onHover { asking = $0 }
-          .zIndex(1)
+        TourEndButton(step: step, held: held, asking: pressing || hovering, reduceMotion: reduceMotion) {
+          tour.skip()
+        }
+        .onLongPressGesture(minimumDuration: Tokens.Tour.holdSeconds, maximumDistance: Tokens.Tour.holdSlop) {
+          end()
+        } onPressingChanged: { pressed in
+          pressing = pressed
+          if pressed { startHold() } else { resetHold() }
+        }
+        .onHover { hovering = $0 }
+        .zIndex(1)
         TourDots(step: step, held: held, reduceMotion: reduceMotion)
           .frame(maxWidth: .infinity)
         Button { tour.back() } label: {
@@ -95,6 +99,7 @@ struct TourTip: View {
       } else {
         escape?.cancel()
         escape = nil
+        pressing = false
         resetHold()
       }
       return .handled
@@ -119,7 +124,7 @@ struct TourTip: View {
   /// Esc held down: the ring fills, and the tour ends when it is full unless Esc came up first.
   private func holdEscape() {
     guard escape == nil else { return }
-    asking = true
+    pressing = true
     startHold()
     escape = Task {
       try? await Task.sleep(for: .seconds(Tokens.Tour.holdSeconds))
@@ -130,7 +135,7 @@ struct TourTip: View {
 
   private func end() {
     held = 1
-    asking = false
+    pressing = false
     tour.skip()
   }
 }
