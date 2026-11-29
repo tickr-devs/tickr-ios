@@ -9174,13 +9174,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Live trading is enabled only in the bot's config on the server"
+            "value" : "The app shows the environment the bot trades in."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El trading real solo se activa en la configuración del bot en el servidor"
+            "value" : "La app muestra el entorno en el que opera el bot."
           }
         }
       }

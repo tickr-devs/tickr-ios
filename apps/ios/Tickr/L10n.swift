@@ -1718,7 +1718,7 @@ enum L10n {
     }
     static var environmentFooter: LocalizedStringResource {
       LocalizedStringResource("settings.environmentFooter",
-        defaultValue: "Live trading is enabled only in the bot's config on the server",
+        defaultValue: "The app shows the environment the bot trades in.",
         bundle: L10n.bundle)
     }
     static var session: LocalizedStringResource {

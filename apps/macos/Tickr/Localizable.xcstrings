@@ -10517,13 +10517,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set in the bot's config on the server. The app cannot switch it, by design."
+            "value" : "The app shows the environment the bot trades in."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se define en la configuración del bot en el servidor. La app no puede cambiarlo, por diseño."
+            "value" : "La app muestra el entorno en el que opera el bot."
           }
         }
       }

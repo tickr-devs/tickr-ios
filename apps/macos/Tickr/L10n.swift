@@ -982,7 +982,7 @@ enum L10n {
     }
     static var environmentFixed: LocalizedStringResource {
       LocalizedStringResource("settings.environmentFixed",
-        defaultValue: "Set in the bot's config on the server. The app cannot switch it, by design.",
+        defaultValue: "The app shows the environment the bot trades in.",
         bundle: L10n.bundle)
     }
     static var recordedDays: LocalizedStringResource {
