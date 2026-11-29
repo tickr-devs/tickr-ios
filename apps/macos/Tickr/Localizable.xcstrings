@@ -10341,23 +10341,6 @@
         }
       }
     },
-    "settings.connectedTo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connected to %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conectado a %@."
-          }
-        }
-      }
-    },
     "settings.daily" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10847,6 +10830,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "último %@"
+          }
+        }
+      }
+    },
+    "settings.linkConnected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado"
           }
         }
       }

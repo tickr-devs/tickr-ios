@@ -156,7 +156,7 @@ struct SettingsCard<Content: View, Trailing: View>: View {
       content
       if let footnote {
         footnote
-          .font(Tokens.Typography.annotation)
+          .font(Tokens.Typography.caption)
           .foregroundStyle(footnoteColor)
           .fixedSize(horizontal: false, vertical: true)
           .padding(.top, Tokens.Space.xxs)

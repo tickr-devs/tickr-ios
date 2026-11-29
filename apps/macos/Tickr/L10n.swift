@@ -847,8 +847,9 @@ enum L10n {
     static var notReachable: LocalizedStringResource {
       LocalizedStringResource("settings.notReachable", defaultValue: "Not reachable", bundle: L10n.bundle)
     }
-    static func connectedTo(_ address: String) -> LocalizedStringResource {
-      LocalizedStringResource("settings.connectedTo", defaultValue: "Connected to \(address).", bundle: L10n.bundle)
+    /// Settings › Connection: the bot answers.
+    static var linkConnected: LocalizedStringResource {
+      LocalizedStringResource("settings.linkConnected", defaultValue: "Connected", bundle: L10n.bundle)
     }
     static var menuBar: LocalizedStringResource {
       LocalizedStringResource("settings.menuBar", defaultValue: "Menu bar", bundle: L10n.bundle)
