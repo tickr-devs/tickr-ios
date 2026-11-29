@@ -15,6 +15,15 @@ import Testing
     #expect(!tapped.content.held)
   }
 
+  /// VoiceOver, Switch Control and the keyboard reach a card that hit testing has turned off:
+  /// a sent or done card must still not run its command again.
+  @Test("Only a ready card runs its action", arguments: [ActionCard.Phase.ready, .loading, .done])
+  func onlyReadyActs(_ phase: ActionCard.Phase) {
+    var runs = 0
+    ActionCard.act(phase) { runs += 1 }
+    #expect(runs == (phase == .ready ? 1 : 0))
+  }
+
   @Test("Holds grow with what a command risks: start, then stop and close, then close all and live on")
   func holdOrder() {
     #expect(Tokens.Hold.startSeconds < Tokens.Hold.stopSeconds)

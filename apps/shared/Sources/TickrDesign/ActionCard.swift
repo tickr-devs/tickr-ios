@@ -60,7 +60,7 @@ public struct ActionCard: View {
     Group {
       switch press {
       case .tap:
-        Button(action: action) { content.title }
+        Button { Self.act(phase, action) } label: { content.title }
           .buttonStyle(ActionCardTap(content: content, phase: phase))
       case .hold(let seconds):
         ActionCardHold(content: content, phase: phase, seconds: seconds, action: action)
@@ -68,6 +68,13 @@ public struct ActionCard: View {
     }
     // Sent or done, the card answers nothing until the screen makes it ready again.
     .allowsHitTesting(phase == .ready)
+  }
+
+  /// Runs `action` only while the card is ready. Hit testing stops a finger or the pointer, not
+  /// VoiceOver, Switch Control or the keyboard, so every way of acting goes through here.
+  static func act(_ phase: Phase, _ action: () -> Void) {
+    guard phase == .ready else { return }
+    action()
   }
 }
 
@@ -131,7 +138,9 @@ private struct ActionCardHold: View {
         confirming = true
       }
       .confirmationDialog(content.title, isPresented: $confirming, titleVisibility: .visible) {
-        Button(role: content.tone == .loss ? .destructive : nil, action: action) { content.title }
+        Button(role: content.tone == .loss ? .destructive : nil) { ActionCard.act(phase, action) } label: {
+          content.title
+        }
         Button(role: .cancel) {} label: { Text(ButtonText.cancel) }
       } message: {
         content.consequence
@@ -163,7 +172,7 @@ private struct ActionCardHold: View {
     var still = Transaction()
     still.disablesAnimations = true
     withTransaction(still) { progress = 0 }
-    action()
+    ActionCard.act(phase, action)
   }
 
   private func keyPressed(_ keyPhase: KeyPress.Phases) -> KeyPress.Result {
