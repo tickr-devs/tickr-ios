@@ -262,9 +262,8 @@ public struct ConnectionPresenter<Face: View, Idle: View>: View {
     let isOpen = $open
     let panel = ConnectionPanel(message: shown, recovered: recovered, tryNow: tryNow, signIn: signIn,
       openSettings: openSettings) { isOpen.wrappedValue = false }
-    let sheet = CardSheet(title: ConnectionMessage.sheetTitle, subtitle: nil, close: { isOpen.wrappedValue = false }) {
-      panel
-    }
+    let sheet = CardSheet(title: ConnectionMessage.sheetTitle, subtitle: nil, close: { isOpen.wrappedValue = false },
+      rows: { panel })
     if popover {
       button.popover(isPresented: $open, arrowEdge: .bottom) { sheet.inPopover() }
     } else {
