@@ -47,8 +47,15 @@ extension TickrActivityAttributes.ContentState {
   }
 
   /// The silent bot's footnote in place of the stops line, the same on the island and the Lock
-  /// Screen: "Positions stay under broker stops" (the time is in the state line only).
-  var silentFootnote: LocalizedStringResource? { isSilent ? L10n.silentFootnote : nil }
+  /// Screen (`silentStops`): "Positions stay under broker stops", "No broker stops outside
+  /// 9:30–16:00 ET", or nil when neither is true. The time is in the state line only.
+  func silentFootnote(at now: Date) -> LocalizedStringResource? {
+    switch silentStops(at: now) {
+    case .broker: L10n.silentFootnote
+    case .outsideRegular: L10n.silentOutside
+    case nil: nil
+    }
+  }
 
   /// Whether a row is tinted red behind the "!": the alarm's position, or one without a stop.
   func alarmed(_ position: ActivityPosition) -> Bool { unprotected(position) }
@@ -134,11 +141,14 @@ struct LiveStopsLine: View {
   var prices = false
 
   var body: some View {
-    if let footnote = state.silentFootnote {
-      Text(footnote)
-        .font(Tokens.LiveActivity.footnote)
-        .foregroundStyle(Palette.textTertiary)
-        .fixedSize(horizontal: false, vertical: true)
+    if state.isSilent {
+      // Only what is true while the bot is silent (board PSilentFoot), else nothing.
+      if let footnote = state.silentFootnote(at: .now) {
+        Text(footnote)
+          .font(Tokens.LiveActivity.footnote)
+          .foregroundStyle(Palette.textTertiary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
     } else if let subject = state.stopsSubject(prices: prices, limit: limit), let confirmed = state.stopsConfirmed {
       Text(TextSlot(String(localized: L10n.confirmed(subject, TextSlot.marker))),
         around: Text(confirmed, style: .relative))
