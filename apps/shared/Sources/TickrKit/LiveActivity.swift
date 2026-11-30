@@ -186,8 +186,10 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
     case stopVerified = "stop_verified"
   }
 
-  public init(symbol: String, last: Decimal?, stop: Decimal?, target: Decimal?, unrealizedCents: Int?,
-    stopVerified: Bool? = nil) {
+  public init(
+    symbol: String, last: Decimal?, stop: Decimal?, target: Decimal?, unrealizedCents: Int?,
+    stopVerified: Bool? = nil
+  ) {
     self.symbol = symbol
     self.last = last
     self.stop = stop
