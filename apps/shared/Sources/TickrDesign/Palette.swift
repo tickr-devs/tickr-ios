@@ -25,6 +25,11 @@ public enum Palette {
   public static let separator = Color(light: 0xE3E8F2, dark: 0x1E2644)
   /// Stronger lines: zero lines, radar rings.
   public static let separatorStrong = Color(light: 0xCFD7E8, dark: 0x2A3459)
+  /// The segmented switch (`SegmentSwitch`): its track, its raised chosen segment (the thumb),
+  /// lighter than the track in both appearances, and the thumb's shadow.
+  public static let segmentTrack = Color(light: 0xE9EDF5, dark: 0x0E1326)
+  public static let segmentThumb = Color(light: 0xFFFFFF, dark: 0x262C40)
+  public static let segmentShadow = Color(light: 0x0F1530, dark: 0x000000)
   /// The Mac window's title bar, above the sidebar and the screen.
   public static let titleBar = Color(light: 0xF3F6FC, dark: 0x0B1022)
   /// The Mac sidebar's column.

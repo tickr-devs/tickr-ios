@@ -1,12 +1,14 @@
 import SwiftUI
 
 /// The apps' one segmented switch, as the boards' shared spec draws it (`.u-seg`): equal segments
-/// on a `surface` track with a `separator` hairline, `SegmentSwitchLook.radius` corners and
-/// padding; the chosen segment on `surfaceSunken` in `textPrimary` with a `separatorStrong` line
-/// under it, the others in `textTertiary`. A segment may lead with a `DesignGlyph` (the chart
-/// type: candles or a line). Used wherever one of a few choices switches what a screen shows (the
-/// Activity panes, the Chart's range and type, the Lab's replay span, the Watching closely sort,
-/// the Mac's theme), so every switch in both apps looks alike.
+/// on a `segmentTrack` track with a `separator` hairline, `SegmentSwitchLook.radius` corners and
+/// padding; the chosen segment raised on a `segmentThumb` thumb with a soft shadow (and a faint
+/// light edge in dark), its title in `textPrimary` semibold, the others in `textTertiary` regular.
+/// One thumb slides to the chosen segment (`Motion.quick`; at once with Reduce Motion). A segment
+/// may lead with a `DesignGlyph` (the chart type: candles or a line). Used wherever one of a few
+/// choices switches what a screen shows (the Activity panes, the Chart's range and type, the Lab's
+/// replay span, the Watching closely sort, the Mac's theme), so every switch in both apps looks
+/// alike.
 ///
 /// `fit` sizes each segment to its title (`.u-seg.fit`, the Mac Chart's controls); otherwise the
 /// segments share the width. A title that does not fit its segment wraps onto another line, never
@@ -41,6 +43,10 @@ public struct SegmentSwitch<Value: Hashable>: View {
   let identifier: String?
   /// Shows a choice made elsewhere: no segment can be tapped.
   var readOnly = false
+  /// The one thumb, moved from segment to segment.
+  @Namespace private var thumb
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   public init(options: [Option], selection: Binding<Value>, fit: Bool = false, identifier: String? = nil) {
     self.options = options
@@ -70,13 +76,13 @@ public struct SegmentSwitch<Value: Hashable>: View {
       }
     }
     .padding(SegmentSwitchLook.padding)
-    .background(Palette.surface, in: shape)
+    .background(Palette.segmentTrack, in: shape)
     .overlay(shape.strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
     .fixedSize(horizontal: fit, vertical: false)
     // One group holding its segments: a label given to the switch names the group, and each
     // segment keeps its own title (VoiceOver reads "Dark, selected" inside "Theme").
     .accessibilityElement(children: .contain)
-    .animation(Tokens.Motion.quick, value: selection)
+    .animation(reduceMotion ? nil : Tokens.Motion.quick, value: selection)
     #if os(iOS)
     // A light tick on each change of segment, as the system's segmented control gives.
     .sensoryFeedback(.selection, trigger: selection)
@@ -120,15 +126,26 @@ public struct SegmentSwitch<Value: Hashable>: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: fit, vertical: true)
     }
-    .font(Tokens.Typography.segment)
+    .font(chosen ? Tokens.Typography.segment : Tokens.Typography.segmentIdle)
     .foregroundStyle(chosen ? Palette.textPrimary : locked ? Palette.textQuaternary : Palette.textTertiary)
     .padding(.horizontal, Tokens.Space.m)
     .padding(.vertical, Tokens.Space.xs)
     .frame(maxWidth: fit ? nil : .infinity, minHeight: SegmentSwitchLook.minHeight)
     .background {
       if chosen {
-        tile.fill(Palette.surfaceSunken)
-          .shadow(color: Palette.separatorStrong, radius: 0, x: 0, y: Tokens.Stroke.thin)
+        let dark = scheme == .dark
+        tile.fill(Palette.segmentThumb)
+          .overlay {
+            tile.strokeBorder(dark ? Palette.onTile.opacity(SegmentSwitchLook.edgeDark)
+              : Palette.segmentShadow.opacity(SegmentSwitchLook.edgeLight), lineWidth: Tokens.Stroke.thin)
+          }
+          .shadow(color: Palette.segmentShadow.opacity(dark ? SegmentSwitchLook.shadowDark : SegmentSwitchLook.shadowLight),
+            radius: SegmentSwitchLook.shadowRadius, x: 0, y: SegmentSwitchLook.shadowDrop)
+          .shadow(color: Palette.segmentShadow.opacity(dark ? SegmentSwitchLook.contactDark
+            : SegmentSwitchLook.contactLight), radius: SegmentSwitchLook.contactRadius, x: 0, y: SegmentSwitchLook.shadowDrop)
+          .matchedGeometryEffect(id: SegmentSwitchLook.thumbID, in: thumb)
+          // The thumb moves, it never fades out in one segment and in at the next.
+          .transition(.identity)
       } else if locked {
         tile.strokeBorder(Palette.separatorStrong,
           style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine))
@@ -150,6 +167,20 @@ enum SegmentSwitchLook {
   static let glyph: CGFloat = 12
   /// Gap between a segment's glyph and its title, in points.
   static let glyphGap: CGFloat = 6
+  /// The thumb's two shadows, both dropped `shadowDrop` points: a soft one (blur radius, strength
+  /// in light and dark) and a tight contact one under its edge.
+  static let shadowRadius: CGFloat = 1.5
+  static let shadowDrop: CGFloat = 1
+  static let shadowLight = 0.16
+  static let shadowDark = 0.45
+  static let contactRadius: CGFloat = 0.5
+  static let contactLight = 0.06
+  static let contactDark = 0.3
+  /// The thumb's inner hairline: white in dark, the shadow's ink in light, at these strengths.
+  static let edgeDark = 0.1
+  static let edgeLight = 0.08
+  /// Identifier of the one thumb that slides between segments.
+  static let thumbID = "thumb"
   /// Symbol before the title of an option that cannot be picked here (`Option.locked`).
   static let lockSymbol = "lock.fill"
   #if os(iOS)

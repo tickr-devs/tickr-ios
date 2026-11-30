@@ -9,6 +9,8 @@ extension Tokens.Typography {
   public static let chipSmallTitle = Font.system(.caption2, design: .monospaced, weight: .bold)
   /// A segment's title (`SegmentSwitch`): `.u-seg`, 12.5 pt semibold (footnote, Dynamic Type).
   public static let segment = Font.system(.footnote, weight: .semibold)
+  /// A segment's title when it is not chosen: the same size, regular.
+  public static let segmentIdle = Font.system(.footnote)
   #else
   /// A chip's title size (`ChipFace`): the boards' `.u-chip`, in points.
   public static let chipTitleSize: CGFloat = 13
@@ -22,5 +24,7 @@ extension Tokens.Typography {
   public static let chipSmallTitle = Font.system(size: chipSmallTitleSize, weight: .bold, design: .monospaced)
   /// A segment's title, 12.5 pt semibold.
   public static let segment = Font.system(size: segmentSize, weight: .semibold)
+  /// A segment's title when it is not chosen, 12.5 pt regular.
+  public static let segmentIdle = Font.system(size: segmentSize)
   #endif
 }
