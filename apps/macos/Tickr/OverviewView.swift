@@ -421,7 +421,7 @@ private struct DayResult: View {
       }
     }
     .onAppear { countUp() }
-    .onChange(of: model.shownResult) { countUp() }
+    .onChange(of: model.shownDayTotal) { countUp() }
     .onChange(of: model.shownDay) { countUp() }
   }
 
@@ -432,7 +432,7 @@ private struct DayResult: View {
   }
 
   private var sparkline: some View {
-    DrawnSparkline(values: model.cumulativeResults, color: Palette.result(model.shownResult))
+    DrawnSparkline(values: model.cumulativeResults, color: Palette.result(model.shownDayTotal))
       .frame(width: Self.sparklineWidth, height: Self.sparklineHeight)
   }
 
@@ -453,7 +453,7 @@ private struct DayResult: View {
     let sameDay = first || countedDay == model.shownDay
     countedDay = model.shownDay
     let motion = first ? Tokens.Motion.fill : Tokens.Motion.live
-    withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownResult }
+    withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownDayTotal }
   }
 }
 
