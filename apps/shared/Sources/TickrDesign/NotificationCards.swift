@@ -86,7 +86,7 @@ struct NotificationCard<Accessory: View, Content: View>: View {
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityAddTraits(.isHeader)
         Text(AlertText.count(count))
-          .font(Tokens.Typography.caption)
+          .font(Tokens.Notifications.countFont)
           .foregroundStyle(Palette.textTertiary)
       }
       Spacer(minLength: Tokens.Space.s)
@@ -164,7 +164,7 @@ struct Disclosure<Content: View>: View {
         }
         .foregroundStyle(Palette.infoText)
         .padding(.vertical, Tokens.Space.m)
-        .frame(minHeight: Tokens.Size.touchTarget)
+        .frame(minHeight: Tokens.Notifications.disclosureHeight)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
@@ -237,7 +237,7 @@ struct UrgentAlertsCard: View {
 
   private var note: some View {
     Text(AlertText.urgentNote)
-      .font(Tokens.Typography.callout)
+      .font(Tokens.Notifications.noteFont)
       .foregroundStyle(Palette.textSecondary)
       .fixedSize(horizontal: false, vertical: true)
   }
