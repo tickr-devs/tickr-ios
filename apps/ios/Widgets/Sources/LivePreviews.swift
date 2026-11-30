@@ -38,6 +38,16 @@ enum LiveSamples {
   static let answering = TickrActivityAttributes.ContentState(state: .open, dayPnlCents: dayCents,
     positions: [abcd, klmn], stopsConfirmedAt: confirmedAt,
     reasonCode: TickrActivityAttributes.ContentState.botAnswering, alarmSymbol: nil, statusAt: confirmedAt)
+  /// More positions than the card has rows for: the cap's "+K more · $X open" line.
+  static let crowded = TickrActivityAttributes.ContentState(state: .open, dayPnlCents: dayCents,
+    positions: [abcd, klmn] + extra, stopsConfirmedAt: confirmedAt, reasonCode: nil, alarmSymbol: nil)
+  /// Symbols of the crowded preview's other positions.
+  static let extraSymbols = ["MNOP", "QRST", "UVWX", "YZAB"]
+  /// Each other position's result in cents: down $0.80.
+  static let extraCents = -80
+  static let extra = extraSymbols.map {
+    ActivityPosition(symbol: $0, last: abcd.last, stop: abcd.stop, target: nil, unrealizedCents: extraCents)
+  }
 }
 
 #Preview(as: .content, using: TickrActivityAttributes()) {
@@ -48,6 +58,7 @@ enum LiveSamples {
   LiveSamples.alarm
   LiveSamples.silent
   LiveSamples.answering
+  LiveSamples.crowded
   LiveSamples.flat
 }
 
@@ -81,6 +92,7 @@ enum LiveSamples {
   LiveSamples.alarm
   LiveSamples.silent
   LiveSamples.answering
+  LiveSamples.crowded
   LiveSamples.flat
 }
 #endif

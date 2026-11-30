@@ -15,9 +15,9 @@ enum L10n {
   static var flat: LocalizedStringResource {
     LocalizedStringResource("live.flat", defaultValue: "Flat", bundle: bundle)
   }
-  /// The last state of the day, before the activity ends: "Flat · day +$14.30 · ends".
-  static func flatDay(_ result: String) -> LocalizedStringResource {
-    LocalizedStringResource("live.flatDay", defaultValue: "Flat · day \(result) · ends", bundle: bundle)
+  /// The last state of the day, before the activity ends; the day's result stays on the right.
+  static var flatClosed: LocalizedStringResource {
+    LocalizedStringResource("live.flatClosed", defaultValue: "Flat · all positions closed", bundle: bundle)
   }
   /// The Lock Screen's headline while every stop is confirmed: "Tickr · 2 positions protected".
   static func protected(_ count: Int) -> LocalizedStringResource {
@@ -31,13 +31,9 @@ enum L10n {
   static func pausedBecause(_ reason: String) -> LocalizedStringResource {
     LocalizedStringResource("live.pausedBecause", defaultValue: "Entries paused · \(reason)", bundle: bundle)
   }
-  /// The alarm without a symbol.
+  /// The alarm: the broker has not confirmed a stop; its row says which one.
   static var alarm: LocalizedStringResource {
     LocalizedStringResource("live.alarm", defaultValue: "Stop not confirmed", bundle: bundle)
-  }
-  /// The alarm: the broker has not confirmed this position's stop: "Stop not confirmed · ABCD".
-  static func alarmFor(_ symbol: String) -> LocalizedStringResource {
-    LocalizedStringResource("live.alarmFor", defaultValue: "Stop not confirmed · \(symbol)", bundle: bundle)
   }
   /// A row without a target, in place of the bar: "stop $11.90".
   static func stopAt(_ price: String) -> LocalizedStringResource {
@@ -76,17 +72,18 @@ enum L10n {
   static var answering: LocalizedStringResource {
     LocalizedStringResource("live.answering", defaultValue: "Bot answering again", bundle: bundle)
   }
-  /// The island's footnote while the bot is silent: "Last update 10:42 · positions under broker
-  /// stops". `time` is a `TextSlot`.
-  static func silentFootnote(_ time: String) -> LocalizedStringResource {
-    // swiftlint:disable:next line_length
-    LocalizedStringResource("live.silentFootnote", defaultValue: "Last update \(time) · positions under broker stops", bundle: bundle)
+  /// The footnote while the bot is silent, in place of the stops line, on the island and the
+  /// Lock Screen alike.
+  static var silentStops: LocalizedStringResource {
+    LocalizedStringResource("live.silentStops", defaultValue: "Positions stay under broker stops", bundle: bundle)
   }
-  /// The Lock Screen's footnote while the bot is silent: "Last update 10:42 · stops stay at the
-  /// broker". `time` is a `TextSlot`.
-  static func silentFootnoteLock(_ time: String) -> LocalizedStringResource {
-    // swiftlint:disable:next line_length
-    LocalizedStringResource("live.silentFootnoteLock", defaultValue: "Last update \(time) · stops stay at the broker", bundle: bundle)
+  /// The rows past the cap in one line, with their open result together: "+17 more · −$3.20 open".
+  static func more(_ count: Int, _ result: String) -> LocalizedStringResource {
+    LocalizedStringResource("live.more", defaultValue: "+\(count) more · \(result) open", bundle: bundle)
+  }
+  /// The rows past the cap while one of them has no result yet: "+17 more".
+  static func moreCount(_ count: Int) -> LocalizedStringResource {
+    LocalizedStringResource("live.moreCount", defaultValue: "+\(count) more", bundle: bundle)
   }
   /// When the broker last confirmed the stops: "Stops confirmed at broker 2 s ago". `age` is
   /// where the counting time goes (`TextSlot`).

@@ -18,23 +18,6 @@
         }
       }
     },
-    "live.alarmFor" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop not confirmed · %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop no confirmado · %@"
-          }
-        }
-      }
-    },
     "live.answering" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -120,19 +103,53 @@
         }
       }
     },
-    "live.flatDay" : {
+    "live.flatClosed" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flat · day %@ · ends"
+            "value" : "Flat · all positions closed"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin posiciones · día %@ · termina"
+            "value" : "Sin posiciones · todas cerradas"
+          }
+        }
+      }
+    },
+    "live.more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%1$lld more · %2$@ open"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%1$lld más · %2$@ abiertas"
+          }
+        }
+      }
+    },
+    "live.moreCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld more"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld más"
           }
         }
       }
@@ -229,40 +246,6 @@
         }
       }
     },
-    "live.silentFootnote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last update %@ · positions under broker stops"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Última actualización %@ · posiciones con stops en el bróker"
-          }
-        }
-      }
-    },
-    "live.silentFootnoteLock" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last update %@ · stops stay at the broker"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Última actualización %@ · los stops siguen en el bróker"
-          }
-        }
-      }
-    },
     "live.silentSince" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -276,6 +259,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bot sin respuesta desde las %@"
+          }
+        }
+      }
+    },
+    "live.silentStops" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions stay under broker stops"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las posiciones siguen con stops en el bróker"
           }
         }
       }

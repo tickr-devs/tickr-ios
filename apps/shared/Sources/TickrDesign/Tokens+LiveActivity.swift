@@ -48,5 +48,9 @@ extension Tokens {
     /// The rows while the bot is silent: as last pushed, dimmed to this opacity, because the bot
     /// no longer updates them (mockup p-livesilent).
     public static let silentRows: Double = 0.45
+    /// Most position rows the expanded island and the Lock Screen card show before the rest go
+    /// into one "+K more" line: the system caps a Live Activity at 160 pt high, which holds the
+    /// header, three rows, the "+K more" line and the footnote (board PLiveText, case 7).
+    public static let maxRows = 3
   }
 }
