@@ -2,7 +2,9 @@ import Foundation
 
 /// The bot's own /status, still read while the first-run tour shows the demo day: an alarm there
 /// (a position without a verified stop, the bot down) ends the tour at once, as it does when the
-/// screens show the bot (`TourHold.botAlarm`). It only reads; it sends nothing.
+/// screens show the bot (`TourHold.botAlarm`). Its headline is the screens' own: a bot off by its
+/// schedule (`BotRun`), whose status is stale all weekend, is calm, never an alarm. It only reads;
+/// it sends nothing.
 public enum TourWatch {
   /// Seconds before the next read until the bot gives its own poll_seconds, and the least wait.
   static let initialSeconds = 3.0
@@ -18,13 +20,23 @@ public enum TourWatch {
     guard let endpoint, !DemoDay.isDemo(endpoint.baseURL) else { return }
     let client = Container.shared.apiClient(endpoint)
     var wait = initialSeconds
+    // The bot's status stale limit, which tells a run just starting from a silent one; unread, a
+    // stale run counts as silent, as on the screens without settings.
+    let staleSeconds = (try? await client.settings()).map { NSDecimalNumber(decimal: $0.statusStaleSeconds.value).doubleValue }
     while !Task.isCancelled {
       if let response = try? await client.status(), !Task.isCancelled {
-        let alarm = Headline.make(response: response, readFailed: false).severity == .alarm
+        let alarm = alarms(response, staleSeconds: staleSeconds)
         tour.hold(.botAlarm, alarm)
         wait = max(NSDecimalNumber(decimal: response.pollSeconds.value).doubleValue, leastSeconds)
       }
       try? await Task.sleep(for: .seconds(wait))
     }
+  }
+
+  /// Whether `response` is an alarm on the screens' headline, at the moment the bot served it.
+  static func alarms(_ response: StatusResponseV1, staleSeconds: TimeInterval?) -> Bool {
+    let now = response.servedAt.date
+    let run = BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: now)
+    return Headline.make(response: response, readFailed: false, run: run, now: now).severity == .alarm
   }
 }
