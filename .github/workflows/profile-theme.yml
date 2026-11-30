@@ -1,6 +1,6 @@
 name: profile-theme
 # Temporary: times how long each screen of the macOS app takes to redraw after the appearance
-# changes (apps/macos/Tests/ThemeTimingTests.swift), in a release build.
+# changes (apps/macos/Tests/ThemeTimingTests.swift) (a debug build: the test helpers exist only there).
 on:
   pull_request:
 permissions:
@@ -17,6 +17,6 @@ jobs:
       - name: Time the appearance switch per screen
         working-directory: apps/macos
         run: |
-          swift build -c release -Xswiftc -enable-testing --build-tests
-          TICKR_FIXTURES=1 TICKR_THEME_TIMING=1 swift test -c release -Xswiftc -enable-testing --skip-build \
+          swift build --build-tests
+          TICKR_FIXTURES=1 TICKR_THEME_TIMING=1 swift test --skip-build \
             --filter ThemeTimingTests 2>&1 | grep -A40 -E "theme-timing|error|failed"
