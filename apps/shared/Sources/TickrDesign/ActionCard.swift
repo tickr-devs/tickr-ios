@@ -262,13 +262,17 @@ private struct ActionCardFace: View {
     HStack(spacing: Tokens.ActionCard.gap) {
       tile
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        HStack(spacing: Tokens.Space.xs) {
-          (phase == .done ? content.done : content.title)
-            .font(Tokens.ActionCard.title)
-            .foregroundStyle(Palette.textPrimary)
-            .fixedSize(horizontal: false, vertical: true)
-            .contentTransition(.opacity)
-          if let tag = content.tag { CommandTag(tag) }
+        // The pill beside the title while both fit on one line, else under it: the title never
+        // gives up width to the pill (squeezed, it broke inside its words).
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: Tokens.Space.xs) {
+            title.fixedSize()
+            if let tag = content.tag { CommandTag(tag) }
+          }
+          VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+            title.fixedSize(horizontal: false, vertical: true)
+            if let tag = content.tag { CommandTag(tag) }
+          }
         }
         (phase == .loading ? Text(ButtonText.sentOnce) : content.consequence)
           .font(Tokens.ActionCard.consequence)
@@ -306,6 +310,13 @@ private struct ActionCardFace: View {
     .animation(Tokens.Motion.quick, value: hovered)
     .animation(Tokens.Motion.quick, value: phase)
     .onHover { hovered = $0 }
+  }
+
+  private var title: some View {
+    (phase == .done ? content.done : content.title)
+      .font(Tokens.ActionCard.title)
+      .foregroundStyle(Palette.textPrimary)
+      .contentTransition(.opacity)
   }
 
   /// Under the pointer an enabled, ready card lights its border.
