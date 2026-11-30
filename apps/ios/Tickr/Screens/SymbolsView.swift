@@ -476,7 +476,9 @@ struct FastMoverLine: View {
 /// arrives, a real event of the bot.
 struct FastMoversCard: View {
   let movers: MoversV1?
-  let failure: String?
+  /// The strip of a failed read (board CardStale); nil while the reads answer.
+  let stale: CardStale?
+  @Environment(AppModel.self) private var model
   /// The Symbols screen on its Fast movers tab is pushed.
   @State private var showsAll = false
   /// The rule is shown under the title.
@@ -507,27 +509,29 @@ struct FastMoversCard: View {
           .transition(.opacity)
       }
       if let movers {
-        if movers.movers.isEmpty {
-          Text(verbatim: movers.rulesCauseText ?? String(localized: L10n.FastMovers.none))
-            .font(Tokens.Typography.callout)
-            .foregroundStyle(Palette.textTertiary)
-            .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          if movers.movers.isEmpty {
+            Text(verbatim: movers.rulesCauseText ?? String(localized: L10n.FastMovers.none))
+              .font(Tokens.Typography.callout)
+              .foregroundStyle(Palette.textTertiary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          let shown = Array(movers.movers.prefix(Self.rowCap))
+          ForEach(Array(shown.enumerated()), id: \.element.symbol) { index, mover in
+            FastMoverLine(mover: mover, rules: movers.rules).rise(step: index)
+          }
+          .animation(Tokens.Motion.standard, value: shown.map(\.symbol))
         }
-        let shown = Array(movers.movers.prefix(Self.rowCap))
-        ForEach(Array(shown.enumerated()), id: \.element.symbol) { index, mover in
-          FastMoverLine(mover: mover, rules: movers.rules).rise(step: index)
-        }
-        .animation(Tokens.Motion.standard, value: shown.map(\.symbol))
-      } else if let failure {
-        ReadFailureNote(L10n.ReadFailed.movers, detail: failure)
-      } else {
+        .staleDimmed(stale)
+      } else if stale == nil {
         Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.fewRows) }
       }
       if let movers, !movers.movers.isEmpty {
         CardFooterLink(L10n.FastMovers.showAll, count: movers.movers.count) { showsAll = true }
       }
+      CardStaleStrip(stale) { [model] in await model.retry(.movers) }
     }
-    .loadsInPlace(movers != nil || failure != nil)
+    .loadsInPlace(movers != nil || stale != nil)
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, alignment: .leading)
     .tickrCard()

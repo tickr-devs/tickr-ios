@@ -304,15 +304,20 @@ public final class AppModel {
   public private(set) var performanceError: String?
   /// The shown day's flow and watched symbols (GET /flow, GET /watching).
   public private(set) var flow: FlowV1?
-  public private(set) var flowError: String?
+  public var flowError: String? { flowRead.failure }
   public private(set) var watching: WatchingV1?
-  public private(set) var watchingError: String?
+  public var watchingError: String? { watchingRead.failure }
   /// The shown day's symbols by the stage they got to, and its fast movers (GET /symbols,
   /// GET /movers): the funnel's counts, the Symbols screen and the Fast movers card.
   public private(set) var symbols: SymbolsV1?
   public private(set) var symbolsError: String?
   public private(set) var movers: MoversV1?
-  public private(set) var moversError: String?
+  public var moversError: String? { moversRead.failure }
+  /// When the funnel, the watched symbols and the fast movers were read, whether each one's latest
+  /// read failed and when the next is due (their cards' strips, board CardStale).
+  public private(set) var flowRead = CardRead()
+  public private(set) var watchingRead = CardRead()
+  public private(set) var moversRead = CardRead()
 
   // Positions with their latest bars, from where the Chart reads them too (`DayBars`).
   private var barsBySymbol: [String: DayBars] = [:]
@@ -621,6 +626,7 @@ public final class AppModel {
           self.flowReadAt = Date.now
           await self.refreshFlow()
         }
+        self.planCardReads(calm: calm)
         try? await Task.sleep(for: .seconds(Pace.flowSeconds))
       }
     })
@@ -764,9 +770,12 @@ public final class AppModel {
     skipped = nil
     performance = nil
     flow = nil
+    flowRead = CardRead()
     watching = nil
+    watchingRead = CardRead()
     symbols = nil
     movers = nil
+    moversRead = CardRead()
     Task {
       await refreshStatus()
       await refreshHistory()
@@ -1086,6 +1095,33 @@ public final class AppModel {
     apply(read, of: day, \.performance, \.performanceError, kept: \.performance)
   }
 
+  /// When the cards with a strip are read next: in `Pace.flowSeconds` while live, else once
+  /// `Pace.restSeconds` after the last read.
+  private func planCardReads(calm: Bool) {
+    let next = calm ? flowReadAt.map { $0.addingTimeInterval(Pace.restSeconds) } : Date.now.addingTimeInterval(Pace.flowSeconds)
+    flowRead.nextRead = next
+    watchingRead.nextRead = next
+    moversRead.nextRead = next
+  }
+
+  /// Retry on a card's strip (board CardStale): reads the shown day's cards again, at most
+  /// `ReadFailures.tryLimitSeconds`. True when that card's read answered.
+  public func retry(_ card: CardStale.Card) async -> Bool {
+    let finished = await ManualRead.limited { await self.refreshFlow() }
+    guard finished else { return false }
+    return switch card {
+    case .funnel: flowRead.failure == nil
+    case .movers: moversRead.failure == nil
+    case .model: watchingRead.failure == nil
+    }
+  }
+
+  /// The strips of the funnel, the fast movers and Watching closely, or nil while their reads
+  /// answer.
+  public var flowStale: CardStale? { flowRead.stale(.funnel, hasData: flow != nil) }
+  public var moversStale: CardStale? { moversRead.stale(.movers, hasData: movers != nil) }
+  public var watchingStale: CardStale? { watchingRead.stale(.model, hasData: watching != nil) }
+
   /// Reads the shown day's flow, watched symbols, symbols, fast movers and journal, all at once.
   /// An answer for a day no longer shown is dropped; a failed read clears its part, so an old one
   /// never reads as current.
@@ -1099,10 +1135,10 @@ public final class AppModel {
     async let events = Self.outcome { [client] in try await client.events(day: day) }
     let read = await (flow, watching, symbols, movers, events)
     guard shows(day, asked: asked) else { return }
-    apply(read.0, of: day, \.flow, \.flowError, kept: \.flow)
-    apply(read.1, of: day, \.watching, \.watchingError, kept: \.watching)
+    applyCard(read.0, of: day, \.flow, \.flowRead, kept: \.flow)
+    applyCard(read.1, of: day, \.watching, \.watchingRead, kept: \.watching)
     apply(read.2, of: day, \.symbols, \.symbolsError, kept: \.symbols)
-    apply(read.3, of: day, \.movers, \.moversError, kept: \.movers)
+    applyCard(read.3, of: day, \.movers, \.moversRead, kept: \.movers)
     applyEvents(read.4, of: day)
   }
 
@@ -1132,10 +1168,10 @@ public final class AppModel {
     async let performance = Self.outcome { [client] in try await client.performance(from: from, to: day) }
     let cards = await (flow, watching, symbols, movers, events, skipped, performance)
     guard asked == link, day == shownDay, !Task.isCancelled else { return }
-    apply(cards.0, of: day, \.flow, \.flowError, kept: \.flow)
-    apply(cards.1, of: day, \.watching, \.watchingError, kept: \.watching)
+    applyCard(cards.0, of: day, \.flow, \.flowRead, kept: \.flow)
+    applyCard(cards.1, of: day, \.watching, \.watchingRead, kept: \.watching)
     apply(cards.2, of: day, \.symbols, \.symbolsError, kept: \.symbols)
-    apply(cards.3, of: day, \.movers, \.moversError, kept: \.movers)
+    applyCard(cards.3, of: day, \.movers, \.moversRead, kept: \.movers)
     applyEvents(cards.4, of: day)
     apply(cards.5, of: day, \.skipped, \.skippedError, kept: \.skipped)
     apply(cards.6, of: day, \.performance, \.performanceError, kept: \.performance)
@@ -1170,6 +1206,25 @@ public final class AppModel {
     }
   }
 
+  /// Shows one read of `day` for a card with a strip (board CardStale): its document (kept for the
+  /// day too) and its time, or the cause, keeping what this day's reads showed, which the strip
+  /// dates; a document from an earlier visit has no time and goes, so it never reads as current.
+  private func applyCard<Document>(
+    _ read: Result<Document, any Error>, of day: WireDate,
+    _ document: ReferenceWritableKeyPath<AppModel, Document?>,
+    _ card: ReferenceWritableKeyPath<AppModel, CardRead>, kept: WritableKeyPath<DayParts, Document?>
+  ) {
+    switch read {
+    case .success(let value):
+      self[keyPath: document] = value
+      self[keyPath: card].answered(at: now())
+      keep(day) { $0[keyPath: kept] = value }
+    case .failure(let error):
+      if !self[keyPath: card].keepsShown { self[keyPath: document] = nil }
+      self[keyPath: card].failed(Self.describe(error))
+    }
+  }
+
   /// Shows the read journal of `day`; a failed read, or another day's, clears it.
   private func applyEvents(_ read: Result<DayEventsV1, any Error>, of day: WireDate) {
     events = (try? read.get()).flatMap { $0.day == day ? $0 : nil }
@@ -1200,14 +1255,15 @@ public final class AppModel {
   private func show(_ parts: DayParts) {
     dayDocument = parts.document
     dayError = nil
+    // Parts kept from an earlier visit carry no read time: a failed read then clears them.
     flow = parts.flow
-    flowError = nil
+    flowRead = CardRead()
     watching = parts.watching
-    watchingError = nil
+    watchingRead = CardRead()
     symbols = parts.symbols
     symbolsError = nil
     movers = parts.movers
-    moversError = nil
+    moversRead = CardRead()
     skipped = parts.skipped
     skippedError = nil
     events = parts.events
