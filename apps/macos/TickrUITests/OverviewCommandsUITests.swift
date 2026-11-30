@@ -98,13 +98,6 @@ final class OverviewCommandsUITests: XCTestCase {
     check(Self.english, minWidth: Self.minWidthEnglish)
   }
 
-  /// Temporary: the narrowest English check launched again and again, to catch its rare failure.
-  @MainActor
-  func testNarrowestEnglishRepeatedly() {
-    for _ in 0..<Self.repeats { check(Self.english, minWidth: Self.minWidthEnglish) }
-  }
-  static let repeats = 12
-
   @MainActor
   func testEveryCommandFitsAndAsksInTheNarrowestWindowInSpanish() {
     check(Self.spanish, minWidth: Self.minWidthSpanish)
