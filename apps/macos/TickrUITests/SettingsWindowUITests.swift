@@ -96,14 +96,30 @@ final class SettingsWindowUITests: XCTestCase {
   /// How far, in points, the pane's last words may sit past its frame and still count as shown
   /// (the bottom padding and the edge fade).
   static let edgeSlack: CGFloat = 4
-  /// How much of a text's label the log keeps.
-  static let labelPrefix = 40
+  /// A trackpad swipe: how many change events, how many pixels each, and the time between events
+  /// in seconds (a trackpad reports at about 60 Hz).
+  static let swipeSteps = 30
+  static let swipeStep: Int32 = 20
+  static let swipeInterval: TimeInterval = 0.016
 
-  /// Every pane with more below it (its chevron shows) scrolls to its end: the wheel over the pane
-  /// moves its content until its last words are in view and the chevron is gone. The log keeps,
-  /// for each tab, whether it had more below, how far it moved and where its last words are.
+  /// Every pane with more below it (its chevron shows) scrolls to its end with a mouse wheel:
+  /// the wheel over the pane moves its content until its last words are in view and the chevron
+  /// is gone. The log keeps, for each tab, whether it had more below, how far it moved and where
+  /// its last words are.
   @MainActor
   func testLongPanesScroll() {
+    checkLongPanesScroll(by: "wheel") { point, _ in point.scroll(byDeltaX: 0, deltaY: Self.scrollDelta) }
+  }
+
+  /// The same with a trackpad's two-finger swipe: continuous pixel events with a begin, changes
+  /// and an end, as a trackpad sends them (a wheel's events carry no phase).
+  @MainActor
+  func testLongPanesScrollWithTrackpad() {
+    checkLongPanesScroll(by: "trackpad") { _, location in Self.swipe(at: location) }
+  }
+
+  @MainActor
+  private func checkLongPanesScroll(by device: String, scroll: (XCUICoordinate, CGPoint) -> Void) {
     let (app, window) = openSettings()
     var stuck: [String] = []
     var notes: [String] = []
@@ -115,13 +131,13 @@ final class SettingsWindowUITests: XCTestCase {
       let point = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
       point.hover()
       _ = XCTWaiter.wait(for: [XCTestExpectation(description: "hover")], timeout: Self.drawSeconds)
-      // Wheel down until the picture stops moving, then the pane's last words must be in view:
-      // a pane that stops short of its end fails.
+      // Down until the picture stops moving, then the pane's last words must be in view: a pane
+      // that stops short of its end fails.
       var moves = 0
       var total = 0.0
       for _ in 0..<Self.maxScrolls {
         let before = Self.thumbnail(of: window)
-        point.scroll(byDeltaX: 0, deltaY: Self.scrollDelta)
+        scroll(point, point.screenPoint)
         _ = XCTWaiter.wait(for: [XCTestExpectation(description: "scroll")], timeout: Self.drawSeconds)
         let moved = Self.difference(Self.thumbnail(of: window), before)
         if moved <= Self.changed { break }
@@ -129,20 +145,38 @@ final class SettingsWindowUITests: XCTestCase {
         total += moved
       }
       let picture = XCTAttachment(screenshot: window.screenshot())
-      picture.name = "scrolled-\(tab)"
+      picture.name = "scrolled-\(device)-\(tab)"
       picture.lifetime = .keepAlways
       add(picture)
       let pane = window.scrollViews.firstMatch
       let last = pane.staticTexts.allElementsBoundByIndex.last
       let shown = last.map { pane.frame.insetBy(dx: 0, dy: -Self.edgeSlack).contains($0.frame) } ?? false
-      let lastText = last.map { "\($0.label.prefix(Self.labelPrefix)) \($0.frame)" } ?? "none"
+      let lastText = last.map { "\($0.frame)" } ?? "none"
       let moreAfter = window.buttons[Self.moreBelow].firstMatch.exists
       notes.append("\(tab): more below \(more), moves \(moves), moved \(total), more after \(moreAfter), "
         + "pane \(pane.frame), last text \(lastText) shown \(shown)")
       if more && (moves == 0 || !shown || moreAfter) { stuck.append(tab) }
     }
-    print("settings-scroll: \(notes.joined(separator: "; "))")
-    XCTAssertEqual(stuck, [], "these panes did not scroll: \(notes)")
+    print("settings-scroll-\(device): \(notes.joined(separator: "; "))")
+    XCTAssertEqual(stuck, [], "these panes did not scroll to their end by \(device): \(notes)")
+  }
+
+  /// One two-finger swipe up the trackpad at `location` (screen points, top left origin): a
+  /// began event, `swipeSteps` changes of `swipeStep` pixels each, and an ended event.
+  @MainActor
+  private static func swipe(at location: CGPoint) {
+    func post(_ pixels: Int32, phase: CGScrollPhase) {
+      guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: pixels,
+        wheel2: 0, wheel3: 0) else { return }
+      event.location = location
+      event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+      event.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase.rawValue))
+      event.post(tap: .cghidEventTap)
+      _ = XCTWaiter.wait(for: [XCTestExpectation(description: "swipe")], timeout: Self.swipeInterval)
+    }
+    post(0, phase: .began)
+    for _ in 0..<Self.swipeSteps { post(-Self.swipeStep, phase: .changed) }
+    post(0, phase: .ended)
   }
 
   /// Light and Dark, each chosen `switches` times, and for comparison a tab switch as often: for
