@@ -4,7 +4,7 @@ import Synchronization
 import Testing
 @testable import TickrKit
 
-/// Answers every read with one status document and counts the reads.
+/// Answers every read with one status document and counts the reads of /status.
 private final class StatusAnswer: APITransport {
   private let body: Data
   private let reads = Mutex(0)
@@ -16,8 +16,8 @@ private final class StatusAnswer: APITransport {
   var read: Bool { reads.withLock { $0 } > 0 }
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
-    reads.withLock { $0 += 1 }
     let url = try #require(request.url)
+    if url.path().hasSuffix(APIClient.statusPath) { reads.withLock { $0 += 1 } }
     return (body, try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)))
   }
 }
@@ -37,14 +37,16 @@ private final class StatusAnswer: APITransport {
     return Tour(enabled: true, defaults: defaults)
   }
 
-  /// Watches a bot answering `fixtureName` until it was read once, then ends the watch.
-  private func watching(_ fixtureName: String) async throws -> (Tour, StatusAnswer) {
+  /// Watches a bot answering `fixtureName` until its status was read once and `done` holds for the
+  /// tour (or the tries run out), then ends the watch.
+  private func watching(_ fixtureName: String, until done: (Tour) -> Bool = { _ in true }) async throws
+    -> (Tour, StatusAnswer) {
     let answer = StatusAnswer(try fixture(fixtureName))
     Container.shared.apiClient.register { endpoint in APIClient(baseURL: endpoint.baseURL, transport: answer) }
     let tour = try tour()
     tour.replay()
     let watch = Task { await TourWatch.watch(bot, tour: tour) }
-    for _ in 0..<Self.tries where !answer.read {
+    for _ in 0..<Self.tries where !answer.read || !done(tour) {
       try await Task.sleep(for: .milliseconds(Self.pauseMilliseconds))
     }
     // The read's answer reaches the tour on the main actor after it.
@@ -55,7 +57,7 @@ private final class StatusAnswer: APITransport {
   }
 
   @Test func theBotsAlarmEndsTheTourWithoutCountingItSeen() async throws {
-    let (tour, answer) = try await watching("status-response-v1.stale.json")
+    let (tour, answer) = try await watching("status-response-v1.stale.json") { !$0.running }
     #expect(answer.read)
     #expect(!tour.running && !tour.seen)
     // The hold goes with the watch: the tour can be played again.
