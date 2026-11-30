@@ -571,6 +571,7 @@ struct AppModelTests {
     await model.refreshStatus()
     #expect(model.connectionState == .connected)
     #expect(model.commandsEnabled)
+    let answer = RouteProtocol.routes.withLock { $0.bodies["/status"] }
     RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
     await model.refreshStatus()
     #expect(model.connectionState == .connected, "one failed poll between answers is no outage")
@@ -580,7 +581,12 @@ struct AppModelTests {
     #expect(model.status != nil, "the screens keep the last known data")
     #expect(!model.commandsEnabled, "commands that need a live bot stay off")
     #expect(model.headline.severity == .alarm)
-    #expect(model.connectionMessage?.reason != nil, "the cause is kept for Details")
+    #expect(model.connectionMessage?.reason != nil, "the cause is kept for the technical details")
+    #expect(model.connectionMessage?.kind == .reconnecting)
+    #expect(await !model.tryNow(), "Try now says there is still no answer")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = answer }
+    #expect(await model.tryNow(), "Try now that gets an answer brings the link back")
+    #expect(model.connectionMessage == nil)
   }
 
   @Test("A question closes when commands turn off for a recorded day")

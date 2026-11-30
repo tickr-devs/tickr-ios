@@ -222,10 +222,12 @@ final class AppModel {
     return max(asked, Self.minimumPollSeconds)
   }
 
-  /// What the connection card says, counting down to the next read.
+  /// What the apps say about the link (board ConnState), counting down to the next read. Its
+  /// countdown and times follow the clock in the views; this follows the reads.
   var connectionMessage: ConnectionMessage? {
-    connectionState.message(nextRead: nextReadAt, host: connection.url?.host() ?? "",
+    let facts = LinkFacts(reads: reads, nextRead: nextReadAt, host: connection.url?.host() ?? "",
       device: SignInDevice.current.connectionDevice)
+    return connectionState.message(facts, response: response, now: nextReadAt ?? now())
   }
 
   /// Seconds before the poll reads /status again (`pollSeconds`, or the end of a wait the bot
@@ -363,13 +365,14 @@ final class AppModel {
     }
     let asked = link
     let fresh: StatusResponseV1
+    let started = now()
     do {
       fresh = try await Container.shared.apiClient(connection.endpoint(for: url)).status()
       guard asked == link else { return false }
       response = fresh
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
-      reads.answered()
+      reads.answered(seconds: now().timeIntervalSince(started))
       lastReadAt = now()
       followBotClock(servedAt: fresh.servedAt.date)
       resolveAwaited(fresh)
@@ -397,6 +400,32 @@ final class AppModel {
   private func followBotClock(servedAt: Date) {
     let offset = servedAt.timeIntervalSince(now())
     if abs(offset - botClockOffset) > Self.clockToleranceSeconds { botClockOffset = offset }
+  }
+
+  /// Try now (board ConnState): reads /status at once, for at most `ReadFailures.tryLimitSeconds`.
+  /// True when it answered. A read still on its way then is cancelled and counts as a try with no
+  /// answer, so the sheet says so instead of spinning on; the poll goes on at its own pace.
+  func tryNow() async -> Bool {
+    let asked = link
+    let before = lastReadAt
+    let answered = await withTaskGroup(of: Bool?.self) { group in
+      group.addTask { await self.readStatus() }
+      group.addTask {
+        try? await Task.sleep(for: .seconds(ReadFailures.tryLimitSeconds))
+        return nil
+      }
+      let first = await group.next() ?? nil
+      group.cancelAll()
+      return first
+    }
+    guard let answered else {
+      // The status answered and only the reads after it were still on their way: an answer.
+      guard asked == link, lastReadAt == before else { return asked == link }
+      reads.failed(.tryTimedOut, hadAnswer: lastReadAt != nil, at: now())
+      return false
+    }
+    // Answered: the link is up even when the bot's status is stale (the words then say so).
+    return answered || (asked == link && reads.inRow == 0 && response != nil)
   }
 
   /// Pull to refresh: the status, and the settings read again, since the owner may have changed

@@ -3285,53 +3285,87 @@
         }
       }
     },
-    "kit.connection.addressLabel" : {
+    "kit.connection.answerSeconds" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Address"
+            "value" : "%@ s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dirección"
+            "value" : "%@ s"
           }
         }
       }
     },
-    "kit.connection.botLabel" : {
+    "kit.connection.asOf" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot"
+            "value" : "as of %@ · not live"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot"
+            "value" : "a las %@ · no en vivo"
           }
         }
       }
     },
-    "kit.connection.botValue" : {
+    "kit.connection.asOfShort" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runs on its server without this app; stops stay at the broker"
+            "value" : "as of %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Funciona en su servidor sin esta app; los stops siguen en el bróker"
+            "value" : "a las %@"
+          }
+        }
+      }
+    },
+    "kit.connection.backOnline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back online · data is live again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De nuevo en línea · los datos vuelven a estar en vivo"
+          }
+        }
+      }
+    },
+    "kit.connection.connected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado"
           }
         }
       }
@@ -3404,155 +3438,70 @@
         }
       }
     },
-    "kit.connection.detailsTitle" : {
+    "kit.connection.footer.next" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connection details"
+            "value" : "Tries: %1$lld · next in %2$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detalles de la conexión"
+            "value" : "Intentos: %1$lld · próximo en %2$@"
           }
         }
       }
     },
-    "kit.connection.lastAnswerLabel" : {
+    "kit.connection.footer.since" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last answer"
+            "value" : "Tries since %1$@: %2$lld"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Última respuesta"
+            "value" : "Intentos desde las %1$@: %2$lld"
           }
         }
       }
     },
-    "kit.connection.nextIn" : {
+    "kit.connection.footer.sinceNext" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "in %@"
+            "value" : "Tries since %1$@: %2$lld · next in %3$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "en %@"
+            "value" : "Intentos desde las %1$@: %2$lld · próximo en %3$@"
           }
         }
       }
     },
-    "kit.connection.nextLabel" : {
+    "kit.connection.footer.tries" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Next try"
+            "value" : "Tries: %lld"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Próximo intento"
-          }
-        }
-      }
-    },
-    "kit.connection.nextNow" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "now"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ahora"
-          }
-        }
-      }
-    },
-    "kit.connection.noAnswerIn" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The server doesn’t answer. Trying again in %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El servidor no responde. Nuevo intento en %@."
-          }
-        }
-      }
-    },
-    "kit.connection.noAnswerNow" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The server doesn’t answer. Trying again now."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El servidor no responde. Reintentando ahora."
-          }
-        }
-      }
-    },
-    "kit.connection.noAnswerTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can’t reach %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se puede conectar con %@"
-          }
-        }
-      }
-    },
-    "kit.connection.noAnswerYet" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "None yet"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ninguna aún"
+            "value" : "Intentos: %lld"
           }
         }
       }
@@ -3563,13 +3512,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "the server answers, the bot has no status · entries not possible"
+            "value" : "The server answers, but the bot has no status yet."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "el servidor responde, el bot no tiene estado · no se pueden abrir entradas"
+            "value" : "El servidor responde, pero el bot aún no tiene estado."
           }
         }
       }
@@ -3587,6 +3536,312 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El bot aún no ha reportado"
+          }
+        }
+      }
+    },
+    "kit.connection.node.answers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responde"
+          }
+        }
+      }
+    },
+    "kit.connection.node.askedToWait" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asked to wait"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pidió esperar"
+          }
+        }
+      }
+    },
+    "kit.connection.node.bot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot"
+          }
+        }
+      }
+    },
+    "kit.connection.node.broker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Broker"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bróker"
+          }
+        }
+      }
+    },
+    "kit.connection.node.device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este %@"
+          }
+        }
+      }
+    },
+    "kit.connection.node.lastSeen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last seen %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visto a las %@"
+          }
+        }
+      }
+    },
+    "kit.connection.node.noAnswer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin respuesta"
+          }
+        }
+      }
+    },
+    "kit.connection.node.noPositions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No positions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin posiciones"
+          }
+        }
+      }
+    },
+    "kit.connection.node.noStatus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No status"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin estado"
+          }
+        }
+      }
+    },
+    "kit.connection.node.offline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión"
+          }
+        }
+      }
+    },
+    "kit.connection.node.online" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Online"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En línea"
+          }
+        }
+      }
+    },
+    "kit.connection.node.running" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funcionando"
+          }
+        }
+      }
+    },
+    "kit.connection.node.slow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slow · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lento · %@"
+          }
+        }
+      }
+    },
+    "kit.connection.node.stopsInPlace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops in place"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops colocados"
+          }
+        }
+      }
+    },
+    "kit.connection.node.unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown from here"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconocido desde aquí"
+          }
+        }
+      }
+    },
+    "kit.connection.notAnsweringLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since %1$@ · %2$@. Trying every %3$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde las %1$@ · %2$@. Intentando cada %3$@."
+          }
+        }
+      }
+    },
+    "kit.connection.notAnsweringNever" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer yet. Trying every %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún sin respuesta. Intentando cada %@."
+          }
+        }
+      }
+    },
+    "kit.connection.notAnsweringTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your bot’s server isn’t answering"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor de tu bot no responde"
           }
         }
       }
@@ -3625,87 +3880,240 @@
         }
       }
     },
-    "kit.connection.offlineBody" : {
+    "kit.connection.offlineLine" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connects again by itself when the network is back."
+            "value" : "Check Wi-Fi or mobile data."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se conecta solo cuando vuelva la red."
+            "value" : "Revisa el Wi-Fi o los datos móviles."
           }
         }
       }
     },
-    "kit.connection.offlineTitle.iPad" : {
+    "kit.connection.offlineLineMac" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No internet on this iPad"
+            "value" : "Check Wi-Fi or Ethernet."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin internet en este iPad"
+            "value" : "Revisa el Wi-Fi o el cable de red."
           }
         }
       }
     },
-    "kit.connection.offlineTitle.iPhone" : {
+    "kit.connection.offlineTitle" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No internet on this iPhone"
+            "value" : "Your %@ is offline"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin internet en este iPhone"
+            "value" : "Tu %@ no tiene conexión"
           }
         }
       }
     },
-    "kit.connection.offlineTitle.mac" : {
+    "kit.connection.openSettings" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No internet on this Mac"
+            "value" : "Open Settings"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin internet en este Mac"
+            "value" : "Abrir Ajustes"
           }
         }
       }
     },
-    "kit.connection.reasonLabel" : {
+    "kit.connection.product.iPad" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reason"
+            "value" : "iPad"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Motivo"
+            "value" : "iPad"
+          }
+        }
+      }
+    },
+    "kit.connection.product.iPhone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone"
+          }
+        }
+      }
+    },
+    "kit.connection.product.mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac"
+          }
+        }
+      }
+    },
+    "kit.connection.reconnectingLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your %1$@ lost the connection. Next try in %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu %1$@ perdió la conexión. Próximo intento en %2$@."
+          }
+        }
+      }
+    },
+    "kit.connection.reconnectingNow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your %@ lost the connection. Trying again now."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu %@ perdió la conexión. Intentando de nuevo ahora."
+          }
+        }
+      }
+    },
+    "kit.connection.reconnectingTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnecting to your bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconectando con tu bot"
+          }
+        }
+      }
+    },
+    "kit.connection.safeLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot keeps running on its server without this app. Every position has its stop at the broker."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot sigue funcionando en su servidor sin esta app. Cada posición tiene su stop en el bróker."
+          }
+        }
+      }
+    },
+    "kit.connection.safeLineFlat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot keeps running on its server without this app. No positions were open at the last answer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot sigue funcionando en su servidor sin esta app. No había posiciones abiertas en la última respuesta."
+          }
+        }
+      }
+    },
+    "kit.connection.safeTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your trades are safe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus operaciones están a salvo"
+          }
+        }
+      }
+    },
+    "kit.connection.sheetTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexión"
           }
         }
       }
@@ -3795,6 +4203,91 @@
         }
       }
     },
+    "kit.connection.slowLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It answered in %@. Data may lag a little."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respondió en %@. Los datos pueden ir con algo de retraso."
+          }
+        }
+      }
+    },
+    "kit.connection.slowTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your bot’s server is slow"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor de tu bot va lento"
+          }
+        }
+      }
+    },
+    "kit.connection.stillNoAnswer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still no answer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigue sin respuesta."
+          }
+        }
+      }
+    },
+    "kit.connection.stillNoAnswerIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still no answer. Next automatic try in %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigue sin respuesta. Próximo intento automático en %@."
+          }
+        }
+      }
+    },
+    "kit.connection.technicalDetails" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show technical details"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver detalles técnicos"
+          }
+        }
+      }
+    },
     "kit.connection.trying" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3829,19 +4322,19 @@
         }
       }
     },
-    "kit.connection.waitIn" : {
+    "kit.connection.tryTimeout" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The server asked to wait. Trying again in %@."
+            "value" : "No answer in %lld s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El servidor pidió esperar. Nuevo intento en %@."
+            "value" : "Sin respuesta en %lld s"
           }
         }
       }
@@ -3863,7 +4356,24 @@
         }
       }
     },
-    "kit.connection.waitNow" : {
+    "kit.connection.waitLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many tries from this network. Next try at %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiados intentos desde esta red. Próximo intento a las %@."
+          }
+        }
+      }
+    },
+    "kit.connection.waitOver" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3875,7 +4385,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La espera terminó. Reintentando ahora."
+            "value" : "La espera terminó. Intentando de nuevo ahora."
           }
         }
       }
@@ -3886,13 +4396,149 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Too many tries from this network"
+            "value" : "The server asked us to wait"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demasiados intentos desde esta red"
+            "value" : "El servidor nos pidió esperar"
+          }
+        }
+      }
+    },
+    "kit.connection.word.noBotStatus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No bot status"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin estado del bot"
+          }
+        }
+      }
+    },
+    "kit.connection.word.notAnswering" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin respuesta"
+          }
+        }
+      }
+    },
+    "kit.connection.word.notConfigured" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not signed in"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin iniciar sesión"
+          }
+        }
+      }
+    },
+    "kit.connection.word.offline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión"
+          }
+        }
+      }
+    },
+    "kit.connection.word.reconnecting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnecting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconectando"
+          }
+        }
+      }
+    },
+    "kit.connection.word.signedOut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed out"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesión cerrada"
+          }
+        }
+      }
+    },
+    "kit.connection.word.slow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slow server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor lento"
+          }
+        }
+      }
+    },
+    "kit.connection.word.wait" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asked to wait"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pidió esperar"
           }
         }
       }

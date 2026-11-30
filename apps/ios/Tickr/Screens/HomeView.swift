@@ -375,16 +375,26 @@ private struct AgeLine: View {
     let written = model.status?.writtenAt.date ?? model.botNow
     let isToday = WireDate(newYorkDateOf: written) == model.today
     let fresh = model.response?.stale == false && model.fetchError == nil
-    let freshness = ConnectionFreshness.color(response: model.response, fetchError: model.fetchError,
-      rests: model.restsBySchedule)
+    let lastAnswer = Self.lastKnown(model.connectionState)
+    let freshness = lastAnswer == nil
+      ? ConnectionFreshness.color(response: model.response, fetchError: model.fetchError, rests: model.restsBySchedule)
+      : Palette.warning
     return HStack(spacing: Tokens.Space.xs) {
       PulseDot(freshness, size: Tokens.Size.dotSmall, pulsing: isToday && fresh, event: freshness)
-      Text(line(isToday: isToday, now: now))
+      // While the link is down the numbers above are the last answer's: "as of 12:23 · not
+      // live", never an age that sounds current (board ConnState).
+      Text(lastAnswer.map(ConnectionMessage.asOf) ?? line(isToday: isToday, now: now))
         .contentTransition(.numericText())
         .fixedSize(horizontal: false, vertical: true)
     }
     .font(Tokens.Typography.annotation)
-    .foregroundStyle(Palette.textQuaternary)
+    .foregroundStyle(lastAnswer == nil ? Palette.textQuaternary : Palette.warningText)
+  }
+
+  /// The time of the last answer while the screen shows it as the last known data.
+  static func lastKnown(_ state: ConnectionState) -> Date? {
+    guard case .stale(let lastSuccess, _) = state else { return nil }
+    return lastSuccess
   }
 
   /// "updated 3 s ago · quotes fresh": the quote stream only for a status of today (an old one

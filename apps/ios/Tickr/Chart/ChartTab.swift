@@ -31,7 +31,7 @@ struct ChartTab: View {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
         ConnectionPrompt()
         if let url = app.connection.url {
-          content(url).lastKnown(app.connectionState.isLastKnown)
+          content(url)
         }
       }
       // The design's gap between the top bar and the symbol chips: without it the chips sat
