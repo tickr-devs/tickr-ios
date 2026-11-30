@@ -168,9 +168,6 @@ struct RootView: View {
 struct ScreenColumn: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(AppModel.self) private var model
-  /// Sections already shown since launch: going back to one shows its cards in place, without
-  /// their entrance again (a sidebar is used many times a day; the rise is for the first look).
-  @State private var opened: Set<AppSection> = []
   /// The first-run tour: each tip opens the section it shows on.
   @State private var tour = Container.shared.tour()
   #if os(macOS)
@@ -194,10 +191,9 @@ struct ScreenColumn: View {
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier(section.screenID)
           // A new section replaces the screen at once, as a sidebar does in Apple's apps; the
-          // screen's own cards then rise in. Sliding whole screens in and out kept two of them
-          // (one maybe the chart) laid out and animating together, and stuttered.
+          // screen's own cards then rise in, on every visit. Sliding whole screens in and out kept
+          // two of them (one maybe the chart) laid out and animating together, and stuttered.
           .id(section)
-          .environment(\.arrivesInPlace, opened.contains(section))
           // A fixed least size for every screen, scrolled to when the window leaves less (a
           // window capped to a small display, `WindowFit`): a screen whose least size
           // followed its content (a row of controls wider than the column, a layout that
@@ -238,7 +234,6 @@ struct ScreenColumn: View {
     .animation(Tokens.Motion.standard, value: model.toast)
     .animation(Tokens.Motion.standard, value: model.unattendedPositions)
     .animation(Tokens.Motion.standard, value: model.connectionState)
-    .onChange(of: section) { old, _ in opened.insert(old) }
     #if os(macOS)
     // The tour's Settings tips open the Settings window; it closes itself after them. The iPad's
     // Settings sheet opens from its own root.

@@ -121,7 +121,7 @@ public extension View {
   func bumps(on count: Int) -> some View { modifier(CountBump(count: count)) }
 }
 
-/// A figure that counts up from zero as it appears and counts on to each new value (`Motion.fill`),
+/// A figure that counts up from zero as it appears (`Motion.entrance`) and counts on to each new value,
 /// as the design's figures do; at its value at once with Reduce Motion. `format` writes a value.
 public struct CountingText: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -155,8 +155,11 @@ public struct CountingText: View {
     let first = shown == 0
     let samePeriod = shownPeriod == period || first
     shownPeriod = period
-    // The first count fills in (`fill`); a new value of a live figure keeps up with it (`live`).
-    withAnimation(reduceMotion || !samePeriod ? nil : first ? Tokens.Motion.fill : Tokens.Motion.live) { shown = value }
+    // The first count runs with the screen's entrance (`entrance`), done as its card lands; a new
+    // value of a live figure keeps up with it (`live`).
+    withAnimation(reduceMotion || !samePeriod ? nil : first ? Tokens.Motion.entrance : Tokens.Motion.live) {
+      shown = value
+    }
   }
 }
 

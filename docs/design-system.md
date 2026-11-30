@@ -4,7 +4,7 @@ The single definition of how the operator apps (macOS and iOS) look and move. It
 the approved design canvas. Code follows it one to one:
 
 - Colours: `apps/shared/Sources/TickrDesign/Palette.swift`.
-- Everything else: `apps/shared/Sources/TickrDesign/Tokens.swift`.
+- Everything else: `apps/shared/Sources/TickrDesign/Tokens.swift` and its `Tokens+*.swift` extensions (motion in `Tokens+Motion.swift`).
 - Changing a value means changing this table and the Swift file in the same pull request.
 
 ## Rules
