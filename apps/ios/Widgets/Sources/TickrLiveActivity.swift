@@ -55,6 +55,7 @@ struct TickrLiveActivity: Widget {
         LiveDot(tone: state.minimalTone, ringed: state.state.ringed)
       }
       .keylineTint(state.state.tone.fill)
+      .contentMargins(.horizontal, Tokens.LiveActivity.expandedMargin, for: .expanded)
     }
   }
 }

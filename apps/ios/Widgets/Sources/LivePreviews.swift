@@ -38,6 +38,22 @@ enum LiveSamples {
   static let answering = TickrActivityAttributes.ContentState(state: .open, dayPnlCents: dayCents,
     positions: [abcd, klmn], stopsConfirmedAt: confirmedAt,
     reasonCode: TickrActivityAttributes.ContentState.botAnswering, alarmSymbol: nil, statusAt: confirmedAt)
+
+  /// Text set flush to the expanded island's corners: the day's result at the top right, a row's
+  /// symbol and result at the bottom (entries paused by a position without a verified stop, the
+  /// stops not confirmed yet).
+  static let smmt = ActivityPosition(symbol: "SMMT", last: 19.27, stop: 19.77, target: nil, unrealizedCents: -50)
+  static let cornerCents = 4439
+  static let unprotectedCause = "unprotected"
+  static let corners = TickrActivityAttributes.ContentState(state: .paused, dayPnlCents: cornerCents,
+    positions: [smmt], stopsConfirmedAt: nil, reasonCode: unprotectedCause, alarmSymbol: nil)
+  /// The widest texts: a five-letter symbol on a second row, and a five-digit result in cents
+  /// for that row and the day.
+  static let wideCents = -123456
+  static let wide = ActivityPosition(symbol: "ABCDE", last: 1234.5, stop: 1200.25, target: nil,
+    unrealizedCents: wideCents)
+  static let widest = TickrActivityAttributes.ContentState(state: .paused, dayPnlCents: wideCents,
+    positions: [smmt, wide], stopsConfirmedAt: nil, reasonCode: unprotectedCause, alarmSymbol: nil)
 }
 
 #Preview(as: .content, using: TickrActivityAttributes()) {
@@ -76,6 +92,8 @@ enum LiveSamples {
 #Preview(as: .dynamicIsland(.expanded), using: TickrActivityAttributes()) {
   TickrLiveActivity()
 } contentStates: {
+  LiveSamples.corners
+  LiveSamples.widest
   LiveSamples.open
   LiveSamples.paused
   LiveSamples.alarm

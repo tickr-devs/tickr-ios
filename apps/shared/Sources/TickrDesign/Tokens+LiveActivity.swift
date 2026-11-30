@@ -33,6 +33,11 @@ extension Tokens {
     /// "Stops confirmed at broker 2 s ago".
     public static let footnote = Font.system(size: footnoteSize, design: .monospaced)
 
+    /// The expanded island's side margins, in points. The island masks its content to a rounded
+    /// rectangle concentric with its own outline, so the narrower system margin leaves corners
+    /// that cut the ink of text set flush to them (the day's result, a row's symbol and result).
+    /// This margin keeps every glyph inside the mask.
+    public static let expandedMargin: CGFloat = 26
     /// The mark beside "Tickr" in the expanded island, in points.
     public static let mark: CGFloat = 18
     /// Width of a row's symbol column, so the bars of every row line up, in points.
