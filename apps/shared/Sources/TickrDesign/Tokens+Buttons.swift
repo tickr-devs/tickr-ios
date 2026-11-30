@@ -25,6 +25,12 @@ public extension Tokens {
     /// How far, in points, a finger or the pointer may move while holding before the hold is
     /// cancelled (a scroll then wins).
     public static let slop: CGFloat = 12
+    /// A hold held to its end that sent nothing (board HoldRefuse): how long its amber wash
+    /// drains and the card shakes, in seconds; the shake's offsets in points, five, one per fifth of
+    /// that time, back to rest; how long its notice shows, in seconds.
+    public static let refuseSeconds = 0.45
+    public static let refuseShake: [CGFloat] = [-6, 5, -3, 2, 0]
+    public static let refuseNoticeSeconds = 4.0
   }
 
   /// Primary, secondary and link buttons (`ActionButtonStyle`).

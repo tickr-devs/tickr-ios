@@ -19,6 +19,14 @@ extension L10n {
   static var buttonCancel: LocalizedStringResource {
     LocalizedStringResource("kit.button.cancel", defaultValue: "Cancel", bundle: bundle)
   }
+  static var buttonRefusedSwitched: LocalizedStringResource {
+    LocalizedStringResource("kit.button.refusedSwitched",
+      defaultValue: "Not sent: the screen switched between the demo day and your bot. Hold again to send.", bundle: bundle)
+  }
+  static var buttonRefusedUnwired: LocalizedStringResource {
+    LocalizedStringResource("kit.button.refusedUnwired",
+      defaultValue: "Not sent: commands can’t be sent from here. Send it from the main window.", bundle: bundle)
+  }
 }
 
 /// The button library's words, for the design package's controls.
@@ -32,4 +40,11 @@ public enum ButtonText {
   public static var confirmHint: LocalizedStringResource { L10n.buttonConfirmHint }
   /// The confirmation's way out.
   public static var cancel: LocalizedStringResource { L10n.buttonCancel }
+  /// The notice after a hold held to its end that sent nothing (`HoldRefusal`).
+  public static func refused(_ cause: HoldRefusal.Cause) -> LocalizedStringResource {
+    switch cause {
+    case .switched: L10n.buttonRefusedSwitched
+    case .unwired: L10n.buttonRefusedUnwired
+    }
+  }
 }

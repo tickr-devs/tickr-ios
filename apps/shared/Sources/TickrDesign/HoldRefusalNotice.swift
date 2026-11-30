@@ -1,0 +1,54 @@
+import SwiftUI
+import TickrKit
+
+/// The notice after a hold card held to its end sent nothing (button library, board HoldRefuse):
+/// bottom centre where the window's other notices are, a warning glyph and an amber edge, the
+/// reason in a line, read out by VoiceOver, gone after `Tokens.Hold.refuseNoticeSeconds` or a tap.
+/// The windows place it; it shows the latest refusal of `Container.holdRefusals`.
+public struct HoldRefusalNotice: View {
+  @State private var refusals = Container.shared.holdRefusals()
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  public init() {}
+
+  public var body: some View {
+    ZStack {
+      if let refusal = refusals.shown {
+        face(refusal)
+          .id(refusal.id)
+          .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
+          .task(id: refusal.id) {
+            try? await Task.sleep(for: .seconds(Tokens.Hold.refuseNoticeSeconds))
+            if !Task.isCancelled { refusals.dismiss(refusal) }
+          }
+      }
+    }
+    .animation(Tokens.Motion.standard, value: refusals.shown)
+    // VoiceOver reads a new refusal out, wherever the focus is.
+    .onChange(of: refusals.shown) { _, new in
+      if let new { AccessibilityNotification.Announcement(String(localized: ButtonText.refused(new.cause))).post() }
+    }
+  }
+
+  private func face(_ refusal: HoldRefusal) -> some View {
+    HStack(spacing: Tokens.Space.s) {
+      Image(systemName: Symbols.failure)
+        .foregroundStyle(Palette.warningText)
+        .accessibilityHidden(true)
+      Text(ButtonText.refused(refusal.cause))
+        .font(Tokens.Typography.subheadlineStrong)
+        .foregroundStyle(Palette.textPrimary)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .padding(.horizontal, Tokens.Space.l)
+    .padding(.vertical, Tokens.Space.m)
+    .glassEffect(.regular, in: Capsule())
+    .overlay(Capsule().strokeBorder(Palette.warning.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin))
+    .padding(.horizontal, Tokens.Space.xl)
+    .onTapGesture { refusals.dismiss(refusal) }
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
+    .accessibilityAction { refusals.dismiss(refusal) }
+  }
+}
