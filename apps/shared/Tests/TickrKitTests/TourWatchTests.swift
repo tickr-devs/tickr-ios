@@ -72,10 +72,9 @@ private final class StatusAnswer: APITransport {
   /// The weekend's status is stale while the bot is off by its schedule: calm on the screens, so
   /// the tour goes on; the same silence while the bot should run, or with a position, is an alarm.
   @Test func aBotOffByItsScheduleIsNoAlarm() throws {
-    #expect(!TourWatch.alarms(try BotRunTests.response(), staleSeconds: BotRunTests.staleSeconds))
-    #expect(!TourWatch.alarms(try BotRunTests.response(), staleSeconds: nil))
-    #expect(TourWatch.alarms(try BotRunTests.response(expectedRunning: true), staleSeconds: BotRunTests.staleSeconds))
-    #expect(TourWatch.alarms(try BotRunTests.response(flat: false), staleSeconds: BotRunTests.staleSeconds))
+    #expect(!TourWatch.alarms(try BotRunTests.response()))
+    #expect(TourWatch.alarms(try BotRunTests.response(expectedRunning: true)))
+    #expect(TourWatch.alarms(try BotRunTests.response(flat: false)))
   }
 
   @Test func theDemoDayIsNeverWatched() async throws {

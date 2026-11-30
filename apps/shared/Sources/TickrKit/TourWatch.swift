@@ -20,12 +20,9 @@ public enum TourWatch {
     guard let endpoint, !DemoDay.isDemo(endpoint.baseURL) else { return }
     let client = Container.shared.apiClient(endpoint)
     var wait = initialSeconds
-    // The bot's status stale limit, which tells a run just starting from a silent one; unread, a
-    // stale run counts as silent, as on the screens without settings.
-    let staleSeconds = (try? await client.settings()).map { NSDecimalNumber(decimal: $0.statusStaleSeconds.value).doubleValue }
     while !Task.isCancelled {
       if let response = try? await client.status(), !Task.isCancelled {
-        let alarm = alarms(response, staleSeconds: staleSeconds)
+        let alarm = alarms(response)
         tour.hold(.botAlarm, alarm)
         wait = max(NSDecimalNumber(decimal: response.pollSeconds.value).doubleValue, leastSeconds)
       }
@@ -33,10 +30,11 @@ public enum TourWatch {
     }
   }
 
-  /// Whether `response` is an alarm on the screens' headline, at the moment the bot served it.
-  static func alarms(_ response: StatusResponseV1, staleSeconds: TimeInterval?) -> Bool {
+  /// Whether `response` is an alarm on the screens' headline, at the moment the bot served it. The
+  /// run's start is unknown here, as on the screens, so the stale limit plays no part.
+  static func alarms(_ response: StatusResponseV1) -> Bool {
     let now = response.servedAt.date
-    let run = BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: now)
+    let run = BotRun.make(response: response, staleSeconds: nil, runStartedAt: nil, now: now)
     return Headline.make(response: response, readFailed: false, run: run, now: now).severity == .alarm
   }
 }
