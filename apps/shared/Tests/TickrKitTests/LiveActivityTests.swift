@@ -129,6 +129,52 @@ import Testing
     #expect(below.progress == 0 && above.progress == 1 && inverted.progress == nil)
   }
 
+  /// A position that is protected (with or without a target), unprotected, or without a result.
+  static func row(_ symbol: String, stop: Decimal? = 10, target: Decimal? = nil, cents: Int? = 100) -> ActivityPosition {
+    ActivityPosition(symbol: symbol, last: 11, stop: stop, target: target, unrealizedCents: cents)
+  }
+
+  static func state(_ positions: [ActivityPosition], alarm: String? = nil) -> State {
+    State(state: alarm == nil ? .open : .alarm, dayPnlCents: 0, positions: positions, stopsConfirmedAt: nil,
+      reasonCode: nil, alarmSymbol: alarm)
+  }
+
+  @Test func rowsUpToTheCapShowInTheBotsOrderWithNothingHidden() {
+    let rows = ["A", "B", "C"].map { Self.row($0) }
+    let state = Self.state(rows)
+    #expect(state.shownPositions(limit: 3) == rows)
+    #expect(state.hiddenPositions(limit: 3).isEmpty && state.hiddenResult(limit: 3) == nil)
+  }
+
+  @Test func rowsPastTheCapKeepTheUnprotectedOnesAndSumTheRest() {
+    let rows = [Self.row("A", cents: -50), Self.row("B", cents: 120), Self.row("C"), Self.row("D", stop: nil),
+      Self.row("E", cents: -470)]
+    let state = Self.state(rows, alarm: "E")
+    // E (the alarm) and D (no stop) come first; A fills the last row; shown in the bot's order.
+    #expect(state.shownPositions(limit: 3).map(\.symbol) == ["A", "D", "E"])
+    #expect(state.hiddenPositions(limit: 3).map(\.symbol) == ["B", "C"])
+    #expect(state.hiddenResult(limit: 3) == Decimal(string: "2.2"))
+  }
+
+  @Test func aHiddenRowWithoutAResultLeavesTheSumOut() {
+    let state = Self.state(["A", "B", "C"].map { Self.row($0) } + [Self.row("D", cents: nil)])
+    #expect(state.hiddenPositions(limit: 3).map(\.symbol) == ["D"])
+    #expect(state.hiddenResult(limit: 3) == nil)
+  }
+
+  @Test func unprotectedIsTheAlarmsRowOrOneWithoutAStop() {
+    let state = Self.state([Self.row("A"), Self.row("B", stop: nil)], alarm: "A")
+    #expect(state.unprotected(state.positions[0]) && state.unprotected(state.positions[1]))
+    let open = Self.state([Self.row("A"), Self.row("B", stop: nil)])
+    #expect(!open.unprotected(open.positions[0]) && open.unprotected(open.positions[1]))
+  }
+
+  @Test func onlyAStopBelowATargetDrawsTheBar() {
+    #expect(Self.row("A", target: 12).showsBar)
+    #expect(!Self.row("A").showsBar && !Self.row("A", stop: nil, target: 12).showsBar)
+    #expect(!Self.row("A", stop: 12, target: 10).showsBar)
+  }
+
   @Test func textSlotSplitsAtTheMarker() {
     let slot = TextSlot("Stops confirmed at broker \(TextSlot.marker) ago")
     #expect(slot.before == "Stops confirmed at broker " && slot.after == " ago")

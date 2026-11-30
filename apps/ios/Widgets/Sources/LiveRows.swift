@@ -48,14 +48,14 @@ struct LiveRow: View {
   }
 }
 
-/// The open positions' rows (`shownPositions`: capped, the alarm first), then how many more are
-/// open; dimmed while the bot is silent, since they are the last ones pushed.
+/// The open positions' rows (`shownRows`: capped, never leaving out an unprotected one), then how
+/// many more are open; dimmed while the bot is silent, since they are the last ones pushed.
 struct LiveRows: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      ForEach(state.shownPositions, id: \.symbol) { position in
+      ForEach(state.shownRows, id: \.symbol) { position in
         LiveRow(position: position, alarmed: state.alarmed(position))
       }
       if let more = state.moreLine {

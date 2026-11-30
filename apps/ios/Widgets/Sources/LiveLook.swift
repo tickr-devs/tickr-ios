@@ -50,10 +50,8 @@ extension TickrActivityAttributes.ContentState {
   /// Screen: "Positions stay under broker stops" (the time is in the state line only).
   var silentFootnote: LocalizedStringResource? { isSilent ? L10n.silentFootnote : nil }
 
-  /// Whether a row is tinted red: the alarm's position, or one without a stop.
-  func alarmed(_ position: ActivityPosition) -> Bool {
-    position.stop == nil || (state == .alarm && position.symbol == alarmSymbol)
-  }
+  /// Whether a row is tinted red behind the "!": the alarm's position, or one without a stop.
+  func alarmed(_ position: ActivityPosition) -> Bool { unprotected(position) }
 
   /// The subject of the stops line: every stop, or during the alarm every other position's; nil
   /// without a confirmed stop to name. A price is named (`prices`, the Lock Screen) only where the
@@ -73,31 +71,17 @@ extension TickrActivityAttributes.ContentState {
     }.joined(separator: LiveText.separator)
   }
 
-  /// The rows shown, at most `Tokens.LiveActivity.maxRows` so the card never overflows: a
-  /// position in alarm or without a stop first, then the bot's order.
-  var shownPositions: [ActivityPosition] {
-    let first = positions.filter(alarmed)
-    let rest = positions.filter { !alarmed($0) }
-    return Array((first + rest).prefix(Tokens.LiveActivity.maxRows))
-  }
+  /// The rows shown, at most `Tokens.LiveActivity.maxRows` so the card never overflows (an
+  /// unprotected position always among them), in the bot's order so no row jumps.
+  var shownRows: [ActivityPosition] { shownPositions(limit: Tokens.LiveActivity.maxRows) }
 
   /// The line under the capped rows: how many more are open and their result ("+17 more · −$3.20
   /// open"), only the count while one of them has no result yet; nil when every row shows.
   var moreLine: LocalizedStringResource? {
-    let shown = Set(shownPositions.map(\.symbol))
-    let hidden = positions.filter { !shown.contains($0.symbol) }
+    let hidden = hiddenPositions(limit: Tokens.LiveActivity.maxRows)
     guard !hidden.isEmpty else { return nil }
-    let results = hidden.compactMap(\.unrealized)
-    guard results.count == hidden.count else { return L10n.more(hidden.count) }
-    return L10n.moreOpen(hidden.count, Money.signedUSD(results.reduce(0, +)))
-  }
-}
-
-extension ActivityPosition {
-  /// Whether the row draws the bar from stop to target, which hides the stop's price.
-  var showsBar: Bool {
-    guard let stop, let target else { return false }
-    return target > stop
+    return hiddenResult(limit: Tokens.LiveActivity.maxRows).map { L10n.moreOpen(hidden.count, Money.signedUSD($0)) }
+      ?? L10n.more(hidden.count)
   }
 }
 

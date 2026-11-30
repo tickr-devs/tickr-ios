@@ -54,8 +54,8 @@ enum LiveSamples {
     unrealizedCents: wideCents)
   static let widest = TickrActivityAttributes.ContentState(state: .paused, dayPnlCents: wideCents,
     positions: [smmt, wide], stopsConfirmedAt: nil, reasonCode: unprotectedCause, alarmSymbol: nil)
-  /// More positions than the rows show, the alarm's last: it moves up into view, and the rest sum
-  /// in the "+K more" line.
+  /// More positions than the rows show, the alarm's last: it stays in view (in the bot's order),
+  /// and the rest sum in the "+K more" line.
   static let many = TickrActivityAttributes.ContentState(state: .alarm, dayPnlCents: dayCents,
     positions: [abcd, klmn, smmt, wide], stopsConfirmedAt: confirmedAt, reasonCode: nil, alarmSymbol: wide.symbol)
 }
