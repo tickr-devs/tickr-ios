@@ -3869,13 +3869,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tries since %2$@: %1$lld"
+            "value" : "Tries since %1$@: %2$lld"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intentos desde las %2$@: %1$lld"
+            "value" : "Intentos desde las %1$@: %2$lld"
           }
         }
       }
@@ -3886,13 +3886,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tries since %2$@: %1$lld · next in %3$@"
+            "value" : "Tries since %1$@: %2$lld · next in %3$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intentos desde las %2$@: %1$lld · próximo en %3$@"
+            "value" : "Intentos desde las %1$@: %2$lld · próximo en %3$@"
           }
         }
       }
