@@ -107,6 +107,35 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
         reasonCode: Self.botSilent, alarmSymbol: nil, statusAt: statusAt)
     }
 
+    /// Whether `position` needs a look: the alarm's position, or one without a stop.
+    public func unprotected(_ position: ActivityPosition) -> Bool {
+      position.stop == nil || (state == .alarm && position.symbol == alarmSymbol)
+    }
+
+    /// The rows the activity has room for (board PLiveText, rule R4): at most `limit`, the ones
+    /// that need a look first, then the rest in the bot's order; shown in the bot's order.
+    public func shownPositions(limit: Int) -> [ActivityPosition] {
+      let picked = Set((positions.filter(unprotected) + positions.filter { !unprotected($0) }).prefix(limit)
+        .map(\.symbol))
+      return positions.filter { picked.contains($0.symbol) }
+    }
+
+    /// The rows past `limit`, said in one line ("+17 more · −$3.20 open").
+    public func hiddenPositions(limit: Int) -> [ActivityPosition] {
+      let shown = Set(shownPositions(limit: limit).map(\.symbol))
+      return positions.filter { !shown.contains($0.symbol) }
+    }
+
+    /// The hidden rows' unrealized result together; nil when there are none or one has no result,
+    /// so the line never sums a part as the whole.
+    public func hiddenResult(limit: Int) -> Decimal? {
+      let hidden = hiddenPositions(limit: limit)
+      guard !hidden.isEmpty else { return nil }
+      let results = hidden.compactMap(\.unrealized)
+      guard results.count == hidden.count else { return nil }
+      return results.reduce(0, +)
+    }
+
     /// Why entries are paused, in the person's language: a cause this app does not know reads as
     /// "Other reason" (and goes to the diagnostics log); nil when the bot sent none.
     public var pauseReason: String? {
@@ -166,6 +195,13 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
 
   /// The unrealized result in dollars.
   public var unrealized: Decimal? { unrealizedCents.map(Self.dollars(cents:)) }
+
+  /// Whether its row draws the bar from the stop to the target, which takes the place of the
+  /// stop's price: a stop below a target.
+  public var showsBar: Bool {
+    guard let stop, let target else { return false }
+    return target > stop
+  }
 
   /// Where `last` sits between the stop (0) and the target (1), kept within the bar; nil without
   /// all three prices or with a target not above the stop.
