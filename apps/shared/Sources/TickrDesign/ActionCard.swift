@@ -78,7 +78,8 @@ public struct ActionCard: View {
   }
 
   /// The launch argument that makes a completed hold refuse as if its destination switched,
-  /// sending nothing, for screenshots of the refusal (board HoldRefuse): debug builds only.
+  /// sending nothing, for screenshots of the refusal (board HoldRefuse): debug builds on a
+  /// Simulator only.
   static let fakeRefusalArgument = "-tickr-fake-hold-refusal"
 
   /// Whether a completed hold fakes its refusal: only when the launch asked for it and only while
@@ -216,8 +217,8 @@ private struct ActionCardHold: View {
   }
 
   /// Whether the launch asked for faked refusals (`ActionCard.fakeRefusalArgument`): debug builds
-  /// only; never asked in a release build.
-  #if DEBUG
+  /// on a Simulator only; never asked on a device or in a release build.
+  #if DEBUG && targetEnvironment(simulator)
   private static let fakeRefusalAsked = ProcessInfo.processInfo.arguments.contains(ActionCard.fakeRefusalArgument)
   #else
   private static let fakeRefusalAsked = false
