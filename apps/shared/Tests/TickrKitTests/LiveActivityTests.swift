@@ -169,6 +169,17 @@ import Testing
     #expect(!open.unprotected(open.positions[0]) && open.unprotected(open.positions[1]))
   }
 
+  @Test func aSilentBotsRowWithoutAConfirmedStopIsUnprotected() {
+    let pending = ActivityPosition(symbol: "B", last: 11, stop: 10, target: nil, unrealizedCents: 100,
+      stopVerified: false)
+    let silent = Self.silent([Self.verified("A"), pending, Self.row("C")], since: Self.newYork(10, 40))
+    // A confirmed stop is fine; an unconfirmed one, or one from a bot that does not say, is not.
+    #expect(silent.positions.map(silent.unprotected) == [false, true, true])
+    // While the bot answers, a stop still waiting for the broker is the bot's own to watch.
+    let open = Self.state([Self.verified("A"), pending])
+    #expect(open.positions.map(open.unprotected) == [false, false])
+  }
+
   @Test func onlyAStopBelowATargetDrawsTheBar() {
     #expect(Self.row("A", target: 12).showsBar)
     #expect(!Self.row("A").showsBar && !Self.row("A", stop: nil, target: 12).showsBar)

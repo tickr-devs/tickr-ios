@@ -57,7 +57,8 @@ extension TickrActivityAttributes.ContentState {
     }
   }
 
-  /// Whether a row is tinted red behind the "!": the alarm's position, or one without a stop.
+  /// Whether a row is tinted red behind the "!": the alarm's position, one without a stop, or
+  /// one whose stop is not confirmed while the bot is silent.
   func alarmed(_ position: ActivityPosition) -> Bool { unprotected(position) }
 
   /// The subject of the stops line, built from the rows shown (at most `limit`) whose stop is
