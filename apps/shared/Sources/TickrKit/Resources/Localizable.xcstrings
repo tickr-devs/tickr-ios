@@ -3795,6 +3795,23 @@
         }
       }
     },
+    "kit.connection.trying" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trying…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intentando…"
+          }
+        }
+      }
+    },
     "kit.connection.tryNow" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -123,6 +123,7 @@ public struct ConnectionMessage: Equatable, Sendable {
 
   /// Labels the card's views show.
   public static var tryNow: LocalizedStringResource { L10n.connectionTryNow }
+  public static var trying: LocalizedStringResource { L10n.connectionTrying }
   public static var signIn: LocalizedStringResource { L10n.connectionSignIn }
   public static var detailsLabel: LocalizedStringResource { L10n.connectionDetails }
   public static var detailsTitle: LocalizedStringResource { L10n.connectionDetailsTitle }

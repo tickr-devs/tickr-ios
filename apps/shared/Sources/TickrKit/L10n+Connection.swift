@@ -102,6 +102,10 @@ extension L10n {
   static var connectionTryNow: LocalizedStringResource {
     LocalizedStringResource("kit.connection.tryNow", defaultValue: "Try now", bundle: bundle)
   }
+  /// In the Try now button while its read is on its way, beside the spinner.
+  static var connectionTrying: LocalizedStringResource {
+    LocalizedStringResource("kit.connection.trying", defaultValue: "Trying…", bundle: bundle)
+  }
   /// The card's button that opens the sign-in.
   static var connectionSignIn: LocalizedStringResource {
     LocalizedStringResource("kit.connection.signIn", defaultValue: "Sign in", bundle: bundle)
