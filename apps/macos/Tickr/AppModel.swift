@@ -437,7 +437,12 @@ public final class AppModel {
 
   public var positions: [PositionRow] {
     guard isLive, let status else { return [] }
-    return status.positions.map { position in
+    return rows(status)
+  }
+
+  /// The rows of the status's open positions, whatever day the window shows.
+  private func rows(_ status: StatusV1) -> [PositionRow] {
+    status.positions.map { position in
       let since = position.openedAt.date.addingTimeInterval(-Self.barSeconds)
       let read = barsBySymbol[position.symbol]?.bars ?? []
       let bars = read.filter { $0.start.date >= since }
@@ -500,6 +505,21 @@ public final class AppModel {
   public var shownResult: Decimal {
     if isLive { return status?.resultTodayUsd.value ?? 0 }
     return dayDocument?.resultUsd.value ?? 0
+  }
+
+  /// Today's result with the open positions at their current price: each row's `unrealized` (the
+  /// live bid, else a fresh bar's close) on top of the closed trades (`Board.todayResult`), the
+  /// closed trades alone while any row has no current price. Nil before a status.
+  public var todayTotal: Decimal? {
+    guard let status else { return nil }
+    let open = rows(status).reduce(into: [String: Decimal]()) { found, row in found[row.id] = row.unrealized }
+    return Board.todayResult(status, open: open)
+  }
+
+  /// The shown day's result as Today shows it: `todayTotal` live, a recorded day's as recorded.
+  public var shownDayTotal: Decimal {
+    if isLive, let todayTotal { return todayTotal }
+    return shownResult
   }
 
   /// The shown result does not count the broker's fees yet: today before the bot has read every
