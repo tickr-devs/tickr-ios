@@ -22,6 +22,14 @@ final class PositionsModel {
     return barMarks.reduce(into: [:]) { found, entry in found[entry.key] = entry.value.live(app.livePrice(entry.key)) }
   }
 
+  /// Each open position's unrealized result by symbol, at marks that are current on the bot's
+  /// clock (`AppModel.isCurrent`): the figure its row shows, for today's result
+  /// (`Board.todayResult`). A position without current marks is left out.
+  var openResults: [String: Decimal] {
+    let app = Container.shared.appModel()
+    return marks.filter { app.isCurrent($0.value) }.mapValues(\.unrealized)
+  }
+
   /// The bot's API at `url`, from the container, with the paired token only where it may go.
   private func client(_ url: URL) -> APIClient {
     Container.shared.apiClient(Container.shared.appModel().connection.endpoint(for: url))
