@@ -8,41 +8,46 @@ import TickrKit
 /// sheet (`WatchingSheet`).
 struct WatchingCard: View {
   let watching: WatchingV1?
-  let failure: String?
+  /// The strip of a failed read (board CardStale); nil while the reads answer.
+  let stale: CardStale?
+  /// Retry on the strip: reads the rows again; true when it answered.
+  let retry: @MainActor @Sendable () async -> Bool
   @State private var showsAll = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
       CardLabel(L10n.Watching.title)
-      if let failure {
-        ReadFailureNote(watching == nil ? L10n.Watching.failed : L10n.Watching.stale, detail: failure)
-      }
       if let watching {
-        if watching.rows.isEmpty {
-          Text(L10n.Watching.none)
-            .font(Tokens.Typography.callout)
-            .foregroundStyle(Palette.textTertiary)
+        VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          if watching.rows.isEmpty {
+            Text(L10n.Watching.none)
+              .font(Tokens.Typography.callout)
+              .foregroundStyle(Palette.textTertiary)
+          }
+          // The strip dims the whole list while a refresh failed; the rows stay as drawn.
+          ForEach(WatchingList.top(watching.rows), id: \.symbol) { row in
+            WatchingRow(row: row, current: true)
+          }
         }
+        .staleDimmed(stale)
         let rows = WatchingList.top(watching.rows)
-        ForEach(rows, id: \.symbol) { row in
-          WatchingRow(row: row, current: failure == nil)
-        }
         if WatchingList.hasMore(watching.rows) {
           CardFooterLink(L10n.Watching.showAll, count: watching.rows.count,
             hint: watching.total > rows.count ? L10n.Watching.closestOf(rows.count, watching.total) : nil) {
             showsAll = true
           }
         }
-      } else if failure == nil {
+      } else if stale == nil {
         Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.fewRows, badge: true) }
       }
+      CardStaleStrip(stale, retry: retry)
     }
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, alignment: .leading)
     .tickrCard()
     .sheet(isPresented: $showsAll) {
       // The card's own rows, so the sheet follows each new read while it is open.
-      WatchingSheet(watching: watching, current: failure == nil)
+      WatchingSheet(watching: watching, current: stale == nil)
     }
   }
 }

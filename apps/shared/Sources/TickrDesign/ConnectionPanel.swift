@@ -90,11 +90,11 @@ struct ConnectionPanel: View {
 
   @ViewBuilder private func actions(now: Date) -> some View {
     if recovered {
-      TryNowButton(message: message, now: now, recovered: true, tryNow: tryNow, connected: close)
+      TryNowButton(words: words(now: now), now: now, recovered: true, tryNow: tryNow, connected: close)
     } else {
       switch message.action {
       case .tryNow:
-        TryNowButton(message: message, now: now, recovered: false, tryNow: tryNow, connected: close)
+        TryNowButton(words: words(now: now), now: now, recovered: false, tryNow: tryNow, connected: close)
       case .signIn:
         Button {
           signingIn = true
@@ -118,6 +118,11 @@ struct ConnectionPanel: View {
         .buttonStyle(.action(.secondary, size: .large))
       }
     }
+  }
+
+  private func words(now: Date) -> TryNowButton.Words {
+    TryNowButton.Words(label: ConnectionMessage.tryNow, trying: ConnectionMessage.trying,
+      done: ConnectionMessage.connected, doneLine: ConnectionMessage.backOnline, failed: message.stillNoAnswer(now: now))
   }
 
   private func technicalDetails(_ reason: String) -> some View {
@@ -151,8 +156,18 @@ struct TryNowButton: View {
     case ready, trying, connected, failed
   }
 
+  /// What the button and its lines say: Try now's words, or a card's Try again (`CardStalePanel`).
+  struct Words {
+    let label: LocalizedStringResource
+    let trying: LocalizedStringResource
+    let done: LocalizedStringResource
+    let doneLine: LocalizedStringResource
+    /// The pink line of a try that got no answer.
+    let failed: LocalizedStringResource
+  }
+
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  let message: ConnectionMessage
+  let words: Words
   let now: Date
   /// The link came back by itself while the sheet was open.
   let recovered: Bool
@@ -166,22 +181,22 @@ struct TryNowButton: View {
     let done = recovered || phase == .connected
     VStack(spacing: Tokens.Space.s) {
       if done {
-        outcome(Text(ConnectionMessage.backOnline), tone: Palette.profit, text: Palette.profitText)
+        outcome(Text(words.doneLine), tone: Palette.profit, text: Palette.profitText)
       } else if phase == .failed {
         failedLine
       }
       Button(action: press) {
         Group {
           if done {
-            Label { Text(ConnectionMessage.connected) } icon: { Image(systemName: ConnectionLook.connectedSymbol) }
+            Label { Text(words.done) } icon: { Image(systemName: ConnectionLook.connectedSymbol) }
           } else {
-            Label { Text(ConnectionMessage.tryNow) } icon: { Image(systemName: ConnectionLook.tryNowSymbol) }
+            Label { Text(words.label) } icon: { Image(systemName: ConnectionLook.tryNowSymbol) }
           }
         }
         .frame(maxWidth: .infinity)
       }
       .buttonStyle(.action(done ? .success : .primary, size: .large))
-      .inFlight(phase == .trying && !done ? Text(ConnectionMessage.trying) : nil)
+      .inFlight(phase == .trying && !done ? Text(words.trying) : nil)
       .allowsHitTesting(!done)
     }
     .sensoryFeedback(.success, trigger: answers)
@@ -191,7 +206,7 @@ struct TryNowButton: View {
   /// The pink line of a try that got no answer, shaken once as it comes (none with Reduce Motion).
   private var failedLine: some View {
     let still = reduceMotion
-    return outcome(Text(message.stillNoAnswer(now: now)), tone: Palette.loss, text: Palette.lossText)
+    return outcome(Text(words.failed), tone: Palette.loss, text: Palette.lossText)
       .keyframeAnimator(initialValue: CGFloat.zero, trigger: failures) { view, x in
         view.offset(x: still ? 0 : x)
       } keyframes: { _ in

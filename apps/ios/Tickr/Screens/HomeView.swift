@@ -243,7 +243,7 @@ extension HomeView {
   /// The recorded day's funnel, from what that day recorded.
   fileprivate func pastFunnel(_ status: StatusV1) -> some View {
     let dayFlow = model.flow?.day == model.shownDay ? model.flow : nil
-    return FunnelCard(status: status, flow: dayFlow, flowPending: model.flowPending, flowFailure: model.flowError,
+    return FunnelCard(status: status, flow: dayFlow, flowPending: model.flowPending, stale: model.flowStale,
       current: false, recorded: true,
       sources: StageSources(flow: dayFlow, skipped: model.skipped?.day == model.shownDay ? model.skipped : nil,
         watching: nil, status: nil, settings: model.settings),
@@ -254,7 +254,7 @@ extension HomeView {
 
   /// The fast movers of `day`, when they were read for it.
   fileprivate func movers(of day: WireDate) -> some View {
-    FastMoversCard(movers: model.movers?.day == day ? model.movers : nil, failure: model.moversError)
+    FastMoversCard(movers: model.movers?.day == day ? model.movers : nil, stale: model.moversStale)
       .rise(step: Order.movers.rawValue)
   }
 
@@ -310,7 +310,7 @@ extension HomeView {
     let todayFlow = model.flow?.day == model.today ? model.flow : nil
     let todaySkipped = model.skipped?.day == model.today ? model.skipped : nil
     let current = model.isFresh && WireDate(newYorkDateOf: status.writtenAt.date) == model.today
-    return FunnelCard(status: status, flow: todayFlow, flowPending: model.flowPending, flowFailure: model.flowError,
+    return FunnelCard(status: status, flow: todayFlow, flowPending: model.flowPending, stale: model.flowStale,
       current: current, recorded: false,
       // The status only while it is current, as the stages' own values.
       sources: StageSources(flow: todayFlow, skipped: todaySkipped, watching: nil,

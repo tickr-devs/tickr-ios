@@ -4,14 +4,20 @@ import TickrKit
 
 /// The symbols the strategy is watching closely today (GET /watching), read again every few
 /// seconds while the Positions tab is on screen. Read-only; a failed read keeps the last rows and
-/// says why.
+/// says why, with when they were read (board CardStale).
 @MainActor
 @Observable
 final class WatchingModel {
   /// The rows of `day`, once read.
   private(set) var watching: WatchingV1?
+  /// When the rows were read, whether the latest read failed and when the next is due.
+  private(set) var read = CardRead()
   /// Why the rows could not be read, if they could not.
-  private(set) var failure: String?
+  var failure: String? { read.failure }
+  /// The card's strip, or nil while its reads answer.
+  var stale: CardStale? { read.stale(.model, hasData: watching != nil) }
+  /// The rows' bot and day, for Retry.
+  @ObservationIgnored private var shownDay: WireDate?
   /// The bot the rows came from; another bot's rows are never shown.
   @ObservationIgnored private var source: URL?
 
@@ -24,26 +30,36 @@ final class WatchingModel {
   func follow(_ url: URL, day: WireDate) async {
     while !Task.isCancelled {
       await load(url, day: day)
+      read.nextRead = Date.now.addingTimeInterval(ChartModel.liveReloadSeconds)
       try? await Task.sleep(for: .seconds(ChartModel.liveReloadSeconds))
     }
   }
 
   /// Read the rows of `day` once. Another day's rows are never shown under this one.
   func load(_ url: URL, day: WireDate) async {
-    if watching?.day != day || source != url {
+    if watching?.day != day || source != url || shownDay != day {
       watching = nil
-      failure = nil
+      read = CardRead()
       source = url
+      shownDay = day
     }
     do {
-      let read = try await client(url).watching(day: day)
-      guard read.day == day, source == url else { return }
-      watching = read
-      failure = nil
+      let rows = try await client(url).watching(day: day)
+      guard rows.day == day, source == url else { return }
+      watching = rows
+      read.answered()
     } catch is CancellationError {
       return
     } catch {
-      failure = ErrorText.text(error)
+      read.failed(ErrorText.text(error))
     }
+  }
+
+  /// Retry on the card's strip: reads the rows again, at most `ReadFailures.tryLimitSeconds`. True
+  /// when the read answered.
+  func retry() async -> Bool {
+    guard let source, let shownDay else { return false }
+    let finished = await ManualRead.limited { await self.load(source, day: shownDay) }
+    return finished && read.failure == nil
   }
 }

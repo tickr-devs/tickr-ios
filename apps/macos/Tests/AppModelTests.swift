@@ -216,21 +216,31 @@ struct AppModelTests {
     #expect(!JobsSection.stripesMove(reduceMotion: false, model: model))
   }
 
-  @Test("The shown day's flow and watched symbols are read; a failed read clears each")
+  /// A failed read keeps what this day's reads showed, dated by the card's strip (board CardStale),
+  /// and Retry clears the strip once the read answers.
+  @Test("The shown day's flow and watched symbols are read; a failed read keeps each, dated")
   func flowAndWatching() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    let flow = try Data(contentsOf: fixturesDir.appendingPathComponent("flow-v1.json"))
     RouteProtocol.routes.withLock {
-      $0.bodies["/flow"] = try? Data(contentsOf: fixturesDir.appendingPathComponent("flow-v1.json"))
+      $0.bodies["/flow"] = flow
       $0.bodies["/watching"] = try? Data(contentsOf: fixturesDir.appendingPathComponent("watching-v1.json"))
     }
     await model.refreshFlow()
     #expect(model.flow?.stages.count == FlowStage.allCases.count)
     #expect(model.watching?.rows.first?.symbol == "ABCD")
+    #expect(model.flowStale == nil)
     RouteProtocol.routes.withLock { $0.bodies["/flow"] = nil }
     await model.refreshFlow()
-    #expect(model.flow == nil)
-    #expect(model.flowError != nil)
+    #expect(model.flow?.stages.count == FlowStage.allCases.count)
+    let stale = try #require(model.flowStale)
+    #expect(stale.shownAt != nil)
+    #expect(String(localized: stale.title) == "Couldn't update the funnel")
     #expect(model.watching != nil)
+    #expect(model.watchingStale == nil)
+    RouteProtocol.routes.withLock { $0.bodies["/flow"] = flow }
+    #expect(await model.retry(.funnel))
+    #expect(model.flowStale == nil)
   }
 
   @Test("Performance over the days ending on the shown day is read; a failed read clears it")

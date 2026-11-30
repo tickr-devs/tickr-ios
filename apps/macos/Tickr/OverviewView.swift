@@ -485,19 +485,21 @@ private struct LiveFlowCard: View {
       // The screeners' chips scrolling across the top, then the stages (mockup Main: no separate
       // latest-event line, the journal has every event). A picked day still being read shows a
       // skeleton in their place, never "nothing recorded yet".
-      if model.dayPending || model.flowPending {
-        Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
-      } else if let chips = model.flow?.chips, !chips.isEmpty {
-        FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
+      let stale = model.flowStale
+      Group {
+        if model.dayPending || model.flowPending {
+          Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
+        } else if let chips = model.flow?.chips, !chips.isEmpty {
+          FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
+        }
+        let marks = self.marks
+        Pipeline(stages: stages(marks), marks: marks, moving: model.isLive,
+          sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
+            status: model.isLive ? model.status : nil, settings: model.settings))
       }
-      // A failed /flow read: the stages and dots below then lack the day's flow.
-      if let error = model.flowError {
-        ReadFailureNote(L10n.ReadFailed.flow, detail: error)
-      }
-      let marks = self.marks
-      Pipeline(stages: stages(marks), marks: marks, moving: model.isLive,
-        sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
-          status: model.isLive ? model.status : nil, settings: model.settings))
+      .staleDimmed(stale)
+      // A failed /flow read: the strip dates what the stages still show, or says there is none.
+      CardStaleStrip(stale, popover: true) { [model] in await model.retry(.funnel) }
     }
     .accessibilityIdentifier(Self.id)
   }
