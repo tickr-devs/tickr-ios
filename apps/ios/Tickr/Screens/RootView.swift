@@ -1,4 +1,5 @@
 import SwiftUI
+import TickrDesign
 import TickrKit
 
 /// Five tabs, ordered by use during a trading day. Settings live behind the gear on Home.
