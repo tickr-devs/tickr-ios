@@ -1061,10 +1061,12 @@ private struct EntryTab: View {
 private struct PositionDetail: View {
   let row: PositionRow
 
-  /// Smallest size of the price chart, and width of the figures column, in points.
+  /// Smallest size of the price chart, and width of the figures column, in points: the column
+  /// holds the longest close command's title on one line beside its tile (mockup p-maccards), and
+  /// the chart narrows before it does.
   static let chartMinWidth: CGFloat = 160
   static let chartMinHeight: CGFloat = 210
-  static let figuresWidth: CGFloat = 200
+  static let figuresWidth: CGFloat = 300
   /// Accessibility id prefix of the position's close button.
   static let closePrefix = "position-close-"
 

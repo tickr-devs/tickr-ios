@@ -61,13 +61,6 @@ public extension Tokens {
     /// Title (17 pt semibold at the default size; follows Dynamic Type) and consequence (13 pt).
     public static let title = Font.system(.body, weight: .semibold)
     public static let consequence = Font.footnote
-    #else
-    /// Least height of a card, in points (two cards per row).
-    public static let height: CGFloat = 64
-    /// Title and consequence: the Mac's body and subheadline text styles.
-    public static let title = Font.system(.body, weight: .semibold)
-    public static let consequence = Font.subheadline
-    #endif
     /// Corner radius of the card, in points.
     public static let radius: CGFloat = 20
     /// The tile before the title: side and corner radius, in points, and its symbol's font.
@@ -82,6 +75,29 @@ public extension Tokens {
     public static let trailing: CGFloat = 16
     public static let top: CGFloat = 12
     public static let bottom: CGFloat = 14
+    #else
+    /// The Mac's sizes, beside its native controls (mockup p-maccards): a card of about 44 pt.
+    /// Least height of a card, in points.
+    public static let height: CGFloat = 44
+    /// Title and consequence: the Mac's body (13 pt) semibold and subheadline (11 pt), the
+    /// consequence always under the title.
+    public static let title = Font.system(.body, weight: .semibold)
+    public static let consequence = Font.subheadline
+    /// Corner radius of the card, in points.
+    public static let radius: CGFloat = 12
+    /// The tile before the title: side and corner radius, in points, and its symbol's font.
+    public static let tile: CGFloat = 28
+    public static let tileRadius: CGFloat = 8
+    public static let tileSymbol = Font.system(.body, weight: .semibold)
+    /// Space between the tile and the title, in points.
+    public static let gap: CGFloat = 10
+    /// Padding inside the card, in points: leading, trailing, top and bottom (the bottom leaves
+    /// room for the hold bar).
+    public static let leading: CGFloat = 8
+    public static let trailing: CGFloat = 12
+    public static let top: CGFloat = 7
+    public static let bottom: CGFloat = 8
+    #endif
     /// Height of the hold bar along the bottom edge, in points.
     public static let bar: CGFloat = 4
     /// The tone's tint at the card's top and bottom, its wash while held, and its border, at
