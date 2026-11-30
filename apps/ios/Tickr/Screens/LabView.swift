@@ -123,7 +123,7 @@ struct ActiveDay {
   /// The recorded day shown; nil for the status's session.
   let recordedDay: WireDate?
 
-  init(status: StatusV1, past: DayV1?, open: [String: Decimal]) {
+  init(status: StatusV1, past: DayV1?, open results: [String: Decimal]) {
     if let past {
       let strategy = past.trades.compactMap(\.strategy).first ?? status.strategy
       name = strategy.name
@@ -136,7 +136,7 @@ struct ActiveDay {
       name = status.strategy.name
       version = status.strategy.version
       closes = status.tradesToday.map { (at: $0.closedAt.date, result: $0.resultUsd.value) }
-      total = Board.todayResult(status, open: open)
+      total = Board.todayResult(status, open: results)
       open = status.positions.count
       recordedDay = nil
     }
