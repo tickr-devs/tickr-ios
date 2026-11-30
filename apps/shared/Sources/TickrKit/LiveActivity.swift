@@ -107,9 +107,11 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
         reasonCode: Self.botSilent, alarmSymbol: nil, statusAt: statusAt)
     }
 
-    /// Whether `position` needs a look: the alarm's position, or one without a stop.
+    /// Whether `position` needs a look: the alarm's position, one without a stop, or, while the
+    /// bot is silent, one whose stop the broker had not confirmed (board PSilentFoot case c).
     public func unprotected(_ position: ActivityPosition) -> Bool {
-      position.stop == nil || (state == .alarm && position.symbol == alarmSymbol)
+      position.stop == nil || (isSilent && position.stopVerified != true)
+        || (state == .alarm && position.symbol == alarmSymbol)
     }
 
     /// The rows the activity has room for (board PLiveText, rule R4): at most `limit`, the alarm's
