@@ -27,11 +27,12 @@ final class SettingsWindowUITests: XCTestCase {
   static let timeout: TimeInterval = 10
   /// How long a tab is given to draw before its picture, in seconds.
   static let drawSeconds: TimeInterval = 1
-  /// How much the window's mean brightness (0–1) must move to count as changed.
-  static let changed = 0.05
-  /// Each appearance switch is measured this many times, and how long the fade is let finish.
+  /// How much the screen's mean brightness (0–1) must move to count as changed.
+  static let changed = 0.01
+  /// Each appearance switch is measured this many times, each watched this long, in seconds:
+  /// the fade (0.4 s) and more.
   static let switches = 3
-  static let fadeSeconds: TimeInterval = 1
+  static let watchSeconds: TimeInterval = 2
   /// One RGBA pixel: four bytes, the first three its colour.
   static let pixelBytes = 4
   static let colourBytes = 3
@@ -75,8 +76,10 @@ final class SettingsWindowUITests: XCTestCase {
     XCTAssertEqual(first?.width ?? 0, Self.width, accuracy: 1, "window width \(String(describing: first))")
   }
 
-  /// Light and Dark, each chosen `switches` times: the window's colours change, and how long
-  /// after the click they started to (each read includes the time a window picture takes).
+  /// Light and Dark, each chosen `switches` times: the app's colours change. For each switch the
+  /// log keeps how long after the click the screen began to change and when it stopped changing,
+  /// read from pictures of the whole screen (which never wait for the app, unlike an element's
+  /// picture), and how far apart those pictures are.
   @MainActor
   func testAppearanceChangesAtOnce() {
     let (app, window) = openSettings()
@@ -86,19 +89,20 @@ final class SettingsWindowUITests: XCTestCase {
         let target = window.buttons.matching(NSPredicate(format: "label == %@", Self.theme))
           .element(boundBy: Self.choices[choice] ?? 0)
         XCTAssertTrue(target.waitForExistence(timeout: Self.timeout), "no \(choice)\n\(app.debugDescription)")
-        let before = Self.brightness(window)
+        let before = Self.brightness()
         let start = Date.now
         target.click()
-        var elapsed: TimeInterval?
-        while Date.now.timeIntervalSince(start) < Self.timeout {
-          if abs(Self.brightness(window) - before) > Self.changed {
-            elapsed = Date.now.timeIntervalSince(start)
-            break
-          }
+        var samples: [(TimeInterval, Double)] = []
+        while Date.now.timeIntervalSince(start) < Self.watchSeconds {
+          samples.append((Date.now.timeIntervalSince(start), Self.brightness()))
         }
-        XCTAssertNotNil(elapsed, "\(choice) never changed the window")
-        times.append("\(choice) \((elapsed ?? Self.timeout).formatted(.number.precision(.fractionLength(3)))) s")
-        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "fade")], timeout: Self.fadeSeconds)
+        let after = samples.last?.1 ?? before
+        let began = samples.first { abs($0.1 - before) > Self.changed }?.0
+        let settled = samples.first { abs($0.1 - after) <= Self.changed }?.0
+        XCTAssertNotNil(began, "\(choice) never changed the screen")
+        let gap = samples.count > 1 ? (samples.last?.0 ?? 0) / Double(samples.count - 1) : 0
+        times.append("\(choice) began \(Self.seconds(began)) settled \(Self.seconds(settled))"
+          + " (pictures every \(Self.seconds(gap)))")
       }
     }
     // In the run's log too: the result bundle is not kept by every CI run.
@@ -109,10 +113,14 @@ final class SettingsWindowUITests: XCTestCase {
     add(note)
   }
 
-  /// The window's mean brightness, 0 (black) to 1 (white), from its picture scaled to one pixel.
+  private static func seconds(_ value: TimeInterval?) -> String {
+    value.map { "\($0.formatted(.number.precision(.fractionLength(3)))) s" } ?? "never"
+  }
+
+  /// The screen's mean brightness, 0 (black) to 1 (white), from its picture scaled to one pixel.
   @MainActor
-  private static func brightness(_ window: XCUIElement) -> Double {
-    let image = window.screenshot().image
+  private static func brightness() -> Double {
+    let image = XCUIScreen.main.screenshot().image
     guard let picture = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return 0 }
     var pixel = [UInt8](repeating: 0, count: Self.pixelBytes)
     let drawn = pixel.withUnsafeMutableBytes { bytes -> Bool in
