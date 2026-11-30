@@ -20,10 +20,10 @@ struct SettingsView: View {
   @State private var tour = Container.shared.tour()
   @Environment(\.dismissWindow) private var dismissWindow
 
-  /// Size of the Settings window's pane area, in points: one size for every tab, so switching
-  /// tabs never resizes the window; a longer pane scrolls inside it. The width is the widest
-  /// pane's, Notifications with its cards side by side (mockup MacNotif's 1100).
-  static let width: CGFloat = 1100
+  /// Size of the Settings window's pane area, in points: the design's compact 680 wide, one size
+  /// for every tab, so switching tabs never resizes the window; a longer pane scrolls inside it.
+  /// Notifications fits this width with its cards one under another, as a narrow iPad shows them.
+  static let width: CGFloat = 680
   static let paneHeight: CGFloat = 600
 
   /// The window opens on General; previews and the layout checks open another pane.
@@ -281,9 +281,11 @@ private struct ThemeCard: View {
     }
   }
 
+  /// Switches at once, as the system's own appearance setting does: a fade over the switch only
+  /// delays the new colours.
   private func choose(_ value: String) {
     appearance = value
-    ThemeFade.apply(TickrMacApp.appearance(value))
+    NSApplication.shared.appearance = TickrMacApp.appearance(value)
   }
 }
 
@@ -384,8 +386,8 @@ private struct TradingSettings: View {
 // MARK: - Notifications
 
 /// Which alerts go where (GET /alerts, PUT /alerts/routing; mockup p-notif, MacNotif): the shared
-/// `NotificationSettingsView` in its wide layout, the window widened for it. Each chip is one
-/// change sent to the bot at once.
+/// `NotificationSettingsView` in its narrow layout, which fits the window's one width. Each chip
+/// is one change sent to the bot at once.
 private struct NotificationSettings: View {
   @Environment(AppModel.self) private var model
 
@@ -393,7 +395,7 @@ private struct NotificationSettings: View {
     let routing = model.alertRouting
     Group {
       if let alerts = routing.alerts {
-        NotificationSettingsView(alerts, routing: routing, wide: true) { cell, on in
+        NotificationSettingsView(alerts, routing: routing, wide: false) { cell, on in
           Task { await model.setAlertRoute(cell, on: on) }
         } changeAll: { cells, on in
           Task { await model.setAlertRoutes(cells, on: on) }

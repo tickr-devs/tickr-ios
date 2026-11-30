@@ -358,8 +358,6 @@ public enum Tokens {
     public static let flashSeconds = 1.6
     /// The fade of a new row's tint.
     public static let flash = Animation.easeOut(duration: flashSeconds)
-    /// Seconds of the cross-fade when the app's appearance (light, dark) is switched.
-    public static let themeFadeSeconds = 0.4
     /// Points per second of the event ticker.
     public static let tickerSpeed = 22.0
     /// Seconds between redraws of a clock, an age ("3 s ago") and the session now line, which `nowGlide` moves evenly over one tick.
