@@ -930,12 +930,14 @@ private struct PositionsCard: View {
         if let entry, entry.phase != .cancelled, model.stoppedPositions == nil {
           CancelEntryButton(row: entry)
         }
-        HeaderLink(L10n.Position.openChart, systemImage: AppSection.chartSymbol) {
-          if let shown { chartSymbol = shown.position.symbol }
-          model.section = .chart
+        // Only with a position to chart: with none it would lead nowhere.
+        if !rows.isEmpty {
+          HeaderLink(L10n.Position.openChart, systemImage: AppSection.chartSymbol) {
+            if let shown { chartSymbol = shown.position.symbol }
+            model.section = .chart
+          }
+          .fixedSize()
         }
-        .fixedSize()
-        .disabled(rows.isEmpty)
       }
     } content: {
       if model.isLive, let stopped = model.stoppedPositions {
