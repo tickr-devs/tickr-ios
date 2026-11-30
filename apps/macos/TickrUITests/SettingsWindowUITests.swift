@@ -19,9 +19,10 @@ final class SettingsWindowUITests: XCTestCase {
   static let tabPrefix = "settings-tab-"
   /// The window's width in points (SettingsView.width), which this test target cannot read.
   static let width: CGFloat = 680
-  /// The Appearance choices' English labels (settings.themeLight, settings.themeDark).
-  static let light = "Light"
-  static let dark = "Dark"
+  /// The Appearance switch's segments, which share its label (settings.theme), and the places of
+  /// Light and Dark among them (System, Light, Dark: ThemeCard.choices).
+  static let theme = "Theme"
+  static let choices = ["Light": 1, "Dark": 2]
   /// How long an element may take to appear, in seconds.
   static let timeout: TimeInterval = 10
   /// How long a tab is given to draw before its picture, in seconds.
@@ -81,8 +82,9 @@ final class SettingsWindowUITests: XCTestCase {
     let (app, window) = openSettings()
     var times: [String] = []
     for _ in 0..<Self.switches {
-      for choice in [Self.dark, Self.light] {
-        let target = window.buttons[choice].firstMatch
+      for choice in ["Dark", "Light"] {
+        let target = window.buttons.matching(NSPredicate(format: "label == %@", Self.theme))
+          .element(boundBy: Self.choices[choice] ?? 0)
         XCTAssertTrue(target.waitForExistence(timeout: Self.timeout), "no \(choice)\n\(app.debugDescription)")
         let before = Self.brightness(window)
         let start = Date.now
