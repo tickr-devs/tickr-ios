@@ -106,27 +106,7 @@ public struct CardStaleStrip: View {
         Button {
           open = true
         } label: {
-          HStack(spacing: Tokens.Space.s) {
-            Image(systemName: CardStaleLook.badgeSymbol)
-              .font(Tokens.Typography.badgeSymbol)
-              .foregroundStyle(Palette.onAccent)
-              .frame(width: CardStaleLook.badgeSide, height: CardStaleLook.badgeSide)
-              .background(Palette.warning, in: Circle())
-              .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-              Text(stale.title)
-                .font(Tokens.Typography.footnoteStrong)
-                .foregroundStyle(Palette.textPrimary)
-              Text(stale.line(now: context.date))
-                .font(Tokens.Typography.caption)
-                .monospacedDigit()
-                .foregroundStyle(Palette.warningText)
-                .contentTransition(.numericText(countsDown: true))
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-          }
-          .contentShape(Rectangle())
+          words(stale, now: context.date)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -160,6 +140,31 @@ public struct CardStaleStrip: View {
     .sensoryFeedback(.error, trigger: failures)
     .transition(.opacity)
     .accessibilityIdentifier(Self.id)
+  }
+
+  /// The badge, the title and the line: the part of the strip a tap opens the sheet from.
+  private func words(_ stale: CardStale, now: Date) -> some View {
+    HStack(spacing: Tokens.Space.s) {
+      Image(systemName: CardStaleLook.badgeSymbol)
+        .font(Tokens.Typography.badgeSymbol)
+        .foregroundStyle(Palette.onAccent)
+        .frame(width: CardStaleLook.badgeSide, height: CardStaleLook.badgeSide)
+        .background(Palette.warning, in: Circle())
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        Text(stale.title)
+          .font(Tokens.Typography.footnoteStrong)
+          .foregroundStyle(Palette.textPrimary)
+        Text(stale.line(now: now))
+          .font(Tokens.Typography.caption)
+          .monospacedDigit()
+          .foregroundStyle(Palette.warningText)
+          .contentTransition(.numericText(countsDown: true))
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .contentShape(Rectangle())
   }
 
   private func sheet(_ stale: CardStale) -> CardSheet<CardStalePanel> {
