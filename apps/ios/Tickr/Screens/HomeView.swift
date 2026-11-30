@@ -133,7 +133,7 @@ extension HomeView {
       // positions and the funnel on the right.
       HStack(alignment: .top, spacing: Tokens.Space.m) {
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
-          Summary(past: dayModel.shown, showsRing: false).rise(step: Order.summary.rawValue)
+          Summary(past: dayModel.shown, open: prices.openResults, showsRing: false).rise(step: Order.summary.rawValue)
           switch phase {
           case .unread, .offline: EmptyView()
           case .past: pastNote
@@ -158,7 +158,7 @@ extension HomeView {
         .frame(maxWidth: .infinity, alignment: .leading)
       }
     } else {
-      Summary(past: dayModel.shown).rise(step: Order.summary.rawValue)
+      Summary(past: dayModel.shown, open: prices.openResults).rise(step: Order.summary.rawValue)
       switch phase {
       case .unread: EmptyView()
       case .offline: offlineCards
@@ -465,11 +465,14 @@ private struct Summary: View {
   @ScaledMetric(relativeTo: .title) private var ringSide = Summary.ringSide
   /// A recorded past day to summarize instead of today's status.
   let past: DaySummary?
+  /// Today's open positions' results by symbol at their current price (`Board.todayResult`).
+  let open: [String: Decimal]
   /// Whether the result stands in its ring (false: a figure on the facts' first line).
   var showsRing = true
 
   var body: some View {
-    let stats = past.map(Board.dayStats) ?? model.status.map(Board.dayStats)
+    // Today counts the open positions at their current price; a recorded day is flat.
+    let stats = past.map(Board.dayStats) ?? model.status.map { Board.todayStats($0, open: open) }
     let result = stats?.resultUsd ?? 0
     let headline = model.headline
     // A recorded day says so, in the highlight colour and without a pulse; the live headline is about today.
