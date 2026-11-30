@@ -154,10 +154,12 @@ private struct ActionCardHold: View {
   let action: () -> Void
 
   var body: some View {
-    ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress, refused: refused)
+    // The animator's closure is Sendable: it takes the setting's value, not the view's property.
+    let still = reduceMotion
+    return ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress, refused: refused)
       // A refused hold shakes the card, once (none with Reduce Motion).
       .keyframeAnimator(initialValue: CGFloat.zero, trigger: refusals) { view, x in
-        view.offset(x: reduceMotion ? 0 : x)
+        view.offset(x: still ? 0 : x)
       } keyframes: { _ in
         let step = Tokens.Hold.refuseSeconds / Double(Tokens.Hold.refuseShake.count)
         let shake = Tokens.Hold.refuseShake
