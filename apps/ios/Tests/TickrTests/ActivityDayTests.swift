@@ -53,7 +53,7 @@ import TickrKit
   @Test func aRecordedDayIsDrawnFromItsRecord() throws {
     let status = try fixture(StatusV1.self, "status-v1.example.json")
     let day = try fixture(DayV1.self, "day-v1.json")
-    let active = ActiveDay(status: status, past: day)
+    let active = ActiveDay(status: status, past: day, open: ["ABCD": 1])
     #expect(active.recordedDay == day.day)
     #expect(active.total == day.resultUsd.value)
     #expect(active.open == 0)
@@ -62,9 +62,13 @@ import TickrKit
 
   @Test func theLiveSessionIsDrawnFromTheStatus() throws {
     let status = try fixture(StatusV1.self, "status-v1.example.json")
-    let active = ActiveDay(status: status, past: nil)
+    let active = ActiveDay(status: status, past: nil, open: [:])
     #expect(active.recordedDay == nil)
+    // No current price for an open position: the closed trades alone.
     #expect(active.total == status.resultTodayUsd.value)
+    // ABCD open at +16.10 on top of the closed trades' -1.67.
+    let marked = ActiveDay(status: status, past: nil, open: ["ABCD": Decimal(string: "16.10")!])
+    #expect(marked.total == Decimal(string: "14.43"))
     #expect(active.open == status.positions.count)
     #expect(active.name == status.strategy.name)
   }

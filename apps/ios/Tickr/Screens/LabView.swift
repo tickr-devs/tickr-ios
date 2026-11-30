@@ -14,6 +14,8 @@ struct LabView: View {
 
   @Environment(AppModel.self) private var model
   @State private var lab = Container.shared.labModel()
+  /// The open positions' marks, for today's result with them at their current price.
+  @State private var prices = Container.shared.positionsModel()
 
   var body: some View {
     Screen(L10n.Lab.title, tab: .lab) {
@@ -32,7 +34,7 @@ struct LabView: View {
           .tickrCard()
         }
       } else if let status = model.status {
-        ActiveCard(active: ActiveDay(status: status, past: model.isLive ? nil : lab.pastDay))
+        ActiveCard(active: ActiveDay(status: status, past: model.isLive ? nil : lab.pastDay, open: prices.openResults))
           .rise(step: Order.active.rawValue)
         LabReplayCard(lab: lab, url: model.connection.url)
           .rise(step: Order.replay.rawValue)
@@ -44,6 +46,10 @@ struct LabView: View {
     // A recorded day's cards take its skeleton's place without rising (design-system "Loading").
     .loadsInPlace(model.isLive || lab.pastDay?.day == model.shownDay || lab.pastDayFailure != nil)
     .task(id: sessionKey) { await load() }
+    .task(id: followKey) {
+      guard let url = model.connection.url, let status = model.status, !status.positions.isEmpty else { return }
+      await prices.follow(url, status: status)
+    }
     .refreshable {
       await model.refresh()
       await load()
@@ -54,6 +60,16 @@ struct LabView: View {
   /// change reads the day again.
   private var sessionKey: [String] {
     [model.connection.url?.absoluteString, labDay?.text].compactMap { $0 }
+  }
+
+  /// Changes when the address or the open positions change, restarting the marks' reads.
+  private var followKey: FollowKey {
+    FollowKey(url: model.connection.url, positions: model.status?.positions ?? [])
+  }
+
+  private struct FollowKey: Hashable {
+    let url: URL?
+    let positions: [Position]
   }
 
   /// The day the Lab shows: the app's recorded day, else the status's session.
@@ -99,14 +115,15 @@ struct ActiveDay {
   let version: String
   /// Each closed trade: when it closed and its result.
   let closes: [(at: Date, result: Decimal)]
-  /// The day's result as the bot reports it.
+  /// The day's result: a recorded day's as the bot reports it; today's with the open positions at
+  /// their current price (`Board.todayResult`).
   let total: Decimal
   /// Positions still open (none on a recorded day).
   let open: Int
   /// The recorded day shown; nil for the status's session.
   let recordedDay: WireDate?
 
-  init(status: StatusV1, past: DayV1?) {
+  init(status: StatusV1, past: DayV1?, open results: [String: Decimal]) {
     if let past {
       let strategy = past.trades.compactMap(\.strategy).first ?? status.strategy
       name = strategy.name
@@ -119,7 +136,7 @@ struct ActiveDay {
       name = status.strategy.name
       version = status.strategy.version
       closes = status.tradesToday.map { (at: $0.closedAt.date, result: $0.resultUsd.value) }
-      total = status.resultTodayUsd.value
+      total = Board.todayResult(status, open: results)
       open = status.positions.count
       recordedDay = nil
     }
