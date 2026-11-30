@@ -218,7 +218,7 @@ final class OverviewCommandsUITests: XCTestCase {
   private func checkSafety(in app: XCUIApplication, window: XCUIElement) {
     let card = app.descendants(matching: .any)[Self.safetyCard].firstMatch
     waitUntilStill(card, "safety card", in: app)
-    XCTAssertTrue(window.frame.contains(card.frame), "the card \(card.frame) is not wholly in the window \(window.frame)")
+    assertWithin(card, window, "the Safety card", in: app)
     let pause = card.buttons[Self.pause].firstMatch
     XCTAssertTrue(pause.waitForExistence(timeout: Self.timeout), "pause\n\(app.debugDescription)")
     assertInside(pause, card, Self.pause)
@@ -280,6 +280,27 @@ final class OverviewCommandsUITests: XCTestCase {
   private func assertInside(_ button: XCUIElement, _ card: XCUIElement, _ id: String) {
     XCTAssertTrue(card.frame.contains(button.frame), "\(id) \(button.frame) runs out of the card \(card.frame)")
     XCTAssertTrue(button.isHittable, "\(id) is not hittable")
+  }
+
+  /// `element` lies wholly inside `window`. When it does not, the window's and the element's
+  /// frames are followed for `timeout` seconds and named in the failure with a picture of the
+  /// screen, so a failure says whether either was still moving and where it ended.
+  @MainActor
+  private func assertWithin(_ element: XCUIElement, _ window: XCUIElement, _ name: String, in app: XCUIApplication) {
+    guard !window.frame.contains(element.frame) else { return }
+    var trace = ["window \(window.frame) \(name) \(element.frame)"]
+    let deadline = Date.now.addingTimeInterval(Self.timeout)
+    while Date.now < deadline {
+      _ = XCTWaiter.wait(for: [XCTestExpectation(description: "follow")], timeout: Self.settlePoll)
+      let now = "window \(window.frame) \(name) \(element.frame)"
+      if now != trace.last { trace.append(now) }
+    }
+    let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    picture.name = "outside-window"
+    picture.lifetime = .keepAlways
+    add(picture)
+    XCTFail("\(name) is not wholly in the window; frames over \(Self.timeout) s: \(trace.suffix(Self.movesShown))\n"
+      + "\(app.debugDescription)")
   }
 
   /// Waits until `element` exists and has kept the same frame for `settleQuiet` seconds.
