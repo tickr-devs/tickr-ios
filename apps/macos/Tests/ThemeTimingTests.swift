@@ -57,17 +57,19 @@ struct ThemeTimingTests {
     let clock = ContinuousClock()
     for round in 0..<Self.rounds {
       let name: NSAppearance.Name = round % 2 == 0 ? .darkAqua : .aqua
-      let start = clock.now
-      NSApplication.shared.appearance = NSAppearance(named: name)
-      // SwiftUI applies the change on the next pass of the run loop, then lays out and draws.
-      RunLoop.current.run(until: Date.now)
-      window.contentView?.layoutSubtreeIfNeeded()
-      window.displayIfNeeded()
-      CATransaction.flush()
-      let elapsed = clock.now - start
+      let elapsed = clock.measure { Self.switchAppearance(name, window: window) }
       times.append(Double(elapsed.components.attoseconds) / 1e15 + Double(elapsed.components.seconds) * 1000)
       try await Task.sleep(for: .milliseconds(300))
     }
     return times.map { String(format: "%.0f", $0) }.joined(separator: " ") + " ms"
+  }
+
+  /// Sets the appearance and lets SwiftUI apply it: the next pass of the run loop, then layout and drawing.
+  private static func switchAppearance(_ name: NSAppearance.Name, window: NSWindow) {
+    NSApplication.shared.appearance = NSAppearance(named: name)
+    RunLoop.current.run(until: Date.now)
+    window.contentView?.layoutSubtreeIfNeeded()
+    window.displayIfNeeded()
+    CATransaction.flush()
   }
 }
