@@ -215,11 +215,18 @@ struct ScreenColumn: View {
           .frame(maxHeight: .infinity, alignment: .top)
           .transition(.moving(from: .top, reduceMotion: reduceMotion))
       }
-      if let toast = model.toast {
-        CommandToast(command: toast)
-          .padding(.bottom, Tokens.Space.xl)
-          .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
+      // A refused hold's notice over the command toast, at the bottom centre (the iPad's comes
+      // with the phone's notices, over every layout).
+      VStack(spacing: Tokens.Space.s) {
+        #if os(macOS)
+        HoldRefusalNotice()
+        #endif
+        if let toast = model.toast {
+          CommandToast(command: toast)
+            .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
+        }
       }
+      .padding(.bottom, Tokens.Space.xl)
     }
     // The title bar's hairline over the screen (the sidebar draws its own).
     .overlay(alignment: .top) { Hairline(axis: .horizontal) }

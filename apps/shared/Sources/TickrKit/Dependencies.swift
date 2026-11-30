@@ -107,6 +107,12 @@ extension Container {
     self { Tour(enabled: Tour.showsOnThisRun) }.cached
   }
 
+  /// The latest hold card held to its end that sent nothing, for the windows' notices.
+  @MainActor
+  public var holdRefusals: Factory<HoldRefusals> {
+    self { HoldRefusals() }.cached
+  }
+
   /// A new sign-in with the owner's tickr.bot account for this app (`AccountSignIn`).
   public var accountSignIn: ParameterFactory<AccountSignIn.Client, AccountSignIn> {
     self { client in AccountSignIn(client: client, transport: self.urlSession()) }

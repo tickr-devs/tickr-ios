@@ -26,12 +26,12 @@ import TickrKit
   }
 
   /// The tour can end by itself during a hold: the commands then go to the bot, not the demo day.
-  @Test("A hold acts only on the destination it began on", arguments: [false, true])
+  @Test("A hold acts only on the destination it began on, and says why not", arguments: [false, true])
   func holdKeepsItsDestination(_ began: Bool) {
     var runs = 0
-    ActionCard.actAfterHold(.ready, began: began, now: began) { runs += 1 }
-    ActionCard.actAfterHold(.ready, began: began, now: !began) { runs += 1 }
-    ActionCard.actAfterHold(.ready, began: nil, now: began) { runs += 1 }
+    #expect(ActionCard.actAfterHold(.ready, began: began, now: began) { runs += 1 } == nil)
+    #expect(ActionCard.actAfterHold(.ready, began: began, now: !began) { runs += 1 } == .switched)
+    #expect(ActionCard.actAfterHold(.ready, began: nil, now: began) { runs += 1 } == .switched)
     #expect(runs == 1)
   }
 
@@ -40,8 +40,29 @@ import TickrKit
   @Test("A hold card in a scene that never said where commands go never acts")
   func unsetDestinationRefuses() {
     var runs = 0
-    ActionCard.actAfterHold(.ready, began: nil, now: nil) { runs += 1 }
+    #expect(ActionCard.actAfterHold(.ready, began: nil, now: nil) { runs += 1 } == .unwired)
+    #expect(ActionCard.actAfterHold(.ready, began: true, now: nil) { runs += 1 } == .unwired)
     #expect(runs == 0)
+  }
+
+  /// Each refusal has its own line, in English and Spanish (board HoldRefuse).
+  @Test("A refused hold says why, a line per cause", arguments: [HoldRefusal.Cause.switched, .unwired])
+  func refusalLines(_ cause: HoldRefusal.Cause) {
+    #expect(!String(localized: ButtonText.refused(cause)).isEmpty)
+    #expect(String(localized: ButtonText.refused(.switched)) != String(localized: ButtonText.refused(.unwired)))
+  }
+
+  /// The notice shows the latest refusal; an older one's time running out leaves a newer one.
+  @Test("The refusal notice keeps the newest refusal")
+  func refusalsKeepTheNewest() {
+    let refusals = HoldRefusals()
+    refusals.report(.switched)
+    let first = refusals.shown
+    refusals.report(.unwired)
+    if let first { refusals.dismiss(first) }
+    #expect(refusals.shown?.cause == .unwired)
+    if let shown = refusals.shown { refusals.dismiss(shown) }
+    #expect(refusals.shown == nil)
   }
 
   @Test("Holds grow with what a command risks: start, then stop and close, then close all and live on")

@@ -80,10 +80,13 @@ public struct ActionCard: View {
   /// A hold that ends: acts only on the commands' destination it began on (`commandsOnDemo`).
   /// A hold that spans a switch between the demo day and the bot (the tour ending by itself)
   /// never sends to the other one, and a card whose scene never said where its commands go
-  /// (nil) never acts.
-  static func actAfterHold(_ phase: Phase, began: Bool?, now: Bool?, _ action: () -> Void) {
-    guard let now, began == now else { return }
+  /// (nil) never acts. Returns why it did not act, nil when it did (or the card was not ready).
+  @discardableResult
+  static func actAfterHold(_ phase: Phase, began: Bool?, now: Bool?, _ action: () -> Void) -> HoldRefusal.Cause? {
+    guard let now else { return .unwired }
+    guard began == now else { return .switched }
     act(phase, action)
+    return nil
   }
 }
 
@@ -126,16 +129,35 @@ private struct ActionCardHold: View {
   /// Where the commands went as the hold began (`commandsOnDemo`); nil before the first press.
   @State private var holdOnDemo: Bool?
   @Environment(\.commandsOnDemo) private var onDemo
-  /// Haptic triggers: a hold began, a hold completed.
+  /// Haptic triggers: a hold began, a hold completed, a hold held to its end refused.
   @State private var began = 0
   @State private var completed = 0
+  @State private var refusals = 0
+  /// The refused hold's amber wash is draining.
+  @State private var refused = false
+  @State private var refusalNotice = Container.shared.holdRefusals()
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let content: ActionCardContent
   let phase: ActionCard.Phase
   let seconds: Double
   let action: () -> Void
 
   var body: some View {
-    ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress)
+    ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress, refused: refused)
+      // A refused hold shakes the card, once (none with Reduce Motion).
+      .keyframeAnimator(initialValue: CGFloat.zero, trigger: refusals) { view, x in
+        view.offset(x: reduceMotion ? 0 : x)
+      } keyframes: { _ in
+        let step = Tokens.Hold.refuseSeconds / Double(Tokens.Hold.refuseShake.count)
+        let shake = Tokens.Hold.refuseShake
+        KeyframeTrack {
+          LinearKeyframe(shake[0], duration: step)
+          LinearKeyframe(shake[1], duration: step)
+          LinearKeyframe(shake[2], duration: step)
+          LinearKeyframe(shake[3], duration: step)
+          LinearKeyframe(shake[4], duration: step)
+        }
+      }
       .holdPress(count)
       .focusable(enabled && phase == .ready)
       .holdKeys([.space, .return], count)
@@ -159,6 +181,9 @@ private struct ActionCardHold: View {
       }
       .sensoryFeedback(.impact(weight: .light), trigger: began)
       .sensoryFeedback(.success, trigger: completed)
+      #if os(iOS)
+      .sensoryFeedback(.warning, trigger: refusals)
+      #endif
       // The commands now go elsewhere (the demo day or the bot): a hold in progress lets go.
       .onChange(of: onDemo) { count.release() }
   }
@@ -171,9 +196,28 @@ private struct ActionCardHold: View {
         began += 1
         holdOnDemo = onDemo
       }, action: {
-        completed += 1
-        ActionCard.actAfterHold(phase, began: holdOnDemo, now: onDemo, action)
+        if let cause = ActionCard.actAfterHold(phase, began: holdOnDemo, now: onDemo, action) {
+          refuse(cause)
+        } else {
+          completed += 1
+        }
       })
+  }
+
+  /// Held to the end and nothing sent: the wash turns amber and drains back as the card shakes,
+  /// the window's notice says why, and the card is ready to hold again.
+  private func refuse(_ cause: HoldRefusal.Cause) {
+    refusals += 1
+    refused = true
+    refusalNotice.report(cause)
+    var still = Transaction()
+    still.disablesAnimations = true
+    withTransaction(still) { progress = 1 }
+    withAnimation(.easeOut(duration: Tokens.Hold.refuseSeconds)) {
+      progress = 0
+    } completion: {
+      refused = false
+    }
   }
 }
 
@@ -187,6 +231,8 @@ private struct ActionCardFace: View {
   let phase: ActionCard.Phase
   let pressed: Bool
   let progress: CGFloat
+  /// A refused hold drains: the wash and its bar in warning amber.
+  var refused = false
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: Tokens.ActionCard.radius, style: .continuous)
@@ -247,10 +293,11 @@ private struct ActionCardFace: View {
   private var holdFill: some View {
     GeometryReader { geometry in
       let width = geometry.size.width * progress
+      let fill = refused ? Palette.warning : content.tone.fill
       ZStack(alignment: .bottomLeading) {
-        Rectangle().fill(content.tone.fill.opacity(Tokens.ActionCard.wash))
+        Rectangle().fill(fill.opacity(Tokens.ActionCard.wash))
           .frame(width: width)
-        Rectangle().fill(content.tone.fill)
+        Rectangle().fill(fill)
           .frame(width: width, height: Tokens.ActionCard.bar)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)

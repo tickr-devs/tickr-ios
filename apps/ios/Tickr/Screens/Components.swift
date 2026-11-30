@@ -609,9 +609,14 @@ struct NoticeOverlay: ViewModifier {
     content
       .overlay {
         GeometryReader { proxy in
-          notice
-            .padding(.bottom, lift(above: proxy.frame(in: .global).maxY) + Tokens.Space.s)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+          // A refused hold's notice (`HoldRefusalNotice`) stands in the same place, over the
+          // command notice when both show.
+          VStack(spacing: Tokens.Space.s) {
+            HoldRefusalNotice()
+            notice
+          }
+          .padding(.bottom, lift(above: proxy.frame(in: .global).maxY) + Tokens.Space.s)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
       }
       .animation(Tokens.Motion.standard, value: model.notice)

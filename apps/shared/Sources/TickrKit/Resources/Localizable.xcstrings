@@ -2336,6 +2336,40 @@
         }
       }
     },
+    "kit.button.refusedSwitched" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sent: the screen switched to your bot’s data. Hold again to send."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No enviado: la pantalla cambió a los datos de su bot. Mantenga de nuevo para enviar."
+          }
+        }
+      }
+    },
+    "kit.button.refusedUnwired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sent: commands can’t be sent from here. Send it from the main window."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No enviado: desde aquí no se pueden enviar órdenes. Envíelo desde la ventana principal."
+          }
+        }
+      }
+    },
     "kit.button.sentOnce" : {
       "extractionState" : "manual",
       "localizations" : {
