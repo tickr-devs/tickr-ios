@@ -5087,13 +5087,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not reported by the local API yet."
+            "value" : "Not reported by the bot's API yet."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La API local aún no lo reporta."
+            "value" : "La API del bot aún no lo reporta."
           }
         }
       }
