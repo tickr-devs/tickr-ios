@@ -244,12 +244,14 @@ extension L10n {
   /// The safe card's line when the last answer had every position protected.
   static var connectionSafeLine: LocalizedStringResource {
     LocalizedStringResource("kit.connection.safeLine",
-      defaultValue: "The bot keeps running on its server without this app. Every position has its stop at the broker.", bundle: bundle)
+      defaultValue: "The bot keeps running on its server without this app. Every position has its stop at the broker.",
+      bundle: bundle)
   }
   /// The safe card's line when no position was open at the last answer.
   static var connectionSafeLineFlat: LocalizedStringResource {
     LocalizedStringResource("kit.connection.safeLineFlat",
-      defaultValue: "The bot keeps running on its server without this app. No positions were open at the last answer.", bundle: bundle)
+      defaultValue: "The bot keeps running on its server without this app. No positions were open at the last answer.",
+      bundle: bundle)
   }
   /// Footer: failed reads since the last answer, its time and the time to the next read.
   static func connectionFooterSinceNext(_ tries: Int, _ since: String, _ next: String) -> LocalizedStringResource {

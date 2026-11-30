@@ -576,9 +576,7 @@ struct ConnectionPrompt: View {
 
   var body: some View {
     ConnectionPresenter(model.connectionMessage, popover: false, tryNow: { await model.tryNow() },
-      signIn: { await model.signOut() }, openSettings: openSettings) { message in
-      ConnectionCapsule(message)
-    }
+      signIn: { await model.signOut() }, openSettings: openSettings, face: { ConnectionCapsule($0) })
     .rise()
   }
 

@@ -836,11 +836,7 @@ struct ConnectionStatus: View {
 
   var body: some View {
     ConnectionPresenter(model.connectionMessage, popover: true, tryNow: { await model.tryNow() },
-      signIn: { await DeviceSignOut.run() }, openSettings: openSettings) { message in
-      stateFace(message)
-    } idle: {
-      idle
-    }
+      signIn: { await DeviceSignOut.run() }, openSettings: openSettings, face: { stateFace($0) }, idle: { idle })
   }
 
   /// Where the device's network is set: this app's page in Settings on the iPad; none on the Mac.
