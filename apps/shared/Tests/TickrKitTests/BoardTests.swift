@@ -18,12 +18,12 @@ import Testing
 
   @Test("Today counts the open positions at their current price, else the closed trades alone")
   func todayIncludesOpen() throws {
-    let status = try status("status-response-v1.json")
+    let today = try status("status-response-v1.json")
     // ABCD open, closed trades net -1.67.
-    #expect(Board.todayResult(status, open: ["ABCD": Decimal(string: "16.10")!]) == Decimal(string: "14.43"))
-    #expect(Board.todayResult(status, open: [:]) == Decimal(string: "-1.67"))
-    #expect(Board.todayResult(status, open: ["WXYZ": 5]) == Decimal(string: "-1.67"))
-    let stats = Board.todayStats(status, open: ["ABCD": -2])
+    #expect(Board.todayResult(today, open: ["ABCD": Decimal(string: "16.10")!]) == Decimal(string: "14.43"))
+    #expect(Board.todayResult(today, open: [:]) == Decimal(string: "-1.67"))
+    #expect(Board.todayResult(today, open: ["WXYZ": 5]) == Decimal(string: "-1.67"))
+    let stats = Board.todayStats(today, open: ["ABCD": -2])
     #expect(stats.resultUsd == Decimal(string: "-3.67"))
     #expect(stats.trades == 1 && stats.wins == 0 && stats.losses == 1)
     let flat = try status("status-response-v1.minimal.json")
