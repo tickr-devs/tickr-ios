@@ -120,6 +120,10 @@ struct SettingsCard<Content: View, Trailing: View>: View {
   let content: Content
   let trailing: Trailing
 
+  /// Corner radius of a Settings card, in points: the Mac's grouped-pane scale, as the
+  /// Notifications pane's cards (`Tokens.Notifications.cardRadius`).
+  static var radius: CGFloat { Tokens.Notifications.cardRadius }
+
   /// Symbol beside the label whose tooltip explains the card (`info`).
   static var infoSymbol: String { InfoCaption.infoSymbol }
 
@@ -156,7 +160,7 @@ struct SettingsCard<Content: View, Trailing: View>: View {
       content
       if let footnote {
         footnote
-          .font(Tokens.Typography.caption)
+          .font(Tokens.Typography.callout)
           .foregroundStyle(footnoteColor)
           .fixedSize(horizontal: false, vertical: true)
           .padding(.top, Tokens.Space.xxs)
@@ -166,7 +170,7 @@ struct SettingsCard<Content: View, Trailing: View>: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     // Every card's padding, so a footer link (`FooterDetail`) reaches the card's edges.
     .padding(Tokens.Space.l)
-    .tickrCard(radius: Tokens.Radius.large)
+    .tickrCard(radius: Self.radius)
   }
 }
 
@@ -199,12 +203,12 @@ struct SettingsRow<Value: View>: View {
     // The value keeps one line; a long label wraps instead, as on the board.
     HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
       label
-        .font(Tokens.Typography.callout)
+        .font(Tokens.Typography.body)
         .foregroundStyle(Palette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: Tokens.Space.m)
       value
-        .font(Tokens.Typography.calloutMono)
+        .font(Tokens.Typography.bodyMono)
         .foregroundStyle(Palette.textPrimary)
         .fixedSize()
     }
@@ -236,7 +240,7 @@ struct SwitchRow: View {
         .labelsHidden()
         .toggleStyle(.designSwitch(tint: Palette.accent))
       Text(title)
-        .font(Tokens.Typography.callout)
+        .font(Tokens.Typography.body)
         .foregroundStyle(Palette.textSecondary)
         .accessibilityHidden(true)
     }
@@ -268,11 +272,11 @@ struct StatTile: View {
         HStack(spacing: Tokens.Space.s) {
           PulseDot(dot, pulsing: false)
           Text(label)
-            .font(Tokens.Typography.callout)
+            .font(Tokens.Typography.body)
             .foregroundStyle(Palette.textSecondary)
           Spacer(minLength: Tokens.Space.s)
           Text(verbatim: value)
-            .font(Tokens.Typography.calloutMono.weight(.bold))
+            .font(Tokens.Typography.bodyMono.weight(.bold))
             .foregroundStyle(Palette.textPrimary)
         }
       } else {
@@ -281,7 +285,7 @@ struct StatTile: View {
             .font(Tokens.Typography.metric)
             .foregroundStyle(Palette.textPrimary)
           Text(label)
-            .font(Tokens.Typography.callout)
+            .font(Tokens.Typography.body)
             .foregroundStyle(Palette.textTertiary)
         }
       }

@@ -48,7 +48,7 @@ public struct NotificationSettingsView: View {
       }
       groups
       Text(AlertText.appliesNext)
-        .font(Tokens.Typography.caption)
+        .font(Tokens.Notifications.footerFont)
         .foregroundStyle(Palette.textQuaternary)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -141,7 +141,7 @@ public struct AlertHealthLine: View {
           .background { Circle().fill(colour.opacity(Tokens.Notifications.chipFill)).padding(-Tokens.Space.xs) }
           .accessibilityHidden(true)
         text
-          .font(Tokens.Typography.caption)
+          .font(Tokens.Notifications.healthFont)
           .foregroundStyle(Palette.textTertiary)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -208,7 +208,7 @@ struct AlertGroupCard: View {
       EmptyView()
     } content: {
       Text(group.note)
-        .font(Tokens.Typography.callout)
+        .font(Tokens.Notifications.noteFont)
         .foregroundStyle(Palette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
       // Side by side; one above the other when the words do not fit (large text).

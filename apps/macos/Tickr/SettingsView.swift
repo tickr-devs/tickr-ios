@@ -141,7 +141,7 @@ private struct GeneralSettings: View {
         VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
           if signedIn {
             Text(signIn.email.map { L10n.SignIn.signedInMac($0) } ?? L10n.SignIn.signedInNoEmail)
-              .font(Tokens.Typography.callout.weight(.semibold))
+              .font(Tokens.Typography.body.weight(.semibold))
               .foregroundStyle(Palette.textPrimary)
               .fixedSize(horizontal: false, vertical: true)
           }
@@ -162,7 +162,7 @@ private struct GeneralSettings: View {
           .buttonStyle(.command(.destructive))
           .fixedSize()
           Text(L10n.SignIn.outHintMac)
-            .font(Tokens.Typography.caption)
+            .font(Tokens.Typography.callout)
             .foregroundStyle(Palette.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -188,7 +188,7 @@ private struct GeneralSettings: View {
       Text(L10n.SignIn.bot)
         .foregroundStyle(Palette.textTertiary)
       Text(verbatim: model.address.host() ?? model.address.absoluteString)
-        .font(Tokens.Typography.captionMono)
+        .font(Tokens.Typography.calloutMono)
         .foregroundStyle(Palette.textSecondary)
         .textSelection(.enabled)
       HStack(spacing: Tokens.Space.xs) {
@@ -201,7 +201,7 @@ private struct GeneralSettings: View {
       }
       .foregroundStyle(reachable ? Palette.profitText : Palette.lossText)
     }
-    .font(Tokens.Typography.caption)
+    .font(Tokens.Typography.callout)
     .fixedSize(horizontal: false, vertical: true)
   }
 }
@@ -242,10 +242,10 @@ private struct NotificationsOffRow: View {
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
         Text(L10n.Notifications.row)
-          .font(Tokens.Typography.callout)
+          .font(Tokens.Typography.body)
           .foregroundStyle(Palette.textPrimary)
         Text(L10n.Notifications.rowLine)
-          .font(Tokens.Typography.caption)
+          .font(Tokens.Typography.callout)
           .foregroundStyle(Palette.textQuaternary)
       }
       .fixedSize(horizontal: false, vertical: true)
@@ -313,7 +313,7 @@ private struct DemoDaySection: View {
         .toggleStyle(.designSwitch(tint: Palette.warning))
         .accessibilityIdentifier(Self.id)
         Text(L10n.Settings.demoDay)
-          .font(Tokens.Typography.callout)
+          .font(Tokens.Typography.body)
           .foregroundStyle(Palette.textSecondary)
           .accessibilityHidden(true)
         Spacer(minLength: Tokens.Space.s)
@@ -362,7 +362,7 @@ private struct TradingSettings: View {
       // The tour's Settings tip lights the trading cards.
       .tourTarget(.settings)
       Text(L10n.Settings.configFootnote)
-        .font(Tokens.Typography.caption)
+        .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textQuaternary)
         .padding(.horizontal, Tokens.Space.l)  // level with the text inside the cards
     } else {
@@ -374,7 +374,7 @@ private struct TradingSettings: View {
             Text(L10n.Settings.readingSettings)
           }
         }
-        .font(Tokens.Typography.callout)
+        .font(Tokens.Typography.body)
         .foregroundStyle(Palette.textTertiary)
       }
     }
@@ -492,12 +492,12 @@ private struct WrappingRow: View {
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.m) {
       Text(label)
-        .font(Tokens.Typography.callout)
+        .font(Tokens.Typography.body)
         .foregroundStyle(Palette.textSecondary)
         .fixedSize()
       Spacer(minLength: Tokens.Space.m)
       Text(verbatim: value)
-        .font(Tokens.Typography.calloutMono)
+        .font(Tokens.Typography.bodyMono)
         .foregroundStyle(color)
         .multilineTextAlignment(.trailing)
         .fixedSize(horizontal: false, vertical: true)
@@ -569,7 +569,7 @@ private struct BotServiceCard: View {
           event: model.status?.botState)
         VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
           title.font(Tokens.Typography.body.weight(.semibold)).foregroundStyle(Palette.textPrimary)
-          Text(note).font(Tokens.Typography.callout).foregroundStyle(Palette.textTertiary)
+          Text(note).font(Tokens.Typography.body).foregroundStyle(Palette.textTertiary)
         }
         Spacer(minLength: Tokens.Space.s)
         Button { Task { await model.startBot() } } label: {
@@ -596,10 +596,10 @@ private struct BotServiceCard: View {
         switch outcome {
         case .accepted(let cleared):
           Text(cleared ? L10n.Settings.startAcceptedCleared : L10n.Settings.startAccepted)
-            .font(Tokens.Typography.callout).foregroundStyle(Palette.profitText)
+            .font(Tokens.Typography.body).foregroundStyle(Palette.profitText)
         case .refused(let cause):
           Text(L10n.Settings.startRefused(cause))
-            .font(Tokens.Typography.callout).foregroundStyle(Palette.lossText)
+            .font(Tokens.Typography.body).foregroundStyle(Palette.lossText)
         }
       }
     }
@@ -617,7 +617,7 @@ private struct BotServiceCard: View {
         .font(Tokens.Typography.body.weight(.semibold))
         .foregroundStyle(Palette.textPrimary)
       Text(verbatim: BotAction.stopBot.explanation)
-        .font(Tokens.Typography.callout)
+        .font(Tokens.Typography.body)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
       HStack(spacing: Tokens.Space.s) {
@@ -682,7 +682,7 @@ private struct ConfigCard: View {
     SettingsCard(model.config.map { L10n.Settings.configFile($0.file) } ?? L10n.Settings.configuration) {
       if let config = model.config {
         if let error = config.error {
-          Text(verbatim: error).font(Tokens.Typography.callout).foregroundStyle(Palette.lossText)
+          Text(verbatim: error).font(Tokens.Typography.body).foregroundStyle(Palette.lossText)
             .fixedSize(horizontal: false, vertical: true)
         }
         ForEach(config.sections, id: \.name) { section in
@@ -692,7 +692,7 @@ private struct ConfigCard: View {
             }
           } label: {
             Text(verbatim: section.name.isEmpty ? String(localized: L10n.Settings.configTop) : "[\(section.name)]")
-              .font(Tokens.Typography.calloutMono)
+              .font(Tokens.Typography.bodyMono)
               .foregroundStyle(Palette.highlightText)
           }
         }
@@ -762,7 +762,7 @@ struct SessionSection: View {
             moving: JobsSection.stripesMove(reduceMotion: reduceMotion, model: model))
         }
       } else if let cause = model.jobs?.sessionCauseText {
-        Text(verbatim: cause).font(Tokens.Typography.callout).foregroundStyle(Palette.textTertiary)
+        Text(verbatim: cause).font(Tokens.Typography.body).foregroundStyle(Palette.textTertiary)
       } else if let error = model.jobsError {
         ReadFailureNote(L10n.ReadFailed.jobs, detail: error)
       } else {
@@ -770,7 +770,7 @@ struct SessionSection: View {
       }
     } trailing: {
       Text(L10n.Settings.timesET)
-        .font(Tokens.Typography.caption)
+        .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textQuaternary)
     }
   }
@@ -812,7 +812,7 @@ struct JobsSection: View {
       }
     } trailing: {
       Text(L10n.Settings.jobsFooter)
-        .font(Tokens.Typography.caption)
+        .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textQuaternary)
     }
   }
@@ -833,7 +833,7 @@ struct JobsSection: View {
       // One pulse when the job's state changes (its tone or whether it runs), never per read.
       PulseDot(tone.fill, event: JobDot(tone: tone, live: live))
       name
-        .font(Tokens.Typography.calloutMono)
+        .font(Tokens.Typography.bodyMono)
         .foregroundStyle(Palette.textPrimary)
         .frame(width: Self.nameWidth, alignment: .leading)
       when
@@ -841,7 +841,7 @@ struct JobsSection: View {
         .foregroundStyle(Palette.textSecondary)
         .frame(width: Self.whenWidth, alignment: .leading)
       state
-        .font(Tokens.Typography.callout)
+        .font(Tokens.Typography.body)
         .foregroundStyle(Palette.textTertiary)
       Spacer(minLength: Tokens.Space.s)
       meta()
@@ -1079,7 +1079,7 @@ struct BackupSection: View {
         if failed, let at = job.lastFailedAt {
           state(Symbols.failed, tone: .loss, Text(L10n.Settings.backupFailed(Self.when(at.date))), when: nil)
           if let error = job.lastFailedError {
-            Text(verbatim: error).font(Tokens.Typography.callout).foregroundStyle(Palette.lossText)
+            Text(verbatim: error).font(Tokens.Typography.body).foregroundStyle(Palette.lossText)
           }
         } else if let at = job.lastAt {
           state(Symbols.passed, tone: .profit, Text(L10n.Settings.backupVerified), when: Self.when(at.date))
@@ -1087,7 +1087,7 @@ struct BackupSection: View {
           state(Self.unknownSymbol, tone: .neutral, Text(verbatim: Format.missing), when: nil)
         }
         if let cause = job.causeText {
-          Text(verbatim: cause).font(Tokens.Typography.callout).foregroundStyle(Palette.warningText)
+          Text(verbatim: cause).font(Tokens.Typography.body).foregroundStyle(Palette.warningText)
         }
       } else if let error = model.jobsError {
         ReadFailureNote(L10n.ReadFailed.jobs, detail: error)
