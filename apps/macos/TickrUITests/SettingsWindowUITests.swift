@@ -27,13 +27,17 @@ final class SettingsWindowUITests: XCTestCase {
   static let timeout: TimeInterval = 10
   /// How long a tab is given to draw before its picture, in seconds.
   static let drawSeconds: TimeInterval = 1
-  /// How far the screen's thumbnail must move (mean difference of its colours, 0–1) to count as
-  /// changed; each line of the log also keeps the largest difference seen, to check this against.
-  static let changed = 0.005
+  /// How far the screen's thumbnail must move at its most (mean difference of its colours, 0–1) to
+  /// count as changed at all: a tab switch moves it about 0.003, an appearance switch about 0.45.
+  static let changed = 0.001
+  /// Share of a switch's largest difference at which it counts as begun, and the share left at
+  /// which it counts as settled: relative, so a small and a large change are timed alike.
+  static let begunShare = 0.5
+  static let settledShare = 0.1
   /// Side of the screen's thumbnail, in pixels.
   static let thumbSide = 16
-  /// Each appearance switch is measured this many times, each watched this long, in seconds:
-  /// the fade (0.4 s) and more.
+  /// Each switch is measured this many times, each watched this long, in seconds: well past the
+  /// moment the screen settles.
   static let switches = 3
   static let watchSeconds: TimeInterval = 2
   /// Tabs clicked for the comparison: a plain change of what the window shows, through the same
@@ -125,9 +129,10 @@ final class SettingsWindowUITests: XCTestCase {
       samples.append((Date.now.timeIntervalSince(start), thumbnail()))
     }
     let after = samples.last?.1 ?? before
-    let began = samples.first { difference($0.1, before) > changed }?.0
-    let settled = samples.first { difference($0.1, after) <= changed }?.0
     let peak = samples.map { difference($0.1, before) }.max() ?? 0
+    let moved = peak > changed
+    let began = moved ? samples.first { difference($0.1, before) > peak * begunShare }?.0 : nil
+    let settled = moved ? samples.first { difference($0.1, after) <= peak * settledShare }?.0 : nil
     let gap = samples.count > 1 ? (samples.last?.0 ?? 0) / Double(samples.count - 1) : 0
     let text = "began \(seconds(began)) settled \(seconds(settled)) (pictures every \(seconds(gap)),"
       + " largest difference \(peak.formatted(.number.precision(.fractionLength(3)))))"

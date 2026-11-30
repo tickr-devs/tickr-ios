@@ -281,9 +281,11 @@ private struct ThemeCard: View {
     }
   }
 
+  /// Switches at once, as the system's own appearance setting does: a fade over the switch only
+  /// delays the new colours.
   private func choose(_ value: String) {
     appearance = value
-    ThemeFade.apply(TickrMacApp.appearance(value))
+    NSApplication.shared.appearance = TickrMacApp.appearance(value)
   }
 }
 
