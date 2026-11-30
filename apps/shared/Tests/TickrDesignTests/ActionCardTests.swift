@@ -45,6 +45,16 @@ import TickrKit
     #expect(runs == 0)
   }
 
+  /// The screenshot aid never holds up a command to the bot: it fakes a refusal only when asked
+  /// and only while the commands go to the demo day.
+  @Test("A faked refusal touches only demo commands")
+  func fakedRefusalIsDemoOnly() {
+    #expect(ActionCard.fakesRefusal(true, onDemo: true))
+    #expect(!ActionCard.fakesRefusal(true, onDemo: false))
+    #expect(!ActionCard.fakesRefusal(true, onDemo: nil))
+    #expect(!ActionCard.fakesRefusal(false, onDemo: true))
+  }
+
   /// Each refusal has its own line, in English and Spanish (board HoldRefuse).
   @Test("A refused hold says why, a line per cause", arguments: [HoldRefusal.Cause.switched, .unwired])
   func refusalLines(_ cause: HoldRefusal.Cause) {

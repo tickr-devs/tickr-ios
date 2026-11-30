@@ -77,6 +77,16 @@ public struct ActionCard: View {
     action()
   }
 
+  /// The launch argument that makes a completed hold refuse as if its destination switched,
+  /// sending nothing, for screenshots of the refusal (board HoldRefuse): debug builds only.
+  static let fakeRefusalArgument = "-tickr-fake-hold-refusal"
+
+  /// Whether a completed hold fakes its refusal: only when the launch asked for it and only while
+  /// the commands go to the demo day, so a command to the bot (Stop, Close all) is never held up.
+  static func fakesRefusal(_ asked: Bool, onDemo: Bool?) -> Bool {
+    asked && onDemo == true
+  }
+
   /// A hold that ends: acts only on the commands' destination it began on (`commandsOnDemo`).
   /// A hold that spans a switch between the demo day and the bot (the tour ending by itself)
   /// never sends to the other one, and a card whose scene never said where its commands go
@@ -196,7 +206,7 @@ private struct ActionCardHold: View {
         began += 1
         holdOnDemo = onDemo
       }, action: {
-        if let cause = Self.fakesRefusal ? .switched
+        if let cause = ActionCard.fakesRefusal(Self.fakeRefusalAsked, onDemo: onDemo) ? .switched
           : ActionCard.actAfterHold(phase, began: holdOnDemo, now: onDemo, action) {
           refuse(cause)
         } else {
@@ -205,13 +215,12 @@ private struct ActionCardHold: View {
       })
   }
 
-  /// The launch argument that makes every completed hold refuse as if its destination switched,
-  /// sending nothing: debug builds only, for screenshots of the refusal (board HoldRefuse).
-  static let fakeRefusalArgument = "-tickr-fake-hold-refusal"
+  /// Whether the launch asked for faked refusals (`ActionCard.fakeRefusalArgument`): debug builds
+  /// only; never asked in a release build.
   #if DEBUG
-  private static let fakesRefusal = ProcessInfo.processInfo.arguments.contains(fakeRefusalArgument)
+  private static let fakeRefusalAsked = ProcessInfo.processInfo.arguments.contains(ActionCard.fakeRefusalArgument)
   #else
-  private static let fakesRefusal = false
+  private static let fakeRefusalAsked = false
   #endif
 
   /// Held to the end and nothing sent: the wash turns amber and drains back as the card shakes,
