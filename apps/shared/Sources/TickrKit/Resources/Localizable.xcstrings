@@ -2342,13 +2342,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not sent: the screen switched to your bot’s data. Hold again to send."
+            "value" : "Not sent: the screen switched between the demo day and your bot. Hold again to send."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No enviado: la pantalla cambió a los datos de su bot. Mantenga de nuevo para enviar."
+            "value" : "No enviado: la pantalla cambió entre el día de demostración y su bot. Mantenga de nuevo para enviar."
           }
         }
       }

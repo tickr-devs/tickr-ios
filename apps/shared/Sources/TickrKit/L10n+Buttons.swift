@@ -21,7 +21,7 @@ extension L10n {
   }
   static var buttonRefusedSwitched: LocalizedStringResource {
     LocalizedStringResource("kit.button.refusedSwitched",
-      defaultValue: "Not sent: the screen switched to your bot’s data. Hold again to send.", bundle: bundle)
+      defaultValue: "Not sent: the screen switched between the demo day and your bot. Hold again to send.", bundle: bundle)
   }
   static var buttonRefusedUnwired: LocalizedStringResource {
     LocalizedStringResource("kit.button.refusedUnwired",
