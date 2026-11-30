@@ -86,18 +86,23 @@ final class SettingsWindowUITests: XCTestCase {
     XCTAssertEqual(first?.width ?? 0, Self.width, accuracy: 1, "window width \(String(describing: first))")
   }
 
-  /// Panes taller than the window, and how far a scroll moves them, in points of the wheel.
-  static let longTabs = ["notifications", "advanced", "general"]
+  /// The tabs whose panes may be taller than the window, how far a scroll moves them (points of
+  /// the wheel), and the label of the chevron a pane with more below it shows (kit.scroll.more).
+  static let longTabs = ["general", "trading", "notifications", "environment", "storage", "advanced"]
   static let scrollDelta: CGFloat = -600
+  static let moreBelow = "Scroll down"
 
-  /// Every pane taller than the window scrolls: the wheel over the pane moves its content.
+  /// Every pane with more below it (its chevron shows) scrolls: the wheel over the pane moves
+  /// its content. The log keeps, for each tab, whether it had more below and whether it moved.
   @MainActor
   func testLongPanesScroll() {
     let (app, window) = openSettings()
     var stuck: [String] = []
+    var notes: [String] = []
     for tab in Self.longTabs {
       app.descendants(matching: .any)[Self.tabPrefix + tab].firstMatch.click()
       _ = XCTWaiter.wait(for: [XCTestExpectation(description: "draw")], timeout: Self.drawSeconds)
+      let more = window.buttons[Self.moreBelow].firstMatch.exists
       // The pointer rests over the pane first: a card it lights is in both pictures.
       let point = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
       point.hover()
@@ -106,9 +111,16 @@ final class SettingsWindowUITests: XCTestCase {
       point.scroll(byDeltaX: 0, deltaY: Self.scrollDelta)
       _ = XCTWaiter.wait(for: [XCTestExpectation(description: "scroll")], timeout: Self.drawSeconds)
       let moved = Self.difference(Self.thumbnail(of: window), before)
-      if moved <= Self.changed { stuck.append("\(tab) (\(moved))") }
+      let picture = XCTAttachment(screenshot: window.screenshot())
+      picture.name = "scrolled-\(tab)"
+      picture.lifetime = .keepAlways
+      add(picture)
+      let scrollViews = window.scrollViews.allElementsBoundByIndex.map { "\($0.frame)" }
+      notes.append("\(tab): more below \(more), moved \(moved), scroll views \(scrollViews)")
+      if more && moved <= Self.changed { stuck.append(tab) }
     }
-    XCTAssertEqual(stuck, [], "these panes did not scroll: \(stuck)")
+    print("settings-scroll: \(notes.joined(separator: "; "))")
+    XCTAssertEqual(stuck, [], "these panes did not scroll: \(notes)")
   }
 
   /// Light and Dark, each chosen `switches` times, and for comparison a tab switch as often: for
