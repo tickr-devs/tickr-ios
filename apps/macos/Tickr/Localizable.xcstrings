@@ -15931,6 +15931,40 @@
         }
       }
     },
+    "updates.direct" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This build was installed directly"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta compilación se instaló directamente"
+          }
+        }
+      }
+    },
+    "updates.directLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates come with the next install."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las actualizaciones llegan con la próxima instalación."
+          }
+        }
+      }
+    },
     "updates.dismiss" : {
       "extractionState" : "manual",
       "localizations" : {

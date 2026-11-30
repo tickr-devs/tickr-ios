@@ -16,6 +16,9 @@ public final class AppUpdates {
     case available(StoreRelease)
     /// A TestFlight build: TestFlight brings its updates.
     case testFlight
+    /// A build the App Store did not sign (from Xcode or a local archive): its updates
+    /// come with the next install.
+    case direct
     /// No source of updates could be read.
     case failed
   }
@@ -68,6 +71,8 @@ public final class AppUpdates {
     switch await readChannel() {
     case .testFlight:
       answer = .testFlight
+    case .direct:
+      answer = .direct
     case .unknown:
       answer = .failed
     case .appStore:
@@ -87,10 +92,11 @@ public final class AppUpdates {
     defaults.set(version, forKey: Self.dismissedKey)
   }
 
+  /// The channel, read once per run; an unknown one is read again next time.
   private func readChannel() async -> UpdateChannel {
     if let channel { return channel }
     let read = await UpdateChannel.current()
-    channel = read
+    if read != .unknown { channel = read }
     return read
   }
 

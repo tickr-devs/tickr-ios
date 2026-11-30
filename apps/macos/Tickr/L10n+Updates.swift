@@ -41,6 +41,13 @@ extension L10n {
       LocalizedStringResource("updates.testFlight",
         defaultValue: "Updates for this version come through TestFlight", bundle: L10n.bundle)
     }
+    /// The sheet for a build installed directly, not from the App Store or TestFlight.
+    static var direct: LocalizedStringResource {
+      LocalizedStringResource("updates.direct", defaultValue: "This build was installed directly", bundle: L10n.bundle)
+    }
+    static var directLine: LocalizedStringResource {
+      LocalizedStringResource("updates.directLine", defaultValue: "Updates come with the next install.", bundle: L10n.bundle)
+    }
     /// The sheet when nothing could be read.
     static var failed: LocalizedStringResource {
       LocalizedStringResource("updates.failed", defaultValue: "Couldn’t check for updates", bundle: L10n.bundle)
