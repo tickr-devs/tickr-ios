@@ -115,7 +115,14 @@ final class SettingsWindowUITests: XCTestCase {
   /// and an end, as a trackpad sends them (a wheel's events carry no phase).
   @MainActor
   func testLongPanesScrollWithTrackpad() {
-    checkLongPanesScroll(by: "trackpad") { _, location in Self.swipe(at: location) }
+    checkLongPanesScroll(by: "trackpad") { _, location in Self.swipe(at: location, phased: true) }
+  }
+
+  /// The same pixel events without a phase: a control for the trackpad test, so a failure there
+  /// says whether the phases or the posted events themselves are what the pane ignores.
+  @MainActor
+  func testLongPanesScrollWithPixelEvents() {
+    checkLongPanesScroll(by: "pixels") { _, location in Self.swipe(at: location, phased: false) }
   }
 
   @MainActor
@@ -162,21 +169,22 @@ final class SettingsWindowUITests: XCTestCase {
   }
 
   /// One two-finger swipe up the trackpad at `location` (screen points, top left origin): a
-  /// began event, `swipeSteps` changes of `swipeStep` pixels each, and an ended event.
+  /// began event, `swipeSteps` changes of `swipeStep` pixels each, and an ended event; without
+  /// `phased`, only the changes, with no phase.
   @MainActor
-  private static func swipe(at location: CGPoint) {
-    func post(_ pixels: Int32, phase: CGScrollPhase) {
+  private static func swipe(at location: CGPoint, phased: Bool) {
+    func post(_ pixels: Int32, phase: CGScrollPhase?) {
       guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: pixels,
         wheel2: 0, wheel3: 0) else { return }
       event.location = location
       event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
-      event.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase.rawValue))
+      if let phase { event.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase.rawValue)) }
       event.post(tap: .cghidEventTap)
       _ = XCTWaiter.wait(for: [XCTestExpectation(description: "swipe")], timeout: Self.swipeInterval)
     }
-    post(0, phase: .began)
-    for _ in 0..<Self.swipeSteps { post(-Self.swipeStep, phase: .changed) }
-    post(0, phase: .ended)
+    if phased { post(0, phase: .began) }
+    for _ in 0..<Self.swipeSteps { post(-Self.swipeStep, phase: phased ? .changed : nil) }
+    if phased { post(0, phase: .ended) }
   }
 
   /// Light and Dark, each chosen `switches` times, and for comparison a tab switch as often: for
