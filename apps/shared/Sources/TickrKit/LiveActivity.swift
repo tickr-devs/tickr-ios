@@ -112,12 +112,27 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       position.stop == nil || (state == .alarm && position.symbol == alarmSymbol)
     }
 
-    /// The rows the activity has room for (board PLiveText, rule R4): at most `limit`, the ones
-    /// that need a look first, then the rest in the bot's order; shown in the bot's order.
+    /// The rows the activity has room for (board PLiveText, rule R4): at most `limit`, the alarm's
+    /// position first, then the others that need a look, then the rest in the bot's order; shown
+    /// in the bot's order.
     public func shownPositions(limit: Int) -> [ActivityPosition] {
-      let picked = Set((positions.filter(unprotected) + positions.filter { !unprotected($0) }).prefix(limit)
-        .map(\.symbol))
+      let alarm = positions.filter { state == .alarm && $0.symbol == alarmSymbol }
+      let others = positions.filter { unprotected($0) && !alarm.contains($0) }
+      let ranked = alarm + others + positions.filter { !unprotected($0) }
+      let picked = Set(ranked.prefix(limit).map(\.symbol))
       return positions.filter { picked.contains($0.symbol) }
+    }
+
+    /// What the silent bot's footnote may say (board PSilentFoot): nil while the bot is not
+    /// silent or any row lacks a confirmed stop (that wins); outside 9:30–16:00 ET, that the
+    /// broker holds no stops then; in the session, that the positions stay under broker stops,
+    /// only when the bot went silent in that same session (else nil).
+    public func silentStops(at now: Date) -> SilentStops? {
+      guard isSilent, !positions.isEmpty,
+        positions.allSatisfy({ $0.stop != nil && $0.stopVerified == true }) else { return nil }
+      guard RegularHours.contains(now) else { return .outsideRegular }
+      guard let last = statusTime, RegularHours.contains(last), RegularHours.sameDay(last, now) else { return nil }
+      return .broker
     }
 
     /// The rows past `limit`, said in one line ("+17 more · −$3.20 open").
@@ -161,18 +176,26 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
   public let target: Decimal?
   /// The broker's unrealized result, in cents; nil with `last`.
   public let unrealizedCents: Int?
+  /// Whether the broker showed the stop working when the bot last read it; nil from a bot that
+  /// does not send it, which never counts as working.
+  public let stopVerified: Bool?
 
   enum CodingKeys: String, CodingKey {
     case symbol, last, stop, target
     case unrealizedCents = "unrealized_cents"
+    case stopVerified = "stop_verified"
   }
 
-  public init(symbol: String, last: Decimal?, stop: Decimal?, target: Decimal?, unrealizedCents: Int?) {
+  public init(
+    symbol: String, last: Decimal?, stop: Decimal?, target: Decimal?, unrealizedCents: Int?,
+    stopVerified: Bool? = nil
+  ) {
     self.symbol = symbol
     self.last = last
     self.stop = stop
     self.target = target
     self.unrealizedCents = unrealizedCents
+    self.stopVerified = stopVerified
   }
 
   public init(from decoder: Decoder) throws {
@@ -182,6 +205,7 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
     stop = try c.decodeNullable(DecimalString.self, forKey: .stop)?.value
     target = try c.decodeNullable(DecimalString.self, forKey: .target)?.value
     unrealizedCents = try c.decodeNullable(Int.self, forKey: .unrealizedCents)
+    stopVerified = try c.decodeIfPresent(Bool.self, forKey: .stopVerified)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -191,6 +215,7 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
     try c.encodeNullable(stop.map(Self.text), forKey: .stop)
     try c.encodeNullable(target.map(Self.text), forKey: .target)
     try c.encodeNullable(unrealizedCents, forKey: .unrealizedCents)
+    try c.encodeIfPresent(stopVerified, forKey: .stopVerified)
   }
 
   /// The unrealized result in dollars.
@@ -218,4 +243,42 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
 
   /// A price as the bot writes it ("12.48"): Decimal's own text, the same in every locale.
   static func text(_ price: Decimal) -> String { price.description }
+}
+
+/// The silent bot's footnote: every stop at the broker, or none there outside the regular session.
+public enum SilentStops: Sendable, Equatable {
+  case broker, outsideRegular
+}
+
+/// The regular session the Live Activity names ("9:30–16:00 ET"): Monday to Friday in New York
+/// time. A holiday or a half day holds no position, since the bot trades neither.
+public enum RegularHours {
+  /// The exchange's time zone.
+  static let zoneIdentifier = "America/New_York"
+  /// Minutes after midnight the regular session opens (9:30) and closes (16:00), New York time.
+  static let openMinute = 570
+  static let closeMinute = 960
+  /// Minutes in an hour.
+  static let minutesPerHour = 60
+  /// Gregorian weekdays of the session: Monday (2) to Friday (6).
+  static let weekdays = 2...6
+
+  static var calendar: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: zoneIdentifier) ?? .gmt
+    return calendar
+  }
+
+  /// Whether `date` falls in a weekday's 9:30–16:00 New York time.
+  public static func contains(_ date: Date) -> Bool {
+    let parts = calendar.dateComponents([.weekday, .hour, .minute], from: date)
+    guard let weekday = parts.weekday, let hour = parts.hour, let minute = parts.minute else { return false }
+    let minutes = hour * minutesPerHour + minute
+    return weekdays.contains(weekday) && minutes >= openMinute && minutes < closeMinute
+  }
+
+  /// Whether both dates fall on the same New York day.
+  public static func sameDay(_ first: Date, _ second: Date) -> Bool {
+    calendar.isDate(first, inSameDayAs: second)
+  }
 }

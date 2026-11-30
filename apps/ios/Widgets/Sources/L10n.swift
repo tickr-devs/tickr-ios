@@ -75,10 +75,15 @@ enum L10n {
   static var answering: LocalizedStringResource {
     LocalizedStringResource("live.answering", defaultValue: "Bot answering again", bundle: bundle)
   }
-  /// The footnote while the bot is silent, on the island and the Lock Screen; the time of the
-  /// last status is in the state line only.
+  /// The footnote while the bot is silent and every stop was working at the broker in the regular
+  /// session; the time of the last status is in the state line only.
   static var silentFootnote: LocalizedStringResource {
     LocalizedStringResource("live.silentStops", defaultValue: "Positions stay under broker stops", bundle: bundle)
+  }
+  /// The footnote while the bot is silent outside the regular session, when the broker holds no
+  /// stops and the bot watches them itself.
+  static var silentOutside: LocalizedStringResource {
+    LocalizedStringResource("live.silentOutside", defaultValue: "No broker stops outside 9:30–16:00 ET", bundle: bundle)
   }
   /// The last line when more positions are open than the rows show: how many more and their
   /// result, "+17 more · −$3.20 open".

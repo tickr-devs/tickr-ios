@@ -246,6 +246,23 @@
         }
       }
     },
+    "live.silentOutside" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No broker stops outside 9:30–16:00 ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin stops del bróker fuera de 9:30–16:00 ET"
+          }
+        }
+      }
+    },
     "live.silentSince" : {
       "extractionState" : "manual",
       "localizations" : {
