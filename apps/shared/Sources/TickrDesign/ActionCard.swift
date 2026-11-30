@@ -196,13 +196,23 @@ private struct ActionCardHold: View {
         began += 1
         holdOnDemo = onDemo
       }, action: {
-        if let cause = ActionCard.actAfterHold(phase, began: holdOnDemo, now: onDemo, action) {
+        if let cause = Self.fakesRefusal ? .switched
+          : ActionCard.actAfterHold(phase, began: holdOnDemo, now: onDemo, action) {
           refuse(cause)
         } else {
           completed += 1
         }
       })
   }
+
+  /// The launch argument that makes every completed hold refuse as if its destination switched,
+  /// sending nothing: debug builds only, for screenshots of the refusal (board HoldRefuse).
+  static let fakeRefusalArgument = "-tickr-fake-hold-refusal"
+  #if DEBUG
+  private static let fakesRefusal = ProcessInfo.processInfo.arguments.contains(fakeRefusalArgument)
+  #else
+  private static let fakesRefusal = false
+  #endif
 
   /// Held to the end and nothing sent: the wash turns amber and drains back as the card shakes,
   /// the window's notice says why, and the card is ready to hold again.
