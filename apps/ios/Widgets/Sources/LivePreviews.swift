@@ -54,6 +54,10 @@ enum LiveSamples {
     unrealizedCents: wideCents)
   static let widest = TickrActivityAttributes.ContentState(state: .paused, dayPnlCents: wideCents,
     positions: [smmt, wide], stopsConfirmedAt: nil, reasonCode: unprotectedCause, alarmSymbol: nil)
+  /// More positions than the rows show, the alarm's last: it moves up into view, and the rest sum
+  /// in the "+K more" line.
+  static let many = TickrActivityAttributes.ContentState(state: .alarm, dayPnlCents: dayCents,
+    positions: [abcd, klmn, smmt, wide], stopsConfirmedAt: confirmedAt, reasonCode: nil, alarmSymbol: wide.symbol)
 }
 
 #Preview(as: .content, using: TickrActivityAttributes()) {
@@ -65,6 +69,7 @@ enum LiveSamples {
   LiveSamples.silent
   LiveSamples.answering
   LiveSamples.flat
+  LiveSamples.many
 }
 
 #Preview(as: .dynamicIsland(.compact), using: TickrActivityAttributes()) {
@@ -76,6 +81,7 @@ enum LiveSamples {
   LiveSamples.silent
   LiveSamples.answering
   LiveSamples.flat
+  LiveSamples.many
 }
 
 #Preview(as: .dynamicIsland(.minimal), using: TickrActivityAttributes()) {
@@ -87,6 +93,7 @@ enum LiveSamples {
   LiveSamples.silent
   LiveSamples.answering
   LiveSamples.flat
+  LiveSamples.many
 }
 
 #Preview(as: .dynamicIsland(.expanded), using: TickrActivityAttributes()) {
@@ -100,5 +107,6 @@ enum LiveSamples {
   LiveSamples.silent
   LiveSamples.answering
   LiveSamples.flat
+  LiveSamples.many
 }
 #endif

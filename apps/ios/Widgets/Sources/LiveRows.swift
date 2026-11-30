@@ -7,16 +7,22 @@ import TickrKit
 /// last price the knob goes and the result reads "—"; without a stop the row is tinted red.
 struct LiveRow: View {
   let position: ActivityPosition
-  /// The alarm's position, or one without a stop.
+  /// The alarm's position, or one without a stop: red, behind a "!" so it never rests on colour.
   let alarmed: Bool
 
   var body: some View {
     HStack(spacing: Tokens.Space.m) {
-      Text(position.symbol)
-        .font(Tokens.LiveActivity.symbol)
-        .foregroundStyle(alarmed ? Palette.lossText : Palette.textPrimary)
-        .fixedSize()
-        .frame(minWidth: Tokens.LiveActivity.symbolColumn, alignment: .leading)
+      HStack(spacing: Tokens.Space.xs) {
+        if alarmed {
+          Image(systemName: LiveCompactTrailing.alarmSymbol)
+            .foregroundStyle(Palette.onLoss, Palette.lossFill)
+        }
+        Text(position.symbol)
+      }
+      .font(Tokens.LiveActivity.symbol)
+      .foregroundStyle(alarmed ? Palette.lossText : Palette.textPrimary)
+      .fixedSize()
+      .frame(minWidth: Tokens.LiveActivity.symbolColumn, alignment: .leading)
       middle
         .frame(maxWidth: .infinity, alignment: .leading)
       Text(position.unrealized.map(Money.signedUSD) ?? ApiText.missing)
@@ -30,7 +36,7 @@ struct LiveRow: View {
 
   /// The bar while the position has a stop below a target; "stop $X" while it has a stop only.
   @ViewBuilder private var middle: some View {
-    if let stop = position.stop, let target = position.target, target > stop {
+    if position.showsBar {
       StopTargetBar(progress: position.progress, barHeight: Tokens.LiveActivity.barHeight,
         knob: Tokens.LiveActivity.knob, ring: nil)
     } else if let stop = position.stop {
@@ -42,15 +48,21 @@ struct LiveRow: View {
   }
 }
 
-/// Every open position's row, in the bot's order; dimmed while the bot is silent, since they are
-/// the last ones pushed.
+/// The open positions' rows (`shownPositions`: capped, the alarm first), then how many more are
+/// open; dimmed while the bot is silent, since they are the last ones pushed.
 struct LiveRows: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      ForEach(state.positions, id: \.symbol) { position in
+      ForEach(state.shownPositions, id: \.symbol) { position in
         LiveRow(position: position, alarmed: state.alarmed(position))
+      }
+      if let more = state.moreLine {
+        Text(more)
+          .font(Tokens.LiveActivity.figure)
+          .foregroundStyle(Palette.textTertiary)
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
     .opacity(state.isSilent ? Tokens.LiveActivity.silentRows : 1)

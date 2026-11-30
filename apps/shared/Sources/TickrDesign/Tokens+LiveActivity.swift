@@ -50,6 +50,10 @@ extension Tokens {
     public static let knob: CGFloat = 12
     /// The state dot's ring around it (open and alarm), in points.
     public static let dotRing: CGFloat = 14
+    /// Most position rows on the Lock Screen and the expanded island: their height is capped at
+    /// about 160 pt, which holds the header, the state line, three rows, the "+K more" line and the
+    /// stops line; the rest of the positions are summed in the "+K more" line.
+    public static let maxRows = 3
     /// The rows while the bot is silent: as last pushed, dimmed to this opacity, because the bot
     /// no longer updates them (mockup p-livesilent).
     public static let silentRows: Double = 0.45
