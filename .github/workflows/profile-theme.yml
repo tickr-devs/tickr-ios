@@ -1,0 +1,39 @@
+name: profile-theme
+# Temporary: profiles the macOS app's main thread while its Settings switch the appearance, and
+# prints which frames take the time. Only symbol names and times are printed; the trace is not kept.
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  profile:
+    if: ${{ github.head_ref == 'claude/mac-settings-size' }}
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode
+        run: apps/scripts/select-xcode.sh
+      - name: Largest display mode
+        run: swift apps/scripts/largest-display-mode.swift
+      - name: Build for testing
+        run: |
+          xcodebuild -workspace Tickr.xcworkspace -scheme "Tickr macOS" \
+            -destination "platform=macOS" -derivedDataPath apps/macos/build/xcode \
+            CODE_SIGN_IDENTITY=- build-for-testing
+      - name: Run the appearance test under the Time Profiler
+        run: |
+          (sudo xcrun xctrace record --template 'Time Profiler' --all-processes --time-limit 120s \
+            --output "$RUNNER_TEMP/theme.trace" > "$RUNNER_TEMP/xctrace.log" 2>&1 &)
+          sleep 8
+          xcodebuild -workspace Tickr.xcworkspace -scheme "Tickr macOS" \
+            -destination "platform=macOS" -derivedDataPath apps/macos/build/xcode \
+            CODE_SIGN_IDENTITY=- test-without-building \
+            "-only-testing:Tickr macOS UITests/SettingsWindowUITests/testAppearanceChangesAtOnce" \
+            | grep -E "appearance-switch-times|passed|failed|error"
+          while pgrep -x xctrace > /dev/null; do sleep 2; done
+          tail -5 "$RUNNER_TEMP/xctrace.log"
+          sudo chmod -R a+r "$RUNNER_TEMP/theme.trace"
+          xcrun xctrace export --input "$RUNNER_TEMP/theme.trace" \
+            --xpath '/trace-toc/run[@number="1"]/data/table[@schema="time-profile"]' > "$RUNNER_TEMP/profile.xml"
+          python3 .github/scripts/profile_summary.py "$RUNNER_TEMP/profile.xml" Tickr
