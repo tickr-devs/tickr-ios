@@ -77,8 +77,22 @@ import TickrKit
   @Test func restingBotsOldStatusIsNotStale() throws {
     let stale = try fixture(StatusResponseV1.self, "status-response-v1.stale.json")
     #expect(ConnectionFreshness.color(response: stale, fetchError: nil, rests: true) == Palette.textQuaternary)
-    #expect(Format.age(stale).key == "age.stale")
-    #expect(Format.age(stale, stale: false).key == "age.updated")
+    let read = Date(timeIntervalSince1970: 1_800_000_000)
+    #expect(Format.age(stale, readAt: read, now: read).key == "age.stale")
+    #expect(Format.age(stale, readAt: read, now: read, stale: false).key == "age.updated")
+  }
+
+  /// The age counts on from the last answer while no read answers, and says stale once reads fail:
+  /// never "updated 2 s ago" forty minutes after the last answer.
+  @Test func ageCountsOnWithoutAnswers() throws {
+    let current = try fixture(StatusResponseV1.self, "status-response-v1.json")
+    let age = try #require(current.ageSeconds).value
+    let read = Date(timeIntervalSince1970: 1_800_000_000)
+    let later = read.addingTimeInterval(2_400)
+    let counted = Elapsed.text(seconds: NSDecimalNumber(decimal: age).intValue + 2_400)
+    #expect(String(localized: Format.age(current, readAt: read, now: later)) == String(localized: L10n.Age.updated(counted)))
+    #expect(Format.age(current, readAt: read, now: later, failed: true).key == "age.stale")
+    #expect(Format.age(current, readAt: nil, now: later).key == "age.none")
   }
 
   /// Close all on Positions is the existing emergency command, confirmed by its hold, and its

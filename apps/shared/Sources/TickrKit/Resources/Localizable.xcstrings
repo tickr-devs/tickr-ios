@@ -1713,13 +1713,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Local API not reachable: %@"
+            "value" : "The bot's API did not answer: %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API local no disponible: %@"
+            "value" : "La API del bot no respondió: %@"
           }
         }
       }
@@ -3791,6 +3791,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Iniciar sesión"
+          }
+        }
+      }
+    },
+    "kit.connection.trying" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trying…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intentando…"
           }
         }
       }
@@ -7763,13 +7780,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connecting to the local API…"
+            "value" : "Connecting to the bot's API…"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conectando con la API local…"
+            "value" : "Conectando con la API del bot…"
           }
         }
       }

@@ -6,7 +6,7 @@ import Testing
 struct ConnectionStateTests {
   let now = Date(timeIntervalSince1970: 1_800_000_000)
   let host = "api.tickr.bot"
-  let unreachable = ReadFailure(detail: "Local API not reachable: Could not connect to the server.")
+  let unreachable = ReadFailure(detail: "The bot's API did not answer: Could not connect to the server.")
 
   func response(_ name: String) throws -> StatusResponseV1 {
     try Wire.decoder().decode(StatusResponseV1.self, from: fixture(name))

@@ -120,9 +120,9 @@ enum L10n {
 
   // MARK: Headline
 
-  /// Headline before the first answer of the local API.
+  /// Headline before the first answer of the bot's API.
   static var headlineConnecting: LocalizedStringResource {
-    LocalizedStringResource("kit.headline.connecting", defaultValue: "Connecting to the local API…",
+    LocalizedStringResource("kit.headline.connecting", defaultValue: "Connecting to the bot's API…",
       bundle: bundle)
   }
   /// Headline: the bot holds one open position with a verified broker stop, and nothing needs the
@@ -179,9 +179,9 @@ enum L10n {
     LocalizedStringResource("kit.api.contract", defaultValue: "API answer does not match contract v1: \(detail)",
       bundle: bundle)
   }
-  /// Argument: the system's network error.
+  /// The bot's API gave no answer, wherever it runs; argument: the system's network error.
   static func apiUnreachable(_ detail: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.api.unreachable", defaultValue: "Local API not reachable: \(detail)",
+    LocalizedStringResource("kit.api.unreachable", defaultValue: "The bot's API did not answer: \(detail)",
       bundle: bundle)
   }
   /// A request that never left this device: it has no network; argument: the system's words.

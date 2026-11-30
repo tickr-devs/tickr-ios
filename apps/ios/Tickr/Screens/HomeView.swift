@@ -361,17 +361,25 @@ extension HomeView {
 /// after the connection's own health dot: green while fresh statuses arrive, amber when the status
 /// is stale, red with no status or a failed read. Only a fresh status of today pulses, and only when the health changes.
 private struct AgeLine: View {
+  /// Seconds between two counts of the age.
+  static let tickSeconds: TimeInterval = 1
+
   @Environment(AppModel.self) private var model
 
   var body: some View {
+    // Counts on between reads, and while they fail, rather than freezing at the last answer's age.
+    TimelineView(.periodic(from: .now, by: Self.tickSeconds)) { context in content(now: context.date) }
+  }
+
+  private func content(now: Date) -> some View {
     let written = model.status?.writtenAt.date ?? model.botNow
     let isToday = WireDate(newYorkDateOf: written) == model.today
     let fresh = model.response?.stale == false && model.fetchError == nil
     let freshness = ConnectionFreshness.color(response: model.response, fetchError: model.fetchError,
       rests: model.restsBySchedule)
-    HStack(spacing: Tokens.Space.xs) {
+    return HStack(spacing: Tokens.Space.xs) {
       PulseDot(freshness, size: Tokens.Size.dotSmall, pulsing: isToday && fresh, event: freshness)
-      Text(line(isToday: isToday))
+      Text(line(isToday: isToday, now: now))
         .contentTransition(.numericText())
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -381,8 +389,9 @@ private struct AgeLine: View {
 
   /// "updated 3 s ago · quotes fresh": the quote stream only for a status of today (an old one
   /// says nothing about the stream now); off is the bot's normal state while flat, said so.
-  private func line(isToday: Bool) -> LocalizedStringResource {
-    let age = Format.age(model.response, stale: !model.restsBySchedule)
+  private func line(isToday: Bool, now: Date) -> LocalizedStringResource {
+    let age = Format.age(model.response, readAt: model.lastReadAt, now: now, stale: !model.restsBySchedule,
+      failed: model.fetchError != nil)
     guard isToday, let stream = model.status?.freshness.stream else { return age }
     let quotes = L10n.Flow.quotes(String(localized: stream == .off ? L10n.Settings.streamNoPosition : stream.title))
     return L10n.Home.ageQuotes(String(localized: age), String(localized: quotes))

@@ -159,6 +159,9 @@ public struct ConnectionCard: View {
         Label { Text(ConnectionMessage.tryNow) } icon: { Image(systemName: ConnectionCardLook.tryNowSymbol) }
       }
       .buttonStyle(.action(.secondary, size: size))
+      // While its read is on its way (a bot that answers slowly holds it up to the request's
+      // timeout) the button shows the library's spinner, never a bare disabled look.
+      .inFlight(busy ? Text(ConnectionMessage.trying) : nil)
       .disabled(busy || !message.canTry(now: now))
     case .signIn:
       Button {
