@@ -6,8 +6,9 @@ import SwiftUI
 /// light edge in dark), its title in `textPrimary` semibold, the others in `textTertiary` regular.
 /// One thumb slides to the chosen segment (`Motion.quick`; at once with Reduce Motion). A segment
 /// may lead with a `DesignGlyph` (the chart type: candles or a line). Used wherever one of a few
-/// choices switches what a screen shows (the Activity panes, the Chart's range and type, the Lab's replay span, the Watching closely sort,
-/// the Mac's theme), so every switch in both apps looks alike.
+/// choices switches what a screen shows (the Activity panes, the Chart's range and type, the Lab's
+/// replay span, the Watching closely sort, the Mac's theme), so every switch in both apps looks
+/// alike.
 ///
 /// `fit` sizes each segment to its title (`.u-seg.fit`, the Mac Chart's controls); otherwise the
 /// segments share the width. A title that does not fit its segment wraps onto another line, never
