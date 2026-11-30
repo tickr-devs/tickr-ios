@@ -279,14 +279,25 @@ public enum Tokens {
     public static let quick = Animation.snappy
     /// Views entering or leaving, list changes, section switches.
     public static let standard = Animation.spring(response: 0.5, dampingFraction: 0.85)
-    /// Screens assembling on appear (each card rises).
-    public static let entrance = Animation.spring(response: 0.7, dampingFraction: 0.85)
+    /// Screens assembling on appear (each card rises), and a figure's first count: a fast start
+    /// and a soft stop with no bounce, so the first frame already shows movement (mockup
+    /// p-tabinstant).
+    public static let entrance = Animation.easeOut(duration: entranceSeconds)
+    /// Seconds of one item's entrance.
+    public static let entranceSeconds = 0.3
+    /// The entrance with Reduce Motion: a fade only.
+    public static let entranceFade = Animation.easeOut(duration: 0.2)
     /// Figures filling up: rings, bars, counters.
     public static let fill = Animation.spring(response: 1.2, dampingFraction: 0.9)
     /// Lines drawing themselves on appear.
     public static let draw = Animation.easeOut(duration: drawSeconds)
     /// Delay between cards of a screen as it assembles, in seconds.
-    public static let stagger = 0.05
+    public static let stagger = 0.03
+    /// How many items of a screen the stagger spreads: those after start with the last of them,
+    /// so a long list arrives with the screen (about 0.5 s in all) instead of trailing in.
+    public static let staggeredItems = 7
+    /// Seconds a whole screen's entrance takes at most, its last item included.
+    public static let screenEntranceSeconds = 0.5
     /// Seconds for a line or a chart to draw itself.
     public static let drawSeconds = 1.4
     /// Seconds of one "live" pulse ring.

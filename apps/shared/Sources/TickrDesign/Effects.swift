@@ -63,6 +63,7 @@ public struct Rise: ViewModifier {
   @Environment(\.risesHeld) private var held
   @Environment(\.arrivesInPlace) private var inPlace
   @Environment(\.risesLead) private var lead
+  @Environment(\.riseVisit) private var visit
   @State private var shown = false
   let delay: Double
 
@@ -82,11 +83,28 @@ public struct Rise: ViewModifier {
       }
       .onAppear { if !held { show() } }
       .onChange(of: held) { _, now in if !now { show() } }
+      .onChange(of: visit) { _, _ in if !held { replay() } }
+  }
+
+  /// Seconds the `step`-th item of a screen waits before it rises.
+  static func stepDelay(_ step: Int) -> Double {
+    Double(min(max(step, 0), Tokens.Motion.staggeredItems - 1)) * Tokens.Motion.stagger
   }
 
   private func show() {
     guard !shown else { return }
-    withAnimation(Tokens.Motion.entrance.delay(lead + delay)) { shown = true }
+    let motion = reduceMotion ? Tokens.Motion.entranceFade : Tokens.Motion.entrance.delay(lead + delay)
+    withAnimation(motion) { shown = true }
+  }
+
+  /// The screen is shown again (`riseVisit`): hidden at once, then risen as on its first look.
+  private func replay() {
+    guard shown, !inPlace else { return }
+    var hide = Transaction()
+    hide.disablesAnimations = true
+    withTransaction(hide) { shown = false }
+    // On the next pass, so the hidden state is drawn first and the rise has somewhere to start.
+    Task { show() }
   }
 }
 
@@ -100,14 +118,19 @@ public extension EnvironmentValues {
   /// (which Core Animation plays whatever the main thread does), and the cards rise as it lands.
   @Entry var risesLead: Double = 0
 
+  /// Counts the times a kept screen (a tab) is shown: each change replays every `rise` below it,
+  /// so the screen assembles on every visit, not only the first.
+  @Entry var riseVisit = 0
+
   /// Set by `LoadingSlot` on the content that replaces its skeleton: every `rise` inside shows at
   /// once, in place, instead of fading in and rising.
   @Entry var arrivesInPlace = false
 }
 
 public extension View {
-  /// Rises in as the `step`-th card of a screen: 0 first, then `Tokens.Motion.stagger` apart.
-  func rise(step: Int) -> some View { modifier(Rise(delay: Double(step) * Tokens.Motion.stagger)) }
+  /// Rises in as the `step`-th item of a screen: 0 first, then `Tokens.Motion.stagger` apart;
+  /// items past `Tokens.Motion.staggeredItems` start with the last staggered one.
+  func rise(step: Int) -> some View { modifier(Rise(delay: Rise.stepDelay(step))) }
 
   /// Rises in after `delay` seconds. Prefer `rise(step:)`, which keeps one rhythm on every screen.
   func rise(_ delay: Double = 0) -> some View { modifier(Rise(delay: delay)) }
