@@ -7570,6 +7570,23 @@
         }
       }
     },
+    "position.maxLossTile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Max loss"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pérdida máx."
+          }
+        }
+      }
+    },
     "position.noPosition" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7600,6 +7617,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ahora"
+          }
+        }
+      }
+    },
+    "position.nowLevel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "now %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ahora %@"
           }
         }
       }
@@ -7672,6 +7706,23 @@
         }
       }
     },
+    "position.quantityAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ at %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a %@"
+          }
+        }
+      }
+    },
     "position.recordedDay" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7702,6 +7753,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ acciones a %@"
+          }
+        }
+      }
+    },
+    "position.sharesTile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shares"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acciones"
           }
         }
       }

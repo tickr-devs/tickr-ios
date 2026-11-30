@@ -66,6 +66,8 @@ public struct PositionRow: Identifiable, Equatable, Sendable {
   /// The entry price, then the closes since the entry, for the small chart: it starts at the fill,
   /// so the first bar after the entry already draws a line.
   public let closes: [Decimal]
+  /// When each of `closes` was: the fill, then the end of each bar since it.
+  public var closeTimes: [Date] = []
   /// Close of the newest captured bar however old it is; shown as history when it is not fresh.
   public var latestClose: Decimal?
   /// The live bid of the bot's quotes (`LivePrice`); nil without one, and then the price is the
@@ -76,6 +78,12 @@ public struct PositionRow: Identifiable, Equatable, Sendable {
   public var price: Decimal? { live?.bid ?? lastBarClose }
   /// The small chart's line: the closes, ending at the live bid when there is one.
   public var line: [Decimal] { closes + (live.map { [$0.bid] } ?? []) }
+  /// The same line with its times, for the card's wide chart; empty without them.
+  public var points: [PositionPriceChart.Point] {
+    guard closeTimes.count == closes.count else { return [] }
+    let bars = zip(closeTimes, closes).map { PositionPriceChart.Point(at: $0, price: $1) }
+    return bars + (live.map { [PositionPriceChart.Point(at: $0.quotedAt, price: $0.bid)] } ?? [])
+  }
 
   public var id: String { position.symbol }
   public var entry: Decimal { position.entryPrice.value }
@@ -444,7 +452,9 @@ public final class AppModel {
       let last = read.last
       let fresh = last.map { barIsFresh(start: $0.start.date, now: botNow) } ?? false
       return PositionRow(position: position, lastBarClose: fresh ? last?.close.value : nil, lastBarAt: last?.start.date,
-        closes: [position.entryPrice.value] + bars.map(\.close.value), latestClose: last?.close.value,
+        closes: [position.entryPrice.value] + bars.map(\.close.value),
+        closeTimes: [position.openedAt.date] + bars.map { $0.start.date.addingTimeInterval(Self.barSeconds) },
+        latestClose: last?.close.value,
         live: livePrice(position.symbol))
     }
   }
