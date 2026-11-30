@@ -101,6 +101,8 @@ final class SettingsWindowUITests: XCTestCase {
         _ = XCTWaiter.wait(for: [XCTestExpectation(description: "fade")], timeout: Self.fadeSeconds)
       }
     }
+    // In the run's log too: the result bundle is not kept by every CI run.
+    print("appearance-switch-times: \(times.joined(separator: ", "))")
     let note = XCTAttachment(string: times.joined(separator: "\n"))
     note.name = "appearance-switch-times"
     note.lifetime = .keepAlways
