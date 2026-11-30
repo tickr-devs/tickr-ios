@@ -35,12 +35,17 @@ def main(path, process):
         t = int(res(row.find("sample-time")).text)
         weight = res(row.find("weight"))
         w = int(weight.text) if weight is not None and weight.text else 1_000_000
-        bt = res(row.find("backtrace"))
+        col = next((c for c in row if "backtrace" in c.tag), None)
+        col = res(col)
+        if col is not None and col.tag != "backtrace":
+            col = res(col.find("backtrace"))
         frames = []
-        if bt is not None:
-            for f in bt.findall("frame"):
+        if col is not None:
+            for f in col.findall("frame"):
                 f = res(f)
                 frames.append(f.attrib.get("name", "?"))
+        if not samples and not frames:
+            print("first row:", [(c.tag, c.attrib) for c in row])
         samples.append((t, w, frames))
     samples.sort()
     print(f"main-thread samples: {len(samples)}")

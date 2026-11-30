@@ -90,13 +90,14 @@ final class SettingsWindowUITests: XCTestCase {
   func testAppearanceChangesAtOnce() {
     let (app, window) = openSettings()
     var times: [String] = []
+    var unchanged: [String] = []
     for _ in 0..<Self.switches {
       for choice in ["Dark", "Light"] {
         let target = window.buttons.matching(NSPredicate(format: "label == %@", Self.theme))
           .element(boundBy: Self.choices[choice] ?? 0)
         XCTAssertTrue(target.waitForExistence(timeout: Self.timeout), "no \(choice)\n\(app.debugDescription)")
         let line = Self.watch(target)
-        XCTAssertNotNil(line.began, "\(choice) never changed the screen")
+        if line.began == nil { unchanged.append(choice) }
         times.append("\(choice) \(line.text)")
       }
       for tab in Self.comparisonTabs {
@@ -110,6 +111,7 @@ final class SettingsWindowUITests: XCTestCase {
     note.name = "appearance-switch-times"
     note.lifetime = .keepAlways
     add(note)
+    XCTAssertEqual(unchanged, [], "these switches never changed the screen: \(times)")
   }
 
   /// Clicks `target` and watches the screen for `watchSeconds`.
