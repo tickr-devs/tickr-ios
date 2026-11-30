@@ -76,34 +76,88 @@ public struct ReadFailures: Equatable, Sendable {
   /// Failed reads in a row before the apps say the bot can't be reached: one more poll (a few
   /// seconds) to tell a hiccup from an outage.
   public static let shownAfter = 2
+  /// Seconds an answer may take before the apps say the bot's server is slow (board ConnState).
+  public static let slowSeconds = 5.0
+  /// Seconds without an answer after which the server is said not to answer (rather than the
+  /// app reconnecting), and the reads slow down to `quietPollSeconds` (board ConnState).
+  public static let quietAfterSeconds = 60.0
+  /// Seconds between reads once the server has not answered for `quietAfterSeconds`: a server
+  /// that is down gets one read every half minute from each app, not one per poll.
+  public static let quietPollSeconds = 30.0
+  /// Seconds a Try now waits for its read before it says there is still no answer.
+  public static let tryLimitSeconds = 10.0
+
   /// The failure the apps show, or nil while the link is taken as up.
   public private(set) var shown: ReadFailure?
   /// Reads failed since the last answer.
   public private(set) var inRow = 0
+  /// This device's time of the first failed read since the last answer.
+  public private(set) var failingSince: Date?
+  /// Seconds the last answered read took.
+  public private(set) var answerSeconds: Double?
 
   public init() {}
 
-  /// A read answered: the link is up.
-  public mutating func answered() {
+  /// A read answered after `seconds`: the link is up.
+  public mutating func answered(seconds: Double? = nil) {
     shown = nil
     inRow = 0
+    failingSince = nil
+    answerSeconds = seconds
   }
 
   /// A read made at `now` failed with `error`; `hadAnswer`: an earlier read answered, so there is
   /// last known data to keep showing meanwhile. A cancelled read counts for nothing.
   public mutating func failed(_ error: Error, hadAnswer: Bool, at now: Date = .now) {
     guard let failure = ReadFailure(error, at: now) else { return }
-    failed(failure, hadAnswer: hadAnswer)
+    failed(failure, hadAnswer: hadAnswer, at: now)
   }
 
-  public mutating func failed(_ failure: ReadFailure, hadAnswer: Bool) {
+  public mutating func failed(_ failure: ReadFailure, hadAnswer: Bool, at now: Date = .now) {
     inRow += 1
+    if failingSince == nil { failingSince = now }
     if !hadAnswer || inRow >= Self.shownAfter || failure.cause != .noAnswer { shown = failure }
   }
 
-  /// Seconds before the next read of /status: `poll`, or longer while the bot asked to wait.
+  /// Whether the reads have failed for `quietAfterSeconds` or longer at `now`.
+  public func quiet(now: Date) -> Bool {
+    failingSince.map { now.timeIntervalSince($0) >= Self.quietAfterSeconds } ?? false
+  }
+
+  /// Whether the last answer took longer than `slowSeconds`.
+  public var slow: Bool { (answerSeconds ?? 0) > Self.slowSeconds }
+
+  /// Seconds before the next read of /status: `poll`, longer while the bot asked to wait, and at
+  /// least `quietPollSeconds` once the server has not answered for `quietAfterSeconds`.
   public func pause(poll: Double, now: Date) -> Double {
-    shown?.pause(poll: poll, now: now) ?? poll
+    let pause = shown?.pause(poll: poll, now: now) ?? poll
+    guard shown?.cause == .noAnswer, quiet(now: now) else { return pause }
+    return max(pause, Self.quietPollSeconds)
+  }
+}
+
+extension ReadFailure {
+  /// A Try now that got no answer within `ReadFailures.tryLimitSeconds`: nothing answers.
+  public static var tryTimedOut: ReadFailure {
+    ReadFailure(detail: String(localized: L10n.connectionTryTimeout(Int(ReadFailures.tryLimitSeconds))))
+  }
+}
+
+/// What the connection words need to know besides the state: the reads' record, when the app
+/// reads next, the bot's address and this device.
+public struct LinkFacts: Sendable {
+  public let reads: ReadFailures
+  /// When the app reads /status next (this device's clock).
+  public let nextRead: Date?
+  /// The bot's address as the words name it ("api.tickr.bot").
+  public let host: String
+  public let device: ConnectionDevice
+
+  public init(reads: ReadFailures, nextRead: Date?, host: String, device: ConnectionDevice) {
+    self.reads = reads
+    self.nextRead = nextRead
+    self.host = host
+    self.device = device
   }
 }
 
@@ -173,38 +227,41 @@ public enum ConnectionState: Equatable, Sendable {
     }
   }
 
-  /// What the connection card says (board ConnCard), or nil while the link is fine (or still
-  /// connecting). `nextRead`: when the app reads /status again; `host`: the bot's address as the
-  /// title names it ("api.tickr.bot"); `device`: what this device is called in the title.
-  public func message(nextRead: Date?, host: String, device: ConnectionDevice) -> ConnectionMessage? {
+  /// What the apps say about the link (board ConnState), or nil while it is fine (or still
+  /// connecting); `response` is the last answer, for what the bot said of its stops then.
+  public func message(_ facts: LinkFacts, response: StatusResponseV1?, now: Date) -> ConnectionMessage? {
+    let safety = ConnectionMessage.Safety(response?.status)
     switch self {
-    case .connecting, .connected:
+    case .connecting:
       return nil
+    case .connected:
+      guard facts.reads.slow else { return nil }
+      return ConnectionMessage(kind: .slow, facts: facts, safety: safety)
     case .notConfigured:
-      return ConnectionMessage(kind: .notConfigured, title: L10n.connectionNotConfiguredTitle)
+      return ConnectionMessage(kind: .notConfigured, facts: facts, safety: .unknown)
     case .noBotStatus(let cause):
-      return ConnectionMessage(kind: .noBotStatus, title: L10n.connectionNoBotStatusTitle, reason: cause)
+      return ConnectionMessage(kind: .noBotStatus, facts: facts, safety: .unknown, reason: cause)
     case .stale(let lastSuccess, let failure):
-      return Self.message(failure, lastAnswer: lastSuccess, nextRead: nextRead, host: host, device: device)
+      return Self.message(failure, lastAnswer: lastSuccess, facts: facts, safety: safety, now: now)
     case .neverConnected(let failure):
-      return Self.message(failure, lastAnswer: nil, nextRead: nextRead, host: host, device: device)
+      return Self.message(failure, lastAnswer: nil, facts: facts, safety: .unknown, now: now)
     }
   }
 
   private static func message(
-    _ failure: ReadFailure, lastAnswer: Date?, nextRead: Date?, host: String, device: ConnectionDevice
+    _ failure: ReadFailure, lastAnswer: Date?, facts: LinkFacts, safety: ConnectionMessage.Safety, now: Date
   ) -> ConnectionMessage {
+    let kind: ConnectionMessage.Kind
+    var nextTry = facts.nextRead
     switch failure.cause {
-    case .noAnswer:
-      return ConnectionMessage(kind: .noAnswer, title: L10n.connectionNoAnswerTitle(host), nextTry: nextRead,
-        lastAnswer: lastAnswer, reason: failure.reason)
+    case .noAnswer: kind = facts.reads.quiet(now: now) ? .notAnswering : .reconnecting
     case .wait(let until):
-      return ConnectionMessage(kind: .wait, title: L10n.connectionWaitTitle, nextTry: until, lastAnswer: lastAnswer,
-        reason: failure.reason)
-    case .offline:
-      return ConnectionMessage(kind: .offline, title: L10n.connectionOfflineTitle(device), lastAnswer: lastAnswer)
-    case .signedOut:
-      return ConnectionMessage(kind: .signedOut, title: L10n.connectionSignedOutTitle(device), lastAnswer: lastAnswer)
+      kind = .wait
+      nextTry = until
+    case .offline: kind = .offline
+    case .signedOut: kind = .signedOut
     }
+    return ConnectionMessage(kind: kind, facts: facts, safety: safety, nextTry: nextTry, lastAnswer: lastAnswer,
+      reason: failure.reason)
   }
 }

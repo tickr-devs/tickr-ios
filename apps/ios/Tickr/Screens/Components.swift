@@ -1,6 +1,7 @@
 import SwiftUI
 import TickrDesign
 import TickrKit
+import UIKit
 
 extension Board.Event.Tone {
   var ticker: TickerItem.Tone {
@@ -164,10 +165,11 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
       // The reader inside the scroll view: the scroll modifiers below need the view itself.
       ScrollViewReader { reader in
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
-          // The link to the bot, said the same on every screen: a banner over the last known
-          // data (drawn dimmer), or an empty state in the card area when nothing was read.
+          // The link to the bot, said the same on every screen: a capsule over the last known
+          // data (never dimmed: its numbers say "as of"), or an empty state in the card area
+          // when nothing was read.
           ConnectionPrompt()
-          content.lastKnown(model.connectionState.isLastKnown)
+          content
         }
         // The gap from the bar to the first card: never less than under the old title row.
         .padding(.top, ScreenBarMetrics.gapBelow)
@@ -565,18 +567,25 @@ struct TickrTabBar: View {
 }
 
 /// What every screen says about the link to the bot (TickrKit `ConnectionState`), at the top of
-/// its content (`Screen`, the Chart tab): the connection card (board ConnCard) over the last
-/// known data, or over the cards' quiet outlines when nothing was read; nothing while the link is
-/// fine. Commands stay off while it shows (`canCommand`).
+/// its content (`Screen`, the Chart tab): the capsule under the header (board ConnState), over the
+/// last known data or the cards' quiet outlines when nothing was read, and the Connection sheet a
+/// tap away; nothing while the link is fine. Commands stay off while it shows (`canCommand`).
 struct ConnectionPrompt: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.openURL) private var openURL
 
   var body: some View {
-    if let message = model.connectionMessage {
-      ConnectionCard(message, address: model.connection.url?.host() ?? "",
-        tryNow: { await model.refreshAll() }, signIn: { await model.signOut() })
-      .rise()
+    ConnectionPresenter(model.connectionMessage, popover: false, tryNow: { await model.tryNow() },
+      signIn: { await model.signOut() }, openSettings: openSettings) { message in
+      ConnectionCapsule(message)
     }
+    .rise()
+  }
+
+  /// Opens this app's page in Settings, the way to Wi-Fi and mobile data.
+  private func openSettings() {
+    guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+    openURL(url)
   }
 }
 

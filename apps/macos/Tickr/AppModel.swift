@@ -403,8 +403,12 @@ public final class AppModel {
     max(response.map { NSDecimalNumber(decimal: $0.pollSeconds.value).doubleValue } ?? Pace.initialPollSeconds, 1)
   }
   /// What the connection card says, counting down to the next read.
+  /// What the apps say about the link (board ConnState), counting down to the next read. Its
+  /// countdown and times follow the clock in the views; this follows the reads.
   public var connectionMessage: ConnectionMessage? {
-    connectionState.message(nextRead: nextReadAt, host: baseURL.host() ?? "", device: SignInDevice.current.connectionDevice)
+    let facts = LinkFacts(reads: reads, nextRead: nextReadAt, host: baseURL.host() ?? "",
+      device: SignInDevice.current.connectionDevice)
+    return connectionState.message(facts, response: response, now: nextReadAt ?? now())
   }
   /// Seconds before the poll reads /status again (`pollSeconds`, or the end of a wait the bot
   /// asked for, never sooner), noted for the connection card's countdown.
@@ -742,6 +746,32 @@ public final class AppModel {
 
   // MARK: reads
 
+  /// Try now (board ConnState): reads /status at once, for at most `ReadFailures.tryLimitSeconds`.
+  /// True when it answered. A read still on its way then is cancelled and counts as a try with no
+  /// answer, so the popover says so instead of spinning on; the poll goes on at its own pace.
+  public func tryNow() async -> Bool {
+    let asked = link
+    let before = lastReadAt
+    let answered = await withTaskGroup(of: Bool?.self) { group in
+      group.addTask { await self.refreshStatus() }
+      group.addTask {
+        try? await Task.sleep(for: .seconds(ReadFailures.tryLimitSeconds))
+        return nil
+      }
+      let first = await group.next() ?? nil
+      group.cancelAll()
+      return first
+    }
+    guard let answered else {
+      // The status answered and only the reads after it were still on their way: an answer.
+      guard asked == link, lastReadAt == before else { return asked == link }
+      reads.failed(.tryTimedOut, hadAnswer: lastReadAt != nil, at: now())
+      return false
+    }
+    // Answered: the link is up even when the bot's status is stale (the words then say so).
+    return answered || (asked == link && reads.inRow == 0 && response != nil)
+  }
+
   /// Reads /status once. True only when this very read answered, on the connection still shown,
   /// with a current status: what a command needs right before it is sent (backlog A4). A failed
   /// read is false even while `ReadFailures` still hides it as a passing blip.
@@ -749,6 +779,7 @@ public final class AppModel {
   public func refreshStatus() async -> Bool {
     let asked = link
     var current = false
+    let started = now()
     do {
       let fresh = try await client.status()
       guard asked == link else { return false }
@@ -757,7 +788,7 @@ public final class AppModel {
       response = fresh
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
-      reads.answered()
+      reads.answered(seconds: now().timeIntervalSince(started))
       lastReadAt = now()
       followBotClock(servedAt: fresh.servedAt.date)
       if today != dayBefore {
