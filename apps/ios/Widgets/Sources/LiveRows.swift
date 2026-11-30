@@ -48,17 +48,21 @@ struct LiveRow: View {
   }
 }
 
-/// The open positions' rows (`shownRows`: capped, never leaving out an unprotected one), then how
-/// many more are open; dimmed while the bot is silent, since they are the last ones pushed.
+/// The open positions' rows (at most `limit`, never leaving out an unprotected one, in the bot's
+/// order), then how many more are open; dimmed while the bot is silent, since they are the last
+/// ones pushed.
 struct LiveRows: View {
   let state: TickrActivityAttributes.ContentState
+  /// The most rows the surface has room for: `Tokens.LiveActivity.maxRows` on the Lock Screen,
+  /// `islandMaxRows` on the expanded island.
+  let limit: Int
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      ForEach(state.shownRows, id: \.symbol) { position in
+      ForEach(state.shownPositions(limit: limit), id: \.symbol) { position in
         LiveRow(position: position, alarmed: state.alarmed(position))
       }
-      if let more = state.moreLine {
+      if let more = state.moreLine(limit: limit) {
         Text(more)
           .font(Tokens.LiveActivity.figure)
           .foregroundStyle(Palette.textTertiary)

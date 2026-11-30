@@ -41,8 +41,11 @@ struct TickrLiveActivity: Widget {
           VStack(alignment: .leading, spacing: Tokens.Space.s) {
             LiveStateLine(state: state)
             if state.state != .flat {
-              LiveRows(state: state)
-              LiveStopsLine(state: state)
+              LiveRows(state: state, limit: Tokens.LiveActivity.islandMaxRows)
+              // The island's height is capped: the stops line only while every row shows.
+              if state.hiddenPositions(limit: Tokens.LiveActivity.islandMaxRows).isEmpty {
+                LiveStopsLine(state: state, limit: Tokens.LiveActivity.islandMaxRows)
+              }
             }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,6 +59,7 @@ struct TickrLiveActivity: Widget {
       }
       .keylineTint(state.state.tone.fill)
       .contentMargins(.horizontal, Tokens.LiveActivity.expandedMargin, for: .expanded)
+      .contentMargins(.bottom, Tokens.LiveActivity.expandedBottomMargin, for: .expanded)
     }
   }
 }
@@ -134,8 +138,8 @@ struct LiveLockScreen: View {
         LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.headerFigure, muted: state.isSilent)
       }
       if state.state != .flat {
-        LiveRows(state: state)
-        LiveStopsLine(state: state, prices: true)
+        LiveRows(state: state, limit: Tokens.LiveActivity.maxRows)
+        LiveStopsLine(state: state, limit: Tokens.LiveActivity.maxRows, prices: true)
       }
     }
     .padding(Tokens.Space.l)

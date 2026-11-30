@@ -53,11 +53,12 @@ extension TickrActivityAttributes.ContentState {
   /// Whether a row is tinted red behind the "!": the alarm's position, or one without a stop.
   func alarmed(_ position: ActivityPosition) -> Bool { unprotected(position) }
 
-  /// The subject of the stops line: every stop, or during the alarm every other position's; nil
-  /// without a confirmed stop to name. A price is named (`prices`, the Lock Screen) only where the
-  /// row's bar hides it, since a row without a target shows "stop $X" itself.
-  func stopsSubject(prices: Bool) -> String? {
-    let confirmed = positions.filter { !alarmed($0) }
+  /// The subject of the stops line, built from the rows shown (at most `limit`) whose stop is
+  /// confirmed: every stop, or during the alarm every other shown position's, never a hidden one;
+  /// nil without a confirmed stop to name. A price is named (`prices`, the Lock Screen) only where
+  /// the row's bar hides it, since a row without a target shows "stop $X" itself.
+  func stopsSubject(prices: Bool, limit: Int) -> String? {
+    let confirmed = shownPositions(limit: limit).filter { !alarmed($0) }
     guard stopsConfirmed != nil, !confirmed.isEmpty else { return nil }
     let hidden = { (position: ActivityPosition) -> Decimal? in prices && position.showsBar ? position.stop : nil }
     guard state == .alarm else {
@@ -71,16 +72,13 @@ extension TickrActivityAttributes.ContentState {
     }.joined(separator: LiveText.separator)
   }
 
-  /// The rows shown, at most `Tokens.LiveActivity.maxRows` so the card never overflows (an
-  /// unprotected position always among them), in the bot's order so no row jumps.
-  var shownRows: [ActivityPosition] { shownPositions(limit: Tokens.LiveActivity.maxRows) }
-
-  /// The line under the capped rows: how many more are open and their result ("+17 more · −$3.20
-  /// open"), only the count while one of them has no result yet; nil when every row shows.
-  var moreLine: LocalizedStringResource? {
-    let hidden = hiddenPositions(limit: Tokens.LiveActivity.maxRows)
+  /// The line under the rows capped at `limit`: how many more are open and their result ("+17
+  /// more · −$3.20 open"), only the count while one of them has no result yet; nil when every row
+  /// shows.
+  func moreLine(limit: Int) -> LocalizedStringResource? {
+    let hidden = hiddenPositions(limit: limit)
     guard !hidden.isEmpty else { return nil }
-    return hiddenResult(limit: Tokens.LiveActivity.maxRows).map { L10n.moreOpen(hidden.count, Money.signedUSD($0)) }
+    return hiddenResult(limit: limit).map { L10n.moreOpen(hidden.count, Money.signedUSD($0)) }
       ?? L10n.more(hidden.count)
   }
 }
@@ -129,6 +127,9 @@ struct LiveDayResult: View {
 /// hidden until the broker has confirmed the stops once.
 struct LiveStopsLine: View {
   let state: TickrActivityAttributes.ContentState
+  /// The most rows the surface shows (`Tokens.LiveActivity.maxRows` or `islandMaxRows`): the
+  /// line names only those.
+  let limit: Int
   /// The Lock Screen names a stop's price that its row's bar hides; the island does not.
   var prices = false
 
@@ -138,7 +139,7 @@ struct LiveStopsLine: View {
         .font(Tokens.LiveActivity.footnote)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
-    } else if let subject = state.stopsSubject(prices: prices), let confirmed = state.stopsConfirmed {
+    } else if let subject = state.stopsSubject(prices: prices, limit: limit), let confirmed = state.stopsConfirmed {
       Text(TextSlot(String(localized: L10n.confirmed(subject, TextSlot.marker))),
         around: Text(confirmed, style: .relative))
         .font(Tokens.LiveActivity.footnote)
