@@ -543,9 +543,6 @@ private struct DayCard: View {
   static let lossesSymbol = "arrow.down"
   static let openSymbol = "circle"
 
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  /// The result as shown: counts up from zero to the day's result when the card appears.
-  @State private var shown = Decimal(0)
   let label: String
   let live: Bool
   let figures: DayFigures
@@ -565,11 +562,14 @@ private struct DayCard: View {
         }
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textTertiary)
-        Text(verbatim: Money.signedUSD(shown))
-          .font(Tokens.Typography.titleMonoBold)
-          .foregroundStyle(Palette.result(figures.result))
-          .contentTransition(.numericText(value: NSDecimalNumber(decimal: shown).doubleValue))
-          .accessibilityLabel(Text(verbatim: Money.signedUSD(figures.result)))
+        // Counts up from zero as the card appears, redrawn in place at each step: a rolling
+        // digit transition over the count's long spring left the digits between this line and
+        // the chips for most of a second.
+        CountingText(NSDecimalNumber(decimal: figures.result).doubleValue, period: label) {
+          Money.signedUSD(Decimal($0))
+        }
+        .font(Tokens.Typography.titleMonoBold)
+        .foregroundStyle(Palette.result(figures.result))
         // As on the design: the day's counts as chips; VoiceOver reads the sentence.
         ChipFlow {
           IconMetric(Self.closedSymbol, label: L10n.Activity.hintClosed, value: String(figures.tally.closed),
@@ -600,18 +600,6 @@ private struct DayCard: View {
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
     .tickrCard()
-    .onAppear { count(to: figures.result) }
-    .onChange(of: figures.result) { _, result in count(to: result) }
-  }
-
-  /// Rolls the shown result to `result`; at once under Reduce Motion.
-  private func count(to result: Decimal) {
-    if reduceMotion {
-      shown = result
-    } else {
-      // The first count fills in; a new result of the live day keeps up with it.
-      withAnimation(shown == 0 ? Tokens.Motion.fill : Tokens.Motion.live) { shown = result }
-    }
   }
 }
 

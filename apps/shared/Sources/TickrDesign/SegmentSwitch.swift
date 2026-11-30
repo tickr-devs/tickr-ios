@@ -73,6 +73,9 @@ public struct SegmentSwitch<Value: Hashable>: View {
     .background(Palette.surface, in: shape)
     .overlay(shape.strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
     .fixedSize(horizontal: fit, vertical: false)
+    // One group holding its segments: a label given to the switch names the group, and each
+    // segment keeps its own title (VoiceOver reads "Dark, selected" inside "Theme").
+    .accessibilityElement(children: .contain)
     .animation(Tokens.Motion.quick, value: selection)
     #if os(iOS)
     // A light tick on each change of segment, as the system's segmented control gives.
