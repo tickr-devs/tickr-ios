@@ -95,6 +95,10 @@ final class FixtureProtocol: URLProtocol {
   static let labReplayFile = "lab-replay-v1.json"
   static let tradeWhatIfPath = "/trades/whatif"
   static let tradeWhatIfFile = "trade-whatif-v1.json"
+  static let alertsPath = "/alerts"
+  static let alertsFile = "alerts-v1.json"
+  static let configPath = "/config"
+  static let configFile = "config-v1.json"
   /// HTTP status codes, version and the JSON content type of an answer.
   static let ok = 200
   static let notFound = 404
@@ -128,6 +132,8 @@ final class FixtureProtocol: URLProtocol {
     case jobsPath: return jobsFile
     case labReplayPath: return labReplayFile
     case tradeWhatIfPath: return tradeWhatIfFile
+    case alertsPath: return alertsFile
+    case configPath: return configFile
     default:
       guard path.hasPrefix(daysPath + "/") else { return nil }
       return dayFiles[String(path.dropFirst(daysPath.count + 1))]
