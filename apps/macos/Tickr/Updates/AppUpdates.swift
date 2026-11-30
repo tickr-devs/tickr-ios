@@ -16,6 +16,9 @@ public final class AppUpdates {
     case available(StoreRelease)
     /// A TestFlight build: TestFlight brings its updates.
     case testFlight
+    /// A build installed directly (from Xcode), with no App Store or TestFlight record: its updates
+    /// come with the next install.
+    case direct
     /// No source of updates could be read.
     case failed
   }
@@ -69,7 +72,7 @@ public final class AppUpdates {
     case .testFlight:
       answer = .testFlight
     case .unknown:
-      answer = .failed
+      answer = .direct
     case .appStore:
       switch await lookUp() {
       case .newer(let release): answer = .available(release)
