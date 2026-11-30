@@ -38,8 +38,9 @@ public struct PositionPriceChart: View {
 
   /// `points` oldest first, ending at the current price. `live`: that price is current, else the
   /// line and its pill are dim.
-  public init(points: [Point], entry: Decimal, stop: Decimal?, live: Bool, entryLabel: Text, stopLabel: Text?,
-    nowLabel: Text) {
+  public init(
+    points: [Point], entry: Decimal, stop: Decimal?, live: Bool, entryLabel: Text, stopLabel: Text?, nowLabel: Text
+  ) {
     self.points = points
     self.entry = entry
     self.stop = stop
