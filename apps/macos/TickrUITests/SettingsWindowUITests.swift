@@ -27,12 +27,18 @@ final class SettingsWindowUITests: XCTestCase {
   static let timeout: TimeInterval = 10
   /// How long a tab is given to draw before its picture, in seconds.
   static let drawSeconds: TimeInterval = 1
-  /// How much the screen's mean brightness (0–1) must move to count as changed.
-  static let changed = 0.01
+  /// How far the screen's thumbnail must move (mean difference of its colours, 0–1) to count as
+  /// changed; each line of the log also keeps the largest difference seen, to check this against.
+  static let changed = 0.005
+  /// Side of the screen's thumbnail, in pixels.
+  static let thumbSide = 16
   /// Each appearance switch is measured this many times, each watched this long, in seconds:
   /// the fade (0.4 s) and more.
   static let switches = 3
   static let watchSeconds: TimeInterval = 2
+  /// Tabs clicked for the comparison: a plain change of what the window shows, through the same
+  /// clicks and pictures, so its time is what the test harness itself takes.
+  static let comparisonTabs = ["notifications", "general"]
   /// One RGBA pixel: four bytes, the first three its colour.
   static let pixelBytes = 4
   static let colourBytes = 3
@@ -76,10 +82,10 @@ final class SettingsWindowUITests: XCTestCase {
     XCTAssertEqual(first?.width ?? 0, Self.width, accuracy: 1, "window width \(String(describing: first))")
   }
 
-  /// Light and Dark, each chosen `switches` times: the app's colours change. For each switch the
-  /// log keeps how long after the click the screen began to change and when it stopped changing,
-  /// read from pictures of the whole screen (which never wait for the app, unlike an element's
-  /// picture), and how far apart those pictures are.
+  /// Light and Dark, each chosen `switches` times, and for comparison a tab switch as often: for
+  /// each switch the log keeps how long after the click the screen began to change and when it
+  /// stopped changing, read from pictures of the whole screen (which never wait for the app,
+  /// unlike an element's picture), and how far apart those pictures are.
   @MainActor
   func testAppearanceChangesAtOnce() {
     let (app, window) = openSettings()
@@ -89,20 +95,13 @@ final class SettingsWindowUITests: XCTestCase {
         let target = window.buttons.matching(NSPredicate(format: "label == %@", Self.theme))
           .element(boundBy: Self.choices[choice] ?? 0)
         XCTAssertTrue(target.waitForExistence(timeout: Self.timeout), "no \(choice)\n\(app.debugDescription)")
-        let before = Self.brightness()
-        let start = Date.now
-        target.click()
-        var samples: [(TimeInterval, Double)] = []
-        while Date.now.timeIntervalSince(start) < Self.watchSeconds {
-          samples.append((Date.now.timeIntervalSince(start), Self.brightness()))
-        }
-        let after = samples.last?.1 ?? before
-        let began = samples.first { abs($0.1 - before) > Self.changed }?.0
-        let settled = samples.first { abs($0.1 - after) <= Self.changed }?.0
-        XCTAssertNotNil(began, "\(choice) never changed the screen")
-        let gap = samples.count > 1 ? (samples.last?.0 ?? 0) / Double(samples.count - 1) : 0
-        times.append("\(choice) began \(Self.seconds(began)) settled \(Self.seconds(settled))"
-          + " (pictures every \(Self.seconds(gap)))")
+        let line = Self.watch(target)
+        XCTAssertNotNil(line.began, "\(choice) never changed the screen")
+        times.append("\(choice) \(line.text)")
+      }
+      for tab in Self.comparisonTabs {
+        let target = app.descendants(matching: .any)[Self.tabPrefix + tab].firstMatch
+        times.append("tab \(tab) \(Self.watch(target).text)")
       }
     }
     // In the run's log too: the result bundle is not kept by every CI run.
@@ -113,26 +112,51 @@ final class SettingsWindowUITests: XCTestCase {
     add(note)
   }
 
+  /// Clicks `target` and watches the screen for `watchSeconds`.
+  @MainActor
+  private static func watch(_ target: XCUIElement) -> (began: TimeInterval?, text: String) {
+    let before = thumbnail()
+    let start = Date.now
+    target.click()
+    var samples: [(TimeInterval, [Double])] = []
+    while Date.now.timeIntervalSince(start) < watchSeconds {
+      samples.append((Date.now.timeIntervalSince(start), thumbnail()))
+    }
+    let after = samples.last?.1 ?? before
+    let began = samples.first { difference($0.1, before) > changed }?.0
+    let settled = samples.first { difference($0.1, after) <= changed }?.0
+    let peak = samples.map { difference($0.1, before) }.max() ?? 0
+    let gap = samples.count > 1 ? (samples.last?.0 ?? 0) / Double(samples.count - 1) : 0
+    let text = "began \(seconds(began)) settled \(seconds(settled)) (pictures every \(seconds(gap)),"
+      + " largest difference \(peak.formatted(.number.precision(.fractionLength(3)))))"
+    return (began, text)
+  }
+
+  /// Mean difference of two thumbnails' colours, 0 (same) to 1.
+  private static func difference(_ one: [Double], _ other: [Double]) -> Double {
+    guard one.count == other.count, !one.isEmpty else { return 1 }
+    return zip(one, other).map { abs($0 - $1) }.reduce(0, +) / Double(one.count)
+  }
+
   private static func seconds(_ value: TimeInterval?) -> String {
     value.map { "\($0.formatted(.number.precision(.fractionLength(3)))) s" } ?? "never"
   }
 
-  /// The screen's mean brightness, 0 (black) to 1 (white), from its picture scaled to one pixel.
+  /// The screen's picture scaled to `thumbSide` × `thumbSide`: its colours, 0–1, three a pixel.
   @MainActor
-  private static func brightness() -> Double {
+  private static func thumbnail() -> [Double] {
     let image = XCUIScreen.main.screenshot().image
-    guard let picture = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return 0 }
-    var pixel = [UInt8](repeating: 0, count: Self.pixelBytes)
-    let drawn = pixel.withUnsafeMutableBytes { bytes -> Bool in
-      guard let context = CGContext(data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: UInt8.bitWidth,
-        bytesPerRow: Self.pixelBytes, space: CGColorSpaceCreateDeviceRGB(),
+    guard let picture = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return [] }
+    var pixels = [UInt8](repeating: 0, count: thumbSide * thumbSide * pixelBytes)
+    let drawn = pixels.withUnsafeMutableBytes { bytes -> Bool in
+      guard let context = CGContext(data: bytes.baseAddress, width: thumbSide, height: thumbSide,
+        bitsPerComponent: UInt8.bitWidth, bytesPerRow: thumbSide * pixelBytes, space: CGColorSpaceCreateDeviceRGB(),
         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
       context.interpolationQuality = .medium
-      context.draw(picture, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+      context.draw(picture, in: CGRect(x: 0, y: 0, width: thumbSide, height: thumbSide))
       return true
     }
-    guard drawn else { return 0 }
-    let colours = pixel.prefix(Self.colourBytes)
-    return colours.map { Double($0) / Double(UInt8.max) }.reduce(0, +) / Double(colours.count)
+    guard drawn else { return [] }
+    return pixels.enumerated().filter { $0.offset % pixelBytes < colourBytes }.map { Double($0.element) / Double(UInt8.max) }
   }
 }
