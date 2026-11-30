@@ -1,0 +1,126 @@
+import AppKit
+import XCTest
+
+/// The Settings window (⌘,) on the fixture API: every tab keeps the window's one size (the
+/// design's compact width), and choosing Light or Dark changes the window's colours. Each tab's
+/// picture and how long each appearance switch took to show are kept as the run's attachments.
+final class SettingsWindowUITests: XCTestCase {
+  /// Environment variable of the fixture API (PreviewAPI.fixturesKey in the app) and its value.
+  static let fixturesKey = "TICKR_FIXTURES"
+  static let fixturesOn = "1"
+  /// English, no restored windows, no first-run tour, a development address that needs no
+  /// sign-in, and the app started in the light appearance.
+  static let arguments = [
+    "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-ApplePersistenceIgnoreState", "YES",
+    "-showTour", "NO", "-apiBaseURL", "http://127.0.0.1:8766", "-appearance", "light",
+  ]
+  /// The Settings tab buttons (SettingsTab.buttonID).
+  static let tabs = ["general", "trading", "notifications", "environment", "storage", "advanced"]
+  static let tabPrefix = "settings-tab-"
+  /// The window's width in points (SettingsView.width), which this test target cannot read.
+  static let width: CGFloat = 680
+  /// The Appearance choices' English labels (settings.themeLight, settings.themeDark).
+  static let light = "Light"
+  static let dark = "Dark"
+  /// How long an element may take to appear, in seconds.
+  static let timeout: TimeInterval = 10
+  /// How long a tab is given to draw before its picture, in seconds.
+  static let drawSeconds: TimeInterval = 1
+  /// How much the window's mean brightness (0–1) must move to count as changed.
+  static let changed = 0.05
+  /// Each appearance switch is measured this many times, and how long the fade is let finish.
+  static let switches = 3
+  static let fadeSeconds: TimeInterval = 1
+  /// One RGBA pixel: four bytes, the first three its colour.
+  static let pixelBytes = 4
+  static let colourBytes = 3
+
+  override func setUpWithError() throws {
+    continueAfterFailure = false
+  }
+
+  @MainActor
+  private func openSettings() -> (XCUIApplication, XCUIElement) {
+    let app = XCUIApplication()
+    app.launchArguments = Self.arguments
+    app.launchEnvironment[Self.fixturesKey] = Self.fixturesOn
+    app.launch()
+    XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: Self.timeout), "no window after launch")
+    app.typeKey(",", modifierFlags: .command)
+    let general = app.descendants(matching: .any)[Self.tabPrefix + Self.tabs[0]].firstMatch
+    XCTAssertTrue(general.waitForExistence(timeout: Self.timeout), "no Settings\n\(app.debugDescription)")
+    let window = app.windows.containing(.any, identifier: Self.tabPrefix + Self.tabs[0]).firstMatch
+    return (app, window)
+  }
+
+  /// Every tab: the same window size, the design's width, and a picture of it.
+  @MainActor
+  func testEveryTabKeepsTheWindowsOneSize() {
+    let (app, window) = openSettings()
+    var sizes: [String: CGSize] = [:]
+    for tab in Self.tabs {
+      app.descendants(matching: .any)[Self.tabPrefix + tab].firstMatch.click()
+      _ = XCTWaiter.wait(for: [XCTestExpectation(description: "draw")], timeout: Self.drawSeconds)
+      sizes[tab] = window.frame.size
+      let picture = XCTAttachment(screenshot: window.screenshot())
+      picture.name = "settings-\(tab)"
+      picture.lifetime = .keepAlways
+      add(picture)
+    }
+    let first = sizes[Self.tabs[0]]
+    for (tab, size) in sizes {
+      XCTAssertEqual(size, first, "\(tab) resized the window: \(sizes)")
+    }
+    XCTAssertEqual(first?.width ?? 0, Self.width, accuracy: 1, "window width \(String(describing: first))")
+  }
+
+  /// Light and Dark, each chosen `switches` times: the window's colours change, and how long
+  /// after the click they started to (each read includes the time a window picture takes).
+  @MainActor
+  func testAppearanceChangesAtOnce() {
+    let (app, window) = openSettings()
+    var times: [String] = []
+    for _ in 0..<Self.switches {
+      for choice in [Self.dark, Self.light] {
+        let target = window.buttons[choice].firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout: Self.timeout), "no \(choice)\n\(app.debugDescription)")
+        let before = Self.brightness(window)
+        let start = Date.now
+        target.click()
+        var elapsed: TimeInterval?
+        while Date.now.timeIntervalSince(start) < Self.timeout {
+          if abs(Self.brightness(window) - before) > Self.changed {
+            elapsed = Date.now.timeIntervalSince(start)
+            break
+          }
+        }
+        XCTAssertNotNil(elapsed, "\(choice) never changed the window")
+        times.append("\(choice) \((elapsed ?? Self.timeout).formatted(.number.precision(.fractionLength(3)))) s")
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "fade")], timeout: Self.fadeSeconds)
+      }
+    }
+    let note = XCTAttachment(string: times.joined(separator: "\n"))
+    note.name = "appearance-switch-times"
+    note.lifetime = .keepAlways
+    add(note)
+  }
+
+  /// The window's mean brightness, 0 (black) to 1 (white), from its picture scaled to one pixel.
+  @MainActor
+  private static func brightness(_ window: XCUIElement) -> Double {
+    let image = window.screenshot().image
+    guard let picture = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return 0 }
+    var pixel = [UInt8](repeating: 0, count: Self.pixelBytes)
+    let drawn = pixel.withUnsafeMutableBytes { bytes -> Bool in
+      guard let context = CGContext(data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: UInt8.bitWidth,
+        bytesPerRow: Self.pixelBytes, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+      context.interpolationQuality = .medium
+      context.draw(picture, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+      return true
+    }
+    guard drawn else { return 0 }
+    let colours = pixel.prefix(Self.colourBytes)
+    return colours.map { Double($0) / Double(UInt8.max) }.reduce(0, +) / Double(colours.count)
+  }
+}
