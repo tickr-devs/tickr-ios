@@ -86,6 +86,31 @@ final class SettingsWindowUITests: XCTestCase {
     XCTAssertEqual(first?.width ?? 0, Self.width, accuracy: 1, "window width \(String(describing: first))")
   }
 
+  /// Panes taller than the window, and how far a scroll moves them, in points of the wheel.
+  static let longTabs = ["notifications", "advanced", "general"]
+  static let scrollDelta: CGFloat = -600
+
+  /// Every pane taller than the window scrolls: the wheel over the pane moves its content.
+  @MainActor
+  func testLongPanesScroll() {
+    let (app, window) = openSettings()
+    var stuck: [String] = []
+    for tab in Self.longTabs {
+      app.descendants(matching: .any)[Self.tabPrefix + tab].firstMatch.click()
+      _ = XCTWaiter.wait(for: [XCTestExpectation(description: "draw")], timeout: Self.drawSeconds)
+      // The pointer rests over the pane first: a card it lights is in both pictures.
+      let point = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+      point.hover()
+      _ = XCTWaiter.wait(for: [XCTestExpectation(description: "hover")], timeout: Self.drawSeconds)
+      let before = Self.thumbnail(of: window)
+      point.scroll(byDeltaX: 0, deltaY: Self.scrollDelta)
+      _ = XCTWaiter.wait(for: [XCTestExpectation(description: "scroll")], timeout: Self.drawSeconds)
+      let moved = Self.difference(Self.thumbnail(of: window), before)
+      if moved <= Self.changed { stuck.append("\(tab) (\(moved))") }
+    }
+    XCTAssertEqual(stuck, [], "these panes did not scroll: \(stuck)")
+  }
+
   /// Light and Dark, each chosen `switches` times, and for comparison a tab switch as often: for
   /// each switch the log keeps how long after the click the screen began to change and when it
   /// stopped changing, read from pictures of the whole screen (which never wait for the app,
@@ -149,10 +174,19 @@ final class SettingsWindowUITests: XCTestCase {
     value.map { "\($0.formatted(.number.precision(.fractionLength(3)))) s" } ?? "never"
   }
 
+  /// The element's picture scaled to `thumbSide` × `thumbSide`, as `thumbnail()`.
+  @MainActor
+  private static func thumbnail(of element: XCUIElement) -> [Double] {
+    pixels(element.screenshot().image)
+  }
+
   /// The screen's picture scaled to `thumbSide` × `thumbSide`: its colours, 0–1, three a pixel.
   @MainActor
   private static func thumbnail() -> [Double] {
-    let image = XCUIScreen.main.screenshot().image
+    pixels(XCUIScreen.main.screenshot().image)
+  }
+
+  private static func pixels(_ image: NSImage) -> [Double] {
     guard let picture = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return [] }
     var pixels = [UInt8](repeating: 0, count: thumbSide * thumbSide * pixelBytes)
     let drawn = pixels.withUnsafeMutableBytes { bytes -> Bool in
