@@ -48,6 +48,22 @@ extension L10n.Position {
   static var now: LocalizedStringResource {
     LocalizedStringResource("position.now", defaultValue: "Now", bundle: L10n.bundle)
   }
+  /// The pill at the price line's end on the position card's chart: "now 29.10".
+  static func nowLevel(_ price: String) -> LocalizedStringResource {
+    LocalizedStringResource("position.nowLevel", defaultValue: "now \(price)", bundle: L10n.bundle)
+  }
+  /// Caption of the position card's size tile.
+  static var sharesTile: LocalizedStringResource {
+    LocalizedStringResource("position.sharesTile", defaultValue: "Shares", bundle: L10n.bundle)
+  }
+  /// The size tile's figure: "34 at 29.08".
+  static func quantityAt(_ quantity: String, _ price: String) -> LocalizedStringResource {
+    LocalizedStringResource("position.quantityAt", defaultValue: "\(quantity) at \(price)", bundle: L10n.bundle)
+  }
+  /// Caption of the position card's most-it-can-lose tile.
+  static var maxLossTile: LocalizedStringResource {
+    LocalizedStringResource("position.maxLossTile", defaultValue: "Max loss", bundle: L10n.bundle)
+  }
 }
 
 extension L10n.Flow {

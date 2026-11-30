@@ -29,6 +29,25 @@ public enum Board {
       resultUsd: status.resultTodayUsd.value, beforeFees: status.resultBeforeFees)
   }
 
+  /// Today's result with the open positions at their current price: the closed trades'
+  /// (`StatusV1.resultTodayUsd`) plus each open position's unrealized result in `open`, by symbol,
+  /// the same figure its row shows. While any open position has no current price, the closed
+  /// trades' alone: a partial sum would mislead.
+  public static func todayResult(_ status: StatusV1, open: [String: Decimal]) -> Decimal {
+    let closed = status.resultTodayUsd.value
+    let marked = status.positions.compactMap { open[$0.symbol] }
+    guard marked.count == status.positions.count else { return closed }
+    return marked.reduce(closed, +)
+  }
+
+  /// Today's numbers with the result at `todayResult`; the trades, wins and losses stay the
+  /// closed trades'.
+  public static func todayStats(_ status: StatusV1, open: [String: Decimal]) -> DayStats {
+    let closed = dayStats(status)
+    return DayStats(trades: closed.trades, wins: closed.wins, losses: closed.losses,
+      resultUsd: todayResult(status, open: open), beforeFees: closed.beforeFees)
+  }
+
   /// A recorded day's numbers, as GET /days summarizes it.
   public static func dayStats(_ day: DaySummary) -> DayStats {
     DayStats(

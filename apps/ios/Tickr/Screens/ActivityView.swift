@@ -56,7 +56,7 @@ struct ActivityView: View {
         let isToday = activity.sessionDay(of: status) == activity.today
         let day = DayText.day(status.writtenAt.date)
         DayCard(label: String(localized: isToday ? L10n.Common.today(day) : L10n.Activity.lastSession(day)),
-          live: isToday && model.response?.stale == false, figures: DayFigures(status))
+          live: isToday && model.response?.stale == false, figures: DayFigures(status, open: prices.openResults))
           .rise(step: Order.day.rawValue)
         panes(status: status)
       }
@@ -492,9 +492,10 @@ private struct DayFigures: Equatable {
     self.curve = curve
   }
 
-  /// Today, live from the status.
-  init(_ status: StatusV1) {
-    let stats = Board.dayStats(status)
+  /// Today, live from the status, with the open positions' results by symbol at their current
+  /// price (`Board.todayResult`).
+  init(_ status: StatusV1, open: [String: Decimal]) {
+    let stats = Board.todayStats(status, open: open)
     result = stats.resultUsd
     counts = L10n.Activity.counts(stats.trades, stats.wins, stats.losses, status.positions.count)
     tally = Tally(closed: stats.trades, wins: stats.wins, losses: stats.losses, open: status.positions.count)
