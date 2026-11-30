@@ -115,14 +115,14 @@ final class SettingsWindowUITests: XCTestCase {
   /// and an end, as a trackpad sends them (a wheel's events carry no phase).
   @MainActor
   func testLongPanesScrollWithTrackpad() {
-    checkLongPanesScroll(by: "trackpad") { _, location in Self.swipe(at: location, phased: true) }
+    checkLongPanesScroll(by: "trackpad") { _, location in Self.swipe(at: location, phased: true, to: Self.appPID()) }
   }
 
   /// The same pixel events without a phase: a control for the trackpad test, so a failure there
   /// says whether the phases or the posted events themselves are what the pane ignores.
   @MainActor
   func testLongPanesScrollWithPixelEvents() {
-    checkLongPanesScroll(by: "pixels") { _, location in Self.swipe(at: location, phased: false) }
+    checkLongPanesScroll(by: "pixels") { _, location in Self.swipe(at: location, phased: false, to: Self.appPID()) }
   }
 
   @MainActor
@@ -168,18 +168,25 @@ final class SettingsWindowUITests: XCTestCase {
     XCTAssertEqual(stuck, [], "these panes did not scroll to their end by \(device): \(notes)")
   }
 
+  /// The app under test: the frontmost app while its Settings window is open.
+  @MainActor
+  private static func appPID() -> pid_t {
+    NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
+  }
+
   /// One two-finger swipe up the trackpad at `location` (screen points, top left origin): a
   /// began event, `swipeSteps` changes of `swipeStep` pixels each, and an ended event; without
   /// `phased`, only the changes, with no phase.
   @MainActor
-  private static func swipe(at location: CGPoint, phased: Bool) {
+  private static func swipe(at location: CGPoint, phased: Bool, to pid: pid_t) {
     func post(_ pixels: Int32, phase: CGScrollPhase?) {
       guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: pixels,
         wheel2: 0, wheel3: 0) else { return }
       event.location = location
       event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
       if let phase { event.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase.rawValue)) }
-      event.post(tap: .cghidEventTap)
+      // Straight to the app: a test runner may not post into the system's event stream.
+      event.postToPid(pid)
       _ = XCTWaiter.wait(for: [XCTestExpectation(description: "swipe")], timeout: Self.swipeInterval)
     }
     if phased { post(0, phase: .began) }
