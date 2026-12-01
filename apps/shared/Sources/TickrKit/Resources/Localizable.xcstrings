@@ -5104,6 +5104,40 @@
         }
       }
     },
+    "kit.dayParts.closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerradas %@"
+          }
+        }
+      }
+    },
+    "kit.dayParts.open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abiertas %@"
+          }
+        }
+      }
+    },
     "kit.dayPick.closed" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -55,6 +55,8 @@ public enum Tokens {
     public static let annotationSize: CGFloat = 10.5
     /// Large figures inside cards (a result, a symbol).
     public static let metricSize: CGFloat = 24
+    /// The day result inside the Mac Today ring (board PTodayRing).
+    public static let ringFigureSize: CGFloat = 19
     /// The single most important figure on a screen.
     public static let heroSize: CGFloat = 34
     /// The headline figure set apart from cards (Overview's day result on the Mac).
@@ -88,6 +90,8 @@ public enum Tokens {
     public static let annotation = Font.system(.caption2, design: .monospaced)
     public static let annotationBold = Font.system(.caption2, design: .monospaced, weight: .bold)
     public static let metric = Font.system(.title2, design: .monospaced, weight: .bold)
+    /// The day result inside the Today ring: title2 (22), the text style nearest the board's 25.
+    public static let ringFigure = Font.system(.title2, design: .monospaced, weight: .bold)
     public static let hero = Font.system(.largeTitle, design: .monospaced, weight: .bold)
     public static let display = Font.system(.largeTitle, design: .monospaced, weight: .bold)
     public static let title = Font.system(.title, weight: .bold)
@@ -109,6 +113,7 @@ public enum Tokens {
     public static let annotation = Font.system(size: annotationSize, design: .monospaced)
     public static let annotationBold = Font.system(size: annotationSize, weight: .bold, design: .monospaced)
     public static let metric = Font.system(size: metricSize, weight: .bold, design: .monospaced)
+    public static let ringFigure = Font.system(size: ringFigureSize, weight: .bold, design: .monospaced)
     public static let hero = Font.system(size: heroSize, weight: .bold, design: .monospaced)
     public static let display = Font.system(size: displaySize, weight: .bold, design: .monospaced)
     public static let title = Font.system(size: titleSize, weight: .bold)

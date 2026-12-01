@@ -338,8 +338,9 @@ struct AlarmPulse: ViewModifier {
   }
 }
 
-/// The day's result beside the header, right-aligned and large, as the design sets it apart
-/// from the cards; on the one-column board one line under the header that wraps rather than cuts
+/// The day's result beside the header, right-aligned (board PTodayRing, the Mac row): its caption,
+/// then the ring with the figure inside and, beside it, the ring's parts in words, the closed
+/// trades' wins and losses and the open positions; on the one-column board the same, leading
 /// (MainNarrow v110, 640-point board).
 private struct DayResult: View {
   @Environment(AppModel.self) private var model
@@ -350,56 +351,47 @@ private struct DayResult: View {
   /// no day had.
   @State private var countedDay: WireDate?
 
-  /// Size of the result's sparkline, in points, as the design draws it.
-  static let sparklineWidth: CGFloat = 200
-  static let sparklineHeight: CGFloat = 26
+  /// The ring's side and line width and the gap to the words beside it, in points; the clear
+  /// share of the circumference between its parts (board PTodayRing).
+  static let ringSide: CGFloat = 132
+  static let ringLine: CGFloat = 10
+  static let ringGap: CGFloat = 14
+  static let partGap = 0.012
+
+  private var alignment: HorizontalAlignment { layout.resultInline ? .leading : .trailing }
+  private var frameAlignment: Alignment { layout.resultInline ? .leading : .trailing }
 
   var body: some View {
     Group {
-      if model.connectionState.isNeverConnected || (model.isLive && model.status == nil) {
-        // Nothing was ever read, or the bot has written no status: the result is unknown, never
+      if model.connectionState.isNeverConnected {
+        // Nothing was ever read or the bot has written no status: the result is unknown, never
         // "$0.00" (mockup "no connection" v2), on screen and to VoiceOver.
-        VStack(alignment: layout.resultInline ? .leading : .trailing, spacing: Tokens.Space.xxs) {
+        VStack(alignment: alignment, spacing: Tokens.Space.xxs) {
           CardLabel(L10n.Overview.dayResult)
           Text(verbatim: ApiText.missing)
             .font(Tokens.Typography.display)
             .foregroundStyle(Palette.textQuaternary)
         }
-        .frame(maxWidth: .infinity, alignment: layout.resultInline ? .leading : .trailing)
+        .frame(maxWidth: .infinity, alignment: frameAlignment)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(L10n.Overview.dayResultUnavailable))
       } else if model.dayPending {
         // The picked day's result is still being read: a skeleton, never "$0.00".
-        VStack(alignment: layout.resultInline ? .leading : .trailing, spacing: Tokens.Space.xxs) {
+        VStack(alignment: alignment, spacing: Tokens.Space.xxs) {
           CardLabel(L10n.Overview.dayResult)
           Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines, leadingValue: true) }
-            .frame(width: Self.sparklineWidth)
+            .frame(width: Self.ringSide)
         }
-        .frame(maxWidth: .infinity, alignment: layout.resultInline ? .leading : .trailing)
-      } else if layout.resultInline {
-        WrapRow(spacing: Tokens.Space.m) {
-          CardLabel(L10n.Overview.dayResult)
-          MoneyText(value: counted, font: Tokens.Typography.display)
-          Text(verbatim: subtitle).font(Tokens.Typography.annotation).foregroundStyle(Palette.textQuaternary)
-          if model.shownResultBeforeFees { beforeFees }
-          sparkline
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: frameAlignment)
       } else {
-        VStack(alignment: .trailing, spacing: Tokens.Space.xxs) {
+        VStack(alignment: alignment, spacing: Tokens.Space.s) {
           CardLabel(L10n.Overview.dayResult)
-          MoneyText(value: counted, font: Tokens.Typography.display)
-          Text(verbatim: subtitle).font(Tokens.Typography.annotation).foregroundStyle(Palette.textQuaternary)
-            .multilineTextAlignment(.trailing)
-          if model.shownResultBeforeFees {
-            // Wraps rather than cuts, in either language.
-            beforeFees
-              .multilineTextAlignment(.trailing)
-              .fixedSize(horizontal: false, vertical: true)
+          HStack(spacing: Self.ringGap) {
+            ring
+            facts
           }
-          sparkline
         }
-        .frame(maxWidth: .infinity, alignment: .trailing)
+        .frame(maxWidth: .infinity, alignment: frameAlignment)
       }
     }
     // A not-clean recorded day: its causes in plain words under the result (board DayReasons).
@@ -413,25 +405,56 @@ private struct DayResult: View {
     .onChange(of: model.shownDay) { countUp() }
   }
 
-  private var beforeFees: some View {
-    Text(L10n.Overview.beforeFees)
-      .font(Tokens.Typography.annotation)
-      .foregroundStyle(Palette.warningText)
-  }
-
-  private var sparkline: some View {
-    DrawnSparkline(values: model.cumulativeResults, color: Palette.result(model.shownDayTotal))
-      .frame(width: Self.sparklineWidth, height: Self.sparklineHeight)
-  }
-
-  private var subtitle: String {
-    var text = String(localized: L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
-    let unrealized = model.positions.compactMap(\.unrealized)
-    // Only when every open position has a fresh price; a partial sum would mislead.
-    if model.isLive && !model.positions.isEmpty && unrealized.count == model.positions.count {
-      text += String(localized: L10n.Overview.openResult(Money.signedUSD(unrealized.reduce(0, +))))
+  /// The closed trades' part, then the open positions' part, each as long as its share of both
+  /// and in its sign's colour; an empty track with "—" while an open position has no current
+  /// price, never the closed trades alone.
+  private var ring: some View {
+    let parts = model.shownDayParts
+    let closed = parts?.closed ?? 0
+    let open = parts?.open ?? 0
+    return ResultRing(fraction: parts?.closedShare ?? 0, color: Tone.result(closed).fill,
+      trailing: parts?.openShare ?? 0, trailingColor: Tone.result(open).fill,
+      halo: Tone.result(parts?.total ?? 0).fill, lineWidth: Self.ringLine, gap: Self.partGap) {
+      VStack(spacing: Tokens.Space.xxs) {
+        if model.isLive { CardLabel(L10n.Common.today) }
+        if parts == nil {
+          Text(verbatim: ApiText.missing)
+            .font(Tokens.Typography.ringFigure)
+            .foregroundStyle(Palette.textQuaternary)
+            .accessibilityLabel(Text(L10n.Overview.dayResultUnavailable))
+        } else {
+          MoneyText(value: counted, font: Tokens.Typography.ringFigure)
+            .fixedSize()
+        }
+      }
     }
-    return text
+    .frame(width: Self.ringSide, height: Self.ringSide)
+    // Drawn anew once the result has every price, so it fills once, never on from a part.
+    .id(parts != nil)
+    .accessibilityElement(children: .combine)
+  }
+
+  /// Beside the ring: its parts in words, the closed trades' counts, the open positions.
+  private var facts: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      DayPartsLegend(model.shownDayParts, font: Tokens.Typography.calloutMono.weight(.semibold),
+        amount: Money.signedUSD)
+      Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(Palette.textTertiary)
+      if model.isLive && !model.positions.isEmpty {
+        Text(L10n.Overview.openCount(model.positions.count))
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.textTertiary)
+      }
+      if model.shownResultBeforeFees {
+        // Wraps rather than cuts, in either language.
+        Text(L10n.Overview.beforeFees)
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.warningText)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
   }
 
   private func countUp() {
@@ -441,7 +464,7 @@ private struct DayResult: View {
     let sameDay = first || countedDay == model.shownDay
     countedDay = model.shownDay
     let motion = first ? Tokens.Motion.fill : Tokens.Motion.live
-    withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownDayTotal }
+    withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownDayTotal ?? 0 }
   }
 }
 

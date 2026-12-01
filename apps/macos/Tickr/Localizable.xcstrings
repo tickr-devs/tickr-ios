@@ -7342,19 +7342,19 @@
         }
       }
     },
-    "overview.openResult" : {
+    "overview.openCount" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · open %@"
+            "value" : "%lld open"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · abierta %@"
+            "value" : "%lld abiertas"
           }
         }
       }

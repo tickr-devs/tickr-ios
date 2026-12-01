@@ -322,8 +322,8 @@ extension HomeView {
 
   /// What VoiceOver says for the day's ring: the result and counts once the day is read, else
   /// that there is no data yet.
-  static func dayResultLabel(stats: Board.DayStats?, result: Decimal) -> LocalizedStringResource {
-    guard let stats else { return L10n.Home.dayResultUnavailable }
+  static func dayResultLabel(stats: Board.DayStats?, result: Decimal?) -> LocalizedStringResource {
+    guard let stats, let result else { return L10n.Home.dayResultUnavailable }
     return L10n.Home.dayResult(Money.signedUSD(result), stats.wins, stats.losses)
   }
 
@@ -472,9 +472,11 @@ enum EntriesGlyph {
 /// The headline on its own row, and under it the ring with the day's result; in landscape, where
 /// the board has no room for the ring, the result as a figure over the facts.
 private struct Summary: View {
-  /// Side of the result ring and the width of its track and arc, in points.
-  static let ringSide: CGFloat = 136
+  /// Side of the result ring and the width of its track and arc, in points (board PTodayRing).
+  static let ringSide: CGFloat = 170
   static let ringLine: CGFloat = 10
+  /// Clear share of the circumference between the ring's closed and open parts (board PTodayRing).
+  static let partGap = 0.012
   /// Width of the ring's figures as a share of its side: the square inside the circle.
   static let innerShare: CGFloat = 0.7
 
@@ -490,9 +492,12 @@ private struct Summary: View {
   var showsRing = true
 
   var body: some View {
-    // Today counts the open positions at their current price; a recorded day is flat.
-    let stats = past.map(Board.dayStats) ?? model.status.map { Board.todayStats($0, open: open) }
-    let result = stats?.resultUsd ?? 0
+    // The wins and losses are the closed trades'. The result is in two parts (board PTodayRing):
+    // today's closed trades and its open positions at their current price, nil ("—") until every
+    // one has a price; a recorded day is flat, its closed trades only.
+    let stats = past.map(Board.dayStats) ?? model.status.map(Board.dayStats)
+    let parts = past.map { Board.DayParts(closed: $0.resultUsd.value, open: 0) }
+      ?? model.status.flatMap { Board.todayParts($0, open: open) }
     let headline = model.headline
     // A recorded day says so, in the highlight colour and without a pulse; the live headline is about today.
     // While the link is down the banner above speaks; no headline about a bot we cannot hear.
@@ -512,9 +517,12 @@ private struct Summary: View {
           .tourMarked()
       }
       RowStack(spacing: Tokens.Space.l) {
-        if showsRing { ring(stats: stats, result: result) }
+        if showsRing { ring(stats: stats, parts: parts) }
         VStack(alignment: .leading, spacing: Tokens.Space.s) {
-          if !showsRing { resultLine(stats: stats, result: result) }
+          if !showsRing { resultLine(stats: stats, parts: parts) }
+          // The ring's parts in words above the wins and losses, a line each, a zero part left
+          // out (board PTodayRing).
+          DayPartsLegend(parts, font: Tokens.Typography.subheadlineMono.weight(.semibold), amount: Money.signedUSD)
           if stats?.beforeFees == true {
             // The ring's result does not count the broker's fees yet; wraps rather than cuts.
             Text(L10n.Home.beforeFees)
@@ -593,43 +601,48 @@ private struct Summary: View {
     }
   }
 
-  /// The day's result as a figure: a dash before the day is read, never a $0.00 we do not know;
-  /// else it counts up from zero as it appears and on to each new result (the board's count).
+  /// The day's result as a figure: a dash until the day is read and every open position has a
+  /// current price, never a $0.00 we do not know nor the closed trades alone; then the whole
+  /// result appears once, counting up from zero, and on to each new result (the board's count).
   @ViewBuilder
-  private func figure(stats: Board.DayStats?, result: Decimal) -> some View {
-    if stats == nil {
-      Text(verbatim: Format.missing)
-        .font(Tokens.Typography.metric)
-        .foregroundStyle(Palette.textQuaternary)
+  private func figure(parts: Board.DayParts?, font: Font = Tokens.Typography.metric) -> some View {
+    if let parts {
+      CountingText(NSDecimalNumber(decimal: parts.total).doubleValue, period: model.shownDay) {
+        Money.signedUSD(Decimal($0))
+      }
+      .font(font)
+      .foregroundStyle(Palette.result(parts.total))
+      // One line at its full size; the ring (or the column) grows around it.
+      .fixedSize()
     } else {
-      CountingText(NSDecimalNumber(decimal: result).doubleValue, period: model.shownDay) { Money.signedUSD(Decimal($0)) }
-        .font(Tokens.Typography.metric)
-        .foregroundStyle(Palette.result(result))
-        // One line at its full size; the ring (or the column) grows around it.
-        .fixedSize()
+      Text(verbatim: Format.missing)
+        .font(font)
+        .foregroundStyle(Palette.textQuaternary)
     }
   }
 
   /// The day's result without its ring: the label and the figure on one line.
-  private func resultLine(stats: Board.DayStats?, result: Decimal) -> some View {
+  private func resultLine(stats: Board.DayStats?, parts: Board.DayParts?) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
       CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
-      figure(stats: stats, result: result)
+      figure(parts: parts)
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(HomeView.dayResultLabel(stats: stats, result: result)))
+    .accessibilityLabel(Text(HomeView.dayResultLabel(stats: stats, result: parts?.total)))
   }
 
-  /// The day's result in its ring.
-  private func ring(stats: Board.DayStats?, result: Decimal) -> some View {
-    // Wins in the accent, then losses in the money-loss pink: a day of losses only is a pink
-    // ring, not an empty one.
-    ResultRing(fraction: stats?.winShare ?? 0, color: Palette.accent,
-      trailing: stats?.lossShare ?? 0, trailingColor: Palette.seriesATR,
-      halo: result < 0 ? Palette.seriesATR : Palette.accent, lineWidth: Self.ringLine) {
+  /// The day's result in its ring (board PTodayRing): the closed trades' part, then the open
+  /// positions' part, each as long as its share of both and in its sign's colour; an empty track
+  /// while the result waits for prices, and on a day with nothing closed or open.
+  private func ring(stats: Board.DayStats?, parts: Board.DayParts?) -> some View {
+    let closed = parts?.closed ?? 0
+    let open = parts?.open ?? 0
+    return ResultRing(fraction: parts?.closedShare ?? 0, color: Tone.result(closed).fill,
+      trailing: parts?.openShare ?? 0, trailingColor: Tone.result(open).fill,
+      halo: Tone.result(parts?.total ?? 0).fill, lineWidth: Self.ringLine, gap: Self.partGap) {
       VStack(spacing: Tokens.Space.xxs) {
         CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
-        figure(stats: stats, result: result)
+        figure(parts: parts, font: Tokens.Typography.ringFigure)
       }
       // Inside the ring's opening at every text size.
       .frame(minWidth: 0, maxWidth: ringSide * Self.innerShare)
@@ -641,9 +654,12 @@ private struct Summary: View {
     .frame(minWidth: typeSize.stacksRows ? nil : ringSide, minHeight: typeSize.stacksRows ? nil : ringSide)
     .aspectRatio(1, contentMode: .fit)
     .frame(maxWidth: ringSide)
+    // An empty track while the result waits for prices; once it has them the ring is drawn anew
+    // and fills once, never on from an earlier part.
+    .id(parts != nil)
     .accessibilityElement(children: .ignore)
     // Before the day is read the ring shows dashes; VoiceOver says so, never "$0.00, 0 wins".
-    .accessibilityLabel(Text(HomeView.dayResultLabel(stats: stats, result: result)))
+    .accessibilityLabel(Text(HomeView.dayResultLabel(stats: stats, result: parts?.total)))
   }
 }
 

@@ -14,10 +14,6 @@ public enum Board {
     /// fees. False without trades.
     public let beforeFees: Bool
 
-    /// Wins as a share of closed trades, 0 when there were none.
-    public var winShare: Double { trades == 0 ? 0 : Double(wins) / Double(trades) }
-    /// Losses as a share of closed trades, 0 when there were none.
-    public var lossShare: Double { trades == 0 ? 0 : Double(losses) / Double(trades) }
   }
 
   public static func dayStats(_ status: StatusV1) -> DayStats {
@@ -29,23 +25,55 @@ public enum Board {
       resultUsd: status.resultTodayUsd.value, beforeFees: status.resultBeforeFees)
   }
 
-  /// Today's result with the open positions at their current price: the closed trades'
-  /// (`StatusV1.resultTodayUsd`) plus each open position's unrealized result in `open`, by symbol,
-  /// the same figure its row shows. While any open position has no current price, the closed
-  /// trades' alone: a partial sum would mislead.
-  public static func todayResult(_ status: StatusV1, open: [String: Decimal]) -> Decimal {
-    let closed = status.resultTodayUsd.value
-    let marked = status.positions.compactMap { open[$0.symbol] }
-    guard marked.count == status.positions.count else { return closed }
-    return marked.reduce(closed, +)
+  /// A day's result in its two parts, as the Today ring draws them (board PTodayRing): the
+  /// closed trades' and the open positions' at their current price. Each part's share of the ring
+  /// is its size against both parts together; its colour is its sign.
+  public struct DayParts: Equatable, Sendable {
+    public let closed: Decimal
+    public let open: Decimal
+
+    public init(closed: Decimal, open: Decimal) {
+      self.closed = closed
+      self.open = open
+    }
+
+    /// The day's result: closed plus open.
+    public var total: Decimal { closed + open }
+    /// The closed part's share of the ring, 0 when both parts are 0 (an empty track).
+    public var closedShare: Double { share(closed) }
+    /// The open part's share of the ring, 0 when both parts are 0.
+    public var openShare: Double { share(open) }
+
+    /// The legend beside the ring, one line per part with `amount` its signed dollars:
+    /// "Closed −$37.84", "Open +$158.90", each with its part's result for the dot's colour; a zero
+    /// part is left out, so a day with neither has no line.
+    public func legend(_ amount: (Decimal) -> String) -> [(text: String, result: Decimal)] {
+      [(closed, L10n.dayPartsClosed), (open, L10n.dayPartsOpen)]
+        .filter { $0.0 != 0 }
+        .map { (String(localized: $0.1(amount($0.0))), $0.0) }
+    }
+
+    private func share(_ part: Decimal) -> Double {
+      let whole = abs(closed) + abs(open)
+      guard whole > 0 else { return 0 }
+      return NSDecimalNumber(decimal: abs(part) / whole).doubleValue
+    }
   }
 
-  /// Today's numbers with the result at `todayResult`; the trades, wins and losses stay the
-  /// closed trades'.
-  public static func todayStats(_ status: StatusV1, open: [String: Decimal]) -> DayStats {
-    let closed = dayStats(status)
-    return DayStats(trades: closed.trades, wins: closed.wins, losses: closed.losses,
-      resultUsd: todayResult(status, open: open), beforeFees: closed.beforeFees)
+  /// Today's result in its parts: the closed trades' (`StatusV1.resultTodayUsd`) and every open
+  /// position's unrealized result in `open`, by symbol, the same figure its row shows. Nil while
+  /// any open position has no current price: the closed part alone would show a wrong day, and a
+  /// partial sum too, so the figure waits ("—") until every price is in.
+  public static func todayParts(_ status: StatusV1, open: [String: Decimal]) -> DayParts? {
+    let marked = status.positions.compactMap { open[$0.symbol] }
+    guard marked.count == status.positions.count else { return nil }
+    return DayParts(closed: status.resultTodayUsd.value, open: marked.reduce(0, +))
+  }
+
+  /// Today's result with the open positions at their current price (`todayParts`); nil while
+  /// any open position has no current price.
+  public static func todayResult(_ status: StatusV1, open: [String: Decimal]) -> Decimal? {
+    todayParts(status, open: open)?.total
   }
 
   /// A recorded day's numbers, as GET /days summarizes it.
