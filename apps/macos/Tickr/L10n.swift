@@ -30,9 +30,6 @@ enum L10n {
     static var about: LocalizedStringResource {
       LocalizedStringResource("app.about", defaultValue: "About Tickr", bundle: L10n.bundle)
     }
-    static var name: LocalizedStringResource {
-      LocalizedStringResource("app.name", defaultValue: "Tickr", bundle: L10n.bundle)
-    }
     static var dayMenu: LocalizedStringResource {
       LocalizedStringResource("app.dayMenu", defaultValue: "Day", bundle: L10n.bundle)
     }
@@ -360,10 +357,6 @@ enum L10n {
     /// The iPad navigation bar's gear: the iPad's settings (connection, pairing, notifications).
     static var settings: LocalizedStringResource {
       LocalizedStringResource("toolbar.settings", defaultValue: "Settings", bundle: L10n.bundle)
-    }
-    /// The title bar's line before the first status.
-    static var windowLineEmpty: LocalizedStringResource {
-      LocalizedStringResource("toolbar.windowLineEmpty", defaultValue: "tickr", bundle: L10n.bundle)
     }
     /// The day stepper's label on the live day ("Mon, Nov 16 · today").
     static func dayToday(_ day: String) -> LocalizedStringResource {

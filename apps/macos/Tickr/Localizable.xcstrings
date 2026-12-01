@@ -69,23 +69,6 @@
         }
       }
     },
-    "app.name" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tickr"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tickr"
-          }
-        }
-      }
-    },
     "app.nextTradingDay" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13816,23 +13799,6 @@
         }
       }
     },
-    "toolbar.closedTrades" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld closed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld cerradas"
-          }
-        }
-      }
-    },
     "toolbar.dayToday" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14016,74 +13982,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "actualizado %@"
-          }
-        }
-      }
-    },
-    "toolbar.windowLineEmpty" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr"
-          }
-        }
-      }
-    },
-    "toolbar.windowLineEnvironment" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr — %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr — %@"
-          }
-        }
-      }
-    },
-    "toolbar.windowLineSection" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr — %1$@ — %2$@ — %3$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr — %1$@ — %2$@ — %3$@"
-          }
-        }
-      }
-    },
-    "toolbar.windowLineSectionOnly" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr — %1$@ — %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr — %1$@ — %2$@"
           }
         }
       }
