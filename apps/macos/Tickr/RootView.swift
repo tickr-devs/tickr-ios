@@ -22,9 +22,8 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
     }
   }
 
-  /// SF Symbols of the Overview's buttons that open the Chart and Trades & days (the sidebar
-  /// draws its own `glyph`s).
-  static let chartSymbol = "chart.line.uptrend.xyaxis"
+  /// SF Symbol of the Overview's button that opens Trades & days (the sidebar draws its own
+  /// `glyph`s).
   static let tradesSymbol = "text.alignleft"
 
   /// The section a tour tip's screen is on: positions live on the Overview.
@@ -572,6 +571,11 @@ private struct WindowToolbar: ToolbarContent {
     }
     .sharedBackgroundVisibility(.hidden)
     ToolbarSpacer(.flexible)
+    // The demo day says so at the top of every section; Overview's header badge says it there.
+    ToolbarItem(placement: .primaryAction) {
+      TitleBarDemoBadge()
+    }
+    .sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) {
       DayStepper(fit: fit)
     }
@@ -721,12 +725,12 @@ struct DayControls: View {
     Group {
       // On the demo day there is one day: no arrows, no days' popover and no Today that would do
       // nothing (they also pushed the stepper into the toolbar's overflow in a narrow window).
+      // The day alone, dimmed as a control that is off: the header's DEMO badge says why.
       if model.dayLocked {
-        Text(L10n.Toolbar.dayDemo(DayText.day(model.today)))
+        Text(verbatim: DayText.day(model.today))
           .font(Tokens.Typography.dayStepper)
-          .foregroundStyle(Palette.textPrimary)
+          .foregroundStyle(Palette.textTertiary)
           .fixedSize()
-          .tip(Text(L10n.Toolbar.demoHelp))
       } else if arrows.visible {
         stepper
       } else {
@@ -1056,3 +1060,16 @@ struct CommandToast: View {
     .frame(width: PreviewAPI.windowWidth, height: PreviewAPI.windowHeight)
 }
 #endif
+
+/// The title bar's DEMO badge while the window shows the demo day (the Demo day switch or the
+/// tour), on every section but Overview, whose header shows the environment badge. The Mac's
+/// title bar and the iPad's navigation bar (`RegularScreens`) both show it.
+struct TitleBarDemoBadge: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    if model.demoDay && model.section != .overview {
+      EnvironmentBadge.demoDay
+    }
+  }
+}

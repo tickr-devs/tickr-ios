@@ -139,8 +139,10 @@ public final class AppModel {
   /// The first-run tour runs: the app shows the same demo day until it ends, whatever the switch
   /// says. Never saved: every launch starts on the bot's own data.
   public private(set) var touring = false
-  /// The app shows the demo day: the switch is on, or the tour runs.
-  public var demoDay: Bool { demoSwitch || touring }
+  /// The app shows the demo day: the switch is on, the tour runs, or the address given is the
+  /// demo day's own (the iPad, whose connection turns to `DemoDay.address` for its switch and its
+  /// tour and hands these screens that address, `connect(to:)`).
+  public var demoDay: Bool { demoSwitch || touring || DemoDay.isDemo(address) }
   /// The address the app talks to: `address`, or the demo day's (`DemoDay.address`).
   public var baseURL: URL { DemoDay.address(address, demo: demoDay) }
   /// A fixed token for the bot: the iPad Simulator's own (`pair-simulator`); nil otherwise, a
@@ -833,7 +835,7 @@ public final class AppModel {
       guard asked == link else { return false }
       current = !fresh.stale && fresh.status != nil
       let dayBefore = today
-      response = fresh
+      RowMotion.show(fresh, over: response) { response = fresh }
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
       reads.answered(seconds: now().timeIntervalSince(started))
@@ -1206,7 +1208,9 @@ public final class AppModel {
   ) {
     switch read {
     case .success(let value):
-      self[keyPath: document] = value
+      RowMotion.show(value as? any ListedRows, over: self[keyPath: document] as? any ListedRows) {
+        self[keyPath: document] = value
+      }
       self[keyPath: cause] = nil
       keep(day) { $0[keyPath: kept] = value }
     case .failure(let error):
@@ -1225,7 +1229,9 @@ public final class AppModel {
   ) {
     switch read {
     case .success(let value):
-      self[keyPath: document] = value
+      RowMotion.show(value as? any ListedRows, over: self[keyPath: document] as? any ListedRows) {
+        self[keyPath: document] = value
+      }
       self[keyPath: card].answered(at: now())
       keep(day) { $0[keyPath: kept] = value }
     case .failure(let error):
@@ -1236,7 +1242,8 @@ public final class AppModel {
 
   /// Shows the read journal of `day`; a failed read, or another day's, clears it.
   private func applyEvents(_ read: Result<DayEventsV1, any Error>, of day: WireDate) {
-    events = (try? read.get()).flatMap { $0.day == day ? $0 : nil }
+    let shown = (try? read.get()).flatMap { $0.day == day ? $0 : nil }
+    RowMotion.show(shown, over: events) { events = shown }
     if let read = events { keep(day) { $0.events = read } }
   }
 

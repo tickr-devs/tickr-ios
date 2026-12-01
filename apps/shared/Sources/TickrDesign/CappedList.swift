@@ -26,6 +26,9 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
   @State private var heights: [ID: CGFloat] = [:]
   /// Height of the rows' space: what the card leaves above the link.
   @State private var available: CGFloat = 0
+  /// Set after the first rows are measured: a row measured later came into the list, and its
+  /// height reaches the card with the rows' motion (`RowMotion`).
+  @State private var settled = false
 
   /// `title`: the sheet's heading (the card's or the section's title). `spacing`: between rows.
   /// `endsCard`: false for a list with another section under it (the broker's positions above
@@ -66,10 +69,13 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
               // count, not a squeezed row, is what fits the card.
               row(index, pair.1)
                 .fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[pair.0] = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                  RowMotion.measured(height, of: pair.0, in: $heights, settled: settled)
+                }
             }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
+          .onAppear { Task { settled = true } }
         }
         .clipped()
         .onChange(of: ids) { _, current in

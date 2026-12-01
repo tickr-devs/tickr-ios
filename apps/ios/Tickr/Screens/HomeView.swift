@@ -20,6 +20,8 @@ struct HomeView: View {
   @State private var dayModel = Container.shared.homeDayModel()
   /// The Symbols tab the funnel sheet picked, pushed on Home.
   @State private var symbolsTab: SymbolsTab?
+  /// The Risk screen is pushed (from the funnel sheet's Risk row).
+  @State private var riskShown = false
   /// The day was stepped since Home appeared: later days land in place instead of rising.
   @State private var dayStepped = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -80,10 +82,6 @@ struct HomeView: View {
       // In landscape the day's button moves into the title row (IOS2Landscape board).
       if compactHeight { daySwitch }
     } content: {
-      if model.connection.demo {
-        // Every command from here goes to the demo day: said at the top, as loud as a warning.
-        WarningBanner(L10n.Home.demoTitle, detail: L10n.Home.demoDetail, systemImage: SettingsView.demoSymbol)
-      }
       // A newer App Store version (board IOSUpdates): nothing shows without one.
       UpdateAvailableCard()
       if !compactHeight { daySwitch.rise(step: Order.day.rawValue) }
@@ -100,6 +98,7 @@ struct HomeView: View {
     .brandTitle()
     .botControl(isPresented: $showControl)
     .navigationDestination(item: $symbolsTab) { SymbolsView(tab: $0).pushedScreen() }
+    .navigationDestination(isPresented: $riskShown) { RiskView().pushedScreen() }
     .navigationDestination(isPresented: $showSettings) { SettingsView().pushedScreen() }
     // The tour's Settings tips open Settings, and the tips after them come back to Home.
     .onChange(of: tour.step?.screen == .settings) { _, inSettings in
@@ -247,7 +246,8 @@ extension HomeView {
       current: false, recorded: true,
       sources: StageSources(flow: dayFlow, skipped: model.skipped?.day == model.shownDay ? model.skipped : nil,
         watching: nil, status: nil, settings: model.settings),
-      symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false) { symbolsTab = $0 }
+      symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false,
+      openRisk: { riskShown = true }, openSymbols: { symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
@@ -315,7 +315,8 @@ extension HomeView {
       // The status only while it is current, as the stages' own values.
       sources: StageSources(flow: todayFlow, skipped: todaySkipped, watching: nil,
         status: current ? status : nil, settings: model.settings),
-      symbols: model.symbols?.day == model.today ? model.symbols : nil, moving: ornamentMoves) { symbolsTab = $0 }
+      symbols: model.symbols?.day == model.today ? model.symbols : nil, moving: ornamentMoves,
+      openRisk: { riskShown = true }, openSymbols: { symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
@@ -491,6 +492,12 @@ private struct Summary: View {
   /// Whether the result stands in its ring (false: a figure on the facts' first line).
   var showsRing = true
 
+  /// The legend's lines while today's result waits for prices (`Board.todayPartsWaiting`).
+  private var waitingParts: Board.DayParts? {
+    guard past == nil, let status = model.status else { return nil }
+    return Board.todayPartsWaiting(status, sample: Decimal(SkeletonSample.price))
+  }
+
   var body: some View {
     // The wins and losses are the closed trades'. The result is in two parts (board PTodayRing):
     // today's closed trades and its open positions at their current price, nil ("—") until every
@@ -522,7 +529,8 @@ private struct Summary: View {
           if !showsRing { resultLine(stats: stats, parts: parts) }
           // The ring's parts in words above the wins and losses, a line each, a zero part left
           // out (board PTodayRing).
-          DayPartsLegend(parts, font: Tokens.Typography.subheadlineMono.weight(.semibold), amount: Money.signedUSD)
+          DayPartsLegend(parts, waiting: waitingParts, font: Tokens.Typography.subheadlineMono.weight(.semibold),
+            amount: Money.signedUSD)
           if stats?.beforeFees == true {
             // The ring's result does not count the broker's fees yet; wraps rather than cuts.
             Text(L10n.Home.beforeFees)

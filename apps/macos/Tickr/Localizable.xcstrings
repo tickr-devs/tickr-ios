@@ -324,40 +324,6 @@
         }
       }
     },
-    "bot.confirmToDemo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@\n\nDEMO day: nothing is sent, the app only plays its recording."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@\n\nDía DEMO: no se envía nada, la app solo reproduce su grabación."
-          }
-        }
-      }
-    },
-    "bot.demoTag" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo"
-          }
-        }
-      }
-    },
     "bot.flatten" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6832,40 +6798,6 @@
         }
       }
     },
-    "menuBar.demoDetail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn it off in Settings › General before trading."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactívalo en Ajustes › General antes de operar."
-          }
-        }
-      }
-    },
-    "menuBar.demoTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo day: commands are not sent to the bot"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Día demo: los comandos no se envían al bot"
-          }
-        }
-      }
-    },
     "menuBar.entry" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7617,23 +7549,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ahora %@"
-          }
-        }
-      }
-    },
-    "position.openChart" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open chart"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir gráfico"
           }
         }
       }
@@ -13918,23 +13833,6 @@
         }
       }
     },
-    "toolbar.dayDemo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · demo day"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · día demo"
-          }
-        }
-      }
-    },
     "toolbar.dayToday" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13948,23 +13846,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · hoy"
-          }
-        }
-      }
-    },
-    "toolbar.demoHelp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo day: the made-up day only. Turn it off in Settings › General to pick another day."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Día demo: solo el día ficticio. Desactívalo en Ajustes › General para elegir otro día."
           }
         }
       }

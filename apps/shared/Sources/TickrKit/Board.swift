@@ -70,6 +70,13 @@ public enum Board {
     return DayParts(closed: status.resultTodayUsd.value, open: marked.reduce(0, +))
   }
 
+  /// The parts a legend is laid out with while `todayParts` waits for prices: the closed part as
+  /// read and, while any position is open, an open part of `sample` dollars, so the legend has
+  /// its final lines from the first frame and the figures fill in place.
+  public static func todayPartsWaiting(_ status: StatusV1, sample: Decimal) -> DayParts {
+    DayParts(closed: status.resultTodayUsd.value, open: status.positions.isEmpty ? 0 : sample)
+  }
+
   /// Today's result with the open positions at their current price (`todayParts`); nil while
   /// any open position has no current price.
   public static func todayResult(_ status: StatusV1, open: [String: Decimal]) -> Decimal? {

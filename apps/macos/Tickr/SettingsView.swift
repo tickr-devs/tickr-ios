@@ -321,8 +321,7 @@ private struct DemoDaySection: View {
     } trailing: {
       // On: the demo day's own environment badge (dashed violet), the one look of the demo.
       if model.demoSwitch {
-        let demo = EnvironmentBadge.Kind.demo.rawValue
-        EnvironmentBadge(ApiText.environment(demo), raw: demo, accessibilityLabel: ApiText.environmentLabel(demo))
+        EnvironmentBadge.demoDay
       }
     }
     .animation(Tokens.Motion.quick, value: model.demoSwitch)
@@ -583,7 +582,7 @@ private struct BotServiceCard: View {
         Button(role: .destructive) { askingStop = true } label: {
           Label { Text(L10n.Settings.stopBotAction) } icon: { Image(systemName: BotAction.stopSymbol) }
         }
-        .buttonStyle(.command(.destructive, tag: model.demoDay ? Text(L10n.Bot.demoTag) : nil))
+        .buttonStyle(.command(.destructive))
         .fixedSize()
         .disabled(!model.canStopBot)
         .inFlight(model.inFlight == .stopBot ? Text(OperatorCommand.stopBot.inFlightTitle) : nil)

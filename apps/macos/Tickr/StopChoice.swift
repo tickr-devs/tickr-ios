@@ -64,8 +64,7 @@ struct OverviewStartButton: View {
     let phase = model.startPhase
     ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
       consequence: Text(model.cardLine(CommandCardText.startLine, for: nil)), symbol: BotAction.resumeSymbol, tone: .accent,
-      press: .hold(seconds: Tokens.Hold.startSeconds), phase: phase,
-      tag: model.demoDay ? Text(L10n.Bot.demoTag) : nil) {
+      press: .hold(seconds: Tokens.Hold.startSeconds), phase: phase) {
       Task { await model.startBot() }
     }
     .disabled(phase == .ready && !model.canStartBot)

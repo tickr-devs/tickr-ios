@@ -138,4 +138,13 @@ import TickrScreens
     let sliding = CGRect(x: -27, y: 64, width: Wordmark.width(height: height), height: height)
     #expect(!LaunchLanding.isWhole(sliding, height: height))
   }
+
+  @Test("The iPhone screens' model reads the bot under the Settings sheet over the Mac screens, never in the background")
+  func settingsOverTheMacScreensReadsTheBot() {
+    #expect(ScreenLayout.compact.readsAppModel(active: true, settingsShown: false))
+    #expect(!ScreenLayout.regular.readsAppModel(active: true, settingsShown: false))
+    #expect(ScreenLayout.regular.readsAppModel(active: true, settingsShown: true))
+    #expect(!ScreenLayout.regular.readsAppModel(active: false, settingsShown: true))
+    #expect(!ScreenLayout.compact.readsAppModel(active: false, settingsShown: false))
+  }
 }

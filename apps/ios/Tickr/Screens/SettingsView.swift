@@ -130,12 +130,11 @@ struct SettingsView: View {
       }
       // The design's command under the state: Stop bot, which opens bot control (its Stop card is
       // held there), while it runs; Start the bot's held card (preflight first) when stopped.
-      let tag = model.connection.showsDemo ? Text(L10n.Control.demoTag) : nil
       if running && model.canCommand {
         Button { showControl = true } label: {
           Label { Text(L10n.Control.stopBot) } icon: { Image(systemName: BotControl.stopSymbol) }
         }
-        .buttonStyle(.command(.destructive, tag: tag))
+        .buttonStyle(.command(.destructive))
         .fixedSize(horizontal: false, vertical: true)
         .inFlight(model.inFlight == .stopBot ? Text(OperatorCommand.stopBot.inFlightTitle) : nil)
       } else if model.startPhase != .ready
