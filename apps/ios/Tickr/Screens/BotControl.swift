@@ -37,9 +37,6 @@ struct BotControl: ViewModifier {
   private var sheet: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        if model.connection.demo {
-          WarningBanner(L10n.Home.demoTitle, detail: L10n.Home.demoDetail, systemImage: SettingsView.demoSymbol)
-        }
         if let rows = model.stopSteps {
           StopStepsPane(rows: rows) { isPresented = false }
         } else if choosing, case .choose(let symbols) = StopQuestion.asked(positions: model.status?.positions ?? []) {

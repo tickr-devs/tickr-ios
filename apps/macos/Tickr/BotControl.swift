@@ -207,9 +207,10 @@ struct BotControls: View {
     return model.pauseAction
   }
 
-  /// A confirmation's message with where the command goes: the demo day or the bot.
-  static func confirmation(_ explanation: String, demo: Bool) -> LocalizedStringResource {
-    demo ? L10n.Bot.confirmToDemo(explanation) : L10n.Bot.confirmToBot(explanation)
+  /// A confirmation's message: what the command does, and that it goes to the bot. On the demo
+  /// day the header's DEMO badge already says where it goes: the explanation alone.
+  static func confirmation(_ explanation: String, demo: Bool) -> String {
+    demo ? explanation : String(localized: L10n.Bot.confirmToBot(explanation))
   }
 }
 

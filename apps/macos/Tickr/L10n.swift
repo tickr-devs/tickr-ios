@@ -188,11 +188,6 @@ enum L10n {
   }
 
   enum Bot {
-    /// A command confirmation's message with where the command goes: the demo day.
-    static func confirmToDemo(_ explanation: String) -> LocalizedStringResource {
-      LocalizedStringResource("bot.confirmToDemo",
-        defaultValue: "\(explanation)\n\nDEMO day: nothing is sent, the app only plays its recording.", bundle: L10n.bundle)
-    }
     /// A command confirmation's message with where the command goes: the real bot.
     static func confirmToBot(_ explanation: String) -> LocalizedStringResource {
       LocalizedStringResource("bot.confirmToBot", defaultValue: "\(explanation)\n\nSent to: the bot.", bundle: L10n.bundle)
@@ -374,10 +369,6 @@ enum L10n {
     static func dayToday(_ day: String) -> LocalizedStringResource {
       LocalizedStringResource("toolbar.dayToday", defaultValue: "\(day) · today", bundle: L10n.bundle)
     }
-    /// The demo day's label in the title bar: made up, so never "today"; argument: its date.
-    static func dayDemo(_ day: String) -> LocalizedStringResource {
-      LocalizedStringResource("toolbar.dayDemo", defaultValue: "\(day) · demo day", bundle: L10n.bundle)
-    }
     static var previousDay: LocalizedStringResource {
       LocalizedStringResource("toolbar.previousDay", defaultValue: "Previous Day", bundle: L10n.bundle)
     }
@@ -392,11 +383,6 @@ enum L10n {
     }
     static var pickDayHelp: LocalizedStringResource {
       LocalizedStringResource("toolbar.pickDayHelp", defaultValue: "Pick a recorded trading day", bundle: L10n.bundle)
-    }
-    static var demoHelp: LocalizedStringResource {
-      LocalizedStringResource("toolbar.demoHelp",
-        defaultValue: "Demo day: the made-up day only. Turn it off in Settings › General to pick another day.",
-        bundle: L10n.bundle)
     }
     static var todayHelp: LocalizedStringResource {
       LocalizedStringResource("toolbar.todayHelp", defaultValue: "Back to the live day (⌘T)", bundle: L10n.bundle)
@@ -2904,14 +2890,6 @@ enum L10n {
     }
   }
   enum MenuBar {
-    static var demoTitle: LocalizedStringResource {
-      LocalizedStringResource("menuBar.demoTitle", defaultValue: "Demo day: commands are not sent to the bot",
-        bundle: L10n.bundle)
-    }
-    static var demoDetail: LocalizedStringResource {
-      LocalizedStringResource("menuBar.demoDetail", defaultValue: "Turn it off in Settings › General before trading.",
-        bundle: L10n.bundle)
-    }
     /// Menu bar: the line under Pause entries, its only command.
     static var moreInApp: LocalizedStringResource {
       LocalizedStringResource("menuBar.moreInApp", defaultValue: "To close positions or stop the bot, open Tickr.",

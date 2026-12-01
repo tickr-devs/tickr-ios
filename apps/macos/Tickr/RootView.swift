@@ -726,12 +726,12 @@ struct DayControls: View {
     Group {
       // On the demo day there is one day: no arrows, no days' popover and no Today that would do
       // nothing (they also pushed the stepper into the toolbar's overflow in a narrow window).
+      // The day alone, dimmed as a control that is off: the header's DEMO badge says why.
       if model.dayLocked {
-        Text(L10n.Toolbar.dayDemo(DayText.day(model.today)))
+        Text(verbatim: DayText.day(model.today))
           .font(Tokens.Typography.dayStepper)
-          .foregroundStyle(Palette.textPrimary)
+          .foregroundStyle(Palette.textTertiary)
           .fixedSize()
-          .tip(Text(L10n.Toolbar.demoHelp))
       } else if arrows.visible {
         stepper
       } else {

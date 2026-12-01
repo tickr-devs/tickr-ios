@@ -323,13 +323,6 @@ enum L10n {
     static func clockET(_ time: String) -> LocalizedStringResource {
       LocalizedStringResource("home.clockET", defaultValue: "\(time) ET", bundle: L10n.bundle)
     }
-    static var demoTitle: LocalizedStringResource {
-      LocalizedStringResource("home.demoTitle", defaultValue: "Demo day: commands are not sent to the bot",
-        bundle: L10n.bundle)
-    }
-    static var demoDetail: LocalizedStringResource {
-      LocalizedStringResource("home.demoDetail", defaultValue: "Turn it off in Settings before trading.", bundle: L10n.bundle)
-    }
     static var recordedDay: LocalizedStringResource {
       LocalizedStringResource("home.recordedDay", defaultValue: "Recorded day", bundle: L10n.bundle)
     }

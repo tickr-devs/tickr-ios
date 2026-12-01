@@ -40,7 +40,7 @@ enum TitleBarWidth {
   static func need(model: AppModel, chart: ChartModel) -> CGFloat {
     let group = DayStepper.width(
       today: String(localized: L10n.Common.today),
-      demoDay: String(localized: L10n.Toolbar.dayDemo(DayText.day(model.today))))
+      demoDay: DayText.day(model.today))
     return need(lineWidth: lineWidth(code: true, model: model, chart: chart), groupWidth: group)
   }
 
