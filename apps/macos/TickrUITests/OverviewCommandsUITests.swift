@@ -128,8 +128,8 @@ final class OverviewCommandsUITests: XCTestCase {
   }
 
   /// The narrowest window on the pretended display: never larger than it (its least size is
-  /// capped to the display, `WindowFit`), as wide as it (the display is narrower than the
-  /// comfortable least width), and every command reachable inside it. On the one-column board
+  /// capped to the display, `WindowFit`), at the app's least width or as wide as the display when
+  /// that is narrower, and every command reachable inside it. On the one-column board
   /// (`safetyBeforeFlow`) the Positions card is checked in a second launch with it at the top.
   @MainActor
   private func checkOnDisplay(
@@ -137,7 +137,9 @@ final class OverviewCommandsUITests: XCTestCase {
   ) {
     let app = launch(arguments, screen: display.value)
     let window = app.windows.firstMatch
-    XCTAssertEqual(window.frame.width, display.width, accuracy: 1, "the window is not as wide as the display")
+    let least = arguments == Self.spanish ? Self.minWidthSpanish : Self.minWidthEnglish
+    XCTAssertEqual(window.frame.width, min(least, display.width), accuracy: 1,
+      "the window is not at its least width capped to the display")
     XCTAssertLessThanOrEqual(window.frame.height, display.height + 1, "the window is taller than the display")
     openOverview(in: app)
     checkSafety(in: app, window: window)
