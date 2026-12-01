@@ -449,7 +449,7 @@ enum L10n {
 
   enum Flow {
     static func more(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flow.more", defaultValue: "+\(count)", bundle: L10n.bundle)
+      LocalizedStringResource("flow.more", defaultValue: "+\(count) more", bundle: L10n.bundle)
     }
     /// Accessibility hint of a live-flow stage: a click opens its detail.
     static var stageDetailsHint: LocalizedStringResource {

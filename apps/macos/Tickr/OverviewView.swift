@@ -566,7 +566,7 @@ private struct LiveFlowCard: View {
           ?? count(.risk)
           ?? status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
           ?? status.map { _ in String(localized: L10n.Flow.entriesAllowed) },
-        drop: refused > 0 ? String(localized: L10n.Flow.refusedCount(refused)) : nil,
+        drop: refused > 0 ? String(localized: L10n.Flow.dropped(refused)) : nil,
         glyph: .risk, color: PipelineStage.risk.fill, text: PipelineStage.risk.text),
       .init(id: .order, name: L10n.Flow.order,
         value: count(.order) ?? status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) },
@@ -696,12 +696,15 @@ private struct Pipeline: View {
   @State private var hovered: StageID?
   /// The stage whose detail popover is open (reconcile only).
   @State private var open: StageID?
+  /// The stages stand on one line (`StageRows`), so a cascade can run along their rings.
+  @State private var oneLine = true
+  /// The last cascade the stages' values played, and a count of them.
+  @State private var cascade = FunnelCascade(old: [], new: [])
+  @State private var cascades = 0
   @Environment(AppModel.self) private var model
 
-  /// Most dots a stage shows, as in the design; the rest are counted ("+404").
-  static let poolCap = 8
-  /// Widest a stage's dots run before they wrap, in points (the design's).
-  static let poolWidth: CGFloat = 104
+  /// Most dots a stage shows, on one row (PFunnelMotion); the rest are counted ("+404 more").
+  static let poolCap = 7
   /// Blur of the soft glow around a reporting stage, in points.
   static let stageGlow: CGFloat = 9
   /// Blur of the glow around a stage under the pointer or with its detail open, in points.
@@ -711,16 +714,41 @@ private struct Pipeline: View {
     // One row of stages while each keeps its ring and its longest word whole; else rows of five
     // and four (MainNarrow v110), so a name breaks only between its words. The track runs from
     // the centre of the first row's first ring to its last one's.
-    StageRows(leastCellWidth: StageRows.leastCellWidth(names: stages.map { String(localized: $0.name) },
-      values: stages.compactMap(\.value)),
-      trackHeight: Tokens.Stroke.bold, trackY: Tokens.Size.stage / 2 + Tokens.Space.xs) {
+    StageRows(leastCellWidth: leastCellWidth, trackHeight: Tokens.Stroke.bold, trackY: Self.ringCentre) {
       Capsule().fill(Palette.separatorStrong)
       ForEach(stages) { stage in
         column(stage)
       }
     }
+    // A status update that changes stages cascades along their rings (`FunnelCascade`, board
+    // PFunnelMotion A), while the stages stand on one line; wrapped in rows, each ring waves alone.
+    .overlay(alignment: .top) {
+      if oneLine {
+        FunnelCascadeLine(colors: stages.map(\.color), ringSide: Tokens.Size.stage, line: .cells,
+          cascade: cascade, event: cascades)
+          .frame(height: Self.ringCentre * CardArrangement.paddedEdges)
+      }
+    }
+    .onGeometryChange(for: Bool.self) { proxy in
+      StageRows.perRow(count: stages.count, width: proxy.size.width, leastCellWidth: leastCellWidth) == stages.count
+    } action: { oneLine = $0 }
+    .onChange(of: stages.map(\.value)) { old, new in
+      guard moving else { return }
+      let next = FunnelCascade(old: old, new: new)
+      guard !next.isEmpty else { return }
+      cascade = next
+      cascades += 1
+    }
     // A dot's flight is the change of its mark between two reads, never a loop.
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: marks)
+  }
+
+  /// How far down a stage column its ring's centre is, in points (the column's top padding and
+  /// half the ring).
+  static let ringCentre = Tokens.Size.stage / 2 + Tokens.Space.xs
+
+  private var leastCellWidth: CGFloat {
+    StageRows.leastCellWidth(names: stages.map { String(localized: $0.name) }, values: stages.compactMap(\.value))
   }
 
   /// A stage as a button: hovering highlights it, a click opens its symbols (or reconcile's detail).
@@ -775,9 +803,11 @@ private struct Pipeline: View {
       .frame(width: Tokens.Size.stage, height: Tokens.Size.stage)
       .shadow(color: reported || lit ? stage.color.opacity(lit ? Tokens.Opacity.medium : Tokens.Opacity.faint) : .clear,
         radius: lit ? Self.stageGlowHovered : Self.stageGlow)
-      // One pulse when the stage's value changes (a new count, a verified stop): a real event.
-      .eventPulse(Circle(), color: stage.color, scale: Tokens.Motion.pulseScale,
-        event: reported && moving ? stage.value : nil)
+      // Wrapped in rows (a narrow window), each ring waves alone when its value changes.
+      .eventPulse(Circle(), color: stage.color, scale: Tokens.Motion.funnelWaveScale,
+        event: reported && moving && !oneLine ? stage.value : nil)
+      // The same rows in every column, so they line up across the stages (PFunnelMotion): name,
+      // value, "−N out", one row of dots, "+N more"; a row a stage has nothing for stays empty.
       Text(stage.name)
         .textCase(.uppercase)
         .font(Tokens.Typography.annotationBold)
@@ -794,99 +824,50 @@ private struct Pipeline: View {
           .foregroundStyle(Palette.textQuaternary)
           .tip(stage.note.map { Text(verbatim: $0) } ?? Text(L10n.Flow.notReported))
       }
-      // How many the stage dropped or refused, small; the symbols left out and why on hover.
-      if let drop = stage.drop {
-        let out = stage.id.flowStage.map { flowStage in marks.filter { $0.stage == flowStage && $0.refused } } ?? []
-        let line = Text(verbatim: drop)
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
-          .contentTransition(.numericText())
-        if out.isEmpty {
-          line
-        } else {
-          line.hint(verbatim: out.map { [$0.id, $0.note].compactMap { $0 }.joined(separator: Format.itemSeparator) }
-            .joined(separator: Format.lineSeparator))
-        }
-      }
-      if let flowStage = stage.id.flowStage {
-        // Only a stage that holds symbols shows its pool: empty boxes read as broken placeholders.
-        // A stop dot is green unless its own stop is waiting or unconfirmed: one unprotected
-        // position reddens the stage, never the day's other stops.
-        let here = marks.filter { $0.stage == flowStage && !$0.refused }
-        if !here.isEmpty {
-          pool(here, color: flowStage == .stop ? Palette.profit : stage.color)
-        }
-      }
+      outLine(stage)
+      let here = stage.id.flowStage.map { flowStage in marks.filter { $0.stage == flowStage && !$0.refused } } ?? []
+      // A stop dot is green unless its own stop is waiting or unconfirmed: one unprotected
+      // position reddens the stage, never the day's other stops.
+      pool(here, color: stage.id.flowStage == .stop ? Palette.profit : stage.color)
+      Text(L10n.Flow.more(max(here.count - Self.poolCap, 0)))
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(Palette.textQuaternary)
+        .opacity(here.count > Self.poolCap ? 1 : 0)
+        .accessibilityHidden(here.count <= Self.poolCap)
     }
     .frame(maxWidth: .infinity)
   }
 
-  /// The symbols whose furthest stage this is, as dots under the stage's value, as the design
-  /// draws them; past `poolCap` the rest are counted ("+404").
+  /// How many the stage dropped or refused ("−144 out"), the symbols left out and why on hover;
+  /// an empty row when none.
+  @ViewBuilder
+  private func outLine(_ stage: Stage) -> some View {
+    let out = stage.id.flowStage.map { flowStage in marks.filter { $0.stage == flowStage && $0.refused } } ?? []
+    let line = Text(verbatim: stage.drop ?? String(localized: L10n.Flow.dropped(0)))
+      .font(Tokens.Typography.annotation)
+      .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
+      .contentTransition(.numericText())
+      .opacity(stage.drop == nil ? 0 : 1)
+      .accessibilityHidden(stage.drop == nil)
+    if out.isEmpty {
+      line
+    } else {
+      line.hint(verbatim: out.map { [$0.id, $0.note].compactMap { $0 }.joined(separator: Format.itemSeparator) }
+        .joined(separator: Format.lineSeparator))
+    }
+  }
+
+  /// The symbols whose furthest stage this is, as one row of at most `poolCap` dots under the
+  /// stage's figures; a row as tall as a dot when there are none.
   private func pool(_ here: [FlowMark], color: Color) -> some View {
-    CentredFlow(spacing: Tokens.Space.xs) {
+    HStack(spacing: Tokens.Space.xs) {
       ForEach(here.prefix(Self.poolCap)) { mark in
         MarkDot(mark: mark, color: color)
           .matchedGeometryEffect(id: mark.id, in: board)
           .transition(.scale(scale: Tokens.Motion.enterScale).combined(with: .opacity))
       }
-      if here.count > Self.poolCap {
-        Text(L10n.Flow.more(here.count - Self.poolCap))
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textQuaternary)
-      }
     }
-    .frame(maxWidth: Self.poolWidth)
-  }
-}
-
-/// Dots in rows, each row centred, wrapping at the offered width: the design's pool. Not lazy, so
-/// every dot exists and a moved one always flies.
-private struct CentredFlow: Layout {
-  let spacing: CGFloat
-
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let rows = rows(width: proposal.width ?? .infinity, subviews: subviews)
-    let width = rows.map(\.width).max() ?? 0
-    let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
-    return CGSize(width: proposal.width ?? width, height: height)
-  }
-
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    var y = bounds.minY
-    for row in rows(width: bounds.width, subviews: subviews) {
-      var x = bounds.minX + (bounds.width - row.width) / 2
-      for index in row.indices {
-        let size = subviews[index].sizeThatFits(.unspecified)
-        subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
-        x += size.width + spacing
-      }
-      y += row.height + spacing
-    }
-  }
-
-  private struct Row {
-    var indices: [Int] = []
-    var width: CGFloat = 0
-    var height: CGFloat = 0
-  }
-
-  private func rows(width: CGFloat, subviews: Subviews) -> [Row] {
-    var rows: [Row] = []
-    var row = Row()
-    for index in subviews.indices {
-      let size = subviews[index].sizeThatFits(.unspecified)
-      let needed = row.indices.isEmpty ? size.width : row.width + spacing + size.width
-      if needed > width, !row.indices.isEmpty {
-        rows.append(row)
-        row = Row()
-      }
-      row.width = row.indices.isEmpty ? size.width : row.width + spacing + size.width
-      row.height = max(row.height, size.height)
-      row.indices.append(index)
-    }
-    if !row.indices.isEmpty { rows.append(row) }
-    return rows
+    .frame(minHeight: Tokens.Size.flowMark)
   }
 }
 
