@@ -86,7 +86,8 @@ public struct CardSheet<Rows: View>: View {
 
   public var body: some View {
     #if os(iOS)
-    NavigationStack { content.toolbar(.hidden, for: .navigationBar).sheetFitArea() }
+    // A sheet is a window of its own: its long-press hints need their own host.
+    NavigationStack { content.toolbar(.hidden, for: .navigationBar).sheetFitArea().hintHost() }
       .sheetFitsContent()
       .presentationBackground(Palette.surface)
     #else

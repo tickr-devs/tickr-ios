@@ -11,7 +11,9 @@ import SwiftUI
 /// alike.
 ///
 /// `fit` sizes each segment to its title (`.u-seg.fit`, the Mac Chart's controls); otherwise the
-/// segments share the width. A title that does not fit its segment wraps onto another line, never
+/// segments share the width. `wraps` (the large text sizes, p-nomenus) sizes each segment to its
+/// whole title and lays the segments in rows on the track, as many as fit across, so a long title
+/// never breaks inside a word. A title that does not fit its segment wraps onto another line, never
 /// cut. On iOS each segment answers taps over `Size.touchTarget`. The chosen segment carries
 /// VoiceOver's selected trait; name the group with `.accessibilityLabel` on the switch.
 ///
@@ -39,6 +41,8 @@ public struct SegmentSwitch<Value: Hashable>: View {
   let options: [Option]
   @Binding var selection: Value
   let fit: Bool
+  /// Segments in rows, each as wide as its whole title.
+  let wraps: Bool
   /// Accessibility identifier of each segment (UI tests find them by it).
   let identifier: String?
   /// Shows a choice made elsewhere: no segment can be tapped.
@@ -48,10 +52,13 @@ public struct SegmentSwitch<Value: Hashable>: View {
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  public init(options: [Option], selection: Binding<Value>, fit: Bool = false, identifier: String? = nil) {
+  public init(
+    options: [Option], selection: Binding<Value>, fit: Bool = false, wraps: Bool = false, identifier: String? = nil
+  ) {
     self.options = options
     _selection = selection
     self.fit = fit
+    self.wraps = wraps
     self.identifier = identifier
   }
 
@@ -62,20 +69,23 @@ public struct SegmentSwitch<Value: Hashable>: View {
   }
 
   public init(
-    options: [(value: Value, title: Text)], selection: Binding<Value>, fit: Bool = false, identifier: String? = nil
+    options: [(value: Value, title: Text)], selection: Binding<Value>, fit: Bool = false, wraps: Bool = false,
+    identifier: String? = nil
   ) {
     self.init(options: options.map { Option($0.value, title: $0.title) }, selection: selection, fit: fit,
-      identifier: identifier)
+      wraps: wraps, identifier: identifier)
   }
 
   public var body: some View {
     let shape = RoundedRectangle(cornerRadius: SegmentSwitchLook.radius, style: .continuous)
-    HStack(spacing: Tokens.Space.xs) {
+    let layout = wraps ? AnyLayout(ChipFlow(spacing: Tokens.Space.xs)) : AnyLayout(HStackLayout(spacing: Tokens.Space.xs))
+    layout {
       ForEach(Array(options.enumerated()), id: \.offset) { _, option in
         segment(option)
       }
     }
     .padding(SegmentSwitchLook.padding)
+    .frame(maxWidth: wraps ? .infinity : nil, alignment: .leading)
     .background(Palette.segmentTrack, in: shape)
     .overlay(shape.strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
     .fixedSize(horizontal: fit, vertical: false)
@@ -127,13 +137,13 @@ public struct SegmentSwitch<Value: Hashable>: View {
       }
       option.title
         .multilineTextAlignment(.center)
-        .fixedSize(horizontal: fit, vertical: true)
+        .fixedSize(horizontal: fit || wraps, vertical: true)
     }
     .font(chosen ? Tokens.Typography.segment : Tokens.Typography.segmentIdle)
     .foregroundStyle(chosen ? Palette.textPrimary : locked ? Palette.textQuaternary : Palette.textTertiary)
     .padding(.horizontal, Tokens.Space.m)
     .padding(.vertical, Tokens.Space.xs)
-    .frame(maxWidth: fit ? nil : .infinity, minHeight: SegmentSwitchLook.minHeight)
+    .frame(maxWidth: fit || wraps ? nil : .infinity, minHeight: SegmentSwitchLook.minHeight)
     .background {
       if chosen {
         let dark = scheme == .dark

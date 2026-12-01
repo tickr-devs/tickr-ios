@@ -36,6 +36,10 @@ public extension Tokens {
     public static let pressScale: CGFloat = 0.97
     /// Seconds the pointer rests on a view before its hint appears.
     public static let hintDelay = 0.45
+    /// On the phone: seconds a finger holds a view before its hint bubble appears, and seconds the
+    /// bubble stays after it appears.
+    public static let hintPress = 0.45
+    public static let hintShownSeconds = 3.0
     /// How far a live state glyph's pulse outline grows (and today's Trades calendar tile's).
     public static let glyphPulseScale: CGFloat = 1.35
     #if os(iOS)

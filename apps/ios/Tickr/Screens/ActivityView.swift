@@ -252,22 +252,12 @@ struct ActivityView: View {
 
 extension ActivityView {
   /// The pane control as on the design: three segments on a card, the chosen one raised; at
-  /// accessibility sizes a menu of the panes, whose button grows with the text.
-  @ViewBuilder fileprivate var paneControl: some View {
-    if dynamicTypeSize.isAccessibilitySize {
-      Picker(selection: $section) {
-        ForEach(Pane.allCases) { Text($0.title).tag($0) }
-      } label: {
-        Text(L10n.Activity.show)
-      }
-      .pickerStyle(.menu)
-      .frame(maxWidth: .infinity, alignment: .leading)
-    } else {
-      SegmentSwitch(options: Pane.allCases.map { ($0, Text($0.title)) }, selection: $section,
-        identifier: AccessibilityID.activitySection)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(L10n.Activity.show))
-    }
+  /// accessibility sizes the segments wrap onto two lines, each title whole (p-nomenus).
+  fileprivate var paneControl: some View {
+    SegmentSwitch(options: Pane.allCases.map { ($0, Text($0.title)) }, selection: $section,
+      wraps: dynamicTypeSize.isAccessibilitySize, identifier: AccessibilityID.activitySection)
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel(Text(L10n.Activity.show))
   }
 }
 
