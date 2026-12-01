@@ -43,7 +43,7 @@ struct BotControl: ViewModifier {
         if let rows = model.stopSteps {
           StopStepsPane(rows: rows) { isPresented = false }
         } else if choosing, case .choose(let symbols) = StopQuestion.asked(positions: model.status?.positions ?? []) {
-          StopChoicePane(symbols: symbols, tag: tag) { command in
+          StopChoicePane(symbols: symbols) { command in
             run(command)
           } cancel: {
             isPresented = false
@@ -124,7 +124,7 @@ struct BotControl: ViewModifier {
     let asks = Self.needsOwner(command, live: model.tradesLive)
     return ActionCard(Text(title), done: Text(done),
       consequence: Text(asks ? CommandCardText.thenBiometry(String(localized: line), Biometrics.name) : line),
-      symbol: symbol, tone: tone, press: press, phase: phase, tag: tag) {
+      symbol: symbol, tone: tone, press: press, phase: phase) {
       if command == .stopBot, !(model.status?.positions.isEmpty ?? true) {
         choosing = true
       } else {
@@ -133,9 +133,6 @@ struct BotControl: ViewModifier {
     }
     .disabled(phase == .ready && !model.canCommand)
   }
-
-  /// The "DEMO" pill on every command while commands go to the demo day.
-  private var tag: Text? { model.connection.showsDemo ? Text(L10n.Control.demoTag) : nil }
 
   /// Corner radius of the sheet, in points (the design's bottom sheet).
   static let sheetRadius: CGFloat = 28

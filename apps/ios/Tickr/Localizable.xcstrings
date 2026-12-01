@@ -4710,23 +4710,6 @@
         }
       }
     },
-    "control.demoTag" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo"
-          }
-        }
-      }
-    },
     "control.done" : {
       "extractionState" : "manual",
       "localizations" : {

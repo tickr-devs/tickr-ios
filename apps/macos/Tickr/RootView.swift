@@ -572,6 +572,11 @@ private struct WindowToolbar: ToolbarContent {
     }
     .sharedBackgroundVisibility(.hidden)
     ToolbarSpacer(.flexible)
+    // The demo day says so at the top of every section; Overview's header badge says it there.
+    ToolbarItem(placement: .primaryAction) {
+      TitleBarDemoBadge()
+    }
+    .sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) {
       DayStepper(fit: fit)
     }
@@ -1056,3 +1061,15 @@ struct CommandToast: View {
     .frame(width: PreviewAPI.windowWidth, height: PreviewAPI.windowHeight)
 }
 #endif
+
+/// The title bar's DEMO badge while the window shows the demo day (the Demo day switch or the
+/// tour), on every section but Overview, whose header shows the environment badge.
+private struct TitleBarDemoBadge: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    if model.demoDay && model.section != .overview {
+      EnvironmentBadge.demoDay
+    }
+  }
+}

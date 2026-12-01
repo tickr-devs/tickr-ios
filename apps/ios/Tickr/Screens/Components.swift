@@ -221,6 +221,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   let back: LocalizedStringResource?
   let leading: Leading
   let actions: Actions
+  @Environment(AppModel.self) private var model
 
   func body(content: Content) -> some View {
     content
@@ -237,7 +238,13 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
           ToolbarItem(placement: .principal) { NoBarTitle() }
         }
         ToolbarItem(placement: .topBarTrailing) {
-          HStack(spacing: Tokens.Space.xs) { actions }
+          HStack(spacing: Tokens.Space.xs) {
+            // The demo day says so at the top of every screen; Home's own badge says it there.
+            if model.connection.showsDemo && !brand {
+              EnvironmentBadge.demoDay
+            }
+            actions
+          }
             .buttonStyle(.glyph)
             .foregroundStyle(Palette.infoText)
         }

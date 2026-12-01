@@ -23,8 +23,6 @@ extension AppModel {
 struct StopChoicePane: View {
   @Environment(AppModel.self) private var model
   let symbols: [String]
-  /// The "DEMO" pill while commands go to the demo day.
-  let tag: Text?
   let send: (OperatorCommand) -> Void
   let cancel: () -> Void
 
@@ -67,7 +65,7 @@ struct StopChoicePane: View {
   ) -> some View {
     let phase = model.phase(command)
     return ActionCard(Text(title), done: Text(done), consequence: Text(detail), symbol: symbol, tone: tone,
-      press: press, phase: phase, tag: tag) { send(command) }
+      press: press, phase: phase) { send(command) }
       .disabled(phase == .ready && !model.canCommand)
   }
 }
@@ -111,8 +109,7 @@ struct StartBotCard: View {
       consequence: Text(live
         ? CommandCardText.thenBiometry(String(localized: CommandCardText.startLine), Biometrics.name)
         : CommandCardText.startLine),
-      symbol: BotControl.resumeSymbol, tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds), phase: phase,
-      tag: model.connection.showsDemo ? Text(L10n.Control.demoTag) : nil) {
+      symbol: BotControl.resumeSymbol, tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds), phase: phase) {
       Task {
         if live {
           let reason = String(localized: L10n.Control.reason(String(localized: L10n.Control.startBot)))

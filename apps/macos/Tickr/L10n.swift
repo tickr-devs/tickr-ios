@@ -255,10 +255,6 @@ enum L10n {
         defaultValue: "The bot stops and stays stopped, also tomorrow, until you press Start bot. Refused while a trade is open or entering: close it first.",
         bundle: L10n.bundle)
     }
-    /// The pill on every command while commands go to the demo day.
-    static var demoTag: LocalizedStringResource {
-      LocalizedStringResource("bot.demoTag", defaultValue: "Demo", bundle: L10n.bundle)
-    }
     /// Why a close command is off: there is no open position.
     static var noPositions: LocalizedStringResource {
       LocalizedStringResource("bot.noPositions", defaultValue: "No open positions", bundle: L10n.bundle)

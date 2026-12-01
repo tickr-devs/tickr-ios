@@ -341,23 +341,6 @@
         }
       }
     },
-    "bot.demoTag" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo"
-          }
-        }
-      }
-    },
     "bot.flatten" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -125,7 +125,7 @@ struct PositionsCloseAll: View {
     ActionCard(Text(CommandCardText.closeAllTitle(count)), done: Text(CommandCardText.closeAllDone(count)),
       consequence: Text(CommandCardText.closeAllLine(Money.usd(Self.worth(positions, marks: marks)))),
       symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
-      phase: phase, tag: model.connection.showsDemo ? Text(L10n.Control.demoTag) : nil) {
+      phase: phase) {
       Task { await BotControl.send(Self.command, model: model) }
     }
     .disabled(phase == .ready && !model.canCommand)
@@ -292,8 +292,7 @@ private struct PositionDetail: View {
       let phase = model.phase(close)
       ActionCard(Text(CommandCardText.closeTitle(position.symbol)), done: Text(CommandCardText.closeDone(position.symbol)),
         consequence: Text(CommandCardText.closeLine(position.quantity.text)), symbol: BotControl.flattenSymbol,
-        tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase,
-        tag: model.connection.showsDemo ? Text(L10n.Control.demoTag) : nil) {
+        tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase) {
         Task { await BotControl.send(close, model: model) }
       }
       .disabled(phase == .ready && !model.canCommand)

@@ -279,10 +279,6 @@ enum L10n {
     static var done: LocalizedStringResource {
       LocalizedStringResource("control.done", defaultValue: "Done", bundle: L10n.bundle)
     }
-    /// The pill on every command while commands go to the demo day.
-    static var demoTag: LocalizedStringResource {
-      LocalizedStringResource("control.demoTag", defaultValue: "Demo", bundle: L10n.bundle)
-    }
     static var unknown: LocalizedStringResource {
       LocalizedStringResource("control.unknown", defaultValue: "Bot status unknown", bundle: L10n.bundle)
     }
