@@ -20,6 +20,8 @@ struct HomeView: View {
   @State private var dayModel = Container.shared.homeDayModel()
   /// The Symbols tab the funnel sheet picked, pushed on Home.
   @State private var symbolsTab: SymbolsTab?
+  /// The Risk screen is pushed (from the funnel sheet's Risk row).
+  @State private var riskShown = false
   /// The day was stepped since Home appeared: later days land in place instead of rising.
   @State private var dayStepped = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -96,6 +98,7 @@ struct HomeView: View {
     .brandTitle()
     .botControl(isPresented: $showControl)
     .navigationDestination(item: $symbolsTab) { SymbolsView(tab: $0).pushedScreen() }
+    .navigationDestination(isPresented: $riskShown) { RiskView().pushedScreen() }
     .navigationDestination(isPresented: $showSettings) { SettingsView().pushedScreen() }
     // The tour's Settings tips open Settings, and the tips after them come back to Home.
     .onChange(of: tour.step?.screen == .settings) { _, inSettings in
@@ -243,7 +246,8 @@ extension HomeView {
       current: false, recorded: true,
       sources: StageSources(flow: dayFlow, skipped: model.skipped?.day == model.shownDay ? model.skipped : nil,
         watching: nil, status: nil, settings: model.settings),
-      symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false) { symbolsTab = $0 }
+      symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false,
+      openRisk: { riskShown = true }, openSymbols: { symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
@@ -311,7 +315,8 @@ extension HomeView {
       // The status only while it is current, as the stages' own values.
       sources: StageSources(flow: todayFlow, skipped: todaySkipped, watching: nil,
         status: current ? status : nil, settings: model.settings),
-      symbols: model.symbols?.day == model.today ? model.symbols : nil, moving: ornamentMoves) { symbolsTab = $0 }
+      symbols: model.symbols?.day == model.today ? model.symbols : nil, moving: ornamentMoves,
+      openRisk: { riskShown = true }, openSymbols: { symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }

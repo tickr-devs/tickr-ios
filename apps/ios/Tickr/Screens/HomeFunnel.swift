@@ -2,11 +2,11 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Home's funnel as on the IOS2Home board (mockup v155): the card's label with "Risk ›", then one
-/// row that is a single button: the nine stages as rings on one line (`FunnelRings`, the Mac's
-/// colours and glyphs), and under them how many symbols were found and bought and whether every
-/// stop is at the broker. A tap opens "Today's funnel" (IOS2Funnel): the same summary, each stage
-/// as a bar with its count and what it dropped (a tap on a stage opens its symbols, or the broker
+/// Home's funnel as on the IOS2Home board (mockup v155): the card's label, then one row that is a
+/// single button: the nine stages as rings on one line (`FunnelRings`, the Mac's colours and
+/// glyphs), and under them one sentence on the day's buys and their stops (PFunnelSum 3). A tap
+/// opens "Today's funnel" (IOS2Funnel): the same summary, each stage as a bar with its count and
+/// what it dropped (a tap on a stage opens its symbols, the Risk screen for Risk, or the broker
 /// check's detail), and "Symbols at each stage ›". While Home's ornaments move, ticker dots fall
 /// through the bars (`FunnelDrops`, IOSFunnel board, mockup v159). A status that is stale, failed or from an
 /// earlier session shows faint rings and says so; a recorded day shows that day's flow.
@@ -26,34 +26,31 @@ struct FunnelCard: View {
   let sources: StageSources
   /// The shown day's symbols by the stage they got to: the Priced and Liquid counts; nil until read.
   let symbols: SymbolsV1?
-  /// Home's ornaments move (`OrnamentGate`): the lights along the rail run.
+  /// Home's ornaments move (`OrnamentGate`): a status update cascades along the rings.
   let moving: Bool
+  /// Pushes the Risk screen, once the sheet has closed.
+  let openRisk: () -> Void
   /// Pushes the Symbols screen on a tab, once the sheet has closed.
   let openSymbols: (SymbolsTab) -> Void
 
+  /// Where a pick in the sheet goes once the sheet is gone.
+  enum Pick: Hashable {
+    case symbols(SymbolsTab)
+    case risk
+  }
+
   @Environment(AppModel.self) private var model
   @State private var sheetOpen = false
-  /// The tab a pick in the sheet opens once the sheet is gone.
-  @State private var picked: SymbolsTab?
+  /// What a pick in the sheet opens once the sheet is gone.
+  @State private var picked: Pick?
   /// The broker check's detail, open in a popover over its bar.
   @State private var checkOpen = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      RowStack {
-        // The title alone (board IOSHome): a stale status is said once, by the headline and the
-        // age line, never again on each card.
-        CardLabel(L10n.Flow.funnel)
-        Spacer(minLength: 0)
-        NavigationLink {
-          RiskView().pushedScreen()
-        } label: {
-          HeaderLinkLabel(L10n.Home.riskLink)
-        }
-        .buttonStyle(.headerLink())
-        .fixedSize()
-        .accessibilityIdentifier(AccessibilityID.risk)
-      }
+      // The title alone (board IOSHome): a stale status is said once, by the headline and the age
+      // line, never again on each card. Risk opens from its row in the sheet.
+      CardLabel(L10n.Flow.funnel)
       Button { sheetOpen = true } label: {
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
           FunnelRings(stages, moving: moving && current)
@@ -81,19 +78,35 @@ struct FunnelCard: View {
     }
   }
 
-  /// "412 found → 4 bought", and under it whether the stops are at the broker.
+  /// One sentence on the day's buys and their stops (PFunnelSum 3), and a small grey line under
+  /// it: "9 bought, every stop at the broker" over "from 1,695 found today"; a stop not at the
+  /// broker turns the sentence into its warning ("1 of 9 positions has no stop") over "9 bought
+  /// today from 1,695 found"; before any buy, that line alone.
   private var summary: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-      Text(L10n.Flow.foundBought(figure(count(.screeners)), figure(bought)))
-        .font(Tokens.Typography.subheadline)
-        .foregroundStyle(Palette.textPrimary)
-        .fixedSize(horizontal: false, vertical: true)
-        .skeleton((current || recorded) && flowPending)
+    let found = figure(count(.screeners))
+    let boughtFigure = figure(bought)
+    let line = recorded ? L10n.Flow.boughtFrom(boughtFigure, found) : L10n.Flow.boughtToday(boughtFigure, found)
+    return VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       if let protection {
-        Label { Text(protection.text) } icon: { Image(systemName: protection.symbol) }
-          .font(Tokens.Typography.footnoteStrong)
-          .foregroundStyle(protection.tone.text)
+        Label {
+          Text(protection.warning ?? L10n.Flow.everyStop(boughtFigure))
+        } icon: {
+          Image(systemName: protection.symbol)
+        }
+        .font(Tokens.Typography.subheadline.weight(.semibold))
+        .foregroundStyle(protection.warning == nil ? Palette.textPrimary : protection.tone.text)
+        .fixedSize(horizontal: false, vertical: true)
+        Text(protection.warning == nil ? (recorded ? L10n.Flow.fromFound(found) : L10n.Flow.fromFoundToday(found)) : line)
+          .font(Tokens.Typography.footnote)
+          .foregroundStyle(Palette.textTertiary)
           .fixedSize(horizontal: false, vertical: true)
+          .skeleton((current || recorded) && flowPending)
+      } else {
+        Text(line)
+          .font(Tokens.Typography.subheadline)
+          .foregroundStyle(Palette.textPrimary)
+          .fixedSize(horizontal: false, vertical: true)
+          .skeleton((current || recorded) && flowPending)
       }
     }
   }
@@ -110,7 +123,7 @@ struct FunnelCard: View {
       }
       // decorative: funnel sheet dots (mockup v159)
       .overlay { FunnelDrops(moving: moving && current) }
-      CardFooterLink(L10n.Flow.symbolsAtEachStage) { pick(.stage(.screeners)) }
+      CardFooterLink(L10n.Flow.symbolsAtEachStage) { pick(.symbols(.stage(.screeners))) }
     }
   }
 
@@ -118,8 +131,14 @@ struct FunnelCard: View {
   @ViewBuilder
   private func bar(_ stage: FunnelStage, in stages: [FunnelStage]) -> some View {
     let row = FunnelBarRow(stage, in: stages).contentShape(Rectangle())
-    if let tab = SymbolsTab(stage.stage) {
-      Button { pick(tab) } label: { row }
+    if stage.stage == .risk {
+      // The Risk screen's way in on iPhone.
+      Button { pick(.risk) } label: { row }
+        .buttonStyle(.washPress(stage.color))
+        .accessibilityHint(Text(L10n.Flow.riskHint))
+        .accessibilityIdentifier(AccessibilityID.risk)
+    } else if let tab = SymbolsTab(stage.stage) {
+      Button { pick(.symbols(tab)) } label: { row }
         .buttonStyle(.washPress(stage.color))
         .accessibilityHint(Text(L10n.FlowStages.symbolsHint))
         .accessibilityIdentifier(AccessibilityID.funnelStage)
@@ -136,15 +155,18 @@ struct FunnelCard: View {
     }
   }
 
-  /// Once the sheet has closed, pushes the tab picked in it.
+  /// Once the sheet has closed, pushes what was picked in it.
   private func openPicked() {
-    guard let tab = picked else { return }
+    guard let pick = picked else { return }
     picked = nil
-    openSymbols(tab)
+    switch pick {
+    case .symbols(let tab): openSymbols(tab)
+    case .risk: openRisk()
+    }
   }
 
-  private func pick(_ tab: SymbolsTab) {
-    picked = tab
+  private func pick(_ pick: Pick) {
+    picked = pick
     sheetOpen = false
   }
 }
@@ -216,9 +238,9 @@ extension FunnelCard {
       text: tone?.text ?? PipelineStage.reconcile.text, count: nil, value: value.map { String(localized: $0) })
   }
 
-  /// Whether the stops are at the broker, under the found and bought line: a position waiting for
-  /// its stop first, else how many of the day's stops the broker confirmed; nothing before a buy.
-  fileprivate var protection: (text: LocalizedStringResource, symbol: String, tone: Tone)? {
+  /// The day's stops for the summary: their glyph and tone, and the warning when a stop is not at
+  /// the broker (nil when every one is); nothing before a buy.
+  fileprivate var protection: (warning: LocalizedStringResource?, symbol: String, tone: Tone)? {
     guard current || recorded else { return nil }
     let open = recorded ? [] : status.positions.map(\.stop.state)
     let day = (flow?.stops ?? []).map(\.state)
@@ -226,22 +248,21 @@ extension FunnelCard {
     guard !states.isEmpty else { return nil }
     let tone = StopState.stageTone(open: open, day: day)
     let symbol = StopState.combinedSymbol(open + day.map(StopState.init))
-    if let words = Self.unprotectedWords(open) {
-      return (words, symbol, tone)
-    }
-    let verified = states.filter(\.isProtected).count
-    return (verified == states.count ? L10n.Flow.allProtected : L10n.Flow.protectedOf(verified, states.count),
-      symbol, tone)
+    return (Self.stopWarning(open: open, all: states), symbol, tone)
   }
 
-  /// The words for open positions whose stop is not confirmed, the worst state winning: a stop
-  /// missing or unknown at the broker ("1 stop missing") before one still pending ("2 stops
-  /// pending"); nil when every open stop is verified.
-  static func unprotectedWords(_ open: [StopState]) -> LocalizedStringResource? {
+  /// The warning for stops not at the broker, the worst state winning, counted against `all` the
+  /// day's stops: an open position's stop missing or unknown ("1 of 9 positions has no stop")
+  /// before one still pending ("1 of 9 stops pending"), then any of the day's stops never
+  /// confirmed; nil when every stop is verified.
+  static func stopWarning(open: [StopState], all: [StopState]) -> LocalizedStringResource? {
     let missing = open.filter { $0 == .missing || $0 == .unknown }.count
-    if missing > 0 { return missing == 1 ? L10n.Flow.stopMissing : L10n.Flow.stopsMissing(missing) }
     let pending = open.filter { $0 == .pending }.count
-    if pending > 0 { return pending == 1 ? L10n.Flow.stopPending : L10n.Flow.stopsPending(pending) }
+    let unconfirmed = all.filter { !$0.isProtected }.count
+    let total = max(all.count, open.count)
+    if missing > 0 { return missing == 1 ? L10n.Flow.noStopOne(total) : L10n.Flow.noStopMany(missing, total) }
+    if pending > 0 { return pending == 1 ? L10n.Flow.pendingOne(total) : L10n.Flow.pendingMany(pending, total) }
+    if unconfirmed > 0 { return unconfirmed == 1 ? L10n.Flow.noStopOne(total) : L10n.Flow.noStopMany(unconfirmed, total) }
     return nil
   }
 
