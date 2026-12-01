@@ -10,7 +10,7 @@ import TickrKit
 /// height comes from the window (a card filling its grid cell or its column on the Mac), as many
 /// more as fit, so a large window fills its cards instead of leaving them half empty. The rows'
 /// space takes the card's height and never depends on how many rows it holds, so the count cannot
-/// feed back into the card (as `FittingRows`). Put it last in its card: the link reaches the
+/// feed back into the card (`RowFit`). Put it last in its card: the link reaches the
 /// card's edges. `row` gets the row's place in the list (0 for the first) and the row.
 public struct CappedList<Item, ID: Hashable, Row: View>: View {
   let items: [Item]

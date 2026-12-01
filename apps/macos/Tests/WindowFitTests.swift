@@ -89,7 +89,7 @@ struct WindowFitTests {
 
   @Test("Overview stacks to two columns, then one column with the Safety card first, never wider than the room")
   func overviewStacks() {
-    let grid = CardGrid(arrangements: OverviewView.arrangements, spacing: 16, minHeight: 0)
+    let grid = CardGrid(arrangements: OverviewView.arrangements, spacing: 16)
     let three = OverviewView.threeColumnsMinWidth - OverviewView.padding * CardArrangement.paddedEdges
     #expect(grid.arrangement(for: three)?.rows.contains { $0.columns.count == 3 } == true)
     let twoWidth = OverviewView.twoColumnsMinGridWidth
@@ -117,7 +117,7 @@ struct WindowFitTests {
     #expect(OverviewLayout.oneColumn.resultInline && OverviewLayout.twoColumnsResultBelow.resultInline)
     #expect(!OverviewLayout.twoColumns.resultInline && !OverviewLayout.board.resultInline)
     // The arrangement each layout names is the one the grid picks at that width.
-    let grid = CardGrid(arrangements: OverviewView.arrangements, spacing: 16, minHeight: 0)
+    let grid = CardGrid(arrangements: OverviewView.arrangements, spacing: 16)
     #expect(grid.arrangement(for: beside)?.rows.first?.columns.count == 2)
     #expect(grid.arrangement(for: beside - 1)?.rows.first?.columns.count == 1)
   }

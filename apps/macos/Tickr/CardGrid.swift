@@ -20,24 +20,11 @@ extension CardArrangement {
   }
 }
 
-/// One row of a `CardArrangement`.
+/// One row of a `CardArrangement`: columns side by side, each a stack of cards at their own
+/// heights, top-aligned. A card is never stretched to a neighbouring column's height or to the
+/// window's bottom (that left short cards half empty); the row is as tall as its tallest column.
 struct CardRow {
-  /// How tall the row is.
-  enum Height {
-    /// As tall as its tallest column.
-    case natural
-    /// As tall as its tallest column, never less than this many points.
-    case atLeast(CGFloat)
-    /// Takes what the other rows leave of the grid's `minHeight`, never less than this many
-    /// points (the design's bottom row reaching the window's bottom).
-    case fillsRest(atLeast: CGFloat)
-  }
-
   let columns: [CardColumn]
-  var height: Height = .natural
-  /// Whether each column's last card is stretched to the row's height, so the row's cards line up
-  /// (cards that fill what they are offered); otherwise every card keeps its own height, top-aligned.
-  var linesUp = true
   /// Gap between the row's columns, in points; nil takes the grid's spacing.
   var columnGap: CGFloat?
 }
@@ -67,8 +54,6 @@ struct CardColumn {
 struct CardGrid: Layout {
   let arrangements: [CardArrangement]
   let spacing: CGFloat
-  /// Least height of the grid, in points: a `fillsRest` row takes what the other rows leave of it.
-  var minHeight: CGFloat = 0
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let width = proposal.width ?? arrangements.first?.minWidth ?? 0
@@ -99,32 +84,25 @@ struct CardGrid: Layout {
   func plan(width: CGFloat, count: Int, height: (Int, ProposedViewSize) -> CGFloat) -> (frames: [CGRect?], size: CGSize) {
     var frames = [CGRect?](repeating: nil, count: count)
     guard let arrangement = arrangement(for: width) else { return (frames, CGSize(width: width, height: 0)) }
-    let rows = arrangement.rows.map { measure($0, width: width, count: count, height: height) }
-    var heights = rows.map(\.height)
-    let natural = heights.reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
-    if let filling = arrangement.rows.firstIndex(where: { if case .fillsRest = $0.height { true } else { false } }) {
-      heights[filling] += max(minHeight - natural, 0)
-    }
     var y: CGFloat = 0
-    for (row, (measured, rowHeight)) in zip(arrangement.rows, zip(rows, heights)) {
+    for row in arrangement.rows {
+      let measured = measure(row, width: width, count: count, height: height)
       for (column, (x, columnWidth, cardHeights)) in zip(row.columns, measured.columns) {
         var cardY = y
-        for (position, (card, cardHeight)) in zip(column.cards, cardHeights).enumerated() {
-          let last = position == column.cards.count - 1
-          let stretched = last && row.linesUp ? max(y + rowHeight - cardY, cardHeight) : cardHeight
+        for (card, cardHeight) in zip(column.cards, cardHeights) {
           if frames.indices.contains(card) {
-            frames[card] = CGRect(x: x, y: cardY, width: columnWidth, height: stretched)
+            frames[card] = CGRect(x: x, y: cardY, width: columnWidth, height: cardHeight)
           }
-          cardY += stretched + spacing
+          cardY += cardHeight + spacing
         }
       }
-      y += rowHeight + spacing
+      y += measured.height + spacing
     }
     return (frames, CGSize(width: width, height: max(y - spacing, 0)))
   }
 
-  /// A row's columns (leading edge, width, each card's own height) and its height before a
-  /// `fillsRest` row takes the rest.
+  /// A row's columns (leading edge, width, each card's own height) and its height (its tallest
+  /// column's).
   private func measure(_ row: CardRow, width: CGFloat, count: Int, height: (Int, ProposedViewSize) -> CGFloat)
     -> (columns: [(CGFloat, CGFloat, [CGFloat])], height: CGFloat) {
     let gap = row.columnGap ?? spacing
@@ -140,10 +118,7 @@ struct CardGrid: Layout {
       tallest = max(tallest, heights.reduce(0, +) + spacing * CGFloat(max(heights.count - 1, 0)))
       x += columnWidth + gap
     }
-    switch row.height {
-    case .natural: return (columns, tallest)
-    case .atLeast(let least), .fillsRest(let least): return (columns, max(tallest, least))
-    }
+    return (columns, tallest)
   }
 
   /// Each column's width: fixed columns their points, the rest shared by weight.
