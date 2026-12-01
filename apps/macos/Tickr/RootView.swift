@@ -572,9 +572,10 @@ private struct WindowToolbar: ToolbarContent {
     }
     .sharedBackgroundVisibility(.hidden)
     ToolbarSpacer(.flexible)
-    // While the tour runs: "Demo data" in the title bar, on every screen.
+    // While the tour runs: "Demo data" in the title bar, on every screen without the environment
+    // badge (Overview has it beside its badge).
     ToolbarItem(placement: .primaryAction) {
-      TourDemoMark()
+      TitleBarDemoMark()
     }
     .sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) {
@@ -1061,3 +1062,15 @@ struct CommandToast: View {
     .frame(width: PreviewAPI.windowWidth, height: PreviewAPI.windowHeight)
 }
 #endif
+
+/// The title bar's "Demo data" pill while the tour runs, except on Overview, whose header shows it
+/// beside the environment badge.
+private struct TitleBarDemoMark: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    if model.section != .overview || model.status == nil {
+      TourDemoMark()
+    }
+  }
+}
