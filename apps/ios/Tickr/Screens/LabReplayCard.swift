@@ -184,9 +184,8 @@ struct LabReplayCard: View {
         .accessibilityLabel(Text(L10n.Lab.replayDay))
         .sheet(isPresented: choosingBinding(.day)) {
           let open = choosingBinding(.day)
-          CardSheet(title: L10n.Lab.replayDay, subtitle: nil, close: { open.wrappedValue = false }) {
-            calendar(days)
-          }
+          CardSheet(title: L10n.Lab.replayDay, subtitle: nil, close: { open.wrappedValue = false },
+            rows: { calendar(days) })
         }
       }
     }
