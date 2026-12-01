@@ -39,6 +39,14 @@ import Testing
     #expect(nothing.closedShare == 0 && nothing.openShare == 0)
   }
 
+  @Test("The legend has a line per part that is not zero, each with its part's result")
+  func legendLeavesZeroOut() {
+    let amount: (Decimal) -> String = { "\($0)" }
+    #expect(Board.DayParts(closed: -25, open: 75).legend(amount).map(\.result) == [-25, 75])
+    #expect(Board.DayParts(closed: 0, open: 3).legend(amount).map(\.result) == [3])
+    #expect(Board.DayParts(closed: 0, open: 0).legend(amount).isEmpty)
+  }
+
   @Test func positionsIsAList() throws {
     #expect(Board.positions(try status("status-response-v1.json")).map(\.symbol) == ["ABCD"])
     #expect(Board.positions(try status("status-response-v1.minimal.json")).isEmpty)

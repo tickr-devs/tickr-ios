@@ -472,9 +472,13 @@ enum EntriesGlyph {
 /// The headline on its own row, and under it the ring with the day's result; in landscape, where
 /// the board has no room for the ring, the result as a figure over the facts.
 private struct Summary: View {
-  /// Side of the result ring and the width of its track and arc, in points.
-  static let ringSide: CGFloat = 136
+  /// Side of the result ring and the width of its track and arc, in points (board PTodayRing).
+  static let ringSide: CGFloat = 170
   static let ringLine: CGFloat = 10
+  /// Size of the figure inside the ring, in points (board PTodayRing), scaled with the text.
+  static let ringFigure: CGFloat = 25
+  /// Clear share of the circumference between the ring's closed and open parts (board PTodayRing).
+  static let partGap = 0.012
   /// Width of the ring's figures as a share of its side: the square inside the circle.
   static let innerShare: CGFloat = 0.7
 
@@ -482,6 +486,7 @@ private struct Summary: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   /// The ring grows with the text inside it.
   @ScaledMetric(relativeTo: .title) private var ringSide = Summary.ringSide
+  @ScaledMetric(relativeTo: .title2) private var ringFigure = Summary.ringFigure
   /// A recorded past day to summarize instead of today's status.
   let past: DaySummary?
   /// Today's open positions' results by symbol at their current price (`Board.todayResult`).
@@ -518,6 +523,9 @@ private struct Summary: View {
         if showsRing { ring(stats: stats, parts: parts) }
         VStack(alignment: .leading, spacing: Tokens.Space.s) {
           if !showsRing { resultLine(stats: stats, parts: parts) }
+          // The ring's parts in words above the wins and losses, a line each, a zero part left
+          // out (board PTodayRing).
+          DayPartsLegend(parts, font: Tokens.Typography.subheadlineMono.weight(.semibold), amount: Money.signedUSD)
           if stats?.beforeFees == true {
             // The ring's result does not count the broker's fees yet; wraps rather than cuts.
             Text(L10n.Home.beforeFees)
@@ -537,14 +545,6 @@ private struct Summary: View {
           .font(Tokens.Typography.headline)
           .foregroundStyle(Palette.textPrimary)
           .fixedSize(horizontal: false, vertical: true)
-          // The ring's two parts in words, a zero part left out: "Closed −$37.84 · Open +$158.90".
-          if let legend = parts?.legend(Money.signedUSD) {
-            Text(verbatim: legend)
-              .font(Tokens.Typography.subheadline)
-              .foregroundStyle(Palette.textSecondary)
-              .monospacedDigit()
-              .fixedSize(horizontal: false, vertical: true)
-          }
           if let past {
             CleanLine(clean: past.clean)
           } else if let status = model.status {
@@ -608,18 +608,18 @@ private struct Summary: View {
   /// current price, never a $0.00 we do not know nor the closed trades alone; then the whole
   /// result appears once, counting up from zero, and on to each new result (the board's count).
   @ViewBuilder
-  private func figure(parts: Board.DayParts?) -> some View {
+  private func figure(parts: Board.DayParts?, font: Font = Tokens.Typography.metric) -> some View {
     if let parts {
       CountingText(NSDecimalNumber(decimal: parts.total).doubleValue, period: model.shownDay) {
         Money.signedUSD(Decimal($0))
       }
-      .font(Tokens.Typography.metric)
+      .font(font)
       .foregroundStyle(Palette.result(parts.total))
       // One line at its full size; the ring (or the column) grows around it.
       .fixedSize()
     } else {
       Text(verbatim: Format.missing)
-        .font(Tokens.Typography.metric)
+        .font(font)
         .foregroundStyle(Palette.textQuaternary)
     }
   }
@@ -642,10 +642,10 @@ private struct Summary: View {
     let open = parts?.open ?? 0
     return ResultRing(fraction: parts?.closedShare ?? 0, color: Tone.result(closed).fill,
       trailing: parts?.openShare ?? 0, trailingColor: Tone.result(open).fill,
-      halo: Tone.result(parts?.total ?? 0).fill, lineWidth: Self.ringLine) {
+      halo: Tone.result(parts?.total ?? 0).fill, lineWidth: Self.ringLine, gap: Self.partGap) {
       VStack(spacing: Tokens.Space.xxs) {
         CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
-        figure(parts: parts)
+        figure(parts: parts, font: .system(size: ringFigure, weight: .bold, design: .monospaced))
       }
       // Inside the ring's opening at every text size.
       .frame(minWidth: 0, maxWidth: ringSide * Self.innerShare)
@@ -657,6 +657,9 @@ private struct Summary: View {
     .frame(minWidth: typeSize.stacksRows ? nil : ringSide, minHeight: typeSize.stacksRows ? nil : ringSide)
     .aspectRatio(1, contentMode: .fit)
     .frame(maxWidth: ringSide)
+    // An empty track while the result waits for prices; once it has them the ring is drawn anew
+    // and fills once, never on from an earlier part.
+    .id(parts != nil)
     .accessibilityElement(children: .ignore)
     // Before the day is read the ring shows dashes; VoiceOver says so, never "$0.00, 0 wins".
     .accessibilityLabel(Text(HomeView.dayResultLabel(stats: stats, result: parts?.total)))

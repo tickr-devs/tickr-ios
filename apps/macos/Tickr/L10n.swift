@@ -459,8 +459,9 @@ enum L10n {
         defaultValue: "\(closed) trades · \(wins) W · \(losses) L",
         bundle: L10n.bundle)
     }
-    static func openResult(_ result: String) -> LocalizedStringResource {
-      LocalizedStringResource("overview.openResult", defaultValue: " · open \(result)", bundle: L10n.bundle)
+    /// Beside the Today ring, how many positions are open: "2 open".
+    static func openCount(_ count: Int) -> LocalizedStringResource {
+      LocalizedStringResource("overview.openCount", defaultValue: "\(count) open", bundle: L10n.bundle)
     }
   }
 

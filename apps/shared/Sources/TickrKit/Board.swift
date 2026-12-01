@@ -44,17 +44,14 @@ public enum Board {
     /// The open part's share of the ring, 0 when both parts are 0.
     public var openShare: Double { share(open) }
 
-    /// The legend beside the ring, each part with `amount` its signed dollars: "Closed −$37.84 ·
-    /// Open +$158.90"; a zero part is left out, and nil when both are zero.
-    public func legend(_ amount: (Decimal) -> String) -> String? {
-      let said = [(closed, L10n.dayPartsClosed), (open, L10n.dayPartsOpen)]
+    /// The legend beside the ring, one line per part with `amount` its signed dollars:
+    /// "Closed −$37.84", "Open +$158.90", each with its part's result for the dot's colour; a zero
+    /// part is left out, so a day with neither has no line.
+    public func legend(_ amount: (Decimal) -> String) -> [(text: String, result: Decimal)] {
+      [(closed, L10n.dayPartsClosed), (open, L10n.dayPartsOpen)]
         .filter { $0.0 != 0 }
-        .map { String(localized: $0.1(amount($0.0))) }
-      return said.isEmpty ? nil : said.joined(separator: Self.separator)
+        .map { (String(localized: $0.1(amount($0.0))), $0.0) }
     }
-
-    /// Between the legend's parts.
-    static let separator = " · "
 
     private func share(_ part: Decimal) -> Double {
       let whole = abs(closed) + abs(open)
