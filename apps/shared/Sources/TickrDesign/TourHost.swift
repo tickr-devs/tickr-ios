@@ -244,8 +244,8 @@ struct TourEndedToast: View {
   }
 }
 
-/// The dimmed screen with its lit target, the tip, and the tour's bar at the bottom with the
-/// "Demo data" pill on its edge.
+/// The dimmed screen with its lit target, the tip, the tour's bar at the bottom, and the header's
+/// "Demo data" pill drawn again over the dim where the header draws it.
 struct TourLayer: View {
   let tour: Tour
   let step: TourStep
@@ -286,13 +286,25 @@ struct TourLayer: View {
       }
       .ignoresSafeArea()
       .accessibilityHidden(true)
+      // The header's pill stays clear of the dim, on every tip: an example day is never taken for
+      // the bot's own. The header's copy is the one VoiceOver reads.
+      GeometryReader { proxy in
+        if let mark = tour.demoMark {
+          let local = mark.offsetBy(dx: -proxy.frame(in: .global).minX, dy: -proxy.frame(in: .global).minY)
+          TourDemoPill()
+            .frame(width: local.width, height: local.height)
+            .position(x: local.midX, y: local.midY)
+        }
+      }
+      .ignoresSafeArea()
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
       GeometryReader { proxy in
         let global = proxy.frame(in: .global)
         let spot = Self.spot(tour.spot, in: global)
         let room = Self.room(usesRoom ? tour.room : nil, in: global)
-        // The tip keeps a margin above the bar and the pill on its edge, and above the ✕ ask
-        // while it shows.
-        let top = (barTop ?? proxy.size.height) - Tokens.Tour.pillHeight / 2
+        // The tip keeps a margin above the bar, and above the ✕ ask while it shows.
+        let top = barTop ?? proxy.size.height
         let floor = top - Tokens.Tour.barMargin - ask
         let reach = Tokens.Tour.gap + Tokens.Tour.arrowHeight
         // Below the target where the tip fits above the bar, else above it.

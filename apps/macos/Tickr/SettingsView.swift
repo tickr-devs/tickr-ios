@@ -34,6 +34,11 @@ struct SettingsView: View {
   var body: some View {
     VStack(spacing: 0) {
       SettingsTabBar(selection: $tab)
+        // While the tour runs: "Demo data" at the title bar's trailing end, as in the main window.
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .trailing) {
+          TourDemoMark().padding(.trailing, Tokens.Space.l)
+        }
       ScrollView {
         ScrollViewReader { reader in
           pane

@@ -572,6 +572,11 @@ private struct WindowToolbar: ToolbarContent {
     }
     .sharedBackgroundVisibility(.hidden)
     ToolbarSpacer(.flexible)
+    // While the tour runs: "Demo data" in the title bar, on every screen.
+    ToolbarItem(placement: .primaryAction) {
+      TourDemoMark()
+    }
+    .sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) {
       DayStepper(fit: fit)
     }

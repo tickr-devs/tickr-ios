@@ -55,10 +55,16 @@ public extension Tokens {
     public static let barMargin: CGFloat = 12
     /// "4 of 12" under the dots: 11 pt semibold.
     public static let countFont = Font.system(size: 11, weight: .semibold)
-    /// The "Demo data" pill: its height and its dot, in points, and its fill's strength.
-    public static let pillHeight: CGFloat = 28
+    /// The "Demo data" pill in the header: its dot, in points, and its fill's strength.
     public static let pillDot: CGFloat = 6
     public static let pillFill = 0.14
+    /// The pill's words: the environment badge's type size beside it, so that with the badge's
+    /// padding the two stand as tall (`Badge`).
+    #if os(iOS)
+    public static let pillFont = Font.caption2.weight(.bold)
+    #else
+    public static let pillFont = Font.system(size: Typography.badgeSize, weight: .bold)
+    #endif
     /// A button's glyph, as a share of the button (about 46%), semibold.
     public static let glyph = Font.system(size: button * 0.46, weight: .semibold)
     public static let nextGlyph = Font.system(size: nextButton * 0.46, weight: .semibold)

@@ -155,6 +155,9 @@ public enum TourTarget: Hashable, Sendable {
   case alerts
   /// The headline at the top, where a problem shows first.
   case headline
+  /// The "Demo data" mark in the header while the tour runs: never a tip's target; the tour's
+  /// layer draws it again over its dim where the header draws it (`demoMark`).
+  case demoMark
 }
 
 /// The first-run tour: which tip shows, where its targets are on screen, and whether this device
@@ -175,6 +178,9 @@ public final class Tour {
   public private(set) var step: TourStep?
   /// The current tip's targets on screen, in the window's coordinates.
   public private(set) var frames: [TourTarget: CGRect] = [:]
+  /// Where the header draws the "Demo data" mark, in the window's coordinates; nil where no screen
+  /// draws it. It follows the header as it scrolls.
+  public private(set) var demoMark: CGRect?
   /// How many times the tour ended, finished or skipped, or interrupted and then the screen freed:
   /// what waited for it (the notifications screen) follows a change.
   public private(set) var endings = 0
@@ -339,6 +345,11 @@ public final class Tour {
 
   /// The current tip's frame of `target` follows its views.
   private func update(_ target: TourTarget) {
+    if target == .demoMark {
+      let area = covered(target)
+      if demoMark != area { demoMark = area }
+      return
+    }
     guard let step, step.targets.contains(target) else { return }
     let area = covered(target)
     if frames[target] != area { frames[target] = area }
