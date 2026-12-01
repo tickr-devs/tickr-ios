@@ -357,6 +357,13 @@ GROUPS = [
                 "(¿suspensión de cotización? ¿sin compradores?)",
             ),
             (
+                "held_outside_sessions",
+                "{quantity} {symbol} is held while no session is open: Webull takes no order now, "
+                "so it is sold when the next session opens",
+                "{quantity} {symbol} se mantiene sin ninguna sesión abierta: Webull no acepta "
+                "órdenes ahora, así que se vende al abrir la próxima sesión",
+            ),
+            (
                 "extended_exit_ended",
                 "Webull refused or ended the close of {quantity} {symbol} without a fill; it is "
                 "offered again every {seconds} s until the position is closed",

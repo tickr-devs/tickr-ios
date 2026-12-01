@@ -168,6 +168,7 @@ public enum FenceReason: String, CaseIterable, Sendable {
   case heldAfterReplace = "held_after_replace"
   case heldUntrackedSell = "held_untracked_sell"
   case exitNotFilled = "exit_not_filled"
+  case heldOutsideSessions = "held_outside_sessions"
   case extendedExitEnded = "extended_exit_ended"
   case extendedExitSlow = "extended_exit_slow"
   case watchBlind = "watch_blind"

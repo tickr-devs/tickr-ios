@@ -155,6 +155,11 @@ for code, en, es in [
         "Un cierre en horario extendido aún no se ejecuta",
     ),
     (
+        "held_outside_sessions",
+        "A position waits for the next trading session",
+        "Una posición espera a la próxima sesión de negociación",
+    ),
+    (
         "watch_blind",
         "A bot-watched stop lost its quotes",
         "Un stop vigilado por el bot perdió sus cotizaciones",
