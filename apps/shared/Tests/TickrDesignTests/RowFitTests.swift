@@ -1,7 +1,7 @@
 import Testing
 @testable import TickrDesign
 
-@Suite struct FittingRowsTests {
+@Suite struct RowFitTests {
   @Test("A card shows as many rows as fit its height, never a gap and never none")
   func fillsTheHeight() {
     // Four rows of 50 points, 8 apart: 50 + 58 + 58 = 166 fits 170, a fourth does not.

@@ -5710,23 +5710,6 @@
         }
       }
     },
-    "lab.explainShowAll" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All checks"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todas"
-          }
-        }
-      }
-    },
     "lab.explainSymbol" : {
       "extractionState" : "manual",
       "localizations" : {
