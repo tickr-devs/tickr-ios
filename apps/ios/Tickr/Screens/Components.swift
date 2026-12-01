@@ -771,10 +771,13 @@ struct SettingsCard<Accessory: View, Content: View>: View {
         }
       }
       .modifier(RiseStep(step: step))
+      // Kept for the card's layout: on the rows' group the mark makes them one form row, as the
+      // card is drawn. The light's area comes from the rows' backgrounds below, which hold it.
+      .modifier(CardTourMark(target: tourTarget))
     }
-    // Each row's background marks the card, never the row's content: a form insets the content
-    // from the cell's edges, so the content's frames together fall short of the card on every side.
-    // The backgrounds fill the cells edge to edge, and together they are the card.
+    // Each row's background marks the card: a form insets a row's content from the cell's edges,
+    // so the content's frames together fall short of the card on every side. The backgrounds fill
+    // the cells edge to edge, and together they are the card.
     .listRowBackground(Palette.surface.modifier(RiseStep(step: step)).modifier(CardTourMark(target: tourTarget)))
   }
 }
