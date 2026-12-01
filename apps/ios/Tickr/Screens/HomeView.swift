@@ -475,8 +475,6 @@ private struct Summary: View {
   /// Side of the result ring and the width of its track and arc, in points (board PTodayRing).
   static let ringSide: CGFloat = 170
   static let ringLine: CGFloat = 10
-  /// Size of the figure inside the ring, in points (board PTodayRing), scaled with the text.
-  static let ringFigure: CGFloat = 25
   /// Clear share of the circumference between the ring's closed and open parts (board PTodayRing).
   static let partGap = 0.012
   /// Width of the ring's figures as a share of its side: the square inside the circle.
@@ -486,7 +484,6 @@ private struct Summary: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   /// The ring grows with the text inside it.
   @ScaledMetric(relativeTo: .title) private var ringSide = Summary.ringSide
-  @ScaledMetric(relativeTo: .title2) private var ringFigure = Summary.ringFigure
   /// A recorded past day to summarize instead of today's status.
   let past: DaySummary?
   /// Today's open positions' results by symbol at their current price (`Board.todayResult`).
@@ -645,7 +642,7 @@ private struct Summary: View {
       halo: Tone.result(parts?.total ?? 0).fill, lineWidth: Self.ringLine, gap: Self.partGap) {
       VStack(spacing: Tokens.Space.xxs) {
         CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
-        figure(parts: parts, font: .system(size: ringFigure, weight: .bold, design: .monospaced))
+        figure(parts: parts, font: Tokens.Typography.ringFigure)
       }
       // Inside the ring's opening at every text size.
       .frame(minWidth: 0, maxWidth: ringSide * Self.innerShare)

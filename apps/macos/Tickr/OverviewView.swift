@@ -363,11 +363,10 @@ private struct DayResult: View {
   /// no day had.
   @State private var countedDay: WireDate?
 
-  /// The ring's side and line width, the figure's size inside it and the gap to the words beside
-  /// it, in points; the clear share of the circumference between its parts (board PTodayRing).
+  /// The ring's side and line width and the gap to the words beside it, in points; the clear
+  /// share of the circumference between its parts (board PTodayRing).
   static let ringSide: CGFloat = 132
   static let ringLine: CGFloat = 10
-  static let figureSize: CGFloat = 19
   static let ringGap: CGFloat = 14
   static let partGap = 0.012
 
@@ -432,11 +431,11 @@ private struct DayResult: View {
         if model.isLive { CardLabel(L10n.Common.today) }
         if parts == nil {
           Text(verbatim: ApiText.missing)
-            .font(.system(size: Self.figureSize, weight: .bold, design: .monospaced))
+            .font(Tokens.Typography.ringFigure)
             .foregroundStyle(Palette.textQuaternary)
             .accessibilityLabel(Text(L10n.Overview.dayResultUnavailable))
         } else {
-          MoneyText(value: counted, font: .system(size: Self.figureSize, weight: .bold, design: .monospaced))
+          MoneyText(value: counted, font: Tokens.Typography.ringFigure)
             .fixedSize()
         }
       }
