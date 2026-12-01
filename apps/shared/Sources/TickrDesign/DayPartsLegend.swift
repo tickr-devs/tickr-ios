@@ -11,8 +11,9 @@ public struct DayPartsLegend: View {
   let amount: (Decimal) -> String
   let font: Font
 
-  public init(_ parts: Board.DayParts?, waiting: Board.DayParts? = nil, font: Font,
-    amount: @escaping (Decimal) -> String) {
+  public init(
+    _ parts: Board.DayParts?, waiting: Board.DayParts? = nil, font: Font, amount: @escaping (Decimal) -> String
+  ) {
     self.parts = parts
     self.waiting = waiting
     self.amount = amount
