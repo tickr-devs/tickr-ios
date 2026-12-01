@@ -138,12 +138,14 @@ private struct SidebarOverScreen: ViewModifier {
   }
 }
 
-/// The navigation bar's items on iPad, trailing: how old the status is, the day, the bot's power
-/// button and the gear, each at least a touch target large.
+/// The navigation bar's items on iPad, trailing: the DEMO badge on the demo day, how old the
+/// status is, the day, the bot's power button and the gear, each at least a touch target large.
 private struct RegularToolbar: ToolbarContent {
   let settings: () -> Void
 
   var body: some ToolbarContent {
+    ToolbarItem(placement: .topBarTrailing) { TitleBarDemoBadge() }
+      .sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .topBarTrailing) { ConnectionStatus() }
       .sharedBackgroundVisibility(.hidden)
     // The bar's glyphs in the title bar's colour (`TitleBarButtonStyle`), never the system's

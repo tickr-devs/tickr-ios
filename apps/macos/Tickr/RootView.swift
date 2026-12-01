@@ -1063,8 +1063,9 @@ struct CommandToast: View {
 #endif
 
 /// The title bar's DEMO badge while the window shows the demo day (the Demo day switch or the
-/// tour), on every section but Overview, whose header shows the environment badge.
-private struct TitleBarDemoBadge: View {
+/// tour), on every section but Overview, whose header shows the environment badge. The Mac's
+/// title bar and the iPad's navigation bar (`RegularScreens`) both show it.
+struct TitleBarDemoBadge: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {

@@ -354,6 +354,11 @@ private struct DayBar: View {
       }
       dayCapsule
         .skeleton(chart.selectedDay == nil)
+      // The screen's own bar stands in for the title row: the demo day's badge ends it, as on
+      // every other screen (`ScreenBar`).
+      if app.connection.showsDemo {
+        EnvironmentBadge.demoDay
+      }
     }
     .contentShape(.rect)
     // Only the bar: a swipe over the chart pans its candles, never the day.
