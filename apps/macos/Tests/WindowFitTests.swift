@@ -115,7 +115,7 @@ struct WindowFitTests {
     #expect(OverviewView.layout(gridWidth: beside - 1) == .twoColumnsResultBelow)
     #expect(OverviewView.layout(gridWidth: OverviewView.twoColumnsMinGridWidth - 1) == .oneColumn)
     #expect(OverviewLayout.oneColumn.resultInline && OverviewLayout.twoColumnsResultBelow.resultInline)
-    #expect(!OverviewLayout.twoColumns.resultInline && !OverviewLayout.board.sized)
+    #expect(!OverviewLayout.twoColumns.resultInline && !OverviewLayout.board.resultInline)
     // The arrangement each layout names is the one the grid picks at that width.
     let grid = CardGrid(arrangements: OverviewView.arrangements, spacing: 16, minHeight: 0)
     #expect(grid.arrangement(for: beside)?.rows.first?.columns.count == 2)

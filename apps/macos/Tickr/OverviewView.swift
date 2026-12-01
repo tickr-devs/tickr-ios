@@ -20,10 +20,9 @@ struct OverviewView: View {
   /// Narrowest screen, in points, with the design's three columns of cards; below it the cards
   /// sit in two columns (MainNarrow v110).
   static let threeColumnsMinWidth: CGFloat = 1040
-  /// The design's column widths (CSS fr units): Watching closely, Positions, Safety and the bot;
-  /// then Risk room, Fast movers, the journal (Main v115).
-  static let middleRowWeights: [CGFloat] = [1, 1.4, 1]
-  static let bottomRowWeights: [CGFloat] = [1.15, 1.3, 0.95]
+  /// The design's column widths (CSS fr units): Watching closely over Risk room, Positions over
+  /// Fast movers, Safety and the bot over the journal (Main v115, p-cardheights).
+  static let columnWeights: [CGFloat] = [1, 1.4, 1]
   /// Width of the day's result beside the header on the two-column board, in points
   /// (MainNarrow v110, 1024-point board: `width:250px`).
   static let dayResultNarrowWidth: CGFloat = 250
@@ -31,13 +30,6 @@ struct OverviewView: View {
   /// `grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)`), and two equal columns below them.
   static let positionsSafetyWeights: [CGFloat] = [1.15, 1]
   static let twoColumnWeights: [CGFloat] = [1, 1]
-  /// Least height of the design's middle row (Watching closely, Positions, Safety and the bot),
-  /// in points. The row grows to its tallest card, so every safety fact and watched row is in
-  /// sight without a scroll inside a card.
-  static let middleRowHeight: CGFloat = 298
-  /// Least height of the bottom row (Risk room, Fast movers, the journal), in points. It takes
-  /// the rest of the window's height as in the design, never less than this.
-  static let bottomRowMinHeight: CGFloat = 150
   /// Padding around the cards on each side: the screen's widths above are the grid's plus twice this.
   static let padding = Tokens.Space.l
   /// Name of the cards' own coordinate space inside the scroll view: a card's place in it moves
@@ -69,16 +61,18 @@ struct OverviewView: View {
     + Wordmark.width(height: Tokens.Size.wordmark) + Tokens.Space.m
     + DayControls.stepperWidth(today: String(localized: L10n.Common.today))
 
-  /// The design's grid at the widest (Main); two columns with the result beside the header, then
-  /// one column with the Safety · bot card first after the header and the result (MainNarrow
-  /// v110). The same cards in each: a resize moves them and never makes them anew. Below the
-  /// design's grid every card is as tall as its content and the screen scrolls.
+  /// The design's grid at the widest (Main, p-cardheights); two columns with the result beside the
+  /// header, then one column with the Safety · bot card first after the header and the result
+  /// (MainNarrow v110). The same cards in each: a resize moves them and never makes them anew.
+  /// Every card is as tall as its content and the screen scrolls.
   static let arrangements: [CardArrangement] = [
     CardArrangement(minWidth: threeColumnsMinWidth - padding * CardArrangement.paddedEdges, rows: [
       headerBesideResult(Tokens.Size.dayResultWidth),
       single(.flow),
-      weighted(middleRowWeights, [.watching, .positions, .safety], height: .atLeast(middleRowHeight)),
-      weighted(bottomRowWeights, [.riskRoom, .fastMovers, .journal], height: .fillsRest(atLeast: bottomRowMinHeight)),
+      // Three columns of their own (p-cardheights): every card as tall as its content, the
+      // columns ending where they end; no card stretches to a neighbour's height.
+      CardRow(columns: zip(columnWeights, [[Slot.watching, .riskRoom], [.positions, .fastMovers], [.safety, .journal]])
+        .map { CardColumn(width: .share($0), cards: $1.map(\.rawValue)) }, linesUp: false),
     ]),
     CardArrangement(minWidth: headerBesideNarrowResultMinGridWidth,
       rows: [headerBesideResult(OverviewView.dayResultNarrowWidth)] + twoColumnRows),
@@ -119,13 +113,9 @@ struct OverviewView: View {
     CardRow(columns: [CardColumn(width: .share(1), cards: [slot.rawValue])])
   }
 
-  private static func weighted(_ weights: [CGFloat], _ slots: [Slot], height: CardRow.Height = .natural) -> CardRow {
-    CardRow(columns: zip(weights, slots).map { CardColumn(width: .share($0), cards: [$1.rawValue]) }, height: height)
-  }
-
   var body: some View {
     // The visible height is read in the same layout pass that places the cards (no view state),
-    // so the bottom row follows the window's edge during a resize instead of a pass behind it.
+    // never a pass behind during a resize.
     GeometryReader { viewport in
       ScrollViewReader { proxy in
         ScrollView {
@@ -221,8 +211,6 @@ enum OverviewLayout {
 
   /// The day's result is one line under the header.
   var resultInline: Bool { self == .twoColumnsResultBelow || self == .oneColumn }
-  /// Below the design's grid: cards are as tall as their content.
-  var sized: Bool { self != .board }
 }
 
 extension EnvironmentValues {

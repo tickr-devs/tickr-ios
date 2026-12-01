@@ -2,10 +2,9 @@ import XCTest
 
 /// The bot's commands on Overview in the narrowest window the app allows, on a large display and
 /// on small ones: Pause entries and Stop bot on the Safety · bot card, Close all and the position's
-/// Close on the Positions card (V4 variant A). The cards sit in a row at least
-/// OverviewView.middleRowHeight tall, so every command must still lie inside its card and the
-/// window, be hittable, and (except pausing, which acts at once and is never pressed here) send
-/// nothing on a click, as held action cards; Stop bot held, with the fixture's open position,
+/// Close on the Positions card (V4 variant A). Every card is as tall as its content, so every
+/// command must lie inside its card and the window, be hittable, and (except pausing, which acts
+/// at once and is never pressed here) send nothing on a click, as held action cards; Stop bot held, with the fixture's open position,
 /// offers its three choices (Close and stop, Leave open, Cancel). Escape withdraws the question,
 /// and nothing is sent: no command toast ever shows. The commands that left the Safety card (cancel orders, the per-position and
 /// all-positions close, the emergency stop) must not come back there.
