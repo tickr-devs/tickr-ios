@@ -64,8 +64,8 @@ import TickrKit
     let status = try fixture(StatusV1.self, "status-v1.example.json")
     let active = ActiveDay(status: status, past: nil, open: [:])
     #expect(active.recordedDay == nil)
-    // No current price for an open position: the closed trades alone.
-    #expect(active.total == status.resultTodayUsd.value)
+    // No current price for an open position: no result yet ("—"), never the closed trades alone.
+    #expect(active.total == nil)
     // ABCD open at +16.10 on top of the closed trades' -1.67.
     let marked = ActiveDay(status: status, past: nil, open: ["ABCD": Decimal(string: "16.10")!])
     #expect(marked.total == Decimal(string: "14.43"))

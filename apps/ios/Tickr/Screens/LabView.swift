@@ -116,8 +116,8 @@ struct ActiveDay {
   /// Each closed trade: when it closed and its result.
   let closes: [(at: Date, result: Decimal)]
   /// The day's result: a recorded day's as the bot reports it; today's with the open positions at
-  /// their current price (`Board.todayResult`).
-  let total: Decimal
+  /// their current price (`Board.todayResult`), nil until every one has it ("—").
+  let total: Decimal?
   /// Positions still open (none on a recorded day).
   let open: Int
   /// The recorded day shown; nil for the status's session.
@@ -168,9 +168,9 @@ private struct ActiveCard: View {
       }
       RowStack(alignment: .bottom, spacing: Tokens.Space.s) {
         VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-          Text(verbatim: Money.signedUSD(active.total))
+          Text(verbatim: active.total.map(Money.signedUSD) ?? Format.missing)
             .font(Tokens.Typography.metric)
-            .foregroundStyle(Palette.result(active.total))
+            .foregroundStyle(active.total.map(Palette.result) ?? Palette.textQuaternary)
             .contentTransition(.numericText())
             .fixedSize()
           Text(LabView.daySummary(active))
@@ -182,7 +182,7 @@ private struct ActiveCard: View {
         Spacer(minLength: 0)
         let curve = LabView.curve(active)
         if curve.count > 1 {
-          DrawnSparkline(values: curve, color: Palette.result(active.total))
+          DrawnSparkline(values: curve, color: active.total.map(Palette.result) ?? Palette.textQuaternary)
             .frame(width: LabView.curveWidth, height: LabView.curveHeight)
             .accessibilityHidden(true)
         }

@@ -368,9 +368,10 @@ private struct DayResult: View {
 
   var body: some View {
     Group {
-      if model.connectionState.isNeverConnected || (model.isLive && model.status == nil) {
-        // Nothing was ever read, or the bot has written no status: the result is unknown, never
-        // "$0.00" (mockup "no connection" v2), on screen and to VoiceOver.
+      if model.connectionState.isNeverConnected || model.shownDayTotal == nil {
+        // Nothing was ever read, the bot has written no status, or an open position has no current
+        // price yet: the result is unknown, never "$0.00" nor the closed trades alone (mockup "no
+        // connection" v2, board PTodayRing), on screen and to VoiceOver.
         VStack(alignment: layout.resultInline ? .leading : .trailing, spacing: Tokens.Space.xxs) {
           CardLabel(L10n.Overview.dayResult)
           Text(verbatim: ApiText.missing)
@@ -432,7 +433,7 @@ private struct DayResult: View {
   }
 
   private var sparkline: some View {
-    DrawnSparkline(values: model.cumulativeResults, color: Palette.result(model.shownDayTotal))
+    DrawnSparkline(values: model.cumulativeResults, color: model.shownDayTotal.map(Palette.result) ?? Palette.textQuaternary)
       .frame(width: Self.sparklineWidth, height: Self.sparklineHeight)
   }
 
@@ -453,7 +454,7 @@ private struct DayResult: View {
     let sameDay = first || countedDay == model.shownDay
     countedDay = model.shownDay
     let motion = first ? Tokens.Motion.fill : Tokens.Motion.live
-    withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownDayTotal }
+    withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownDayTotal ?? 0 }
   }
 }
 
