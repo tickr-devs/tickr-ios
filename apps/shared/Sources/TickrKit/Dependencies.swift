@@ -57,6 +57,13 @@ extension Container {
     }.cached
   }
 
+  /// Holds GET /chart while the bot's market data refuses it (`MarketDataWait`): one per app run,
+  /// so a refusal on any screen spares every other screen the same request. Tests get a fresh one
+  /// under `@Suite(.container)`.
+  public var marketDataWait: Factory<MarketDataWait> {
+    self { MarketDataWait() }.cached
+  }
+
   /// The app's command keys, one store for every model that sends commands (`CommandKeyStore`).
   /// Tests get a fresh one under `@Suite(.container)`.
   @MainActor

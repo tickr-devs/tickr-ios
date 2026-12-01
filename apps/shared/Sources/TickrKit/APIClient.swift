@@ -214,10 +214,22 @@ public struct APIClient: Sendable {
     try await perform(request(path: Self.watchingPath, query: [(Self.dateQuery, day.text)], body: nil), expect: Self.ok)
   }
 
-  /// Candles of any US stock from market data, `interval` long over `range`, oldest first.
+  /// Candles of any US stock from market data, `interval` long over `range`, oldest first. While
+  /// the bot's market data refuses (503, 429), the refusal is given again without a request until
+  /// its wait ends (`MarketDataWait`).
   public func chart(symbol: String, interval: Timeframe, range: ChartRange) async throws -> ChartV1 {
-    try await perform(request(path: Self.chartPath, query: [(Self.symbolQuery, symbol),
-      (Self.intervalQuery, interval.rawValue), (Self.rangeQuery, range.rawValue)], body: nil), expect: Self.ok)
+    let wait = Container.shared.marketDataWait()
+    let now = Container.shared.now()
+    if let held = wait.held(baseURL, now: now()) { throw held }
+    do {
+      let chart: ChartV1 = try await perform(request(path: Self.chartPath, query: [(Self.symbolQuery, symbol),
+        (Self.intervalQuery, interval.rawValue), (Self.rangeQuery, range.rawValue)], body: nil), expect: Self.ok)
+      wait.answered(baseURL)
+      return chart
+    } catch let refusal as APIError {
+      wait.refused(baseURL, refusal, now: now())
+      throw refusal
+    }
   }
 
   public func pendingCommands() async throws -> PendingCommandsV1 {

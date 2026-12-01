@@ -1,3 +1,4 @@
+import FactoryTesting
 import Foundation
 import Synchronization
 import Testing
@@ -39,7 +40,7 @@ final class DayRoutes: URLProtocol {
   override func stopLoading() {}
 }
 
-@Suite(.serialized) struct DayBarsTests {
+@Suite(.container, .serialized) struct DayBarsTests {
   let client: APIClient
   /// The day of the fixtures (chart-v1 and bars-v1).
   let day = try? WireDate("2026-11-16")
@@ -86,6 +87,8 @@ final class DayRoutes: URLProtocol {
       return
     }
     // The latest session is still the day before (before 04:00): its candles are not today's.
+    // A fresh wait, so the chart is asked again at once (`MarketDataWait`).
+    Container.shared.marketDataWait.register { MarketDataWait() }
     let tomorrow = try WireDate("2026-11-17")
     DayRoutes.state.withLock { $0.answers["/chart"] = (200, (try? fixture("chart-v1.json")) ?? Data()) }
     guard case .capture = try await DayBars.read(client, symbol: "ABCD", day: tomorrow, today: tomorrow) else {
@@ -102,5 +105,29 @@ final class DayRoutes: URLProtocol {
     await #expect(throws: APIError.self) {
       try await DayBars.read(client, symbol: "ABCD", day: day, today: day)
     }
+  }
+
+  @Test("After a 503 every screen reads the capture without asking market data again until the wait ends")
+  func aRefusalHoldsTheChart() async throws {
+    let day = try #require(day)
+    let clock = TestClock()
+    Container.shared.now.register { { clock.now } }
+    let off = Data(#"{"error": "unavailable", "cause": "chart market data is off", "api_version": 1}"#.utf8)
+    DayRoutes.state.withLock { $0.answers["/chart"] = (503, off) }
+    for _ in 0..<3 {
+      guard case .capture = try await DayBars.read(client, symbol: "ABCD", day: day, today: day) else {
+        Issue.record("a held chart did not fall back to the capture")
+        return
+      }
+    }
+    #expect(DayRoutes.state.withLock { $0.asked } == ["/chart", "/bars", "/bars", "/bars"])
+    // The wait over, market data is asked again; its answer ends the hold.
+    clock.advance(MarketDataWait.firstWait)
+    DayRoutes.state.withLock { $0.answers["/chart"] = (200, (try? fixture("chart-v1.json")) ?? Data()); $0.asked = [] }
+    guard case .marketData = try await DayBars.read(client, symbol: "ABCD", day: day, today: day) else {
+      Issue.record("market data was not asked again after the wait")
+      return
+    }
+    #expect(DayRoutes.state.withLock { $0.asked } == ["/chart"])
   }
 }
