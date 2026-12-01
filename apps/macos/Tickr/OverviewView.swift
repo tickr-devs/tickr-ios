@@ -437,8 +437,9 @@ private struct DayResult: View {
   /// Beside the ring: its parts in words, the closed trades' counts, the open positions.
   private var facts: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-      DayPartsLegend(model.shownDayParts, font: Tokens.Typography.calloutMono.weight(.semibold),
-        amount: Money.signedUSD)
+      DayPartsLegend(model.shownDayParts,
+        waiting: model.isLive ? model.status.map { Board.todayPartsWaiting($0, sample: Decimal(SkeletonSample.price)) } : nil,
+        font: Tokens.Typography.calloutMono.weight(.semibold), amount: Money.signedUSD)
       Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textTertiary)
