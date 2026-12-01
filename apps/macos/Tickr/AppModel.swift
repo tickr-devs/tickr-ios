@@ -835,7 +835,7 @@ public final class AppModel {
       guard asked == link else { return false }
       current = !fresh.stale && fresh.status != nil
       let dayBefore = today
-      response = fresh
+      RowMotion.show(fresh, over: response) { response = fresh }
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
       reads.answered(seconds: now().timeIntervalSince(started))
@@ -1208,7 +1208,9 @@ public final class AppModel {
   ) {
     switch read {
     case .success(let value):
-      self[keyPath: document] = value
+      RowMotion.show(value as? any ListedRows, over: self[keyPath: document] as? any ListedRows) {
+        self[keyPath: document] = value
+      }
       self[keyPath: cause] = nil
       keep(day) { $0[keyPath: kept] = value }
     case .failure(let error):
@@ -1227,7 +1229,9 @@ public final class AppModel {
   ) {
     switch read {
     case .success(let value):
-      self[keyPath: document] = value
+      RowMotion.show(value as? any ListedRows, over: self[keyPath: document] as? any ListedRows) {
+        self[keyPath: document] = value
+      }
       self[keyPath: card].answered(at: now())
       keep(day) { $0[keyPath: kept] = value }
     case .failure(let error):
@@ -1238,7 +1242,8 @@ public final class AppModel {
 
   /// Shows the read journal of `day`; a failed read, or another day's, clears it.
   private func applyEvents(_ read: Result<DayEventsV1, any Error>, of day: WireDate) {
-    events = (try? read.get()).flatMap { $0.day == day ? $0 : nil }
+    let shown = (try? read.get()).flatMap { $0.day == day ? $0 : nil }
+    RowMotion.show(shown, over: events) { events = shown }
     if let read = events { keep(day) { $0.events = read } }
   }
 
