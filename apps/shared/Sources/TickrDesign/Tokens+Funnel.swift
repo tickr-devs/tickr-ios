@@ -10,7 +10,7 @@ extension Tokens.Size {
   public static let funnelGlyph: CGFloat = 13
   /// Height of the one-line funnel's row of rings (the board's `.fnline`).
   public static let funnelLine: CGFloat = 28
-  /// A light running along the funnel's rail (the board's `.travel`).
+  /// A dot hopping along the funnel's rail (the board's `.travel`).
   public static let funnelTraveller: CGFloat = 8
   /// Height of a stage's bar in the funnel sheet (the board's `.fnbar`), and its least width.
   public static let funnelBar: CGFloat = 24
@@ -41,10 +41,16 @@ extension Tokens.Opacity {
 }
 
 extension Tokens.Motion {
-  /// One run of a light along the funnel's rail, in seconds, and how many run one after another.
-  public static let funnelTravelSeconds = 4.2
-  public static let funnelTravellers = 3
-  /// Share of a run over which a light fades in at the rail's start and out at its end.
+  /// A changed stage's wave on the funnel line (`FunnelCascade`, board PFunnelMotion A): its
+  /// ring's outline grown to this scale and faded out over `funnelWaveSeconds`.
+  public static let funnelWaveScale: CGFloat = 1.85
+  public static let funnelWaveSeconds = 0.8
+  /// A dot's hop along the rail from a changed stage's ring to the next ring, in seconds; the
+  /// next stage's wave, when it changed too, starts as the dot arrives.
+  public static let funnelHopSeconds = 0.5
+  /// With Reduce Motion, the wave as a short flash of the ring, in seconds.
+  public static let funnelFlashSeconds = 0.3
+  /// Share of a hop over which its dot fades in as it leaves and out as it arrives.
   public static let funnelTravelFade = 0.08
   /// One fall of a ticker dot through the funnel sheet's bars, in seconds (`FunnelDrops`, the
   /// board's `fndrop`, linear), and the share of a fall over which it fades in at the top and out

@@ -4948,36 +4948,87 @@
         }
       }
     },
-    "flow.allProtected" : {
+    "flow.boughtFrom" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "all protected"
+            "value" : "%1$@ bought from %2$@ found"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "todas protegidas"
+            "value" : "%1$@ compradas de %2$@ halladas"
           }
         }
       }
     },
-    "flow.foundBought" : {
+    "flow.boughtToday" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ found → %2$@ bought"
+            "value" : "%1$@ bought today from %2$@ found"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ halladas → %2$@ compradas"
+            "value" : "%1$@ compradas hoy de %2$@ halladas"
+          }
+        }
+      }
+    },
+    "flow.everyStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bought, every stop at the broker"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ compradas, todos los stops en el bróker"
+          }
+        }
+      }
+    },
+    "flow.fromFound" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from %@ found"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de %@ halladas"
+          }
+        }
+      }
+    },
+    "flow.fromFoundToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from %@ found today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de %@ halladas hoy"
           }
         }
       }
@@ -5033,6 +5084,40 @@
         }
       }
     },
+    "flow.noStopMany" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld positions have no stop"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld posiciones no tienen stop"
+          }
+        }
+      }
+    },
+    "flow.noStopOne" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 of %lld positions has no stop"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 de %lld posiciones no tiene stop"
+          }
+        }
+      }
+    },
     "flow.openOnChart" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5050,19 +5135,36 @@
         }
       }
     },
-    "flow.protectedOf" : {
+    "flow.pendingMany" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld of %2$lld protected"
+            "value" : "%1$lld of %2$lld stops pending"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld de %2$lld protegidas"
+            "value" : "%1$lld de %2$lld stops pendientes"
+          }
+        }
+      }
+    },
+    "flow.pendingOne" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 of %lld stops pending"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 de %lld stops pendiente"
           }
         }
       }
@@ -5084,6 +5186,23 @@
         }
       }
     },
+    "flow.riskHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the Risk screen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la pantalla de riesgo"
+          }
+        }
+      }
+    },
     "flow.stageDetailsHint" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5101,40 +5220,6 @@
         }
       }
     },
-    "flow.stopMissing" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 stop missing"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "falta 1 stop"
-          }
-        }
-      }
-    },
-    "flow.stopPending" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 stop pending"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 stop pendiente"
-          }
-        }
-      }
-    },
     "flow.stopsCount" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5148,40 +5233,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld/%2$lld"
-          }
-        }
-      }
-    },
-    "flow.stopsMissing" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld stops missing"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "faltan %lld stops"
-          }
-        }
-      }
-    },
-    "flow.stopsPending" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld stops pending"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld stops pendientes"
           }
         }
       }
@@ -5641,23 +5692,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo lectura de los registros del bot. Los comandos están desactivados para días pasados."
-          }
-        }
-      }
-    },
-    "home.riskLink" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Risk"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riesgo"
           }
         }
       }
