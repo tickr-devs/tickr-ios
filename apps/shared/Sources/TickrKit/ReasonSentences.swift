@@ -87,6 +87,8 @@ extension FenceReason {
     case .diskUnknown: [ReasonSentence(L10n.fenceReasonDiskUnknown, [])]
     case .watchdogStarted: [ReasonSentence(L10n.fenceReasonWatchdogStarted, [.time])]
     case .watchdogRecordUnreadable: [ReasonSentence(L10n.fenceReasonWatchdogRecordUnreadable, [])]
+    case .watchdogStartedUnprotected: [ReasonSentence(L10n.fenceReasonWatchdogStartedUnprotected, [.time])]
+    case .watchdogExtendedRecordUnreadable: [ReasonSentence(L10n.fenceReasonWatchdogExtendedRecordUnreadable, [])]
     case .closeNotSent: [ReasonSentence(L10n.fenceReasonCloseNotSent, [.quantity, .expected, .symbol])]
     }
   }

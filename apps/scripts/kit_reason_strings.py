@@ -410,6 +410,21 @@ GROUPS = [
                 "hasta que quites esto (tickr clear-fence watchdog-started)",
             ),
             (
+                "watchdog_started_unprotected",
+                "The watchdog started the bot at {time} for a position without a broker "
+                "stop; no new entry until you clear this (tickr clear-fence watchdog-started)",
+                "El vigilante inició el bot a las {time} por una posición sin stop en el "
+                "bróker; sin nuevas entradas hasta que quites esto "
+                "(tickr clear-fence watchdog-started)",
+            ),
+            (
+                "watchdog_extended_record_unreadable",
+                "The watchdog's extended-hours restart record is unreadable; no new entry "
+                "until you clear this (tickr clear-fence watchdog-started)",
+                "El registro de reinicio en horario extendido del vigilante es ilegible; sin "
+                "nuevas entradas hasta que quites esto (tickr clear-fence watchdog-started)",
+            ),
+            (
                 "close_not_sent",
                 "Close of {quantity} of {expected} {symbol} not sent outside the regular "
                 "session; the stop stays. Close it in the Webull app, or clear this in the "

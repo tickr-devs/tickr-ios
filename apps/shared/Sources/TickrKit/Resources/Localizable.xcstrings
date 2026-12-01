@@ -8593,6 +8593,24 @@
         }
       }
     },
+    "kit.fenceReason.watchdog_extended_record_unreadable" : {
+      "comment" : "A fence's cause (`Fence.code`). watchdog_extended_record_unreadable",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The watchdog's extended-hours restart record is unreadable; no new entry until you clear this (tickr clear-fence watchdog-started)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El registro de reinicio en horario extendido del vigilante es ilegible; sin nuevas entradas hasta que quites esto (tickr clear-fence watchdog-started)"
+          }
+        }
+      }
+    },
     "kit.fenceReason.watchdog_record_unreadable" : {
       "comment" : "A fence's cause (`Fence.code`). watchdog_record_unreadable",
       "extractionState" : "manual",
@@ -8625,6 +8643,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El vigilante inició el bot a las {time} por una entrada pendiente; sin nuevas entradas hasta que quites esto (tickr clear-fence watchdog-started)"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.watchdog_started_unprotected" : {
+      "comment" : "A fence's cause (`Fence.code`). watchdog_started_unprotected",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The watchdog started the bot at {time} for a position without a broker stop; no new entry until you clear this (tickr clear-fence watchdog-started)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El vigilante inició el bot a las {time} por una posición sin stop en el bróker; sin nuevas entradas hasta que quites esto (tickr clear-fence watchdog-started)"
           }
         }
       }
