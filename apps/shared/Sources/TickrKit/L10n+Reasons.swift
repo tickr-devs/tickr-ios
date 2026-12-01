@@ -299,6 +299,17 @@ extension L10n {
       // swiftlint:disable:next line_length
       defaultValue: "Closing order {order} for {quantity} {symbol} not filled in {seconds} s (filled {filled}, {state}); nothing more is sent: check the Webull app (trading halt? no buyers?)", bundle: bundle)
   }
+  /// A fence's cause (`Fence.code`). extended_exit_slow (values: quantity, symbol, attempts, seconds)
+  static var fenceReasonExtendedExitSlow: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.extended_exit_slow",
+      // swiftlint:disable:next line_length
+      defaultValue: "The close of {quantity} {symbol} is not filled after {attempts} attempts; it is offered again every {seconds} s until the position is closed", bundle: bundle)
+  }
+  /// A fence's cause (`Fence.code`). watch_blind (values: symbol)
+  static var fenceReasonWatchBlind: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.watch_blind",
+      defaultValue: "The bot-watched stop for {symbol} has no usable quotes: closing the position", bundle: bundle)
+  }
   /// A fence's cause (`Fence.code`). disk_low (values: mb)
   static var fenceReasonDiskLow: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.disk_low",
@@ -371,20 +382,5 @@ extension L10n {
   static var refusalReasonOwnOrderWorking: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.OWN_ORDER_WORKING",
       defaultValue: "Own orders working: {count}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. POSITION_LIMIT_REACHED (values: open, limit)
-  static var refusalReasonPositionLimitReached: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.POSITION_LIMIT_REACHED",
-      defaultValue: "{open} open, limit {limit}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. WORKING_ENTRY_LIMIT_REACHED (values: working, limit)
-  static var refusalReasonWorkingEntryLimitReached: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.WORKING_ENTRY_LIMIT_REACHED",
-      defaultValue: "{working} entries working, limit {limit}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. STOP_OUT_STREAK (values: count, limit)
-  static var refusalReasonStopOutStreak: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.STOP_OUT_STREAK",
-      defaultValue: "{count} stop-outs in a row today, limit {limit}; no new entries today", bundle: bundle)
   }
 }

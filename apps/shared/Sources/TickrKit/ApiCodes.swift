@@ -72,6 +72,8 @@ public enum FenceKind: String, CaseIterable, Sendable {
   case replaceUnresolved = "replace_unresolved"
   case stopHeld = "stop_held"
   case exitNotFilled = "exit_not_filled"
+  case extendedExitSlow = "extended_exit_slow"
+  case watchBlind = "watch_blind"
   case marketClosed = "market_closed"
   case watchdogStarted = "watchdog_started"
   case diskLow = "disk_low"
@@ -103,6 +105,8 @@ public enum FenceKind: String, CaseIterable, Sendable {
     case .replaceUnresolved: L10n.fenceReplaceUnresolved
     case .stopHeld: L10n.fenceStopHeld
     case .exitNotFilled: L10n.fenceExitNotFilled
+    case .extendedExitSlow: L10n.fenceExtendedExitSlow
+    case .watchBlind: L10n.fenceWatchBlind
     case .marketClosed: L10n.fenceMarketClosed
     case .watchdogStarted: L10n.fenceWatchdogStarted
     case .diskLow: L10n.fenceDiskLow

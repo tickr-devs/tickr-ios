@@ -149,6 +149,16 @@ for code, en, es in [
         "A closing order is not filled in time",
         "Una orden de cierre no se ejecuta a tiempo",
     ),
+    (
+        "extended_exit_slow",
+        "An extended-hours close is not filled yet",
+        "Un cierre en horario extendido aún no se ejecuta",
+    ),
+    (
+        "watch_blind",
+        "A bot-watched stop lost its quotes",
+        "Un stop vigilado por el bot perdió sus cotizaciones",
+    ),
     ("market_closed", "The market is closed", "Mercado cerrado"),
     (
         "watchdog_started",
