@@ -139,8 +139,10 @@ public final class AppModel {
   /// The first-run tour runs: the app shows the same demo day until it ends, whatever the switch
   /// says. Never saved: every launch starts on the bot's own data.
   public private(set) var touring = false
-  /// The app shows the demo day: the switch is on, or the tour runs.
-  public var demoDay: Bool { demoSwitch || touring }
+  /// The app shows the demo day: the switch is on, the tour runs, or the address given is the
+  /// demo day's own (the iPad, whose connection turns to `DemoDay.address` for its switch and its
+  /// tour and hands these screens that address, `connect(to:)`).
+  public var demoDay: Bool { demoSwitch || touring || DemoDay.isDemo(address) }
   /// The address the app talks to: `address`, or the demo day's (`DemoDay.address`).
   public var baseURL: URL { DemoDay.address(address, demo: demoDay) }
   /// A fixed token for the bot: the iPad Simulator's own (`pair-simulator`); nil otherwise, a
