@@ -730,6 +730,15 @@ private struct PositionRow: View {
                   .font(Tokens.Typography.annotation)
                   .foregroundStyle(Palette.textQuaternary)
               }
+            } else if let marks {
+              // Read, with too few closes for a line yet: the line's place stays empty, never a
+              // skeleton for a read that has already come back.
+              Color.clear.frame(width: Self.sparkWidth, height: Self.sparkHeight)
+              if current {
+                Text(marks.priceText)
+                  .font(Tokens.Typography.annotation)
+                  .foregroundStyle(Palette.textQuaternary)
+              }
             } else {
               SkeletonBlock(.block(height: Self.sparkHeight), width: Self.sparkWidth)
               Text(verbatim: Money.price(Self.samplePrice))
