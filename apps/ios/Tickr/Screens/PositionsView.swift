@@ -125,7 +125,7 @@ struct PositionsCloseAll: View {
     ActionCard(Text(CommandCardText.closeAllTitle(count)), done: Text(CommandCardText.closeAllDone(count)),
       consequence: Text(CommandCardText.closeAllLine(Money.usd(Self.worth(positions, marks: marks)))),
       symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
-      phase: phase, tag: model.connection.showsDemo ? Text(L10n.Control.demoTag) : nil) {
+      phase: phase) {
       Task { await BotControl.send(Self.command, model: model) }
     }
     .disabled(phase == .ready && !model.canCommand)
@@ -279,11 +279,17 @@ private struct PositionDetail: View {
       }
       .rise(step: Order.title.rawValue)
 
-      LevelsCard(entry: entry, stop: stop, marks: marks, current: marks.map(model.isCurrent) ?? false) {
+      // A tap on the drawing opens the Chart tab on this symbol.
+      Button {
         model.selectedSymbol = position.symbol
         model.selectedTab = .chart
+      } label: {
+        LevelsCard(entry: entry, stop: stop, marks: marks, current: marks.map(model.isCurrent) ?? false)
+          .contentShape(Rectangle())
       }
-        .rise(step: Order.levels.rawValue)
+      .buttonStyle(.plain)
+      .accessibilityHint(Text(L10n.Flow.openOnChart))
+      .rise(step: Order.levels.rawValue)
       ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,
         reconciled: model.isFresh && model.account?.stale == false)
         .rise(step: Order.protection.rawValue)
@@ -292,8 +298,7 @@ private struct PositionDetail: View {
       let phase = model.phase(close)
       ActionCard(Text(CommandCardText.closeTitle(position.symbol)), done: Text(CommandCardText.closeDone(position.symbol)),
         consequence: Text(CommandCardText.closeLine(position.quantity.text)), symbol: BotControl.flattenSymbol,
-        tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase,
-        tag: model.connection.showsDemo ? Text(L10n.Control.demoTag) : nil) {
+        tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase) {
         Task { await BotControl.send(close, model: model) }
       }
       .disabled(phase == .ready && !model.canCommand)
@@ -329,8 +334,6 @@ private struct LevelsCard: View {
   let marks: PositionMarks?
   /// Whether the marks are current; an old last close does not pulse.
   let current: Bool
-  /// Opens the Chart tab on this symbol.
-  let openChart: () -> Void
 
   /// Entry minus stop, when the stop is below the entry.
   private var risk: Decimal? {
@@ -359,16 +362,14 @@ private struct LevelsCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-      // No label (the board's chart speaks for itself): the note or the link to the full chart.
-      HStack {
-        Spacer(minLength: 0)
-        if marks == nil {
+      // No label (the board's chart speaks for itself); a note while the price line waits for bars.
+      if marks == nil {
+        HStack {
+          Spacer(minLength: 0)
           Text(L10n.Positions.waitingForBars)
             .font(Tokens.Typography.annotation)
             .foregroundStyle(Palette.textQuaternary)
             .fixedSize(horizontal: false, vertical: true)
-        } else {
-          HeaderLink(L10n.Positions.openChart, action: openChart)
         }
       }
       GeometryReader { geometry in

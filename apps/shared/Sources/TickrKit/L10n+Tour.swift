@@ -121,15 +121,6 @@ public enum TourWords {
   public static var keys: LocalizedStringResource {
     LocalizedStringResource("kit.tour.keys", defaultValue: "Esc hold to end · ← → back · next", bundle: L10n.bundle)
   }
-  /// The pill that stays while the tour shows the demo day.
-  public static var demo: LocalizedStringResource {
-    LocalizedStringResource("kit.tour.demo", defaultValue: "Demo data", bundle: L10n.bundle)
-  }
-  /// The pill, for VoiceOver.
-  public static var demoSpoken: LocalizedStringResource {
-    LocalizedStringResource("kit.tour.demoSpoken", defaultValue: "Demo data: an example day for the tour",
-      bundle: L10n.bundle)
-  }
   /// The toast after the tour, however it ended: the screens show the bot's own data again.
   public static var dataBack: LocalizedStringResource {
     LocalizedStringResource("kit.tour.dataBack", defaultValue: "Tour ended · your own data is back",

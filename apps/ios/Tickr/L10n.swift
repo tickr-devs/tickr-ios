@@ -279,10 +279,6 @@ enum L10n {
     static var done: LocalizedStringResource {
       LocalizedStringResource("control.done", defaultValue: "Done", bundle: L10n.bundle)
     }
-    /// The pill on every command while commands go to the demo day.
-    static var demoTag: LocalizedStringResource {
-      LocalizedStringResource("control.demoTag", defaultValue: "Demo", bundle: L10n.bundle)
-    }
     static var unknown: LocalizedStringResource {
       LocalizedStringResource("control.unknown", defaultValue: "Bot status unknown", bundle: L10n.bundle)
     }
@@ -326,13 +322,6 @@ enum L10n {
     /// The latest event's New York time on Home: "14:06:09 ET".
     static func clockET(_ time: String) -> LocalizedStringResource {
       LocalizedStringResource("home.clockET", defaultValue: "\(time) ET", bundle: L10n.bundle)
-    }
-    static var demoTitle: LocalizedStringResource {
-      LocalizedStringResource("home.demoTitle", defaultValue: "Demo day: commands are not sent to the bot",
-        bundle: L10n.bundle)
-    }
-    static var demoDetail: LocalizedStringResource {
-      LocalizedStringResource("home.demoDetail", defaultValue: "Turn it off in Settings before trading.", bundle: L10n.bundle)
     }
     static var recordedDay: LocalizedStringResource {
       LocalizedStringResource("home.recordedDay", defaultValue: "Recorded day", bundle: L10n.bundle)
@@ -539,9 +528,6 @@ enum L10n {
     }
     static var toStop: LocalizedStringResource {
       LocalizedStringResource("positions.toStop", defaultValue: "To stop", bundle: L10n.bundle)
-    }
-    static var openChart: LocalizedStringResource {
-      LocalizedStringResource("positions.openChart", defaultValue: "Full chart", bundle: L10n.bundle)
     }
     static var waitingForBars: LocalizedStringResource {
       LocalizedStringResource("positions.waitingForBars", defaultValue: "price line waits for bars", bundle: L10n.bundle)

@@ -55,10 +55,6 @@ public extension Tokens {
     public static let barMargin: CGFloat = 12
     /// "4 of 12" under the dots: 11 pt semibold.
     public static let countFont = Font.system(size: 11, weight: .semibold)
-    /// The "Demo data" pill: its height and its dot, in points, and its fill's strength.
-    public static let pillHeight: CGFloat = 28
-    public static let pillDot: CGFloat = 6
-    public static let pillFill = 0.14
     /// A button's glyph, as a share of the button (about 46%), semibold.
     public static let glyph = Font.system(size: button * 0.46, weight: .semibold)
     public static let nextGlyph = Font.system(size: nextButton * 0.46, weight: .semibold)

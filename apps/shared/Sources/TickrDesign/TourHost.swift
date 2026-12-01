@@ -244,8 +244,7 @@ struct TourEndedToast: View {
   }
 }
 
-/// The dimmed screen with its lit target, the tip, and the tour's bar at the bottom with the
-/// "Demo data" pill on its edge.
+/// The dimmed screen with its lit target, the tip, and the tour's bar at the bottom.
 struct TourLayer: View {
   let tour: Tour
   let step: TourStep
@@ -290,9 +289,8 @@ struct TourLayer: View {
         let global = proxy.frame(in: .global)
         let spot = Self.spot(tour.spot, in: global)
         let room = Self.room(usesRoom ? tour.room : nil, in: global)
-        // The tip keeps a margin above the bar and the pill on its edge, and above the ✕ ask
-        // while it shows.
-        let top = (barTop ?? proxy.size.height) - Tokens.Tour.pillHeight / 2
+        // The tip keeps a margin above the bar, and above the ✕ ask while it shows.
+        let top = barTop ?? proxy.size.height
         let floor = top - Tokens.Tour.barMargin - ask
         let reach = Tokens.Tour.gap + Tokens.Tour.arrowHeight
         // Below the target where the tip fits above the bar, else above it.

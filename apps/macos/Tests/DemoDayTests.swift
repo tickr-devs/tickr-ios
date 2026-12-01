@@ -89,11 +89,24 @@ struct DemoDayTests {
     #expect(model.selectedDay == past)
   }
 
-  @Test("Every command confirmation names where the command goes")
+  @Test("Given the demo day's address (the iPad's switch or tour), the screens show the demo day")
+  func demoAddressGiven() {
+    let model = AppModel(baseURL: bot)
+    #expect(!model.demoDay)
+    model.connect(to: APIClient.Endpoint(baseURL: demo))
+    #expect(model.demoDay)
+    #expect(model.dayLocked)
+    #expect(model.baseURL == demo)
+    model.connect(to: APIClient.Endpoint(baseURL: bot))
+    #expect(!model.demoDay)
+    #expect(!model.dayLocked)
+  }
+
+  @Test("A confirmation names the bot; on the demo day the header's badge is its only demo sign")
   func confirmationNamesTheTarget() {
-    #expect(BotControls.confirmation("Closes MVLD.", demo: true).key == "bot.confirmToDemo")
-    #expect(BotControls.confirmation("Closes MVLD.", demo: false).key == "bot.confirmToBot")
-    let demo = String(localized: BotControls.confirmation("Closes MVLD.", demo: true))
-    #expect(demo.hasPrefix("Closes MVLD.") && demo.contains("DEMO"))
+    #expect(BotControls.confirmation("Closes MVLD.", demo: false)
+      == String(localized: L10n.Bot.confirmToBot("Closes MVLD.")))
+    #expect(BotControls.confirmation("Closes MVLD.", demo: false).hasPrefix("Closes MVLD.\n\n"))
+    #expect(BotControls.confirmation("Closes MVLD.", demo: true) == "Closes MVLD.")
   }
 }

@@ -3,8 +3,8 @@ import SwiftUI
 // MARK: - the bot's commands
 
 /// A bot command, as the design's `cmd` button: a glyph tile, then the title left-aligned, then an
-/// optional short mono detail (the menu bar's "2 positions" after Close all), then (when commands
-/// go to the demo day) a small "DEMO" pill. Three looks, never confusable:
+/// optional short mono detail (the menu bar's "2 positions" after Close all). Three looks, never
+/// confusable:
 /// `secondary` (pause, resume, cancel orders) on the card surface with a glyph tinted in its tone;
 /// `destructive` (flatten, stop bot) washed red with a solid red (`lossFill`) glyph tile; `primary` (start the
 /// bot) in the accent fill.
@@ -23,30 +23,27 @@ public struct CommandButtonStyle: ButtonStyle {
   let tier: Tier
   let size: Size
   let detail: Text?
-  let tag: Text?
 
   /// - Parameters:
   ///   - detail: a few words after the title in the command's colour, always whole, as the
   ///     number of positions Close all closes.
-  ///   - tag: the pill at the trailing end, as "DEMO" while commands go to the demo day.
-  public init(_ tier: Tier, size: Size = .regular, detail: Text? = nil, tag: Text? = nil) {
+  public init(_ tier: Tier, size: Size = .regular, detail: Text? = nil) {
     self.tier = tier
     self.size = size
     self.detail = detail
-    self.tag = tag
   }
 
   public func makeBody(configuration: Configuration) -> some View {
-    CommandButtonBody(configuration: configuration, tier: tier, size: size, detail: detail, tag: tag)
+    CommandButtonBody(configuration: configuration, tier: tier, size: size, detail: detail)
   }
 }
 
 public extension ButtonStyle where Self == CommandButtonStyle {
-  /// `.buttonStyle(.command(.destructive))`, `.buttonStyle(.command(.secondary(.warning), tag: demo))`.
+  /// `.buttonStyle(.command(.destructive))`, `.buttonStyle(.command(.secondary(.warning)))`.
   static func command(
-    _ tier: CommandButtonStyle.Tier, size: CommandButtonStyle.Size = .regular, detail: Text? = nil, tag: Text? = nil
+    _ tier: CommandButtonStyle.Tier, size: CommandButtonStyle.Size = .regular, detail: Text? = nil
   ) -> CommandButtonStyle {
-    CommandButtonStyle(tier, size: size, detail: detail, tag: tag)
+    CommandButtonStyle(tier, size: size, detail: detail)
   }
 }
 
@@ -59,14 +56,13 @@ private struct CommandButtonBody: View {
   let tier: CommandButtonStyle.Tier
   let size: CommandButtonStyle.Size
   let detail: Text?
-  let tag: Text?
 
   var body: some View {
     let small = size == .small
     let shape = RoundedRectangle(cornerRadius: small ? Tokens.Command.smallRadius : Tokens.Command.radius, style: .continuous)
     let pressed = configuration.isPressed && enabled
     configuration.label
-      .labelStyle(CommandLabelStyle(tier: tier, small: small, detail: detail, tag: tag, inFlight: inFlight))
+      .labelStyle(CommandLabelStyle(tier: tier, small: small, detail: detail, inFlight: inFlight))
       .font(small ? Tokens.Typography.buttonCompact : Tokens.Command.title)
       .foregroundStyle(foreground)
       .padding(.leading, small ? Tokens.Space.xxs + Tokens.Stroke.thin : Tokens.Space.xs + Tokens.Space.xxs)
@@ -144,13 +140,11 @@ private struct CommandButtonBody: View {
   }
 }
 
-/// A command's label: the symbol on its glyph tile, the title (wrapping, never cut), the detail,
-/// the tag.
+/// A command's label: the symbol on its glyph tile, the title (wrapping, never cut), the detail.
 private struct CommandLabelStyle: LabelStyle {
   let tier: CommandButtonStyle.Tier
   let small: Bool
   let detail: Text?
-  let tag: Text?
   /// The in-progress title while the command is in flight: the spinner then takes the glyph's
   /// place on a clear tile, as the board's busy command.
   let inFlight: Text?
@@ -173,9 +167,6 @@ private struct CommandLabelStyle: LabelStyle {
           .font(Tokens.Typography.label)
           // A few words: always whole, on one line; the title wraps first.
           .fixedSize()
-      }
-      if let tag {
-        CommandTag(tag)
       }
     }
   }
@@ -216,30 +207,6 @@ private struct CommandGlyph<Icon: View>: View {
       .frame(width: small ? smallSide : side, height: small ? smallSide : side)
       .background(tile.fill(fill))
       .accessibilityHidden(true)
-  }
-}
-
-/// The small violet pill at a command's end while commands go to the demo day ("DEMO"). Its edge is dashed like the demo day's `EnvironmentBadge` (the
-/// IOSHome board's `.dm`), so the demo reads in one look on every surface.
-public struct CommandTag: View {
-  let text: Text
-
-  public init(_ text: Text) {
-    self.text = text
-  }
-
-  public var body: some View {
-    text
-      .textCase(.uppercase)
-      .font(Tokens.Typography.badge)
-      .tracking(Tokens.Typography.badgeTracking)
-      .fixedSize()
-      .foregroundStyle(Palette.highlightText)
-      .padding(.horizontal, Tokens.Space.xs + Tokens.Space.xxs)
-      .padding(.vertical, Tokens.Space.xxs)
-      .background(Capsule().fill(Palette.highlight.opacity(Tokens.Opacity.glow)))
-      .overlay(Capsule().strokeBorder(Palette.highlight.opacity(Tokens.Opacity.border),
-        style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine)))
   }
 }
 

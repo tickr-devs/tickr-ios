@@ -207,9 +207,10 @@ struct BotControls: View {
     return model.pauseAction
   }
 
-  /// A confirmation's message with where the command goes: the demo day or the bot.
-  static func confirmation(_ explanation: String, demo: Bool) -> LocalizedStringResource {
-    demo ? L10n.Bot.confirmToDemo(explanation) : L10n.Bot.confirmToBot(explanation)
+  /// A confirmation's message: what the command does, and that it goes to the bot. On the demo
+  /// day the header's DEMO badge already says where it goes: the explanation alone.
+  static func confirmation(_ explanation: String, demo: Bool) -> String {
+    demo ? explanation : String(localized: L10n.Bot.confirmToBot(explanation))
   }
 }
 
@@ -225,8 +226,7 @@ struct CancelEntryButton: View {
   }
 }
 
-/// One bot command as the button library's action card, with the "DEMO" pill while commands go
-/// to the demo day. Its hold, or its tap for the protective ones, is the confirmation
+/// One bot command as the button library's action card. Its hold, or its tap for the protective ones, is the confirmation
 /// (`AppModel.press(_:in:held:)`); Stop the bot with positions open then asks what happens to
 /// them. The card shows the send in flight, then done for a moment once the bot accepted it.
 struct BotCommandCard: View {
@@ -240,7 +240,7 @@ struct BotCommandCard: View {
     let phase = model.phase(action)
     let words = words
     ActionCard(Text(words.title), done: Text(words.done), consequence: Text(words.line), symbol: action.symbol,
-      tone: action.tone, press: action.press, phase: phase, tag: model.demoDay ? Text(L10n.Bot.demoTag) : nil) {
+      tone: action.tone, press: action.press, phase: phase) {
       model.press(action, in: place, held: true)
     }
     .disabled(phase == .ready && !model.commandsEnabled)
@@ -275,8 +275,7 @@ struct BotCommandCard: View {
   }
 }
 
-/// One bot command in its tier, with the "DEMO" pill while commands go to the demo day. A close
-/// command is off without an open position, and says so. Every press goes through
+/// One bot command in its tier. A close command is off without an open position, and says so. Every press goes through
 /// `AppModel.press`, so each asks first exactly as the others do.
 struct BotCommandButton: View {
   @Environment(AppModel.self) private var model
@@ -296,7 +295,7 @@ struct BotCommandButton: View {
     } label: {
       Label { Text(title ?? action.label) } icon: { Image(systemName: action.symbol) }
     }
-    .buttonStyle(.command(action.tier, size: size, tag: model.demoDay ? Text(L10n.Bot.demoTag) : nil))
+    .buttonStyle(.command(action.tier, size: size))
     .disabled(!model.commandsEnabled || !applicable)
     .inFlight(inFlightTitle.map { Text($0) })
     // An off close command says why; the rest say what they do.

@@ -37,7 +37,7 @@ enum TitleBarWidth {
   static func need(model: AppModel) -> CGFloat {
     need(groupWidth: DayStepper.width(
       today: String(localized: L10n.Common.today),
-      demoDay: String(localized: L10n.Toolbar.dayDemo(DayText.day(model.today)))))
+      demoDay: DayText.day(model.today)))
   }
 
   /// Where the toolbar's items start while the sidebar is hidden (the icon rail of a narrow

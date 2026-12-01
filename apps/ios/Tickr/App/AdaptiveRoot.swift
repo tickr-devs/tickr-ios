@@ -38,6 +38,13 @@ enum ScreenLayout: Equatable {
     default: return .compact
     }
   }
+
+  /// Whether the iPhone screens' model (`AppModel`) reads the bot: while the app is in front and
+  /// one of its screens shows, the iPhone screens, or over the Mac screens the Settings sheet.
+  /// Without it that sheet's status and every screen under it stayed "Connecting…".
+  func readsAppModel(active: Bool, settingsShown: Bool) -> Bool {
+    active && (self == .compact || settingsShown)
+  }
 }
 
 /// The app's root: the iPhone screens or the Mac screens by `ScreenLayout`, with what both need
@@ -106,8 +113,9 @@ struct AdaptiveRoot: View {
     // shown (the Mac's screens step between days with arrows).
     .tourHost(layout == .regular ? .screens : .everywhere)
     .tourRegularScreens(layout == .regular)
-    // The iPhone screens' model reads the bot only while they are shown and the app is in front
-    // (`RegularScreens` does the same for its own).
+    // The iPhone screens' model reads the bot only while its screens are shown and the app is in
+    // front (`RegularScreens` does the same for its own): the iPhone screens, or the Settings
+    // sheet over the Mac screens, which is the iPhone's Settings and reads this model.
     // One screen across the two layouts: folding or unfolding a Duo, or resizing an iPad window,
     // keeps the section and the chart's symbol shown.
     .onChange(of: layout, initial: true) { _, new in
@@ -120,7 +128,7 @@ struct AdaptiveRoot: View {
         if !regularSymbol.isEmpty { model.selectedSymbol = regularSymbol }
       }
     }
-    .onChange(of: active && layout == .compact, initial: true) { _, on in
+    .onChange(of: layout.readsAppModel(active: active, settingsShown: showsSettings), initial: true) { _, on in
       if on { model.start() } else { model.stop() }
     }
   }
