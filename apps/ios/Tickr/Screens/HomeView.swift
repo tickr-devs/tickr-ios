@@ -673,6 +673,8 @@ private struct PositionRow: View {
   static var sparkHeight: CGFloat { Tokens.Size.sparkline }
   /// Width of the symbol column, in points: a five-letter symbol after its stop glyph.
   static let symbolColumn: CGFloat = 84
+  /// A price of the usual length the skeletons are laid out with (`SkeletonSample.price`).
+  static let samplePrice = Decimal(SkeletonSample.price)
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -711,29 +713,38 @@ private struct PositionRow: View {
         // An old last bar (capture stopped, a quiet minute past the limit) shows muted with its
         // time, as on Positions, never as a live result.
         let current = marks.map(model.isCurrent) ?? false
-        if let marks, marks.closes.count > 1 {
-          // The day's closes with the last price under them, as on the design.
-          ViewThatFits(in: .horizontal) {
-            VStack(spacing: Tokens.Space.xxs) {
+        // The day's closes with the last price under them, as on the design; until the closes are
+        // in, a skeleton line and price of the same size, so the card has its final height from
+        // the first frame and the data fades in place (p-todayring).
+        ViewThatFits(in: .horizontal) {
+          VStack(spacing: Tokens.Space.xxs) {
+            if let marks, marks.closes.count > 1 {
               // Drawn in once; each new price glides the line's end and its dot, which rings
               // while the price is current (mockup v116).
               LiveSparkline(values: marks.closes.map { NSDecimalNumber(decimal: $0).doubleValue }, live: current,
                 scale: .small)
                 .frame(width: Self.sparkWidth, height: Self.sparkHeight)
+                .transition(.opacity)
               if current {
                 Text(marks.priceText)
                   .font(Tokens.Typography.annotation)
                   .foregroundStyle(Palette.textQuaternary)
               }
+            } else {
+              SkeletonBlock(.block(height: Self.sparkHeight), width: Self.sparkWidth)
+              Text(verbatim: Money.price(Self.samplePrice))
+                .font(Tokens.Typography.annotation)
+                .skeleton(true)
             }
-            Color.clear.frame(width: 0, height: 0)
           }
+          Color.clear.frame(width: 0, height: 0)
         }
         Spacer(minLength: 0)
         VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
           if let marks {
             if current {
               DeltaTag(marks.unrealized, text: Money.signedUSD(marks.unrealized))
+                .transition(.opacity)
             } else {
               Text(verbatim: Money.signedUSD(marks.unrealized))
                 .font(Tokens.Typography.calloutMono.weight(.semibold))
@@ -743,6 +754,10 @@ private struct PositionRow: View {
                 .font(Tokens.Typography.annotation)
                 .foregroundStyle(Palette.warningText)
             }
+          } else {
+            // The result's skeleton, the size of a result, until the position has a price.
+            DeltaTag(Self.samplePrice, text: Money.signedUSD(Self.samplePrice))
+              .skeleton(true, .fill)
           }
           // Size, entry and fill time, as on the design: "10 sh @ 12.34", "since 10:42".
           Group {
@@ -768,6 +783,7 @@ private struct PositionRow: View {
       .padding(.horizontal, Tokens.Space.l)
       .padding(.vertical, Tokens.Space.m)
       .tickrCard(tint: position.stop.state.isProtected ? nil : Palette.loss)
+      .animation(Tokens.Motion.standard, value: marks == nil)
     }
     .buttonStyle(.plain)
   }
