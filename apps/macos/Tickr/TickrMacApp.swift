@@ -65,7 +65,7 @@ struct TickrMacApp: App {
   }
 
   var body: some Scene {
-    Window(String(localized: L10n.App.name), id: WindowID.main) {
+    Window(Text(BrandText.name), id: WindowID.main) {
       MainWindow(model: model, chart: Container.shared.chartModel())
         .withoutScrollIndicators()
     }
@@ -231,6 +231,8 @@ private struct MacSignInGate: View {
         }
       }
     }
+    // No title in the title bar on the sign-in and update screens either, as on the main screens.
+    .toolbar(removing: .title)
     // Where the commands go now: a hold card lets go when the tour or the switch moves them.
     .environment(\.commandsOnDemo, model.demoDay)
     .onChange(of: state.signedIn, initial: true) { _, signedIn in model.use(signedIn: signedIn) }

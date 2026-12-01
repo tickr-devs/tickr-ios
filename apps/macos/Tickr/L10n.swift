@@ -30,9 +30,6 @@ enum L10n {
     static var about: LocalizedStringResource {
       LocalizedStringResource("app.about", defaultValue: "About Tickr", bundle: L10n.bundle)
     }
-    static var name: LocalizedStringResource {
-      LocalizedStringResource("app.name", defaultValue: "Tickr", bundle: L10n.bundle)
-    }
     static var dayMenu: LocalizedStringResource {
       LocalizedStringResource("app.dayMenu", defaultValue: "Day", bundle: L10n.bundle)
     }
