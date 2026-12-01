@@ -57,7 +57,6 @@ public struct FunnelStage: Identifiable, Hashable, Sendable {
 public struct FunnelRings: View {
   let stages: [FunnelStage]
   let moving: Bool
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// The last cascade the stages' values played, and a count of them.
   @State private var cascade = FunnelCascade(old: [], new: [])
   @State private var cascades = 0
@@ -76,9 +75,8 @@ public struct FunnelRings: View {
           ring(stage)
         }
       }
-      FunnelCascadePlayer(colors: stages.map(\.color), ringSide: Tokens.Size.funnelRing, cascade: cascade,
-        event: cascades, reduceMotion: reduceMotion)
-        .allowsHitTesting(false)
+      FunnelCascadeLine(colors: stages.map(\.color), ringSide: Tokens.Size.funnelRing, line: .rings,
+        cascade: cascade, event: cascades)
     }
     .frame(height: Tokens.Size.funnelLine)
     // One layer under any fade from above (a screen dimmed while it shows last-known data): faded

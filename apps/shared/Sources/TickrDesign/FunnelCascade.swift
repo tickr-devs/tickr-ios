@@ -28,16 +28,50 @@ public struct FunnelCascade: Hashable, Sendable {
   public var isEmpty: Bool { steps.isEmpty }
 }
 
-/// Plays a `FunnelCascade` over a line of `colors.count` rings `ringSide` points wide, the first
-/// ring's centre `ringSide / 2` in from the leading edge and the last one's as far in from the
-/// trailing edge, the others evenly between: a wave (the ring's outline grown and faded) per
-/// answering stage and a dot in the next stage's colour hopping to the next ring. With Reduce
-/// Motion no dot runs and the wave is a short flash of the ring. Core Animation plays it in the
-/// render server, so SwiftUI lays nothing out while it plays; nothing moves without a new
-/// `event`. An ornament: no data, no touch.
+/// Where a funnel line's rings' centres are along its width, at its vertical middle.
+public enum FunnelLine: Sendable {
+  /// The first ring at the leading edge, the last at the trailing edge, the others evenly between
+  /// (the iOS line of rings).
+  case rings
+  /// Each ring in the middle of an equal share of the width (the Mac's stage columns).
+  case cells
+}
+
+/// A line of `colors.count` rings `ringSide` points wide, placed as `line` says, that plays
+/// `cascade` each time `event` changes (`FunnelCascade`): a wave (the ring's outline grown and
+/// faded) per answering stage and a dot in the next stage's colour hopping to the next ring. With
+/// Reduce Motion no dot runs and the wave is a short flash of the ring. Lay it over the rings; it
+/// draws nothing else. An ornament: no data, no touch.
+public struct FunnelCascadeLine: View {
+  let colors: [Color]
+  let ringSide: CGFloat
+  let line: FunnelLine
+  let cascade: FunnelCascade
+  let event: Int
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  public init(colors: [Color], ringSide: CGFloat, line: FunnelLine, cascade: FunnelCascade, event: Int) {
+    self.colors = colors
+    self.ringSide = ringSide
+    self.line = line
+    self.cascade = cascade
+    self.event = event
+  }
+
+  public var body: some View {
+    FunnelCascadePlayer(colors: colors, ringSide: ringSide, line: line, cascade: cascade, event: event,
+      reduceMotion: reduceMotion)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+  }
+}
+
+/// Plays a `FunnelCascadeLine`'s cascades. Core Animation plays them in the render server, so
+/// SwiftUI lays nothing out while they play; nothing moves without a new `event`.
 struct FunnelCascadePlayer {
   let colors: [Color]
   let ringSide: CGFloat
+  let line: FunnelLine
   let cascade: FunnelCascade
   /// Changes once per cascade to play; the first value plays none.
   let event: Int
@@ -90,22 +124,29 @@ final class FunnelCascadeView: PlatformView {
     }
     let colors = player.colors.map { $0.resolve(in: environment).cgColor }
     let now = CACurrentMediaTime()
+    let centre = { (index: Int) in Self.centre(index, of: colors.count, line: player.line, ring: player.ringSide,
+      in: self.bounds) }
     for (index, step) in player.cascade.steps where colors.indices.contains(index) {
       let start = now + Double(step) * Tokens.Motion.funnelHopSeconds
-      wave(at: centre(index, of: colors.count, ring: player.ringSide), ring: player.ringSide,
-        color: colors[index], start: start, flash: player.reduceMotion)
+      wave(at: centre(index), ring: player.ringSide, color: colors[index], start: start, flash: player.reduceMotion)
       if !player.reduceMotion, colors.indices.contains(index + 1) {
-        hop(from: centre(index, of: colors.count, ring: player.ringSide),
-          to: centre(index + 1, of: colors.count, ring: player.ringSide), color: colors[index + 1], start: start)
+        hop(from: centre(index), to: centre(index + 1), color: colors[index + 1], start: start)
       }
     }
   }
 
-  /// The centre of ring `index` of `count`.
-  private func centre(_ index: Int, of count: Int, ring: CGFloat) -> CGPoint {
-    let run = bounds.width - ring
-    let share = count > 1 ? CGFloat(index) / CGFloat(count - 1) : 0
-    return CGPoint(x: bounds.minX + ring / 2 + run * share, y: bounds.midY)
+  /// The centre of ring `index` of `count` in `bounds`, the rings placed as `line` says.
+  static func centre(_ index: Int, of count: Int, line: FunnelLine, ring: CGFloat, in bounds: CGRect)
+    -> CGPoint {
+    switch line {
+    case .rings:
+      let run = bounds.width - ring
+      let share = count > 1 ? CGFloat(index) / CGFloat(count - 1) : 0
+      return CGPoint(x: bounds.minX + ring / 2 + run * share, y: bounds.midY)
+    case .cells:
+      let cell = bounds.width / CGFloat(max(count, 1))
+      return CGPoint(x: bounds.minX + cell * CGFloat(index) + cell / 2, y: bounds.midY)
+    }
   }
 
   /// One wave from the ring at `centre`: its outline grown and faded out, or with `flash` the
@@ -186,11 +227,15 @@ final class FunnelCascadeView: PlatformView {
 #if canImport(UIKit)
 extension FunnelCascadePlayer: UIViewRepresentable {
   func makeUIView(context: Context) -> FunnelCascadeView { FunnelCascadeView(frame: .zero) }
-  func updateUIView(_ view: FunnelCascadeView, context: Context) { view.show(self, environment: context.environment) }
+  func updateUIView(_ view: FunnelCascadeView, context: Context) {
+    view.show(self, environment: context.environment)
+  }
 }
 #elseif canImport(AppKit)
 extension FunnelCascadePlayer: NSViewRepresentable {
   func makeNSView(context: Context) -> FunnelCascadeView { FunnelCascadeView(frame: .zero) }
-  func updateNSView(_ view: FunnelCascadeView, context: Context) { view.show(self, environment: context.environment) }
+  func updateNSView(_ view: FunnelCascadeView, context: Context) {
+    view.show(self, environment: context.environment)
+  }
 }
 #endif

@@ -31,7 +31,7 @@ import TickrKit
     let colors = PipelineStage.allCases.map(\.fill)
     let cascade = FunnelCascade(old: ["1", "2"], new: ["5", "2"])
     let player = { (event: Int) in
-      FunnelCascadePlayer(colors: colors, ringSide: 26, cascade: cascade, event: event, reduceMotion: false)
+      FunnelCascadePlayer(colors: colors, ringSide: 26, line: .rings, cascade: cascade, event: event, reduceMotion: false)
     }
     view.show(player(0), environment: environment)
     #expect(view.playedLayers == 0)
@@ -40,5 +40,14 @@ import TickrKit
     // One wave and one hop to the next ring.
     view.show(player(1), environment: environment)
     #expect(view.playedLayers == 2)
+  }
+
+  @Test("Rings on a line run edge to edge; stage columns put each ring in its share's middle")
+  func ringCentres() {
+    let bounds = CGRect(x: 0, y: 0, width: 300, height: 20)
+    #expect(FunnelCascadeView.centre(0, of: 3, line: .rings, ring: 20, in: bounds) == CGPoint(x: 10, y: 10))
+    #expect(FunnelCascadeView.centre(2, of: 3, line: .rings, ring: 20, in: bounds) == CGPoint(x: 290, y: 10))
+    #expect(FunnelCascadeView.centre(0, of: 3, line: .cells, ring: 20, in: bounds) == CGPoint(x: 50, y: 10))
+    #expect(FunnelCascadeView.centre(2, of: 3, line: .cells, ring: 20, in: bounds) == CGPoint(x: 250, y: 10))
   }
 }
