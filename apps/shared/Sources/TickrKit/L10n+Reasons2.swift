@@ -3,6 +3,11 @@
 import Foundation
 
 extension L10n {
+  /// A refused entry's detail (`refusal.params`), after the rule's title. OWN_ORDER_WORKING (values: count)
+  static var refusalReasonOwnOrderWorking: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.OWN_ORDER_WORKING",
+      defaultValue: "Own orders working: {count}", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. POSITION_LIMIT_REACHED (values: open, limit)
   static var refusalReasonPositionLimitReached: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.POSITION_LIMIT_REACHED",

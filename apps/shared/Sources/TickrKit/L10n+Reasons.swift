@@ -299,6 +299,12 @@ extension L10n {
       // swiftlint:disable:next line_length
       defaultValue: "Closing order {order} for {quantity} {symbol} not filled in {seconds} s (filled {filled}, {state}); nothing more is sent: check the Webull app (trading halt? no buyers?)", bundle: bundle)
   }
+  /// A fence's cause (`Fence.code`). extended_exit_ended (values: quantity, symbol, seconds)
+  static var fenceReasonExtendedExitEnded: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.extended_exit_ended",
+      // swiftlint:disable:next line_length
+      defaultValue: "Webull refused or ended the close of {quantity} {symbol} without a fill; it is offered again every {seconds} s until the position is closed", bundle: bundle)
+  }
   /// A fence's cause (`Fence.code`). extended_exit_slow (values: quantity, symbol, attempts, seconds)
   static var fenceReasonExtendedExitSlow: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.extended_exit_slow",
@@ -377,10 +383,5 @@ extension L10n {
   static var refusalReasonOwnPositionOpen: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.OWN_POSITION_OPEN",
       defaultValue: "Own positions open: {count}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. OWN_ORDER_WORKING (values: count)
-  static var refusalReasonOwnOrderWorking: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.OWN_ORDER_WORKING",
-      defaultValue: "Own orders working: {count}", bundle: bundle)
   }
 }

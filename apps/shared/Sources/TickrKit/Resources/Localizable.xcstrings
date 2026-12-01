@@ -8017,6 +8017,24 @@
         }
       }
     },
+    "kit.fenceReason.extended_exit_ended" : {
+      "comment" : "A fence's cause (`Fence.code`). extended_exit_ended",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webull refused or ended the close of {quantity} {symbol} without a fill; it is offered again every {seconds} s until the position is closed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webull rechazó o terminó el cierre de {quantity} {symbol} sin ejecución; se ofrece de nuevo cada {seconds} s hasta cerrar la posición"
+          }
+        }
+      }
+    },
     "kit.fenceReason.extended_exit_slow" : {
       "comment" : "A fence's cause (`Fence.code`). extended_exit_slow",
       "extractionState" : "manual",
