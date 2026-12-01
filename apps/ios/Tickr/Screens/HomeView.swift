@@ -247,7 +247,7 @@ extension HomeView {
       sources: StageSources(flow: dayFlow, skipped: model.skipped?.day == model.shownDay ? model.skipped : nil,
         watching: nil, status: nil, settings: model.settings),
       symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false,
-      openRisk: { riskShown = true }) { symbolsTab = $0 }
+      openRisk: { riskShown = true }, openSymbols: { symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
@@ -316,7 +316,7 @@ extension HomeView {
       sources: StageSources(flow: todayFlow, skipped: todaySkipped, watching: nil,
         status: current ? status : nil, settings: model.settings),
       symbols: model.symbols?.day == model.today ? model.symbols : nil, moving: ornamentMoves,
-      openRisk: { riskShown = true }) { symbolsTab = $0 }
+      openRisk: { riskShown = true }, openSymbols: { symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
