@@ -374,7 +374,7 @@ final class AppModel {
     do {
       fresh = try await Container.shared.apiClient(connection.endpoint(for: url)).status()
       guard asked == link else { return false }
-      response = fresh
+      RowMotion.show(fresh, over: response) { response = fresh }
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
       reads.answered(seconds: now().timeIntervalSince(started))
@@ -591,7 +591,7 @@ final class AppModel {
   private func showFlow(_ read: Result<FlowV1, any Error>, day: WireDate) {
     switch read {
     case .success(let document):
-      flow = document
+      RowMotion.show(document, over: flow) { flow = document }
       flowRead.answered(at: now())
     case .failure(let error):
       // Counts this day's reads answered stay, dated by the funnel's strip; any others prove
@@ -605,7 +605,8 @@ final class AppModel {
   /// The refusals only place refused symbols on the board; without them they stay where they
   /// stopped, so a failed read is not an error of its own.
   private func showSkipped(_ read: Result<SkippedV1, any Error>) {
-    skipped = try? read.get()
+    let shown = try? read.get()
+    RowMotion.show(shown, over: skipped) { skipped = shown }
   }
 
   /// The latest entry size of the Risk room; a failed read leaves it unknown (nil), never empty.
@@ -629,7 +630,7 @@ final class AppModel {
   private func showMovers(_ read: Result<MoversV1, any Error>) {
     switch read {
     case .success(let document):
-      movers = document
+      RowMotion.show(document, over: movers) { movers = document }
       moversRead.answered(at: now())
     case .failure(let error):
       if !moversRead.keepsShown { movers = nil }

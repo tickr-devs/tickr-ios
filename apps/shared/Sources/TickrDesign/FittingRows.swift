@@ -17,6 +17,8 @@ public struct FittingRows<Item, ID: Hashable, Row: View, Footer: View>: View {
   @State private var heights: [ID: CGFloat] = [:]
   /// Height of the rows' space: the cell less the header and the footer.
   @State private var available: CGFloat = 0
+  /// Set after the first rows are measured: a row measured later came into the card (`RowMotion`).
+  @State private var settled = false
 
   /// `fallback` rows show until the space and a row are measured (the first layout pass).
   public init(
@@ -42,9 +44,12 @@ public struct FittingRows<Item, ID: Hashable, Row: View, Footer: View>: View {
         VStack(spacing: spacing) {
           ForEach(Array(zip(ids.prefix(count), items.prefix(count)).enumerated()), id: \.element.0) { index, pair in
             row(index, pair.1)
-              .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[pair.0] = $0 }
+              .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                RowMotion.measured(height, of: pair.0, in: $heights, settled: settled)
+              }
           }
         }
+        .onAppear { Task { settled = true } }
       }
       .clipped()
       .onChange(of: ids) { _, current in
