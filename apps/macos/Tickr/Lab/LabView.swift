@@ -4,9 +4,9 @@ import TickrKit
 
 /// Model lab, as the design's board (MacLab, mockup v159): the version that trades and its day,
 /// the versions the bot knows, one symbol's decision explained, the replay that compares two
-/// versions and the entries the safety rules blocked. Three equal columns of stacked cards (two in
-/// a narrow window), as tall as the tallest column (never stretched to the window, which left
-/// cards half empty). The board's version chart, next version and profit by confidence need an
+/// versions and the entries the safety rules blocked. Three equal, independent columns of stacked
+/// cards (two in a narrow window), every card at its own height (stretching a column's last card
+/// to the tallest column left it half empty). The board's version chart, next version and profit by confidence need an
 /// API the bot does not have yet.
 struct LabView: View {
   /// Entrance order of the cards.

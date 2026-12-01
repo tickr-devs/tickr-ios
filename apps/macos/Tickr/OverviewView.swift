@@ -72,7 +72,7 @@ struct OverviewView: View {
       // Three columns of their own (p-cardheights): every card as tall as its content, the
       // columns ending where they end; no card stretches to a neighbour's height.
       CardRow(columns: zip(columnWeights, [[Slot.watching, .riskRoom], [.positions, .fastMovers], [.safety, .journal]])
-        .map { CardColumn(width: .share($0), cards: $1.map(\.rawValue)) }, linesUp: false),
+        .map { CardColumn(width: .share($0), cards: $1.map(\.rawValue)) }),
     ]),
     CardArrangement(minWidth: headerBesideNarrowResultMinGridWidth,
       rows: [headerBesideResult(OverviewView.dayResultNarrowWidth)] + twoColumnRows),
@@ -100,13 +100,13 @@ struct OverviewView: View {
         CardColumn(width: .share(1), cards: [Slot.header.rawValue]),
         CardColumn(width: .fixed(width), cards: [Slot.result.rawValue]),
       ],
-      linesUp: false, columnGap: Tokens.Space.xl)
+      columnGap: Tokens.Space.xl)
   }
 
   /// Cards side by side, each as tall as its own content (the two-column board's
   /// `align-items:start`).
   private static func sized(_ weights: [CGFloat], _ slots: [Slot]) -> CardRow {
-    CardRow(columns: zip(weights, slots).map { CardColumn(width: .share($0), cards: [$1.rawValue]) }, linesUp: false)
+    CardRow(columns: zip(weights, slots).map { CardColumn(width: .share($0), cards: [$1.rawValue]) })
   }
 
   private static func single(_ slot: Slot) -> CardRow {
@@ -114,13 +114,12 @@ struct OverviewView: View {
   }
 
   var body: some View {
-    // The visible height is read in the same layout pass that places the cards (no view state),
+    // The visible width is read in the same layout pass that places the cards (no view state),
     // never a pass behind during a resize.
     GeometryReader { viewport in
       ScrollViewReader { proxy in
         ScrollView {
-          CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l,
-            minHeight: max(viewport.size.height - Self.padding * CardArrangement.paddedEdges, 0)) {
+          CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
             Header().rise(step: Order.header.rawValue)
             DayResult().tourTarget(.dayResult).rise(step: Order.result.rawValue)
             LiveFlowCard().tourTarget(.funnel).rise(step: Order.flow.rawValue)
@@ -130,8 +129,8 @@ struct OverviewView: View {
                 showSafetyFirstIfAsked(proxy)
               }
             SafetyCard().filling().tourTarget(.botControl).rise(step: Order.middle.rawValue).id(SafetyCard.id)
-              // Also when a card above it changes height while the page's height stays the same
-              // (the bottom row fills the rest), which moves it without a content-size change. Its
+              // Also when a card above it changes height, which moves it whether or not the page's
+              // content size changes. Its
               // place among the cards, not on screen: measured in the scroll view's space, the
               // scroll to the Positions card moved the Safety card, which scrolled again, a layout
               // pass after each until AppKit aborted the app ("bot.tickr.mac crashed" in the UI

@@ -113,16 +113,16 @@ struct TradesView: View {
       CardRow(columns: [
         CardColumn(width: .fixed(daysColumnWidth), cards: [Part.side.rawValue]),
         CardColumn(width: .share(1), cards: [Part.day.rawValue]),
-      ], linesUp: false)
+      ])
     ]),
     CardArrangement(minWidth: 0, rows: [
-      CardRow(columns: [CardColumn(width: .share(1), cards: [Part.day.rawValue])], linesUp: false),
-      CardRow(columns: [CardColumn(width: .share(1), cards: [Part.side.rawValue])], linesUp: false),
+      CardRow(columns: [CardColumn(width: .share(1), cards: [Part.day.rawValue])]),
+      CardRow(columns: [CardColumn(width: .share(1), cards: [Part.side.rawValue])]),
     ]),
   ]
 
-  /// The selected trade beside the signals not taken, one height, while the day's column holds
-  /// the trade's card and a Not taken card of the least width; one above the other otherwise.
+  /// The selected trade beside the signals not taken, each at its own height, while the day's
+  /// column holds the trade's card and a Not taken card of the least width; one above the other otherwise.
   static let detailArrangements: [CardArrangement] = [
     CardArrangement(minWidth: detailWidth + Tokens.Space.l + Tokens.Size.gridColumnMin, rows: [
       CardRow(columns: [
@@ -131,7 +131,7 @@ struct TradesView: View {
       ])
     ]),
     CardArrangement(minWidth: 0, rows: [
-      CardRow(columns: [CardColumn(width: .share(1), cards: [Part.side.rawValue, Part.day.rawValue])], linesUp: false)
+      CardRow(columns: [CardColumn(width: .share(1), cards: [Part.side.rawValue, Part.day.rawValue])])
     ]),
   ]
 
@@ -210,8 +210,8 @@ struct TradesView: View {
     }
   }
 
-  /// As on the board, the selected trade beside the signals that did not become one, one height;
-  /// one above the other in a narrow window.
+  /// As on the board, the selected trade beside the signals that did not become one, each at its
+  /// own height; one above the other in a narrow window.
   private var selectedAndNotTaken: some View {
     CardGrid(arrangements: Self.detailArrangements, spacing: Tokens.Space.l) {
       TradeDetailCard(trade: model.shownTrades.first { $0.id == selection })
