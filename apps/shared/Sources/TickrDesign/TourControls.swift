@@ -156,49 +156,6 @@ struct TourBar: View {
   }
 }
 
-/// "Demo data" in a screen's header, left of the environment badge, while the tour shows the demo
-/// day (board TourDemo): nothing while the tour does not run. It moves with the header; the
-/// tour's layer draws it again where it stands, over its dim (`Tour.demoMark`).
-public struct TourDemoMark: View {
-  @State private var tour = Container.shared.tour()
-  /// Room after the pill, before what follows it in the header.
-  let gap: CGFloat
-
-  public init(gap: CGFloat = 0) {
-    self.gap = gap
-  }
-
-  public var body: some View {
-    if tour.running {
-      TourDemoPill()
-        .tourTarget(.demoMark)
-        .padding(.trailing, gap)
-    }
-  }
-}
-
-/// The amber "Demo data" pill: as tall as the environment badge, never lit, never a tip's target.
-struct TourDemoPill: View {
-  var body: some View {
-    HStack(spacing: Tokens.Space.xs) {
-      Circle()
-        .fill(Palette.warning)
-        .frame(width: Tokens.Tour.pillDot, height: Tokens.Tour.pillDot)
-      Text(TourWords.demo)
-        .font(Tokens.Tour.pillFont)
-        .foregroundStyle(Palette.warningText)
-        .fixedSize()
-    }
-    .padding(.horizontal, Tokens.Space.s)
-    .padding(.vertical, Tokens.Space.xs)
-    .fixedSize()
-    .background(Palette.warning.opacity(Tokens.Tour.pillFill), in: Capsule())
-    .overlay { Capsule().strokeBorder(Palette.warning, lineWidth: Tokens.Stroke.thin) }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(TourWords.demoSpoken))
-  }
-}
-
 /// ✕ of the bar: a round button with the ring that fills while it is held. VoiceOver ends the
 /// tour at once, with no hold.
 struct TourEndButton: View {

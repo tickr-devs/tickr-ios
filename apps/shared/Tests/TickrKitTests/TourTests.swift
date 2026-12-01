@@ -264,24 +264,6 @@ import Testing
     #expect(tour.room == nil)
   }
 
-  /// The header's "Demo data" pill: the last copy to report owns it, it follows the header, it goes
-  /// with its view, and no tip lights it.
-  @Test func theDemoMarkFollowsTheHeaderAndIsNeverLit() {
-    let tour = Tour(enabled: true, defaults: defaults())
-    tour.replay()
-    let hidden = UUID()
-    let shown = UUID()
-    let frame = CGRect(x: 200, y: 50, width: 80, height: 20)
-    tour.report(.demoMark, frame: frame, mark: hidden)
-    tour.report(.demoMark, frame: frame.offsetBy(dx: 0, dy: 10), mark: shown)
-    #expect(tour.demoMark == frame.offsetBy(dx: 0, dy: 10))
-    tour.gone(.demoMark, mark: hidden)
-    #expect(tour.demoMark == frame.offsetBy(dx: 0, dy: 10))
-    #expect(tour.frames[.demoMark] == nil)
-    tour.gone(.demoMark, mark: shown)
-    #expect(tour.demoMark == nil)
-  }
-
   @Test func theFirstTipSaysTheDayIsAnExample() throws {
     let line = try #require(TourStep.paper.message(regular: false))
     #expect(line.key == "kit.tour.paperLine")

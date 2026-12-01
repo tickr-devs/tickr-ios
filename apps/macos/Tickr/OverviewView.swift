@@ -290,13 +290,9 @@ private struct Header: View {
           }
         }
       if let status = model.status {
-        // While the tour runs, "Demo data" stands left of the badge (here, not in the title bar).
-        HStack(spacing: Tokens.Space.s) {
-          TourDemoMark()
-          EnvironmentBadge(ApiText.environment(status.environment), raw: status.environment,
-            accessibilityLabel: ApiText.environmentLabel(status.environment))
-            .tourTarget(.environment)
-        }
+        EnvironmentBadge(ApiText.environment(status.environment), raw: status.environment,
+          accessibilityLabel: ApiText.environmentLabel(status.environment))
+          .tourTarget(.environment)
       }
       // The shown day's clean-day verdict from the bot's journal, only when it needs a look
       // (mockup Main: a clean day says nothing new here).

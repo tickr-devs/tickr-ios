@@ -237,11 +237,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
           ToolbarItem(placement: .principal) { NoBarTitle() }
         }
         ToolbarItem(placement: .topBarTrailing) {
-          HStack(spacing: Tokens.Space.xs) {
-            // While the tour runs: "Demo data" left of the environment badge, on every screen.
-            TourDemoMark(gap: Tokens.Space.s - Tokens.Space.xs)
-            actions
-          }
+          HStack(spacing: Tokens.Space.xs) { actions }
             .buttonStyle(.glyph)
             .foregroundStyle(Palette.infoText)
         }
