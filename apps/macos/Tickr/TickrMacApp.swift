@@ -17,10 +17,10 @@ struct TickrMacApp: App {
   static let screensMinWidth: CGFloat = RootView.sidebarMax + RootView.screenMinWidth
 
   /// Comfortable least width of the main window, in points: the screens' need or the title bar's
-  /// (`TitleBarWidth`), whichever is wider, so neither a card nor the title bar's line is cut. On
+  /// (`TitleBarWidth`), whichever is wider, so neither a card nor the title bar's group is cut. On
   /// a display narrower than this the window's least width is the display's (`WindowFit`).
-  static func leastWidth(model: AppModel, chart: ChartModel) -> CGFloat {
-    max(screensMinWidth, TitleBarWidth.need(model: model, chart: chart))
+  static func leastWidth(model: AppModel) -> CGFloat {
+    max(screensMinWidth, TitleBarWidth.need(model: model))
   }
 
   /// Comfortable least height of the main window's content (under the title bar), capped to the
@@ -285,8 +285,8 @@ private struct MacSignInGate: View {
 /// never from the screens' layout, so a screen that changes its layout while the window is
 /// resized (a card arrangement picked by width, a chart's panes) can never move the window's
 /// minimum and start AppKit's "Update Constraints in Window" loop. Screens fit themselves into
-/// the window instead. The width follows the title bar's line, so it changes only when that
-/// line's data does (the strategy, the chart's symbol), never during a resize.
+/// the window instead. The width follows the title bar's day controls, so it changes only when
+/// the shown day's text does, never during a resize.
 private struct MainWindow: View {
   let model: AppModel
   let chart: ChartModel
@@ -297,7 +297,7 @@ private struct MainWindow: View {
   @State private var updates = Container.shared.appUpdates()
 
   var body: some View {
-    let comfortable = CGSize(width: TickrMacApp.leastWidth(model: model, chart: chart), height: TickrMacApp.minHeight)
+    let comfortable = CGSize(width: TickrMacApp.leastWidth(model: model), height: TickrMacApp.minHeight)
     WindowFrame(minSize: WindowFit.least(comfortable: comfortable, room: room)) {
       MacSignInGate()
         .background(ScreenRoomReader { if room != $0 { room = $0 } })

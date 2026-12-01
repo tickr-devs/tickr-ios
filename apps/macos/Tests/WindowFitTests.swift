@@ -142,13 +142,12 @@ struct WindowFitTests {
       == StageRows.leastCellWidth(names: ["reconcile"], values: []))
   }
 
-  @Test("The title bar gives up the day controls first, then the code version, then the status text")
+  @Test("The title bar gives up the day controls first, then the status text")
   func titleBarTiers() {
     let tiers = TitleBarFit.tiers
     #expect(tiers.first == .whole)
-    #expect(tiers.map(\.stepper) == [true, false, false, false])
-    #expect(tiers.map(\.code) == [true, true, false, false])
-    #expect(tiers.map(\.statusText) == [true, true, true, false])
+    #expect(tiers.map(\.stepper) == [true, false, false])
+    #expect(tiers.map(\.statusText) == [true, true, false])
   }
 
   @Test("The sidebar is an icon rail only where the full sidebar leaves Overview less than two columns")

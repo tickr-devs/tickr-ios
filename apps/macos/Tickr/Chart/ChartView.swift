@@ -208,7 +208,6 @@ struct ChartView: View {
     let endpoint = model.endpoint
     let day = model.shownDay
     let live = model.isLive
-    chart.shown = ChartModel.Shown(symbol: symbol, range: range, interval: interval)
     guard showsDay else {
       let shownRange = range
       let shownInterval = interval

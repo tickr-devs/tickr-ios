@@ -6,7 +6,7 @@ import TickrDesign
 /// sidebar is an icon rail. Read from the window's width and the title bar's data only, never from
 /// a layout pass, so a resize crosses each threshold once and nothing feeds back into the width.
 struct WindowWidthFit: Equatable {
-  /// What the title bar holds beside its line.
+  /// What the title bar holds.
   var titleBar = TitleBarFit.whole
   /// The sidebar is an icon rail (`SidebarRail`): the window is too narrow for the full sidebar
   /// beside two columns of Overview cards.
@@ -17,11 +17,11 @@ struct WindowWidthFit: Equatable {
 
   /// The fit for a window `width` points wide; nil (not measured yet) is `wide`.
   @MainActor
-  static func make(width: CGFloat?, model: AppModel, chart: ChartModel) -> WindowWidthFit {
+  static func make(width: CGFloat?, model: AppModel) -> WindowWidthFit {
     guard let width else { return .wide }
     let rail = width < railBelowWidth
     let lead = rail ? TitleBarWidth.hiddenSidebarLead : RootView.sidebarMax
-    return WindowWidthFit(titleBar: TitleBarFit.make(width: width, lead: lead, model: model, chart: chart), rail: rail)
+    return WindowWidthFit(titleBar: TitleBarFit.make(width: width, lead: lead, model: model), rail: rail)
   }
 
   /// Narrowest width taken for a real window's, in points: one Overview column beside the icon
@@ -35,8 +35,8 @@ struct WindowWidthFit: Equatable {
   @MainActor static let railBelowWidth: CGFloat = RootView.sidebarIdeal + OverviewView.twoColumnsMinScreenWidth
 }
 
-/// What the title bar holds beside its line, the first of these that fits the window whole
-/// (no text in the title bar is cut or moved into the "»" overflow menu).
+/// What the title bar holds, the first of these that fits the window whole (no text in the title
+/// bar is cut or moved into the "»" overflow menu).
 struct TitleBarFit: Equatable {
   /// The day stepper ‹ day › and Today stay in the title bar; otherwise they sit in Overview's
   /// header beside the wordmark (MainNarrow v110).
@@ -44,28 +44,23 @@ struct TitleBarFit: Equatable {
   /// The connection status as "127.0.0.1 · age 2 s"; otherwise as its dot alone, the text in its
   /// tooltip and accessibility label (MainNarrow v110, 640-point board).
   var statusText: Bool
-  /// The line names the bot's code version ("price-action-v1 v1 · code 6c4eec8b"); otherwise
-  /// the strategy alone, as the design boards' line reads.
-  var code: Bool
 
-  static let whole = TitleBarFit(stepper: true, statusText: true, code: true)
+  static let whole = TitleBarFit(stepper: true, statusText: true)
   /// From the most to the least the title bar holds.
   static let tiers: [TitleBarFit] = [
     whole,
-    TitleBarFit(stepper: false, statusText: true, code: true),
-    TitleBarFit(stepper: false, statusText: true, code: false),
-    TitleBarFit(stepper: false, statusText: false, code: false),
+    TitleBarFit(stepper: false, statusText: true),
+    TitleBarFit(stepper: false, statusText: false),
   ]
 
   /// The first tier whose items fit a window `width` wide whose toolbar starts `lead` points in;
   /// the last one when none does.
   @MainActor
-  static func make(width: CGFloat, lead: CGFloat, model: AppModel, chart: ChartModel) -> TitleBarFit {
-    if width >= TitleBarWidth.need(model: model, chart: chart) { return .whole }
-    // A margin of one more gap: at exactly its need (1024 points, a long translated line with the
-    // code version beside the full status) AppKit moved the status into the overflow menu.
+  static func make(width: CGFloat, lead: CGFloat, model: AppModel) -> TitleBarFit {
+    if width >= TitleBarWidth.need(model: model) { return .whole }
+    // A margin of one more gap: at exactly its need AppKit moved the status into the overflow menu.
     for tier in tiers.dropFirst()
-    where width >= TitleBarWidth.need(tier, lead: lead, model: model, chart: chart) + TitleBarWidth.itemGap {
+    where width >= TitleBarWidth.need(tier, lead: lead) + TitleBarWidth.itemGap {
       return tier
     }
     return tiers.last ?? .whole
