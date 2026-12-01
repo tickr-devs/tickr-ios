@@ -55,7 +55,14 @@ final class PositionsModel {
         stop: position.stop.price?.value, quantity: position.quantity.value, openedAt: position.openedAt.date)
     }
     guard !Task.isCancelled else { return }
-    barMarks = read
+    // A position whose bars arrive or go swaps its "waits for bars" note for the price line (or
+    // back), which changes its card's height: that glides with the cards below (`RowMotion`).
+    // New bars for the same positions show at once.
+    guard Set(read.keys) != Set(barMarks.keys) else {
+      barMarks = read
+      return
+    }
+    RowMotion.run { barMarks = read }
   }
 }
 
