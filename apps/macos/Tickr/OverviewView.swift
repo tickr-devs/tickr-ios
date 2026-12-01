@@ -711,10 +711,12 @@ private struct Pipeline: View {
   static let stageGlowHovered: CGFloat = 16
 
   var body: some View {
+    // Read here, on the main actor: the geometry closure below is Sendable.
+    let least = leastCellWidth
     // One row of stages while each keeps its ring and its longest word whole; else rows of five
     // and four (MainNarrow v110), so a name breaks only between its words. The track runs from
     // the centre of the first row's first ring to its last one's.
-    StageRows(leastCellWidth: leastCellWidth, trackHeight: Tokens.Stroke.bold, trackY: Self.ringCentre) {
+    StageRows(leastCellWidth: least, trackHeight: Tokens.Stroke.bold, trackY: Self.ringCentre) {
       Capsule().fill(Palette.separatorStrong)
       ForEach(stages) { stage in
         column(stage)
@@ -726,11 +728,11 @@ private struct Pipeline: View {
       if oneLine {
         FunnelCascadeLine(colors: stages.map(\.color), ringSide: Tokens.Size.stage, line: .cells,
           cascade: cascade, event: cascades)
-          .frame(height: Self.ringCentre * CardArrangement.paddedEdges)
+          .frame(height: Self.ringBand)
       }
     }
     .onGeometryChange(for: Bool.self) { proxy in
-      StageRows.perRow(count: stages.count, width: proxy.size.width, leastCellWidth: leastCellWidth) == stages.count
+      StageRows.perRow(count: stages.count, width: proxy.size.width, leastCellWidth: least) == stages.count
     } action: { oneLine = $0 }
     .onChange(of: stages.map(\.value)) { old, new in
       guard moving else { return }
@@ -746,6 +748,9 @@ private struct Pipeline: View {
   /// How far down a stage column its ring's centre is, in points (the column's top padding and
   /// half the ring).
   static let ringCentre = Tokens.Size.stage / 2 + Tokens.Space.xs
+  /// The band the cascade line is drawn in, in points: the column's top padding, the ring and as
+  /// much again below it, so the band's middle is the ring's centre (`ringCentre`).
+  static let ringBand = Tokens.Space.xs + Tokens.Size.stage + Tokens.Space.xs
 
   private var leastCellWidth: CGFloat {
     StageRows.leastCellWidth(names: stages.map { String(localized: $0.name) }, values: stages.compactMap(\.value))
