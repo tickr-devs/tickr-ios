@@ -320,13 +320,13 @@ final class ChartModel {
     }
     // Another symbol or day: the last one's decisions must never show under this chart.
     if decisionsFor != DecisionsKey(symbol: symbol, day: selectedDay) { clearDecisions() }
-    let asked = timeframe
+    let asked = dayInterval
     // Where every screen reads a day's bars (`DayBars`): today from market data in the chosen
     // interval, else (a recorded day, or no market data) the bot's capture.
     let read = try await DayBars.read(
       client(url), symbol: symbol, day: selectedDay, today: Container.shared.appModel().today, interval: asked)
     // A slower answer for a symbol, day or interval no longer chosen is dropped.
-    guard symbol == self.symbol, selectedDay == self.selectedDay, asked == timeframe else { return }
+    guard symbol == self.symbol, selectedDay == self.selectedDay, asked == dayInterval else { return }
     switch read {
     case .marketData(let chart):
       dayChart = chart
@@ -340,7 +340,12 @@ final class ChartModel {
   }
 
   /// Whether today's market data was read in another interval than the chosen one: read again.
-  var needsTodayRead: Bool { dayChart.map { $0.interval != timeframe } ?? false }
+  var needsTodayRead: Bool { dayChart.map { $0.interval != dayInterval } ?? false }
+
+  /// The interval the day's bars are read in: the chosen one, or while a longer range shows daily
+  /// candles (1M, 3M, 1Y) the one Day opens on, so a day read never asks GET /chart for 1d candles
+  /// over one day, which it refuses (400).
+  private var dayInterval: Timeframe { ChartRange.oneDay.interval(keeping: timeframe) }
 
   private func clearDecisions() {
     decisions = nil

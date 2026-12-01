@@ -186,7 +186,7 @@ struct ChartView: View {
   private var symbol: String? { symbols.contains(picked) ? picked : symbols.first }
 
   /// The picked interval while the range offers it, else the one the range opens on.
-  private var interval: Timeframe { range.intervals.contains(timeframe) ? timeframe : range.openingInterval }
+  private var interval: Timeframe { range.interval(keeping: timeframe) }
 
   /// Whether the chart shows the shown day (with its trades and decisions), not a longer range.
   private var showsDay: Bool { range == .oneDay }
