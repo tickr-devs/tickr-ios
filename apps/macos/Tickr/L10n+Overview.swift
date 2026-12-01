@@ -67,13 +67,9 @@ extension L10n.Position {
 }
 
 extension L10n.Flow {
-  /// Under a stage's count: how many symbols it dropped ("−144").
+  /// Under a stage's count: how many symbols it dropped or entries it refused ("−144 out").
   static func dropped(_ count: Int) -> LocalizedStringResource {
-    LocalizedStringResource("flow.dropped", defaultValue: "−\(count)", bundle: L10n.bundle)
-  }
-  /// Under the risk stage's count: how many entries the risk limits refused ("2 refused").
-  static func refusedCount(_ count: Int) -> LocalizedStringResource {
-    LocalizedStringResource("flow.refusedCount", defaultValue: "\(count) refused", bundle: L10n.bundle)
+    LocalizedStringResource("flow.dropped", defaultValue: "−\(count) out", bundle: L10n.bundle)
   }
 }
 

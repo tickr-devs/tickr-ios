@@ -4951,13 +4951,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "−%lld"
+            "value" : "−%lld out"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "−%lld"
+            "value" : "−%lld fuera"
           }
         }
       }
@@ -5002,13 +5002,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "+%lld"
+            "value" : "+%lld more"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "+%lld"
+            "value" : "+%lld más"
           }
         }
       }
@@ -5128,23 +5128,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "registrado"
-          }
-        }
-      }
-    },
-    "flow.refusedCount" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld refused"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld rechazadas"
           }
         }
       }
