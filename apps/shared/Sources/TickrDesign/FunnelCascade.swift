@@ -215,10 +215,12 @@ final class FunnelCascadeView: PlatformView {
   }
 
   /// Plays `group` on `layer` from `start`, hidden until then and after it (the next cascade
-  /// removes the layer).
+  /// removes the layer). Before `start` the layer shows its own values (opacity 0), so a wave
+  /// that waits for its turn is not drawn over its ring; a backwards fill would show the
+  /// animation's first frame (the outline at full size) for the whole wait.
   private func play(_ group: CAAnimationGroup, on layer: CALayer, start: CFTimeInterval) {
     group.beginTime = layer.convertTime(start, from: nil)
-    group.fillMode = .backwards
+    group.fillMode = .removed
     group.isRemovedOnCompletion = true
     layer.add(group, forKey: Self.playKey)
   }
