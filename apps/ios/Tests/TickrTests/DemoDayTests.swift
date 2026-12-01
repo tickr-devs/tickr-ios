@@ -109,3 +109,51 @@ import TickrKit
     #expect(SimulatorToken.decode(Data("abc".utf8)) == nil)
   }
 }
+
+/// The Day chart's time axis when its candles and its times come from different days, as for a
+/// moment when the tour swaps the bot's day for the demo day: the chart draws its own candles
+/// and never a range that ends before it begins.
+@MainActor
+@Suite struct ChartDayChangeTests {
+  /// The fixture's 5-minute candles of 2026-11-16, moved to `day`.
+  private func series(on day: String) throws -> ChartSeries {
+    var object = try fixtureObject("chart-v1.json")
+    let bars = try #require(object["bars"] as? [[String: Any]])
+    object["bars"] = bars.map { bar in
+      var moved = bar
+      moved["start"] = (bar["start"] as? String)?.replacingOccurrences(of: "2026-11-16", with: day)
+      return moved
+    }
+    return ChartSeries(chart: try decode(ChartV1.self, object)).gapless()
+  }
+
+  /// The calendar's session of 2026-11-16 in New York: the rest of that day is reserved.
+  private func today() throws -> SessionSpan {
+    let json = """
+      {"day": "2026-11-16", "regular_open": "2026-11-16T14:30:00.000Z",
+       "last_entry_at": "2026-11-16T20:30:00.000Z", "flatten_at": "2026-11-16T20:50:00.000Z",
+       "regular_close": "2026-11-16T21:00:00.000Z", "premarket_open": "2026-11-16T09:00:00.000Z",
+       "extended_close": "2026-11-17T01:00:00.000Z"}
+      """
+    return SessionSpan(try Wire.decoder().decode(SessionTimesV1.self, from: Data(json.utf8)))
+  }
+
+  @Test func todaysAxisRunsToTheReservedEnd() throws {
+    let day = try series(on: "2026-11-16")
+    let times = ChartTimes(real: day, drawn: day, range: .oneDay, today: try today())
+    let last = try #require(day.candles.last)
+    let reserved = try #require(times.reservedEnd)
+    #expect(reserved > last.end)
+    #expect(CandleChart.timeDomain(day, times) == day.candles[0].start...reserved)
+  }
+
+  @Test func anotherDaysTimesNeverEndTheAxisBeforeItsCandles() throws {
+    let earlier = try series(on: "2026-11-16")
+    let times = ChartTimes(real: earlier, drawn: earlier, range: .oneDay, today: try today())
+    let later = try series(on: "2026-11-20")
+    let first = try #require(later.candles.first)
+    let last = try #require(later.candles.last)
+    #expect(try #require(times.reservedEnd) < first.start)
+    #expect(CandleChart.timeDomain(later, times) == first.start...last.end)
+  }
+}
