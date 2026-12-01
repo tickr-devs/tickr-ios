@@ -807,12 +807,12 @@ private struct CardTourMark: ViewModifier {
   }
 }
 
-/// The target as the row's own id when there is a target (the tour scrolls the form to it).
+/// The target's scroll id on the row when there is a target (the tour scrolls the form to it).
 private struct CardTourID: ViewModifier {
   let target: TourTarget?
 
   func body(content: Content) -> some View {
-    if let target { content.id(target) } else { content }
+    if let target { content.tourScrollID(target) } else { content }
   }
 }
 

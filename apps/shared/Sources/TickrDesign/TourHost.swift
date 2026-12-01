@@ -16,6 +16,12 @@ public extension View {
     modifier(TourTargetMark(target: target, part: part))
   }
 
+  /// Carries `target`'s scroll id where the target is drawn in parts (a form section, whose rows
+  /// scroll only to a row's own id): put on the target's first row, outermost.
+  func tourScrollID(_ target: TourTarget) -> some View {
+    modifier(TourScrollID(target: target))
+  }
+
   /// Whether the tour host below draws over the Mac's screens (the Mac, an iPad in regular
   /// width): the tips then use their words where the iPhone's differ (no swipe between days).
   func tourRegularScreens(_ regular: Bool = true) -> some View {
@@ -84,15 +90,43 @@ struct TourTargetMark: ViewModifier {
         proxy.frame(in: .global)
       } action: { frame in
         self.frame = frame
-        Container.shared.tour().report(target, frame: frame, mark: mark, part: part)
+        report(frame)
       }
       .onAppear {
         guard let frame else { return }
-        Container.shared.tour().report(target, frame: frame, mark: mark, part: part)
+        report(frame)
       }
-      .onDisappear { Container.shared.tour().gone(target, mark: mark) }
-      // The scroll's id on a mark behind the view: the view keeps its own identity and id.
-      .background { Color.clear.id(target) }
+      .onDisappear {
+        Container.shared.tour().gone(target, mark: mark)
+        if !part { Container.shared.tour().anchorGone(target, mark: mark) }
+      }
+      // The scroll's id on a mark behind the view: the view keeps its own identity and id. A part
+      // carries none: its target's first row does (`tourScrollID`), the one id a scroll finds.
+      .background { if !part { Color.clear.id(target) } }
+  }
+
+  private func report(_ frame: CGRect) {
+    let tour = Container.shared.tour()
+    tour.report(target, frame: frame, mark: mark, part: part)
+    if !part { tour.reportAnchor(target, frame: frame, mark: mark) }
+  }
+}
+
+/// The scroll id of a target drawn in parts, on its first row, and where that row is: a screen
+/// scrolling to the target moves this row (`tourScrollID(_:)`).
+struct TourScrollID: ViewModifier {
+  let target: TourTarget
+  @State private var mark = UUID()
+
+  func body(content: Content) -> some View {
+    content
+      .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+        Container.shared.tour().reportAnchor(target, frame: frame, mark: mark)
+      }
+      .onDisappear { Container.shared.tour().anchorGone(target, mark: mark) }
+      // Outermost on the row: a form scrolls to a row's own id, and knows it before it builds
+      // the row.
+      .id(target)
   }
 }
 
@@ -128,55 +162,6 @@ struct TourMarkIf: ViewModifier {
 
   func body(content: Content) -> some View {
     if let target { content.tourTarget(target) } else { content }
-  }
-}
-
-/// Scrolls to what the current tip points at: when the tip changes, and again when the target to
-/// scroll to changes (a tab that shows its screen only now: the tip first lights the tab, then
-/// the view on the screen once it reports). While the tip's best target has not reported yet it
-/// scrolls again, unanimated, each time the content moves or resizes: a sheet still presenting,
-/// or a form that builds its rows only as it lays them out, drops the first scroll. While the
-/// tour runs the content ends the bar's height lower, so a target at its very end can scroll
-/// clear of the bar.
-struct TourScroll: ViewModifier {
-  let proxy: ScrollViewProxy
-  /// Put on the scrolling view itself: the room for the bar is a content margin, not padding.
-  let scrollView: Bool
-  @State private var tour = Container.shared.tour()
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-  /// The room the bar takes at the content's end while the tour runs.
-  private var reserve: CGFloat { tour.running ? Tokens.Tour.barHeight + Tokens.Tour.barMargin : 0 }
-
-  func body(content: Content) -> some View {
-    content
-      .padding(.bottom, scrollView ? 0 : reserve)
-      // nil keeps the scroll view's own margin while the tour is off, or on content.
-      .contentMargins(.bottom, scrollView && tour.running ? reserve : nil, for: .scrollContent)
-      .onChange(of: tour.step, initial: true) { _, _ in scroll(animated: true) }
-      .onChange(of: aim) { _, _ in scroll(animated: true) }
-      .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { _ in retry() }
-      .onScrollGeometryChange(for: CGSize.self) { $0.contentSize } action: { _, _ in retry() }
-  }
-
-  /// What to scroll to: the tip's first target on screen, else its first.
-  private var aim: TourTarget? {
-    guard let targets = tour.step?.targets else { return nil }
-    return targets.first { tour.frames[$0] != nil } ?? targets.first
-  }
-
-  /// The tip's best target has not reported: the last scroll may have been dropped.
-  private func retry() {
-    guard let best = tour.step?.targets.first, tour.frames[best] == nil else { return }
-    scroll(to: best, animated: false)
-  }
-
-  /// Unanimated, a repeat lands at once: its own move reports no further change.
-  private func scroll(to target: TourTarget? = nil, animated: Bool) {
-    guard let target = target ?? aim else { return }
-    withAnimation(animated && !reduceMotion ? Tokens.Motion.standard : nil) {
-      proxy.scrollTo(target, anchor: .center)
-    }
   }
 }
 
@@ -299,7 +284,10 @@ struct TourLayer: View {
           // One tip that moves with the ring from target to target, in the same animation, rather
           // than a new tip after each move.
           TourTip(step: step, regular: regular)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tipHeight = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+              tipHeight = height
+              tour.clearance.tip = height + reach
+            }
           if spot != nil {
             TourArrow(up: below)
               .fill(Palette.surface)
@@ -327,6 +315,10 @@ struct TourLayer: View {
       TourBar(step: step, tour: tour, ask: $ask)
         .frame(width: width)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { barTop = $0 }
+        // A screen scrolling its target into view keeps it above the bar.
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
+          tour.clearance.floor = top - Tokens.Tour.barMargin
+        }
       #if os(macOS)
       Text(TourWords.keys)
         .font(Tokens.Typography.caption)

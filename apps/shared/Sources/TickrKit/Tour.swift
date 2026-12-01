@@ -195,6 +195,12 @@ public final class Tour {
   /// edge, in the window's coordinates (`reportRoom`); nil where no screen marks one, and the
   /// controls keep to the window. Changes only when the window does.
   public private(set) var room: CGRect?
+  /// Where the screen is free of the tour's own controls, for a screen that scrolls its target
+  /// into view (`TourClearance`); the tour layer keeps it. Not observed: read when scrolling.
+  @ObservationIgnored public var clearance = TourClearance()
+  /// The view each target's scroll id sits on (`reportAnchor`), by the view that reported it, in
+  /// the window's coordinates. Not observed: a scroll moves these on every frame.
+  @ObservationIgnored private var anchors: [TourTarget: (mark: UUID, frame: CGRect)] = [:]
   /// Every marked room, the last reported last: the room shown is that one's.
   @ObservationIgnored private var rooms: [(mark: UUID, frame: CGRect)] = []
   @ObservationIgnored private let enabled: Bool
@@ -309,6 +315,20 @@ public final class Tour {
     update(target)
   }
 
+  /// The view `mark`, which carries `target`'s scroll id, is at `frame`: a screen scrolling to the
+  /// target moves this view.
+  public func reportAnchor(_ target: TourTarget, frame: CGRect, mark: UUID) {
+    anchors[target] = (mark, frame)
+  }
+
+  /// The view `mark` carrying `target`'s scroll id left the screen.
+  public func anchorGone(_ target: TourTarget, mark: UUID) {
+    if anchors[target]?.mark == mark { anchors[target] = nil }
+  }
+
+  /// Where the view carrying `target`'s scroll id is; nil when none is on screen.
+  public func anchor(_ target: TourTarget) -> CGRect? { anchors[target]?.frame }
+
   /// The screen marked `mark` has `frame` as the room for the tour's controls: the last screen to
   /// report its room owns it, until it leaves and the one before it does again.
   public func reportRoom(_ frame: CGRect, mark: UUID) {
@@ -359,5 +379,19 @@ public final class Tour {
     frames = [:]
     defaults.set(true, forKey: Self.seenKey)
     endings += 1
+  }
+}
+
+/// Where the tour's controls leave a screen free, in the window's coordinates: what a screen
+/// scrolling its target into view keeps the lit area clear of.
+public struct TourClearance: Equatable, Sendable {
+  /// The lowest the lit area may reach: the bar's top less its margin; nil until the bar is drawn.
+  public var floor: CGFloat?
+  /// The room the tip takes above or below the lit area: its height and its arrow's reach.
+  public var tip: CGFloat = 0
+
+  public init(floor: CGFloat? = nil, tip: CGFloat = 0) {
+    self.floor = floor
+    self.tip = tip
   }
 }
