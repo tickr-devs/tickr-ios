@@ -7388,6 +7388,24 @@
         }
       }
     },
+    "kit.fence.extended_exit_slow" : {
+      "comment" : "A fence (a block on new entries): extended_exit_slow",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An extended-hours close is not filled yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un cierre en horario extendido aún no se ejecuta"
+          }
+        }
+      }
+    },
     "kit.fence.foreign_order" : {
       "comment" : "A fence (a block on new entries): foreign_order",
       "extractionState" : "manual",
@@ -7694,6 +7712,24 @@
         }
       }
     },
+    "kit.fence.watch_blind" : {
+      "comment" : "A fence (a block on new entries): watch_blind",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bot-watched stop lost its quotes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un stop vigilado por el bot perdió sus cotizaciones"
+          }
+        }
+      }
+    },
     "kit.fence.watchdog_started" : {
       "comment" : "A fence (a block on new entries): watchdog_started",
       "extractionState" : "manual",
@@ -7977,6 +8013,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se rechazó el cierre; el stop se vuelve a colocar, revísalo"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.extended_exit_ended" : {
+      "comment" : "A fence's cause (`Fence.code`). extended_exit_ended",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webull refused or ended the close of {quantity} {symbol} without a fill; it is offered again every {seconds} s until the position is closed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webull rechazó o terminó el cierre de {quantity} {symbol} sin ejecución; se ofrece de nuevo cada {seconds} s hasta cerrar la posición"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.extended_exit_slow" : {
+      "comment" : "A fence's cause (`Fence.code`). extended_exit_slow",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The close of {quantity} {symbol} is not filled after {attempts} attempts; it is offered again every {seconds} s until the position is closed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} intentos; se ofrece de nuevo cada {seconds} s hasta cerrar la posición"
           }
         }
       }
@@ -8463,6 +8535,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin stop verificado durante {seconds} s y no se puede leer el detalle de un stop: ese stop se mantiene y no se vende nada; cierra la posición en la app de Webull"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.watch_blind" : {
+      "comment" : "A fence's cause (`Fence.code`). watch_blind",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot-watched stop for {symbol} has no usable quotes: closing the position"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El stop vigilado por el bot para {symbol} no tiene cotizaciones útiles: cerrando la posición"
           }
         }
       }
