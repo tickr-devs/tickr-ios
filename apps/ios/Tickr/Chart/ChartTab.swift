@@ -423,7 +423,7 @@ private struct DayBar: View {
         .accessibilityLabel(label)
         .sheet(isPresented: $showsDays) {
           let open = $showsDays
-          CardSheet(title: DayWords.title, subtitle: nil, close: { open.wrappedValue = false }) { calendar }
+          CardSheet(title: DayWords.title, subtitle: nil, close: { open.wrappedValue = false }, rows: { calendar })
         }
     } else {
       DayCapsule(caption: caption, opens: false)
