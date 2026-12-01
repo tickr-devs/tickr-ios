@@ -255,7 +255,7 @@ struct PreflightSection: View {
     case .botRunning:
       return status?.botState.title ?? L10n.Common.unknown
     case .statusCurrent:
-      return Format.age(model.response)
+      return Format.age(model.response, readAt: model.lastReadAt, now: .now, failed: model.fetchError != nil)
     case .streamFresh:
       guard let stream = status?.freshness.stream else { return L10n.Common.unknown }
       return stream == .off ? L10n.Settings.streamNoPosition : stream.title

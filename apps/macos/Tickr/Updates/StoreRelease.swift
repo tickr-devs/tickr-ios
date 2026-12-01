@@ -1,25 +1,62 @@
 import Foundation
+import Security
 import StoreKit
 import TickrKit
 
-/// Where this build was installed from, as StoreKit's signed app transaction says.
+/// Where this build was installed from.
 public enum UpdateChannel: Sendable, Equatable {
   case appStore
   case testFlight
-  /// Built from Xcode, or a transaction that could not be read or verified: no source of
-  /// updates is known.
+  /// Not signed by the App Store (built and installed from Xcode or a local archive): its updates
+  /// come with the next install.
+  case direct
+  /// A store-signed build whose StoreKit transaction could not be read or verified: no source of
+  /// updates is known now, so the check failed. Never cached; the next check reads again.
   case unknown
 
-  /// The channel of this run. An unverified or unavailable transaction is `unknown`, never a guess.
+  /// The channel of this run: the code signature says whether the App Store signed this build,
+  /// StoreKit's verified app transaction says which store. Never a guess.
   static func current() async -> UpdateChannel {
-    guard let result = try? await AppTransaction.shared, case .verified(let transaction) = result else {
-      return .unknown
+    await read(storeSigned: StoreSignature.current) {
+      guard let result = try? await AppTransaction.shared, case .verified(let transaction) = result else {
+        return nil
+      }
+      return transaction.environment
     }
-    switch transaction.environment {
+  }
+
+  /// The channel from the two facts: whether the App Store signed this build, and the
+  /// environment of its verified app transaction (nil when it could not be read or verified).
+  static func read(storeSigned: Bool, environment: () async -> AppStore.Environment?) async -> UpdateChannel {
+    guard storeSigned else { return .direct }
+    switch await environment() {
     case .production: return .appStore
     case .sandbox: return .testFlight
     default: return .unknown
     }
+  }
+}
+
+/// Whether the App Store signed this build. Apple signs every Mac App Store and TestFlight build
+/// with a certificate carrying the Mac App Store marker; a build from Xcode or a local archive is
+/// signed with the developer's own certificate, or ad hoc. On iOS every installed build counts
+/// as store-signed, so StoreKit alone decides there.
+enum StoreSignature {
+  /// The code requirement an App Store-signed Mac app satisfies: an Apple anchor and the Mac App
+  /// Store distribution marker (OID 1.2.840.113635.100.6.1.9) on the leaf certificate.
+  static let requirement = "anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.9] exists"
+
+  static var current: Bool {
+    #if os(macOS)
+    var code: SecCode?
+    var parsed: SecRequirement?
+    guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
+      SecRequirementCreateWithString(requirement as CFString, [], &parsed) == errSecSuccess, let parsed
+    else { return false }
+    return SecCodeCheckValidity(code, [], parsed) == errSecSuccess
+    #else
+    true
+    #endif
   }
 }
 

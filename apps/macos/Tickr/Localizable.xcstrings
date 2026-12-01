@@ -5087,13 +5087,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not reported by the local API yet."
+            "value" : "Not reported by the bot's API yet."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La API local aún no lo reporta."
+            "value" : "La API del bot aún no lo reporta."
           }
         }
       }
@@ -7570,6 +7570,23 @@
         }
       }
     },
+    "position.maxLossTile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Max loss"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pérdida máx."
+          }
+        }
+      }
+    },
     "position.noPosition" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7600,6 +7617,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ahora"
+          }
+        }
+      }
+    },
+    "position.nowLevel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "now %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ahora %@"
           }
         }
       }
@@ -7655,6 +7689,23 @@
         }
       }
     },
+    "position.quantityAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ at %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a %@"
+          }
+        }
+      }
+    },
     "position.recordedDay" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7685,6 +7736,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ acciones a %@"
+          }
+        }
+      }
+    },
+    "position.sharesTile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shares"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acciones"
           }
         }
       }
@@ -15842,6 +15910,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buscando actualizaciones…"
+          }
+        }
+      }
+    },
+    "updates.direct" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This build was installed directly"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta compilación se instaló directamente"
+          }
+        }
+      }
+    },
+    "updates.directLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates come with the next install."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las actualizaciones llegan con la próxima instalación."
           }
         }
       }

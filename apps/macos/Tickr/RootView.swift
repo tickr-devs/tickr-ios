@@ -1,6 +1,9 @@
 import SwiftUI
 import TickrDesign
 import TickrKit
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Sidebar sections, ordered by how often they are used during a trading day. Public for the iOS
 /// app, which keeps the shown section across its two layouts (`RegularScreens(section:)`).
@@ -182,9 +185,8 @@ struct ScreenColumn: View {
       // comes and goes, which made the screen's safe area change during layout.
       VStack(spacing: 0) {
         if section != .overview { EventStrip() }
-        // The link to the bot, said once above every section: the section keeps its last
-        // known data under it.
-        ConnectionBanner()
+        // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
+        // section keeps its last known data, never dimmed.
         detail
           // One container element per screen.
           .accessibilityElement(children: .contain)
@@ -201,7 +203,6 @@ struct ScreenColumn: View {
           // AppKit threw ("needs another Update Constraints in Window pass"). The room asks
           // for nothing; the least size is a constant of the section.
           .modifier(ScreenRoomFrame(least: screenLeast))
-          .lastKnown(model.connectionState.isLastKnown)
       }
       // On Overview a stopped bot's positions have their own panel (StoppedPositionsPanel).
       if let unattended = model.unattendedPositions, unattended.reason == .silent || model.section != .overview {
@@ -809,9 +810,14 @@ struct DayControls: View {
 }
 
 /// How old the bot's status is ("updated 3 s ago"), with a dot in the connection's colour (green
-/// while fresh statuses arrive); the tooltip says what the headline says.
+/// while fresh statuses arrive); the tooltip says what the headline says. While the link is not
+/// fine it says its state instead (board ConnState: "Reconnecting · as of 12:23" on the Mac, the
+/// capsule in the iPad's navigation bar), and a click opens the Connection popover.
 struct ConnectionStatus: View {
   @Environment(AppModel.self) private var model
+  #if canImport(UIKit)
+  @Environment(\.openURL) private var openURL
+  #endif
   /// The dot alone, its text in the tooltip and the accessibility label (the narrowest window,
   /// MainNarrow v110).
   var compact = false
@@ -828,6 +834,64 @@ struct ConnectionStatus: View {
   static let dotGap: CGFloat = 6
 
   var body: some View {
+    ConnectionPresenter(model.connectionMessage, popover: true, tryNow: { await model.tryNow() },
+      signIn: { await DeviceSignOut.run() }, openSettings: openSettings, face: { stateFace($0) }, idle: { idle })
+  }
+
+  /// Where the device's network is set: this app's page in Settings on the iPad; none on the Mac.
+  private var openSettings: (@MainActor () -> Void)? {
+    #if canImport(UIKit)
+    let open = openURL
+    return {
+      guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+      open(url)
+    }
+    #else
+    return nil
+    #endif
+  }
+
+  /// The link's state: the capsule on the iPad, the dot and "Reconnecting · as of 12:23" on the
+  /// Mac (the dot alone in the narrowest window, its words in the tooltip).
+  @ViewBuilder private func stateFace(_ message: ConnectionMessage) -> some View {
+    #if os(iOS)
+    ConnectionCapsule(message, wide: false)
+    #else
+    let words = Self.stateText(message)
+    if compact {
+      PulseDot(message.health.tint, size: Tokens.Size.dot)
+        .tip(Text(verbatim: words))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: words))
+        .accessibilityIdentifier(ConnectionCapsule.id)
+    } else {
+      HStack(spacing: Self.dotGap) {
+        PulseDot(message.health.tint, size: Tokens.Size.dot)
+        Text(verbatim: words)
+          .font(Tokens.Typography.subheadlineMono)
+          .foregroundStyle(message.health.text)
+          .multilineTextAlignment(.trailing)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .frame(width: Self.width, alignment: .trailing)
+      .contentShape(Rectangle())
+      .linkPointer()
+      .tip(Text(message.title))
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier(ConnectionCapsule.id)
+    }
+    #endif
+  }
+
+  /// "Reconnecting · as of 12:23": the state's word, and the time of the last answer the screens
+  /// show (none before the first answer).
+  static func stateText(_ message: ConnectionMessage) -> String {
+    let word = String(localized: message.word)
+    guard let last = message.lastAnswer else { return word }
+    return [word, String(localized: ConnectionMessage.asOfShort(last))].joined(separator: Format.itemSeparator)
+  }
+
+  @ViewBuilder private var idle: some View {
     if compact {
       // The text as of the latest status read: no ticking clock redraws the title bar.
       dot

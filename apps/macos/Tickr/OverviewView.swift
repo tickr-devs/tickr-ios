@@ -421,7 +421,7 @@ private struct DayResult: View {
       }
     }
     .onAppear { countUp() }
-    .onChange(of: model.shownResult) { countUp() }
+    .onChange(of: model.shownDayTotal) { countUp() }
     .onChange(of: model.shownDay) { countUp() }
   }
 
@@ -432,7 +432,7 @@ private struct DayResult: View {
   }
 
   private var sparkline: some View {
-    DrawnSparkline(values: model.cumulativeResults, color: Palette.result(model.shownResult))
+    DrawnSparkline(values: model.cumulativeResults, color: Palette.result(model.shownDayTotal))
       .frame(width: Self.sparklineWidth, height: Self.sparklineHeight)
   }
 
@@ -453,7 +453,7 @@ private struct DayResult: View {
     let sameDay = first || countedDay == model.shownDay
     countedDay = model.shownDay
     let motion = first ? Tokens.Motion.fill : Tokens.Motion.live
-    withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownResult }
+    withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownDayTotal }
   }
 }
 
@@ -485,19 +485,21 @@ private struct LiveFlowCard: View {
       // The screeners' chips scrolling across the top, then the stages (mockup Main: no separate
       // latest-event line, the journal has every event). A picked day still being read shows a
       // skeleton in their place, never "nothing recorded yet".
-      if model.dayPending || model.flowPending {
-        Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
-      } else if let chips = model.flow?.chips, !chips.isEmpty {
-        FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
+      let stale = model.flowStale
+      Group {
+        if model.dayPending || model.flowPending {
+          Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
+        } else if let chips = model.flow?.chips, !chips.isEmpty {
+          FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
+        }
+        let marks = self.marks
+        Pipeline(stages: stages(marks), marks: marks, moving: model.isLive,
+          sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
+            status: model.isLive ? model.status : nil, settings: model.settings))
       }
-      // A failed /flow read: the stages and dots below then lack the day's flow.
-      if let error = model.flowError {
-        ReadFailureNote(L10n.ReadFailed.flow, detail: error)
-      }
-      let marks = self.marks
-      Pipeline(stages: stages(marks), marks: marks, moving: model.isLive,
-        sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
-          status: model.isLive ? model.status : nil, settings: model.settings))
+      .staleDimmed(stale)
+      // A failed /flow read: the strip dates what the stages still show, or says there is none.
+      CardStaleStrip(stale, popover: true) { [model] in await model.retry(.funnel) }
     }
     .accessibilityIdentifier(Self.id)
   }
@@ -1048,69 +1050,22 @@ private struct EntryTab: View {
   static let idPrefix = "entry-tab-"
 }
 
-/// The selected position (mockup Main): its price line beside the symbol, the open result in
-/// large, the stop with the broker's confirmation, the size, the price now with its R, the most
-/// it can lose, and "Close ABCD", the close command for this position, which asks first.
+/// The selected position (mockup p-poschart, variant C): the symbol over the open result with the
+/// stop's protection beside them, the price since the fill across the card with the time under it
+/// and the entry, stop and now labels right of it, the size, the price now with its R and the most
+/// it can lose as three tiles, then "Close ABCD" and Close all in one row, each asking first.
 private struct PositionDetail: View {
   let row: PositionRow
 
-  /// Smallest size of the price chart, and width of the figures column, in points: the column
-  /// holds the longest close command's title on one line beside its tile (mockup p-maccards), and
-  /// the chart narrows before it does.
-  static let chartMinWidth: CGFloat = 160
-  static let chartMinHeight: CGFloat = 210
-  static let figuresWidth: CGFloat = 300
   /// Accessibility id prefix of the position's close button.
   static let closePrefix = "position-close-"
 
   var body: some View {
-    // The chart beside the figures; above them in a card too narrow for both (the two-column
-    // Overview, MainNarrow v110), so no figure runs under the next card.
-    ViewThatFits(in: .horizontal) {
-      HStack(alignment: .top, spacing: Tokens.Space.l) {
-        chart
-        // A long figure wraps inside the column the design gives it.
-        facts.frame(width: Self.figuresWidth)
-      }
-      VStack(alignment: .leading, spacing: Tokens.Space.l) {
-        chart
-        facts
-      }
-    }
-  }
-
-  /// The price line; it opens the Chart on the position.
-  private var chart: some View {
-    ChartLink(row.position.symbol) {
-      MiniChart(closes: row.line, entry: row.entry, stop: row.stop, live: row.price != nil)
-        .frame(minWidth: Self.chartMinWidth, minHeight: Self.chartMinHeight)
-    }
-  }
-
-  private var facts: some View {
     let symbol = row.position.symbol
-    return VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      SymbolText(symbol).font(Tokens.Typography.figure).foregroundStyle(Palette.textPrimary)
-      Group {
-        if let value = row.unrealized {
-          Text(verbatim: Money.signedUSD(value)).foregroundStyle(Palette.result(value))
-        } else {
-          Text(verbatim: Format.missing).foregroundStyle(Palette.textQuaternary)
-        }
-      }
-      .font(Tokens.Typography.hero)
-      .contentTransition(.numericText())
-      .hint(L10n.Position.unrealized)
-      stop
-      Text(L10n.Position.sharesAt(Format.quantity(row.quantity), Money.price(row.entry)))
-        .font(Tokens.Typography.caption)
-        .foregroundStyle(Palette.textSecondary)
-        .fixedSize(horizontal: false, vertical: true)
-      now
-      line(Text(L10n.Position.maxLoss), value: Risk.plannedLoss(entry: row.entry, stop: row.stop,
-        quantity: row.quantity).map(Money.usd) ?? Format.missing)
-        .tip(Text(L10n.Position.maxLossHelp))
-      Spacer(minLength: Tokens.Space.s)
+    VStack(alignment: .leading, spacing: Tokens.Space.m) {
+      titleRow
+      chart
+      tiles
       // Close this position, and Close all (the emergency: entries paused, the working entry
       // orders cancelled, every position closed), as the library's held cards.
       CommandColumns(columns: BotControls.columns) {
@@ -1119,6 +1074,91 @@ private struct PositionDetail: View {
           .tourTarget(.closePositions)
       }
     }
+  }
+
+  /// The symbol over the open result on the left; the stop's protection on the right.
+  private var titleRow: some View {
+    HStack(alignment: .bottom, spacing: Tokens.Space.m) {
+      VStack(alignment: .leading, spacing: 0) {
+        SymbolText(row.position.symbol)
+          .font(Tokens.PositionChart.symbolFont)
+          .foregroundStyle(Palette.textPrimary)
+        Group {
+          if let value = row.unrealized {
+            Text(verbatim: Money.signedUSD(value)).foregroundStyle(Palette.result(value))
+          } else {
+            Text(verbatim: Format.missing).foregroundStyle(Palette.textQuaternary)
+          }
+        }
+        .font(Tokens.PositionChart.resultFont)
+        .contentTransition(.numericText())
+        .hint(L10n.Position.unrealized)
+      }
+      Spacer(minLength: Tokens.Space.s)
+      stop
+    }
+  }
+
+  /// The price since the fill across the card; it opens the Chart on the position.
+  private var chart: some View {
+    let points = row.points
+    return ChartLink(row.position.symbol) {
+      Group {
+        if points.count > 1, let last = points.last {
+          PositionPriceChart(points: points, entry: row.entry, stop: row.stop, live: row.price != nil,
+            entryLabel: Text(L10n.Position.entryLevel(Money.price(row.entry))),
+            stopLabel: row.stop.map { Text(L10n.Position.stopLevel(Money.price($0))) },
+            nowLabel: Text(L10n.Position.nowLevel(Money.price(last.price))))
+        } else {
+          Text(L10n.Position.waitingForBars)
+            .font(Tokens.Typography.caption)
+            .foregroundStyle(Palette.textQuaternary)
+            .frame(maxWidth: .infinity)
+            .frame(height: Tokens.PositionChart.height)
+            .background(Palette.surfaceSunken,
+              in: RoundedRectangle(cornerRadius: Tokens.PositionChart.radius, style: .continuous))
+        }
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(L10n.Position.chartLabel))
+    }
+  }
+
+  /// Shares, Now and Max loss as three equal tiles.
+  private var tiles: some View {
+    let stale = row.isStale
+    let price = (row.price ?? row.latestClose).map { Format.price($0) } ?? Format.missing
+    let result = (stale ? row.latestResultR : row.resultR).map(Risk.text) ?? Format.missing
+    let nowCaption = stale ? row.lastBarAt.map { Text(L10n.Position.lastBarCloseAt(Format.marketMinute($0))) }
+      ?? Text(L10n.Position.lastBarClose) : Text(L10n.Position.now)
+    let maxLoss = Risk.plannedLoss(entry: row.entry, stop: row.stop, quantity: row.quantity).map(Money.usd)
+    return HStack(alignment: .top, spacing: Tokens.Space.s) {
+      tile(Text(L10n.Position.sharesTile),
+        value: String(localized: L10n.Position.quantityAt(Format.quantity(row.quantity), Format.price(row.entry))))
+      tile(nowCaption, value: [price, result].joined(separator: Format.itemSeparator), muted: stale)
+        .tip(stale ? row.lastBarAt.map { Text(L10n.Position.staleHelp(Format.marketMinute($0))) }
+          ?? Text(L10n.Position.lastBarClose) : Text(L10n.Position.now))
+      tile(Text(L10n.Position.maxLossTile), value: maxLoss ?? Format.missing)
+        .tip(Text(L10n.Position.maxLossHelp))
+    }
+  }
+
+  /// A caption over its figure in a sunken tile; a long figure wraps rather than being cut.
+  private func tile(_ caption: Text, value: String, muted: Bool = false) -> some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      caption
+        .font(Tokens.PositionChart.tileCaption)
+        .foregroundStyle(Palette.textTertiary)
+      Text(verbatim: value)
+        .font(Tokens.PositionChart.tileValue)
+        .foregroundStyle(muted ? Palette.textQuaternary : Palette.textPrimary)
+        .contentTransition(.numericText())
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .padding(Tokens.Space.s)
+    .background(Palette.surfaceSunken, in: RoundedRectangle(cornerRadius: Tokens.PositionChart.radius, style: .continuous))
+    .accessibilityElement(children: .combine)
   }
 
   /// The stop's glyph, "Protected" once the broker confirmed it (else the stop's state) and its price.
@@ -1140,31 +1180,6 @@ private struct PositionDetail: View {
     }
     .accessibilityElement(children: .combine)
   }
-
-  /// "Now 12.53 · 0.43 R"; with no current price, the newest bar's close and R, greyed, as of its time.
-  private var now: some View {
-    let stale = row.isStale
-    let price = (row.price ?? row.latestClose).map { Format.price($0) } ?? Format.missing
-    let result = (stale ? row.latestResultR : row.resultR).map(Risk.text) ?? Format.missing
-    let label = stale ? row.lastBarAt.map { Text(L10n.Position.lastBarCloseAt(Format.marketMinute($0))) }
-      ?? Text(L10n.Position.lastBarClose) : Text(L10n.Position.now)
-    return line(label, value: [price, result].joined(separator: Format.itemSeparator), muted: stale)
-      .tip(stale ? row.lastBarAt.map { Text(L10n.Position.staleHelp(Format.marketMinute($0))) }
-        ?? Text(L10n.Position.lastBarClose) : Text(L10n.Position.now))
-  }
-
-  /// A label and its figure on one line, wrapping rather than cut.
-  private func line(_ label: Text, value: String, muted: Bool = false) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      label.font(Tokens.Typography.caption).foregroundStyle(Palette.textTertiary)
-      Text(verbatim: value)
-        .font(Tokens.Typography.calloutMono)
-        .foregroundStyle(muted ? Palette.textQuaternary : Palette.textPrimary)
-        .contentTransition(.numericText())
-    }
-    .fixedSize(horizontal: false, vertical: true)
-    .accessibilityElement(children: .combine)
-  }
 }
 
 extension StopState {
@@ -1176,89 +1191,6 @@ extension StopState {
     case .missing: return String(localized: L10n.Stop.missing)
     case .unknown: return String(localized: L10n.Stop.unknown)
     }
-  }
-}
-
-/// Closes since the entry (Swift Charts), with the entry and stop as dashed levels and a pulsing
-/// last point. The line draws itself in; the levels stand from the start.
-private struct MiniChart: View {
-  /// Room above and below the values, as a share of their range.
-  static let padShare = 0.12
-  /// Least room, in dollars, so a flat line still has a visible scale.
-  static let padMinimum = 0.01
-  /// Plot keys of the two axes (the chart has its own accessibility label, so they are not read).
-  static let barKey = "bar"
-  static let priceKey = "price"
-
-  let closes: [Decimal]
-  let entry: Decimal
-  let stop: Decimal?
-  /// The price is current (the live bid or a fresh bar): the dot rings; else the line is dim.
-  let live: Bool
-
-  var body: some View {
-    let values = closes.map(Self.double)
-    Group {
-      if values.count > 1 {
-        let domain = priceDomain(LiveSparkline.window(values, .large))
-        let bars = 0...(values.count - 1)
-        ZStack {
-          Chart {
-            level(entry, color: Palette.info, label: Text(L10n.Position.entryLevel(Money.price(entry))))
-            if let stop {
-              level(stop, color: Palette.loss, label: Text(L10n.Position.stopLevel(Money.price(stop))))
-            }
-          }
-          .plain(bars: bars, prices: domain)
-          // Drawn in once; each new price glides the line's end and its dot, which rings while the
-          // price is current. The same line as on the iPhone's position cards (mockup v116).
-          LiveSparkline(values: values, live: live, scale: .large, domain: domain)
-        }
-      } else {
-        Text(L10n.Position.waitingForBars)
-          .font(Tokens.Typography.caption)
-          .foregroundStyle(Palette.textQuaternary)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-      }
-    }
-    .padding(Tokens.Space.s)
-    .background(Palette.surfaceSunken, in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(L10n.Position.chartLabel))
-  }
-
-  /// The price range shown: every close the line shows and each level, with some room above and
-  /// below.
-  private func priceDomain(_ values: [Double]) -> ClosedRange<Double> {
-    let all = values + [Self.double(entry)] + (stop.map { [Self.double($0)] } ?? [])
-    let lowest = all.min() ?? 0
-    let highest = all.max() ?? 1
-    let pad = max((highest - lowest) * Self.padShare, Self.padMinimum)
-    return (lowest - pad)...(highest + pad)
-  }
-
-  private func level(_ price: Decimal, color: Color, label: Text) -> some ChartContent {
-    RuleMark(y: .value(Self.priceKey, Self.double(price)))
-      .foregroundStyle(color.opacity(Tokens.Opacity.overlay))
-      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
-      .annotation(position: .top, alignment: .trailing, spacing: Tokens.Space.xxs) {
-        label
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(color)
-      }
-  }
-
-  static func double(_ value: Decimal) -> Double { NSDecimalNumber(decimal: value).doubleValue }
-}
-
-private extension View {
-  /// A chart with no axes or legend over fixed bar and price ranges, so stacked charts line up.
-  func plain(bars: ClosedRange<Int>, prices: ClosedRange<Double>) -> some View {
-    chartXAxis(.hidden)
-      .chartYAxis(.hidden)
-      .chartLegend(.hidden)
-      .chartXScale(domain: bars)
-      .chartYScale(domain: prices)
   }
 }
 

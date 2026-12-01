@@ -2,8 +2,9 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// The Mac's "Check for Updates…" sheet (mockup v233, board MacUpdates): checking, up to date, a
-/// newer App Store version, a TestFlight build or a failed check, each with its own buttons. It
+/// The Mac's "Check for Updates…" sheet (mockup v233, board MacUpdates; v308, board PMacDirect):
+/// checking, up to date, a newer App Store version, a TestFlight build, a build installed directly
+/// or a failed check, each with its own buttons. It
 /// shows while `AppUpdates.check` is set; every button but "Try again" closes it.
 struct UpdateCheckSheet: View {
   @Environment(\.openURL) private var openURL
@@ -60,6 +61,7 @@ struct UpdateCheckSheet: View {
     case .upToDate: L10n.Updates.upToDate
     case .available(let release): L10n.Updates.available(release.version)
     case .testFlight: L10n.Updates.testFlight
+    case .direct: L10n.Updates.direct
     case .failed: L10n.Updates.failed
     }
   }
@@ -69,6 +71,7 @@ struct UpdateCheckSheet: View {
     switch check {
     case .upToDate, .testFlight: updates.shownBuild
     case .available(let release): release.notes
+    case .direct: String(localized: L10n.Updates.directLine)
     case .checking, .failed: nil
     }
   }
@@ -77,7 +80,7 @@ struct UpdateCheckSheet: View {
     switch check {
     case .checking:
       close(L10n.Updates.later, primary: false)
-    case .upToDate:
+    case .upToDate, .direct:
       close(L10n.Updates.done, primary: true)
     case .available:
       close(L10n.Updates.later, primary: false)

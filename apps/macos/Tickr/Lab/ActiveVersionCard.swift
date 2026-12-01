@@ -32,7 +32,7 @@ struct ActiveVersionCard: View {
         }
         HStack(alignment: .bottom, spacing: Tokens.Space.l) {
           VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-            MoneyText(value: model.shownResult, font: Tokens.Typography.hero)
+            MoneyText(value: model.shownDayTotal, font: Tokens.Typography.hero)
               .contentTransition(.numericText())
             Text(verbatim: summary)
               .font(Tokens.Typography.caption)
@@ -41,7 +41,7 @@ struct ActiveVersionCard: View {
           }
           .layoutPriority(1)
           Spacer(minLength: 0)
-          DrawnSparkline(values: model.cumulativeResults, color: Palette.result(model.shownResult))
+          DrawnSparkline(values: model.cumulativeResults, color: Palette.result(model.shownDayTotal))
             .frame(width: Self.curveWidth, height: Self.curveHeight)
             .accessibilityHidden(true)
         }

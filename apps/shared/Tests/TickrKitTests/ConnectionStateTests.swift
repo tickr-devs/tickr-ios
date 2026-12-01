@@ -2,18 +2,26 @@ import Foundation
 import Testing
 @testable import TickrKit
 
-@Suite("Connection state: what the connection card says about the link to the bot")
+@Suite("Connection state: what the apps say about the link to the bot")
 struct ConnectionStateTests {
   let now = Date(timeIntervalSince1970: 1_800_000_000)
   let host = "api.tickr.bot"
-  let unreachable = ReadFailure(detail: "Local API not reachable: Could not connect to the server.")
+  let unreachable = ReadFailure(detail: "The bot's API did not answer: Could not connect to the server.")
 
   func response(_ name: String) throws -> StatusResponseV1 {
     try Wire.decoder().decode(StatusResponseV1.self, from: fixture(name))
   }
 
-  func message(_ state: ConnectionState, nextRead: Date? = nil) -> ConnectionMessage? {
-    state.message(nextRead: nextRead, host: host, device: .iPhone)
+  /// The words for `state` at `now`, the reads having failed `tries` times since `since`.
+  func message(
+    _ state: ConnectionState, nextRead: Date? = nil, tries: Int = 0, since: Date? = nil, answered: Double? = nil,
+    response: StatusResponseV1? = nil
+  ) -> ConnectionMessage? {
+    var reads = ReadFailures()
+    reads.answered(seconds: answered)
+    for _ in 0..<tries { reads.failed(unreachable, hadAnswer: true, at: since ?? now) }
+    let facts = LinkFacts(reads: reads, nextRead: nextRead, host: host, device: .iPhone)
+    return state.message(facts, response: response, now: now)
   }
 
   @Test("A link with no address is not configured, whatever was read")
@@ -25,42 +33,78 @@ struct ConnectionStateTests {
     #expect(message(state)?.action == nil)
   }
 
-  @Test("Before the first answer, and once connected, the card is not shown")
-  func noCard() throws {
+  @Test("Before the first answer, and once connected, nothing is shown")
+  func nothingShown() throws {
     #expect(message(ConnectionState.make(configured: true, response: nil, failure: nil, lastSuccess: nil)) == nil)
     let connected = ConnectionState.make(configured: true, response: try response("status-response-v1.json"),
       failure: nil, lastSuccess: now)
     #expect(connected == .connected)
-    #expect(message(connected) == nil)
+    #expect(message(connected, answered: 0.2) == nil)
     #expect(!connected.isLastKnown)
   }
 
-  @Test("Nothing answering names the host and counts down to the app's next read")
-  func noAnswerCountsDown() throws {
-    let last = now.addingTimeInterval(-60)
+  @Test("An answer slower than 5 s is its own state, live, with its time and no countdown")
+  func slowAnswer() throws {
+    let card = try #require(message(.connected, nextRead: now.addingTimeInterval(3), answered: 9.8))
+    #expect(card.kind == .slow && card.health == .warning)
+    #expect(String(localized: card.title) == "Your bot’s server is slow")
+    #expect(String(localized: card.line(now: now)) == "It answered in 9.8 s. Data may lag a little.")
+    #expect(!card.countsDown && card.footer(now: now) == nil)
+    #expect(card.chain(now: now).map(\.health) == [.ok, .warning, .ok, .unknown])
+  }
+
+  @Test("A link failing for less than a minute reconnects, counting down to the app's next read")
+  func reconnectingCountsDown() throws {
+    let last = now.addingTimeInterval(-20)
     let state = ConnectionState.make(configured: true, response: try response("status-response-v1.json"),
       failure: unreachable, lastSuccess: last)
     #expect(state.isLastKnown)
-    let card = try #require(message(state, nextRead: now.addingTimeInterval(3)))
-    #expect(card.kind == .noAnswer)
-    #expect(String(localized: card.title) == "Can’t reach api.tickr.bot")
-    #expect(String(localized: card.line(now: now)) == "The server doesn’t answer. Trying again in 3 s.")
-    #expect(String(localized: card.line(now: now.addingTimeInterval(5))) == "The server doesn’t answer. Trying again now.")
-    #expect(card.action == .tryNow && card.canTry(now: now))
+    let card = try #require(message(state, nextRead: now.addingTimeInterval(4), tries: 2,
+      since: now.addingTimeInterval(-10)))
+    #expect(card.kind == .reconnecting && card.countsDown)
+    #expect(String(localized: card.word) == "Reconnecting")
+    #expect(String(localized: card.title) == "Reconnecting to your bot")
+    #expect(String(localized: card.line(now: now)) == "Your iPhone lost the connection. Next try in 4 s.")
+    #expect(String(localized: try #require(card.footer(now: now))) == "Tries since \(ClockText.minutes(last)): 2 · next in 4 s")
+    #expect(card.action == .tryNow)
     #expect(card.lastAnswer == last)
   }
 
-  @Test("A wait the bot asked for counts down its Retry-After, and Try now waits for its end")
-  func waitCountsDownRetryAfter() throws {
-    let failure = try #require(ReadFailure(APIError.limited(cause: "too many failed sign-in checks", retryAfter: 134),
+  @Test("After a minute without an answer the server is not answering, and reads slow to one per 30 s")
+  func notAnsweringSlowsDown() throws {
+    let last = now.addingTimeInterval(-2_400)
+    var reads = ReadFailures()
+    reads.failed(unreachable, hadAnswer: true, at: now.addingTimeInterval(-90))
+    reads.failed(unreachable, hadAnswer: true, at: now.addingTimeInterval(-87))
+    #expect(reads.quiet(now: now))
+    #expect(reads.pause(poll: 3, now: now) == ReadFailures.quietPollSeconds)
+    #expect(reads.pause(poll: 3, now: now.addingTimeInterval(-60)) == 3, "within the first minute: the poll's pace")
+    let facts = LinkFacts(reads: reads, nextRead: now.addingTimeInterval(30), host: host, device: .iPhone)
+    let card = try #require(ConnectionState.stale(lastSuccess: last, failure: unreachable)
+      .message(facts, response: try response("status-response-v1.json"), now: now))
+    #expect(card.kind == .notAnswering && card.health == .failing)
+    #expect(String(localized: card.title) == "Your bot’s server isn’t answering")
+    #expect(String(localized: card.line(now: now)) == "Since \(ClockText.minutes(last)) · 40 min. Trying every 30 s.")
+    let chain = card.chain(now: now)
+    #expect(chain.map(\.name) == ["This iPhone", host, "Bot", "Broker"])
+    #expect(chain.map(\.health) == [.ok, .failing, .unknown, .unknown])
+    #expect(chain[2].value == "Last seen \(ClockText.minutes(last))")
+  }
+
+  @Test("A wait the bot asked for says when it ends, and Try now is hidden until then")
+  func waitSaysWhen() throws {
+    let failure = try #require(ReadFailure(APIError.limited(cause: "too many failed sign-in checks", retryAfter: 396),
       at: now))
-    #expect(failure.cause == .wait(until: now.addingTimeInterval(134)))
+    let until = now.addingTimeInterval(396)
+    #expect(failure.cause == .wait(until: until))
     let card = try #require(message(.neverConnected(failure: failure), nextRead: now.addingTimeInterval(3)))
-    #expect(card.kind == .wait)
-    #expect(String(localized: card.line(now: now)) == "The server asked to wait. Trying again in 2 min 14 s.")
-    #expect(!card.canTry(now: now))
-    #expect(card.canTry(now: now.addingTimeInterval(134)))
-    #expect(failure.pause(poll: 3, now: now) == 134)
+    #expect(card.kind == .wait && card.action == nil)
+    #expect(String(localized: card.title) == "The server asked us to wait")
+    #expect(String(localized: card.line(now: now))
+      == "Too many tries from this network. Next try at \(ClockText.minutes(until)).")
+    #expect(card.secondsLeft(now: now) == 396)
+    #expect(String(localized: card.line(now: until)) == "The wait is over. Trying again now.")
+    #expect(failure.pause(poll: 3, now: now) == 396)
   }
 
   @Test("A Retry-After longer than the bot's longest window is capped")
@@ -74,9 +118,10 @@ struct ConnectionStateTests {
     let offline = try #require(ReadFailure(APIError.offline("The Internet connection appears to be offline."), at: now))
     #expect(offline.cause == .offline)
     let offlineCard = try #require(message(.neverConnected(failure: offline)))
-    #expect(String(localized: offlineCard.title) == "No internet on this iPhone")
-    #expect(offlineCard.action == nil)
-    #expect(offlineCard.details(address: host, now: now).isEmpty)
+    #expect(String(localized: offlineCard.title) == "Your iPhone is offline")
+    #expect(String(localized: offlineCard.line(now: now)) == "Check Wi-Fi or mobile data.")
+    #expect(offlineCard.action == .tryNow)
+    #expect(offlineCard.chain(now: now).first?.health == .failing)
     let ended = try #require(ReadFailure(BotSessionError.signInAgain, at: now))
     #expect(ended.cause == .signedOut)
     #expect(try #require(message(.neverConnected(failure: ended))).action == .signIn)
@@ -88,17 +133,40 @@ struct ConnectionStateTests {
     #expect(reads.shown == offline, "no network is no hiccup: it shows at once")
   }
 
-  @Test("The details are plain words: address, last answer, reason, next try and the bot, no API code")
-  func detailsInWords() throws {
+  @Test("Trades are said safe only when the last answer showed every position protected, or none open")
+  func safetyFromTheLastAnswer() throws {
+    let current = try response("status-response-v1.json")
+    let status = try #require(current.status)
+    let card = try #require(message(.stale(lastSuccess: now, failure: unreachable), tries: 2, response: current))
+    let protected = status.positions.allSatisfy { $0.stop.state.isProtected }
+    #expect((card.safeLine != nil) == protected)
+    #expect(card.safety == (protected ? .protected(positions: status.positions.count) : .unprotected))
+    let never = try #require(message(.neverConnected(failure: unreachable)))
+    #expect(never.safeLine == nil, "no answer, no claim")
+  }
+
+  @Test("The words never show an API code; the raw failure is kept for the technical details")
+  func noApiCodes() throws {
     let failure = try #require(ReadFailure(APIError.refused(status: 503, error: "unavailable", cause: "restarting"),
       at: now))
     #expect(failure.cause == .noAnswer)
     #expect(failure.reason == "restarting")
-    let card = try #require(message(.neverConnected(failure: failure), nextRead: now.addingTimeInterval(3)))
-    let rows = card.details(address: host, now: now)
-    #expect(rows.map { String(localized: $0.label) } == ["Address", "Last answer", "Reason", "Next try", "Bot"])
-    #expect(Array(rows.map(\.value).prefix(4)) == [host, "None yet", "restarting", "in 3 s"])
-    #expect(!rows.contains { $0.value.contains("503") || $0.value.contains("unavailable") })
+    let card = try #require(message(.neverConnected(failure: failure), nextRead: now.addingTimeInterval(3), tries: 1))
+    #expect(card.reason == "restarting")
+    let words = [card.title, card.line(now: now), try #require(card.footer(now: now))].map { String(localized: $0) }
+      + card.chain(now: now).map(\.value)
+    #expect(!words.contains { $0.contains("503") || $0.contains("unavailable") })
+    #expect(String(localized: try #require(card.footer(now: now))) == "Tries: 1 · next in 3 s")
+  }
+
+  @Test("A Try now that got no answer in its time is a failed try, with words and no code")
+  func tryTimeout() {
+    let failure = ReadFailure.tryTimedOut
+    #expect(failure.cause == .noAnswer)
+    #expect(failure.detail == "No answer in 10 s")
+    var reads = ReadFailures()
+    reads.failed(failure, hadAnswer: true, at: now)
+    #expect(reads.inRow == 1 && reads.failingSince == now)
   }
 
   @Test("Countdowns read short at any length")
@@ -119,7 +187,7 @@ struct ConnectionStateTests {
     #expect(state.hasNoData && !state.isLastKnown)
   }
 
-  @Test("The API answering without a bot status is its own state, its cause behind Details")
+  @Test("The API answering without a bot status is its own state, its cause kept for the details")
   func noBotStatus() throws {
     let state = ConnectionState.make(configured: true, response: try response("status-response-v1.unavailable.json"),
       failure: nil, lastSuccess: now)
@@ -141,12 +209,12 @@ struct ConnectionStateTests {
   func oneFailedPollIsNoOutage() {
     let failure = ReadFailure(detail: "offline")
     var reads = ReadFailures()
-    reads.failed(failure, hadAnswer: true)
+    reads.failed(failure, hadAnswer: true, at: now)
     #expect(reads.shown == nil)
     reads.answered()
-    reads.failed(failure, hadAnswer: true)
+    reads.failed(failure, hadAnswer: true, at: now)
     #expect(reads.shown == nil)
-    reads.failed(failure, hadAnswer: true)
+    reads.failed(failure, hadAnswer: true, at: now)
     #expect(reads.shown == failure)
     #expect(reads.pause(poll: 3, now: now) == 3)
     reads.answered()

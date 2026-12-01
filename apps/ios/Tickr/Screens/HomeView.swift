@@ -133,7 +133,7 @@ extension HomeView {
       // positions and the funnel on the right.
       HStack(alignment: .top, spacing: Tokens.Space.m) {
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
-          Summary(past: dayModel.shown, showsRing: false).rise(step: Order.summary.rawValue)
+          Summary(past: dayModel.shown, open: prices.openResults, showsRing: false).rise(step: Order.summary.rawValue)
           switch phase {
           case .unread, .offline: EmptyView()
           case .past: pastNote
@@ -158,7 +158,7 @@ extension HomeView {
         .frame(maxWidth: .infinity, alignment: .leading)
       }
     } else {
-      Summary(past: dayModel.shown).rise(step: Order.summary.rawValue)
+      Summary(past: dayModel.shown, open: prices.openResults).rise(step: Order.summary.rawValue)
       switch phase {
       case .unread: EmptyView()
       case .offline: offlineCards
@@ -243,7 +243,7 @@ extension HomeView {
   /// The recorded day's funnel, from what that day recorded.
   fileprivate func pastFunnel(_ status: StatusV1) -> some View {
     let dayFlow = model.flow?.day == model.shownDay ? model.flow : nil
-    return FunnelCard(status: status, flow: dayFlow, flowPending: model.flowPending, flowFailure: model.flowError,
+    return FunnelCard(status: status, flow: dayFlow, flowPending: model.flowPending, stale: model.flowStale,
       current: false, recorded: true,
       sources: StageSources(flow: dayFlow, skipped: model.skipped?.day == model.shownDay ? model.skipped : nil,
         watching: nil, status: nil, settings: model.settings),
@@ -254,7 +254,7 @@ extension HomeView {
 
   /// The fast movers of `day`, when they were read for it.
   fileprivate func movers(of day: WireDate) -> some View {
-    FastMoversCard(movers: model.movers?.day == day ? model.movers : nil, failure: model.moversError)
+    FastMoversCard(movers: model.movers?.day == day ? model.movers : nil, stale: model.moversStale)
       .rise(step: Order.movers.rawValue)
   }
 
@@ -310,7 +310,7 @@ extension HomeView {
     let todayFlow = model.flow?.day == model.today ? model.flow : nil
     let todaySkipped = model.skipped?.day == model.today ? model.skipped : nil
     let current = model.isFresh && WireDate(newYorkDateOf: status.writtenAt.date) == model.today
-    return FunnelCard(status: status, flow: todayFlow, flowPending: model.flowPending, flowFailure: model.flowError,
+    return FunnelCard(status: status, flow: todayFlow, flowPending: model.flowPending, stale: model.flowStale,
       current: current, recorded: false,
       // The status only while it is current, as the stages' own values.
       sources: StageSources(flow: todayFlow, skipped: todaySkipped, watching: nil,
@@ -361,28 +361,47 @@ extension HomeView {
 /// after the connection's own health dot: green while fresh statuses arrive, amber when the status
 /// is stale, red with no status or a failed read. Only a fresh status of today pulses, and only when the health changes.
 private struct AgeLine: View {
+  /// Seconds between two counts of the age.
+  static let tickSeconds: TimeInterval = 1
+
   @Environment(AppModel.self) private var model
 
   var body: some View {
+    // Counts on between reads, and while they fail, rather than freezing at the last answer's age.
+    TimelineView(.periodic(from: .now, by: Self.tickSeconds)) { context in content(now: context.date) }
+  }
+
+  private func content(now: Date) -> some View {
     let written = model.status?.writtenAt.date ?? model.botNow
     let isToday = WireDate(newYorkDateOf: written) == model.today
     let fresh = model.response?.stale == false && model.fetchError == nil
-    let freshness = ConnectionFreshness.color(response: model.response, fetchError: model.fetchError,
-      rests: model.restsBySchedule)
-    HStack(spacing: Tokens.Space.xs) {
+    let lastAnswer = Self.lastKnown(model.connectionState)
+    let freshness = lastAnswer == nil
+      ? ConnectionFreshness.color(response: model.response, fetchError: model.fetchError, rests: model.restsBySchedule)
+      : Palette.warning
+    return HStack(spacing: Tokens.Space.xs) {
       PulseDot(freshness, size: Tokens.Size.dotSmall, pulsing: isToday && fresh, event: freshness)
-      Text(line(isToday: isToday))
+      // While the link is down the numbers above are the last answer's: "as of 12:23 · not
+      // live", never an age that sounds current (board ConnState).
+      Text(lastAnswer.map(ConnectionMessage.asOf) ?? line(isToday: isToday, now: now))
         .contentTransition(.numericText())
         .fixedSize(horizontal: false, vertical: true)
     }
     .font(Tokens.Typography.annotation)
-    .foregroundStyle(Palette.textQuaternary)
+    .foregroundStyle(lastAnswer == nil ? Palette.textQuaternary : Palette.warningText)
+  }
+
+  /// The time of the last answer while the screen shows it as the last known data.
+  static func lastKnown(_ state: ConnectionState) -> Date? {
+    guard case .stale(let lastSuccess, _) = state else { return nil }
+    return lastSuccess
   }
 
   /// "updated 3 s ago · quotes fresh": the quote stream only for a status of today (an old one
   /// says nothing about the stream now); off is the bot's normal state while flat, said so.
-  private func line(isToday: Bool) -> LocalizedStringResource {
-    let age = Format.age(model.response, stale: !model.restsBySchedule)
+  private func line(isToday: Bool, now: Date) -> LocalizedStringResource {
+    let age = Format.age(model.response, readAt: model.lastReadAt, now: now, stale: !model.restsBySchedule,
+      failed: model.fetchError != nil)
     guard isToday, let stream = model.status?.freshness.stream else { return age }
     let quotes = L10n.Flow.quotes(String(localized: stream == .off ? L10n.Settings.streamNoPosition : stream.title))
     return L10n.Home.ageQuotes(String(localized: age), String(localized: quotes))
@@ -465,11 +484,14 @@ private struct Summary: View {
   @ScaledMetric(relativeTo: .title) private var ringSide = Summary.ringSide
   /// A recorded past day to summarize instead of today's status.
   let past: DaySummary?
+  /// Today's open positions' results by symbol at their current price (`Board.todayResult`).
+  let open: [String: Decimal]
   /// Whether the result stands in its ring (false: a figure on the facts' first line).
   var showsRing = true
 
   var body: some View {
-    let stats = past.map(Board.dayStats) ?? model.status.map(Board.dayStats)
+    // Today counts the open positions at their current price; a recorded day is flat.
+    let stats = past.map(Board.dayStats) ?? model.status.map { Board.todayStats($0, open: open) }
     let result = stats?.resultUsd ?? 0
     let headline = model.headline
     // A recorded day says so, in the highlight colour and without a pulse; the live headline is about today.

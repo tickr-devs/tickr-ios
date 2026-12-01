@@ -552,7 +552,7 @@ enum L10n {
     }
     static var notReported: LocalizedStringResource {
       LocalizedStringResource("flow.notReported",
-        defaultValue: "Not reported by the local API yet.",
+        defaultValue: "Not reported by the bot's API yet.",
         bundle: L10n.bundle)
     }
   }

@@ -31,7 +31,7 @@ struct PositionsView: View {
           .padding(Tokens.Space.l)
           .tickrCard()
           .rise()
-        WatchingCard(watching: watching.watching, failure: watching.failure)
+        WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)
       } else if let status = model.status {
         let positions = Board.positions(status)
@@ -60,7 +60,7 @@ struct PositionsView: View {
             .tourTarget(.closePositions)
             .rise(step: PositionDetail.Order.closeAll.rawValue)
         }
-        WatchingCard(watching: watching.watching, failure: watching.failure)
+        WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)
       }
     }

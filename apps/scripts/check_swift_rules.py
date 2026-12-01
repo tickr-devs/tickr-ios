@@ -122,8 +122,14 @@ L10N_VALUE_ARGUMENT = re.compile(r"\bdefaultValue\s*:\s*$")
 L10N_CALL = re.compile(r"\bLocalizedStringResource\(")
 IDENTIFIER = re.compile(r"^[A-Za-z0-9_.:/%+\-]+$")
 TITLE_WORD = re.compile(r"^[A-Z][a-z]+$")
-# Capitalised protocol tokens a documented constant may hold: lower-case header names already pass.
-PROTOCOL_TOKENS = {"Bearer", "Entitlements"}
+# Protocol tokens a documented constant may hold: capitalised words (lower-case header names
+# already pass) and the Mac App Store code-signing requirement (Security's requirement language,
+# read by StoreSignature in the Mac app), which no person reads.
+PROTOCOL_TOKENS = {
+    "Bearer",
+    "Entitlements",
+    "anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.9] exists",
+}
 USAGE_KEY = re.compile(r"^NS\w*UsageDescription$")
 ESCAPE = re.compile(r"\\(?:u\{[0-9A-Fa-f]+\}|.)")
 LETTER = re.compile(r"[A-Za-zЀ-ӿ]")

@@ -27,14 +27,15 @@ extension TickrActivityAttributes.ContentState {
   var minimalTone: Tone { state == .open ? Tone.result(dayResult) : state.tone }
 
   /// The coloured line of a state that is not plain open: the first answer after a silence, why
-  /// entries are paused, which stop is not confirmed, or the day's last word once flat. The
-  /// silent bot's line carries a time, so `LiveStateLine` draws it (`silentLine`).
+  /// entries are paused, that a stop is not confirmed (its row says which), or that every
+  /// position is closed. Each value shows once: the day's result stays in the header. The silent
+  /// bot's line carries a time, so `LiveStateLine` draws it (`silentLine`).
   var stateLine: LocalizedStringResource? {
     switch state {
     case .open: isAnswering ? L10n.answering : nil
     case .paused: pauseReason.map(L10n.pausedBecause) ?? L10n.paused
-    case .alarm: isSilent ? L10n.silent : alarmSymbol.map(L10n.alarmFor) ?? L10n.alarm
-    case .flat: L10n.flatDay(Money.signedUSD(dayResult))
+    case .alarm: isSilent ? L10n.silent : L10n.alarm
+    case .flat: L10n.flatClosed
     }
   }
 
@@ -45,34 +46,48 @@ extension TickrActivityAttributes.ContentState {
       around: Text(time, style: .time))
   }
 
-  /// The silent bot's footnote in place of the stops line: "Last update 10:42 · positions under
-  /// broker stops" (the Lock Screen: "· stops stay at the broker").
-  func silentFootnote(lockScreen: Bool) -> Text? {
-    guard isSilent, let time = statusTime else { return nil }
-    let sentence = lockScreen ? L10n.silentFootnoteLock(TextSlot.marker) : L10n.silentFootnote(TextSlot.marker)
-    return Text(TextSlot(String(localized: sentence)), around: Text(time, style: .time))
-  }
-
-  /// Whether a row is tinted red: the alarm's position, or one without a stop.
-  func alarmed(_ position: ActivityPosition) -> Bool {
-    position.stop == nil || (state == .alarm && position.symbol == alarmSymbol)
-  }
-
-  /// The subject of the stops line: every stop (`prices` names them, for the Lock Screen), or
-  /// during the alarm every other position's; nil without a confirmed stop to name.
-  func stopsSubject(prices: Bool) -> String? {
-    let confirmed = positions.filter { !alarmed($0) }
-    guard stopsConfirmed != nil, !confirmed.isEmpty else { return nil }
-    guard state == .alarm else {
-      let list = confirmed.compactMap(\.stop).map(Money.usdPrice).joined(separator: LiveText.separator)
-      return String(localized: prices ? L10n.stopsAt(list) : L10n.stops)
+  /// The silent bot's footnote in place of the stops line, the same on the island and the Lock
+  /// Screen (`silentStops`): "Positions stay under broker stops", "No broker stops outside
+  /// 9:30–16:00 ET", or nil when neither is true. The time is in the state line only.
+  func silentFootnote(at now: Date) -> LocalizedStringResource? {
+    switch silentStops(at: now) {
+    case .broker: L10n.silentFootnote
+    case .outsideRegular: L10n.silentOutside
+    case nil: nil
     }
-    return confirmed.compactMap { position in
-      position.stop.map { stop in
-        String(localized: prices ? L10n.symbolStopAt(position.symbol, Money.usdPrice(stop))
-          : L10n.symbolStop(position.symbol))
-      }
+  }
+
+  /// Whether a row is tinted red behind the "!": the alarm's position, one without a stop, or
+  /// one whose stop is not confirmed while the bot is silent.
+  func alarmed(_ position: ActivityPosition) -> Bool { unprotected(position) }
+
+  /// The subject of the stops line, built from the rows shown (at most `limit`) whose stop is
+  /// confirmed: every stop, or during the alarm every other shown position's, never a hidden one;
+  /// nil without a confirmed stop to name. A price is named (`prices`, the Lock Screen) only where
+  /// the row's bar hides it, since a row without a target shows "stop $X" itself.
+  func stopsSubject(prices: Bool, limit: Int) -> String? {
+    let confirmed = shownPositions(limit: limit).filter { !alarmed($0) }
+    guard stopsConfirmed != nil, !confirmed.isEmpty else { return nil }
+    let hidden = { (position: ActivityPosition) -> Decimal? in prices && position.showsBar ? position.stop : nil }
+    guard state == .alarm else {
+      let list = confirmed.compactMap(hidden).map(Money.usdPrice).joined(separator: LiveText.separator)
+      return String(localized: list.isEmpty ? L10n.stops : L10n.stopsAt(list))
+    }
+    return confirmed.compactMap { position -> String? in
+      guard position.stop != nil else { return nil }
+      let named = hidden(position).map { L10n.symbolStopAt(position.symbol, Money.usdPrice($0)) }
+      return String(localized: named ?? L10n.symbolStop(position.symbol))
     }.joined(separator: LiveText.separator)
+  }
+
+  /// The line under the rows capped at `limit`: how many more are open and their result ("+17
+  /// more · −$3.20 open"), only the count while one of them has no result yet; nil when every row
+  /// shows.
+  func moreLine(limit: Int) -> LocalizedStringResource? {
+    let hidden = hiddenPositions(limit: limit)
+    guard !hidden.isEmpty else { return nil }
+    return hiddenResult(limit: limit).map { L10n.moreOpen(hidden.count, Money.signedUSD($0)) }
+      ?? L10n.more(hidden.count)
   }
 }
 
@@ -120,16 +135,22 @@ struct LiveDayResult: View {
 /// hidden until the broker has confirmed the stops once.
 struct LiveStopsLine: View {
   let state: TickrActivityAttributes.ContentState
-  /// The Lock Screen names each stop's price; the island does not.
+  /// The most rows the surface shows (`Tokens.LiveActivity.maxRows` or `islandMaxRows`): the
+  /// line names only those.
+  let limit: Int
+  /// The Lock Screen names a stop's price that its row's bar hides; the island does not.
   var prices = false
 
   var body: some View {
-    if let footnote = state.silentFootnote(lockScreen: prices) {
-      footnote
-        .font(Tokens.LiveActivity.footnote)
-        .foregroundStyle(Palette.textTertiary)
-        .fixedSize(horizontal: false, vertical: true)
-    } else if let subject = state.stopsSubject(prices: prices), let confirmed = state.stopsConfirmed {
+    if state.isSilent {
+      // Only what is true while the bot is silent (board PSilentFoot), else nothing.
+      if let footnote = state.silentFootnote(at: .now) {
+        Text(footnote)
+          .font(Tokens.LiveActivity.footnote)
+          .foregroundStyle(Palette.textTertiary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    } else if let subject = state.stopsSubject(prices: prices, limit: limit), let confirmed = state.stopsConfirmed {
       Text(TextSlot(String(localized: L10n.confirmed(subject, TextSlot.marker))),
         around: Text(confirmed, style: .relative))
         .font(Tokens.LiveActivity.footnote)

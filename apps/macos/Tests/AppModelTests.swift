@@ -164,6 +164,17 @@ struct AppModelTests {
     #expect(RouteProtocol.routes.withLock { $0.chartSymbols.count } == reads)
   }
 
+  @Test("Today without a current price for every open position is the closed trades' result alone")
+  func todayTotalWithoutPrices() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    #expect(model.todayTotal == nil)
+    await model.refreshStatus()
+    // No bars and no quotes read: neither row has a price, so no partial sum.
+    #expect(model.positions.allSatisfy { $0.unrealized == nil })
+    #expect(model.todayTotal == model.status?.resultTodayUsd.value)
+    #expect(model.shownDayTotal == model.shownResult)
+  }
+
   @Test("The daily room is the bot's own number, never computed by the app")
   func dailyRoomComesFromStatus() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
@@ -216,21 +227,31 @@ struct AppModelTests {
     #expect(!JobsSection.stripesMove(reduceMotion: false, model: model))
   }
 
-  @Test("The shown day's flow and watched symbols are read; a failed read clears each")
+  /// A failed read keeps what this day's reads showed, dated by the card's strip (board CardStale),
+  /// and Retry clears the strip once the read answers.
+  @Test("The shown day's flow and watched symbols are read; a failed read keeps each, dated")
   func flowAndWatching() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    let flow = try Data(contentsOf: fixturesDir.appendingPathComponent("flow-v1.json"))
     RouteProtocol.routes.withLock {
-      $0.bodies["/flow"] = try? Data(contentsOf: fixturesDir.appendingPathComponent("flow-v1.json"))
+      $0.bodies["/flow"] = flow
       $0.bodies["/watching"] = try? Data(contentsOf: fixturesDir.appendingPathComponent("watching-v1.json"))
     }
     await model.refreshFlow()
     #expect(model.flow?.stages.count == FlowStage.allCases.count)
     #expect(model.watching?.rows.first?.symbol == "ABCD")
+    #expect(model.flowStale == nil)
     RouteProtocol.routes.withLock { $0.bodies["/flow"] = nil }
     await model.refreshFlow()
-    #expect(model.flow == nil)
-    #expect(model.flowError != nil)
+    #expect(model.flow?.stages.count == FlowStage.allCases.count)
+    let stale = try #require(model.flowStale)
+    #expect(stale.shownAt != nil)
+    #expect(String(localized: stale.title) == "Couldn't update the funnel")
     #expect(model.watching != nil)
+    #expect(model.watchingStale == nil)
+    RouteProtocol.routes.withLock { $0.bodies["/flow"] = flow }
+    #expect(await model.retry(.funnel))
+    #expect(model.flowStale == nil)
   }
 
   @Test("Performance over the days ending on the shown day is read; a failed read clears it")
@@ -560,6 +581,7 @@ struct AppModelTests {
     await model.refreshStatus()
     #expect(model.connectionState == .connected)
     #expect(model.commandsEnabled)
+    let answer = RouteProtocol.routes.withLock { $0.bodies["/status"] }
     RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
     await model.refreshStatus()
     #expect(model.connectionState == .connected, "one failed poll between answers is no outage")
@@ -569,7 +591,12 @@ struct AppModelTests {
     #expect(model.status != nil, "the screens keep the last known data")
     #expect(!model.commandsEnabled, "commands that need a live bot stay off")
     #expect(model.headline.severity == .alarm)
-    #expect(model.connectionMessage?.reason != nil, "the cause is kept for Details")
+    #expect(model.connectionMessage?.reason != nil, "the cause is kept for the technical details")
+    #expect(model.connectionMessage?.kind == .reconnecting)
+    #expect(await !model.tryNow(), "Try now says there is still no answer")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = answer }
+    #expect(await model.tryNow(), "Try now that gets an answer brings the link back")
+    #expect(model.connectionMessage == nil)
   }
 
   @Test("A question closes when commands turn off for a recorded day")

@@ -162,33 +162,35 @@ struct WatchingCard: View {
         .font(Tokens.Typography.captionMono)
         .foregroundStyle(Palette.textQuaternary)
     } content: {
-      if let watching = model.watching {
-        if watching.rows.isEmpty {
-          Footnote(L10n.Watching.none)
-        } else {
-          let ordered = WatchingList.sorted(watching.rows, by: .closest)
-          if !layout.sized {
-            // The design's grid: as many of the closest rows as fill the card's cell, then the
-            // footer on its bottom edge.
-            FittingRows(ordered, id: \.symbol, spacing: Self.rowSpacing, fallback: WatchingList.shown) { index, row in
-              // Each row opens the Chart on its symbol; the rows rise one after another as the card
-              // shows them (a symbol the bot starts watching rises as it arrives).
-              ChartLink(row.symbol) { WatchingRow(row: row) }
-                .rise(step: index)
-            } footer: { shown in
-              footer(watching, shown: shown)
-            }
+      Group {
+        if let watching = model.watching {
+          if watching.rows.isEmpty {
+            Footnote(L10n.Watching.none)
           } else {
-            let rows = Array(ordered.prefix(CardArrangement.wideColumns))
-            sizedRows(rows)
-            footer(watching, shown: rows.count)
+            let ordered = WatchingList.sorted(watching.rows, by: .closest)
+            if !layout.sized {
+              // The design's grid: as many of the closest rows as fill the card's cell, then the
+              // footer on its bottom edge.
+              FittingRows(ordered, id: \.symbol, spacing: Self.rowSpacing, fallback: WatchingList.shown) { index, row in
+                // Each row opens the Chart on its symbol; the rows rise one after another as the card
+                // shows them (a symbol the bot starts watching rises as it arrives).
+                ChartLink(row.symbol) { WatchingRow(row: row) }
+                  .rise(step: index)
+              } footer: { shown in
+                footer(watching, shown: shown)
+              }
+            } else {
+              let rows = Array(ordered.prefix(CardArrangement.wideColumns))
+              sizedRows(rows)
+              footer(watching, shown: rows.count)
+            }
           }
+        } else if model.watchingStale == nil {
+          Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.fewRows, badge: true) }
         }
-      } else if let error = model.watchingError {
-        ReadFailureNote(L10n.ReadFailed.watching, detail: error)
-      } else {
-        Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.fewRows, badge: true) }
       }
+      .staleDimmed(model.watchingStale)
+      CardStaleStrip(model.watchingStale, popover: true) { [model] in await model.retry(.model) }
     }
     // The rows take the skeleton's place without rising (design-system "Loading").
     .loadsInPlace(model.watching != nil || model.watchingError != nil)
@@ -381,35 +383,37 @@ struct FastMoversCard: View {
         MoverRuleButton(rule: SymbolsBoard.rules(rules))
       }
     } content: {
-      if let movers = model.movers {
-        if movers.movers.isEmpty {
-          Footnote(verbatim: movers.rulesCauseText ?? String(localized: L10n.FastMovers.none))
-        } else {
-          if !layout.sized {
-            // The design's grid: as many of the newest rows as fill the card's cell, then the
-            // footer on its bottom edge.
-            FittingRows(movers.movers, id: \.symbol, spacing: Self.rowSpacing, fallback: Self.rowCap) { index, mover in
-              ChartLink(mover.symbol) { FastMoverRow(mover: mover, rules: movers.rules) }
-                .rise(step: index)
-            } footer: { _ in
-              footer(movers)
-            }
+      Group {
+        if let movers = model.movers {
+          if movers.movers.isEmpty {
+            Footnote(verbatim: movers.rulesCauseText ?? String(localized: L10n.FastMovers.none))
           } else {
-            VStack(spacing: Self.rowSpacing) {
-              ForEach(Array(movers.movers.prefix(Self.rowCap).enumerated()), id: \.element.symbol) { index, mover in
+            if !layout.sized {
+              // The design's grid: as many of the newest rows as fill the card's cell, then the
+              // footer on its bottom edge.
+              FittingRows(movers.movers, id: \.symbol, spacing: Self.rowSpacing, fallback: Self.rowCap) { index, mover in
                 ChartLink(mover.symbol) { FastMoverRow(mover: mover, rules: movers.rules) }
                   .rise(step: index)
+              } footer: { _ in
+                footer(movers)
               }
+            } else {
+              VStack(spacing: Self.rowSpacing) {
+                ForEach(Array(movers.movers.prefix(Self.rowCap).enumerated()), id: \.element.symbol) { index, mover in
+                  ChartLink(mover.symbol) { FastMoverRow(mover: mover, rules: movers.rules) }
+                    .rise(step: index)
+                }
+              }
+              .animation(Tokens.Motion.standard, value: movers.movers.prefix(Self.rowCap).map(\.symbol))
+              footer(movers)
             }
-            .animation(Tokens.Motion.standard, value: movers.movers.prefix(Self.rowCap).map(\.symbol))
-            footer(movers)
           }
+        } else if model.moversStale == nil {
+          Skeleton(L10n.Common.loading) { SkeletonRows(Self.rowCap) }
         }
-      } else if let error = model.moversError {
-        ReadFailureNote(L10n.ReadFailed.movers, detail: error)
-      } else {
-        Skeleton(L10n.Common.loading) { SkeletonRows(Self.rowCap) }
       }
+      .staleDimmed(model.moversStale)
+      CardStaleStrip(model.moversStale, popover: true) { [model] in await model.retry(.movers) }
     }
     .loadsInPlace(model.movers != nil || model.moversError != nil)
     .accessibilityElement(children: .contain)

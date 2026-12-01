@@ -129,6 +129,123 @@ import Testing
     #expect(below.progress == 0 && above.progress == 1 && inverted.progress == nil)
   }
 
+  /// A position that is protected (with or without a target), unprotected, or without a result.
+  static func row(_ symbol: String, stop: Decimal? = 10, target: Decimal? = nil, cents: Int? = 100) -> ActivityPosition {
+    ActivityPosition(symbol: symbol, last: 11, stop: stop, target: target, unrealizedCents: cents)
+  }
+
+  static func state(_ positions: [ActivityPosition], alarm: String? = nil) -> State {
+    State(state: alarm == nil ? .open : .alarm, dayPnlCents: 0, positions: positions, stopsConfirmedAt: nil,
+      reasonCode: nil, alarmSymbol: alarm)
+  }
+
+  @Test func rowsUpToTheCapShowInTheBotsOrderWithNothingHidden() {
+    let rows = ["A", "B", "C"].map { Self.row($0) }
+    let state = Self.state(rows)
+    #expect(state.shownPositions(limit: 3) == rows)
+    #expect(state.hiddenPositions(limit: 3).isEmpty && state.hiddenResult(limit: 3) == nil)
+  }
+
+  @Test func rowsPastTheCapKeepTheUnprotectedOnesAndSumTheRest() {
+    let rows = [Self.row("A", cents: -50), Self.row("B", cents: 120), Self.row("C"), Self.row("D", stop: nil),
+      Self.row("E", cents: -470)]
+    let state = Self.state(rows, alarm: "E")
+    // E (the alarm) and D (no stop) come first; A fills the last row; shown in the bot's order.
+    #expect(state.shownPositions(limit: 3).map(\.symbol) == ["A", "D", "E"])
+    #expect(state.hiddenPositions(limit: 3).map(\.symbol) == ["B", "C"])
+    #expect(state.hiddenResult(limit: 3) == Decimal(string: "2.2"))
+  }
+
+  @Test func aHiddenRowWithoutAResultLeavesTheSumOut() {
+    let state = Self.state(["A", "B", "C"].map { Self.row($0) } + [Self.row("D", cents: nil)])
+    #expect(state.hiddenPositions(limit: 3).map(\.symbol) == ["D"])
+    #expect(state.hiddenResult(limit: 3) == nil)
+  }
+
+  @Test func unprotectedIsTheAlarmsRowOrOneWithoutAStop() {
+    let state = Self.state([Self.row("A"), Self.row("B", stop: nil)], alarm: "A")
+    #expect(state.unprotected(state.positions[0]) && state.unprotected(state.positions[1]))
+    let open = Self.state([Self.row("A"), Self.row("B", stop: nil)])
+    #expect(!open.unprotected(open.positions[0]) && open.unprotected(open.positions[1]))
+  }
+
+  @Test func aSilentBotsRowWithoutAConfirmedStopIsUnprotected() {
+    let pending = ActivityPosition(symbol: "B", last: 11, stop: 10, target: nil, unrealizedCents: 100,
+      stopVerified: false)
+    let silent = Self.silent([Self.verified("A"), pending, Self.row("C")], since: Self.newYork(10, 40))
+    // A confirmed stop is fine; an unconfirmed one, or one from a bot that does not say, is not.
+    #expect(silent.positions.map(silent.unprotected) == [false, true, true])
+    // While the bot answers, a stop still waiting for the broker is the bot's own to watch.
+    let open = Self.state([Self.verified("A"), pending])
+    #expect(open.positions.map(open.unprotected) == [false, false])
+  }
+
+  @Test func onlyAStopBelowATargetDrawsTheBar() {
+    #expect(Self.row("A", target: 12).showsBar)
+    #expect(!Self.row("A").showsBar && !Self.row("A", stop: nil, target: 12).showsBar)
+    #expect(!Self.row("A", stop: 12, target: 10).showsBar)
+  }
+
+  @Test func theAlarmsRowIsShownBeforeAnotherWithoutAStop() {
+    let state = Self.state([Self.row("A", stop: nil), Self.row("B"), Self.row("C")], alarm: "C")
+    #expect(state.shownPositions(limit: 1).map(\.symbol) == ["C"])
+    #expect(state.hiddenPositions(limit: 1).map(\.symbol) == ["A", "B"])
+  }
+
+  /// 2026-11-30 (a Monday) at `hour`:`minute` New York time (UTC−5).
+  static func newYork(_ hour: Int, _ minute: Int, day: Int = 30) -> Date {
+    var parts = DateComponents(year: 2026, month: 11, day: day, hour: hour, minute: minute)
+    parts.timeZone = TimeZone(identifier: "America/New_York")
+    return Calendar(identifier: .gregorian).date(from: parts) ?? .distantPast
+  }
+
+  static func silent(_ positions: [ActivityPosition], since: Date) -> State {
+    State(state: .alarm, dayPnlCents: 0, positions: positions, stopsConfirmedAt: nil,
+      reasonCode: State.botSilent, alarmSymbol: nil, statusAt: Int(since.timeIntervalSince1970))
+  }
+
+  static func verified(_ symbol: String) -> ActivityPosition {
+    ActivityPosition(symbol: symbol, last: 11, stop: 10, target: nil, unrealizedCents: 100, stopVerified: true)
+  }
+
+  @Test func theSilentFootnotePromisesBrokerStopsOnlyWhenTheyWereWorkingInTheSession() {
+    let rows = [Self.verified("A"), Self.verified("B")]
+    #expect(Self.silent(rows, since: Self.newYork(10, 40)).silentStops(at: Self.newYork(10, 45)) == .broker)
+    // A stop the broker had not shown working, or a bot without the field: no promise.
+    let pending = [Self.verified("A"), Self.row("B")]
+    #expect(Self.silent(pending, since: Self.newYork(10, 40)).silentStops(at: Self.newYork(10, 45)) == nil)
+    // Silent since the pre-market: its stops were the bot's own, so no promise in the session.
+    #expect(Self.silent(rows, since: Self.newYork(9, 0)).silentStops(at: Self.newYork(9, 45)) == nil)
+    // Silent since the day before.
+    #expect(Self.silent(rows, since: Self.newYork(15, 0, day: 27)).silentStops(at: Self.newYork(10, 0)) == nil)
+  }
+
+  @Test func outsideTheSessionTheFootnoteSaysTheBrokerHoldsNoStops() {
+    let rows = [Self.verified("A"), Self.verified("B")]
+    #expect(Self.silent(rows, since: Self.newYork(15, 50)).silentStops(at: Self.newYork(16, 0)) == .outsideRegular)
+    #expect(Self.silent(rows, since: Self.newYork(8, 0)).silentStops(at: Self.newYork(9, 29)) == .outsideRegular)
+    // Saturday 2026-11-28.
+    #expect(Self.silent(rows, since: Self.newYork(11, 0, day: 28)).silentStops(at: Self.newYork(11, 5, day: 28))
+      == .outsideRegular)
+  }
+
+  @Test func aRowWithoutAConfirmedStopOrABotThatIsNotSilentGetsNoFootnote() {
+    let noStop = [Self.verified("A"), Self.row("B", stop: nil)]
+    #expect(Self.silent(noStop, since: Self.newYork(10, 40)).silentStops(at: Self.newYork(10, 45)) == nil)
+    #expect(Self.silent(noStop, since: Self.newYork(17, 0)).silentStops(at: Self.newYork(17, 5)) == nil)
+    // An unconfirmed stop wins over the hours too.
+    let pending = [Self.verified("A"), Self.row("B")]
+    #expect(Self.silent(pending, since: Self.newYork(17, 0)).silentStops(at: Self.newYork(17, 5)) == nil)
+    #expect(Self.state([Self.verified("A")]).silentStops(at: Self.newYork(10, 45)) == nil)
+  }
+
+  @Test func stopVerifiedIsReadWhenSentAndAbsentFromAnOlderBot() throws {
+    let sent = #"{"symbol":"A","last":"1","stop":"0.9","target":null,"unrealized_cents":5,"stop_verified":true}"#
+    let older = #"{"symbol":"A","last":"1","stop":"0.9","target":null,"unrealized_cents":5}"#
+    #expect(try JSONDecoder().decode(ActivityPosition.self, from: Data(sent.utf8)).stopVerified == true)
+    #expect(try JSONDecoder().decode(ActivityPosition.self, from: Data(older.utf8)).stopVerified == nil)
+  }
+
   @Test func textSlotSplitsAtTheMarker() {
     let slot = TextSlot("Stops confirmed at broker \(TextSlot.marker) ago")
     #expect(slot.before == "Stops confirmed at broker " && slot.after == " ago")

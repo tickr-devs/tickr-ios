@@ -16,8 +16,8 @@ struct FunnelCard: View {
   let flow: FlowV1?
   /// The first /flow read has not answered yet: the figures stand as skeleton.
   let flowPending: Bool
-  /// Why the last /flow read failed, while it has; the summary then says so in place of dashes.
-  let flowFailure: String?
+  /// The strip of a failed /flow read (board CardStale); nil while the reads answer.
+  let stale: CardStale?
   /// The status is fresh and describes today's session.
   let current: Bool
   /// A recorded past day: every value comes from that day's flow and symbols, nothing is live.
@@ -31,6 +31,7 @@ struct FunnelCard: View {
   /// Pushes the Symbols screen on a tab, once the sheet has closed.
   let openSymbols: (SymbolsTab) -> Void
 
+  @Environment(AppModel.self) private var model
   @State private var sheetOpen = false
   /// The tab a pick in the sheet opens once the sheet is gone.
   @State private var picked: SymbolsTab?
@@ -67,6 +68,8 @@ struct FunnelCard: View {
       .accessibilityElement(children: .combine)
       .accessibilityHint(Text(L10n.Flow.funnelHint))
       .accessibilityIdentifier(AccessibilityID.funnel)
+      .staleDimmed(stale)
+      CardStaleStrip(stale) { [model] in await model.retry(.funnel) }
     }
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
@@ -81,15 +84,11 @@ struct FunnelCard: View {
   /// "412 found → 4 bought", and under it whether the stops are at the broker.
   private var summary: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-      if let flowFailure, count(.screeners) == nil, !flowPending {
-        ReadFailureNote(L10n.ReadFailed.flow, detail: flowFailure)
-      } else {
-        Text(L10n.Flow.foundBought(figure(count(.screeners)), figure(bought)))
-          .font(Tokens.Typography.subheadline)
-          .foregroundStyle(Palette.textPrimary)
-          .fixedSize(horizontal: false, vertical: true)
-          .skeleton((current || recorded) && flowPending)
-      }
+      Text(L10n.Flow.foundBought(figure(count(.screeners)), figure(bought)))
+        .font(Tokens.Typography.subheadline)
+        .foregroundStyle(Palette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
+        .skeleton((current || recorded) && flowPending)
       if let protection {
         Label { Text(protection.text) } icon: { Image(systemName: protection.symbol) }
           .font(Tokens.Typography.footnoteStrong)

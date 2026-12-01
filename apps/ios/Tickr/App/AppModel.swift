@@ -86,8 +86,11 @@ final class AppModel {
   }
   /// The shown day's flow (GET /flow): stage counts and stops, read while Home is on screen.
   private(set) var flow: FlowV1?
+  /// When the flow was read, whether its latest read failed and when the next is due (the
+  /// funnel's strip, board CardStale).
+  private(set) var flowRead = CardRead()
   /// Why the flow could not be read, if it could not.
-  private(set) var flowError: String?
+  var flowError: String? { flowRead.failure }
   /// Today's skipped signals (GET /skipped), read with the flow: where a refused symbol stopped.
   private(set) var skipped: SkippedV1?
   /// The shown day's watched symbols and latest entry size (GET /watching), read with the flow;
@@ -99,8 +102,10 @@ final class AppModel {
   private(set) var symbolsError: String?
   /// Today's fast movers (GET /movers), read with the flow.
   private(set) var movers: MoversV1?
+  /// The same for the fast movers.
+  private(set) var moversRead = CardRead()
   /// Why the fast movers could not be read, if they could not.
-  private(set) var moversError: String?
+  var moversError: String? { moversRead.failure }
   /// The day the last /flow answer (or failure) was for; until it is today the flow is pending.
   private(set) var flowAnsweredDay: WireDate?
   private(set) var sending = false
@@ -222,10 +227,12 @@ final class AppModel {
     return max(asked, Self.minimumPollSeconds)
   }
 
-  /// What the connection card says, counting down to the next read.
+  /// What the apps say about the link (board ConnState), counting down to the next read. Its
+  /// countdown and times follow the clock in the views; this follows the reads.
   var connectionMessage: ConnectionMessage? {
-    connectionState.message(nextRead: nextReadAt, host: connection.url?.host() ?? "",
+    let facts = LinkFacts(reads: reads, nextRead: nextReadAt, host: connection.url?.host() ?? "",
       device: SignInDevice.current.connectionDevice)
+    return connectionState.message(facts, response: response, now: nextReadAt ?? now())
   }
 
   /// Seconds before the poll reads /status again (`pollSeconds`, or the end of a wait the bot
@@ -319,13 +326,13 @@ final class AppModel {
     config = nil
     configError = nil
     flow = nil
-    flowError = nil
+    flowRead = CardRead()
     skipped = nil
     watching = nil
     symbols = nil
     symbolsError = nil
     movers = nil
-    moversError = nil
+    moversRead = CardRead()
     flowAnsweredDay = nil
     selectedDay = nil
     start()
@@ -336,13 +343,13 @@ final class AppModel {
   /// skipped signals, symbols and fast movers are read now.
   private func dayChanged() {
     flow = nil
-    flowError = nil
+    flowRead = CardRead()
     skipped = nil
     watching = nil
     symbols = nil
     symbolsError = nil
     movers = nil
-    moversError = nil
+    moversRead = CardRead()
     dayRead?.cancel()
     dayRead = Task { await refreshFlow() }
   }
@@ -363,13 +370,14 @@ final class AppModel {
     }
     let asked = link
     let fresh: StatusResponseV1
+    let started = now()
     do {
       fresh = try await Container.shared.apiClient(connection.endpoint(for: url)).status()
       guard asked == link else { return false }
       response = fresh
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
-      reads.answered()
+      reads.answered(seconds: now().timeIntervalSince(started))
       lastReadAt = now()
       followBotClock(servedAt: fresh.servedAt.date)
       resolveAwaited(fresh)
@@ -397,6 +405,32 @@ final class AppModel {
   private func followBotClock(servedAt: Date) {
     let offset = servedAt.timeIntervalSince(now())
     if abs(offset - botClockOffset) > Self.clockToleranceSeconds { botClockOffset = offset }
+  }
+
+  /// Try now (board ConnState): reads /status at once, for at most `ReadFailures.tryLimitSeconds`.
+  /// True when it answered. A read still on its way then is cancelled and counts as a try with no
+  /// answer, so the sheet says so instead of spinning on; the poll goes on at its own pace.
+  func tryNow() async -> Bool {
+    let asked = link
+    let before = lastReadAt
+    let answered = await withTaskGroup(of: Bool?.self) { group in
+      group.addTask { await self.readStatus() }
+      group.addTask {
+        try? await Task.sleep(for: .seconds(ReadFailures.tryLimitSeconds))
+        return nil
+      }
+      let first = await group.next() ?? nil
+      group.cancelAll()
+      return first
+    }
+    guard let answered else {
+      // The status answered and only the reads after it were still on their way: an answer.
+      guard asked == link, lastReadAt == before else { return asked == link }
+      reads.failed(.tryTimedOut, hadAnswer: lastReadAt != nil, at: now())
+      return false
+    }
+    // Answered: the link is up even when the bot's status is stale (the words then say so).
+    return answered || (asked == link && reads.inRow == 0 && response != nil)
   }
 
   /// Pull to refresh: the status, and the settings read again, since the owner may have changed
@@ -558,11 +592,12 @@ final class AppModel {
     switch read {
     case .success(let document):
       flow = document
-      flowError = nil
+      flowRead.answered(at: now())
     case .failure(let error):
-      // Old counts prove nothing about the day now.
-      flow = nil
-      flowError = Self.describe(error) ?? flowError
+      // Counts this day's reads answered stay, dated by the funnel's strip; any others prove
+      // nothing about the day now.
+      if !flowRead.keepsShown { flow = nil }
+      flowRead.failed(Self.describe(error))
     }
     flowAnsweredDay = day
   }
@@ -595,10 +630,10 @@ final class AppModel {
     switch read {
     case .success(let document):
       movers = document
-      moversError = nil
+      moversRead.answered(at: now())
     case .failure(let error):
-      movers = nil
-      moversError = Self.describe(error) ?? moversError
+      if !moversRead.keepsShown { movers = nil }
+      moversRead.failed(Self.describe(error))
     }
   }
 
@@ -614,6 +649,24 @@ final class AppModel {
   /// The first /flow answer for the shown day has not come yet (a new address, a new day).
   var flowPending: Bool { flowAnsweredDay != shownDay }
 
+  /// Retry on the funnel's or the fast movers' strip (board CardStale): reads the shown day's
+  /// flow again, at most `ReadFailures.tryLimitSeconds`. True when the card's read answered.
+  func retry(_ card: CardStale.Card) async -> Bool {
+    let finished = await ManualRead.limited { await self.refreshFlow() }
+    guard finished else { return false }
+    return switch card {
+    case .funnel: flowRead.failure == nil
+    case .movers: moversRead.failure == nil
+    // Watching closely reads on its own (`WatchingModel.retry`).
+    case .model: false
+    }
+  }
+
+  /// The funnel's strip, or nil while its reads answer.
+  var flowStale: CardStale? { flowRead.stale(.funnel, hasData: flow != nil) }
+  /// The Fast movers card's strip, likewise.
+  var moversStale: CardStale? { moversRead.stale(.movers, hasData: movers != nil) }
+
   /// Reads the shown day's flow until cancelled, every `flowSeconds` while the bot trades today,
   /// else every `restSeconds`; used while Home is on screen. A new shown day restarts it.
   func followFlow() async {
@@ -626,6 +679,9 @@ final class AppModel {
         readAt = Date.now
         await refreshFlow()
       }
+      let next = calm ? readAt.map { $0.addingTimeInterval(Self.restSeconds) } : Date.now.addingTimeInterval(Self.flowSeconds)
+      flowRead.nextRead = next
+      moversRead.nextRead = next
       try? await Task.sleep(for: .seconds(Self.flowSeconds))
     }
   }

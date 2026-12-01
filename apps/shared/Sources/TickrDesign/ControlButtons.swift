@@ -6,12 +6,13 @@ import SwiftUI
 /// `primary` is the one main action of a view (an accent fill with a soft glow), `secondary` the
 /// second choice on a sunken surface, `link` a card link in a small blue capsule whose title ends
 /// in "›" (`Chevron`), `ghost` a quiet action in the accent colour, `destructive` an action that
-/// closes positions or stops the bot. A `secondary` button given `role: .destructive` draws as
+/// closes positions or stops the bot, `success` a primary whose action has just worked ("Connected",
+/// board ConnState: green, for the moment before it leaves). A `secondary` button given `role: .destructive` draws as
 /// `destructive`. Primary and secondary at `regular` and `large` are `Tokens.Buttons.height` tall
 /// with `Tokens.Buttons.radius` corners. Bot commands are action cards (`ActionCard`), not these.
 public struct ActionButtonStyle: ButtonStyle {
   public enum Kind: Sendable, Hashable, CaseIterable {
-    case primary, secondary, ghost, link, destructive
+    case primary, secondary, ghost, link, destructive, success
   }
 
   public enum Size: Sendable, Hashable, CaseIterable {
@@ -129,12 +130,14 @@ private struct ActionButtonBody: View {
       shape.fill(Palette.info.opacity(active ? Tokens.Buttons.linkWashActive : Tokens.Buttons.linkWash))
     case .destructive:
       shape.fill(Palette.loss.opacity(active ? Tokens.Opacity.glow : Tokens.Opacity.wash))
+    case .success:
+      shape.fill(Palette.profit)
     }
   }
 
   private var foreground: Color {
     switch kind {
-    case .primary: return Palette.onAccent
+    case .primary, .success: return Palette.onAccent
     case .secondary: return Palette.textPrimary
     case .ghost: return Palette.accentText
     case .link: return Palette.infoText
@@ -145,6 +148,7 @@ private struct ActionButtonBody: View {
   private var border: Color {
     switch kind {
     case .primary: return Palette.accentFill
+    case .success: return Palette.profit
     case .secondary: return active ? Palette.accent.opacity(Tokens.Opacity.border) : Palette.separatorStrong
     case .ghost, .link: return .clear
     case .destructive: return Palette.loss.opacity(Tokens.Opacity.border)
