@@ -4710,23 +4710,6 @@
         }
       }
     },
-    "control.demoTag" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo"
-          }
-        }
-      }
-    },
     "control.done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5488,40 +5471,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resultado del día: aún no hay datos"
-          }
-        }
-      }
-    },
-    "home.demoDetail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn it off in Settings before trading."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactívalo en Ajustes antes de operar."
-          }
-        }
-      }
-    },
-    "home.demoTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo day: commands are not sent to the bot"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Día demo: los comandos no se envían al bot"
           }
         }
       }

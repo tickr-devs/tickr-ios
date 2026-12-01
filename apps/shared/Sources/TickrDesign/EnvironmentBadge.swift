@@ -1,4 +1,5 @@
 import SwiftUI
+import TickrKit
 
 // MARK: - environment
 
@@ -52,6 +53,13 @@ public struct EnvironmentBadge: View {
     self.name = name
     self.kind = Kind(raw: raw)
     self.label = accessibilityLabel
+  }
+
+  /// The demo day's badge: the one sign, at the top of the screen, that it shows the demo day (the
+  /// Demo day switch or the first-run tour), never the bot.
+  public static var demoDay: EnvironmentBadge {
+    let demo = Kind.demo.rawValue
+    return EnvironmentBadge(ApiText.environment(demo), raw: demo, accessibilityLabel: ApiText.environmentLabel(demo))
   }
 
   public var body: some View {

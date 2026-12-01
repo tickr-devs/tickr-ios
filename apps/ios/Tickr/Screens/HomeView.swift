@@ -80,10 +80,6 @@ struct HomeView: View {
       // In landscape the day's button moves into the title row (IOS2Landscape board).
       if compactHeight { daySwitch }
     } content: {
-      if model.connection.demo {
-        // Every command from here goes to the demo day: said at the top, as loud as a warning.
-        WarningBanner(L10n.Home.demoTitle, detail: L10n.Home.demoDetail, systemImage: SettingsView.demoSymbol)
-      }
       // A newer App Store version (board IOSUpdates): nothing shows without one.
       UpdateAvailableCard()
       if !compactHeight { daySwitch.rise(step: Order.day.rawValue) }

@@ -66,7 +66,7 @@ struct EntryCard: View {
       } label: {
         Label { Text(compact ? EntryText.cancelShort : EntryText.cancel) } icon: { Image(systemName: EntryLook.cancelSymbol) }
       }
-      .buttonStyle(.command(.destructive, size: .small, tag: model.connection.showsDemo ? Text(L10n.Control.demoTag) : nil))
+      .buttonStyle(.command(.destructive, size: .small))
       .fixedSize()
       .frame(minHeight: Tokens.Size.touchTarget)
       .contentShape(Rectangle())

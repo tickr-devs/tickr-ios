@@ -125,10 +125,6 @@ struct TourBar: View {
     .overlay { shape.strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin) }
     .shadow(color: Palette.scrim.opacity(Tokens.Tour.shadowOpacity), radius: Tokens.Tour.shadowRadius,
       y: Tokens.Tour.shadowDrop)
-    // The tour shows the demo day: said on the bar's top edge, in one place on every screen.
-    .overlay(alignment: .top) {
-      TourDemoPill().offset(y: -Tokens.Tour.pillHeight / 2)
-    }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text(TourWords.controls))
     .onChange(of: asking ? askHeight + Tokens.Tour.gap : 0, initial: true) { _, reach in ask = reach }
@@ -157,28 +153,6 @@ struct TourBar: View {
         .transition(.opacity)
         .allowsHitTesting(false)
     }
-  }
-}
-
-/// The pill on the tour bar's top edge while the tour shows the demo day: never lit, never a
-/// target.
-struct TourDemoPill: View {
-  var body: some View {
-    HStack(spacing: Tokens.Space.xs) {
-      Circle()
-        .fill(Palette.warning)
-        .frame(width: Tokens.Tour.pillDot, height: Tokens.Tour.pillDot)
-      Text(TourWords.demo)
-        .font(Tokens.Typography.subheadlineStrong)
-        .foregroundStyle(Palette.warningText)
-        .fixedSize()
-    }
-    .padding(.horizontal, Tokens.Space.m)
-    .frame(height: Tokens.Tour.pillHeight)
-    .background(Palette.warning.opacity(Tokens.Tour.pillFill), in: Capsule())
-    .overlay { Capsule().strokeBorder(Palette.warning, lineWidth: Tokens.Stroke.thin) }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(TourWords.demoSpoken))
   }
 }
 

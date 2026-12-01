@@ -21294,40 +21294,6 @@
         }
       }
     },
-    "kit.tour.demo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo data"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Datos de ejemplo"
-          }
-        }
-      }
-    },
-    "kit.tour.demoSpoken" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo data: an example day for the tour"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Datos de ejemplo: un día de ejemplo para la guía"
-          }
-        }
-      }
-    },
     "kit.tour.done" : {
       "extractionState" : "manual",
       "localizations" : {
