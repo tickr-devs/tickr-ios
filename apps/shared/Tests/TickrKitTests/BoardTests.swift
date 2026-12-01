@@ -29,6 +29,20 @@ import Testing
     #expect(Board.todayResult(flat, open: ["ABCD": 9]) == flat.resultTodayUsd.value)
   }
 
+  @Test("While prices are missing the legend is laid out with the closed part and a sample open part")
+  func waitingParts() throws {
+    let today = try status("status-response-v1.json")
+    let waiting = Board.todayPartsWaiting(today, sample: 100)
+    #expect(waiting.closed == Decimal(string: "-1.67") && waiting.open == 100)
+    // The same lines as once every price is in: one per part that is not zero.
+    let amount: (Decimal) -> String = { "\($0)" }
+    let filled = try #require(Board.todayParts(today, open: ["ABCD": Decimal(string: "16.10")!]))
+    #expect(waiting.legend(amount).count == filled.legend(amount).count)
+    let flat = try status("status-response-v1.minimal.json")
+    #expect(flat.positions.isEmpty)
+    #expect(Board.todayPartsWaiting(flat, sample: 100).open == 0)
+  }
+
   @Test("Each part of the ring is its size against both parts; nothing at all is an empty track")
   func ringShares() {
     let mixed = Board.DayParts(closed: -25, open: 75)

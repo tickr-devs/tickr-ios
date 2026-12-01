@@ -487,6 +487,12 @@ private struct Summary: View {
   /// Whether the result stands in its ring (false: a figure on the facts' first line).
   var showsRing = true
 
+  /// The legend's lines while today's result waits for prices (`Board.todayPartsWaiting`).
+  private var waitingParts: Board.DayParts? {
+    guard past == nil, let status = model.status else { return nil }
+    return Board.todayPartsWaiting(status, sample: Decimal(SkeletonSample.price))
+  }
+
   var body: some View {
     // The wins and losses are the closed trades'. The result is in two parts (board PTodayRing):
     // today's closed trades and its open positions at their current price, nil ("—") until every
@@ -518,7 +524,8 @@ private struct Summary: View {
           if !showsRing { resultLine(stats: stats, parts: parts) }
           // The ring's parts in words above the wins and losses, a line each, a zero part left
           // out (board PTodayRing).
-          DayPartsLegend(parts, font: Tokens.Typography.subheadlineMono.weight(.semibold), amount: Money.signedUSD)
+          DayPartsLegend(parts, waiting: waitingParts, font: Tokens.Typography.subheadlineMono.weight(.semibold),
+            amount: Money.signedUSD)
           if stats?.beforeFees == true {
             // The ring's result does not count the broker's fees yet; wraps rather than cuts.
             Text(L10n.Home.beforeFees)
