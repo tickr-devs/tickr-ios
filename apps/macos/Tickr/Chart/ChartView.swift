@@ -135,9 +135,9 @@ struct ChartView: View {
         controls
         content
           .padding(Tokens.Space.s)
-          // A chart (or its skeleton) is exactly as tall as its panes (`PaneStack`); a note fills
-          // the card.
-          .frame(maxWidth: .infinity, maxHeight: plot != nil || loadingBars ? nil : .infinity, alignment: .top)
+          // A chart, its skeleton and a note in its place are all exactly as tall as its panes
+          // (`PaneStack`), so nothing under the card moves between them.
+          .frame(maxWidth: .infinity, alignment: .top)
           .background(Palette.surfaceSunken, in: .rect(cornerRadius: Tokens.Radius.large))
           // Nothing the chart draws (crosshair, tags) reaches past its card.
           .clipShape(.rect(cornerRadius: Tokens.Radius.large))
@@ -631,27 +631,43 @@ struct ChartView: View {
         }
     } else if symbol == nil && model.connectionState.isNeverConnected {
       // Nothing was ever read: not "nothing to chart", which says the day is empty.
-      OfflineOutline(Tokens.Loading.manyLines)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+      inSlot { OfflineOutline(Tokens.Loading.manyLines).frame(maxHeight: .infinity, alignment: .top) }
     } else if symbol == nil {
-      empty(L10n.Chart.noSymbols, detail: L10n.Chart.noSymbolsDetail, symbol: "chart.xyaxis.line")
+      inSlot { empty(L10n.Chart.noSymbols, detail: L10n.Chart.noSymbolsDetail, symbol: "chart.xyaxis.line") }
     } else if let error = chart.error {
       // Why, in the person's language; while the link is down the card waits calmly.
-      UnavailableState(L10n.Chart.barsUnavailable,
-        message: showsDay ? L10n.Chart.barsUnavailableDetail : L10n.Chart.candlesUnavailableDetail, cause: error)
+      inSlot {
+        UnavailableState(L10n.Chart.barsUnavailable,
+          message: showsDay ? L10n.Chart.barsUnavailableDetail : L10n.Chart.candlesUnavailableDetail, cause: error)
+      }
     } else if let symbol, loadingBars {
-      LoadingChart(
-        caption: L10n.Chart.loadingBars(symbol, interval: String(localized: Self.title(interval))),
-        studies: [showVolume, showMACD, showRSI, showStochastic, showATR].filter { $0 }.count)
+      // After a short grace, so a quick answer swaps in with no loader frame.
+      AfterGrace {
+        LoadingChart(
+          caption: L10n.Chart.loadingBars(symbol, interval: String(localized: Self.title(interval))),
+          studies: studyCount)
+      }
     } else if let pending = chart.pending {
       // The chart's request budget is spent for now: the skeleton, and how far the read got.
-      LoadingChart(caption: Self.pendingCaption(pending),
-        studies: [showVolume, showMACD, showRSI, showStochastic, showATR].filter { $0 }.count, pending: pending)
+      LoadingChart(caption: Self.pendingCaption(pending), studies: studyCount, pending: pending)
     } else if !showsDay, let cause = chart.rangeCause {
-      empty(L10n.Chart.noBars, detail: L10n.Chart.noCandlesDetail(cause), symbol: "chart.bar.xaxis")
+      inSlot { empty(L10n.Chart.noBars, detail: L10n.Chart.noCandlesDetail(cause), symbol: "chart.bar.xaxis") }
     } else {
-      empty(L10n.Chart.noBars, detail: L10n.Chart.noBarsDetail, symbol: "chart.bar.xaxis")
+      inSlot { empty(L10n.Chart.noBars, detail: L10n.Chart.noBarsDetail, symbol: "chart.bar.xaxis") }
     }
+  }
+
+  /// Study panes enabled (volume, MACD, RSI, stochastic, ATR).
+  private var studyCount: Int {
+    [showVolume, showMACD, showRSI, showStochastic, showATR].filter { $0 }.count
+  }
+
+  /// `state` centred in the chart's place at the loading chart's size, which is the chart's.
+  private func inSlot<Shown: View>(@ViewBuilder _ state: () -> Shown) -> some View {
+    LoadingChart(caption: L10n.Common.loading, studies: studyCount)
+      .hidden()
+      .accessibilityHidden(true)
+      .overlay { state() }
   }
 
   /// "Loading 3 of 5 days" while sessions are still to come; the waiting note for a read of one.

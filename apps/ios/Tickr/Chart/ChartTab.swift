@@ -200,33 +200,47 @@ struct ChartTab: View {
   }
 
   /// What stands in the chart's place while no candle is drawn: the loading chart while bars are
-  /// on their way, else why there are none, in the same place.
+  /// on their way (after a short grace, so a quick answer swaps in with no loader frame), else why
+  /// there are none, in the same place at the loading chart's very size, so nothing under the
+  /// chart moves between candles, loading and these states.
   @ViewBuilder
   private var notDrawn: some View {
     if chart.range != .oneDay, let failure = chart.rangeFailure {
-      UnavailableState(ChartText.barsUnavailable, message: ChartText.candlesUnavailable, cause: failure)
+      inSlot { UnavailableState(ChartText.barsUnavailable, message: ChartText.candlesUnavailable, cause: failure) }
     } else if chart.range != .oneDay, let answer = chart.rangeChart, answer.symbol == chart.symbol,
       answer.range == chart.range, answer.interval == chart.timeframe, answer.pending == nil {
       // Only a finished answer can say there are no candles: a pending one (the chart's budget
       // still filling the range) shows loading, never an empty state.
-      ContentUnavailableView {
-        Label { Text(ChartText.noBarsTitle) } icon: { Image(systemName: "chart.bar.xaxis") }
-      } description: {
-        if let cause = answer.causeText {
-          Text(ChartText.noCandles(cause))
-        } else {
-          Text(ChartText.noCandlesPlain)
+      inSlot {
+        ContentUnavailableView {
+          Label { Text(ChartText.noBarsTitle) } icon: { Image(systemName: "chart.bar.xaxis") }
+        } description: {
+          if let cause = answer.causeText {
+            Text(ChartText.noCandles(cause))
+          } else {
+            Text(ChartText.noCandlesPlain)
+          }
         }
       }
     } else if chart.range == .oneDay, !barsAwaited {
-      ContentUnavailableView {
-        Label { Text(ChartText.noBarsTitle) } icon: { Image(systemName: "chart.bar.xaxis") }
-      } description: {
-        Text(ChartText.noBarsBody)
+      inSlot {
+        ContentUnavailableView {
+          Label { Text(ChartText.noBarsTitle) } icon: { Image(systemName: "chart.bar.xaxis") }
+        } description: {
+          Text(ChartText.noBarsBody)
+        }
       }
     } else {
-      loadingView
+      AfterGrace { loadingView }
     }
+  }
+
+  /// `state` centred in the chart's slot: the loading chart's size, which is the chart's.
+  private func inSlot<Shown: View>(@ViewBuilder _ state: () -> Shown) -> some View {
+    loadingView
+      .hidden()
+      .accessibilityHidden(true)
+      .overlay { state() }
   }
 
   /// One day's bars are still on their way: the days or the day are being read, the chart's
