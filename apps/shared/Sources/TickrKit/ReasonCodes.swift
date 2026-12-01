@@ -176,6 +176,8 @@ public enum FenceReason: String, CaseIterable, Sendable {
   case diskUnknown = "disk_unknown"
   case watchdogStarted = "watchdog_started"
   case watchdogRecordUnreadable = "watchdog_record_unreadable"
+  case watchdogStartedUnprotected = "watchdog_started_unprotected"
+  case watchdogExtendedRecordUnreadable = "watchdog_extended_record_unreadable"
   case closeNotSent = "close_not_sent"
 }
 

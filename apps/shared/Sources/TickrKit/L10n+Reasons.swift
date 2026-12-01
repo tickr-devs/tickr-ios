@@ -344,6 +344,18 @@ extension L10n {
       // swiftlint:disable:next line_length
       defaultValue: "The watchdog's restart record is unreadable; no new entry until you clear this (tickr clear-fence watchdog-started)", bundle: bundle)
   }
+  /// A fence's cause (`Fence.code`). watchdog_started_unprotected (values: time)
+  static var fenceReasonWatchdogStartedUnprotected: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.watchdog_started_unprotected",
+      // swiftlint:disable:next line_length
+      defaultValue: "The watchdog started the bot at {time} for a position without a broker stop; no new entry until you clear this (tickr clear-fence watchdog-started)", bundle: bundle)
+  }
+  /// A fence's cause (`Fence.code`). watchdog_extended_record_unreadable
+  static var fenceReasonWatchdogExtendedRecordUnreadable: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.watchdog_extended_record_unreadable",
+      // swiftlint:disable:next line_length
+      defaultValue: "The watchdog's extended-hours restart record is unreadable; no new entry until you clear this (tickr clear-fence watchdog-started)", bundle: bundle)
+  }
   /// A fence's cause (`Fence.code`). close_not_sent (values: quantity, expected, symbol)
   static var fenceReasonCloseNotSent: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.close_not_sent",
@@ -374,15 +386,5 @@ extension L10n {
   static var refusalReasonOutsideRegularSession: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.OUTSIDE_REGULAR_SESSION",
       defaultValue: "Regular hours are {open}–{close} New York time", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. AFTER_LAST_ENTRY (values: time)
-  static var refusalReasonAfterLastEntry: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.AFTER_LAST_ENTRY",
-      defaultValue: "No new entries after {time}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. ENTRY_STOP_SET
-  static var refusalReasonEntryStopSet: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.ENTRY_STOP_SET",
-      defaultValue: "Entries paused by the operator", bundle: bundle)
   }
 }
