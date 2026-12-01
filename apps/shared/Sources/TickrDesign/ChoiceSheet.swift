@@ -51,7 +51,6 @@ public struct ChoiceSheet<ID: Hashable>: View {
   let close: @MainActor () -> Void
   let choose: @MainActor (ID) -> Void
   @State private var query = ""
-  @Environment(\.dynamicTypeSize) private var typeSize
 
   public init(
     title: LocalizedStringResource, groups: [ChoiceGroup<ID>], selected: ID?, popover: Bool,
@@ -86,9 +85,7 @@ public struct ChoiceSheet<ID: Hashable>: View {
       ScrollViewReader { proxy in
         ScrollView {
           VStack(alignment: .leading, spacing: Tokens.Space.m) {
-            ForEach(Array(shown.enumerated()), id: \.offset) { _, group in
-              section(group)
-            }
+            ChoiceList(groups: shown, selected: selected, choose: choose)
             if shown.isEmpty {
               Text(ChoiceWords.noMatch)
                 .font(Tokens.Typography.caption)
@@ -145,6 +142,30 @@ public struct ChoiceSheet<ID: Hashable>: View {
     .frame(minHeight: Tokens.Size.touchTarget)
     .background(Palette.chipFill, in: Capsule())
     .overlay { Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin) }
+  }
+}
+
+/// A `ChoiceSheet`'s groups of rows, also shown in place inside a popover that is already open
+/// (the Mac Trades' "Another strategy"): each group's heading, then its rows on one panel, a
+/// hairline between them; a tap chooses a row.
+public struct ChoiceList<ID: Hashable>: View {
+  let groups: [ChoiceGroup<ID>]
+  let selected: ID?
+  let choose: @MainActor (ID) -> Void
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  public init(groups: [ChoiceGroup<ID>], selected: ID?, choose: @escaping @MainActor (ID) -> Void) {
+    self.groups = groups
+    self.selected = selected
+    self.choose = choose
+  }
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.m) {
+      ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
+        section(group)
+      }
+    }
   }
 
   /// A group's heading, then its rows on one panel, a hairline between them.
