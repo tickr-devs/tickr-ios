@@ -376,7 +376,7 @@ private enum FenceGroup: CaseIterable, Identifiable {
     case .protection: [.unprotected, .unprotectedTimeout, .stopRejected, .stopHeld, .watchBlind]
     case .exits: [.exitRefused, .exitNotFilled, .extendedExitSlow, .cancelFailed, .cancelNotSent]
     case .brokerReads: [.startupReconcile, .brokerReadFailed, .detailBudget]
-    case .session: [.shuttingDown, .marketClosed]
+    case .session: [.shuttingDown, .marketClosed, .heldOutsideSessions]
     case .operatorStop: [.entryStop, .watchdogStarted]
     }
   }

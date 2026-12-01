@@ -200,6 +200,11 @@ extension L10n {
     LocalizedStringResource("kit.fence.extended_exit_slow",
       defaultValue: "An extended-hours close is not filled yet", bundle: bundle)
   }
+  /// A fence (a block on new entries): held_outside_sessions
+  static var fenceHeldOutsideSessions: LocalizedStringResource {
+    LocalizedStringResource("kit.fence.held_outside_sessions",
+      defaultValue: "A position waits for the next trading session", bundle: bundle)
+  }
   /// A fence (a block on new entries): watch_blind
   static var fenceWatchBlind: LocalizedStringResource {
     LocalizedStringResource("kit.fence.watch_blind", defaultValue: "A bot-watched stop lost its quotes", bundle: bundle)

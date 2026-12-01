@@ -79,6 +79,7 @@ extension FenceReason {
     case .heldAfterReplace: [ReasonSentence(L10n.fenceReasonHeldAfterReplace, [])]
     case .heldUntrackedSell: [ReasonSentence(L10n.fenceReasonHeldUntrackedSell, [.orders, .symbol])]
     case .exitNotFilled: [ReasonSentence(L10n.fenceReasonExitNotFilled, [.order, .quantity, .symbol, .seconds, .filled, .state])]
+    case .heldOutsideSessions: [ReasonSentence(L10n.fenceReasonHeldOutsideSessions, [.quantity, .symbol])]
     case .extendedExitEnded: [ReasonSentence(L10n.fenceReasonExtendedExitEnded, [.quantity, .symbol, .seconds])]
     case .extendedExitSlow: [ReasonSentence(L10n.fenceReasonExtendedExitSlow, [.quantity, .symbol, .attempts, .seconds])]
     case .watchBlind: [ReasonSentence(L10n.fenceReasonWatchBlind, [.symbol])]

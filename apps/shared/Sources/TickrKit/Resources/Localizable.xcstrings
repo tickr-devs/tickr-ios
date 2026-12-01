@@ -7442,6 +7442,24 @@
         }
       }
     },
+    "kit.fence.held_outside_sessions" : {
+      "comment" : "A fence (a block on new entries): held_outside_sessions",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A position waits for the next trading session"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una posición espera a la próxima sesión de negociación"
+          }
+        }
+      }
+    },
     "kit.fence.market_closed" : {
       "comment" : "A fence (a block on new entries): market_closed",
       "extractionState" : "manual",
@@ -8121,6 +8139,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop y cierre en espera tras un movimiento de stop sin confirmar: revisa la app de Webull"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.held_outside_sessions" : {
+      "comment" : "A fence's cause (`Fence.code`). held_outside_sessions",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{quantity} {symbol} is held while no session is open: Webull takes no order now, so it is sold when the next session opens"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{quantity} {symbol} se mantiene sin ninguna sesión abierta: Webull no acepta órdenes ahora, así que se vende al abrir la próxima sesión"
           }
         }
       }
