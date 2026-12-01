@@ -22,9 +22,8 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
     }
   }
 
-  /// SF Symbols of the Overview's buttons that open the Chart and Trades & days (the sidebar
-  /// draws its own `glyph`s).
-  static let chartSymbol = "chart.line.uptrend.xyaxis"
+  /// SF Symbol of the Overview's button that opens Trades & days (the sidebar draws its own
+  /// `glyph`s).
   static let tradesSymbol = "text.alignleft"
 
   /// The section a tour tip's screen is on: positions live on the Overview.
@@ -66,7 +65,6 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
 
 struct RootView: View {
   @Environment(AppModel.self) private var model
-  @Environment(ChartModel.self) private var chart
 
   /// Sidebar width: least, preferred and most, in points. The design's sidebar is 237 wide: a
   /// 212-point column of rows, 12 points of padding on each side and its hairline.
@@ -98,14 +96,12 @@ struct RootView: View {
   /// instead, until it is pressed again.
   @State private var railExpanded = false
 
-  private var section: AppSection { model.section }
-
   /// The first-run tour: its day tip shows the day controls in Overview's header, as a narrow
   /// window does, since a tip can light only what the window's content draws, not the title bar.
   @State private var tour = Container.shared.tour()
 
   private var fit: WindowWidthFit {
-    var fit = WindowWidthFit.make(width: windowWidth, model: model, chart: chart)
+    var fit = WindowWidthFit.make(width: windowWidth, model: model)
     if tour.step == .days { fit.titleBar.stepper = false }
     return fit
   }
@@ -133,7 +129,7 @@ struct RootView: View {
           }
           screen
         }
-        .modifier(WindowChrome(fit: fit, section: section, sidebarButton: railToggle))
+        .modifier(WindowChrome(fit: fit, sidebarButton: railToggle))
       } else {
         NavigationSplitView(columnVisibility: $columns) {
           Sidebar(selection: $model.section)
@@ -146,7 +142,7 @@ struct RootView: View {
             }
             .navigationSplitViewColumnWidth(min: Self.sidebarMin, ideal: Self.sidebarIdeal, max: Self.sidebarMax)
         } detail: {
-          screen.modifier(WindowChrome(fit: fit, section: section, sidebarButton: nil))
+          screen.modifier(WindowChrome(fit: fit, sidebarButton: nil))
         }
       }
     }
@@ -527,26 +523,21 @@ private struct BotStateCard: View {
   }
 }
 
-/// The title bar as the design draws it (the sidebar button right after the window buttons is
-/// the sidebar column's item, `SidebarButton`): the mono line at the screen column's leading edge
-/// (right after the sidebar, or after the sidebar button while the sidebar is hidden), and at the
-/// trailing edge the connection status, the day stepper ‹ day › and Today, a flexible space
-/// between them. The window is never narrower than both whole (`TitleBarWidth`), so neither is
-/// cut nor moved into the toolbar's overflow menu.
-/// The window's title and title bar around the shown screen: the section's name for the Window
-/// menu, the design's line and status in the title bar (`WindowToolbar`), and in the rail's window,
-/// where no split view holds it, the sidebar button.
+/// The window's name and title bar around the shown screen. The window is named "tickr.bot" for
+/// the Window menu and Mission Control, and the title bar shows no title text: only the window
+/// buttons, the sidebar button and, at the trailing edge, the connection status, the day stepper
+/// ‹ day › and Today (`WindowToolbar`). In the rail's window, where no split view holds it, the
+/// title bar also holds the sidebar button. The window is never narrower than the trailing group
+/// whole (`TitleBarWidth`), so it is never cut nor moved into the toolbar's overflow menu.
 private struct WindowChrome: ViewModifier {
   let fit: WindowWidthFit
-  let section: AppSection
   let sidebarButton: Binding<NavigationSplitViewVisibility>?
 
   func body(content: Content) -> some View {
     content
       .environment(\.windowFit, fit)
-      // The window keeps the section's name (Window menu, Mission Control); the title bar shows
-      // the design's one centred line instead.
-      .navigationTitle(Text(section.title))
+      // The window keeps its name (Window menu, Mission Control); the title bar shows no title.
+      .navigationTitle(Text(BrandText.name))
       #if os(macOS)
       .toolbar(removing: .title)
       .toolbar { WindowToolbar(fit: fit.titleBar, sidebarButton: sidebarButton) }
@@ -567,10 +558,6 @@ private struct WindowToolbar: ToolbarContent {
       ToolbarItem(placement: .navigation) { SidebarButton(columns: sidebarButton) }
         .sharedBackgroundVisibility(.hidden)
     }
-    ToolbarItem(placement: .navigation) {
-      WindowLine(code: fit.code)
-    }
-    .sharedBackgroundVisibility(.hidden)
     ToolbarSpacer(.flexible)
     // The demo day says so at the top of every section; Overview's header badge says it there.
     ToolbarItem(placement: .primaryAction) {
@@ -612,71 +599,6 @@ struct SidebarButton: View {
     .buttonStyle(.titleBar(square: true))
     .tip(Text(hidden ? L10n.Toolbar.showSidebar : L10n.Toolbar.hideSidebar))
     .accessibilityIdentifier(Self.id)
-  }
-}
-
-/// The title bar's line for the shown screen, from live data as the design boards word it:
-/// Overview "tickr — sandbox — price-action-v1 v1 — up to 3 positions", Chart "tickr — sandbox —
-/// chart — ABCD · Day · 1m", Trades & days "… — trades & days — 3 closed", Risk & account
-/// "… — risk & account — 10:47:03 ET", Strategy lab "… — strategy lab — price-action-v1 v1".
-/// A SwiftUI view in a toolbar item gets its ideal width and does not stretch or cut, so the line
-/// is always whole: the window's least width holds the longest of the five sections' lines
-/// (`TitleBarWidth`). Nothing here is measured during layout: the line's width was once computed
-/// from the screen column's and the group's measured widths, which arrived a layout pass late, so
-/// during a window resize the line and the date jumped after the window's edge on every step.
-struct WindowLine: View {
-  @Environment(AppModel.self) private var model
-  @Environment(ChartModel.self) private var chart
-  /// The line names the bot's code version; without it in a narrow window (`TitleBarFit.code`).
-  var code = true
-
-  var body: some View {
-    Group {
-      if model.section == .risk, model.status != nil {
-        // The market clock ticks with the bot's clock, once a second.
-        TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
-          Text(line(now: model.botTime(context.date)))
-        }
-      } else {
-        Text(line(now: nil))
-      }
-    }
-    .font(Tokens.Typography.calloutMono)
-    .foregroundStyle(Palette.textQuaternary)
-  }
-
-  private func line(now: Date?) -> LocalizedStringResource {
-    Self.line(for: model.section, model: model, chart: chart, now: now, code: code)
-  }
-
-  /// The line `section`'s screen shows; `now` is the market clock of Risk & account; `code`
-  /// names the bot's code version after the strategy.
-  static func line(for section: AppSection, model: AppModel, chart: ChartModel, now: Date?, code: Bool = true)
-    -> LocalizedStringResource {
-    guard let status = model.status else { return L10n.Toolbar.windowLineEmpty }
-    let environment = ApiText.environment(status.environment).localizedLowercase
-    let strategy = code ? Format.strategy(status) : Format.strategy(status.strategy)
-    let sectionTitle = String(localized: section.title).localizedLowercase
-    switch section {
-    case .overview:
-      // The environment alone (mockup Main): the version and the position limit are on their cards.
-      return L10n.Toolbar.windowLineEnvironment(environment)
-    case .chart:
-      guard let shown = chart.shown else { return L10n.Toolbar.windowLineSectionOnly(environment, sectionTitle) }
-      let range = String(localized: ChartView.title(shown.range))
-      let interval = String(localized: ChartView.title(shown.interval))
-      let detail = [shown.symbol, range, interval].joined(separator: Format.itemSeparator)
-      return L10n.Toolbar.windowLineSection(environment, sectionTitle, detail)
-    case .trades:
-      let closed = String(localized: L10n.Toolbar.closedTrades(model.shownTradeCount))
-      return L10n.Toolbar.windowLineSection(environment, sectionTitle, closed)
-    case .risk:
-      guard let now else { return L10n.Toolbar.windowLineSectionOnly(environment, sectionTitle) }
-      let clock = String(localized: L10n.Risk.clock(Format.marketTime(now)))
-      return L10n.Toolbar.windowLineSection(environment, sectionTitle, clock)
-    case .lab:
-      return L10n.Toolbar.windowLineSection(environment, sectionTitle, strategy)
-    }
   }
 }
 

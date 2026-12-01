@@ -35,6 +35,12 @@ public enum ChartRange: String, Codable, Sendable, CaseIterable {
     }
   }
 
+  /// `chosen` when this range offers it, else the interval the range opens on: a read of this
+  /// range never asks GET /chart for a pair it refuses (1d candles over one day).
+  public func interval(keeping chosen: Timeframe) -> Timeframe {
+    intervals.contains(chosen) ? chosen : openingInterval
+  }
+
   /// A longer range in the same candles whose earlier candles warm the lines and studies up,
   /// so they start at the left edge of this range (RSI 14 needs 14 candles before its first
   /// value); nil when there is none (the longest range, intraday candles).

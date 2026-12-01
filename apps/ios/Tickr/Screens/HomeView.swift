@@ -20,6 +20,8 @@ struct HomeView: View {
   @State private var dayModel = Container.shared.homeDayModel()
   /// The Symbols tab the funnel sheet picked, pushed on Home.
   @State private var symbolsTab: SymbolsTab?
+  /// The Risk screen is pushed (from the funnel sheet's Risk row).
+  @State private var riskShown = false
   /// The day was stepped since Home appeared: later days land in place instead of rising.
   @State private var dayStepped = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -96,6 +98,7 @@ struct HomeView: View {
     .brandTitle()
     .botControl(isPresented: $showControl)
     .navigationDestination(item: $symbolsTab) { SymbolsView(tab: $0).pushedScreen() }
+    .navigationDestination(isPresented: $riskShown) { RiskView().pushedScreen() }
     .navigationDestination(isPresented: $showSettings) { SettingsView().pushedScreen() }
     // The tour's Settings tips open Settings, and the tips after them come back to Home.
     .onChange(of: tour.step?.screen == .settings) { _, inSettings in
@@ -243,7 +246,8 @@ extension HomeView {
       current: false, recorded: true,
       sources: StageSources(flow: dayFlow, skipped: model.skipped?.day == model.shownDay ? model.skipped : nil,
         watching: nil, status: nil, settings: model.settings),
-      symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false) { symbolsTab = $0 }
+      symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false,
+      openRisk: { riskShown = true }, openSymbols: { symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
@@ -311,15 +315,16 @@ extension HomeView {
       // The status only while it is current, as the stages' own values.
       sources: StageSources(flow: todayFlow, skipped: todaySkipped, watching: nil,
         status: current ? status : nil, settings: model.settings),
-      symbols: model.symbols?.day == model.today ? model.symbols : nil, moving: ornamentMoves) { symbolsTab = $0 }
+      symbols: model.symbols?.day == model.today ? model.symbols : nil, moving: ornamentMoves,
+      openRisk: { riskShown = true }, openSymbols: { symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
 
   /// What VoiceOver says for the day's ring: the result and counts once the day is read, else
   /// that there is no data yet.
-  static func dayResultLabel(stats: Board.DayStats?, result: Decimal) -> LocalizedStringResource {
-    guard let stats else { return L10n.Home.dayResultUnavailable }
+  static func dayResultLabel(stats: Board.DayStats?, result: Decimal?) -> LocalizedStringResource {
+    guard let stats, let result else { return L10n.Home.dayResultUnavailable }
     return L10n.Home.dayResult(Money.signedUSD(result), stats.wins, stats.losses)
   }
 
@@ -468,9 +473,11 @@ enum EntriesGlyph {
 /// The headline on its own row, and under it the ring with the day's result; in landscape, where
 /// the board has no room for the ring, the result as a figure over the facts.
 private struct Summary: View {
-  /// Side of the result ring and the width of its track and arc, in points.
-  static let ringSide: CGFloat = 136
+  /// Side of the result ring and the width of its track and arc, in points (board PTodayRing).
+  static let ringSide: CGFloat = 170
   static let ringLine: CGFloat = 10
+  /// Clear share of the circumference between the ring's closed and open parts (board PTodayRing).
+  static let partGap = 0.012
   /// Width of the ring's figures as a share of its side: the square inside the circle.
   static let innerShare: CGFloat = 0.7
 
@@ -485,10 +492,19 @@ private struct Summary: View {
   /// Whether the result stands in its ring (false: a figure on the facts' first line).
   var showsRing = true
 
+  /// The legend's lines while today's result waits for prices (`Board.todayPartsWaiting`).
+  private var waitingParts: Board.DayParts? {
+    guard past == nil, let status = model.status else { return nil }
+    return Board.todayPartsWaiting(status, sample: Decimal(SkeletonSample.price))
+  }
+
   var body: some View {
-    // Today counts the open positions at their current price; a recorded day is flat.
-    let stats = past.map(Board.dayStats) ?? model.status.map { Board.todayStats($0, open: open) }
-    let result = stats?.resultUsd ?? 0
+    // The wins and losses are the closed trades'. The result is in two parts (board PTodayRing):
+    // today's closed trades and its open positions at their current price, nil ("—") until every
+    // one has a price; a recorded day is flat, its closed trades only.
+    let stats = past.map(Board.dayStats) ?? model.status.map(Board.dayStats)
+    let parts = past.map { Board.DayParts(closed: $0.resultUsd.value, open: 0) }
+      ?? model.status.flatMap { Board.todayParts($0, open: open) }
     let headline = model.headline
     // A recorded day says so, in the highlight colour and without a pulse; the live headline is about today.
     // While the link is down the banner above speaks; no headline about a bot we cannot hear.
@@ -508,9 +524,13 @@ private struct Summary: View {
           .tourMarked()
       }
       RowStack(spacing: Tokens.Space.l) {
-        if showsRing { ring(stats: stats, result: result) }
+        if showsRing { ring(stats: stats, parts: parts) }
         VStack(alignment: .leading, spacing: Tokens.Space.s) {
-          if !showsRing { resultLine(stats: stats, result: result) }
+          if !showsRing { resultLine(stats: stats, parts: parts) }
+          // The ring's parts in words above the wins and losses, a line each, a zero part left
+          // out (board PTodayRing).
+          DayPartsLegend(parts, waiting: waitingParts, font: Tokens.Typography.subheadlineMono.weight(.semibold),
+            amount: Money.signedUSD)
           if stats?.beforeFees == true {
             // The ring's result does not count the broker's fees yet; wraps rather than cuts.
             Text(L10n.Home.beforeFees)
@@ -589,43 +609,48 @@ private struct Summary: View {
     }
   }
 
-  /// The day's result as a figure: a dash before the day is read, never a $0.00 we do not know;
-  /// else it counts up from zero as it appears and on to each new result (the board's count).
+  /// The day's result as a figure: a dash until the day is read and every open position has a
+  /// current price, never a $0.00 we do not know nor the closed trades alone; then the whole
+  /// result appears once, counting up from zero, and on to each new result (the board's count).
   @ViewBuilder
-  private func figure(stats: Board.DayStats?, result: Decimal) -> some View {
-    if stats == nil {
-      Text(verbatim: Format.missing)
-        .font(Tokens.Typography.metric)
-        .foregroundStyle(Palette.textQuaternary)
+  private func figure(parts: Board.DayParts?, font: Font = Tokens.Typography.metric) -> some View {
+    if let parts {
+      CountingText(NSDecimalNumber(decimal: parts.total).doubleValue, period: model.shownDay) {
+        Money.signedUSD(Decimal($0))
+      }
+      .font(font)
+      .foregroundStyle(Palette.result(parts.total))
+      // One line at its full size; the ring (or the column) grows around it.
+      .fixedSize()
     } else {
-      CountingText(NSDecimalNumber(decimal: result).doubleValue, period: model.shownDay) { Money.signedUSD(Decimal($0)) }
-        .font(Tokens.Typography.metric)
-        .foregroundStyle(Palette.result(result))
-        // One line at its full size; the ring (or the column) grows around it.
-        .fixedSize()
+      Text(verbatim: Format.missing)
+        .font(font)
+        .foregroundStyle(Palette.textQuaternary)
     }
   }
 
   /// The day's result without its ring: the label and the figure on one line.
-  private func resultLine(stats: Board.DayStats?, result: Decimal) -> some View {
+  private func resultLine(stats: Board.DayStats?, parts: Board.DayParts?) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
       CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
-      figure(stats: stats, result: result)
+      figure(parts: parts)
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(HomeView.dayResultLabel(stats: stats, result: result)))
+    .accessibilityLabel(Text(HomeView.dayResultLabel(stats: stats, result: parts?.total)))
   }
 
-  /// The day's result in its ring.
-  private func ring(stats: Board.DayStats?, result: Decimal) -> some View {
-    // Wins in the accent, then losses in the money-loss pink: a day of losses only is a pink
-    // ring, not an empty one.
-    ResultRing(fraction: stats?.winShare ?? 0, color: Palette.accent,
-      trailing: stats?.lossShare ?? 0, trailingColor: Palette.seriesATR,
-      halo: result < 0 ? Palette.seriesATR : Palette.accent, lineWidth: Self.ringLine) {
+  /// The day's result in its ring (board PTodayRing): the closed trades' part, then the open
+  /// positions' part, each as long as its share of both and in its sign's colour; an empty track
+  /// while the result waits for prices, and on a day with nothing closed or open.
+  private func ring(stats: Board.DayStats?, parts: Board.DayParts?) -> some View {
+    let closed = parts?.closed ?? 0
+    let open = parts?.open ?? 0
+    return ResultRing(fraction: parts?.closedShare ?? 0, color: Tone.result(closed).fill,
+      trailing: parts?.openShare ?? 0, trailingColor: Tone.result(open).fill,
+      halo: Tone.result(parts?.total ?? 0).fill, lineWidth: Self.ringLine, gap: Self.partGap) {
       VStack(spacing: Tokens.Space.xxs) {
         CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
-        figure(stats: stats, result: result)
+        figure(parts: parts, font: Tokens.Typography.ringFigure)
       }
       // Inside the ring's opening at every text size.
       .frame(minWidth: 0, maxWidth: ringSide * Self.innerShare)
@@ -637,9 +662,12 @@ private struct Summary: View {
     .frame(minWidth: typeSize.stacksRows ? nil : ringSide, minHeight: typeSize.stacksRows ? nil : ringSide)
     .aspectRatio(1, contentMode: .fit)
     .frame(maxWidth: ringSide)
+    // An empty track while the result waits for prices; once it has them the ring is drawn anew
+    // and fills once, never on from an earlier part.
+    .id(parts != nil)
     .accessibilityElement(children: .ignore)
     // Before the day is read the ring shows dashes; VoiceOver says so, never "$0.00, 0 wins".
-    .accessibilityLabel(Text(HomeView.dayResultLabel(stats: stats, result: result)))
+    .accessibilityLabel(Text(HomeView.dayResultLabel(stats: stats, result: parts?.total)))
   }
 }
 
@@ -653,6 +681,8 @@ private struct PositionRow: View {
   static var sparkHeight: CGFloat { Tokens.Size.sparkline }
   /// Width of the symbol column, in points: a five-letter symbol after its stop glyph.
   static let symbolColumn: CGFloat = 84
+  /// A price of the usual length the skeletons are laid out with (`SkeletonSample.price`).
+  static let samplePrice = Decimal(SkeletonSample.price)
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -691,29 +721,38 @@ private struct PositionRow: View {
         // An old last bar (capture stopped, a quiet minute past the limit) shows muted with its
         // time, as on Positions, never as a live result.
         let current = marks.map(model.isCurrent) ?? false
-        if let marks, marks.closes.count > 1 {
-          // The day's closes with the last price under them, as on the design.
-          ViewThatFits(in: .horizontal) {
-            VStack(spacing: Tokens.Space.xxs) {
+        // The day's closes with the last price under them, as on the design; until the closes are
+        // in, a skeleton line and price of the same size, so the card has its final height from
+        // the first frame and the data fades in place (p-todayring).
+        ViewThatFits(in: .horizontal) {
+          VStack(spacing: Tokens.Space.xxs) {
+            if let marks, marks.closes.count > 1 {
               // Drawn in once; each new price glides the line's end and its dot, which rings
               // while the price is current (mockup v116).
               LiveSparkline(values: marks.closes.map { NSDecimalNumber(decimal: $0).doubleValue }, live: current,
                 scale: .small)
                 .frame(width: Self.sparkWidth, height: Self.sparkHeight)
+                .transition(.opacity)
               if current {
                 Text(marks.priceText)
                   .font(Tokens.Typography.annotation)
                   .foregroundStyle(Palette.textQuaternary)
               }
+            } else {
+              SkeletonBlock(.block(height: Self.sparkHeight), width: Self.sparkWidth)
+              Text(verbatim: Money.price(Self.samplePrice))
+                .font(Tokens.Typography.annotation)
+                .skeleton(true)
             }
-            Color.clear.frame(width: 0, height: 0)
           }
+          Color.clear.frame(width: 0, height: 0)
         }
         Spacer(minLength: 0)
         VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
           if let marks {
             if current {
               DeltaTag(marks.unrealized, text: Money.signedUSD(marks.unrealized))
+                .transition(.opacity)
             } else {
               Text(verbatim: Money.signedUSD(marks.unrealized))
                 .font(Tokens.Typography.calloutMono.weight(.semibold))
@@ -723,6 +762,10 @@ private struct PositionRow: View {
                 .font(Tokens.Typography.annotation)
                 .foregroundStyle(Palette.warningText)
             }
+          } else {
+            // The result's skeleton, the size of a result, until the position has a price.
+            DeltaTag(Self.samplePrice, text: Money.signedUSD(Self.samplePrice))
+              .skeleton(true, .fill)
           }
           // Size, entry and fill time, as on the design: "10 sh @ 12.34", "since 10:42".
           Group {
@@ -748,6 +791,7 @@ private struct PositionRow: View {
       .padding(.horizontal, Tokens.Space.l)
       .padding(.vertical, Tokens.Space.m)
       .tickrCard(tint: position.stop.state.isProtected ? nil : Palette.loss)
+      .animation(Tokens.Motion.standard, value: marks == nil)
     }
     .buttonStyle(.plain)
   }

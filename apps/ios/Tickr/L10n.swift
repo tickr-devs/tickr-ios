@@ -311,10 +311,6 @@ enum L10n {
     static func ageQuotes(_ age: String, _ quotes: String) -> LocalizedStringResource {
       LocalizedStringResource("home.ageQuotes", defaultValue: "\(age) · \(quotes)", bundle: L10n.bundle)
     }
-    /// The funnel's link to the Risk screen.
-    static var riskLink: LocalizedStringResource {
-      LocalizedStringResource("home.riskLink", defaultValue: "Risk", bundle: L10n.bundle)
-    }
     /// Beside the day's result while it does not count the broker's fees yet.
     static var beforeFees: LocalizedStringResource {
       LocalizedStringResource("home.beforeFees", defaultValue: "Day result before broker fees", bundle: L10n.bundle)
@@ -412,34 +408,46 @@ enum L10n {
     static var funnel: LocalizedStringResource {
       LocalizedStringResource("flow.funnel", defaultValue: "Funnel", bundle: L10n.bundle)
     }
-    /// Under the funnel's rings: symbols the screeners found and the entries bought.
-    static func foundBought(_ found: String, _ bought: String) -> LocalizedStringResource {
-      LocalizedStringResource("flow.foundBought", defaultValue: "\(found) found → \(bought) bought", bundle: L10n.bundle)
+    /// The funnel's summary while every stop is at the broker (PFunnelSum 3): "9 bought, every stop
+    /// at the broker".
+    static func everyStop(_ bought: String) -> LocalizedStringResource {
+      LocalizedStringResource("flow.everyStop", defaultValue: "\(bought) bought, every stop at the broker",
+        bundle: L10n.bundle)
     }
-    /// Under the funnel's summary: every stop of the day confirmed at the broker.
-    static var allProtected: LocalizedStringResource {
-      LocalizedStringResource("flow.allProtected", defaultValue: "all protected", bundle: L10n.bundle)
+    /// Under it, small: what the day's screeners found ("from 1,695 found today").
+    static func fromFoundToday(_ found: String) -> LocalizedStringResource {
+      LocalizedStringResource("flow.fromFoundToday", defaultValue: "from \(found) found today", bundle: L10n.bundle)
     }
-    /// Under the funnel's summary: some of the day's stops never confirmed ("3 of 4 protected").
-    static func protectedOf(_ verified: Int, _ total: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flow.protectedOf", defaultValue: "\(verified) of \(total) protected", bundle: L10n.bundle)
+    /// The same on a recorded day ("from 1,695 found").
+    static func fromFound(_ found: String) -> LocalizedStringResource {
+      LocalizedStringResource("flow.fromFound", defaultValue: "from \(found) found", bundle: L10n.bundle)
     }
-    /// Under the funnel's summary: one open position waits for its broker stop.
-    static var stopPending: LocalizedStringResource {
-      LocalizedStringResource("flow.stopPending", defaultValue: "1 stop pending", bundle: L10n.bundle)
+    /// The bought and found line under a stop warning, or alone before any buy ("9 bought today
+    /// from 1,695 found").
+    static func boughtToday(_ bought: String, _ found: String) -> LocalizedStringResource {
+      LocalizedStringResource("flow.boughtToday", defaultValue: "\(bought) bought today from \(found) found",
+        bundle: L10n.bundle)
     }
-    /// Under the funnel's summary: several open positions wait for their broker stops.
-    static func stopsPending(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flow.stopsPending", defaultValue: "\(count) stops pending", bundle: L10n.bundle)
+    /// The same on a recorded day ("9 bought from 1,695 found").
+    static func boughtFrom(_ bought: String, _ found: String) -> LocalizedStringResource {
+      LocalizedStringResource("flow.boughtFrom", defaultValue: "\(bought) bought from \(found) found", bundle: L10n.bundle)
     }
-    /// Under the funnel's summary: one open position has no stop at the broker, or one the bot
-    /// cannot confirm (missing or unknown); worse than pending, so it wins.
-    static var stopMissing: LocalizedStringResource {
-      LocalizedStringResource("flow.stopMissing", defaultValue: "1 stop missing", bundle: L10n.bundle)
+    /// The funnel's warning: one position whose stop is missing or unknown at the broker.
+    static func noStopOne(_ total: Int) -> LocalizedStringResource {
+      LocalizedStringResource("flow.noStopOne", defaultValue: "1 of \(total) positions has no stop", bundle: L10n.bundle)
     }
-    /// Under the funnel's summary: several open positions have no stop the broker confirms.
-    static func stopsMissing(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flow.stopsMissing", defaultValue: "\(count) stops missing", bundle: L10n.bundle)
+    /// The funnel's warning: several positions whose stops are missing or unknown at the broker.
+    static func noStopMany(_ count: Int, _ total: Int) -> LocalizedStringResource {
+      LocalizedStringResource("flow.noStopMany", defaultValue: "\(count) of \(total) positions have no stop",
+        bundle: L10n.bundle)
+    }
+    /// The funnel's warning: one stop sent and not yet confirmed by the broker.
+    static func pendingOne(_ total: Int) -> LocalizedStringResource {
+      LocalizedStringResource("flow.pendingOne", defaultValue: "1 of \(total) stops pending", bundle: L10n.bundle)
+    }
+    /// The funnel's warning: several stops sent and not yet confirmed by the broker.
+    static func pendingMany(_ count: Int, _ total: Int) -> LocalizedStringResource {
+      LocalizedStringResource("flow.pendingMany", defaultValue: "\(count) of \(total) stops pending", bundle: L10n.bundle)
     }
     /// VoiceOver hint of the funnel row: a tap opens the funnel sheet.
     static var funnelHint: LocalizedStringResource {
@@ -468,6 +476,10 @@ enum L10n {
     /// Rows of a stage's detail beyond those listed: "4 more".
     static func moreRows(_ count: Int) -> LocalizedStringResource {
       LocalizedStringResource("flow.moreRows", defaultValue: "\(count) more", bundle: L10n.bundle)
+    }
+    /// VoiceOver hint of the funnel sheet's Risk row: a tap opens the Risk screen.
+    static var riskHint: LocalizedStringResource {
+      LocalizedStringResource("flow.riskHint", defaultValue: "Opens the Risk screen", bundle: L10n.bundle)
     }
     /// VoiceOver hint of a live-flow stage: a tap opens its detail.
     static var stageDetailsHint: LocalizedStringResource {
@@ -528,9 +540,6 @@ enum L10n {
     }
     static var toStop: LocalizedStringResource {
       LocalizedStringResource("positions.toStop", defaultValue: "To stop", bundle: L10n.bundle)
-    }
-    static var openChart: LocalizedStringResource {
-      LocalizedStringResource("positions.openChart", defaultValue: "Full chart", bundle: L10n.bundle)
     }
     static var waitingForBars: LocalizedStringResource {
       LocalizedStringResource("positions.waitingForBars", defaultValue: "price line waits for bars", bundle: L10n.bundle)

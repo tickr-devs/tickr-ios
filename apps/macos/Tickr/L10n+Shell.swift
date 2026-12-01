@@ -2,20 +2,6 @@ import Foundation
 
 /// Texts of the window shell (title bar and sidebar) as the design boards word them.
 extension L10n.Toolbar {
-  /// The title bar's line on a screen with a detail ("tickr — sandbox — chart — ABCD · Day · 1m").
-  static func windowLineSection(_ environment: String, _ section: String, _ detail: String) -> LocalizedStringResource {
-    LocalizedStringResource("toolbar.windowLineSection", defaultValue: "tickr — \(environment) — \(section) — \(detail)",
-      bundle: L10n.bundle)
-  }
-  /// The same before the screen has its detail ("tickr — sandbox — chart").
-  static func windowLineSectionOnly(_ environment: String, _ section: String) -> LocalizedStringResource {
-    LocalizedStringResource("toolbar.windowLineSectionOnly", defaultValue: "tickr — \(environment) — \(section)",
-      bundle: L10n.bundle)
-  }
-  /// The Trades & days line's detail: the shown day's closed trades ("3 closed").
-  static func closedTrades(_ count: Int) -> LocalizedStringResource {
-    LocalizedStringResource("toolbar.closedTrades", defaultValue: "\(count) closed", bundle: L10n.bundle)
-  }
   /// The title bar's sidebar button.
   static var hideSidebar: LocalizedStringResource {
     LocalizedStringResource("toolbar.hideSidebar", defaultValue: "Hide Sidebar", bundle: L10n.bundle)

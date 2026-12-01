@@ -7,7 +7,7 @@ import TickrDesign
 /// The main window fits the screen it is on (option A, "window fits the screen").
 ///
 /// The window's comfortable least size (`TickrMacApp.leastWidth`, `minHeight`: no screen cut, the
-/// title bar's line whole) can be larger than a small display (a 1280 × 800 laptop, a 1024 × 768
+/// title bar's controls whole) can be larger than a small display (a 1280 × 800 laptop, a 1024 × 768
 /// display). A least size larger than the screen put the right of the window, and with it the
 /// Overview's Safety · bot commands, out of reach. So the least size is capped to the room the
 /// screen's visible area leaves the window's content; the screens then fit that room themselves

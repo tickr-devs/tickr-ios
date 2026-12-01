@@ -83,6 +83,9 @@ public struct SegmentSwitch<Value: Hashable>: View {
     // segment keeps its own title (VoiceOver reads "Dark, selected" inside "Theme").
     .accessibilityElement(children: .contain)
     .animation(reduceMotion ? nil : Tokens.Motion.quick, value: selection)
+    // The switch moves as one piece: when the screen around it changes in the same transaction,
+    // its segments' titles never glide from their old places while the track has moved.
+    .geometryGroup()
     #if os(iOS)
     // A light tick on each change of segment, as the system's segmented control gives.
     .sensoryFeedback(.selection, trigger: selection)

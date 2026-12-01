@@ -4,9 +4,9 @@ import TickrKit
 
 /// Model lab, as the design's board (MacLab, mockup v159): the version that trades and its day,
 /// the versions the bot knows, one symbol's decision explained, the replay that compares two
-/// versions and the entries the safety rules blocked. Three equal columns of stacked cards (two in
-/// a narrow window), as tall as the tallest column (never stretched to the window, which left
-/// cards half empty). The board's version chart, next version and profit by confidence need an
+/// versions and the entries the safety rules blocked. Three equal, independent columns of stacked
+/// cards (two in a narrow window), every card at its own height (stretching a column's last card
+/// to the tallest column left it half empty). The board's version chart, next version and profit by confidence need an
 /// API the bot does not have yet.
 struct LabView: View {
   /// Entrance order of the cards.
@@ -626,8 +626,6 @@ private struct ExplainCard: View {
   @State private var symbol = ""
   @State private var explain = ExplainModel()
 
-  /// Checks shown before the card's height is measured (the first layout pass).
-  static let fallbackLines = 4
   /// Width of the symbol field, in points.
   static let fieldWidth: CGFloat = 110
   /// Size of a check's mark, in points.
@@ -697,16 +695,18 @@ private struct ExplainCard: View {
       ReadFailureNote(L10n.ReadFailed.explain, detail: error)
     } else if let decision {
       headline(decision)
-      // As many checks as fill the card's cell (a long list never stretches the row's other
-      // cards), then the footer on its bottom edge. The checks rise one after another as a
-      // decision is shown; another decision rises afresh.
-      let lines = Self.lines(decision)
-      FittingRows(lines, id: \.self, spacing: Tokens.Space.xs, fallback: Self.fallbackLines) { index, line in
-        lineRow(line, of: decision).rise(step: index)
-      } footer: { shown in
-        footer(decision, total: lines.count, shown: shown)
+      // Every check, at the card's own height (the strategy's fixed set of checks, not a list
+      // that grows), then the footer. The checks rise one after another as a decision is
+      // shown; another decision rises afresh.
+      VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+        ForEach(Array(Self.lines(decision).enumerated()), id: \.element) { index, line in
+          lineRow(line, of: decision).rise(step: index)
+        }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
       .id(decision)
+      Footnote(L10n.Lab.decidedBy(String(localized: L10n.Lab.versionName(decision.strategy.name,
+        decision.strategy.version))))
     } else {
       if explain.loading {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.manyLines, leadingValue: true) }
@@ -727,19 +727,6 @@ private struct ExplainCard: View {
       checkRow(decision.checks[line])
     } else {
       admissionRow(decision.admission)
-    }
-  }
-
-  /// Which version decided, then "All checks N ›" when the card shows only some of the checks;
-  /// the link opens every check in a popover.
-  @ViewBuilder
-  private func footer(_ decision: DecisionV1, total: Int, shown: Int) -> some View {
-    Footnote(L10n.Lab.decidedBy(String(localized: L10n.Lab.versionName(decision.strategy.name,
-      decision.strategy.version))))
-    if shown < total {
-      FooterDetail(L10n.Lab.explainShowAll, count: total) {
-        ForEach(Self.lines(decision), id: \.self) { line in lineRow(line, of: decision) }
-      }
     }
   }
 

@@ -6,7 +6,8 @@ import TickrKit
 /// the daily loss limit as a half gauge with whether entries are open, the market's session, and
 /// the planned request budget; the position slots, the configured limits with the last entry's
 /// size, and the broker check with the safety stops; the broker account and the planned
-/// quote-stream health. Each column's last card fills it to the bottom.
+/// quote-stream health. Every card keeps its own height: the columns are independent, so a short
+/// card is never stretched to a taller neighbour's column or to the window's bottom.
 struct RiskView: View {
   /// Entrance order of the cards.
   private enum Order: Int {
@@ -17,8 +18,7 @@ struct RiskView: View {
   private enum Slot: Int { case lossRoom = 0, session, budget, slots, limits, fences, account, stream }
 
   /// The design's three columns; a screen too narrow for three columns of the least width gets
-  /// two. The same cards in both: a resize moves them and never makes them anew. Each column's
-  /// last card fills it to the bottom of the window.
+  /// two. The same cards in both: a resize moves them and never makes them anew.
   static let arrangements: [CardArrangement] = [
     CardArrangement(minWidth: CardArrangement.columnsMinWidth(CardArrangement.wideColumns), rows: [
       columns([[.lossRoom, .session, .budget], [.slots, .limits, .fences], [.account, .stream]])
@@ -29,30 +29,24 @@ struct RiskView: View {
   ]
 
   private static func columns(_ stacks: [[Slot]]) -> CardRow {
-    CardRow(columns: stacks.map { CardColumn(width: .share(1), cards: $0.map(\.rawValue)) },
-      height: .fillsRest(atLeast: 0))
+    CardRow(columns: stacks.map { CardColumn(width: .share(1), cards: $0.map(\.rawValue)) })
   }
 
   var body: some View {
-    // The visible height is read in the same layout pass that places the cards (no view state),
-    // so the columns follow the window's bottom edge during a resize.
-    GeometryReader { viewport in
-      ScrollView {
-        CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l,
-          minHeight: max(viewport.size.height - Tokens.Space.l * CardArrangement.paddedEdges, 0)) {
-          lossRoom.hugging()
-          session.hugging()
-          budget.filling()
-          slots.hugging()
-          limits.hugging()
-          fences.filling()
-          account.hugging()
-          stream.filling()
-        }
-        .padding(Tokens.Space.l)
+    ScrollView {
+      CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
+        lossRoom.hugging()
+        session.hugging()
+        budget.hugging()
+        slots.hugging()
+        limits.hugging()
+        fences.hugging()
+        account.hugging()
+        stream.hugging()
       }
-      .scrollEdgeHints()
+      .padding(Tokens.Space.l)
     }
+    .scrollEdgeHints()
   }
 
   private var lossRoom: some View { LossRoomCard().rise(step: Order.lossRoom.rawValue) }
@@ -71,8 +65,7 @@ struct RiskView: View {
 }
 
 extension View {
-  /// A card at its own height in a column: its texts never shrink to make room for the card that
-  /// fills the column.
+  /// A card at its own height in a column: its texts never shrink to fit a proposed height.
   fileprivate func hugging() -> some View { fixedSize(horizontal: false, vertical: true) }
 }
 
@@ -380,8 +373,8 @@ private enum FenceGroup: CaseIterable, Identifiable {
     case .foreign: [.foreignPosition, .foreignOrder]
     case .quantity: [.quantityMismatch, .overProtected, .resurrected]
     case .orderStatus: [.unknownOrder, .orderMissing, .statusUnknown, .detailUnreadable, .cancelUnknown, .replaceUnresolved]
-    case .protection: [.unprotected, .unprotectedTimeout, .stopRejected, .stopHeld]
-    case .exits: [.exitRefused, .exitNotFilled, .cancelFailed, .cancelNotSent]
+    case .protection: [.unprotected, .unprotectedTimeout, .stopRejected, .stopHeld, .watchBlind]
+    case .exits: [.exitRefused, .exitNotFilled, .extendedExitSlow, .cancelFailed, .cancelNotSent]
     case .brokerReads: [.startupReconcile, .brokerReadFailed, .detailBudget]
     case .session: [.shuttingDown, .marketClosed]
     case .operatorStop: [.entryStop, .watchdogStarted]

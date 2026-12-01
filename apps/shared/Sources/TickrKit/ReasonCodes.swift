@@ -7,6 +7,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case active
   case age
   case ask
+  case attempts
   case barClose = "bar_close"
   case barDistance = "bar_distance"
   case barMax = "bar_max"
@@ -167,6 +168,9 @@ public enum FenceReason: String, CaseIterable, Sendable {
   case heldAfterReplace = "held_after_replace"
   case heldUntrackedSell = "held_untracked_sell"
   case exitNotFilled = "exit_not_filled"
+  case extendedExitEnded = "extended_exit_ended"
+  case extendedExitSlow = "extended_exit_slow"
+  case watchBlind = "watch_blind"
   case diskLow = "disk_low"
   case diskUnknown = "disk_unknown"
   case watchdogStarted = "watchdog_started"

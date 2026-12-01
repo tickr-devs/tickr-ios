@@ -30,9 +30,6 @@ enum L10n {
     static var about: LocalizedStringResource {
       LocalizedStringResource("app.about", defaultValue: "About Tickr", bundle: L10n.bundle)
     }
-    static var name: LocalizedStringResource {
-      LocalizedStringResource("app.name", defaultValue: "Tickr", bundle: L10n.bundle)
-    }
     static var dayMenu: LocalizedStringResource {
       LocalizedStringResource("app.dayMenu", defaultValue: "Day", bundle: L10n.bundle)
     }
@@ -361,10 +358,6 @@ enum L10n {
     static var settings: LocalizedStringResource {
       LocalizedStringResource("toolbar.settings", defaultValue: "Settings", bundle: L10n.bundle)
     }
-    /// The title bar's line before the first status.
-    static var windowLineEmpty: LocalizedStringResource {
-      LocalizedStringResource("toolbar.windowLineEmpty", defaultValue: "tickr", bundle: L10n.bundle)
-    }
     /// The day stepper's label on the live day ("Mon, Nov 16 · today").
     static func dayToday(_ day: String) -> LocalizedStringResource {
       LocalizedStringResource("toolbar.dayToday", defaultValue: "\(day) · today", bundle: L10n.bundle)
@@ -441,8 +434,9 @@ enum L10n {
         defaultValue: "\(closed) trades · \(wins) W · \(losses) L",
         bundle: L10n.bundle)
     }
-    static func openResult(_ result: String) -> LocalizedStringResource {
-      LocalizedStringResource("overview.openResult", defaultValue: " · open \(result)", bundle: L10n.bundle)
+    /// Beside the Today ring, how many positions are open: "2 open".
+    static func openCount(_ count: Int) -> LocalizedStringResource {
+      LocalizedStringResource("overview.openCount", defaultValue: "\(count) open", bundle: L10n.bundle)
     }
   }
 
@@ -540,9 +534,6 @@ enum L10n {
   }
 
   enum Position {
-    static var openChart: LocalizedStringResource {
-      LocalizedStringResource("position.openChart", defaultValue: "Open chart", bundle: L10n.bundle)
-    }
     static var picker: LocalizedStringResource {
       LocalizedStringResource("position.picker", defaultValue: "Position", bundle: L10n.bundle)
     }
@@ -2788,10 +2779,6 @@ enum L10n {
     /// Button: read the decisions on the symbol.
     static var explainRun: LocalizedStringResource {
       LocalizedStringResource("lab.explainRun", defaultValue: "Explain", bundle: L10n.bundle)
-    }
-    /// Footer link of Explain a symbol when its card shows only some of the decision's checks.
-    static var explainShowAll: LocalizedStringResource {
-      LocalizedStringResource("lab.explainShowAll", defaultValue: "All checks", bundle: L10n.bundle)
     }
     /// The Explain button while the decisions are read (its spinner beside it).
     static var explainReading: LocalizedStringResource {

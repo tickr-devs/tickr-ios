@@ -47,6 +47,12 @@ public extension Tokens {
     public static let manyRows = 5
     public static let tiles = 3
 
+    // MARK: Grace
+
+    /// Seconds a read may take before its loader shows (`AfterGrace`): a quicker answer replaces
+    /// the last one with no loader frame between them.
+    public static let graceSeconds = 0.3
+
     // MARK: Running bar (loader E, "assembly")
 
     /// Seconds a run of the bar takes: its segment crosses the track once, eased in and out

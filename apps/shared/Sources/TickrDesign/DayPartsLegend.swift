@@ -1,0 +1,42 @@
+import SwiftUI
+import TickrKit
+
+/// The Today ring's legend (board PTodayRing): one line per part of the day that is not zero, a
+/// dot in its sign's colour before "Closed −$37.84" or "Open +$158.90". While the result waits for
+/// prices, the lines of `waiting` (`Board.todayPartsWaiting`) as skeletons, so nothing below them
+/// moves when the figures come.
+public struct DayPartsLegend: View {
+  let parts: Board.DayParts?
+  let waiting: Board.DayParts?
+  let amount: (Decimal) -> String
+  let font: Font
+
+  public init(
+    _ parts: Board.DayParts?, waiting: Board.DayParts? = nil, font: Font, amount: @escaping (Decimal) -> String
+  ) {
+    self.parts = parts
+    self.waiting = waiting
+    self.amount = amount
+    self.font = font
+  }
+
+  public var body: some View {
+    if let lines = (parts ?? waiting)?.legend(amount), !lines.isEmpty {
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        ForEach(lines.indices, id: \.self) { index in
+          HStack(spacing: Tokens.Space.xs) {
+            Circle()
+              .fill(Tone.result(lines[index].result).fill)
+              .frame(width: Tokens.Size.dot, height: Tokens.Size.dot)
+            Text(verbatim: lines[index].text)
+              .font(font)
+              .foregroundStyle(Palette.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .skeleton(parts == nil)
+        }
+      }
+      .accessibilityElement(children: .combine)
+    }
+  }
+}

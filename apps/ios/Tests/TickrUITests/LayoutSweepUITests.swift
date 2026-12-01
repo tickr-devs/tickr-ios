@@ -29,8 +29,11 @@ final class LayoutSweepUITests: XCTestCase {
   /// Accessibility identifiers of the tab bar's buttons, in order (the app's `AccessibilityID`):
   /// the app draws the design's own tab bar, so the tabs are found by identifier.
   private static let tabs = ["tab.home", "tab.positions", "tab.chart", "tab.activity", "tab.lab"]
-  /// Screens pushed from Home (Risk, Settings), the way back from them, and Activity's panes.
+  /// Screens pushed from Home (Risk, from the funnel sheet's Risk row; Settings), the way back from
+  /// them, and Activity's panes.
   private static let homeScreens = ["home.risk", "home.settings"]
+  /// The sheet each pushed screen opens from, when it is not on Home itself.
+  private static let screenSheets = ["home.risk": "home.funnel"]
   private static let back = "nav.back"
   private static let activitySection = "activity.section"
   /// Home's sheets: the funnel row and the day capsule (a button only where the day can change),
@@ -101,7 +104,13 @@ final class LayoutSweepUITests: XCTestCase {
       closeSheet(app, id)
     }
     for (index, id) in Self.homeScreens.enumerated() {
-      let button = app.buttons[id]
+      if let sheet = Self.screenSheets[id] {
+        let opener = app.buttons[sheet].firstMatch
+        guard reach(opener, in: app) else { continue }
+        opener.tap()
+        sleep(Self.settle)
+      }
+      let button = app.buttons[id].firstMatch
       guard reach(button, in: app) else { continue }
       button.tap()
       sleep(Self.settle)

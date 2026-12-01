@@ -10,7 +10,7 @@ import TickrKit
 /// height comes from the window (a card filling its grid cell or its column on the Mac), as many
 /// more as fit, so a large window fills its cards instead of leaving them half empty. The rows'
 /// space takes the card's height and never depends on how many rows it holds, so the count cannot
-/// feed back into the card (as `FittingRows`). Put it last in its card: the link reaches the
+/// feed back into the card (`RowFit`). Put it last in its card: the link reaches the
 /// card's edges. `row` gets the row's place in the list (0 for the first) and the row.
 public struct CappedList<Item, ID: Hashable, Row: View>: View {
   let items: [Item]
@@ -26,6 +26,9 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
   @State private var heights: [ID: CGFloat] = [:]
   /// Height of the rows' space: what the card leaves above the link.
   @State private var available: CGFloat = 0
+  /// Set after the first rows are measured: a row measured later came into the list, and its
+  /// height reaches the card with the rows' motion (`RowMotion`).
+  @State private var settled = false
 
   /// `title`: the sheet's heading (the card's or the section's title). `spacing`: between rows.
   /// `endsCard`: false for a list with another section under it (the broker's positions above
@@ -66,10 +69,13 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
               // count, not a squeezed row, is what fits the card.
               row(index, pair.1)
                 .fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[pair.0] = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                  RowMotion.measured(height, of: pair.0, in: $heights, settled: settled)
+                }
             }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
+          .onAppear { Task { settled = true } }
         }
         .clipped()
         .onChange(of: ids) { _, current in

@@ -74,12 +74,19 @@ private struct TodayResult: View {
         CardLabel(L10n.MenuBar.dayResult)
         if let status = model.status {
           // Counts up from zero each time the panel opens, then on to each new result.
-          // The open positions at their current price count too (`AppModel.todayTotal`).
-          let result = model.todayTotal ?? status.resultTodayUsd.value
-          CountingText(NSDecimalNumber(decimal: result).doubleValue) { Money.signedUSD(Decimal($0)) }
-            .font(Tokens.Typography.panelFigure)
-            .foregroundStyle(Palette.result(result))
-            .tracking(Tokens.Typography.panelFigureTracking)
+          // The open positions at their current price count too (`AppModel.todayTotal`); "—" until
+          // every one has it, never the closed trades alone.
+          Group {
+            if let result = model.todayTotal {
+              CountingText(NSDecimalNumber(decimal: result).doubleValue) { Money.signedUSD(Decimal($0)) }
+                .foregroundStyle(Palette.result(result))
+            } else {
+              Text(verbatim: Format.missing)
+                .foregroundStyle(Palette.textQuaternary)
+            }
+          }
+          .font(Tokens.Typography.panelFigure)
+          .tracking(Tokens.Typography.panelFigureTracking)
           // Each wraps rather than being cut short (Spanish runs longer).
           Text(trades(status))
             .font(Tokens.Typography.subheadlineMono)
@@ -101,7 +108,7 @@ private struct TodayResult: View {
       }
       Spacer(minLength: 0)
       if let status = model.status {
-        DrawnSparkline(values: curve(status), color: Tone.result(model.todayTotal ?? status.resultTodayUsd.value).fill)
+        DrawnSparkline(values: curve(status), color: model.todayTotal.map { Tone.result($0).fill } ?? Palette.textQuaternary)
           .frame(width: Self.curveWidth, height: Self.curveHeight)
       }
     }

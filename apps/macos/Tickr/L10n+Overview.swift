@@ -85,10 +85,6 @@ extension L10n.FastMovers {
 }
 
 extension L10n.Toolbar {
-  /// The Overview's title bar line: the environment alone ("tickr — paper trading").
-  static func windowLineEnvironment(_ environment: String) -> LocalizedStringResource {
-    LocalizedStringResource("toolbar.windowLineEnvironment", defaultValue: "tickr — \(environment)", bundle: L10n.bundle)
-  }
   /// The connection status: the age of the bot's status ("updated 3 s ago").
   static func updated(_ age: String) -> LocalizedStringResource {
     LocalizedStringResource("toolbar.updated", defaultValue: "updated \(age)", bundle: L10n.bundle)

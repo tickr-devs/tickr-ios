@@ -20,10 +20,9 @@ struct OverviewView: View {
   /// Narrowest screen, in points, with the design's three columns of cards; below it the cards
   /// sit in two columns (MainNarrow v110).
   static let threeColumnsMinWidth: CGFloat = 1040
-  /// The design's column widths (CSS fr units): Watching closely, Positions, Safety and the bot;
-  /// then Risk room, Fast movers, the journal (Main v115).
-  static let middleRowWeights: [CGFloat] = [1, 1.4, 1]
-  static let bottomRowWeights: [CGFloat] = [1.15, 1.3, 0.95]
+  /// The design's column widths (CSS fr units): Watching closely over Risk room, Positions over
+  /// Fast movers, Safety and the bot over the journal (Main v115, p-cardheights).
+  static let columnWeights: [CGFloat] = [1, 1.4, 1]
   /// Width of the day's result beside the header on the two-column board, in points
   /// (MainNarrow v110, 1024-point board: `width:250px`).
   static let dayResultNarrowWidth: CGFloat = 250
@@ -31,13 +30,6 @@ struct OverviewView: View {
   /// `grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)`), and two equal columns below them.
   static let positionsSafetyWeights: [CGFloat] = [1.15, 1]
   static let twoColumnWeights: [CGFloat] = [1, 1]
-  /// Least height of the design's middle row (Watching closely, Positions, Safety and the bot),
-  /// in points. The row grows to its tallest card, so every safety fact and watched row is in
-  /// sight without a scroll inside a card.
-  static let middleRowHeight: CGFloat = 298
-  /// Least height of the bottom row (Risk room, Fast movers, the journal), in points. It takes
-  /// the rest of the window's height as in the design, never less than this.
-  static let bottomRowMinHeight: CGFloat = 150
   /// Padding around the cards on each side: the screen's widths above are the grid's plus twice this.
   static let padding = Tokens.Space.l
   /// Name of the cards' own coordinate space inside the scroll view: a card's place in it moves
@@ -69,16 +61,18 @@ struct OverviewView: View {
     + Wordmark.width(height: Tokens.Size.wordmark) + Tokens.Space.m
     + DayControls.stepperWidth(today: String(localized: L10n.Common.today))
 
-  /// The design's grid at the widest (Main); two columns with the result beside the header, then
-  /// one column with the Safety · bot card first after the header and the result (MainNarrow
-  /// v110). The same cards in each: a resize moves them and never makes them anew. Below the
-  /// design's grid every card is as tall as its content and the screen scrolls.
+  /// The design's grid at the widest (Main, p-cardheights); two columns with the result beside the
+  /// header, then one column with the Safety · bot card first after the header and the result
+  /// (MainNarrow v110). The same cards in each: a resize moves them and never makes them anew.
+  /// Every card is as tall as its content and the screen scrolls.
   static let arrangements: [CardArrangement] = [
     CardArrangement(minWidth: threeColumnsMinWidth - padding * CardArrangement.paddedEdges, rows: [
       headerBesideResult(Tokens.Size.dayResultWidth),
       single(.flow),
-      weighted(middleRowWeights, [.watching, .positions, .safety], height: .atLeast(middleRowHeight)),
-      weighted(bottomRowWeights, [.riskRoom, .fastMovers, .journal], height: .fillsRest(atLeast: bottomRowMinHeight)),
+      // Three columns of their own (p-cardheights): every card as tall as its content, the
+      // columns ending where they end; no card stretches to a neighbour's height.
+      CardRow(columns: zip(columnWeights, [[Slot.watching, .riskRoom], [.positions, .fastMovers], [.safety, .journal]])
+        .map { CardColumn(width: .share($0), cards: $1.map(\.rawValue)) }),
     ]),
     CardArrangement(minWidth: headerBesideNarrowResultMinGridWidth,
       rows: [headerBesideResult(OverviewView.dayResultNarrowWidth)] + twoColumnRows),
@@ -106,31 +100,26 @@ struct OverviewView: View {
         CardColumn(width: .share(1), cards: [Slot.header.rawValue]),
         CardColumn(width: .fixed(width), cards: [Slot.result.rawValue]),
       ],
-      linesUp: false, columnGap: Tokens.Space.xl)
+      columnGap: Tokens.Space.xl)
   }
 
   /// Cards side by side, each as tall as its own content (the two-column board's
   /// `align-items:start`).
   private static func sized(_ weights: [CGFloat], _ slots: [Slot]) -> CardRow {
-    CardRow(columns: zip(weights, slots).map { CardColumn(width: .share($0), cards: [$1.rawValue]) }, linesUp: false)
+    CardRow(columns: zip(weights, slots).map { CardColumn(width: .share($0), cards: [$1.rawValue]) })
   }
 
   private static func single(_ slot: Slot) -> CardRow {
     CardRow(columns: [CardColumn(width: .share(1), cards: [slot.rawValue])])
   }
 
-  private static func weighted(_ weights: [CGFloat], _ slots: [Slot], height: CardRow.Height = .natural) -> CardRow {
-    CardRow(columns: zip(weights, slots).map { CardColumn(width: .share($0), cards: [$1.rawValue]) }, height: height)
-  }
-
   var body: some View {
-    // The visible height is read in the same layout pass that places the cards (no view state),
-    // so the bottom row follows the window's edge during a resize instead of a pass behind it.
+    // The visible width is read in the same layout pass that places the cards (no view state),
+    // never a pass behind during a resize.
     GeometryReader { viewport in
       ScrollViewReader { proxy in
         ScrollView {
-          CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l,
-            minHeight: max(viewport.size.height - Self.padding * CardArrangement.paddedEdges, 0)) {
+          CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
             Header().rise(step: Order.header.rawValue)
             DayResult().tourTarget(.dayResult).rise(step: Order.result.rawValue)
             LiveFlowCard().tourTarget(.funnel).rise(step: Order.flow.rawValue)
@@ -140,8 +129,8 @@ struct OverviewView: View {
                 showSafetyFirstIfAsked(proxy)
               }
             SafetyCard().filling().tourTarget(.botControl).rise(step: Order.middle.rawValue).id(SafetyCard.id)
-              // Also when a card above it changes height while the page's height stays the same
-              // (the bottom row fills the rest), which moves it without a content-size change. Its
+              // Also when a card above it changes height, which moves it whether or not the page's
+              // content size changes. Its
               // place among the cards, not on screen: measured in the scroll view's space, the
               // scroll to the Positions card moved the Safety card, which scrolled again, a layout
               // pass after each until AppKit aborted the app ("bot.tickr.mac crashed" in the UI
@@ -221,8 +210,6 @@ enum OverviewLayout {
 
   /// The day's result is one line under the header.
   var resultInline: Bool { self == .twoColumnsResultBelow || self == .oneColumn }
-  /// Below the design's grid: cards are as tall as their content.
-  var sized: Bool { self != .board }
 }
 
 extension EnvironmentValues {
@@ -350,8 +337,9 @@ struct AlarmPulse: ViewModifier {
   }
 }
 
-/// The day's result beside the header, right-aligned and large, as the design sets it apart
-/// from the cards; on the one-column board one line under the header that wraps rather than cuts
+/// The day's result beside the header, right-aligned (board PTodayRing, the Mac row): its caption,
+/// then the ring with the figure inside and, beside it, the ring's parts in words, the closed
+/// trades' wins and losses and the open positions; on the one-column board the same, leading
 /// (MainNarrow v110, 640-point board).
 private struct DayResult: View {
   @Environment(AppModel.self) private var model
@@ -362,56 +350,47 @@ private struct DayResult: View {
   /// no day had.
   @State private var countedDay: WireDate?
 
-  /// Size of the result's sparkline, in points, as the design draws it.
-  static let sparklineWidth: CGFloat = 200
-  static let sparklineHeight: CGFloat = 26
+  /// The ring's side and line width and the gap to the words beside it, in points; the clear
+  /// share of the circumference between its parts (board PTodayRing).
+  static let ringSide: CGFloat = 132
+  static let ringLine: CGFloat = 10
+  static let ringGap: CGFloat = 14
+  static let partGap = 0.012
+
+  private var alignment: HorizontalAlignment { layout.resultInline ? .leading : .trailing }
+  private var frameAlignment: Alignment { layout.resultInline ? .leading : .trailing }
 
   var body: some View {
     Group {
-      if model.connectionState.isNeverConnected || (model.isLive && model.status == nil) {
-        // Nothing was ever read, or the bot has written no status: the result is unknown, never
+      if model.connectionState.isNeverConnected {
+        // Nothing was ever read or the bot has written no status: the result is unknown, never
         // "$0.00" (mockup "no connection" v2), on screen and to VoiceOver.
-        VStack(alignment: layout.resultInline ? .leading : .trailing, spacing: Tokens.Space.xxs) {
+        VStack(alignment: alignment, spacing: Tokens.Space.xxs) {
           CardLabel(L10n.Overview.dayResult)
           Text(verbatim: ApiText.missing)
             .font(Tokens.Typography.display)
             .foregroundStyle(Palette.textQuaternary)
         }
-        .frame(maxWidth: .infinity, alignment: layout.resultInline ? .leading : .trailing)
+        .frame(maxWidth: .infinity, alignment: frameAlignment)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(L10n.Overview.dayResultUnavailable))
       } else if model.dayPending {
         // The picked day's result is still being read: a skeleton, never "$0.00".
-        VStack(alignment: layout.resultInline ? .leading : .trailing, spacing: Tokens.Space.xxs) {
+        VStack(alignment: alignment, spacing: Tokens.Space.xxs) {
           CardLabel(L10n.Overview.dayResult)
           Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines, leadingValue: true) }
-            .frame(width: Self.sparklineWidth)
+            .frame(width: Self.ringSide)
         }
-        .frame(maxWidth: .infinity, alignment: layout.resultInline ? .leading : .trailing)
-      } else if layout.resultInline {
-        WrapRow(spacing: Tokens.Space.m) {
-          CardLabel(L10n.Overview.dayResult)
-          MoneyText(value: counted, font: Tokens.Typography.display)
-          Text(verbatim: subtitle).font(Tokens.Typography.annotation).foregroundStyle(Palette.textQuaternary)
-          if model.shownResultBeforeFees { beforeFees }
-          sparkline
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: frameAlignment)
       } else {
-        VStack(alignment: .trailing, spacing: Tokens.Space.xxs) {
+        VStack(alignment: alignment, spacing: Tokens.Space.s) {
           CardLabel(L10n.Overview.dayResult)
-          MoneyText(value: counted, font: Tokens.Typography.display)
-          Text(verbatim: subtitle).font(Tokens.Typography.annotation).foregroundStyle(Palette.textQuaternary)
-            .multilineTextAlignment(.trailing)
-          if model.shownResultBeforeFees {
-            // Wraps rather than cuts, in either language.
-            beforeFees
-              .multilineTextAlignment(.trailing)
-              .fixedSize(horizontal: false, vertical: true)
+          HStack(spacing: Self.ringGap) {
+            ring
+            facts
           }
-          sparkline
         }
-        .frame(maxWidth: .infinity, alignment: .trailing)
+        .frame(maxWidth: .infinity, alignment: frameAlignment)
       }
     }
     // A not-clean recorded day: its causes in plain words under the result (board DayReasons).
@@ -425,25 +404,57 @@ private struct DayResult: View {
     .onChange(of: model.shownDay) { countUp() }
   }
 
-  private var beforeFees: some View {
-    Text(L10n.Overview.beforeFees)
-      .font(Tokens.Typography.annotation)
-      .foregroundStyle(Palette.warningText)
-  }
-
-  private var sparkline: some View {
-    DrawnSparkline(values: model.cumulativeResults, color: Palette.result(model.shownDayTotal))
-      .frame(width: Self.sparklineWidth, height: Self.sparklineHeight)
-  }
-
-  private var subtitle: String {
-    var text = String(localized: L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
-    let unrealized = model.positions.compactMap(\.unrealized)
-    // Only when every open position has a fresh price; a partial sum would mislead.
-    if model.isLive && !model.positions.isEmpty && unrealized.count == model.positions.count {
-      text += String(localized: L10n.Overview.openResult(Money.signedUSD(unrealized.reduce(0, +))))
+  /// The closed trades' part, then the open positions' part, each as long as its share of both
+  /// and in its sign's colour; an empty track with "—" while an open position has no current
+  /// price, never the closed trades alone.
+  private var ring: some View {
+    let parts = model.shownDayParts
+    let closed = parts?.closed ?? 0
+    let open = parts?.open ?? 0
+    return ResultRing(fraction: parts?.closedShare ?? 0, color: Tone.result(closed).fill,
+      trailing: parts?.openShare ?? 0, trailingColor: Tone.result(open).fill,
+      halo: Tone.result(parts?.total ?? 0).fill, lineWidth: Self.ringLine, gap: Self.partGap) {
+      VStack(spacing: Tokens.Space.xxs) {
+        if model.isLive { CardLabel(L10n.Common.today) }
+        if parts == nil {
+          Text(verbatim: ApiText.missing)
+            .font(Tokens.Typography.ringFigure)
+            .foregroundStyle(Palette.textQuaternary)
+            .accessibilityLabel(Text(L10n.Overview.dayResultUnavailable))
+        } else {
+          MoneyText(value: counted, font: Tokens.Typography.ringFigure)
+            .fixedSize()
+        }
+      }
     }
-    return text
+    .frame(width: Self.ringSide, height: Self.ringSide)
+    // Drawn anew once the result has every price, so it fills once, never on from a part.
+    .id(parts != nil)
+    .accessibilityElement(children: .combine)
+  }
+
+  /// Beside the ring: its parts in words, the closed trades' counts, the open positions.
+  private var facts: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      DayPartsLegend(model.shownDayParts,
+        waiting: model.isLive ? model.status.map { Board.todayPartsWaiting($0, sample: Decimal(SkeletonSample.price)) } : nil,
+        font: Tokens.Typography.calloutMono.weight(.semibold), amount: Money.signedUSD)
+      Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(Palette.textTertiary)
+      if model.isLive && !model.positions.isEmpty {
+        Text(L10n.Overview.openCount(model.positions.count))
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.textTertiary)
+      }
+      if model.shownResultBeforeFees {
+        // Wraps rather than cuts, in either language.
+        Text(L10n.Overview.beforeFees)
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.warningText)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
   }
 
   private func countUp() {
@@ -453,7 +464,7 @@ private struct DayResult: View {
     let sameDay = first || countedDay == model.shownDay
     countedDay = model.shownDay
     let motion = first ? Tokens.Motion.fill : Tokens.Motion.live
-    withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownDayTotal }
+    withAnimation(sameDay && model.isLive && !reduceMotion ? motion : nil) { counted = model.shownDayTotal ?? 0 }
   }
 }
 
@@ -902,7 +913,6 @@ private struct MarkDot: View {
 
 private struct PositionsCard: View {
   @Environment(AppModel.self) private var model
-  @AppStorage(ChartView.Keys.symbol) private var chartSymbol = ""
   @State private var selected: String?
   /// The working entry whose chip is chosen (mockup v162), by symbol; nil shows a position.
   @State private var selectedEntry: String?
@@ -931,14 +941,6 @@ private struct PositionsCard: View {
         // Cancel entry for the entry shown (mockups v160, v162).
         if let entry, entry.phase != .cancelled, model.stoppedPositions == nil {
           CancelEntryButton(row: entry)
-        }
-        // Only with a position to chart: with none it would lead nowhere.
-        if !rows.isEmpty {
-          HeaderLink(L10n.Position.openChart, systemImage: AppSection.chartSymbol) {
-            if let shown { chartSymbol = shown.position.symbol }
-            model.section = .chart
-          }
-          .fixedSize()
         }
       }
     } content: {
@@ -1108,8 +1110,7 @@ private struct PositionDetail: View {
     }
   }
 
-  /// The price since the fill across the card; it opens the Chart on the position, as its
-  /// "Open chart" does.
+  /// The price since the fill across the card; it opens the Chart on the position.
   private var chart: some View {
     let points = row.points
     return ChartLink(row.position.symbol) {

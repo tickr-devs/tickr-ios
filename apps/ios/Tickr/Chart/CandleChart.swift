@@ -707,9 +707,11 @@ struct CandleChart: View {
 
   private func paneLegend(_ pane: Pane) -> [LegendItem] {
     guard let index = legendIndex else { return [] }
+    // The touched candle's values; none where a line holds fewer values than the candles.
+    func at<Value>(_ values: [Value?]) -> Value? { values.indices.contains(index) ? values[index] : nil }
     switch pane {
     case .macd:
-      let point = studies.macd[index]
+      let point = at(studies.macd)
       return [
         LegendItem(name: ChartText.macd(Studies.macdFast, Studies.macdSlow, Studies.macdSignal), value: point?.macd,
           colour: Palette.infoText, shapes: Self.legendShapes(studies.macd.map { $0?.macd })),
@@ -719,7 +721,7 @@ struct CandleChart: View {
           shapes: Self.legendShapes(studies.macd.map { $0?.histogram })),
       ]
     case .stochastic:
-      let point = studies.stochastic[index]
+      let point = at(studies.stochastic)
       return [
         LegendItem(name: ChartText.stochasticK(Studies.stochasticPeriod, Studies.stochasticSmoothing), value: point?.k,
           colour: Palette.infoText, shapes: Self.legendShapes(studies.stochastic.map { $0?.k })),
@@ -727,10 +729,10 @@ struct CandleChart: View {
           shapes: Self.legendShapes(studies.stochastic.map { $0?.d })),
       ]
     case .rsi:
-      return [LegendItem(name: ChartText.rsi(Studies.rsiPeriod), value: studies.rsi[index], colour: Palette.infoText,
+      return [LegendItem(name: ChartText.rsi(Studies.rsiPeriod), value: at(studies.rsi), colour: Palette.infoText,
         shapes: Self.legendShapes(studies.rsi))]
     case .atr:
-      return [LegendItem(name: ChartText.atr(Indicators.atrPeriod), value: atr[index], colour: Palette.seriesATRText,
+      return [LegendItem(name: ChartText.atr(Indicators.atrPeriod), value: at(atr), colour: Palette.seriesATRText,
         shapes: Self.legendShapes(atr))]
     }
   }
@@ -1283,9 +1285,15 @@ struct CandleChart: View {
 
   /// The drawn time from the first candle's start to the last one's end, or on today's Day chart
   /// to the extended close, the rest of the day kept empty (mockup v113).
-  private var timeDomain: ClosedRange<Date> {
+  private var timeDomain: ClosedRange<Date> { Self.timeDomain(series, times) }
+
+  /// `timeDomain` of `series` with `times`. The reserved rest of today is `times`' only while
+  /// `times` were made for these candles (the same first candle): times of another day's candles
+  /// end before these begin, a range that cannot be drawn.
+  static func timeDomain(_ series: ChartSeries, _ times: ChartTimes) -> ClosedRange<Date> {
     guard let first = series.candles.first, let last = series.candles.last else { return Date.now...Date.now }
-    return first.start...(times.reservedEnd ?? last.end)
+    let reserved = times.origin == first.start ? times.reservedEnd : nil
+    return first.start...max(reserved ?? last.end, last.end)
   }
 
   /// Seconds of the day on screen.

@@ -357,6 +357,26 @@ GROUPS = [
                 "(¿suspensión de cotización? ¿sin compradores?)",
             ),
             (
+                "extended_exit_ended",
+                "Webull refused or ended the close of {quantity} {symbol} without a fill; it is "
+                "offered again every {seconds} s until the position is closed",
+                "Webull rechazó o terminó el cierre de {quantity} {symbol} sin ejecución; se "
+                "ofrece de nuevo cada {seconds} s hasta cerrar la posición",
+            ),
+            (
+                "extended_exit_slow",
+                "The close of {quantity} {symbol} is not filled after {attempts} attempts; it is "
+                "offered again every {seconds} s until the position is closed",
+                "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} intentos; se "
+                "ofrece de nuevo cada {seconds} s hasta cerrar la posición",
+            ),
+            (
+                "watch_blind",
+                "The bot-watched stop for {symbol} has no usable quotes: closing the position",
+                "El stop vigilado por el bot para {symbol} no tiene cotizaciones útiles: cerrando "
+                "la posición",
+            ),
+            (
                 "disk_low",
                 "Less than {mb} MB free on the data disk; no new entry until there is room",
                 "Menos de {mb} MB libres en el disco de datos; sin nuevas entradas hasta que "

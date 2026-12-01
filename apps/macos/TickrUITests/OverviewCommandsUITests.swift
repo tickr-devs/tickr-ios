@@ -2,10 +2,9 @@ import XCTest
 
 /// The bot's commands on Overview in the narrowest window the app allows, on a large display and
 /// on small ones: Pause entries and Stop bot on the Safety · bot card, Close all and the position's
-/// Close on the Positions card (V4 variant A). The cards sit in a row at least
-/// OverviewView.middleRowHeight tall, so every command must still lie inside its card and the
-/// window, be hittable, and (except pausing, which acts at once and is never pressed here) send
-/// nothing on a click, as held action cards; Stop bot held, with the fixture's open position,
+/// Close on the Positions card (V4 variant A). Every card is as tall as its content, so every
+/// command must lie inside its card and the window, be hittable, and (except pausing, which acts
+/// at once and is never pressed here) send nothing on a click, as held action cards; Stop bot held, with the fixture's open position,
 /// offers its three choices (Close and stop, Leave open, Cancel). Escape withdraws the question,
 /// and nothing is sent: no command toast ever shows. The commands that left the Safety card (cancel orders, the per-position and
 /// all-positions close, the emergency stop) must not come back there.
@@ -43,17 +42,12 @@ final class OverviewCommandsUITests: XCTestCase {
   /// all-positions close, the emergency stop), nor Close all, which lives on the Positions card.
   static let notOnSafety = ["cancel", "flatten-ABCD", "flatten-all", "emergency", "close-all"]
   /// The narrowest window on the fixtures, in points: TickrMacApp.leastWidth, which this test
-  /// target cannot read from the app. The title bar's need is wider than the screens' (1086): the
-  /// sidebar's widest 260, AppKit's insets 4 + 4 and gap 8, the fixtures' longest line (Overview,
-  /// "tickr — paper trading", no strategy since #783) and the right-hand group (Today), each item
-  /// 8.5 wider than its content. Measured by this test on CI (#783, 2026-11-25): 1392 in English,
-  /// 1409 in Spanish, whose line and group are the longer (1421 and 1446 with the strategy, #695);
-  /// 1369 in English since the lab's line says "model lab" (#855, 2026-11-27), its Spanish line
-  /// unchanged ("laboratorio"); 1362 in English and 1439 in Spanish since the line names the
-  /// strategy by its readable name ("Price action · v2", "Acción del precio · v2", #23) in place of
-  /// its id.
-  static let minWidthEnglish: CGFloat = 1362
-  static let minWidthSpanish: CGFloat = 1439
+  /// target cannot read from the app. With no title text in the title bar, the screens' need is
+  /// the wider one in both languages: the sidebar's widest 260 beside Trades & days' least screen
+  /// 581 (its table's 525 with the screen's and the card's padding). The title bar's day controls
+  /// beside the sidebar need less (about 580).
+  static let minWidthEnglish: CGFloat = 841
+  static let minWidthSpanish: CGFloat = 841
   /// Environment variable that opens the window at its least size (LayoutSweep.smallestKey).
   static let smallestKey = "TICKR_SMALLEST_WINDOW"
   /// Environment variable that opens Overview with the Safety · bot card at its top
@@ -134,8 +128,8 @@ final class OverviewCommandsUITests: XCTestCase {
   }
 
   /// The narrowest window on the pretended display: never larger than it (its least size is
-  /// capped to the display, `WindowFit`), as wide as it (the display is narrower than the
-  /// comfortable least width), and every command reachable inside it. On the one-column board
+  /// capped to the display, `WindowFit`), at the app's least width or as wide as the display when
+  /// that is narrower, and every command reachable inside it. On the one-column board
   /// (`safetyBeforeFlow`) the Positions card is checked in a second launch with it at the top.
   @MainActor
   private func checkOnDisplay(
@@ -143,7 +137,9 @@ final class OverviewCommandsUITests: XCTestCase {
   ) {
     let app = launch(arguments, screen: display.value)
     let window = app.windows.firstMatch
-    XCTAssertEqual(window.frame.width, display.width, accuracy: 1, "the window is not as wide as the display")
+    let least = arguments == Self.spanish ? Self.minWidthSpanish : Self.minWidthEnglish
+    XCTAssertEqual(window.frame.width, min(least, display.width), accuracy: 1,
+      "the window is not at its least width capped to the display")
     XCTAssertLessThanOrEqual(window.frame.height, display.height + 1, "the window is taller than the display")
     openOverview(in: app)
     checkSafety(in: app, window: window)

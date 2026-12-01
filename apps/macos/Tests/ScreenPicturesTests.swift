@@ -72,9 +72,9 @@ struct ScreenPicturesTests {
     let model = PreviewAPI.model()
     Container.shared.appModel.register { model }
     let chart = Container.shared.chartModel()
-    // The least width holds the title bar's line, which shows the status: read it first.
+    // The screens show the status: read it first.
     while model.status == nil { try await Task.sleep(for: Self.statusPoll) }
-    let leastWidth = TickrMacApp.leastWidth(model: model, chart: chart)
+    let leastWidth = TickrMacApp.leastWidth(model: model)
     let least = CGSize(width: leastWidth, height: TickrMacApp.minHeight)
     let first = CGSize(width: TickrMacApp.defaultWidth, height: TickrMacApp.defaultHeight)
     let sizes = [

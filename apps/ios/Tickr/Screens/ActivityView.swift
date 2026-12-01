@@ -480,12 +480,14 @@ private struct DayFigures: Equatable {
     var open: Int?
   }
 
-  let result: Decimal
+  /// The day's result; nil while an open position has no current price yet (`Board.todayResult`):
+  /// "—", never the closed trades alone.
+  let result: Decimal?
   let counts: LocalizedStringResource
   let tally: Tally
   let curve: [Double]
 
-  init(result: Decimal, counts: LocalizedStringResource, tally: Tally, curve: [Double]) {
+  init(result: Decimal?, counts: LocalizedStringResource, tally: Tally, curve: [Double]) {
     self.result = result
     self.counts = counts
     self.tally = tally
@@ -495,8 +497,8 @@ private struct DayFigures: Equatable {
   /// Today, live from the status, with the open positions' results by symbol at their current
   /// price (`Board.todayResult`).
   init(_ status: StatusV1, open: [String: Decimal]) {
-    let stats = Board.todayStats(status, open: open)
-    result = stats.resultUsd
+    let stats = Board.dayStats(status)
+    result = Board.todayResult(status, open: open)
     counts = L10n.Activity.counts(stats.trades, stats.wins, stats.losses, status.positions.count)
     tally = Tally(closed: stats.trades, wins: stats.wins, losses: stats.losses, open: status.positions.count)
     curve = Self.curve(status.tradesToday.map { ($0.closedAt.date, $0.resultGrossUsd.value) })
@@ -566,11 +568,16 @@ private struct DayCard: View {
         // Counts up from zero as the card appears, redrawn in place at each step: a rolling
         // digit transition over the count's long spring left the digits between this line and
         // the chips for most of a second.
-        CountingText(NSDecimalNumber(decimal: figures.result).doubleValue, period: label) {
-          Money.signedUSD(Decimal($0))
+        Group {
+          if let result = figures.result {
+            CountingText(NSDecimalNumber(decimal: result).doubleValue, period: label) { Money.signedUSD(Decimal($0)) }
+              .foregroundStyle(Palette.result(result))
+          } else {
+            Text(verbatim: Format.missing)
+              .foregroundStyle(Palette.textQuaternary)
+          }
         }
         .font(Tokens.Typography.titleMonoBold)
-        .foregroundStyle(Palette.result(figures.result))
         // As on the design: the day's counts as chips; VoiceOver reads the sentence.
         ChipFlow {
           IconMetric(Self.closedSymbol, label: L10n.Activity.hintClosed, value: String(figures.tally.closed),
@@ -594,7 +601,7 @@ private struct DayCard: View {
       // A day without closed trades has no curve; one point would draw as a lone ring.
       if figures.curve.count > 1 {
         // The day's result colour, as its figure (IOSActivity: green, red, muted at zero).
-        DrawnSparkline(values: figures.curve, color: Palette.result(figures.result))
+        DrawnSparkline(values: figures.curve, color: figures.result.map(Palette.result) ?? Palette.textQuaternary)
           .frame(width: Self.curveSize.width, height: Self.curveSize.height)
       }
     }

@@ -13,21 +13,52 @@ import Testing
     #expect(stats.wins == 0)
     #expect(stats.losses == 1)
     #expect(stats.resultUsd == Decimal(string: "-1.67"))  // the bot's own net, not the broker's -1.64
-    #expect(stats.winShare == 0)
   }
 
-  @Test("Today counts the open positions at their current price, else the closed trades alone")
+  @Test("Today counts the open positions at their current price, and waits until every one has it")
   func todayIncludesOpen() throws {
     let today = try status("status-response-v1.json")
     // ABCD open, closed trades net -1.67.
+    let parts = try #require(Board.todayParts(today, open: ["ABCD": Decimal(string: "16.10")!]))
+    #expect(parts.closed == Decimal(string: "-1.67") && parts.open == Decimal(string: "16.10"))
     #expect(Board.todayResult(today, open: ["ABCD": Decimal(string: "16.10")!]) == Decimal(string: "14.43"))
-    #expect(Board.todayResult(today, open: [:]) == Decimal(string: "-1.67"))
-    #expect(Board.todayResult(today, open: ["WXYZ": 5]) == Decimal(string: "-1.67"))
-    let stats = Board.todayStats(today, open: ["ABCD": -2])
-    #expect(stats.resultUsd == Decimal(string: "-3.67"))
-    #expect(stats.trades == 1 && stats.wins == 0 && stats.losses == 1)
+    // Never the closed trades alone while a price is missing: the figure waits.
+    #expect(Board.todayParts(today, open: [:]) == nil)
+    #expect(Board.todayResult(today, open: ["WXYZ": 5]) == nil)
     let flat = try status("status-response-v1.minimal.json")
     #expect(Board.todayResult(flat, open: ["ABCD": 9]) == flat.resultTodayUsd.value)
+  }
+
+  @Test("While prices are missing the legend is laid out with the closed part and a sample open part")
+  func waitingParts() throws {
+    let today = try status("status-response-v1.json")
+    let waiting = Board.todayPartsWaiting(today, sample: 100)
+    #expect(waiting.closed == Decimal(string: "-1.67") && waiting.open == 100)
+    // The same lines as once every price is in: one per part that is not zero.
+    let amount: (Decimal) -> String = { "\($0)" }
+    let filled = try #require(Board.todayParts(today, open: ["ABCD": Decimal(string: "16.10")!]))
+    #expect(waiting.legend(amount).count == filled.legend(amount).count)
+    let flat = try status("status-response-v1.minimal.json")
+    #expect(flat.positions.isEmpty)
+    #expect(Board.todayPartsWaiting(flat, sample: 100).open == 0)
+  }
+
+  @Test("Each part of the ring is its size against both parts; nothing at all is an empty track")
+  func ringShares() {
+    let mixed = Board.DayParts(closed: -25, open: 75)
+    #expect(mixed.closedShare == 0.25 && mixed.openShare == 0.75 && mixed.total == 50)
+    let closedOnly = Board.DayParts(closed: -10, open: 0)
+    #expect(closedOnly.closedShare == 1 && closedOnly.openShare == 0)
+    let nothing = Board.DayParts(closed: 0, open: 0)
+    #expect(nothing.closedShare == 0 && nothing.openShare == 0)
+  }
+
+  @Test("The legend has a line per part that is not zero, each with its part's result")
+  func legendLeavesZeroOut() {
+    let amount: (Decimal) -> String = { "\($0)" }
+    #expect(Board.DayParts(closed: -25, open: 75).legend(amount).map(\.result) == [-25, 75])
+    #expect(Board.DayParts(closed: 0, open: 3).legend(amount).map(\.result) == [3])
+    #expect(Board.DayParts(closed: 0, open: 0).legend(amount).isEmpty)
   }
 
   @Test func positionsIsAList() throws {

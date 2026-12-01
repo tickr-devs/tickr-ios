@@ -270,4 +270,14 @@ struct ChartSeriesRangeTests {
     }
     #expect(ChartRange.oneDay.intervals == [.m1, .m5, .m30, .h1])
   }
+
+  @Test("A read keeps the chosen interval only where its range offers it: never 1d candles over one day")
+  func readIntervalIsOneTheRangeServes() {
+    #expect(ChartRange.oneDay.interval(keeping: .m1) == .m1)
+    #expect(ChartRange.oneDay.interval(keeping: .d1) == ChartRange.oneDay.openingInterval)
+    #expect(ChartRange.threeMonths.interval(keeping: .w1) == .w1)
+    for range in ChartRange.allCases {
+      for chosen in Timeframe.allCases { #expect(range.intervals.contains(range.interval(keeping: chosen))) }
+    }
+  }
 }

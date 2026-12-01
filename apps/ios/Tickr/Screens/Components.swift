@@ -761,7 +761,6 @@ struct SettingsCard<Accessory: View, Content: View>: View {
     Section {
       SectionHeader(title) { accessory }
         .modifier(RiseStep(step: step))
-        .modifier(CardTourMark(target: tourTarget))
         // The tour scrolls a form to a row's own id, outermost on the row: a mark inside a row
         // the form has not built yet is unknown to it.
         .modifier(CardTourID(target: tourTarget))
@@ -772,10 +771,11 @@ struct SettingsCard<Accessory: View, Content: View>: View {
         }
       }
       .modifier(RiseStep(step: step))
-      // Each row marks the card: the tour lights the area they cover together.
-      .modifier(CardTourMark(target: tourTarget))
     }
-    .listRowBackground(Palette.surface.modifier(RiseStep(step: step)))
+    // Each row's background marks the card, never the row's content: a form insets the content
+    // from the cell's edges, so the content's frames together fall short of the card on every side.
+    // The backgrounds fill the cells edge to edge, and together they are the card.
+    .listRowBackground(Palette.surface.modifier(RiseStep(step: step)).modifier(CardTourMark(target: tourTarget)))
   }
 }
 

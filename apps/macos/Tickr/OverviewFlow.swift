@@ -140,14 +140,13 @@ extension ScreenerSource {
 }
 
 /// The symbols the strategy is closest to entering, with the check that decides each and how
-/// close it is to passing: as many of the closest as fill the card's grid cell (no gap under the
-/// footer), and "Show all N ›" opening the full list (`WatchingAllPanel`) over the Overview.
+/// close it is to passing: the closest few, the card as tall as they are (p-cardheights), and
+/// "Show all N ›" opening the full list (`WatchingAllPanel`) over the Overview.
 struct WatchingCard: View {
   @Environment(AppModel.self) private var model
   @Environment(\.openWatchingAll) private var openWatchingAll
-  /// Below the design's grid (MainNarrow v110) the card is as tall as its content: the closest
-  /// `CardArrangement.wideColumns` rows, across the full-width card on the two-column board and
-  /// one under another on the one-column board.
+  /// The closest `WatchingList.shown` rows: across the full-width card on the two-column board
+  /// (MainNarrow v110), one under another in the design's grid and on the one-column board.
   @Environment(\.overviewLayout) private var layout
 
   /// Accessibility id of the card, for the UI tests.
@@ -168,22 +167,10 @@ struct WatchingCard: View {
             Footnote(L10n.Watching.none)
           } else {
             let ordered = WatchingList.sorted(watching.rows, by: .closest)
-            if !layout.sized {
-              // The design's grid: as many of the closest rows as fill the card's cell, then the
-              // footer on its bottom edge.
-              FittingRows(ordered, id: \.symbol, spacing: Self.rowSpacing, fallback: WatchingList.shown) { index, row in
-                // Each row opens the Chart on its symbol; the rows rise one after another as the card
-                // shows them (a symbol the bot starts watching rises as it arrives).
-                ChartLink(row.symbol) { WatchingRow(row: row) }
-                  .rise(step: index)
-              } footer: { shown in
-                footer(watching, shown: shown)
-              }
-            } else {
-              let rows = Array(ordered.prefix(CardArrangement.wideColumns))
-              sizedRows(rows)
-              footer(watching, shown: rows.count)
-            }
+            // Every card as tall as its rows (p-cardheights): the closest few, then the footer.
+            let rows = Array(ordered.prefix(WatchingList.shown))
+            sizedRows(rows)
+            footer(watching, shown: rows.count)
           }
         } else if model.watchingStale == nil {
           Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.fewRows, badge: true) }
@@ -210,7 +197,8 @@ struct WatchingCard: View {
     }
   }
 
-  /// Below the design's grid: the rows as tall as they are, across or one under another.
+  /// The rows as tall as they are: across on the two-column board, where the card spans the width;
+  /// one under another in a column of the design's grid or the one-column board.
   @ViewBuilder
   private func sizedRows(_ rows: [WatchingRowV1]) -> some View {
     let links = ForEach(Array(rows.enumerated()), id: \.element.symbol) { index, row in
@@ -218,7 +206,7 @@ struct WatchingCard: View {
         .frame(maxWidth: .infinity)
         .rise(step: index)
     }
-    if layout != .oneColumn {
+    if layout == .twoColumns || layout == .twoColumnsResultBelow {
       HStack(alignment: .top, spacing: Self.rowSpacing) { links }
     } else {
       VStack(spacing: Self.rowSpacing) { links }
@@ -364,12 +352,8 @@ extension CheckV1 {
 /// bot.
 struct FastMoversCard: View {
   @Environment(AppModel.self) private var model
-  /// On the design's grid the card fills its cell with rows; below it the card is as tall as its
-  /// content (`rowCap` rows).
-  @Environment(\.overviewLayout) private var layout
 
-  /// Rows the card shows below the design's grid, and on it until the rows are measured; the rest
-  /// are on the Symbols screen.
+  /// Rows the card shows; the rest are on the Symbols screen.
   static let rowCap = 4
   /// Space between two rows.
   static let rowSpacing = Tokens.Space.xs
@@ -388,25 +372,15 @@ struct FastMoversCard: View {
           if movers.movers.isEmpty {
             Footnote(verbatim: movers.rulesCauseText ?? String(localized: L10n.FastMovers.none))
           } else {
-            if !layout.sized {
-              // The design's grid: as many of the newest rows as fill the card's cell, then the
-              // footer on its bottom edge.
-              FittingRows(movers.movers, id: \.symbol, spacing: Self.rowSpacing, fallback: Self.rowCap) { index, mover in
+            // As tall as its rows (p-cardheights): the newest few, then the footer.
+            VStack(spacing: Self.rowSpacing) {
+              ForEach(Array(movers.movers.prefix(Self.rowCap).enumerated()), id: \.element.symbol) { index, mover in
                 ChartLink(mover.symbol) { FastMoverRow(mover: mover, rules: movers.rules) }
                   .rise(step: index)
-              } footer: { _ in
-                footer(movers)
               }
-            } else {
-              VStack(spacing: Self.rowSpacing) {
-                ForEach(Array(movers.movers.prefix(Self.rowCap).enumerated()), id: \.element.symbol) { index, mover in
-                  ChartLink(mover.symbol) { FastMoverRow(mover: mover, rules: movers.rules) }
-                    .rise(step: index)
-                }
-              }
-              .animation(Tokens.Motion.standard, value: movers.movers.prefix(Self.rowCap).map(\.symbol))
-              footer(movers)
             }
+            .animation(Tokens.Motion.standard, value: movers.movers.prefix(Self.rowCap).map(\.symbol))
+            footer(movers)
           }
         } else if model.moversStale == nil {
           Skeleton(L10n.Common.loading) { SkeletonRows(Self.rowCap) }

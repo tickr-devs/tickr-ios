@@ -13,13 +13,13 @@ struct CardGridTests {
         CardRow(columns: [
           CardColumn(width: .fixed(200), cards: [0, 1]),
           CardColumn(width: .share(1), cards: [2]),
-        ], height: .fillsRest(atLeast: 0))
+        ])
       ]),
       CardArrangement(minWidth: 0, rows: [
-        CardRow(columns: [CardColumn(width: .share(1), cards: [2, 0, 1])], linesUp: false)
+        CardRow(columns: [CardColumn(width: .share(1), cards: [2, 0, 1])])
       ]),
     ],
-    spacing: 10, minHeight: 500)
+    spacing: 10)
 
   @Test("The widest arrangement the width allows is used, the last one below every threshold")
   func picksByWidth() {
@@ -28,13 +28,14 @@ struct CardGridTests {
     #expect(grid.arrangement(for: 599)?.minWidth == 0)
   }
 
-  @Test("Columns share what fixed columns and gaps leave; the last card fills the rest of the height")
+  @Test("Columns share what fixed columns and gaps leave; every card keeps its own height")
   func wideLayout() {
     let plan = grid.plan(width: 810, count: 3, height: Self.fixedHeight)
     #expect(plan.frames[0] == CGRect(x: 0, y: 0, width: 200, height: 100))
-    #expect(plan.frames[1] == CGRect(x: 0, y: 110, width: 200, height: 390))
-    #expect(plan.frames[2] == CGRect(x: 210, y: 0, width: 600, height: 500))
-    #expect(plan.size == CGSize(width: 810, height: 500))
+    #expect(plan.frames[1] == CGRect(x: 0, y: 110, width: 200, height: 100))
+    // The shorter column's card is not stretched to the taller column's height.
+    #expect(plan.frames[2] == CGRect(x: 210, y: 0, width: 600, height: 100))
+    #expect(plan.size == CGSize(width: 810, height: 210))
   }
 
   @Test("A narrow width stacks the same cards in the narrow arrangement's order, each at its own height")

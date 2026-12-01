@@ -32,8 +32,15 @@ struct ActiveVersionCard: View {
         }
         HStack(alignment: .bottom, spacing: Tokens.Space.l) {
           VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-            MoneyText(value: model.shownDayTotal, font: Tokens.Typography.hero)
-              .contentTransition(.numericText())
+            if let total = model.shownDayTotal {
+              MoneyText(value: total, font: Tokens.Typography.hero)
+                .contentTransition(.numericText())
+            } else {
+              // An open position has no current price yet: "—", never the closed trades alone.
+              Text(verbatim: Format.missing)
+                .font(Tokens.Typography.hero)
+                .foregroundStyle(Palette.textQuaternary)
+            }
             Text(verbatim: summary)
               .font(Tokens.Typography.caption)
               .foregroundStyle(Palette.textTertiary)
@@ -41,7 +48,8 @@ struct ActiveVersionCard: View {
           }
           .layoutPriority(1)
           Spacer(minLength: 0)
-          DrawnSparkline(values: model.cumulativeResults, color: Palette.result(model.shownDayTotal))
+          DrawnSparkline(values: model.cumulativeResults,
+            color: model.shownDayTotal.map(Palette.result) ?? Palette.textQuaternary)
             .frame(width: Self.curveWidth, height: Self.curveHeight)
             .accessibilityHidden(true)
         }

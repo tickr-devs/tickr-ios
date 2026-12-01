@@ -214,12 +214,6 @@ public struct APIClient: Sendable {
     try await perform(request(path: Self.watchingPath, query: [(Self.dateQuery, day.text)], body: nil), expect: Self.ok)
   }
 
-  /// Candles of any US stock from market data, `interval` long over `range`, oldest first.
-  public func chart(symbol: String, interval: Timeframe, range: ChartRange) async throws -> ChartV1 {
-    try await perform(request(path: Self.chartPath, query: [(Self.symbolQuery, symbol),
-      (Self.intervalQuery, interval.rawValue), (Self.rangeQuery, range.rawValue)], body: nil), expect: Self.ok)
-  }
-
   public func pendingCommands() async throws -> PendingCommandsV1 {
     try await perform(request(path: Self.pendingPath, body: nil), expect: Self.ok)
   }

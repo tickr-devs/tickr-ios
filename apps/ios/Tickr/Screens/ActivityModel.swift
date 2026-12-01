@@ -153,7 +153,7 @@ final class ActivityModel {
       let read = try await client(url).skipped(day: day)
       guard read.day == day, day == skippedDay else { return }
       let groups = SkippedGroup.make(read.signals)
-      skipped = groups
+      RowMotion.show(groups, over: skipped) { skipped = groups }
       skippedFailure = nil
       pastDays.keep(day, today: today, empty: ActivityDayParts()) { $0.skipped = groups }
     } catch is CancellationError {
@@ -171,7 +171,7 @@ final class ActivityModel {
     }
     guard let read = try? await client(url).events(day: day), read.day == day, day == journalDay else { return }
     let lines = Board.journal(read, price: Money.price)
-    journal = lines
+    RowMotion.show(lines, over: journal) { journal = lines }
     pastDays.keep(day, today: today, empty: ActivityDayParts()) { $0.journal = lines }
   }
 

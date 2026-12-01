@@ -164,15 +164,15 @@ struct AppModelTests {
     #expect(RouteProtocol.routes.withLock { $0.chartSymbols.count } == reads)
   }
 
-  @Test("Today without a current price for every open position is the closed trades' result alone")
+  @Test("Today without a current price for every open position waits, never the closed trades alone")
   func todayTotalWithoutPrices() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     #expect(model.todayTotal == nil)
     await model.refreshStatus()
     // No bars and no quotes read: neither row has a price, so no partial sum.
     #expect(model.positions.allSatisfy { $0.unrealized == nil })
-    #expect(model.todayTotal == model.status?.resultTodayUsd.value)
-    #expect(model.shownDayTotal == model.shownResult)
+    #expect(model.todayTotal == nil)
+    #expect(model.shownDayTotal == nil && model.shownDayParts == nil)
   }
 
   @Test("The daily room is the bot's own number, never computed by the app")
