@@ -47,6 +47,7 @@ enum TitleBarWidth {
 
   /// The window width at which the title bar holds `tier` (`TitleBarFit`) whole, its toolbar
   /// starting `lead` points in: the connection status as text or as its dot.
+  @MainActor
   static func need(_ tier: TitleBarFit, lead: CGFloat) -> CGFloat {
     let status = tier.statusText ? ConnectionStatus.width : Tokens.Size.dot
     return lead + edgeInset + item(status) + edgeInset
