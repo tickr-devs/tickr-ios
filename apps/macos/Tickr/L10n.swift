@@ -558,9 +558,6 @@ enum L10n {
   }
 
   enum Position {
-    static var openChart: LocalizedStringResource {
-      LocalizedStringResource("position.openChart", defaultValue: "Open chart", bundle: L10n.bundle)
-    }
     static var picker: LocalizedStringResource {
       LocalizedStringResource("position.picker", defaultValue: "Position", bundle: L10n.bundle)
     }

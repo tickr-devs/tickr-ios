@@ -7604,23 +7604,6 @@
         }
       }
     },
-    "position.openChart" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open chart"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir gráfico"
-          }
-        }
-      }
-    },
     "position.openTrades" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -19,9 +19,8 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
     }
   }
 
-  /// SF Symbols of the Overview's buttons that open the Chart and Trades & days (the sidebar
-  /// draws its own `glyph`s).
-  static let chartSymbol = "chart.line.uptrend.xyaxis"
+  /// SF Symbol of the Overview's button that opens Trades & days (the sidebar draws its own
+  /// `glyph`s).
   static let tradesSymbol = "text.alignleft"
 
   /// The section a tour tip's screen is on: positions live on the Overview.
