@@ -862,6 +862,8 @@ private struct AnotherStrategyView: View {
 
   /// Width of the popover, in points.
   static let width: CGFloat = 380
+  /// Tallest the list of versions gets before it scrolls, in points.
+  static let listHeight: CGFloat = 260
   /// Columns of the result grid: what, R, USD.
   static let columns = 3
 
@@ -890,14 +892,15 @@ private struct AnotherStrategyView: View {
       } else if versions.isEmpty {
         Footnote(L10n.Trades.anotherNoVersions)
       } else {
-        Picker(selection: Binding(get: { chosen ?? "" }, set: { version = $0 })) {
-          ForEach(versions, id: \.folder) { item in
-            Text(L10n.Lab.versionName(item.strategy ?? item.folder, item.version ?? Format.missing)).tag(item.folder)
-          }
-        } label: {
-          Text(L10n.Lab.replayVersion)
+        // The versions as the apps' own grouped rows, in place: this is a popover already, so the
+        // choice never opens another one (p-nomenus, no system picker).
+        ScrollView {
+          ChoiceList(groups: LabChoices.groups(versions), selected: chosen) { version = $0 }
         }
-        .fixedSize()
+        .frame(maxHeight: Self.listHeight)
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollEdgeHints()
+        .accessibilityLabel(Text(L10n.Lab.replayVersion))
       }
       Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Tokens.Space.m, verticalSpacing: Tokens.Space.s) {
         GridRow {
