@@ -529,9 +529,6 @@ enum L10n {
     static var toStop: LocalizedStringResource {
       LocalizedStringResource("positions.toStop", defaultValue: "To stop", bundle: L10n.bundle)
     }
-    static var openChart: LocalizedStringResource {
-      LocalizedStringResource("positions.openChart", defaultValue: "Full chart", bundle: L10n.bundle)
-    }
     static var waitingForBars: LocalizedStringResource {
       LocalizedStringResource("positions.waitingForBars", defaultValue: "price line waits for bars", bundle: L10n.bundle)
     }

@@ -913,7 +913,6 @@ private struct MarkDot: View {
 
 private struct PositionsCard: View {
   @Environment(AppModel.self) private var model
-  @AppStorage(ChartView.Keys.symbol) private var chartSymbol = ""
   @State private var selected: String?
   /// The working entry whose chip is chosen (mockup v162), by symbol; nil shows a position.
   @State private var selectedEntry: String?
@@ -942,14 +941,6 @@ private struct PositionsCard: View {
         // Cancel entry for the entry shown (mockups v160, v162).
         if let entry, entry.phase != .cancelled, model.stoppedPositions == nil {
           CancelEntryButton(row: entry)
-        }
-        // Only with a position to chart: with none it would lead nowhere.
-        if !rows.isEmpty {
-          HeaderLink(L10n.Position.openChart, systemImage: AppSection.chartSymbol) {
-            if let shown { chartSymbol = shown.position.symbol }
-            model.section = .chart
-          }
-          .fixedSize()
         }
       }
     } content: {
@@ -1119,8 +1110,7 @@ private struct PositionDetail: View {
     }
   }
 
-  /// The price since the fill across the card; it opens the Chart on the position, as its
-  /// "Open chart" does.
+  /// The price since the fill across the card; it opens the Chart on the position.
   private var chart: some View {
     let points = row.points
     return ChartLink(row.position.symbol) {
