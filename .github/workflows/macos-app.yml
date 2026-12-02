@@ -141,7 +141,7 @@ jobs:
         working-directory: apps/macos
         run: |
           scripts/make-app.sh
-          scripts/check-app-bundle.sh build/Tickr.app
+          scripts/check-app-bundle.sh build/Tickr.bot.app
       # Builds the app and its UI test runner as the owner does in Xcode, without running them: the
       # UI tests (~8 min) run in ui-tests.yml on the `ui-tests` label and nightly on main.
       - name: Xcode workspace builds the macOS app and its UI tests

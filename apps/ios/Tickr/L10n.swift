@@ -12,7 +12,7 @@ enum L10n {
 
   enum App {
     static var name: LocalizedStringResource {
-      LocalizedStringResource("app.name", defaultValue: "tickr.bot", bundle: L10n.bundle)
+      LocalizedStringResource("app.name", defaultValue: "Tickr.bot", bundle: L10n.bundle)
     }
     static var home: LocalizedStringResource {
       LocalizedStringResource("app.home", defaultValue: "Home", bundle: L10n.bundle)

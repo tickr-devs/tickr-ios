@@ -15,7 +15,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A9E000000000000000000006"
-               BuildableName = "Tickr.app"
+               BuildableName = "Tickr.bot.app"
                BlueprintName = "Tickr macOS"
                ReferencedContainer = "container:TickrMac.xcodeproj">
             </BuildableReference>
@@ -56,7 +56,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A9E000000000000000000006"
-            BuildableName = "Tickr.app"
+            BuildableName = "Tickr.bot.app"
             BlueprintName = "Tickr macOS"
             ReferencedContainer = "container:TickrMac.xcodeproj">
          </BuildableReference>
@@ -73,7 +73,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A9E000000000000000000006"
-            BuildableName = "Tickr.app"
+            BuildableName = "Tickr.bot.app"
             BlueprintName = "Tickr macOS"
             ReferencedContainer = "container:TickrMac.xcodeproj">
          </BuildableReference>
