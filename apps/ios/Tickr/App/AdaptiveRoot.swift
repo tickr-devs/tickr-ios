@@ -3,9 +3,9 @@ import TickrDesign
 import TickrKit
 import TickrScreens
 
-/// Which screens the app shows (mockup v156): an iPad in regular width shows
-/// the Mac screens (`RegularScreens`); compact width (iPad Slide Over and a third of the screen)
-/// shows the iPhone screens. An iPhone in landscape can be regular width too (Pro Max) and keeps
+/// Which screens the app shows (mockup v156): an iPad in regular width shows the Mac screens
+/// (`RegularScreens`), but for the accessibility text sizes; compact width (iPad Slide Over and a
+/// third of the screen) shows the iPhone screens. An iPhone in landscape can be regular width too (Pro Max) and keeps
 /// its own landscape layout; only the unfolded iPhone Duo in landscape shows the Mac screens
 /// (sidebar and content, the IOSDuo board). Folded, or unfolded and upright, the Duo shows the
 /// iPhone screens.
@@ -25,11 +25,13 @@ enum ScreenLayout: Equatable {
 
   /// The layout for a device of `idiom` in a window of `window` points, of size class `width`;
   /// the Mac screens also need a connection to show (the iPhone screens hold the pairing that
-  /// makes one).
+  /// makes one). At the accessibility text sizes (`largeText`) the iPhone screens show: they are
+  /// built to stack and wrap for those sizes, the Mac screens' columns are not.
   static func pick(
-    idiom: UIUserInterfaceIdiom, width: UserInterfaceSizeClass?, window: CGSize, configured: Bool
+    idiom: UIUserInterfaceIdiom, width: UserInterfaceSizeClass?, window: CGSize, configured: Bool,
+    largeText: Bool = false
   ) -> ScreenLayout {
-    guard width == .regular, configured else { return .compact }
+    guard width == .regular, configured, !largeText else { return .compact }
     switch idiom {
     case .pad: return .regular
     case .phone:
@@ -54,6 +56,7 @@ struct AdaptiveRoot: View {
   @Environment(AppModel.self) private var model
   @Environment(\.horizontalSizeClass) private var width
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.dynamicTypeSize) private var typeSize
   /// The launch's opening (`TickrApp`): the cards wait until its wordmark flies, the Overview's own
   /// wordmark until it has landed.
   @Environment(\.risesHeld) private var risesHeld
@@ -72,7 +75,7 @@ struct AdaptiveRoot: View {
 
   private var layout: ScreenLayout {
     ScreenLayout.pick(idiom: UIDevice.current.userInterfaceIdiom, width: width, window: window,
-      configured: model.connection.url != nil)
+      configured: model.connection.url != nil, largeText: typeSize.isAccessibilitySize)
   }
 
   var body: some View {

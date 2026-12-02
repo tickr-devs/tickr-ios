@@ -30,6 +30,9 @@ struct SymbolsView: View {
   static let id = "symbols"
   /// SF Symbols of the search field, the sort button and the sorted chip's direction.
   static let searchSymbol = "magnifyingglass"
+  /// The field's own prompt: none, as the wrapping prompt is drawn under it (without one the
+  /// field would draw its label there too).
+  static let noPrompt = ""
   static let sortSymbol = "arrow.up.arrow.down"
   static let ascendingSymbol = "arrow.up"
   static let descendingSymbol = "arrow.down"
@@ -76,10 +79,21 @@ struct SymbolsView: View {
       Image(systemName: Self.searchSymbol)
         .foregroundStyle(Palette.textQuaternary)
         .accessibilityHidden(true)
-      TextField(text: $search, prompt: Text(L10n.Symbols.search)) { Text(L10n.Symbols.search) }
-        .textInputAutocapitalization(.characters)
-        .autocorrectionDisabled()
-        .font(Tokens.Typography.calloutMono)
+      // The prompt is drawn under the field, so it wraps at the largest text sizes where a
+      // field's own prompt would end in "…"; the label stays for VoiceOver.
+      ZStack(alignment: .leading) {
+        if search.isEmpty {
+          Text(L10n.Symbols.search)
+            .foregroundStyle(Palette.textQuaternary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityHidden(true)
+        }
+        TextField(text: $search, prompt: Text(verbatim: Self.noPrompt)) { Text(L10n.Symbols.search) }
+          .accessibilityLabel(Text(L10n.Symbols.search))
+          .textInputAutocapitalization(.characters)
+          .autocorrectionDisabled()
+      }
+      .font(Tokens.Typography.calloutMono)
     }
     .padding(.horizontal, Tokens.Space.m)
     .frame(minHeight: Tokens.Size.touchTarget)
@@ -355,23 +369,18 @@ private struct SymbolListRow: View {
     let row = line.row
     HStack(spacing: Tokens.Space.s) {
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-          SymbolText(line.symbol)
-            .font(Tokens.Typography.chip)
-            .foregroundStyle(Palette.textPrimary)
-          SymbolTagBadge(line: line)
-          Spacer(minLength: 0)
-          Text(verbatim: shown.price.map { Money.price($0) } ?? Format.missing)
-            .font(Tokens.Typography.calloutMono)
-            .foregroundStyle(Palette.textPrimary)
-          Text(verbatim: SymbolsBoard.tableChange(shown.changePct) ?? Format.missing)
-            .font(Tokens.Typography.annotation)
-            .foregroundStyle((shown.changePct ?? 0) < 0 ? Palette.droppedText : Palette.profitText)
-            .frame(width: Self.changeWidth, alignment: .trailing)
-          SteadyFigure(time.map(Format.time) ?? Format.missing, shapes: Self.timeShapes, alignment: .trailing)
-            .font(Tokens.Typography.annotation)
-            .monospacedDigit()
-            .foregroundStyle(Palette.textQuaternary)
+        // The figures stay on the symbol's line while they fit; at the largest text sizes they
+        // move under it, each whole (a price or a change never breaks inside its number).
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+            name
+            Spacer(minLength: 0)
+            figures
+          }
+          VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+            name
+            ChipFlow(spacing: Tokens.Space.s) { figureParts }
+          }
         }
         if let row {
           HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
@@ -407,6 +416,39 @@ private struct SymbolListRow: View {
 
   /// The bar's time on the Fast movers tab, else when a screener first listed it.
   private var time: Date? { fastMovers ? line.mover?.at.date : line.row?.firstSeen?.date }
+
+  private var name: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      SymbolText(line.symbol)
+        .font(Tokens.Typography.chip)
+        .foregroundStyle(Palette.textPrimary)
+      SymbolTagBadge(line: line)
+    }
+    .fixedSize()
+  }
+
+  /// The price, the change (at least the design's width, so the column lines up) and the time.
+  private var figures: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) { figureParts }
+  }
+
+  /// The three figures, each whole; under the symbol they flow onto as many lines as they need.
+  @ViewBuilder private var figureParts: some View {
+    Text(verbatim: shown.price.map { Money.price($0) } ?? Format.missing)
+      .font(Tokens.Typography.calloutMono)
+      .foregroundStyle(Palette.textPrimary)
+      .fixedSize()
+    Text(verbatim: SymbolsBoard.tableChange(shown.changePct) ?? Format.missing)
+      .font(Tokens.Typography.annotation)
+      .foregroundStyle((shown.changePct ?? 0) < 0 ? Palette.droppedText : Palette.profitText)
+      .fixedSize()
+      .frame(minWidth: Self.changeWidth, alignment: .trailing)
+    SteadyFigure(time.map(Format.time) ?? Format.missing, shapes: Self.timeShapes, alignment: .trailing)
+      .font(Tokens.Typography.annotation)
+      .monospacedDigit()
+      .foregroundStyle(Palette.textQuaternary)
+      .fixedSize()
+  }
 }
 
 /// The Symbols list while its rows load (mockup v102): two-line skeleton rows in `SymbolListRow`'s
@@ -624,23 +666,18 @@ private struct SymbolDetailScreen: View {
               .foregroundStyle(Palette.textQuaternary)
           }
         }
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-          Text(verbatim: shown.price.map { Money.price($0) } ?? Format.missing)
-            .font(Tokens.Typography.metric)
-            .foregroundStyle(Palette.textPrimary)
-          if let change = SymbolsBoard.tableChange(shown.changePct) {
-            Text(verbatim: change)
-              .font(Tokens.Typography.calloutMono)
-              .fontWeight(.semibold)
-              .foregroundStyle((shown.changePct ?? 0) < 0 ? Palette.droppedText : Palette.profitText)
+        // The price with its change and the shown day on one line while they fit, else the day
+        // under them (the largest text sizes); a number never breaks inside itself.
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+            priceAndChange
+            Spacer(minLength: Tokens.Space.s)
+            shownDay
           }
-          Spacer(minLength: Tokens.Space.s)
-          // The shown day: "today", or the recorded day the line is of.
-          Group {
-            if model.isLive { Text(SymbolsText.today) } else { Text(verbatim: DayText.day(model.shownDay)) }
+          VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+            ChipFlow(spacing: Tokens.Space.s) { priceAndChangeParts }
+            shownDay
           }
-            .font(Tokens.Typography.annotation)
-            .foregroundStyle(Palette.textQuaternary)
         }
         .task(id: line) { await readDayLine() }
         if let dayLine {
@@ -683,6 +720,35 @@ private struct SymbolDetailScreen: View {
         }
       }
     }
+  }
+
+  private var priceAndChange: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) { priceAndChangeParts }
+  }
+
+  /// The price and its change, each whole; at the largest sizes the change flows under the price.
+  @ViewBuilder private var priceAndChangeParts: some View {
+    Text(verbatim: shown.price.map { Money.price($0) } ?? Format.missing)
+      .font(Tokens.Typography.metric)
+      .foregroundStyle(Palette.textPrimary)
+      .fixedSize()
+    if let change = SymbolsBoard.tableChange(shown.changePct) {
+      Text(verbatim: change)
+        .font(Tokens.Typography.calloutMono)
+        .fontWeight(.semibold)
+        .foregroundStyle((shown.changePct ?? 0) < 0 ? Palette.droppedText : Palette.profitText)
+        .fixedSize()
+    }
+  }
+
+  /// The shown day: "today", or the recorded day the line is of.
+  private var shownDay: some View {
+    Group {
+      if model.isLive { Text(SymbolsText.today) } else { Text(verbatim: DayText.day(model.shownDay)) }
+    }
+    .font(Tokens.Typography.annotation)
+    .foregroundStyle(Palette.textQuaternary)
+    .fixedSize(horizontal: false, vertical: true)
   }
 
   /// Reads the line again whenever the row changes; another symbol's line never stays shown.

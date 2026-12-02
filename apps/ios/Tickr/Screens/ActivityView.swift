@@ -29,7 +29,6 @@ struct ActivityView: View {
   @State private var prices = Container.shared.positionsModel()
   @State private var section: Pane = .trades
   @State private var showsCalendar = false
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     Screen(L10n.App.activity, tab: .activity) {
@@ -251,11 +250,11 @@ struct ActivityView: View {
 }
 
 extension ActivityView {
-  /// The pane control as on the design: three segments on a card, the chosen one raised; at
-  /// accessibility sizes the segments wrap onto two lines, each title whole (p-nomenus).
+  /// The pane control as on the design: three segments on a card, the chosen one raised; when
+  /// they do not fit side by side (large text) they wrap onto rows, each title whole.
   fileprivate var paneControl: some View {
     SegmentSwitch(options: Pane.allCases.map { ($0, Text($0.title)) }, selection: $section,
-      wraps: dynamicTypeSize.isAccessibilitySize, identifier: AccessibilityID.activitySection)
+      identifier: AccessibilityID.activitySection)
       .accessibilityElement(children: .contain)
       .accessibilityLabel(Text(L10n.Activity.show))
   }
@@ -266,6 +265,8 @@ extension ActivityView {
 private struct DayPicker: View {
   let activity: ActivityModel
   let url: URL
+  /// The largest text size the day grid follows (see `body`).
+  static let gridLargest = DynamicTypeSize.xxxLarge
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(AppModel.self) private var model
@@ -283,6 +284,22 @@ private struct DayPicker: View {
       if activity.selectedDay != nil && dynamicTypeSize.isAccessibilitySize {
         backToToday
       }
+      grid
+      if let failure = activity.daysFailure {
+        ReadFailureNote(L10n.Activity.daysFailed, detail: failure)
+      }
+    }
+    .padding(Tokens.Space.l)
+    .tickrCard()
+    .animation(Tokens.Motion.standard, value: activity.month)
+    .sensoryFeedback(.selection, trigger: activity.selectedDay)
+  }
+
+  /// The weekday names over the month's weeks. Five day columns hold a day's number and result
+  /// whole up to `gridLargest`; past it the grid stays at that size (the day's card under it reads
+  /// the day at the full size), as a narrow column would otherwise break "10" or "+104".
+  private var grid: some View {
+    VStack(spacing: Tokens.Space.s) {
       HStack(spacing: dynamicTypeSize.isAccessibilitySize ? Tokens.Space.s : Tokens.Space.xs) {
         ForEach(weekdays, id: \.self) { name in
           Text(verbatim: name)
@@ -312,58 +329,79 @@ private struct DayPicker: View {
         }
       }
       .id(activity.month)
-      if let failure = activity.daysFailure {
-        ReadFailureNote(L10n.Activity.daysFailed, detail: failure)
-      }
     }
-    .padding(Tokens.Space.l)
-    .tickrCard()
-    .animation(Tokens.Motion.standard, value: activity.month)
-    .sensoryFeedback(.selection, trigger: activity.selectedDay)
+    .dynamicTypeSize(...Self.gridLargest)
   }
 
   private var header: some View {
     // The month arrows always, so earlier months stay reachable; the one that leads nowhere is
-    // dimmed.
-    HStack(spacing: Tokens.Space.s) {
-      Button {
-        if let month = activity.previousMonth { activity.month = month }
-      } label: {
-        monthArrow(Symbols.previous)
-      }
-      .disabled(activity.previousMonth == nil)
-      .accessibilityLabel(Text(L10n.Activity.previousMonth))
-      Spacer(minLength: 0)
-      if let first = activity.month.firstDay {
-        VStack(spacing: Tokens.Space.xxs) {
-          Text(first, format: .dateTime.month(.wide).year())
-            .font(Tokens.Typography.calloutMono.bold())
-            .foregroundStyle(Palette.textPrimary)
-          // The month's total result under its name, as the Mac shows it beside the month.
-          if let total = DayCalendar.total(of: activity.month, days: activity.days) {
-            Text(L10n.Activity.monthTotal(Money.signedUSD(total)))
-              .font(Tokens.Typography.label)
-              .foregroundStyle(Palette.result(total))
-          }
+    // dimmed. When the month's words don't fit whole between them (the largest text sizes) the
+    // month takes its own line over the arrows, wrapping only between its words.
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Tokens.Space.s) {
+        previousArrow
+        Spacer(minLength: 0)
+        month(whole: true)
+        // At accessibility sizes the button takes its own row under the month.
+        if activity.selectedDay != nil && !dynamicTypeSize.isAccessibilitySize {
+          backToToday
         }
-        // The month and year wrap ("noviembre de 2026" at large text sizes), never shrink or get cut.
-        .multilineTextAlignment(.center)
-        .contentTransition(.opacity)
+        Spacer(minLength: 0)
+        nextArrow
       }
-      // At accessibility sizes the button takes its own row under the month.
-      if activity.selectedDay != nil && !dynamicTypeSize.isAccessibilitySize {
-        backToToday
+      VStack(spacing: Tokens.Space.xs) {
+        month(whole: false)
+        HStack(spacing: Tokens.Space.s) {
+          previousArrow
+          Spacer(minLength: 0)
+          nextArrow
+        }
       }
-      Spacer(minLength: 0)
-      Button {
-        if let month = activity.nextMonth { activity.month = month }
-      } label: {
-        monthArrow(Symbols.next)
-      }
-      .disabled(activity.nextMonth == nil)
-      .accessibilityLabel(Text(L10n.Activity.nextMonth))
     }
     .buttonStyle(.glyph)
+  }
+
+  private var previousArrow: some View {
+    Button {
+      if let month = activity.previousMonth { activity.month = month }
+    } label: {
+      monthArrow(Symbols.previous)
+    }
+    .disabled(activity.previousMonth == nil)
+    .accessibilityLabel(Text(L10n.Activity.previousMonth))
+  }
+
+  private var nextArrow: some View {
+    Button {
+      if let month = activity.nextMonth { activity.month = month }
+    } label: {
+      monthArrow(Symbols.next)
+    }
+    .disabled(activity.nextMonth == nil)
+    .accessibilityLabel(Text(L10n.Activity.nextMonth))
+  }
+
+  /// The month and year over the month's total; `whole`, each on one line, else each wraps
+  /// between its words. The total never breaks inside its amount.
+  @ViewBuilder
+  private func month(whole: Bool) -> some View {
+    if let first = activity.month.firstDay {
+      VStack(spacing: Tokens.Space.xxs) {
+        Text(first, format: .dateTime.month(.wide).year())
+          .font(Tokens.Typography.calloutMono.bold())
+          .foregroundStyle(Palette.textPrimary)
+          .fixedSize(horizontal: whole, vertical: true)
+        // The month's total result under its name, as the Mac shows it beside the month.
+        if let total = DayCalendar.total(of: activity.month, days: activity.days) {
+          Text(L10n.Activity.monthTotal(Money.unbroken(Money.signedUSD(total))))
+            .font(Tokens.Typography.label)
+            .foregroundStyle(Palette.result(total))
+            .fixedSize(horizontal: whole, vertical: true)
+        }
+      }
+      .multilineTextAlignment(.center)
+      .contentTransition(.opacity)
+    }
   }
 
   /// A month arrow: the bare glyph in the link colour, dimmed while it leads nowhere.

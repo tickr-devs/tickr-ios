@@ -16,7 +16,8 @@ public struct DayPartsLegend: View {
   ) {
     self.parts = parts
     self.waiting = waiting
-    self.amount = amount
+    // A figure inside "Closed +$82.73" never breaks across lines when the line wraps.
+    self.amount = { Money.unbroken(amount($0)) }
     self.font = font
   }
 

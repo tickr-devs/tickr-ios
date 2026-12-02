@@ -115,7 +115,7 @@ public struct HeadlineBanner: View {
       }
       VStack(alignment: .leading, spacing: Tokens.Headline.lineGap) {
         pill(wrapped: true)
-        if hasFacts { factsRow(countdown: countdown, gate: gate) }
+        if hasFacts { factsRow(countdown: countdown, gate: gate, wraps: true) }
       }
     }
     .modifier(TourMarkIf(target: tourTarget))
@@ -206,23 +206,35 @@ public struct HeadlineBanner: View {
 
   // MARK: facts
 
-  /// The countdown and the gate badge: one group that never splits across lines.
-  private func factsRow(countdown: SessionCountdown?, gate: EntryGate?) -> some View {
-    HStack(spacing: Tokens.Headline.factsGap) {
+  /// The countdown and the gate badge. On one line they are one group that never splits; `wraps`
+  /// (the last fallback, the largest text sizes) they flow onto as many lines as the width needs,
+  /// breaking only between the clock with its label, the time left and the badge, so the banner
+  /// never asks for more width than it is offered.
+  @ViewBuilder
+  private func factsRow(countdown: SessionCountdown?, gate: EntryGate?, wraps: Bool = false) -> some View {
+    let parts = wraps ? AnyLayout(ChipFlow(spacing: Tokens.Headline.factsGap))
+      : AnyLayout(HStackLayout(spacing: Tokens.Headline.factsGap))
+    let clock = wraps ? AnyLayout(ChipFlow(spacing: Tokens.Headline.countdownGap))
+      : AnyLayout(HStackLayout(spacing: Tokens.Headline.countdownGap))
+    let row = parts {
       if let countdown {
-        HStack(spacing: Tokens.Headline.countdownGap) {
-          Image(systemName: Self.clockSymbol)
-            .foregroundStyle(Palette.textQuaternary)
-            .accessibilityHidden(true)
-          Text(verbatim: countdown.label).foregroundStyle(Palette.textTertiary)
+        clock {
+          HStack(spacing: Tokens.Headline.countdownGap) {
+            Image(systemName: Self.clockSymbol)
+              .foregroundStyle(Palette.textQuaternary)
+              .accessibilityHidden(true)
+            Text(verbatim: countdown.label).foregroundStyle(Palette.textTertiary)
+          }
+          .fixedSize()
           Text(verbatim: countdown.value())
             .font(Tokens.Headline.countdownValue)
             .foregroundStyle(Palette.textPrimary)
+            .fixedSize()
         }
         .font(Tokens.Headline.countdown)
       }
-      if let gate { Badge(gate.title, symbol: gate.symbol, tone: gate.tone) }
+      if let gate { Badge(gate.title, symbol: gate.symbol, tone: gate.tone).fixedSize() }
     }
-    .fixedSize()
+    if wraps { row } else { row.fixedSize() }
   }
 }

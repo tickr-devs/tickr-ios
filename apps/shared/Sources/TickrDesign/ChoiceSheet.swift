@@ -133,10 +133,21 @@ public struct ChoiceSheet<ID: Hashable>: View {
       Image(systemName: ChoiceLook.searchSymbol)
         .foregroundStyle(Palette.textQuaternary)
         .accessibilityHidden(true)
-      TextField(text: $query, prompt: Text(ChoiceWords.search)) { Text(ChoiceWords.search) }
-        .autocorrectionDisabled()
-        .textFieldStyle(.plain)
-        .font(Tokens.Typography.calloutMono)
+      // The prompt is drawn under the field, so it wraps at the largest text sizes where a
+      // field's own prompt would end in "…"; the label stays for VoiceOver.
+      ZStack(alignment: .leading) {
+        if query.isEmpty {
+          Text(ChoiceWords.search)
+            .foregroundStyle(Palette.textQuaternary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityHidden(true)
+        }
+        TextField(text: $query, prompt: Text(verbatim: ChoiceLook.noPrompt)) { Text(ChoiceWords.search) }
+          .accessibilityLabel(Text(ChoiceWords.search))
+          .autocorrectionDisabled()
+          .textFieldStyle(.plain)
+      }
+      .font(Tokens.Typography.calloutMono)
     }
     .padding(.horizontal, Tokens.Space.m)
     .frame(minHeight: Tokens.Size.touchTarget)
@@ -276,6 +287,9 @@ enum ChoiceLook {
   /// Symbols of the chosen ring's check and of the search field.
   static let checkSymbol = "checkmark"
   static let searchSymbol = "magnifyingglass"
+  /// The field's own prompt: none, as the wrapping prompt is drawn under it (without one the
+  /// field would draw its label there too).
+  static let noPrompt = ""
 }
 
 /// Presents a `ChoiceSheet` (p-nomenus): a bottom sheet on the iPhone (a compact width), a popover

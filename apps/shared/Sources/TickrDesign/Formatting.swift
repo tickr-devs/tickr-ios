@@ -15,6 +15,14 @@ public enum StatDigits {
 /// tests agree on every string. Money keeps two decimals; a minus is the typographic U+2212.
 public enum Money {
   static let minus = "\u{2212}"
+  /// U+2060 WORD JOINER: no line break here, nothing drawn or read.
+  static let joiner = "\u{2060}"
+
+  /// `figure` that never breaks across lines when a sentence around it wraps ("Closed +$82.73"
+  /// never leaves "+" at a line's end): a word joiner between its characters.
+  public static func unbroken(_ figure: String) -> String {
+    figure.map(String.init).joined(separator: joiner)
+  }
   /// Decimals shown for money and prices (cents).
   public static let centsDigits = 2
   /// The fixed locale of every number ("." as the separator, whatever the user's locale).
