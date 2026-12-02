@@ -381,8 +381,8 @@ private struct DayPicker: View {
     .accessibilityLabel(Text(L10n.Activity.nextMonth))
   }
 
-  /// The month and year over the month's total; `whole`, each on one line. The total never
-  /// breaks inside its amount.
+  /// The month and year over the month's total; `whole`, each on one line, else each wraps
+  /// between its words. The total never breaks inside its amount.
   @ViewBuilder
   private func month(whole: Bool) -> some View {
     if let first = activity.month.firstDay {
@@ -393,10 +393,10 @@ private struct DayPicker: View {
           .fixedSize(horizontal: whole, vertical: true)
         // The month's total result under its name, as the Mac shows it beside the month.
         if let total = DayCalendar.total(of: activity.month, days: activity.days) {
-          Text(L10n.Activity.monthTotal(Money.signedUSD(total)))
+          Text(L10n.Activity.monthTotal(Money.unbroken(Money.signedUSD(total))))
             .font(Tokens.Typography.label)
             .foregroundStyle(Palette.result(total))
-            .fixedSize()
+            .fixedSize(horizontal: whole, vertical: true)
         }
       }
       .multilineTextAlignment(.center)

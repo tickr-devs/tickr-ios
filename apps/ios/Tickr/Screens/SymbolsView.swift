@@ -30,6 +30,9 @@ struct SymbolsView: View {
   static let id = "symbols"
   /// SF Symbols of the search field, the sort button and the sorted chip's direction.
   static let searchSymbol = "magnifyingglass"
+  /// The field's own prompt: none, as the wrapping prompt is drawn under it (without one the
+  /// field would draw its label there too).
+  static let noPrompt = ""
   static let sortSymbol = "arrow.up.arrow.down"
   static let ascendingSymbol = "arrow.up"
   static let descendingSymbol = "arrow.down"
@@ -77,7 +80,7 @@ struct SymbolsView: View {
         .foregroundStyle(Palette.textQuaternary)
         .accessibilityHidden(true)
       // The prompt is drawn under the field, so it wraps at the largest text sizes where a
-      // field's own prompt would end in "…".
+      // field's own prompt would end in "…"; the label stays for VoiceOver.
       ZStack(alignment: .leading) {
         if search.isEmpty {
           Text(L10n.Symbols.search)
@@ -85,7 +88,7 @@ struct SymbolsView: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityHidden(true)
         }
-        TextField(text: $search) { Text(L10n.Symbols.search) }
+        TextField(text: $search, prompt: Text(verbatim: Self.noPrompt)) { Text(L10n.Symbols.search) }
           .textInputAutocapitalization(.characters)
           .autocorrectionDisabled()
       }
