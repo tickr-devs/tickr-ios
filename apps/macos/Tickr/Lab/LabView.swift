@@ -235,12 +235,15 @@ private struct ReplayCard: View {
   @State private var compare: String?
   @State private var day: WireDate?
   @State private var oneDay = false
+  /// The version, comparison or day choice that is open.
+  @State private var choosing: Choosing?
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   /// Symbol of a refusal.
   static let refusalSymbol = "info.circle"
   /// Symbol of the wait for the session to close.
   static let waitSymbol = "clock"
-  /// Symbol of a chip's menu.
+  /// Symbol of a choice's chip.
   static let menuSymbol = "chevron.down"
 
   private var replay: LabReplayV1? { model.labReplay }
@@ -337,72 +340,49 @@ private struct ReplayCard: View {
       // As the design's board: the two pickers side by side with "vs" between, on a new row only
       // when the card is too narrow for both.
       ChipFlow(spacing: Tokens.Space.s) {
-        Menu {
-          Picker(selection: Binding(get: { first ?? "" }, set: { version = $0 })) {
-            ForEach(runnable, id: \.folder) { item in
-              Text(name(item)).tag(item.folder)
-            }
-          } label: {
-            Text(L10n.Lab.replayVersion)
-          }
-          .pickerStyle(.inline)
-        } label: {
+        Button { choosing = .first } label: {
           chip(first.flatMap(item).map(name) ?? Format.missing, tone: .accent)
         }
-        .buttonMenuStyle()
         .buttonStyle(.plain)
-        .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel(Text(L10n.Lab.replayVersion))
+        .choiceSheet(isPresented: choosingBinding(.first), title: L10n.Lab.replayVersion,
+          groups: LabChoices.groups(runnable), selected: first) { version = $0 }
         Text(L10n.Lab.replayVersus)
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
-        Menu {
-          Picker(selection: Binding(get: { second }, set: { compare = $0 })) {
-            Text(L10n.Lab.replayCompareNone).tag(String?.none)
-            ForEach(runnable.filter { $0.folder != first }, id: \.folder) { item in
-              Text(name(item)).tag(String?.some(item.folder))
-            }
-          } label: {
-            Text(L10n.Lab.replayCompare)
-          }
-          .pickerStyle(.inline)
-        } label: {
+        Button { choosing = .second } label: {
           if let second, let item = item(second) {
             chip(name(item), tone: .highlight)
           } else {
             chip(String(localized: L10n.Lab.replayCompareNone), tone: nil)
           }
         }
-        .buttonMenuStyle()
         .buttonStyle(.plain)
-        .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel(Text(L10n.Lab.replayCompare))
+        .choiceSheet(isPresented: choosingBinding(.second), title: L10n.Lab.replayCompare,
+          groups: LabChoices.groups(runnable.filter { $0.folder != first },
+            none: ChoiceOption(id: nil, name: String(localized: L10n.Lab.replayCompareNone))),
+          selected: second) { compare = $0 }
       }
       .onChange(of: first) { _, now in
         if compare == now { compare = nil }
       }
       SegmentSwitch(options: [(false, Text(L10n.Lab.replayLastSessions(replay?.sessions ?? .zero))),
-        (true, Text(L10n.Lab.replayOneDay))], selection: $oneDay)
+        (true, Text(L10n.Lab.replayOneDay))], selection: $oneDay, wraps: typeSize.isAccessibilitySize)
         .accessibilityLabel(Text(L10n.Lab.replayDays))
       if oneDay, let days = replay?.days, !days.isEmpty {
-        Menu {
-          ForEach(days, id: \.self) { item in
-            Button {
-              day = item
-            } label: {
-              Text(verbatim: DayText.day(item))
-            }
-          }
-        } label: {
+        Button { choosing = .day } label: {
           chip(DayText.day(chosenDay ?? days[0]), tone: .accent)
         }
-        .buttonMenuStyle()
         .buttonStyle(.plain)
-        .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel(Text(L10n.Lab.replayDay))
+        .popover(isPresented: choosingBinding(.day)) {
+          calendar(days)
+            .presentationCompactAdaptation(.popover)
+        }
       } else if oneDay {
         // Never a bare switch with the start greyed out: say why there is no day to pick.
         Text(L10n.Lab.replayNoDays)
@@ -413,7 +393,7 @@ private struct ReplayCard: View {
     }
   }
 
-  /// A picker's current choice as the apps' chip (`chipFace`) with a menu mark: chosen in the
+  /// A choice's current value as the apps' chip (`chipFace`) with a down mark: chosen in the
   /// version's tone, plain while nothing is chosen ("No comparison").
   private func chip(_ title: String, tone: Tone?) -> some View {
     HStack(spacing: Tokens.Space.xs) {
@@ -421,6 +401,26 @@ private struct ReplayCard: View {
       Image(systemName: Self.menuSymbol)
     }
     .chipFace(selected: tone != nil, tone: tone ?? .info)
+  }
+
+  /// Which of the run's choices is open.
+  private enum Choosing { case first, second, day }
+
+  private func choosingBinding(_ which: Choosing) -> Binding<Bool> {
+    Binding(get: { choosing == which }, set: { if !$0, choosing == which { choosing = nil } })
+  }
+
+  /// The trading day calendar over the days the replay can run (`TradingDayPicker` limited to
+  /// them, as the toolbar's day popover): every replay day can be picked whether or not GET /days
+  /// has read it, and a day recorded there shows its result.
+  private func calendar(_ pool: [WireDate]) -> some View {
+    TradingDayPicker(days: model.days, today: model.today, shown: chosenDay ?? pool[0], next: nil,
+      swipeFirst: TradingDaysPopover.swipeFirst, only: Set(pool)) { picked in
+      choosing = nil
+      if let picked, pool.contains(picked) { day = picked }
+    }
+    .padding(Tokens.Space.l)
+    .frame(width: TradingDaysPopover.width)
   }
 
   private func item(_ folder: String) -> LabVersionV1? {
