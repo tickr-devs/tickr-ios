@@ -3,19 +3,20 @@ import SwiftUI
 // MARK: - hints
 
 /// The apps' own tooltip: a short explanation in a small styled bubble. On the Mac it appears
-/// near the view after the pointer rests on it; on the phone a long press shows it in a context
-/// menu, which never fires the button it explains.
+/// near the view after the pointer rests on it; on the iPhone and the iPad a long press shows the
+/// same bubble (p-nomenus: never the system's context menu) for `Motion.hintShownSeconds`. The
+/// long press is the view's own gesture, so holding it never fires the button or row around it.
 ///
-/// On the Mac the bubble is drawn by the window's `hintHost()`, not next to the view: a bubble
+/// The bubble is drawn by the window's `hintHost()`, not next to the view: a bubble
 /// in the view's own overlay is proposed the view's width (an icon's few points, so its text
 /// wrapped letter by letter) and is covered or clipped by whatever its container draws after it.
 public struct Hint: ViewModifier {
   #if os(macOS)
   /// A hint showed a moment ago: the next one comes at once, as the system's tooltips do.
   @Environment(\.hintWarm) private var warm
-  @State private var shown = false
   @State private var waiting: Task<Void, Never>?
   #endif
+  @State private var shown = false
   let text: Text
 
   public init(_ text: Text) { self.text = text }
@@ -44,11 +45,17 @@ public struct Hint: ViewModifier {
         shown ? HintRequest(text: text, target: anchor) : nil
       }
     #else
-    // A context menu, not a long-press gesture: the system cancels the tap of a button it opens
-    // on, so reading what a button does (flatten, stop) never presses it.
     content
-      .contextMenu {
-        text
+      .onLongPressGesture(minimumDuration: Tokens.Motion.hintPress) { shown = true }
+      .onDisappear { shown = false }
+      .task(id: shown) {
+        guard shown else { return }
+        try? await Task.sleep(for: .seconds(Tokens.Motion.hintShownSeconds))
+        if !Task.isCancelled { shown = false }
+      }
+      .sensoryFeedback(.impact(weight: .light), trigger: shown) { _, now in now }
+      .anchorPreference(key: HintRequestKey.self, value: .bounds) { anchor in
+        shown ? HintRequest(text: text, target: anchor) : nil
       }
     #endif
   }
@@ -168,7 +175,7 @@ struct HintBubble: View {
 }
 
 public extension View {
-  /// Explains this view in the apps' tooltip (hover on the Mac, long press on the phone).
+  /// Explains this view in the apps' tooltip (hover on the Mac, long press on the iPhone and iPad).
   func hint(_ text: Text) -> some View { modifier(Hint(text)) }
 
   func hint(_ text: LocalizedStringResource) -> some View { modifier(Hint(Text(text))) }
@@ -176,7 +183,7 @@ public extension View {
   /// A hint that is already localized or is data.
   func hint(verbatim text: String) -> some View { modifier(Hint(Text(verbatim: text))) }
 
-  /// Draws the hints of the views inside it. Put it on the root of every Mac window and panel:
+  /// Draws the hints of the views inside it. Put it on the root of every window, panel and sheet:
   /// a hint shows only under a host.
   func hintHost() -> some View { modifier(HintHost()) }
 }

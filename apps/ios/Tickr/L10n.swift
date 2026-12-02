@@ -1978,7 +1978,11 @@ enum ChartText {
   /// The landscape top bar's button and the sheet it opens: range, timeframe, zoom and lines.
   static let options = LocalizedStringResource("chart.options", defaultValue: "Chart options")
   static let overlays = LocalizedStringResource("chart.indicators.overlays", defaultValue: "On the price")
-  static let panes = LocalizedStringResource("chart.indicators.panes", defaultValue: "Panes below")
+  static let panes = LocalizedStringResource("chart.indicators.panes", defaultValue: "Under the chart")
+  /// The short chips of the ƒx row (p-nomenus); the toggles' full names are their VoiceOver labels.
+  static let maChip = LocalizedStringResource("chart.indicator.maChip", defaultValue: "MA")
+  static let bollingerChip = LocalizedStringResource("chart.indicator.bollChip", defaultValue: "Bollinger")
+  static let stochasticChip = LocalizedStringResource("chart.indicator.stochChip", defaultValue: "Stoch")
   /// The candles / line switch.
   static let candles = LocalizedStringResource("chart.style.candles", defaultValue: "Candles")
   static let lineStyle = LocalizedStringResource("chart.style.line", defaultValue: "Line")

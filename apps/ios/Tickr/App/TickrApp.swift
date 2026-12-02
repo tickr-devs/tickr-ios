@@ -29,6 +29,8 @@ struct TickrApp: App {
     WindowGroup {
       PhoneSignInGate(opening: opening)
         .withoutScrollIndicators()
+        // Long-press hints (`hint`) draw their bubble over the whole window.
+        .hintHost()
         .environment(\.risesHeld, !flying && !landed)
         .environment(\.risesLead, landed ? .zero : Tokens.Motion.launchFlySeconds)
         .environment(\.launchMarkHeld, !landed)

@@ -3265,6 +3265,23 @@
         }
       }
     },
+    "chart.indicator.bollChip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bollinger"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bollinger"
+          }
+        }
+      }
+    },
     "chart.indicator.bollLower" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3435,6 +3452,23 @@
         }
       }
     },
+    "chart.indicator.maChip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MA"
+          }
+        }
+      }
+    },
     "chart.indicator.maToggle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3482,6 +3516,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "RSI"
+          }
+        }
+      }
+    },
+    "chart.indicator.stochChip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estoc"
           }
         }
       }
@@ -3628,13 +3679,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Panes below"
+            "value" : "Under the chart"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paneles inferiores"
+            "value" : "Bajo el gráfico"
           }
         }
       }

@@ -3,7 +3,7 @@ import TickrDesign
 import TickrKit
 
 /// The Chart tab: one symbol's candles on one recorded day, with the bot's indicator lines, its
-/// entry, exit and stop, and the day's trades. Pick the day with the day capsule's menu (or a swipe
+/// entry, exit and stop, and the day's trades. Pick the day with the day capsule's calendar (or a swipe
 /// across the top bar), the symbol with the chips, the timeframe under the chart; touch and hold the chart for a candle.
 /// In landscape (IOS2Landscape board) the chart stands on the left, as tall as the screen allows,
 /// the chips and the day's cards on the right, and the chart's controls behind one button in the
@@ -345,6 +345,8 @@ private struct DayBar: View {
   let url: URL
   /// Opens the chart's controls; nil where they stand under the chart (portrait).
   let options: (@MainActor () -> Void)?
+  /// The trading day calendar is open.
+  @State private var showsDays = false
 
   var body: some View {
     HStack(alignment: .center, spacing: Tokens.Space.s) {
@@ -411,49 +413,38 @@ private struct DayBar: View {
     return day == app.today ? String(localized: L10n.Common.today(text)) : text
   }
 
-  /// The capsule: "Today" on today, else the shown day; a tap opens the menu of recorded days.
-  /// With one day to choose from (the demo day, the only recorded day) the day is plain text.
+  /// The capsule: "Today" on today, else the shown day; a tap opens the trading day calendar
+  /// (`TradingDayPicker`, p-daypick) in a sheet, as on Home. With one day to choose from (the demo
+  /// day, the only recorded day) the day is plain text.
   @ViewBuilder
   private var dayCapsule: some View {
     let caption = chart.isToday ? nil : DayText.day((chart.selectedDay ?? app.today).noonInNewYork)
     let label = Text(DayWords.label(fullDay(chart.selectedDay ?? app.today)))
     if steps.visible || (chart.days.isEmpty && !chart.dayLocked) {
-      Menu {
-        ForEach(chart.days) { summary in dayItem(summary) }
-      } label: {
-        DayCapsule(caption: caption)
-      }
-      .menuStyle(.button)
-      .buttonStyle(DayButtonStyle())
-      // While the days are read the capsule waits in its place.
-      .disabled(chart.days.isEmpty)
-      .accessibilityLabel(label)
+      Button { showsDays = true } label: { DayCapsule(caption: caption) }
+        .buttonStyle(DayButtonStyle())
+        // While the days are read the capsule waits in its place.
+        .disabled(chart.days.isEmpty)
+        .accessibilityLabel(label)
+        .sheet(isPresented: $showsDays) {
+          let open = $showsDays
+          CardSheet(title: DayWords.title, subtitle: nil, close: { open.wrappedValue = false }, rows: { calendar })
+        }
     } else {
       DayCapsule(caption: caption, opens: false)
         .accessibilityLabel(label)
     }
   }
 
-  /// One recorded day in the menu: the day, its result under it (after fees once known), and a
-  /// check on the shown one.
-  private func dayItem(_ summary: DaySummary) -> some View {
-    let shown = summary.day == chart.selectedDay
-    return Button {
-      if !shown { Task { await chart.show(summary.day, from: url) } }
-    } label: {
-      Text(verbatim: fullDay(summary.day))
-      if summary.trades > 0 {
-        Text(verbatim: Money.signedUSD(summary.resultUsd.value))
-      } else {
-        Text(ChartText.noTrades)
-      }
-      if shown { Image(systemName: Self.shownSymbol) }
+  /// The trading day calendar; a pick shows the day (none: today, live) and closes the sheet.
+  private var calendar: some View {
+    TradingDayPicker(days: chart.days, today: app.today, shown: chart.selectedDay ?? app.today,
+      next: app.response?.nextSessionDay) { picked in
+      showsDays = false
+      let day = picked ?? app.today
+      if day != chart.selectedDay { Task { await chart.show(day, from: url) } }
     }
-    .accessibilityAddTraits(shown ? .isSelected : [])
   }
-
-  /// The shown day's mark in the menu.
-  static let shownSymbol = "checkmark"
 
   /// The shown candles' high, low and volume, small and dim beside the day capsule, as on the design.
   private var dayStats: some View {
@@ -617,6 +608,8 @@ private struct ChartControls: View {
   let series: ChartSeries?
   @Binding var lines: CandleChart.Lines
   @Binding var viewport: ChartViewport
+  /// The second row of indicator chips is open under ƒx.
+  @State private var showsMore = false
 
   var body: some View {
     @Bindable var chart = chart
@@ -637,37 +630,31 @@ private struct ChartControls: View {
       }
       // Candles or a line on a row of its own, as on the design.
       styleSwitch
-      // The design's four common lines as chips; the rest in the "ƒx" menu.
+      // The design's four common lines as chips; "ƒx" opens a second row of chips for the rest in
+      // place, never a menu (p-nomenus).
       ChipFlow(spacing: Tokens.Space.s) {
         toggle(ChartText.vwap, isOn: $lines.vwap)
         toggle(ChartText.emaChip(Indicators.fastEMAPeriod), isOn: $lines.fastEMA)
         toggle(ChartText.volumeChip, isOn: $lines.volume)
         toggle(ChartText.atr(Indicators.atrPeriod), isOn: $lines.atr)
-        Menu {
-          Section {
-            Toggle(isOn: $lines.slowEMA) { Text(ChartText.ema(Indicators.slowEMAPeriod)) }
-            Toggle(isOn: $lines.movingAverages) { Text(ChartText.movingAverages) }
-            Toggle(isOn: $lines.bollinger) { Text(ChartText.bollinger) }
-          } header: {
-            Text(ChartText.overlays)
-          }
-          Section {
-            Toggle(isOn: $lines.macd) { Text(ChartText.macdToggle) }
-            Toggle(isOn: $lines.stochastic) { Text(ChartText.stochasticToggle) }
-            Toggle(isOn: $lines.rsi) { Text(ChartText.rsiToggle) }
-          } header: {
-            Text(ChartText.panes)
-          }
+        Button {
+          withAnimation(Tokens.Motion.quick) { showsMore.toggle() }
         } label: {
-          // "ƒx ▾", as on the design.
+          // "ƒx ▾", turned up while the row is open.
           HStack(spacing: Tokens.Space.xxs) {
             Image(systemName: Self.indicatorsSymbol)
-            Image(systemName: Self.menuSymbol).imageScale(.small)
+            Image(systemName: Self.menuSymbol)
+              .imageScale(.small)
+              .rotationEffect(showsMore ? .degrees(Self.openDegrees) : .zero)
           }
-          .chipFace(selected: false)
-          .accessibilityLabel(Text(ChartText.indicators))
         }
-        .menuActionDismissBehavior(.disabled)
+        .buttonStyle(.chip(selected: showsMore || moreOn))
+        .accessibilityLabel(Text(ChartText.indicators))
+        .accessibilityAddTraits(showsMore ? .isSelected : [])
+      }
+      if showsMore {
+        moreLines
+          .transition(.opacity)
       }
     }
     .foregroundStyle(Palette.infoText)
@@ -718,9 +705,53 @@ private struct ChartControls: View {
     .fixedSize()
   }
 
-  /// Symbols of the indicator menu's chip ("ƒx ▾").
+  /// Symbols of the indicators' chip ("ƒx ▾"), and how far its chevron turns while the row is
+  /// open, in degrees.
   static let indicatorsSymbol = "function"
   static let menuSymbol = "chevron.down"
+  static let openDegrees: Double = 180
+
+  /// Any line of the second row is drawn: the ƒx chip shows it chosen while its row is closed.
+  private var moreOn: Bool {
+    lines.slowEMA || lines.movingAverages || lines.bollinger || lines.macd || lines.stochastic || lines.rsi
+  }
+
+  /// The second row under ƒx (board PNoMenus): "On the price" and "Under the chart", each with its
+  /// toggle chips, on a sunken panel.
+  private var moreLines: some View {
+    let shape = RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous)
+    return VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      group(ChartText.overlays) {
+        toggle(ChartText.emaChip(Indicators.slowEMAPeriod), isOn: $lines.slowEMA)
+          .accessibilityLabel(Text(ChartText.ema(Indicators.slowEMAPeriod)))
+        toggle(ChartText.maChip, isOn: $lines.movingAverages)
+          .accessibilityLabel(Text(ChartText.movingAverages))
+        toggle(ChartText.bollingerChip, isOn: $lines.bollinger)
+          .accessibilityLabel(Text(ChartText.bollinger))
+      }
+      group(ChartText.panes) {
+        toggle(ChartText.macdToggle, isOn: $lines.macd)
+        toggle(ChartText.stochasticChip, isOn: $lines.stochastic)
+          .accessibilityLabel(Text(ChartText.stochasticToggle))
+        toggle(ChartText.rsiToggle, isOn: $lines.rsi)
+      }
+    }
+    .padding(Tokens.Space.s)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Palette.surfaceSunken, in: shape)
+    .overlay(shape.strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
+  }
+
+  private func group(_ title: LocalizedStringResource, @ViewBuilder chips: () -> some View) -> some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      Text(title)
+        .font(Tokens.Typography.label)
+        .textCase(.uppercase)
+        .foregroundStyle(Palette.textQuaternary)
+        .accessibilityAddTraits(.isHeader)
+      ChipFlow(spacing: Tokens.Space.s) { chips() }
+    }
+  }
 
   /// Candles or a line: the apps' segmented switch with the design's glyphs, as on the Mac.
   private var styleSwitch: some View {

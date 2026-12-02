@@ -21,10 +21,22 @@ public enum DayPick {
     case next
     /// A weekday with nothing to show (no records, or ahead of today).
     case empty
+    /// A day of a calendar limited to given days (`only`) with no recorded row: picked, with no
+    /// result to show.
+    case available
   }
 
-  /// The kind of `day`'s cell; `summary` the bot's row of it, `next` the next session's day.
-  public static func kind(_ day: WireDate, summary: DaySummary?, today: WireDate, next: WireDate?) -> Kind {
+  /// The kind of `day`'s cell; `summary` the bot's row of it, `next` the next session's day;
+  /// `only` limits the days that can be picked to these, whether recorded or not.
+  public static func kind(
+    _ day: WireDate, summary: DaySummary?, today: WireDate, next: WireDate?, only: Set<WireDate>? = nil
+  ) -> Kind {
+    if let only {
+      // A calendar of given days (the Lab's replay days): only they can be picked, recorded or not.
+      guard only.contains(day) else { return summary?.session == .closed ? .closed : .empty }
+      guard let summary else { return .available }
+      return .recorded(summary, half: summary.session == .half)
+    }
     if let summary {
       switch summary.session {
       case .closed: return .closed

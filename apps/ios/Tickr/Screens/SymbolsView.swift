@@ -19,6 +19,8 @@ struct SymbolsView: View {
   @State private var selected: SelectedSymbol?
   /// The fast mover rule shows under its caption.
   @State private var showsRule = false
+  /// The sort chips show under the controls.
+  @State private var showsSort = false
 
   init(tab: SymbolsTab) {
     _tab = State(initialValue: tab)
@@ -26,10 +28,12 @@ struct SymbolsView: View {
 
   /// Accessibility id of the screen, for the UI tests.
   static let id = "symbols"
-  /// SF Symbols of the search field and the sort menu.
+  /// SF Symbols of the search field, the sort button and the sorted chip's direction.
   static let searchSymbol = "magnifyingglass"
   static let sortSymbol = "arrow.up.arrow.down"
-  /// The columns the sort menu offers, as the table's titles name them.
+  static let ascendingSymbol = "arrow.up"
+  static let descendingSymbol = "arrow.down"
+  /// The columns the sort chips offer, as the table's titles name them.
   static let sortColumns: [SymbolsColumn] = [.stage, .change, .last, .symbol, .screener, .atr, .volume, .dollars, .time]
 
   private var shownOrder: SymbolsOrder { order ?? SymbolsOrder.standard(tab) }
@@ -134,7 +138,7 @@ struct SymbolsView: View {
 
   /// The All / Passed / Dropped here switch with counts and the stage's caption under it, or the
   /// fast movers' caption with an "i" that opens their rule under it (mockup IOSSymbols); then
-  /// the sort menu.
+  /// the sort button, whose chips open under them.
   private var controls: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       HStack(alignment: .center, spacing: Tokens.Space.s) {
@@ -164,6 +168,10 @@ struct SymbolsView: View {
           .fixedSize(horizontal: false, vertical: true)
           .transition(.opacity)
       }
+      if showsSort {
+        sortChips
+          .transition(.opacity)
+      }
     }
   }
 
@@ -183,15 +191,10 @@ struct SymbolsView: View {
     .accessibilityAddTraits(showsRule ? .isSelected : [])
   }
 
+  /// The sort button: opens the row of sort chips under the controls, in place (p-nomenus).
   private var sortMenu: some View {
-    Menu {
-      Picker(selection: Binding(get: { shownOrder.column }, set: { order = shownOrder.clicked($0) })) {
-        ForEach(Self.sortColumns) { column in
-          Text(column.title(fastMovers: tab == .fastMovers)).tag(column)
-        }
-      } label: {
-        Text(L10n.Symbols.sort)
-      }
+    Button {
+      withAnimation(Tokens.Motion.quick) { showsSort.toggle() }
     } label: {
       Image(systemName: Self.sortSymbol)
         .font(Tokens.Typography.headerSymbol)
@@ -199,6 +202,34 @@ struct SymbolsView: View {
         .frame(width: Tokens.Size.touchTarget, height: Tokens.Size.touchTarget)
         .contentShape(Rectangle())
     }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text(L10n.Symbols.sort))
+    .accessibilityAddTraits(showsSort ? .isSelected : [])
+  }
+
+  /// The table's columns as chips: the sorted one chosen, with its direction; a tap on it turns
+  /// the direction, a tap on another sorts by that one.
+  private var sortChips: some View {
+    ChipFlow(spacing: Tokens.Space.s) {
+      ForEach(Self.sortColumns) { column in
+        let sorted = column == shownOrder.column
+        Button {
+          order = shownOrder.clicked(column)
+        } label: {
+          HStack(spacing: Tokens.Space.xxs) {
+            Text(column.title(fastMovers: tab == .fastMovers))
+            if sorted {
+              Image(systemName: shownOrder.ascending ? Self.ascendingSymbol : Self.descendingSymbol)
+                .imageScale(.small)
+                .accessibilityHidden(true)
+            }
+          }
+        }
+        .buttonStyle(.chip(selected: sorted))
+        .accessibilityAddTraits(sorted ? .isSelected : [])
+      }
+    }
+    .accessibilityElement(children: .contain)
     .accessibilityLabel(Text(L10n.Symbols.sort))
   }
 
