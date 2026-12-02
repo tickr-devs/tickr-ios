@@ -662,7 +662,7 @@ plus "ickr" in Manrope 700 and ".bot" in a muted grey.
   and level (`BrandLetter` in `textPrimary`, level in `brandLine`, `brandMuted` when muted)
   cropped to `Wordmark.crop`, then "ickr" (Manrope 700, `textPrimary`) and ".bot" (Manrope 500,
   `wordmarkDomain`, as the site) in bundled subsets (`TickrWordmark-Bold/Medium.ttf`, OFL) at `wordmarkTextShare` of its
-  height: it reads "tickr.bot"; the Home Screen and Dock name stays "tickr".
+  height: it reads "tickr.bot"; the Home Screen name is "tickr.bot" too, the Dock name stays "Tickr".
   `rest` (0…1) shows that much of "ickr.bot", for the openings. Heights: `wordmark` (Mac Overview header, iPhone Home bar and
   sign-in), `wordmarkSmall`, `wordmarkLaunch` (openings, Mac and iPad sign-in). No "Operator"
   word anywhere: the header is the wordmark and the Paper/Live badge.
