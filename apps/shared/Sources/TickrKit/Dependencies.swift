@@ -46,6 +46,12 @@ extension Container {
     self { AppUpdateGate(build: .main) }.cached
   }
 
+  /// Whether the app is in front (`AppForeground`): one per app run, so `APIClient` sends a read
+  /// cut by a suspension once more on every screen as soon as the app is back.
+  public var appForeground: Factory<AppForeground> {
+    self { AppForeground() }.cached
+  }
+
   /// The demo day the apps carry (`DemoDay.jsonl`, `tickr demo --record`), playing in a loop
   /// from the moment it is first asked for. One per app run, so every screen sees the same frame.
   public var demoSource: Factory<DemoSource> {
