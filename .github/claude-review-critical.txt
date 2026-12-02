@@ -6,13 +6,20 @@
 # here when it finds trading-critical, sign-in or startup code that none covers.
 
 # Sign-in, the session with the bot and where its credentials are kept.
-apps/macos/Tickr/SignIn/*
+*SignIn*
+*Passkey*
 apps/shared/Sources/TickrKit/BotSession.swift
+apps/ios/Tickr/App/Connection.swift
 *Keychain*
+# Where the session and keychain services are registered.
+*Dependencies.swift
 # Every call to the bot (credentials on each request, and the commands that act on trading).
 apps/shared/Sources/TickrKit/APIClient*
 # Capabilities and keychain access groups.
 *.entitlements
-# The rules and the review and release machinery.
+# The rules, their enforcers, and the review and release machinery.
 CLAUDE.md
+docs/design-system.md
+apps/scripts/check_*
+tests/test_no_*
 .github/*
