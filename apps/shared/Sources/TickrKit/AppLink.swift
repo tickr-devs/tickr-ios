@@ -1,12 +1,13 @@
 import Foundation
 
-/// The iPhone app's screens a Live Activity button opens: `tickr://positions`, `tickr://chart`,
-/// `tickr://activity`. The app registers the scheme (project.yml) and selects the tab.
+/// The iPhone app's screens a Live Activity button opens: `tickrbot://positions`,
+/// `tickrbot://chart`, `tickrbot://activity`. The app registers the scheme (project.yml) and
+/// selects the tab.
 public enum AppLink: String, CaseIterable, Sendable {
   case positions, chart, activity
 
   /// The app's URL scheme.
-  public static let scheme = "tickr"
+  public static let scheme = "tickrbot"
 
   /// The link that opens this screen.
   public var url: URL {
