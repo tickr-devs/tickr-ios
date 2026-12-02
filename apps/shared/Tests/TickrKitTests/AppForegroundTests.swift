@@ -32,6 +32,25 @@ import Testing
     #expect(transport.sent.count == 2)
   }
 
+  @Test func readSentAgainCarriesATokenTakenAnew() async throws {
+    let foreground = Container.shared.appForeground()
+    let clock = TestClock()
+    let renewals = ScriptedTransport([.http(APIClient.ok, sessionJSON("a2", "r2"))])
+    let bot = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: renewals, now: { clock.now })
+    await bot.signedIn(try signedInAnswer("a1", "r1"))
+    let reads = ScriptedTransport([.failure(.networkConnectionLost), .http(APIClient.ok, "{}")])
+    reads.whileSending {
+      foreground.wentToBackground()
+      // Away for longer than the access token lives.
+      clock.advance(900)
+      Task { foreground.cameToFront() }
+    }
+    let client = APIClient(baseURL: BotAddress.url, session: bot, transport: reads)
+    await #expect(performing: { try await client.status() }, throws: isUnreadable)
+    #expect(reads.sent.map { $0.value(forHTTPHeaderField: "Authorization") } == ["Bearer a1", "Bearer a2"])
+    #expect(renewals.sent.count == 1)
+  }
+
   @Test func readFailedInTheForegroundIsNotSentAgain() async {
     let transport = ScriptedTransport([.failure(.networkConnectionLost), .http(APIClient.ok, "{}")])
     await #expect(performing: { try await client(transport).status() }, throws: isUnreachable)

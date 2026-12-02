@@ -4,27 +4,22 @@ import FoundationNetworking
 #endif
 
 extension APIClient {
-  /// The answer to `request`. A command is sent once: whether it left is the caller's. A read
-  /// cut because the app went to the background meanwhile (`AppForeground`) is sent once more as
-  /// soon as the app is in front again; a read that lost its connection before writing a byte (a
-  /// connection that died while the app was suspended fails so on its first request) reached no
-  /// one and is sent once more at once, on a new connection.
-  func answer(_ request: URLRequest) async throws -> (Data, URLResponse) {
-    guard request.httpMethod == Self.get else { return try await transport.response(to: request) }
-    let foreground = Container.shared.appForeground()
-    let leaves = foreground.count
-    do {
-      return try await read(request)
-    } catch where foreground.leftSince(leaves) && !(error is CancellationError) {
-      try await foreground.inFront()
-      return try await read(request)
-    }
+  /// `request` with the signed-in device's current access token (renewed first when it has run
+  /// out), and that token; `request` as it is without a session.
+  func signed(_ request: URLRequest) async throws -> (URLRequest, String?) {
+    var request = request
+    let token = try await session?.accessToken()
+    if let token { request.setValue("\(Self.bearerScheme) \(token)", forHTTPHeaderField: Self.authorizationHeader) }
+    return (request, token)
   }
 
-  /// One read, sent again at once when its first attempt lost its connection before writing a
-  /// byte (a pooled connection that died during a suspension). Any other unsent failure (no
-  /// network, no host) would only fail again, so it is not repeated.
-  private func read(_ request: URLRequest) async throws -> (Data, URLResponse) {
+  /// The answer to `request`. A command is sent once: whether it left is the caller's. A read
+  /// that lost its connection before writing a byte (a connection that died while the app was
+  /// suspended fails so on its first request) reached no one and is sent once more at once, on a
+  /// new connection; any other unsent failure (no network, no host) would only fail again. A
+  /// read cut by a suspension itself is read again by `perform` once the app is in front.
+  func answer(_ request: URLRequest) async throws -> (Data, URLResponse) {
+    guard request.httpMethod == Self.get else { return try await transport.response(to: request) }
     do {
       return try await transport.answerOnce(to: request)
     } catch let unsent as UnsentRequest {

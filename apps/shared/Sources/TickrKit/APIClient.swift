@@ -152,7 +152,7 @@ public struct APIClient: Sendable {
   private let token: String?
   /// The signed-in device's tokens (`BotSession`): each request carries its current access token,
   /// renewed first when it has run out. Nil for a fixed `token` or none.
-  private let session: BotSession?
+  let session: BotSession?
 
   public init(
     baseURL: URL = APIClient.defaultBaseURL, token: String? = nil, session: BotSession? = nil,
@@ -353,14 +353,23 @@ public struct APIClient: Sendable {
     return demo || !url.path.hasSuffix(decisionsPath)
   }
 
-  func perform<T: Decodable>(_ request: URLRequest, expect: Int) async throws -> T {
-    var request = request
-    let sentToken = try await session?.accessToken()
-    if let sentToken { request.setValue("\(Self.bearerScheme) \(sentToken)", forHTTPHeaderField: Self.authorizationHeader) }
+  func perform<T: Decodable>(_ unsigned: URLRequest, expect: Int) async throws -> T {
+    let foreground = Container.shared.appForeground()
+    let leaves = foreground.count
+    var (request, sentToken) = try await signed(unsigned)
     let data: Data
     let response: URLResponse
     do {
       (data, response) = try await answer(request)
+    } catch where request.httpMethod == Self.get && foreground.leftSince(leaves) && !(error is CancellationError) {
+      // Cut by a suspension: read again once in front, with the token taken anew (`AppForeground`).
+      try await foreground.inFront()
+      (request, sentToken) = try await signed(unsigned)
+      do {
+        (data, response) = try await answer(request)
+      } catch {
+        throw Self.transportFailure(error)
+      }
     } catch {
       throw Self.transportFailure(error)
     }
