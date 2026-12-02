@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "live.activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actividad"
+          }
+        }
+      }
+    },
     "live.alarm" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -52,104 +69,36 @@
         }
       }
     },
-    "live.brand" : {
+    "live.chart" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tickr"
+            "value" : "Chart"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tickr"
+            "value" : "Gráfico"
           }
         }
       }
     },
-    "live.confirmed" : {
+    "live.flatWorking" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ confirmed at broker %2$@ ago"
+            "value" : "No positions · bot working"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · confirmación del bróker hace %2$@"
-          }
-        }
-      }
-    },
-    "live.flat" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flat"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin posiciones"
-          }
-        }
-      }
-    },
-    "live.flatClosed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flat · all positions closed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin posiciones · todas cerradas"
-          }
-        }
-      }
-    },
-    "live.more" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%lld more"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%lld más"
-          }
-        }
-      }
-    },
-    "live.moreOpen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%1$lld more · %2$@ open"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%1$lld más · %2$@ abiertas"
+            "value" : "Sin posiciones · bot en marcha"
           }
         }
       }
@@ -171,19 +120,19 @@
         }
       }
     },
-    "live.pausedBecause" : {
+    "live.positions" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entries paused · %@"
+            "value" : "Positions"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entradas en pausa · %@"
+            "value" : "Posiciones"
           }
         }
       }
@@ -197,13 +146,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Tickr · %lld position protected"
+                  "value" : "%lld position protected"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Tickr · %lld positions protected"
+                  "value" : "%lld positions protected"
                 }
               }
             }
@@ -215,13 +164,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Tickr · %lld posición protegida"
+                  "value" : "%lld posición protegida"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Tickr · %lld posiciones protegidas"
+                  "value" : "%lld posiciones protegidas"
                 }
               }
             }
@@ -297,6 +246,23 @@
         }
       }
     },
+    "live.since" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "since %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desde las %@"
+          }
+        }
+      }
+    },
     "live.stopAt" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -314,70 +280,19 @@
         }
       }
     },
-    "live.stops" : {
+    "live.updated" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stops"
+            "value" : "Updated %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stops"
-          }
-        }
-      }
-    },
-    "live.stopsAt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stops %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stops %@"
-          }
-        }
-      }
-    },
-    "live.symbolStop" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ stop"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop de %@"
-          }
-        }
-      }
-    },
-    "live.symbolStopAt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ stop %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop de %1$@ %2$@"
+            "value" : "Actualizado %@"
           }
         }
       }
@@ -395,40 +310,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin actualización reciente"
-          }
-        }
-      }
-    },
-    "live.waitingFootnote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Figures as of %@ · waiting for the next update"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Datos de las %@ · esperando actualización"
-          }
-        }
-      }
-    },
-    "live.waitingNext" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting for the next update"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esperando actualización"
           }
         }
       }
