@@ -61,6 +61,12 @@ import Testing
     #expect(transport.sent.count == 2)
   }
 
+  @Test func readWithNoNetworkIsNotSentAgain() async {
+    let transport = ScriptedTransport([.unsent(.notConnectedToInternet), .http(APIClient.ok, "{}")])
+    await #expect(throws: APIError.self) { try await client(transport).status() }
+    #expect(transport.sent.count == 1)
+  }
+
   @Test func commandThatLeftNoByteIsNeverSentAgain() async {
     let transport = ScriptedTransport([.unsent(.networkConnectionLost), .http(APIClient.ok, "{}")])
     await #expect(throws: (any Error).self) { try await client(transport).startBot() }
