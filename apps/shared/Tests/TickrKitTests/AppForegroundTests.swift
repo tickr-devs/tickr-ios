@@ -16,19 +16,26 @@ import Testing
     return false
   }
 
+  /// Returns once a read waits for the app to come back.
+  private func waiting(_ foreground: AppForeground) async {
+    while foreground.waiters == .zero { await Task.yield() }
+  }
+
   private func isUnreachable(_ error: any Error) -> Bool {
     if case .unreachable = error as? APIError { return true }
     return false
   }
 
-  @Test func readCutInTheBackgroundIsSentAgainInFront() async {
+  @Test func readCutInTheBackgroundWaitsAndIsSentAgainInFront() async {
     let foreground = Container.shared.appForeground()
     let transport = ScriptedTransport([.failure(.networkConnectionLost), .http(APIClient.ok, "{}")])
-    transport.whileSending {
-      foreground.wentToBackground()
-      Task { foreground.cameToFront() }
-    }
-    await #expect(performing: { try await client(transport).status() }, throws: isUnreadable)
+    transport.whileSending { foreground.wentToBackground() }
+    let client = client(transport)
+    let read = Task { try await client.status() }
+    await waiting(foreground)
+    #expect(transport.sent.count == 1)
+    foreground.cameToFront()
+    await #expect(performing: { try await read.value }, throws: isUnreadable)
     #expect(transport.sent.count == 2)
   }
 
@@ -43,10 +50,12 @@ import Testing
       foreground.wentToBackground()
       // Away for longer than the access token lives.
       clock.advance(900)
-      Task { foreground.cameToFront() }
     }
     let client = APIClient(baseURL: BotAddress.url, session: bot, transport: reads)
-    await #expect(performing: { try await client.status() }, throws: isUnreadable)
+    let read = Task { try await client.status() }
+    await waiting(foreground)
+    foreground.cameToFront()
+    await #expect(performing: { try await read.value }, throws: isUnreadable)
     #expect(reads.sent.map { $0.value(forHTTPHeaderField: "Authorization") } == ["Bearer a1", "Bearer a2"])
     #expect(renewals.sent.count == 1)
   }
@@ -95,17 +104,26 @@ import Testing
   @Test func waitForTheFrontEndsWhenTheAppComesBack() async throws {
     let foreground = AppForeground()
     foreground.wentToBackground()
-    let waiting = Task { try await foreground.inFront() }
+    let wait = Task { try await foreground.inFront() }
+    await waiting(foreground)
     foreground.cameToFront()
-    try await waiting.value
-    #expect(foreground.leftSince(.zero))
+    try await wait.value
+    #expect(foreground.waiters == .zero)
   }
 
   @Test func waitForTheFrontEndsWhenItsTaskIsCancelled() async {
     let foreground = AppForeground()
     foreground.wentToBackground()
-    let waiting = Task { try await foreground.inFront() }
-    waiting.cancel()
-    await #expect(throws: CancellationError.self) { try await waiting.value }
+    let wait = Task { try await foreground.inFront() }
+    await waiting(foreground)
+    wait.cancel()
+    await #expect(throws: CancellationError.self) { try await wait.value }
+    #expect(foreground.waiters == .zero)
+  }
+
+  @Test func inFrontTheWaitEndsAtOnce() async throws {
+    let foreground = AppForeground()
+    try await foreground.inFront()
+    #expect(foreground.waiters == .zero)
   }
 }

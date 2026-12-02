@@ -25,6 +25,9 @@ public final class AppForeground: Sendable {
   /// How many times the app has gone to the background so far.
   public var count: UInt64 { state.withLock { $0.leaves } }
 
+  /// Reads waiting for the app to come back (tests wait for one before they bring it back).
+  var waiters: Int { state.withLock { $0.waiting.count } }
+
   /// Whether the app went to the background since `count` was taken.
   public func leftSince(_ count: UInt64) -> Bool { self.count != count }
 
