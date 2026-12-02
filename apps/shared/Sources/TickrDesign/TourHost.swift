@@ -96,19 +96,14 @@ struct TourTargetMark: ViewModifier {
         guard let frame else { return }
         report(frame)
       }
-      .onDisappear {
-        Container.shared.tour().gone(target, mark: mark)
-        if !part { Container.shared.tour().anchorGone(target, mark: mark) }
-      }
+      .onDisappear { Container.shared.tour().gone(target, mark: mark) }
       // The scroll's id on a mark behind the view: the view keeps its own identity and id. A part
       // carries none: its target's first row does (`tourScrollID`), the one id a scroll finds.
       .background { if !part { Color.clear.id(target) } }
   }
 
   private func report(_ frame: CGRect) {
-    let tour = Container.shared.tour()
-    tour.report(target, frame: frame, mark: mark, part: part)
-    if !part { tour.reportAnchor(target, frame: frame, mark: mark) }
+    Container.shared.tour().report(target, frame: frame, mark: mark, part: part)
   }
 }
 

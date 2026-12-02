@@ -72,10 +72,11 @@ struct TourScroll: ViewModifier {
     return TourScrollAim(visible: visible, floor: tour.clearance.floor, tip: tour.clearance.tip)
   }
 
-  /// The tip's best target has not reported: the last scroll may have been dropped.
+  /// The target to scroll to has not reported: the last scroll may have been dropped. Once one of
+  /// the tip's targets has, the scroll to it stands (a retry to another would undo it).
   private func retry() {
-    guard let best = tour.step?.targets.first, tour.frames[best] == nil else { return }
-    scroll(to: best, animated: false)
+    guard let target = aim, tour.frames[target] == nil else { return }
+    scroll(to: target, animated: false)
   }
 
   /// The scroll stopped with the target still not where it fits: moved once more, a few times at
@@ -90,9 +91,10 @@ struct TourScroll: ViewModifier {
   /// Unanimated, a repeat lands at once: its own move reports no further change.
   private func scroll(to target: TourTarget? = nil, animated: Bool) {
     guard let target = target ?? aim else { return }
+    // The view carrying the scroll id: a whole target's own, a form section's first row.
     let anchor = fit.flatMap { fit in
       tour.frames[target].flatMap { frame in
-        tour.anchor(target).flatMap { fit.anchor(id: $0, shift: fit.shift(target: frame)) }
+        fit.anchor(id: tour.anchor(target) ?? frame, shift: fit.shift(target: frame))
       }
     }
     withAnimation(animated && !reduceMotion ? Tokens.Motion.standard : nil) {

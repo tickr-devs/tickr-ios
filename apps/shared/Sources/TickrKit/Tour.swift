@@ -198,8 +198,9 @@ public final class Tour {
   /// Where the screen is free of the tour's own controls, for a screen that scrolls its target
   /// into view (`TourClearance`); the tour layer keeps it. Not observed: read when scrolling.
   @ObservationIgnored public var clearance = TourClearance()
-  /// The view each target's scroll id sits on (`reportAnchor`), by the view that reported it, in
-  /// the window's coordinates. Not observed: a scroll moves these on every frame.
+  /// The view carrying the scroll id of each target drawn in parts (`reportAnchor`; a whole
+  /// target carries its own), by the view that reported it, in the window's coordinates. Not
+  /// observed: a scroll moves these on every frame.
   @ObservationIgnored private var anchors: [TourTarget: (mark: UUID, frame: CGRect)] = [:]
   /// Every marked room, the last reported last: the room shown is that one's.
   @ObservationIgnored private var rooms: [(mark: UUID, frame: CGRect)] = []
@@ -326,7 +327,8 @@ public final class Tour {
     if anchors[target]?.mark == mark { anchors[target] = nil }
   }
 
-  /// Where the view carrying `target`'s scroll id is; nil when none is on screen.
+  /// Where the view carrying the scroll id of `target`, drawn in parts, is; nil for a whole target
+  /// (it carries its own) and when none is on screen.
   public func anchor(_ target: TourTarget) -> CGRect? { anchors[target]?.frame }
 
   /// The screen marked `mark` has `frame` as the room for the tour's controls: the last screen to
