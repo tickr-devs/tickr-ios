@@ -1,0 +1,15 @@
+# Paths whose changes are always reviewed by the critical-path model (CRITICAL_MODEL in
+# .github/scripts/claude_review.py), without a triage. Read from the base branch by the
+# claude-review workflow. One pattern per line, matched case-sensitively against every changed
+# path (old and new names); "*" also matches "/", so a folder pattern covers new files in it.
+# A pull request that matches nothing is triaged by meaning, and the reviewer asks for a pattern
+# here when it finds trading-critical, sign-in or startup code that none covers.
+
+# Sign-in, the session with the bot and where its credentials are kept.
+apps/macos/Tickr/SignIn/*
+apps/shared/Sources/TickrKit/APIClient+Session.swift
+apps/shared/Sources/TickrKit/BotSession.swift
+*Keychain*
+# The rules and the review and release machinery.
+CLAUDE.md
+.github/*
