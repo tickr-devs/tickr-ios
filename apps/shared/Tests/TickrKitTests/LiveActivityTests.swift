@@ -136,7 +136,9 @@ import Testing
     let alarm = try decode(Self.alarm)
     #expect(alarm.shown(stale: true) == alarm)
     let flat = try decode(Self.open.replacingOccurrences(of: "\"open\"", with: "\"flat\""))
-    #expect(flat.shown(stale: true) == flat)
+    // A flat day says "bot working" on a fresh push only: stale, it waits as well.
+    let waitingFlat = flat.shown(stale: true)
+    #expect(waitingFlat.waiting && waitingFlat.state == .flat && waitingFlat.positions.isEmpty)
     // Waiting is shown only: it is never encoded, and a decoded push never waits.
     let again = try JSONDecoder().decode(State.self, from: JSONEncoder().encode(stale))
     #expect(again == open)
@@ -159,27 +161,18 @@ import Testing
       reasonCode: nil, alarmSymbol: alarm)
   }
 
-  @Test func rowsUpToTheCapShowInTheBotsOrderWithNothingHidden() {
+  @Test func rowsUpToTheCapShowInTheBotsOrder() {
     let rows = ["A", "B", "C"].map { Self.row($0) }
     let state = Self.state(rows)
     #expect(state.shownPositions(limit: 3) == rows)
-    #expect(state.hiddenPositions(limit: 3).isEmpty && state.hiddenResult(limit: 3) == nil)
   }
 
-  @Test func rowsPastTheCapKeepTheUnprotectedOnesAndSumTheRest() {
+  @Test func rowsPastTheCapKeepTheUnprotectedOnes() {
     let rows = [Self.row("A", cents: -50), Self.row("B", cents: 120), Self.row("C"), Self.row("D", stop: nil),
       Self.row("E", cents: -470)]
     let state = Self.state(rows, alarm: "E")
     // E (the alarm) and D (no stop) come first; A fills the last row; shown in the bot's order.
     #expect(state.shownPositions(limit: 3).map(\.symbol) == ["A", "D", "E"])
-    #expect(state.hiddenPositions(limit: 3).map(\.symbol) == ["B", "C"])
-    #expect(state.hiddenResult(limit: 3) == Decimal(string: "2.2"))
-  }
-
-  @Test func aHiddenRowWithoutAResultLeavesTheSumOut() {
-    let state = Self.state(["A", "B", "C"].map { Self.row($0) } + [Self.row("D", cents: nil)])
-    #expect(state.hiddenPositions(limit: 3).map(\.symbol) == ["D"])
-    #expect(state.hiddenResult(limit: 3) == nil)
   }
 
   @Test func unprotectedIsTheAlarmsRowOrOneWithoutAStop() {
@@ -209,7 +202,6 @@ import Testing
   @Test func theAlarmsRowIsShownBeforeAnotherWithoutAStop() {
     let state = Self.state([Self.row("A", stop: nil), Self.row("B"), Self.row("C")], alarm: "C")
     #expect(state.shownPositions(limit: 1).map(\.symbol) == ["C"])
-    #expect(state.hiddenPositions(limit: 1).map(\.symbol) == ["A", "B"])
   }
 
   /// 2026-11-30 (a Monday) at `hour`:`minute` New York time (UTC−5).

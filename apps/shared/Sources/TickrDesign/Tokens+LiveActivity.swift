@@ -77,10 +77,11 @@ extension Tokens {
     /// The count chip's least height and width, in points.
     public static let chipHeight: CGFloat = 16
     /// Most position rows on the card, whose height the system caps at 160 pt: the count of all
-    /// is on the Positions button.
+    /// is on the Positions button. Fewer are drawn when the words need the room (`ViewThatFits`
+    /// in the card's body): a row never pushes a word or a button out of the card.
     public static let maxRows = 2
     /// The rows while entries are paused (the reason takes a line) or the bot is silent (the
-    /// footnote takes one).
+    /// footnote takes one); none when the reason or the footnote wraps.
     public static let quietRows = 1
     /// The rows while the bot is silent or a stale activity waits for a late update: as last
     /// pushed, dimmed to this opacity, because nothing newer has arrived (mockups p-livesilent,

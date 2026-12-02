@@ -61,6 +61,12 @@ enum LiveSamples {
     unrealizedCents: wideCents)
   static let widest = TickrActivityAttributes.ContentState(state: .paused, dayPnlCents: wideCents,
     positions: [smmt, wide], stopsConfirmedAt: nil, reasonCode: unprotectedCause, alarmSymbol: nil)
+  /// The longest pause reason (two lines in Spanish): the rows give way so it and the buttons stay
+  /// whole.
+  static let longestPauseCause = "stop_out_streak"
+  static let longestPause = TickrActivityAttributes.ContentState(state: .paused, dayPnlCents: dayCents,
+    positions: [abcd, klmn], stopsConfirmedAt: confirmedAt, reasonCode: longestPauseCause, alarmSymbol: nil,
+    statusAt: confirmedAt)
   /// More positions than the rows show, the alarm's last: it stays in view (in the bot's order),
   /// and the Positions button counts them all.
   static let many = TickrActivityAttributes.ContentState(state: .alarm, dayPnlCents: dayCents,
@@ -72,6 +78,7 @@ enum LiveSamples {
 } contentStates: {
   LiveSamples.open
   LiveSamples.paused
+  LiveSamples.longestPause
   LiveSamples.alarm
   LiveSamples.silent
   LiveSamples.answering
@@ -84,6 +91,7 @@ enum LiveSamples {
 } contentStates: {
   LiveSamples.open
   LiveSamples.paused
+  LiveSamples.longestPause
   LiveSamples.alarm
   LiveSamples.silent
   LiveSamples.answering
@@ -96,6 +104,7 @@ enum LiveSamples {
 } contentStates: {
   LiveSamples.open
   LiveSamples.paused
+  LiveSamples.longestPause
   LiveSamples.alarm
   LiveSamples.silent
   LiveSamples.answering
@@ -110,6 +119,7 @@ enum LiveSamples {
   LiveSamples.widest
   LiveSamples.open
   LiveSamples.paused
+  LiveSamples.longestPause
   LiveSamples.alarm
   LiveSamples.silent
   LiveSamples.answering

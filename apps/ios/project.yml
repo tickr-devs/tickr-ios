@@ -130,7 +130,7 @@ targets:
         # tickr.bot's passkeys for the native sign-in (associated domain webcredentials:tickr.bot).
         CODE_SIGN_ENTITLEMENTS: Support/Tickr.entitlements
         ENABLE_PREVIEWS: YES
-  # The trading day's Live Activity (Lock Screen and Dynamic Island, mockup v138), drawn from the
+  # The trading day's Live Activity (Lock Screen and Dynamic Island, mockup v361), drawn from the
   # content-state the bot pushes (TickrKit TickrActivityAttributes). Its own texts and String
   # Catalog (Widgets/Sources/L10n.swift); the versions are the app's (project settings above).
   TickrWidgets:

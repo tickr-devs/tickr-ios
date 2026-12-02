@@ -131,10 +131,28 @@ struct LiveLockScreen: View {
 }
 
 /// Everything under the wordmark and the result, the same on the Lock Screen and the expanded
-/// island: the state line beside "Updated", the pause reason, the rows, the silent footnote and
-/// the buttons.
+/// island. The system caps both at 160 pt and never scrolls, so the rows give way when the words
+/// need the room (a pause reason or a silent footnote that wraps, a large text size): the first of
+/// the layouts that fits is drawn, the words and the buttons always whole.
 struct LiveCardBody: View {
   let state: TickrActivityAttributes.ContentState
+
+  var body: some View {
+    ViewThatFits(in: .vertical) {
+      LiveCardStack(state: state, rows: state.rowLimit)
+      if state.rowLimit > Tokens.LiveActivity.quietRows {
+        LiveCardStack(state: state, rows: Tokens.LiveActivity.quietRows)
+      }
+      LiveCardStack(state: state, rows: .zero)
+    }
+  }
+}
+
+/// The card's body with `rows` position rows: the state line beside "Updated", the pause reason,
+/// the rows, the silent footnote and the buttons.
+struct LiveCardStack: View {
+  let state: TickrActivityAttributes.ContentState
+  let rows: Int
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
@@ -160,8 +178,8 @@ struct LiveCardBody: View {
           .foregroundStyle(Palette.warningText)
           .fixedSize(horizontal: false, vertical: true)
       }
-      if state.rowLimit > 0 {
-        LiveRows(state: state, limit: state.rowLimit)
+      if rows > 0 {
+        LiveRows(state: state, limit: rows)
       }
       // Only what is true while the bot is silent (board PSilentFoot), else nothing.
       if state.isSilent, let footnote = state.silentFootnote(at: .now) {
