@@ -123,31 +123,24 @@ struct ChartTab: View {
     }
   }
 
-  /// The chart and everything around it, loading or read.
-  @ViewBuilder
+  /// The chart and everything around it, loading or read. In portrait one column: the symbols,
+  /// the chart right under them, its range, timeframe, zoom and lines, then why the bot acted.
+  /// In landscape, as on the board, the chart on the left and the symbols, why the bot acted and
+  /// the day's trades on the right; the controls are in the top bar's sheet. One layout for both
+  /// (`BoardColumns`), so turning the phone moves the chart instead of building it again.
   private func board(_ url: URL) -> some View {
-    if compactHeight {
-      // Landscape, as on the board: the chart on the left; the symbols, why the bot acted and
-      // the day's trades on the right. The controls are in the top bar's sheet.
-      HStack(alignment: .top, spacing: Tokens.Space.m) {
-        chartSlot.frame(width: Self.compactChartWidth)
-        VStack(alignment: .leading, spacing: Tokens.Space.m) {
-          SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
-          dayCards
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-      }
-    } else {
-      VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
-        // As on the design: the chart right under the symbols, then its range, timeframe, zoom and
-        // lines, then why the bot acted.
-        chartSlot
-        // The controls stay live while the bars load, as on the Mac: another range or interval
-        // never takes them away and back.
+    BoardColumns(twoColumns: compactHeight, spacing: Tokens.Space.m,
+      leadingWidth: Self.compactChartWidth) {
+      SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
+        .boardColumn(.trailing)
+      chartSlot
+      // The controls stay live while the bars load, as on the Mac: another range or interval
+      // never takes them away and back.
+      if !compactHeight {
         ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
-        dayCards
       }
+      Group { dayCards }
+        .boardColumn(.trailing)
     }
   }
 

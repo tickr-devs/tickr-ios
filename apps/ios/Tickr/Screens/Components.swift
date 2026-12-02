@@ -914,3 +914,79 @@ extension View {
       detailsLabel: ConnectionMessage.detailsLabel, waiting: ConnectionMessage.waiting))
   }
 }
+
+/// The column a view of `BoardColumns` stands in when the board has two columns (an iPhone in
+/// landscape); in one column every view stands in its written order.
+enum BoardColumn {
+  case leading, trailing
+}
+
+/// `BoardColumns` reads each view's column from here; a view without one stands in the leading
+/// column.
+private struct BoardColumnKey: LayoutValueKey {
+  static let defaultValue = BoardColumn.leading
+}
+
+extension View {
+  /// Puts this view in `column` of the enclosing `BoardColumns` when it has two columns. On a
+  /// `Group` it puts each of the group's views there.
+  func boardColumn(_ column: BoardColumn) -> some View {
+    layoutValue(key: BoardColumnKey.self, value: column)
+  }
+}
+
+/// A screen's content in one column (portrait) or two (an iPhone in landscape), as one layout:
+/// the same views move between the two arrangements instead of being built again. With an `if`
+/// between a VStack and an HStack every view on the screen was made anew on each turn of the
+/// phone (the chart and its Swift Charts marks included), which took longer than the rotation:
+/// the system turned the old picture, the rest of the window stayed black until the new views
+/// drew, and then the layout jumped. Kept views also keep their state (the chart's zoom) and move
+/// with the rotation's own animation.
+///
+/// In one column the views stack in order, each offered the whole width, leading-aligned, as a
+/// `VStack(alignment: .leading)`. In two columns each view stands in its `boardColumn`, in the
+/// same order; the columns stand side by side, top-aligned.
+struct BoardColumns: Layout {
+  /// Two columns (an iPhone in landscape) or one.
+  var twoColumns: Bool
+  /// The gap between views in a column and between the columns, in points.
+  var spacing: CGFloat
+  /// The leading column's width in two columns, in points; nil splits the width evenly.
+  var leadingWidth: CGFloat?
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let frames = frames(width: proposal.width, subviews: subviews)
+    let width = proposal.width ?? frames.map(\.maxX).max() ?? 0
+    return CGSize(width: width, height: frames.map(\.maxY).max() ?? 0)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    for (subview, frame) in zip(subviews, frames(width: bounds.width, subviews: subviews)) {
+      subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+        proposal: ProposedViewSize(width: frame.width, height: nil))
+    }
+  }
+
+  /// Each view's frame from the board's top leading corner: offered its column's width, as tall as
+  /// it is at that width, under the view before it in its column.
+  private func frames(width: CGFloat?, subviews: Subviews) -> [CGRect] {
+    let columns = columnFrames(width: width)
+    var tops = [BoardColumn.leading: CGFloat.zero, .trailing: .zero]
+    return subviews.map { subview in
+      let column = twoColumns ? subview[BoardColumnKey.self] : .leading
+      let x = columns[column]?.x ?? 0
+      let offered = columns[column]?.width
+      let size = subview.sizeThatFits(ProposedViewSize(width: offered, height: nil))
+      let top = tops[column] ?? 0
+      tops[column] = top + size.height + spacing
+      return CGRect(x: x, y: top, width: offered ?? size.width, height: size.height)
+    }
+  }
+
+  /// Where each column starts and how wide it is (nil: as wide as its views want).
+  private func columnFrames(width: CGFloat?) -> [BoardColumn: (x: CGFloat, width: CGFloat?)] {
+    guard twoColumns, let width else { return [.leading: (0, width), .trailing: (0, width)] }
+    let leading = leadingWidth ?? (width - spacing) / 2
+    return [.leading: (0, leading), .trailing: (leading + spacing, width - leading - spacing)]
+  }
+}
