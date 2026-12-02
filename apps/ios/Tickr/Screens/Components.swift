@@ -868,8 +868,10 @@ struct SettingsRow<Value: View, Subtitle: View>: View {
       } label: {
         labelView(whole: true)
       }
+      // The icon over the label too, so the label has the row's whole width for its words.
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-        labelView(whole: false)
+        SettingsIcon(systemImage, tone: tone)
+        words(whole: false)
         value
       }
     }
@@ -878,15 +880,20 @@ struct SettingsRow<Value: View, Subtitle: View>: View {
   /// The icon and the label with its line under it; `whole`, the label holds one line.
   private func labelView(whole: Bool) -> some View {
     Label {
-      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        label
-          .fixedSize(horizontal: whole, vertical: true)
-        subtitle
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textQuaternary)
-      }
+      words(whole: whole)
     } icon: {
       SettingsIcon(systemImage, tone: tone)
+    }
+  }
+
+  /// The label over its line; `whole`, the label holds one line.
+  private func words(whole: Bool) -> some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      label
+        .fixedSize(horizontal: whole, vertical: true)
+      subtitle
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(Palette.textQuaternary)
     }
   }
 }

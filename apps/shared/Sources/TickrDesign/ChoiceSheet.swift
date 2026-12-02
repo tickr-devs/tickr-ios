@@ -133,7 +133,12 @@ public struct ChoiceSheet<ID: Hashable>: View {
       Image(systemName: ChoiceLook.searchSymbol)
         .foregroundStyle(Palette.textQuaternary)
         .accessibilityHidden(true)
-      TextField(text: $query, prompt: Text(ChoiceWords.search)) { Text(ChoiceWords.search) }
+      // Vertical, so the prompt wraps at the largest text sizes instead of being cut; a name is
+      // one line, so a return typed into it is dropped.
+      TextField(text: $query, prompt: Text(ChoiceWords.search), axis: .vertical) { Text(ChoiceWords.search) }
+        .onChange(of: query) { _, typed in
+          if typed.contains(ChoiceLook.newline) { query = typed.replacing(ChoiceLook.newline, with: "") }
+        }
         .autocorrectionDisabled()
         .textFieldStyle(.plain)
         .font(Tokens.Typography.calloutMono)
@@ -276,6 +281,8 @@ enum ChoiceLook {
   /// Symbols of the chosen ring's check and of the search field.
   static let checkSymbol = "checkmark"
   static let searchSymbol = "magnifyingglass"
+  /// A return typed into the search field, which a version's name never holds.
+  static let newline = "\n"
 }
 
 /// Presents a `ChoiceSheet` (p-nomenus): a bottom sheet on the iPhone (a compact width), a popover

@@ -30,6 +30,8 @@ struct SymbolsView: View {
   static let id = "symbols"
   /// SF Symbols of the search field, the sort button and the sorted chip's direction.
   static let searchSymbol = "magnifyingglass"
+  /// A return typed into the search field, which a symbol never holds.
+  static let newline = "\n"
   static let sortSymbol = "arrow.up.arrow.down"
   static let ascendingSymbol = "arrow.up"
   static let descendingSymbol = "arrow.down"
@@ -76,7 +78,12 @@ struct SymbolsView: View {
       Image(systemName: Self.searchSymbol)
         .foregroundStyle(Palette.textQuaternary)
         .accessibilityHidden(true)
-      TextField(text: $search, prompt: Text(L10n.Symbols.search)) { Text(L10n.Symbols.search) }
+      // Vertical, so the prompt wraps at the largest text sizes instead of being cut; a symbol is
+      // one line, so a return typed into it is dropped.
+      TextField(text: $search, prompt: Text(L10n.Symbols.search), axis: .vertical) { Text(L10n.Symbols.search) }
+        .onChange(of: search) { _, typed in
+          if typed.contains(Self.newline) { search = typed.replacing(Self.newline, with: "") }
+        }
         .textInputAutocapitalization(.characters)
         .autocorrectionDisabled()
         .font(Tokens.Typography.calloutMono)

@@ -155,4 +155,10 @@ func d(_ text: String) -> Decimal { Decimal(string: text, locale: Locale(identif
     #expect(Risk.multiple(entry: d("10"), stop: d("10"), price: d("11")) == nil)
     #expect(Risk.text(d("-1")) == "\u{2212}1.0 R")
   }
+
+  @Test func anUnbrokenFigureKeepsItsCharactersWithJoinersBetween() {
+    let shown = Money.unbroken(Money.signedUSD(d("82.73")))
+    #expect(shown.replacing(Money.joiner, with: "") == "+$82.73")
+    #expect(shown.count == "+$82.73".count * 2 - 1)
+  }
 }
