@@ -156,10 +156,7 @@ final class ScreenTourUITests: XCTestCase {
       closeSheet("the day sheet")
     }
     funnel()
-    if tap(app.buttons[Identifier.risk]) {
-      capture(screen: "tab0-risk")
-      back()
-    }
+    funnelRisk()
     if tap(app.buttons[Identifier.settings]) {
       capture(screen: "tab0-settings")
       back()
@@ -204,6 +201,19 @@ final class ScreenTourUITests: XCTestCase {
     XCTAssertTrue(app.buttons[Identifier.sheetClose].waitForNonExistence(timeout: Self.wait),
       "the funnel sheet stayed open after a stage was picked")
     capture(screen: "tab0-funnel-stage")
+    back()
+  }
+
+  /// The Risk screen, from the funnel sheet's Risk row (its way in on iPhone).
+  private func funnelRisk() {
+    let row = app.buttons[Identifier.funnel].firstMatch
+    defer { for _ in 0..<Self.maxScrolls { app.swipeDown() } }
+    guard reveal(row), tap(row) else { return }
+    guard tap(app.buttons[Identifier.risk].firstMatch) else {
+      closeSheet("the funnel sheet")
+      return
+    }
+    capture(screen: "tab0-risk")
     back()
   }
 

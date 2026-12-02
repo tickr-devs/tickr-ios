@@ -50,13 +50,16 @@ public struct FunnelStage: Identifiable, Hashable, Sendable {
 }
 
 /// The funnel on one line (iOS Home): each stage's ring, its glyph in its colour on a tint of it,
-/// spread along a faint rail in the stages' colours. A stage not reported is faint; a ring pulses
-/// once when its value changes while `moving`. While `moving`, lights run along the rail (an
-/// ornament that reads as "the bot is at work", gated by the caller as Home's other ornaments).
+/// spread along a faint rail in the stages' colours. A stage not reported is faint. While
+/// `moving`, a status update that changes stages plays their cascade (`FunnelCascade`, board
+/// PFunnelMotion A): each changed ring sends a wave and a dot hops along the rail to the next ring.
+/// Nothing moves while nothing changes.
 public struct FunnelRings: View {
   let stages: [FunnelStage]
   let moving: Bool
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// The last cascade the stages' values played, and a count of them.
+  @State private var cascade = FunnelCascade(old: [], new: [])
+  @State private var cascades = 0
 
   public init(_ stages: [FunnelStage], moving: Bool) {
     self.stages = stages
@@ -72,41 +75,30 @@ public struct FunnelRings: View {
           ring(stage)
         }
       }
+      FunnelCascadeLine(colors: stages.map(\.color), ringSide: Tokens.Size.funnelRing, line: .rings,
+        cascade: cascade, event: cascades)
     }
     .frame(height: Tokens.Size.funnelLine)
     // One layer under any fade from above (a screen dimmed while it shows last-known data): faded
     // piece by piece, each opaque disc turned translucent and the rail showed through the rings.
     .compositingGroup()
     .accessibilityHidden(true)
-  }
-
-  /// The rail from the first ring's centre to the last one's, and the lights running along it.
-  private var rail: some View {
-    let inset = Tokens.Size.funnelRing / 2
-    return ZStack {
-      Capsule()
-        .fill(LinearGradient(colors: PipelineStage.allCases.map(\.fill), startPoint: .leading, endPoint: .trailing))
-        .frame(height: Tokens.Stroke.bold)
-        .opacity(Tokens.Opacity.funnelRail)
-      if moving && !reduceMotion {
-        travellers
-      }
+    .onChange(of: stages.map(\.value)) { old, new in
+      guard moving else { return }
+      let next = FunnelCascade(old: old, new: new)
+      guard !next.isEmpty else { return }
+      cascade = next
+      cascades += 1
     }
-    .padding(.horizontal, inset)
   }
 
-  /// Lights a run apart along the rail, fading in at its start and out at its end, played by Core
-  /// Animation (`FunnelRailLights`).
-  private var travellers: some View {
-    FunnelRailLights(color: PipelineStage.screeners.fill, moving: moving)
-      .allowsHitTesting(false)
-  }
-
-  /// A light's opacity at `share` of its run: in over the first `funnelTravelFade`, out over the last
-  /// (the curve `FunnelRailLights` plays).
-  static func fade(_ share: Double) -> Double {
-    let edge = Tokens.Motion.funnelTravelFade
-    return min(1, share / edge, (1 - share) / edge)
+  /// The rail from the first ring's centre to the last one's.
+  private var rail: some View {
+    Capsule()
+      .fill(LinearGradient(colors: PipelineStage.allCases.map(\.fill), startPoint: .leading, endPoint: .trailing))
+      .frame(height: Tokens.Stroke.bold)
+      .opacity(Tokens.Opacity.funnelRail)
+      .padding(.horizontal, Tokens.Size.funnelRing / 2)
   }
 
   private func ring(_ stage: FunnelStage) -> some View {
@@ -125,7 +117,6 @@ public struct FunnelRings: View {
     }
     .frame(width: Tokens.Size.funnelRing, height: Tokens.Size.funnelRing)
     .shadow(color: lit ? stage.color.opacity(Tokens.Opacity.faint) : .clear, radius: Tokens.Size.funnelRing / 2)
-    .eventPulse(Circle(), color: stage.color, scale: Tokens.Motion.pulseScale, event: lit && moving ? stage.value : nil)
   }
 }
 

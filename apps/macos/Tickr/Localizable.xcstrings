@@ -69,23 +69,6 @@
         }
       }
     },
-    "app.name" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tickr"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tickr"
-          }
-        }
-      }
-    },
     "app.nextTradingDay" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4968,13 +4951,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "−%lld"
+            "value" : "−%lld out"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "−%lld"
+            "value" : "−%lld fuera"
           }
         }
       }
@@ -5019,13 +5002,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "+%lld"
+            "value" : "+%lld more"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "+%lld"
+            "value" : "+%lld más"
           }
         }
       }
@@ -5145,23 +5128,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "registrado"
-          }
-        }
-      }
-    },
-    "flow.refusedCount" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld refused"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld rechazadas"
           }
         }
       }
@@ -5672,23 +5638,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Explicar"
-          }
-        }
-      }
-    },
-    "lab.explainShowAll" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All checks"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todas"
           }
         }
       }
@@ -13833,23 +13782,6 @@
         }
       }
     },
-    "toolbar.closedTrades" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld closed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld cerradas"
-          }
-        }
-      }
-    },
     "toolbar.dayToday" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14033,74 +13965,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "actualizado %@"
-          }
-        }
-      }
-    },
-    "toolbar.windowLineEmpty" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr"
-          }
-        }
-      }
-    },
-    "toolbar.windowLineEnvironment" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr — %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr — %@"
-          }
-        }
-      }
-    },
-    "toolbar.windowLineSection" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr — %1$@ — %2$@ — %3$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr — %1$@ — %2$@ — %3$@"
-          }
-        }
-      }
-    },
-    "toolbar.windowLineSectionOnly" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr — %1$@ — %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tickr — %1$@ — %2$@"
           }
         }
       }

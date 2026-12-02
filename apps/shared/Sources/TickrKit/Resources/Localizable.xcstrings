@@ -7422,6 +7422,24 @@
         }
       }
     },
+    "kit.fence.extended_exit_slow" : {
+      "comment" : "A fence (a block on new entries): extended_exit_slow",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An extended-hours close is not filled yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un cierre en horario extendido aún no se ejecuta"
+          }
+        }
+      }
+    },
     "kit.fence.foreign_order" : {
       "comment" : "A fence (a block on new entries): foreign_order",
       "extractionState" : "manual",
@@ -7454,6 +7472,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Una posición que el bot no abrió"
+          }
+        }
+      }
+    },
+    "kit.fence.held_outside_sessions" : {
+      "comment" : "A fence (a block on new entries): held_outside_sessions",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A position waits for the next trading session"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una posición espera a la próxima sesión de negociación"
           }
         }
       }
@@ -7724,6 +7760,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Una posición estuvo sin protección demasiado tiempo"
+          }
+        }
+      }
+    },
+    "kit.fence.watch_blind" : {
+      "comment" : "A fence (a block on new entries): watch_blind",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bot-watched stop lost its quotes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un stop vigilado por el bot perdió sus cotizaciones"
           }
         }
       }
@@ -8015,6 +8069,42 @@
         }
       }
     },
+    "kit.fenceReason.extended_exit_ended" : {
+      "comment" : "A fence's cause (`Fence.code`). extended_exit_ended",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webull refused or ended the close of {quantity} {symbol} without a fill; it is offered again every {seconds} s until the position is closed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webull rechazó o terminó el cierre de {quantity} {symbol} sin ejecución; se ofrece de nuevo cada {seconds} s hasta cerrar la posición"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.extended_exit_slow" : {
+      "comment" : "A fence's cause (`Fence.code`). extended_exit_slow",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The close of {quantity} {symbol} is not filled after {attempts} attempts; it is offered again every {seconds} s until the position is closed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} intentos; se ofrece de nuevo cada {seconds} s hasta cerrar la posición"
+          }
+        }
+      }
+    },
     "kit.fenceReason.foreign_order" : {
       "comment" : "A fence's cause (`Fence.code`). foreign_order",
       "extractionState" : "manual",
@@ -8083,6 +8173,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop y cierre en espera tras un movimiento de stop sin confirmar: revisa la app de Webull"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.held_outside_sessions" : {
+      "comment" : "A fence's cause (`Fence.code`). held_outside_sessions",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{quantity} {symbol} is held while no session is open: Webull takes no order now, so it is sold when the next session opens"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{quantity} {symbol} se mantiene sin ninguna sesión abierta: Webull no acepta órdenes ahora, así que se vende al abrir la próxima sesión"
           }
         }
       }
@@ -8501,6 +8609,42 @@
         }
       }
     },
+    "kit.fenceReason.watch_blind" : {
+      "comment" : "A fence's cause (`Fence.code`). watch_blind",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot-watched stop for {symbol} has no usable quotes: closing the position"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El stop vigilado por el bot para {symbol} no tiene cotizaciones útiles: cerrando la posición"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.watchdog_extended_record_unreadable" : {
+      "comment" : "A fence's cause (`Fence.code`). watchdog_extended_record_unreadable",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The watchdog's extended-hours restart record is unreadable; no new entry until you clear this (tickr clear-fence watchdog-started)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El registro de reinicio en horario extendido del vigilante es ilegible; sin nuevas entradas hasta que quites esto (tickr clear-fence watchdog-started)"
+          }
+        }
+      }
+    },
     "kit.fenceReason.watchdog_record_unreadable" : {
       "comment" : "A fence's cause (`Fence.code`). watchdog_record_unreadable",
       "extractionState" : "manual",
@@ -8533,6 +8677,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El vigilante inició el bot a las {time} por una entrada pendiente; sin nuevas entradas hasta que quites esto (tickr clear-fence watchdog-started)"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.watchdog_started_unprotected" : {
+      "comment" : "A fence's cause (`Fence.code`). watchdog_started_unprotected",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The watchdog started the bot at {time} for a position without a broker stop; no new entry until you clear this (tickr clear-fence watchdog-started)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El vigilante inició el bot a las {time} por una posición sin stop en el bróker; sin nuevas entradas hasta que quites esto (tickr clear-fence watchdog-started)"
           }
         }
       }

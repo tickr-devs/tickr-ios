@@ -172,14 +172,18 @@ import TickrKit
     #expect(onScreen.width <= Self.screenWidth)
   }
 
-  @Test("The funnel's stop words: missing or unknown outranks pending; nothing when all verified")
-  func unprotectedWords() {
-    #expect(FunnelCard.unprotectedWords([.verified, .verified])?.key == nil)
-    #expect(FunnelCard.unprotectedWords([.pending])?.key == "flow.stopPending")
-    #expect(FunnelCard.unprotectedWords([.pending, .pending, .verified])?.key == "flow.stopsPending")
-    #expect(FunnelCard.unprotectedWords([.missing])?.key == "flow.stopMissing")
-    #expect(FunnelCard.unprotectedWords([.unknown])?.key == "flow.stopMissing")
-    #expect(FunnelCard.unprotectedWords([.pending, .missing])?.key == "flow.stopMissing")
-    #expect(FunnelCard.unprotectedWords([.missing, .unknown, .pending])?.key == "flow.stopsMissing")
+  @Test("The funnel's stop warning: missing or unknown outranks pending, counted against the day's stops")
+  func stopWarning() {
+    #expect(FunnelCard.stopWarning(open: [.verified, .verified], all: [.verified, .verified])?.key == nil)
+    #expect(FunnelCard.stopWarning(open: [.pending], all: [.pending, .verified])?.key == "flow.pendingOne")
+    #expect(FunnelCard.stopWarning(open: [.pending, .pending, .verified], all: [.pending, .pending, .verified])?.key
+      == "flow.pendingMany")
+    #expect(FunnelCard.stopWarning(open: [.missing], all: [.missing])?.key == "flow.noStopOne")
+    #expect(FunnelCard.stopWarning(open: [.unknown], all: [.unknown])?.key == "flow.noStopOne")
+    #expect(FunnelCard.stopWarning(open: [.pending, .missing], all: [.pending, .missing])?.key == "flow.noStopOne")
+    #expect(FunnelCard.stopWarning(open: [.missing, .unknown, .pending], all: [.missing, .unknown, .pending])?.key
+      == "flow.noStopMany")
+    // A closed position's stop never confirmed, with every open one verified.
+    #expect(FunnelCard.stopWarning(open: [.verified], all: [.verified, .missing])?.key == "flow.noStopOne")
   }
 }

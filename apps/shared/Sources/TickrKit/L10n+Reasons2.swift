@@ -3,6 +3,41 @@
 import Foundation
 
 extension L10n {
+  /// A refused entry's detail (`refusal.params`), after the rule's title. AFTER_LAST_ENTRY (values: time)
+  static var refusalReasonAfterLastEntry: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.AFTER_LAST_ENTRY",
+      defaultValue: "No new entries after {time}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. ENTRY_STOP_SET
+  static var refusalReasonEntryStopSet: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.ENTRY_STOP_SET",
+      defaultValue: "Entries paused by the operator", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. OWN_POSITION_OPEN (values: count)
+  static var refusalReasonOwnPositionOpen: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.OWN_POSITION_OPEN",
+      defaultValue: "Own positions open: {count}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. OWN_ORDER_WORKING (values: count)
+  static var refusalReasonOwnOrderWorking: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.OWN_ORDER_WORKING",
+      defaultValue: "Own orders working: {count}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. POSITION_LIMIT_REACHED (values: open, limit)
+  static var refusalReasonPositionLimitReached: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.POSITION_LIMIT_REACHED",
+      defaultValue: "{open} open, limit {limit}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. WORKING_ENTRY_LIMIT_REACHED (values: working, limit)
+  static var refusalReasonWorkingEntryLimitReached: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.WORKING_ENTRY_LIMIT_REACHED",
+      defaultValue: "{working} entries working, limit {limit}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. STOP_OUT_STREAK (values: count, limit)
+  static var refusalReasonStopOutStreak: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.STOP_OUT_STREAK",
+      defaultValue: "{count} stop-outs in a row today, limit {limit}; no new entries today", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. SYMBOL_COOLDOWN (values: symbol, until)
   static var refusalReasonSymbolCooldown: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.SYMBOL_COOLDOWN",

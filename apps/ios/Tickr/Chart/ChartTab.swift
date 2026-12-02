@@ -153,15 +153,20 @@ struct ChartTab: View {
 
   /// The chart, or the skeleton standing in the chart's own card, its size.
   private var chartSlot: some View {
-    LoadingSlot(drawn) { series in
-      // The bot's trades, position and strategy marks belong to the chosen day: on a longer
-      // range they stay off it.
-      let oneDay = chart.range == .oneDay
-      CandleChart(series: series, times: chart.times, studies: chart.studies, readoutShapes: chart.readoutShapes,
-        atr: chart.atr, trades: oneDay ? chart.trades : [], position: oneDay ? chart.openPosition : nil,
-        events: oneDay ? chart.events : [], lines: lines,
-        pending: chart.pending, livePrice: oneDay ? chart.livePrice : nil, viewport: $viewport,
-        plotHeight: priceHeight)
+    // Everything drawn with the candles is read here, with them. The slot builds its content in
+    // its own update, which the model's next times or studies also start: read in there, they
+    // would meet the candles this screen last passed, another day's when the tour swaps the bot's
+    // day for the demo day, and the chart would draw one day's candles on another day's axis.
+    // The bot's trades, position and strategy marks belong to the chosen day: on a longer range
+    // they stay off it.
+    let oneDay = chart.range == .oneDay
+    let times = chart.times, studies = chart.studies, readoutShapes = chart.readoutShapes, atr = chart.atr
+    let trades = oneDay ? chart.trades : [], position = oneDay ? chart.openPosition : nil
+    let events = oneDay ? chart.events : [], pending = chart.pending, livePrice = oneDay ? chart.livePrice : nil
+    return LoadingSlot(drawn) { series in
+      CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
+        atr: atr, trades: trades, position: position, events: events, lines: lines,
+        pending: pending, livePrice: livePrice, viewport: $viewport, plotHeight: priceHeight)
         // Its panes have a fixed height: past this size the scale's tags and legends would
         // cover each other and the candles.
         .dynamicTypeSize(...CandleChart.largestText)

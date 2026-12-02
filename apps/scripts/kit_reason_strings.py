@@ -357,6 +357,33 @@ GROUPS = [
                 "(¿suspensión de cotización? ¿sin compradores?)",
             ),
             (
+                "held_outside_sessions",
+                "{quantity} {symbol} is held while no session is open: Webull takes no order now, "
+                "so it is sold when the next session opens",
+                "{quantity} {symbol} se mantiene sin ninguna sesión abierta: Webull no acepta "
+                "órdenes ahora, así que se vende al abrir la próxima sesión",
+            ),
+            (
+                "extended_exit_ended",
+                "Webull refused or ended the close of {quantity} {symbol} without a fill; it is "
+                "offered again every {seconds} s until the position is closed",
+                "Webull rechazó o terminó el cierre de {quantity} {symbol} sin ejecución; se "
+                "ofrece de nuevo cada {seconds} s hasta cerrar la posición",
+            ),
+            (
+                "extended_exit_slow",
+                "The close of {quantity} {symbol} is not filled after {attempts} attempts; it is "
+                "offered again every {seconds} s until the position is closed",
+                "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} intentos; se "
+                "ofrece de nuevo cada {seconds} s hasta cerrar la posición",
+            ),
+            (
+                "watch_blind",
+                "The bot-watched stop for {symbol} has no usable quotes: closing the position",
+                "El stop vigilado por el bot para {symbol} no tiene cotizaciones útiles: cerrando "
+                "la posición",
+            ),
+            (
                 "disk_low",
                 "Less than {mb} MB free on the data disk; no new entry until there is room",
                 "Menos de {mb} MB libres en el disco de datos; sin nuevas entradas hasta que "
@@ -381,6 +408,21 @@ GROUPS = [
                 "you clear this (tickr clear-fence watchdog-started)",
                 "El registro de reinicio del vigilante es ilegible; sin nuevas entradas "
                 "hasta que quites esto (tickr clear-fence watchdog-started)",
+            ),
+            (
+                "watchdog_started_unprotected",
+                "The watchdog started the bot at {time} for a position without a broker "
+                "stop; no new entry until you clear this (tickr clear-fence watchdog-started)",
+                "El vigilante inició el bot a las {time} por una posición sin stop en el "
+                "bróker; sin nuevas entradas hasta que quites esto "
+                "(tickr clear-fence watchdog-started)",
+            ),
+            (
+                "watchdog_extended_record_unreadable",
+                "The watchdog's extended-hours restart record is unreadable; no new entry "
+                "until you clear this (tickr clear-fence watchdog-started)",
+                "El registro de reinicio en horario extendido del vigilante es ilegible; sin "
+                "nuevas entradas hasta que quites esto (tickr clear-fence watchdog-started)",
             ),
             (
                 "close_not_sent",
