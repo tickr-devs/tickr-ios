@@ -64,14 +64,6 @@ public final class PushRegistrar {
     endpoint = nil
   }
 
-  /// The next registration of `kind` goes to the bot again, even with the same token: the bot
-  /// reads the time of a push-to-start token's registration (a token registered after its last
-  /// start, with no activity on the phone, starts the day's activity again).
-  public func forget(_ kind: PushTokenKind) {
-    sent = sent.filter { $0.kind != kind }
-    failedSends = failedSends.filter { $0.kind != kind }
-  }
-
   /// The app came to the front: registrations that failed go once more.
   @discardableResult
   public func activated() -> Task<Void, Never>? {

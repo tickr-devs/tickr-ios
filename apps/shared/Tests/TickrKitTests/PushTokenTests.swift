@@ -114,23 +114,6 @@ extension APIClientTests {
     #expect(bodies.map { $0["kind"] } == ["alert", "alert", "activity_start", "alert", "activity_start"])
   }
 
-  @MainActor @Test func aForgottenKindGoesAgainWithTheSameToken() async throws {
-    Container.shared.urlSession.register { StubProtocol.session() }
-    StubProtocol.answer = (200, Self.registered)
-    let registrar = PushRegistrar(identity: Self.identity)
-    let bot = APIClient.Endpoint(baseURL: try #require(URL(string: "https://mac.ts.net")), token: "t")
-    registrar.received(Data([0x01]), kind: .activityStart)
-    registrar.received(Data([0xAB]), kind: .alert)
-    await registrar.reached(bot)?.value
-    #expect(registrar.received(Data([0x01]), kind: .activityStart) == nil)  // sent once
-    registrar.forget(.activityStart)
-    await registrar.received(Data([0x01]), kind: .activityStart)?.value
-    let kinds = try StubProtocol.seenBodies.map {
-      try #require(JSONSerialization.jsonObject(with: $0) as? [String: String])["kind"]
-    }
-    #expect(kinds == ["alert", "activity_start", "activity_start"])  // the alert token stays sent
-  }
-
   @MainActor @Test func aNewSignInRegistersEveryTokenAgain() async throws {
     // The bot drops a device's push tokens when its sign-in ends: the next sign-in sends them again.
     Container.shared.urlSession.register { StubProtocol.session() }
