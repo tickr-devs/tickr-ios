@@ -154,3 +154,31 @@ import TickrScreens
     #expect(!ScreenLayout.compact.readsAppModel(active: false, settingsShown: false))
   }
 }
+
+/// The landscape chart's price pane fitted to the screen's height.
+@Suite struct LandscapeFitTests {
+  private static let minimum: CGFloat = 120
+  private static let reserve: CGFloat = 32
+
+  private static func plot(current: CGFloat, bottom: CGFloat, visible: CGFloat) -> CGFloat {
+    LandscapeFit.plot(current: current, chartBottom: bottom, visible: visible, reserve: reserve, minimum: minimum)
+  }
+
+  @Test func aCardRunningUnderTheTabBarShrinksByTheOverflow() {
+    // The card ends 40 points past the room it has: the pane gives up those 40.
+    #expect(Self.plot(current: 200, bottom: 340, visible: 332) == 160)
+  }
+
+  @Test func roomLeftOverGrowsThePane() {
+    #expect(Self.plot(current: 200, bottom: 250, visible: 332) == 250)
+  }
+
+  @Test func aFittedPaneStays() {
+    #expect(Self.plot(current: 200, bottom: 300, visible: 332) == 200)
+    #expect(Self.plot(current: 200, bottom: 300.4, visible: 332) == 200)
+  }
+
+  @Test func thePaneNeverGoesUnderItsMinimum() {
+    #expect(Self.plot(current: 200, bottom: 600, visible: 332) == Self.minimum)
+  }
+}
