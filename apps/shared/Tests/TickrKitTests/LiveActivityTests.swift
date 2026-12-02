@@ -110,15 +110,26 @@ import Testing
   }
 
   @Test func aStaleActivityWaitsCalmlyWithItsRowsAndIsNeverTheSilentBot() throws {
-    let open = try decode(Self.open)
+    let open = try decode(Self.open.replacingOccurrences(of: "\"alarm_symbol\": null}",
+      with: "\"alarm_symbol\": null, \"status_at\": 1763305260}"))
+    #expect(open.statusAt != nil)
     #expect(!open.waiting && open.shown(stale: false) == open)
     let stale = open.shown(stale: true)
-    #expect(stale.waiting && !stale.isSilent && stale.state == .open && stale.reasonCode == nil)
+    #expect(stale.waiting && !stale.isSilent && stale.state == .open)
     #expect(stale.positions == open.positions && stale.dayPnlCents == open.dayPnlCents)
-    #expect(stale.statusAt == open.statusAt && stale.stopsConfirmedAt == open.stopsConfirmedAt)
+    #expect(stale.statusTime == Date(timeIntervalSince1970: 1_763_305_260))
+    #expect(stale.stopsConfirmedAt == open.stopsConfirmedAt)
+    #expect(stale.reasonCode == nil && stale.alarmSymbol == nil)
     #expect(stale.shown(stale: true) == stale)
-    let paused = try decode(Self.open.replacingOccurrences(of: "\"open\"", with: "\"paused\""))
-    #expect(paused.shown(stale: true).waiting && paused.shown(stale: true).state == .paused)
+    // A paused day keeps its cause and its status time while it waits.
+    let paused = try decode(Self.open.replacingOccurrences(of: "\"open\"", with: "\"paused\"")
+      .replacingOccurrences(of: "\"reason_code\": null, \"alarm_symbol\": null}",
+        with: "\"reason_code\": \"entry_stop\", \"alarm_symbol\": null, \"status_at\": 1763305260}"))
+    #expect(paused.reasonCode == "entry_stop" && paused.statusAt != nil)
+    let waitingPause = paused.shown(stale: true)
+    #expect(waitingPause.waiting && waitingPause.state == .paused)
+    #expect(waitingPause.reasonCode == "entry_stop" && waitingPause.statusTime == paused.statusTime)
+    #expect(waitingPause.alarmSymbol == paused.alarmSymbol && waitingPause.positions == paused.positions)
     // The bot's own alarms keep their look; only its bot_silent push is the silent bot.
     let silent = try decode(Self.silent)
     #expect(silent.shown(stale: true) == silent)

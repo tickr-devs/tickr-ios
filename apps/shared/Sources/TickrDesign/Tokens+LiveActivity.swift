@@ -63,8 +63,9 @@ extension Tokens {
     /// smallest island iPhone with a two-line state line, this many rows and the "+K more" line
     /// (the island drops the stops line while rows are hidden).
     public static let islandMaxRows = 1
-    /// The rows while the bot is silent: as last pushed, dimmed to this opacity, because the bot
-    /// no longer updates them (mockup p-livesilent).
+    /// The rows while the bot is silent or a stale activity waits for a late update: as last
+    /// pushed, dimmed to this opacity, because nothing newer has arrived (mockups p-livesilent,
+    /// p-silentsplit).
     public static let silentRows: Double = 0.45
   }
 }
