@@ -24,6 +24,7 @@ struct RootView: View {
             NavigationStack { screen(tab) }
               .toolbarVisibility(.hidden, for: .tabBar)
               .environment(\.riseVisit, visits[tab, default: 0])
+              .modifier(HeldWhileHidden(shown: model.selectedTab == tab))
           } label: {
             // The system bar is hidden: its label only names the tab.
             Text(tab.title)
@@ -52,5 +53,40 @@ struct RootView: View {
     case .activity: ActivityView()
     case .lab: LabView()
     }
+  }
+}
+
+/// A tab's screen reads the size classes and the bottom inset as they were when it was last
+/// shown while another tab is in front, and the current ones again when it comes back. A hidden
+/// tab is kept, and a turn of the phone changed these values for every kept tab: Home (two
+/// columns in landscape) laid itself out again behind Chart on each turn, which made the turn
+/// wait. Coming back, it lays out once at the size it is shown at.
+private struct HeldWhileHidden: ViewModifier {
+  let shown: Bool
+  @Environment(\.verticalSizeClass) private var vertical
+  @Environment(\.horizontalSizeClass) private var horizontal
+  @Environment(\.screenBottomInset) private var bottomInset
+  /// The values while the tab was last in front.
+  @State private var held: Traits?
+
+  private struct Traits: Equatable {
+    var vertical: UserInterfaceSizeClass?
+    var horizontal: UserInterfaceSizeClass?
+    var bottomInset: CGFloat
+  }
+
+  func body(content: Content) -> some View {
+    let current = Traits(vertical: vertical, horizontal: horizontal, bottomInset: bottomInset)
+    let read = shown ? current : held ?? current
+    content
+      .environment(\.verticalSizeClass, read.vertical)
+      .environment(\.horizontalSizeClass, read.horizontal)
+      .environment(\.screenBottomInset, read.bottomInset)
+      .onChange(of: current, initial: true) { _, new in
+        if shown { held = new }
+      }
+      .onChange(of: shown) { _, now in
+        if now { held = current }
+      }
   }
 }

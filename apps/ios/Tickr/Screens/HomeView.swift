@@ -89,11 +89,9 @@ struct HomeView: View {
       // background stay put (the whole screen, tab bar and all,
       // slid out and black showed behind it). A day after the first one lands in place, with no
       // fade and rise of its cards (they replayed on each day and read as jitter).
-      VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        dayContent
-      }
-      .environment(\.arrivesInPlace, dayStepped)
-      .daySwipe(dayModel.arrows, back: { step { dayModel.back() } }, forward: { step { dayModel.forward() } })
+      dayContent
+        .environment(\.arrivesInPlace, dayStepped)
+        .daySwipe(dayModel.arrows, back: { step { dayModel.back() } }, forward: { step { dayModel.forward() } })
     }
     .brandTitle()
     .botControl(isPresented: $showControl)
@@ -125,52 +123,34 @@ struct HomeView: View {
 
 extension HomeView {
   /// Everything under the title row that belongs to the shown day: the part a day swipe moves.
-  @ViewBuilder fileprivate var dayContent: some View {
-    if compactHeight {
-      // An iPhone in landscape (IOS2Landscape board): two columns, the day on the left (what
-      // the bot does, its result without the ring, its events, the fast movers), the
-      // positions and the funnel on the right.
-      HStack(alignment: .top, spacing: Tokens.Space.m) {
-        VStack(alignment: .leading, spacing: Tokens.Space.m) {
-          Summary(past: dayModel.shown, open: prices.openResults, showsRing: false).rise(step: Order.summary.rawValue)
-          switch phase {
-          case .unread, .offline: EmptyView()
-          case .past: pastNote
-          case .live(let status):
-            ticker(status)
-            movers(of: model.today)
-          }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        VStack(alignment: .leading, spacing: Tokens.Space.m) {
-          switch phase {
-          case .unread: EmptyView()
-          case .offline: offlineCards
-          case .past(let status):
-            pastFunnel(status)
-            movers(of: model.shownDay)
-          case .live(let status):
-            positions(status)
-            liveFunnel(status)
-          }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-      }
-    } else {
-      Summary(past: dayModel.shown, open: prices.openResults).rise(step: Order.summary.rawValue)
+  /// In portrait one column; on an iPhone in landscape (IOS2Landscape board) two: the day on the
+  /// left (its result without the ring, what it recorded or the bot does, its events, today's fast
+  /// movers), the positions and the funnel on the right (a recorded day's fast movers under it).
+  /// One layout for both (`BoardColumns`), so turning the phone moves the cards instead of
+  /// building them again.
+  fileprivate var dayContent: some View {
+    BoardColumns(twoColumns: compactHeight, spacing: Tokens.Space.m) {
+      Summary(past: dayModel.shown, open: prices.openResults, showsRing: !compactHeight)
+        .rise(step: Order.summary.rawValue)
       switch phase {
       case .unread: EmptyView()
-      case .offline: offlineCards
+      case .offline: Group { offlineCards }.boardColumn(.trailing)
       case .past(let status):
         // A recorded day: its result above, then what it recorded (the flow, its fast movers);
         // nothing live (no positions, quotes or fences of today).
         pastNote
-        pastFunnel(status)
-        movers(of: model.shownDay)
+        Group {
+          pastFunnel(status)
+          movers(of: model.shownDay)
+        }
+        .boardColumn(.trailing)
       case .live(let status):
         ticker(status)
-        positions(status)
-        liveFunnel(status)
+        Group {
+          positions(status)
+          liveFunnel(status)
+        }
+        .boardColumn(.trailing)
         movers(of: model.today)
       }
     }

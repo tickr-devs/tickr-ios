@@ -5,15 +5,19 @@ import TickrKit
 /// The Chart tab: one symbol's candles on one recorded day, with the bot's indicator lines, its
 /// entry, exit and stop, and the day's trades. Pick the day with the day capsule's calendar (or a swipe
 /// across the top bar), the symbol with the chips, the timeframe under the chart; touch and hold the chart for a candle.
-/// In landscape (IOS2Landscape board) the chart stands on the left, as tall as the screen allows,
-/// the chips and the day's cards on the right, and the chart's controls behind one button in the
-/// top bar, in a sheet.
+/// In landscape (mockup page p-landchart, variant A) the same one column with the chart across the
+/// whole width, its price pane as tall as the screen allows; the chart's controls are behind one
+/// button in the top bar, in a sheet, and the day's cards follow under the chart.
 struct ChartTab: View {
-  /// In landscape: the chart column's width and the price pane's height, in points (the board's
-  /// chart scaled to fit the 390-point height of a 6.1-inch iPhone under the top bar and above the
-  /// tab bar, so the chart shows whole without scrolling).
-  static let compactChartWidth: CGFloat = 268
+  /// In landscape: the price pane's height, in points, until the screen's landscape height is
+  /// measured; then `LandscapeFit` sizes it so the symbols and the whole chart card show between
+  /// the bars.
   static let compactPriceHeight: CGFloat = 200
+  /// In landscape: the price pane is never shorter than this, in points, however little room the
+  /// screen leaves (the largest text sizes); the card then scrolls.
+  static let compactPriceMinimum: CGFloat = 120
+  /// The scroll content's coordinate space, where the chart card's bottom is measured.
+  nonisolated static let contentSpace = "chart.content"
 
   @Environment(AppModel.self) private var app
   @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -22,6 +26,13 @@ struct ChartTab: View {
   @State private var viewport = ChartViewport()
   /// The chart's controls are open in their sheet (landscape only).
   @State private var showsOptions = false
+  /// The scroll view's visible height between its bars in landscape, in points; nil until the
+  /// scroll view has been measured in landscape.
+  @State private var landscapeVisible: CGFloat?
+  /// Everything above the price pane's bottom edge that is not the pane (the top margin, the
+  /// symbols, the card's padding, readout and legend) plus everything under it in the card (the
+  /// study panes, the time axis), in points; the same in both orientations. Nil until measured.
+  @State private var chartChrome: CGFloat?
 
   /// An iPhone in landscape.
   private var compactHeight: Bool { verticalSizeClass == .compact }
@@ -39,6 +50,17 @@ struct ChartTab: View {
       .padding(.top, Tokens.Space.m)
       .padding(.horizontal, Tokens.Space.l)
       .padding(.bottom, Tokens.Space.xl)
+      .coordinateSpace(.named(Self.contentSpace))
+    }
+    // Only a size measured in landscape and landscape-shaped (wider than tall) is kept: the
+    // sizes a turn reports on its way (a portrait one late in a turn to landscape, a wide one
+    // early in a turn to portrait) never size the landscape chart, so a later turn lays it out
+    // once, at its height. Whole points, so a fraction's rounding never lays it out again.
+    .onScrollGeometryChange(for: CGSize.self) { $0.containerSize } action: { _, size in
+      let height = size.height.rounded(.down)
+      if compactHeight, size.width > size.height, height > .zero, height != landscapeVisible {
+        landscapeVisible = height
+      }
     }
     .scrollEdgeHints()
     .scrollContentBackground(.hidden)
@@ -123,31 +145,21 @@ struct ChartTab: View {
     }
   }
 
-  /// The chart and everything around it, loading or read.
-  @ViewBuilder
+  /// The chart and everything around it, loading or read, in one column: the symbols, the chart
+  /// right under them, its range, timeframe, zoom and lines (in landscape in the top bar's sheet
+  /// instead), then why the bot acted and the day's trades. The column is the same in both
+  /// orientations, so turning the phone resizes the chart instead of building it again (which
+  /// also kept its zoom).
   private func board(_ url: URL) -> some View {
-    if compactHeight {
-      // Landscape, as on the board: the chart on the left; the symbols, why the bot acted and
-      // the day's trades on the right. The controls are in the top bar's sheet.
-      HStack(alignment: .top, spacing: Tokens.Space.m) {
-        chartSlot.frame(width: Self.compactChartWidth)
-        VStack(alignment: .leading, spacing: Tokens.Space.m) {
-          SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
-          dayCards
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-      }
-    } else {
-      VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
-        // As on the design: the chart right under the symbols, then its range, timeframe, zoom and
-        // lines, then why the bot acted.
-        chartSlot
-        // The controls stay live while the bars load, as on the Mac: another range or interval
-        // never takes them away and back.
+    VStack(alignment: .leading, spacing: Tokens.Space.m) {
+      SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
+      chartSlot
+      // The controls stay live while the bars load, as on the Mac: another range or interval
+      // never takes them away and back.
+      if !compactHeight {
         ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
-        dayCards
       }
+      dayCards
     }
   }
 
@@ -173,6 +185,16 @@ struct ChartTab: View {
     } placeholder: {
       notDrawn
     }
+    // The card's bottom less the pane's height this very layout used: the chrome, whatever the
+    // pane's height.
+    .onGeometryChange(for: CGFloat.self) { [plot = priceHeight] in
+      $0.frame(in: .named(Self.contentSpace)).maxY - plot
+    } action: { measured in
+      // Whole points: the measure differs in its last bits from one layout to the next, which
+      // laid the chart out again each time.
+      let chrome = measured.rounded(.up)
+      if chrome != chartChrome { chartChrome = chrome }
+    }
     .tourTarget(.chart)
   }
 
@@ -193,9 +215,14 @@ struct ChartTab: View {
     return { showsOptions = true }
   }
 
-  /// The price pane's height: shorter in landscape, so the chart fits the screen's height.
+  /// The price pane's height: in landscape the height between the bars that the symbols and the
+  /// rest of the card leave, with room for the scroll chevron under the card (`LandscapeFit`).
+  /// A pure function of what was measured, so a turn of the phone lays the chart out once.
   private var priceHeight: CGFloat {
-    compactHeight ? Self.compactPriceHeight : CandleChart.priceHeight
+    guard compactHeight else { return CandleChart.priceHeight }
+    guard let landscapeVisible, let chartChrome else { return Self.compactPriceHeight }
+    return LandscapeFit.plot(visible: landscapeVisible, chrome: chartChrome,
+      reserve: Tokens.Scroll.capsuleHeight + Tokens.Space.s, minimum: Self.compactPriceMinimum)
   }
 
   /// The candles on screen, nil while there are none to draw.
@@ -960,5 +987,16 @@ private struct LoadingChart: View {
 enum PendingText {
   static func caption(_ pending: ChartPendingV1) -> LocalizedStringResource {
     pending.total > 1 ? ChartSessionWords.loadingDays(pending.read, pending.total) : ChartSessionWords.waitingForBudget
+  }
+}
+
+/// The landscape chart's price pane fitted to the screen (mockup page p-landchart, variant A): the
+/// symbols and the chart card fill the height between the top bar and the tab bar.
+enum LandscapeFit {
+  /// The price pane's height that ends the chart card `reserve` points above the bottom of
+  /// `visible` (the scroll view's height between its bars), given the card's and the symbols'
+  /// `chrome` around the pane; never under `minimum` (the card then scrolls).
+  static func plot(visible: CGFloat, chrome: CGFloat, reserve: CGFloat, minimum: CGFloat) -> CGFloat {
+    max(minimum, visible - reserve - chrome)
   }
 }

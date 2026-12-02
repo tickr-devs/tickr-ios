@@ -143,8 +143,8 @@ struct CandleChart: View {
   /// of the last closed candle's close, as the price above the chart does.
   var livePrice: Double?
   @Binding var viewport: ChartViewport
-  /// Height of the price pane, in points: `priceHeight`, or less where the screen is short (an
-  /// iPhone in landscape, `ChartTab.compactPriceHeight`).
+  /// Height of the price pane, in points: `priceHeight`, or on an iPhone in landscape the height
+  /// `ChartTab` fits to the screen (`LandscapeFit`).
   var plotHeight = CandleChart.priceHeight
   /// The value scales' width, grown with Dynamic Type so a price such as 128.40 is never cut.
   @ScaledMetric(relativeTo: .caption2) private var axisWidth = CandleChart.axisLabelWidth
@@ -154,8 +154,12 @@ struct CandleChart: View {
   @ScaledMetric(relativeTo: .caption2) private var labelRoom = Tokens.Chart.axisLabelHeight
   /// The time labels' slot, grown with Dynamic Type.
   @ScaledMetric(relativeTo: .caption2) private var labelSlot = CandleChart.timeLabelSlot
-  /// The price pane's plot width, for spacing the time labels.
-  @State private var chartWidth: CGFloat = 0
+  /// The panes' width (the price pane's with its scale), for spacing the time labels and placing
+  /// the marks. Set by `body` from the panes' own layout (`sized(width:)`); callers leave it at 0.
+  /// Read in the layout pass itself, so a new width (the phone turning) draws the chart once at
+  /// its new width; a width measured after layout drew it once more, a second full Swift Charts
+  /// pass while the rotation waited.
+  var chartWidth: CGFloat = 0
 
   /// Where the finger is on the chart while it touches.
   @State private var touched: Date?
@@ -199,19 +203,11 @@ struct CandleChart: View {
       .font(Tokens.Typography.captionMono)
       .foregroundStyle(selected == nil ? Palette.textQuaternary : Palette.textSecondary)
       legend(priceLegend)
-      VStack(spacing: 0) {
-        priceChart
-          .frame(height: plotHeight)
-        ForEach(lines.panes, id: \.self) { pane in
-          paneChart(pane)
-            .frame(height: Self.paneHeight)
-            .overlay(alignment: .topLeading) { legend(paneLegend(pane)) }
-            .overlay(alignment: .top) {
-              Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.hairline)
-            }
-            .transition(.opacity)
-        }
+      // The panes' heights are fixed, so their width is read where they are laid out.
+      GeometryReader { proxy in
+        sized(width: proxy.size.width).panes
       }
+      .frame(height: plotHeight + Self.paneHeight * CGFloat(lines.panes.count))
       // Two fingers zoom every pane together, around the point between them; one finger still
       // scrolls and touch-and-hold still reads a candle.
       .simultaneousGesture(pinch)
@@ -242,6 +238,30 @@ struct CandleChart: View {
     .onChange(of: series.candles.first?.start) { place() }
     .onChange(of: series) { old, new in viewport.take(new, slots: slotCount, previous: old) }
     .sensoryFeedback(.selection, trigger: selectedCandle)
+  }
+
+  /// This chart laid out `width` points wide (`chartWidth`).
+  private func sized(width: CGFloat) -> CandleChart {
+    var chart = self
+    chart.chartWidth = width
+    return chart
+  }
+
+  /// The price pane and the study panes under it, at `chartWidth`.
+  private var panes: some View {
+    VStack(spacing: 0) {
+      priceChart
+        .frame(height: plotHeight)
+      ForEach(lines.panes, id: \.self) { pane in
+        paneChart(pane)
+          .frame(height: Self.paneHeight)
+          .overlay(alignment: .topLeading) { legend(paneLegend(pane)) }
+          .overlay(alignment: .top) {
+            Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.hairline)
+          }
+          .transition(.opacity)
+      }
+    }
   }
 
   /// The whole range on screen, today's reserved slots included (mockup v113: Day opens on the
@@ -338,7 +358,6 @@ struct CandleChart: View {
       }
     }
     .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
-    .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { chartWidth = $0 })
     .chartXSelection(value: touch)
     // A tap on a mark holds its candle, so its label and the readout say what it is
     // (the marks alone are too small to tap); any other tap lets a held candle go.
