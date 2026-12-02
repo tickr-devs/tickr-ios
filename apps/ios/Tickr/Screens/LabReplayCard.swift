@@ -33,6 +33,8 @@ struct LabReplayCard: View {
   @State private var showsInfo = false
   /// The version, comparison or day choice that is open.
   @State private var choosing: Choosing?
+  /// The recorded days (GET /days), for the replay calendar's results.
+  @State private var dayModel = Container.shared.homeDayModel()
 
   @ScaledMetric(relativeTo: .body) private var figureWidth = LabReplayCard.figureMinWidth
 
@@ -199,13 +201,12 @@ struct LabReplayCard: View {
     Binding(get: { choosing == which }, set: { if !$0, choosing == which { choosing = nil } })
   }
 
-  /// The trading day calendar over the days the replay can run (`TradingDayPicker`): only the
-  /// replay's days are listed, so only they can be shown; a pick of today, which is never one,
-  /// leaves the day as it was.
+  /// The trading day calendar over the days the replay can run (`TradingDayPicker` limited to
+  /// them): every replay day can be picked whether or not GET /days has read it yet, and a day
+  /// recorded there shows its result.
   private func calendar(_ pool: [WireDate]) -> some View {
-    let summaries = Container.shared.homeDayModel().days.filter { pool.contains($0.day) }
-    return TradingDayPicker(days: summaries, today: model.today, shown: chosenDay ?? pool[0],
-      next: nil) { picked in
+    TradingDayPicker(days: dayModel.days, today: model.today, shown: chosenDay ?? pool[0], next: nil,
+      only: Set(pool)) { picked in
       choosing = nil
       if let picked, pool.contains(picked) { day = picked }
     }

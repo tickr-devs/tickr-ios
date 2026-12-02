@@ -20,10 +20,11 @@ struct DayPickCell: View {
   let chosen: Bool
   let action: () -> Void
 
-  /// A recorded day or today can be picked; a closed day, the next session and an empty day can't.
+  /// A recorded day, today or an available day can be picked; a closed day, the next session and
+  /// an empty day can't.
   private var picks: Bool {
     switch kind {
-    case .recorded, .today: return true
+    case .recorded, .today, .available: return true
     case .closed, .next, .empty: return false
     }
   }
@@ -94,7 +95,7 @@ struct DayPickCell: View {
       Circle()
         .fill(Palette.accent)
         .frame(width: Tokens.Size.dotSmall, height: Tokens.Size.dotSmall)
-    case .empty:
+    case .empty, .available:
       EmptyView()
     }
   }
@@ -108,7 +109,7 @@ struct DayPickCell: View {
     case .closed:
       shape.fill(Palette.surfaceSunken)
         .overlay { Hatch(Palette.textQuaternary, moving: false).clipShape(shape) }
-    case .today, .next, .empty:
+    case .today, .next, .empty, .available:
       Color.clear
     }
   }
@@ -122,6 +123,8 @@ struct DayPickCell: View {
         style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine))
     } else if kind == .today {
       shape.strokeBorder(Palette.accent, lineWidth: Tokens.Stroke.thin)
+    } else if kind == .available {
+      shape.strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin)
     }
   }
 
@@ -139,7 +142,7 @@ struct DayPickCell: View {
     case .closed: parts.append(String(localized: DayPickWords.closed))
     case .today: parts.append(String(localized: DayPickWords.todayWords))
     case .next: parts.append(String(localized: DayPickWords.nextSession))
-    case .empty: parts.append(String(localized: DayPickWords.noRecords))
+    case .empty, .available: parts.append(String(localized: DayPickWords.noRecords))
     }
     return parts.joined(separator: Self.phraseSeparator)
   }
