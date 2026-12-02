@@ -169,13 +169,9 @@ struct LabReplayCard: View {
             none: ChoiceOption(id: nil, name: String(localized: L10n.Lab.replayCompareNone))),
           selected: second) { compare = $0 }
       }
-      // Segments; at large text sizes the segments wrap onto two lines, each title whole.
-      ViewThatFits(in: .horizontal) {
-        SegmentSwitch(options: spans, selection: $oneDay)
-          .fixedSize(horizontal: false, vertical: true)
-        SegmentSwitch(options: spans, selection: $oneDay, wraps: true)
-      }
-      .accessibilityLabel(Text(L10n.Lab.replayDays))
+      // Segments; at large text sizes they wrap onto rows, each title whole (`SegmentSwitch`).
+      SegmentSwitch(options: spans, selection: $oneDay)
+        .accessibilityLabel(Text(L10n.Lab.replayDays))
       if oneDay, let days = replay?.days, !days.isEmpty {
         Button { choosing = .day } label: {
           menuLabel(DayText.day((chosenDay ?? days[0]).noonInNewYork), tone: .accent)

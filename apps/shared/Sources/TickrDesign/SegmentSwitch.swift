@@ -11,10 +11,10 @@ import SwiftUI
 /// alike.
 ///
 /// `fit` sizes each segment to its title (`.u-seg.fit`, the Mac Chart's controls); otherwise the
-/// segments share the width. `wraps` (the large text sizes, p-nomenus) sizes each segment to its
-/// whole title and lays the segments in rows on the track, as many as fit across, so a long title
-/// never breaks inside a word. A title that does not fit its segment wraps onto another line, never
-/// cut. On iOS each segment answers taps over `Size.touchTarget`. The chosen segment carries
+/// segments share the width. Each title stays on one line; when the segments do not fit side by
+/// side that way (a narrow card, a large text size) they lay out in rows on the track, as many as
+/// fit across, so a title never breaks inside a word and is never cut. `wraps` asks for the rows
+/// at once. On iOS each segment answers taps over `Size.touchTarget`. The chosen segment carries
 /// VoiceOver's selected trait; name the group with `.accessibilityLabel` on the switch.
 ///
 /// `init(options:shown:)` draws a choice made elsewhere and only shown here (the iPhone Settings'
@@ -77,18 +77,18 @@ public struct SegmentSwitch<Value: Hashable>: View {
   }
 
   public var body: some View {
-    let shape = RoundedRectangle(cornerRadius: SegmentSwitchLook.radius, style: .continuous)
-    let layout = wraps ? AnyLayout(ChipFlow(spacing: Tokens.Space.xs)) : AnyLayout(HStackLayout(spacing: Tokens.Space.xs))
-    layout {
-      ForEach(Array(options.enumerated()), id: \.offset) { _, option in
-        segment(option)
+    Group {
+      if wraps {
+        track(rows: true)
+      } else {
+        // Each title on one line, the segments side by side, while that fits; else the segments
+        // in rows, so a title never breaks inside a word (a narrow card, a large text size).
+        ViewThatFits(in: .horizontal) {
+          track(rows: false)
+          track(rows: true)
+        }
       }
     }
-    .padding(SegmentSwitchLook.padding)
-    .frame(maxWidth: wraps ? .infinity : nil, alignment: .leading)
-    .background(Palette.segmentTrack, in: shape)
-    .overlay(shape.strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
-    .fixedSize(horizontal: fit, vertical: false)
     // One group holding its segments: a label given to the switch names the group, and each
     // segment keeps its own title (VoiceOver reads "Dark, selected" inside "Theme").
     .accessibilityElement(children: .contain)
@@ -102,18 +102,35 @@ public struct SegmentSwitch<Value: Hashable>: View {
     #endif
   }
 
+  /// The track with its segments: side by side, or in `rows` (as many as fit across), each title
+  /// whole.
+  private func track(rows: Bool) -> some View {
+    let shape = RoundedRectangle(cornerRadius: SegmentSwitchLook.radius, style: .continuous)
+    let layout = rows ? AnyLayout(ChipFlow(spacing: Tokens.Space.xs)) : AnyLayout(HStackLayout(spacing: Tokens.Space.xs))
+    return layout {
+      ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+        segment(option, rows: rows)
+      }
+    }
+    .padding(SegmentSwitchLook.padding)
+    .frame(maxWidth: rows ? .infinity : nil, alignment: .leading)
+    .background(Palette.segmentTrack, in: shape)
+    .overlay(shape.strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
+    .fixedSize(horizontal: fit, vertical: false)
+  }
+
   @ViewBuilder
-  private func segment(_ option: Option) -> some View {
+  private func segment(_ option: Option, rows: Bool) -> some View {
     let chosen = option.value == selection
     if readOnly {
-      face(option, chosen: chosen)
+      face(option, chosen: chosen, rows: rows)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(chosen ? [.isSelected] : [])
     } else {
       Button {
         selection = option.value
       } label: {
-        face(option, chosen: chosen)
+        face(option, chosen: chosen, rows: rows)
           // The tap area reaches over and under the drawn segment, up to a full touch target.
           .padding(.vertical, SegmentSwitchLook.reach)
           .contentShape(Rectangle())
@@ -125,7 +142,9 @@ public struct SegmentSwitch<Value: Hashable>: View {
     }
   }
 
-  private func face(_ option: Option, chosen: Bool) -> some View {
+  /// A segment: side by side its title stays on one line; in rows it may wrap between words when
+  /// it is wider than the whole line.
+  private func face(_ option: Option, chosen: Bool, rows: Bool) -> some View {
     let tile = RoundedRectangle(cornerRadius: SegmentSwitchLook.segmentRadius, style: .continuous)
     let locked = option.locked && !chosen
     return HStack(spacing: SegmentSwitchLook.glyphGap) {
@@ -137,13 +156,13 @@ public struct SegmentSwitch<Value: Hashable>: View {
       }
       option.title
         .multilineTextAlignment(.center)
-        .fixedSize(horizontal: fit || wraps, vertical: true)
+        .fixedSize(horizontal: !rows, vertical: true)
     }
     .font(chosen ? Tokens.Typography.segment : Tokens.Typography.segmentIdle)
     .foregroundStyle(chosen ? Palette.textPrimary : locked ? Palette.textQuaternary : Palette.textTertiary)
     .padding(.horizontal, Tokens.Space.m)
     .padding(.vertical, Tokens.Space.xs)
-    .frame(maxWidth: fit || wraps ? nil : .infinity, minHeight: SegmentSwitchLook.minHeight)
+    .frame(maxWidth: fit || rows ? nil : .infinity, minHeight: SegmentSwitchLook.minHeight)
     .background {
       if chosen {
         let dark = scheme == .dark

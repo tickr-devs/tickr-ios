@@ -29,7 +29,6 @@ struct ActivityView: View {
   @State private var prices = Container.shared.positionsModel()
   @State private var section: Pane = .trades
   @State private var showsCalendar = false
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     Screen(L10n.App.activity, tab: .activity) {
@@ -251,11 +250,11 @@ struct ActivityView: View {
 }
 
 extension ActivityView {
-  /// The pane control as on the design: three segments on a card, the chosen one raised; at
-  /// accessibility sizes the segments wrap onto two lines, each title whole (p-nomenus).
+  /// The pane control as on the design: three segments on a card, the chosen one raised; when
+  /// they do not fit side by side (large text) they wrap onto rows, each title whole.
   fileprivate var paneControl: some View {
     SegmentSwitch(options: Pane.allCases.map { ($0, Text($0.title)) }, selection: $section,
-      wraps: dynamicTypeSize.isAccessibilitySize, identifier: AccessibilityID.activitySection)
+      identifier: AccessibilityID.activitySection)
       .accessibilityElement(children: .contain)
       .accessibilityLabel(Text(L10n.Activity.show))
   }
