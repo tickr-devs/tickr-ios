@@ -1,7 +1,7 @@
 import ActivityKit
+import os
 import TickrKit
 import UIKit
-import os
 
 /// Hands the bot the phone's push tokens (APNs): TickrScreens' `NotificationPermission` asks to
 /// show notifications and registers once allowed; the token it gets, and the Live Activity's
