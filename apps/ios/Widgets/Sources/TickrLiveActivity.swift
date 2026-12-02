@@ -107,7 +107,7 @@ struct LiveCompactTrailing: View {
           .monospacedDigit()
           .foregroundStyle(Palette.textTertiary)
           .multilineTextAlignment(.trailing)
-          .fixedSize()
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
   }
@@ -139,15 +139,19 @@ struct LiveCardBody: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        // The state line takes its width first: a timer text asks for more than it draws.
         LiveStateLine(state: state)
+          .layoutPriority(1)
         Spacer(minLength: Tokens.Space.s)
         if let updated = state.updatedLine {
+          // Never `fixedSize()` in both axes: a timer text sized that way leaves the rows' bar
+          // (a GeometryReader) placed at an invalid frame, and the extension stops.
           updated
             .font(Tokens.LiveActivity.caption)
             .monospacedDigit()
             .foregroundStyle(Palette.textTertiary)
             .multilineTextAlignment(.trailing)
-            .fixedSize()
+            .fixedSize(horizontal: false, vertical: true)
         }
       }
       if let reason = state.pauseLine {
