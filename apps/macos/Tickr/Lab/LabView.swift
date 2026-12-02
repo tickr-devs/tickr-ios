@@ -410,12 +410,12 @@ private struct ReplayCard: View {
     Binding(get: { choosing == which }, set: { if !$0, choosing == which { choosing = nil } })
   }
 
-  /// The trading day calendar over the days the replay can run (`TradingDayPicker`, as the
-  /// toolbar's day popover): only the replay's days are listed, so only they can be shown; a pick
-  /// of today, which is never one, leaves the day as it was.
+  /// The trading day calendar over the days the replay can run (`TradingDayPicker` limited to
+  /// them, as the toolbar's day popover): every replay day can be picked whether or not GET /days
+  /// has read it, and a day recorded there shows its result.
   private func calendar(_ pool: [WireDate]) -> some View {
-    TradingDayPicker(days: model.days.filter { pool.contains($0.day) }, today: model.today,
-      shown: chosenDay ?? pool[0], next: nil, swipeFirst: TradingDaysPopover.swipeFirst) { picked in
+    TradingDayPicker(days: model.days, today: model.today, shown: chosenDay ?? pool[0], next: nil,
+      swipeFirst: TradingDaysPopover.swipeFirst, only: Set(pool)) { picked in
       choosing = nil
       if let picked, pool.contains(picked) { day = picked }
     }
