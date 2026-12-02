@@ -670,10 +670,10 @@ struct CandleChart: View {
     _ lines: Lines, intraday: Bool, series: ChartSeries? = nil, studies: CandleStudies? = nil, at index: Int? = nil
   ) -> [LegendItem] {
     func value(_ values: [Double?]?) -> Double? {
-      guard let values, let index, values.indices.contains(index) else { return nil }
-      return values[index]
+      guard let values, let index else { return nil }
+      return values.value(at: index) ?? nil
     }
-    let band = index.flatMap { index in studies.flatMap { $0.bollinger.indices.contains(index) ? $0.bollinger[index] : nil } }
+    let band = index.flatMap { index in studies?.bollinger.value(at: index) ?? nil }
     var items: [LegendItem] = []
     if lines.vwap && intraday {
       items.append(LegendItem(name: ChartText.vwap, value: value(series?.vwap), colour: Palette.seriesVWAP,
@@ -707,8 +707,13 @@ struct CandleChart: View {
 
   private func paneLegend(_ pane: Pane) -> [LegendItem] {
     guard let index = legendIndex else { return [] }
-    // The touched candle's values; none where a line holds fewer values than the candles.
-    func at<Value>(_ values: [Value?]) -> Value? { values.indices.contains(index) ? values[index] : nil }
+    return Self.paneLegend(pane, studies: studies, atr: atr, at: index)
+  }
+
+  /// The legend of `pane` with its lines' values at candle `index`. A line may hold fewer values
+  /// than the candles (a read of other candles); it then shows no value there.
+  static func paneLegend(_ pane: Pane, studies: CandleStudies, atr: [Double?], at index: Int) -> [LegendItem] {
+    func at<Value>(_ values: [Value?]) -> Value? { values.value(at: index) ?? nil }
     switch pane {
     case .macd:
       let point = at(studies.macd)
