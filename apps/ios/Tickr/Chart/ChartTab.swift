@@ -17,7 +17,7 @@ struct ChartTab: View {
   /// screen leaves (the largest text sizes); the card then scrolls.
   static let compactPriceMinimum: CGFloat = 120
   /// The scroll content's coordinate space, where the chart card's bottom is measured.
-  static let contentSpace = "chart.content"
+  nonisolated static let contentSpace = "chart.content"
 
   @Environment(AppModel.self) private var app
   @Environment(\.verticalSizeClass) private var verticalSizeClass
