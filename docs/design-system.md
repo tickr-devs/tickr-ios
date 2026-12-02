@@ -402,31 +402,44 @@ size unchanged.
 | `trackOpacity` | 0.18 | The track: the fill's colour at this opacity |
 | `reasonRows` | 5 | Most reasons a `SignedReasonList` draws |
 
-## Live Activity (`Tokens.LiveActivity`, mockup v138)
+## Live Activity (`Tokens.LiveActivity`, mockup v361)
 
 The iPhone's Lock Screen card and Dynamic Island (`apps/ios/Widgets`), drawn from the content-state
-the bot pushes (TickrKit `TickrActivityAttributes`). The dot is teal (`accent`) while every stop
-is protected, amber (`warning`) while entries are paused, red (`loss`) only for a stop not
-confirmed or the bot's own silent push, grey (`neutral`) once flat; the day's result takes
-`Palette.result`. A stale open or paused activity (iOS got no push before its stale date, mockup
-p-silentsplit) waits in grey: grey unringed dot, state line and keyline, the day's result in
-`textTertiary`, the rows dimmed to `silentRows`, and the time of the last status in grey on the
-compact island; it never draws red or "!" for staleness alone. The island is
-always black (the system's); the Lock Screen card is `surface`. Rows use the shared
-`StopTargetBar` (thinner, no ring), or "stop $X" while the bot has no target.
+the bot pushes (TickrKit `TickrActivityAttributes`), in look B (board PLiveStates). The Lock Screen
+card and the expanded island share one body within the system's 160 pt: the tickr.bot wordmark
+(`StillWordmark`, drawn once with no measuring) beside the day's result, the state line beside
+"Updated m:ss" (a timer from `status_at`), the pause reason or the silent footnote on its own line,
+up to `maxRows` rows (`quietRows` while paused or silent; fewer when the text needs the room,
+`ViewThatFits`), and the Positions (count chip), Chart and Activity buttons, which open those tabs
+through `tickr://` links (`AppLink`). Every state mark sits in one `markBox`: a ringed teal
+(`accent`) dot while every stop is protected, a plain teal dot with no position open, an amber
+(`warning`) dot while entries are paused, a red (`loss`) ring for a stop not confirmed or the bot's
+own silent push, and a grey clock while a stale activity waits (mockup p-silentsplit: the state
+line, keyline and result grey, the rows dimmed to `silentRows`, never red or "!" for staleness
+alone). The day's result takes `Palette.result`. The island is always black (the system's); the
+Lock Screen card is `Palette.liveCard`, black, drawn in the dark appearance. Rows use the shared
+`StopTargetBar` (thinner, no ring), or "stop $X" while the bot has no target. The compact island
+shows the wordmark's "t" (`compactMark`), the mark and the count (`compactGap` apart), and on the
+right the result, "! ABCD" or "! Bot" (`compactBadgeGap`), over "Updated m:ss" or "since 14:02".
 
 | Token | Value | Use |
 |---|---|---|
-| `compactSize` | 14 pt | The compact island's count, "Flat" and day result (semibold; the result mono) |
-| `headerFigureSize` | 16 pt | The day result in the expanded island and on the Lock Screen (mono), "Tickr" |
-| `rowSize` | 13 pt | A row's symbol and result, the state line |
-| `footnoteSize` | 11 pt | "Stops confirmed at broker 2 s ago" (mono; the time counts on its own) |
-| `mark` | 18 pt | The mark beside "Tickr" |
-| `symbolColumn` | 48 pt | Least width of a row's symbol, so the bars line up |
+| `compactSize` | 14 pt | The compact island's count, "!" text and day result (semibold; the result mono) |
+| `compactCaptionSize` | 10 pt | The compact island's "Updated m:ss" / "since 14:02" |
+| `headerFigureSize` | 20 pt | The day result beside the wordmark (bold mono) |
+| `captionSize` | 12 pt | "Updated m:ss" and the count chip |
+| `rowSize` | 13 pt | A row's symbol and result, the state line, the pause reason, the silent footnote, the buttons |
+| `wordmark` | 24 pt | The wordmark's mark height ("ickr.bot" 21 pt) |
+| `compactMark` / `compactGap` / `compactBadgeGap` | 16 / 7 / 5 pt | The compact island's "t", its gaps, the gap after its "!" |
+| `markBox` | 14 pt | The box of every state mark (8 pt dot, 14 pt ring at 1.5 pt, 14 pt clock) |
+| `symbolColumn` | 60 pt | Least width of a row's symbol, so the bars line up |
 | `figureColumn` | 64 pt | Least width of a row's result, so the bars end together |
 | `barHeight` | 6 pt | The bar's track and fill |
 | `knob` | 12 pt | The knob at the last price |
-| `dotRing` | 14 pt | The ring around the dot (open and alarm) |
+| `buttonHeight` / `buttonRadius` / `buttonFill` | 30 pt / 9 pt / 9 % | The buttons, a white fill |
+| `chipFill` / `chipHeight` | 12 % / 16 pt | The Positions button's count chip |
+| `maxRows` / `quietRows` | 2 / 1 | Most rows; while paused or silent |
+| `silentRows` | 0.45 | The rows' opacity while silent or waiting |
 
 ## Candle charts (`Tokens.Chart`)
 

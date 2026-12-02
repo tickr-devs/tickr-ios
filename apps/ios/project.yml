@@ -65,6 +65,10 @@ targets:
         # system language (docs/design-system.md). check_swift_rules.py keeps it complete.
         CFBundleLocalizations: [en, es]
         CFBundleShortVersionString: $(MARKETING_VERSION)
+        # The Live Activity's buttons open a tab: tickr://positions, chart, activity (AppLink).
+        CFBundleURLTypes:
+          - CFBundleURLName: bot.tickr.ios
+            CFBundleURLSchemes: [tickr]
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # Launch screen: the window background with the mark (Assets.xcassets, made by
         # apps/scripts/make_brand_assets.py), so the first screen follows without a flash.
@@ -126,7 +130,7 @@ targets:
         # tickr.bot's passkeys for the native sign-in (associated domain webcredentials:tickr.bot).
         CODE_SIGN_ENTITLEMENTS: Support/Tickr.entitlements
         ENABLE_PREVIEWS: YES
-  # The trading day's Live Activity (Lock Screen and Dynamic Island, mockup v138), drawn from the
+  # The trading day's Live Activity (Lock Screen and Dynamic Island, mockup v361), drawn from the
   # content-state the bot pushes (TickrKit TickrActivityAttributes). Its own texts and String
   # Catalog (Widgets/Sources/L10n.swift); the versions are the app's (project settings above).
   TickrWidgets:
