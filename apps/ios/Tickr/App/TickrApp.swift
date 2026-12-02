@@ -48,6 +48,10 @@ struct TickrApp: App {
         .readFailureContext(model)
         .environment(model)
         .tint(Palette.info)
+        // A Live Activity button: tickr://positions, chart or activity opens that tab.
+        .onOpenURL { url in
+          if let link = AppLink(url: url) { model.selectedTab = AppTab(link) }
+        }
         // Live Activities may be turned on in Settings while the app is away.
         .onChange(of: scenePhase) { _, phase in
           // In the background iOS may suspend the app and cut the reads on their way; they are

@@ -71,6 +71,50 @@ public struct Wordmark: View {
   }
 }
 
+/// The whole wordmark drawn once, with no measuring and no state: for a widget (the Live
+/// Activity), which is drawn once and never applies a measured width (`Wordmark` measures its
+/// "ickr.bot" for the launch's slide, which would leave it cut to nothing there).
+public struct StillWordmark: View {
+  let height: CGFloat
+
+  public init(height: CGFloat) {
+    self.height = height
+  }
+
+  public var body: some View {
+    HStack(spacing: -height * Tokens.Typography.wordmarkOverlapShare) {
+      WordmarkGlyph(height: height, tone: .brand)
+      HStack(spacing: .zero) {
+        Text(BrandText.rest)
+          .font(Tokens.Typography.wordmark(markHeight: height))
+          .foregroundStyle(Palette.textPrimary)
+        Text(BrandText.domain)
+          .font(Tokens.Typography.wordmarkDomain(markHeight: height))
+          .foregroundStyle(Palette.wordmarkDomain)
+      }
+      .tracking(height * Tokens.Typography.wordmarkTextShare * Tokens.Typography.wordmarkTrackingShare)
+      .fixedSize()
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(BrandText.name))
+  }
+}
+
+/// The mark alone from the wordmark (its "t" without the tile), drawn once: the compact Live
+/// Activity's leading glyph.
+public struct WordmarkMark: View {
+  let height: CGFloat
+
+  public init(height: CGFloat) {
+    self.height = height
+  }
+
+  public var body: some View {
+    WordmarkGlyph(height: height, tone: .brand)
+      .accessibilityHidden(true)
+  }
+}
+
 /// The wordmark's "t": `BrandLetter` and the level, cut to `Wordmark.crop`.
 struct WordmarkGlyph: View {
   let height: CGFloat
