@@ -4,8 +4,9 @@ import TickrKit
 
 // What the Live Activity says and in which colour (mockup v138): teal while every stop is
 // protected, amber while entries are paused, red only for the alarm (a stop not confirmed, or the
-// bot silent: mockup p-livesilent), grey once flat; the day's result green when up and pink when
-// down (`Palette.result`), grey while the bot is silent.
+// bot silent: mockup p-livesilent), grey once flat or while waiting for a late update (mockup
+// p-silentsplit); the day's result green when up and pink when down (`Palette.result`), grey
+// while the bot is silent or the update is late.
 
 extension LiveActivityState {
   /// The state dot's tone.
@@ -23,15 +24,25 @@ extension LiveActivityState {
 }
 
 extension TickrActivityAttributes.ContentState {
+  /// The state dot's tone: grey while waiting for a late update, else the state's.
+  var tone: Tone { waiting ? .neutral : state.tone }
+
+  /// Whether the state dot wears a ring: never while waiting.
+  var ringed: Bool { !waiting && state.ringed }
+
+  /// Whether the result and rows are greyed as last pushed: the silent bot, or a late update.
+  var muted: Bool { isSilent || waiting }
+
   /// The minimal island's dot: the day's sign while open, the state's tone otherwise.
-  var minimalTone: Tone { state == .open ? Tone.result(dayResult) : state.tone }
+  var minimalTone: Tone { state == .open && !waiting ? Tone.result(dayResult) : tone }
 
   /// The coloured line of a state that is not plain open: the first answer after a silence, why
   /// entries are paused, that a stop is not confirmed (its row says which), or that every
   /// position is closed. Each value shows once: the day's result stays in the header. The silent
   /// bot's line carries a time, so `LiveStateLine` draws it (`silentLine`).
   var stateLine: LocalizedStringResource? {
-    switch state {
+    if waiting { return L10n.waiting }
+    return switch state {
     case .open: isAnswering ? L10n.answering : nil
     case .paused: pauseReason.map(L10n.pausedBecause) ?? L10n.paused
     case .alarm: isSilent ? L10n.silent : L10n.alarm
@@ -43,6 +54,21 @@ extension TickrActivityAttributes.ContentState {
   var silentLine: Text? {
     guard isSilent, let time = statusTime else { return nil }
     return Text(TextSlot(String(localized: L10n.silentSince(TextSlot.marker))),
+      around: Text(time, style: .time))
+  }
+
+  /// The late update's line with the time of the last pushed status: "No update since 14:02".
+  var waitingLine: Text? {
+    guard waiting, let time = statusTime else { return nil }
+    return Text(TextSlot(String(localized: L10n.waitingSince(TextSlot.marker))),
+      around: Text(time, style: .time))
+  }
+
+  /// The late update's footnote in place of the stops line: "Figures as of 14:02 · waiting for
+  /// the next update".
+  var waitingFootnote: Text {
+    guard let time = statusTime else { return Text(L10n.waitingNext) }
+    return Text(TextSlot(String(localized: L10n.waitingFootnote(TextSlot.marker))),
       around: Text(time, style: .time))
   }
 
@@ -116,7 +142,7 @@ struct LiveDot: View {
 }
 
 /// The day's result in dollars: green up, pink down, tabular so it never shifts; grey while the
-/// bot is silent (`muted`), since it is the last one pushed.
+/// bot is silent or the update is late (`muted`), since it is the last one pushed.
 struct LiveDayResult: View {
   let result: Decimal
   let font: Font
@@ -142,7 +168,12 @@ struct LiveStopsLine: View {
   var prices = false
 
   var body: some View {
-    if state.isSilent {
+    if state.waiting {
+      state.waitingFootnote
+        .font(Tokens.LiveActivity.footnote)
+        .foregroundStyle(Palette.textTertiary)
+        .fixedSize(horizontal: false, vertical: true)
+    } else if state.isSilent {
       // Only what is true while the bot is silent (board PSilentFoot), else nothing.
       if let footnote = state.silentFootnote(at: .now) {
         Text(footnote)

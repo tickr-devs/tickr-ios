@@ -109,17 +109,26 @@ import Testing
     #expect(try !decode(Self.alarm).isSilent)
   }
 
-  @Test func aStaleActivityShowsTheSilentBotWithItsRows() throws {
+  @Test func aStaleActivityWaitsCalmlyWithItsRowsAndIsNeverTheSilentBot() throws {
     let open = try decode(Self.open)
-    #expect(open.shown(stale: false) == open)
+    #expect(!open.waiting && open.shown(stale: false) == open)
     let stale = open.shown(stale: true)
-    #expect(stale.isSilent && stale.state == .alarm && stale.alarmSymbol == nil)
+    #expect(stale.waiting && !stale.isSilent && stale.state == .open && stale.reasonCode == nil)
     #expect(stale.positions == open.positions && stale.dayPnlCents == open.dayPnlCents)
-    #expect(stale.statusAt == open.statusAt)
+    #expect(stale.statusAt == open.statusAt && stale.stopsConfirmedAt == open.stopsConfirmedAt)
+    #expect(stale.shown(stale: true) == stale)
+    let paused = try decode(Self.open.replacingOccurrences(of: "\"open\"", with: "\"paused\""))
+    #expect(paused.shown(stale: true).waiting && paused.shown(stale: true).state == .paused)
+    // The bot's own alarms keep their look; only its bot_silent push is the silent bot.
     let silent = try decode(Self.silent)
-    #expect(silent.shown(stale: true) == silent)  // already the silent look
+    #expect(silent.shown(stale: true) == silent)
+    let alarm = try decode(Self.alarm)
+    #expect(alarm.shown(stale: true) == alarm)
     let flat = try decode(Self.open.replacingOccurrences(of: "\"open\"", with: "\"flat\""))
     #expect(flat.shown(stale: true) == flat)
+    // Waiting is shown only: it is never encoded, and a decoded push never waits.
+    let again = try JSONDecoder().decode(State.self, from: JSONEncoder().encode(stale))
+    #expect(again == open)
   }
 
   @Test func progressStaysOnTheBar() {

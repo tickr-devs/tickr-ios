@@ -38,6 +38,10 @@ enum LiveSamples {
   static let answering = TickrActivityAttributes.ContentState(state: .open, dayPnlCents: dayCents,
     positions: [abcd, klmn], stopsConfirmedAt: confirmedAt,
     reasonCode: TickrActivityAttributes.ContentState.botAnswering, alarmSymbol: nil, statusAt: confirmedAt)
+  /// The open day as shown once iOS marked it stale: calm, waiting for a late update.
+  static let waiting = TickrActivityAttributes.ContentState(state: .open, dayPnlCents: dayCents,
+    positions: [abcd, klmn], stopsConfirmedAt: confirmedAt, reasonCode: nil, alarmSymbol: nil, statusAt: statusAt,
+    waiting: true)
 
   /// Text set flush to the expanded island's corners: the day's result at the top right, a row's
   /// symbol and result at the bottom (entries paused by a position without a verified stop, the
@@ -67,6 +71,7 @@ enum LiveSamples {
   LiveSamples.paused
   LiveSamples.alarm
   LiveSamples.silent
+  LiveSamples.waiting
   LiveSamples.answering
   LiveSamples.flat
   LiveSamples.many
@@ -79,6 +84,7 @@ enum LiveSamples {
   LiveSamples.paused
   LiveSamples.alarm
   LiveSamples.silent
+  LiveSamples.waiting
   LiveSamples.answering
   LiveSamples.flat
   LiveSamples.many
@@ -91,6 +97,7 @@ enum LiveSamples {
   LiveSamples.paused
   LiveSamples.alarm
   LiveSamples.silent
+  LiveSamples.waiting
   LiveSamples.answering
   LiveSamples.flat
   LiveSamples.many
@@ -105,6 +112,7 @@ enum LiveSamples {
   LiveSamples.paused
   LiveSamples.alarm
   LiveSamples.silent
+  LiveSamples.waiting
   LiveSamples.answering
   LiveSamples.flat
   LiveSamples.many
