@@ -143,6 +143,7 @@ public struct ChoiceSheet<ID: Hashable>: View {
             .accessibilityHidden(true)
         }
         TextField(text: $query, prompt: Text(verbatim: ChoiceLook.noPrompt)) { Text(ChoiceWords.search) }
+          .accessibilityLabel(Text(ChoiceWords.search))
           .autocorrectionDisabled()
           .textFieldStyle(.plain)
       }

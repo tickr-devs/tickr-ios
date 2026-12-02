@@ -89,6 +89,7 @@ struct SymbolsView: View {
             .accessibilityHidden(true)
         }
         TextField(text: $search, prompt: Text(verbatim: Self.noPrompt)) { Text(L10n.Symbols.search) }
+          .accessibilityLabel(Text(L10n.Symbols.search))
           .textInputAutocapitalization(.characters)
           .autocorrectionDisabled()
       }
