@@ -52,10 +52,15 @@ struct ChartTab: View {
       .padding(.bottom, Tokens.Space.xl)
       .coordinateSpace(.named(Self.contentSpace))
     }
-    // Only a landscape size is kept (wider than tall: on an iPhone that is landscape), so a
-    // portrait size reported late in a turn never sizes the landscape chart.
+    // Only a size measured in landscape and landscape-shaped (wider than tall) is kept: the
+    // sizes a turn reports on its way (a portrait one late in a turn to landscape, a wide one
+    // early in a turn to portrait) never size the landscape chart, so a later turn lays it out
+    // once, at its height. Whole points, so a fraction's rounding never lays it out again.
     .onScrollGeometryChange(for: CGSize.self, of: { $0.containerSize }) { _, size in
-      if size.width > size.height, size.height != landscapeVisible { landscapeVisible = size.height }
+      let height = size.height.rounded(.down)
+      if compactHeight, size.width > size.height, height > .zero, height != landscapeVisible {
+        landscapeVisible = height
+      }
     }
     .scrollEdgeHints()
     .scrollContentBackground(.hidden)
@@ -184,7 +189,10 @@ struct ChartTab: View {
     // pane's height.
     .onGeometryChange(for: CGFloat.self) { [plot = priceHeight] in
       $0.frame(in: .named(Self.contentSpace)).maxY - plot
-    } action: { chrome in
+    } action: { measured in
+      // Whole points: the measure differs in its last bits from one layout to the next, which
+      // laid the chart out again each time.
+      let chrome = measured.rounded(.up)
       if chrome != chartChrome { chartChrome = chrome }
     }
     .tourTarget(.chart)
