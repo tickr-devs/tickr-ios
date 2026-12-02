@@ -571,11 +571,18 @@ final class AppModel {
     async let movers = Self.outcome { try await client.movers(day: day) }
     let read = await (flow, skipped, watching, symbols, movers)
     guard stillShown(url, day), !Task.isCancelled else { return }
-    showFlow(read.0, day: day)
-    showSkipped(read.1)
-    showWatching(read.2)
-    showSymbols(read.3)
-    showMovers(read.4)
+    // A read cancelled on its way (the app left the foreground) leaves its card as it was.
+    if let flow = Self.answered(read.0) { showFlow(flow, day: day) }
+    if let skipped = Self.answered(read.1) { showSkipped(skipped) }
+    if let watching = Self.answered(read.2) { showWatching(watching) }
+    if let symbols = Self.answered(read.3) { showSymbols(symbols) }
+    if let movers = Self.answered(read.4) { showMovers(movers) }
+  }
+
+  /// A read's outcome, or nil when it was cancelled: nothing it could say about the bot.
+  static func answered<Document>(_ read: Result<Document, any Error>) -> Result<Document, any Error>? {
+    if case .failure(let error) = read, describe(error) == nil { return nil }
+    return read
   }
 
   /// One read's document, or why it failed; read off the main actor, shown on it.

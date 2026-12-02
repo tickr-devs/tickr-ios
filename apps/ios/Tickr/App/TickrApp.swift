@@ -50,7 +50,8 @@ struct TickrApp: App {
         .tint(Palette.info)
         // Live Activities may be turned on in Settings while the app is away.
         .onChange(of: scenePhase) { _, phase in
-          guard phase == .active else { return }
+          // Leaving the foreground: iOS may cut the reads on their way (`AppForeground`).
+          guard phase == .active else { return Container.shared.appForeground().left() }
           LiveActivityTokens.current(Container.shared.pushRegistrar())
           Container.shared.pushRegistrar().activated()
           Task { await Container.shared.appUpdates().refresh() }

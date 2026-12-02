@@ -46,6 +46,12 @@ extension Container {
     self { AppUpdateGate(build: .main) }.cached
   }
 
+  /// How many times the app left the foreground (`AppForeground`): one per app run, so a read
+  /// cut by a suspension is told from a failed one on every screen.
+  public var appForeground: Factory<AppForeground> {
+    self { AppForeground() }.cached
+  }
+
   /// The demo day the apps carry (`DemoDay.jsonl`, `tickr demo --record`), playing in a loop
   /// from the moment it is first asked for. One per app run, so every screen sees the same frame.
   public var demoSource: Factory<DemoSource> {

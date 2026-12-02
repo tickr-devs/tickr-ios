@@ -356,11 +356,15 @@ public struct APIClient: Sendable {
     var request = request
     let sentToken = try await session?.accessToken()
     if let sentToken { request.setValue("\(Self.bearerScheme) \(sentToken)", forHTTPHeaderField: Self.authorizationHeader) }
+    let foreground = Container.shared.appForeground()
+    let leaves = foreground.count
     let data: Data
     let response: URLResponse
     do {
-      (data, response) = try await transport.response(to: request)
+      (data, response) = try await answer(request)
     } catch {
+      // The app was suspended meanwhile: iOS cut the connection, the bot did not fail.
+      if foreground.leftSince(leaves) { throw CancellationError() }
       throw Self.transportFailure(error)
     }
     guard let http = response as? HTTPURLResponse else {
@@ -382,6 +386,24 @@ public struct APIClient: Sendable {
       return try decoder.decode(T.self, from: data)
     } catch {
       throw APIError.unreadable(Wire.detail(error))
+    }
+  }
+}
+
+extension APIClient {
+  /// The answer to `request`. A read whose first attempt wrote no byte (a connection that died
+  /// while the app was suspended fails so on its first request) reached no one, so it is sent
+  /// once more, on a new connection. A command is sent once: whether it left is the caller's.
+  func answer(_ request: URLRequest) async throws -> (Data, URLResponse) {
+    guard request.httpMethod == Self.get else { return try await transport.response(to: request) }
+    do {
+      return try await transport.answerOnce(to: request)
+    } catch is UnsentRequest {
+      do {
+        return try await transport.answerOnce(to: request)
+      } catch let again as UnsentRequest {
+        throw again.error
+      }
     }
   }
 }
