@@ -411,7 +411,7 @@ card and the expanded island share one body within the system's 160 pt: the tick
 "Updated m:ss" (a timer from `status_at`), the pause reason or the silent footnote on its own line,
 up to `maxRows` rows (`quietRows` while paused or silent; fewer when the text needs the room,
 `ViewThatFits`), and the Positions (count chip), Chart and Activity buttons, which open those tabs
-through `tickr://` links (`AppLink`). Every state mark sits in one `markBox`: a ringed teal
+through `tickrbot://` links (`AppLink`). Every state mark sits in one `markBox`: a ringed teal
 (`accent`) dot while every stop is protected, a plain teal dot with no position open, an amber
 (`warning`) dot while entries are paused, a red (`loss`) ring for a stop not confirmed or the bot's
 own silent push, and a grey clock while a stale activity waits (mockup p-silentsplit: the state
@@ -662,7 +662,7 @@ plus "ickr" in Manrope 700 and ".bot" in a muted grey.
   and level (`BrandLetter` in `textPrimary`, level in `brandLine`, `brandMuted` when muted)
   cropped to `Wordmark.crop`, then "ickr" (Manrope 700, `textPrimary`) and ".bot" (Manrope 500,
   `wordmarkDomain`, as the site) in bundled subsets (`TickrWordmark-Bold/Medium.ttf`, OFL) at `wordmarkTextShare` of its
-  height: it reads "tickr.bot"; the Dock name is "tickr.bot" too, the Home Screen name stays "Tickr".
+  height: it reads "tickr.bot"; the Home Screen and Dock name is "tickr.bot" too.
   `rest` (0…1) shows that much of "ickr.bot", for the openings. Heights: `wordmark` (Mac Overview header, iPhone Home bar and
   sign-in), `wordmarkSmall`, `wordmarkLaunch` (openings, Mac and iPad sign-in). No "Operator"
   word anywhere: the header is the wordmark and the Paper/Live badge.

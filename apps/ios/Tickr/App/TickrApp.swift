@@ -48,7 +48,7 @@ struct TickrApp: App {
         .readFailureContext(model)
         .environment(model)
         .tint(Palette.info)
-        // A Live Activity button: tickr://positions, chart or activity opens that tab.
+        // A Live Activity button: tickrbot://positions, chart or activity opens that tab.
         .onOpenURL { url in
           if let link = AppLink(url: url) { model.selectedTab = AppTab(link) }
         }

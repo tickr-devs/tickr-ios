@@ -57,7 +57,7 @@ phone's own token (`POST /session` in `docs/api.md`). The token is kept in the p
 ## TestFlight
 
 1. Once: in App Store Connect create the app record (My Apps, +, New App): iOS, a name no other
-   App Store app has (for example "Tickr Bot"; the name on the Home Screen stays "Tickr"), bundle
+   App Store app has (for example "tickr.bot"; the name on the Home Screen is "tickr.bot"), bundle
    id `bot.tickr.ios`. Register the ids first if Xcode has not yet (automatic signing does at the
    first device build).
 2. Raise `CURRENT_PROJECT_VERSION` in `project.yml` (the build number, one place for the app and

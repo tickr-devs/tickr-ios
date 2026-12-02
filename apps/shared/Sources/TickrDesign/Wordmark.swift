@@ -4,7 +4,7 @@ import TickrKit
 /// The brand inside the apps (mockup v189, page p-logo option B, and v191,
 /// page p-machead): the mark's "t" without its tile, the letter in the text colour and the level
 /// in teal, then "ickr" and ".bot" (the wordmark reads "tickr.bot";
-/// the Dock name is "tickr.bot" too, the Home Screen name stays "Tickr"). It stands in the headers, on the sign-in and at the launch; the app icon
+/// the Home Screen and Dock name is "tickr.bot" too). It stands in the headers, on the sign-in and at the launch; the app icon
 /// (the mark on its dark tile) stays on the Home Screen, the Dock and the App Store only, and
 /// explanation screens show a symbol for their meaning instead of any logo.
 ///

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Tickr</string>
+	<string>tickr.bot</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -32,7 +32,7 @@
 			<string>bot.tickr.ios</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>tickr</string>
+				<string>tickrbot</string>
 			</array>
 		</dict>
 	</array>
