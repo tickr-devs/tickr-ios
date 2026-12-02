@@ -27,6 +27,11 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
     /// Unix seconds the bot wrote its last status the watchdog read fresh; nil from a bot that
     /// does not send it yet.
     public let statusAt: Int?
+    /// Shown only, never pushed: iOS marked the activity stale (no push came before the stale date
+    /// the bot sets), which Apple's coalescing of low-priority pushes causes as well as a silent
+    /// server. The rows are as last pushed and the look is calm; only the bot's own `bot_silent`
+    /// push is the alarm.
+    public let waiting: Bool
 
     /// The activity's own reason codes (contract/codes.json `live_activity_reasons`): the bot has
     /// written no fresh status for longer than the watchdog's measure of a bot that is down, and
@@ -45,7 +50,7 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
 
     public init(
       state: LiveActivityState, dayPnlCents: Int, positions: [ActivityPosition], stopsConfirmedAt: Int?,
-      reasonCode: String?, alarmSymbol: String?, statusAt: Int? = nil
+      reasonCode: String?, alarmSymbol: String?, statusAt: Int? = nil, waiting: Bool = false
     ) {
       self.state = state
       self.dayPnlCents = dayPnlCents
@@ -54,6 +59,7 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       self.reasonCode = reasonCode
       self.alarmSymbol = alarmSymbol
       self.statusAt = statusAt
+      self.waiting = waiting
     }
 
     public init(from decoder: Decoder) throws {
@@ -65,6 +71,7 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       reasonCode = try c.decodeNullable(String.self, forKey: .reasonCode)
       alarmSymbol = try c.decodeNullable(String.self, forKey: .alarmSymbol)
       statusAt = try c.decodeIfPresent(Int.self, forKey: .statusAt)
+      waiting = false
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -97,14 +104,15 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
     /// The first update after a silence, with the bot calm again.
     public var isAnswering: Bool { state == .open && reasonCode == Self.botAnswering }
 
-    /// The content as shown: once iOS marked the activity stale (no push came before the stale
-    /// date the bot sets, so the server itself is silent), the silent bot's alarm with the rows
-    /// and the last status time as last pushed. A flat day ends instead and is never stale.
+    /// The content as shown: once iOS marked the activity stale, an open or paused day waits for
+    /// the next update with the rows as last pushed (`waiting`), never the silent bot's alarm,
+    /// since a late push is not a silent bot. An alarm keeps its look (it is the last thing the
+    /// bot said), and a flat day ends instead.
     public func shown(stale: Bool) -> Self {
-      guard stale, state != .flat, !isSilent else { return self }
+      guard stale, state == .open || state == .paused, !waiting else { return self }
       return Self(
-        state: .alarm, dayPnlCents: dayPnlCents, positions: positions, stopsConfirmedAt: stopsConfirmedAt,
-        reasonCode: Self.botSilent, alarmSymbol: nil, statusAt: statusAt)
+        state: state, dayPnlCents: dayPnlCents, positions: positions, stopsConfirmedAt: stopsConfirmedAt,
+        reasonCode: reasonCode, alarmSymbol: alarmSymbol, statusAt: statusAt, waiting: true)
     }
 
     /// Whether `position` needs a look: the alarm's position, one without a stop, or, while the

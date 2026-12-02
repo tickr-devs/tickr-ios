@@ -49,8 +49,8 @@ struct LiveRow: View {
 }
 
 /// The open positions' rows (at most `limit`, never leaving out an unprotected one, in the bot's
-/// order), then how many more are open; dimmed while the bot is silent, since they are the last
-/// ones pushed.
+/// order), then how many more are open; dimmed while the bot is silent or the update is late,
+/// since they are the last ones pushed.
 struct LiveRows: View {
   let state: TickrActivityAttributes.ContentState
   /// The most rows the surface has room for: `Tokens.LiveActivity.maxRows` on the Lock Screen,
@@ -69,21 +69,21 @@ struct LiveRows: View {
           .fixedSize(horizontal: false, vertical: true)
       }
     }
-    .opacity(state.isSilent ? Tokens.LiveActivity.silentRows : 1)
+    .opacity(state.muted ? Tokens.LiveActivity.silentRows : 1)
   }
 }
 
-/// The coloured line of a paused, alarmed or flat activity, behind the state's dot.
+/// The coloured line of a paused, alarmed, flat or waiting activity, behind the state's dot.
 struct LiveStateLine: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
     if let line = state.stateLine {
       HStack(spacing: Tokens.Space.s) {
-        LiveDot(tone: state.state.tone, ringed: state.state.ringed)
-        (state.silentLine ?? Text(line))
+        LiveDot(tone: state.tone, ringed: state.ringed)
+        (state.silentLine ?? state.waitingLine ?? Text(line))
           .font(Tokens.LiveActivity.line)
-          .foregroundStyle(state.state.tone.text)
+          .foregroundStyle(state.tone.text)
           .fixedSize(horizontal: false, vertical: true)
       }
     }

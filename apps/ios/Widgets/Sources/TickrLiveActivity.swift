@@ -15,7 +15,8 @@ struct TickrWidgetBundle: WidgetBundle {
 /// The trading day's Live Activity (mockup v138), started, updated and ended by the bot's push
 /// only: the Lock Screen card and the Dynamic Island (compact, minimal, expanded). The island is
 /// always black; the rows are the Lock Screen card's. A stale activity (no push before its stale
-/// date: the server itself is silent) shows the silent bot's look.
+/// date, which a late push causes as well as a silent server) waits calmly with its last rows;
+/// only the bot's own silent push shows the silent bot's alarm.
 struct TickrLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: TickrActivityAttributes.self) { context in
@@ -35,7 +36,7 @@ struct TickrLiveActivity: Widget {
           }
         }
         DynamicIslandExpandedRegion(.trailing) {
-          LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.headerFigure, muted: state.isSilent)
+          LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.headerFigure, muted: state.muted)
         }
         DynamicIslandExpandedRegion(.bottom) {
           VStack(alignment: .leading, spacing: Tokens.Space.s) {
@@ -55,9 +56,9 @@ struct TickrLiveActivity: Widget {
       } compactTrailing: {
         LiveCompactTrailing(state: state)
       } minimal: {
-        LiveDot(tone: state.minimalTone, ringed: state.state.ringed)
+        LiveDot(tone: state.minimalTone, ringed: state.ringed)
       }
-      .keylineTint(state.state.tone.fill)
+      .keylineTint(state.tone.fill)
       .contentMargins(.horizontal, Tokens.LiveActivity.expandedMargin, for: .expanded)
       .contentMargins(.bottom, Tokens.LiveActivity.expandedBottomMargin, for: .expanded)
     }
@@ -70,7 +71,7 @@ struct LiveCompactLeading: View {
 
   var body: some View {
     HStack(spacing: Tokens.Space.xs) {
-      LiveDot(tone: state.state.tone, ringed: state.state.ringed)
+      LiveDot(tone: state.tone, ringed: state.ringed)
       Group {
         if state.state == .flat {
           Text(L10n.flat)
@@ -86,7 +87,8 @@ struct LiveCompactLeading: View {
 }
 
 /// The compact island's trailing side: the day's result, or during the alarm the red "!" and
-/// the symbol whose stop is not confirmed, or "Bot" while the bot is silent.
+/// the symbol whose stop is not confirmed, or "Bot" while the bot is silent; while the update is
+/// late, the time of the last pushed status in grey (or the greyed result without one).
 struct LiveCompactTrailing: View {
   /// The alarm's badge.
   static let alarmSymbol = "exclamationmark.circle.fill"
@@ -94,7 +96,19 @@ struct LiveCompactTrailing: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
-    if state.state == .alarm, state.isSilent || state.alarmSymbol != nil {
+    if state.waiting {
+      Group {
+        if let time = state.statusTime {
+          Text(time, style: .time)
+            .font(Tokens.LiveActivity.compact)
+            .monospacedDigit()
+            .foregroundStyle(Palette.textTertiary)
+            .fixedSize()
+        } else {
+          LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.compactFigure, muted: true)
+        }
+      }
+    } else if state.state == .alarm, state.isSilent || state.alarmSymbol != nil {
       HStack(spacing: Tokens.Space.xs) {
         Image(systemName: Self.alarmSymbol)
           .foregroundStyle(Palette.onLoss, Palette.lossFill)
@@ -123,7 +137,7 @@ struct LiveLockScreen: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        if state.state == .open, !state.isAnswering {
+        if state.state == .open, !state.isAnswering, !state.waiting {
           HStack(spacing: Tokens.Space.s) {
             LiveDot(tone: state.state.tone, ringed: true)
             Text(L10n.protected(state.positions.count))
@@ -135,7 +149,7 @@ struct LiveLockScreen: View {
           LiveStateLine(state: state)
         }
         Spacer(minLength: Tokens.Space.s)
-        LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.headerFigure, muted: state.isSilent)
+        LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.headerFigure, muted: state.muted)
       }
       if state.state != .flat {
         LiveRows(state: state, limit: Tokens.LiveActivity.maxRows)

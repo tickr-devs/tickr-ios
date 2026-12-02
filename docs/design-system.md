@@ -407,7 +407,11 @@ size unchanged.
 The iPhone's Lock Screen card and Dynamic Island (`apps/ios/Widgets`), drawn from the content-state
 the bot pushes (TickrKit `TickrActivityAttributes`). The dot is teal (`accent`) while every stop
 is protected, amber (`warning`) while entries are paused, red (`loss`) only for a stop not
-confirmed, grey (`neutral`) once flat; the day's result takes `Palette.result`. The island is
+confirmed or the bot's own silent push, grey (`neutral`) once flat; the day's result takes
+`Palette.result`. A stale open or paused activity (iOS got no push before its stale date, mockup
+p-silentsplit) waits in grey: grey unringed dot, state line and keyline, the day's result in
+`textTertiary`, the rows dimmed to `silentRows`, and the time of the last status in grey on the
+compact island; it never draws red or "!" for staleness alone. The island is
 always black (the system's); the Lock Screen card is `surface`. Rows use the shared
 `StopTargetBar` (thinner, no ring), or "stop $X" while the bot has no target.
 

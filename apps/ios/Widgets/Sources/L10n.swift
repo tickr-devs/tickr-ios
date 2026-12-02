@@ -71,6 +71,25 @@ enum L10n {
   static var botShort: LocalizedStringResource {
     LocalizedStringResource("live.botShort", defaultValue: "Bot", bundle: bundle)
   }
+  /// A stale activity (no push before its stale date, which a late push causes as well as a
+  /// silent server): calm, never the alarm. "No update since 14:02"; `time` is where the time of
+  /// the last pushed status goes (`TextSlot`).
+  static func waitingSince(_ time: String) -> LocalizedStringResource {
+    LocalizedStringResource("live.waitingSince", defaultValue: "No update since \(time)", bundle: bundle)
+  }
+  /// The same from a bot that sends no status time.
+  static var waiting: LocalizedStringResource {
+    LocalizedStringResource("live.waiting", defaultValue: "No recent update", bundle: bundle)
+  }
+  /// The stale activity's footnote: "Figures as of 14:02 · waiting for the next update".
+  static func waitingFootnote(_ time: String) -> LocalizedStringResource {
+    LocalizedStringResource("live.waitingFootnote", defaultValue: "Figures as of \(time) · waiting for the next update",
+      bundle: bundle)
+  }
+  /// The same without a status time.
+  static var waitingNext: LocalizedStringResource {
+    LocalizedStringResource("live.waitingNext", defaultValue: "Waiting for the next update", bundle: bundle)
+  }
   /// The first update after a silence.
   static var answering: LocalizedStringResource {
     LocalizedStringResource("live.answering", defaultValue: "Bot answering again", bundle: bundle)

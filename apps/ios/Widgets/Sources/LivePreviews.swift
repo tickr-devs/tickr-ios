@@ -1,4 +1,5 @@
 import SwiftUI
+import TickrDesign
 import TickrKit
 import WidgetKit
 
@@ -38,6 +39,12 @@ enum LiveSamples {
   static let answering = TickrActivityAttributes.ContentState(state: .open, dayPnlCents: dayCents,
     positions: [abcd, klmn], stopsConfirmedAt: confirmedAt,
     reasonCode: TickrActivityAttributes.ContentState.botAnswering, alarmSymbol: nil, statusAt: confirmedAt)
+  /// The open day as shown once iOS marked it stale: calm, waiting for a late update. Drawn by
+  /// the last preview below, since `waiting` is never encoded and the activity previews may
+  /// pass their content states through `Codable`.
+  static let waiting = TickrActivityAttributes.ContentState(state: .open, dayPnlCents: dayCents,
+    positions: [abcd, klmn], stopsConfirmedAt: confirmedAt, reasonCode: nil, alarmSymbol: nil, statusAt: statusAt)
+    .shown(stale: true)
 
   /// Text set flush to the expanded island's corners: the day's result at the top right, a row's
   /// symbol and result at the bottom (entries paused by a position without a verified stop, the
@@ -108,5 +115,21 @@ enum LiveSamples {
   LiveSamples.answering
   LiveSamples.flat
   LiveSamples.many
+}
+
+/// The waiting look on every surface, drawn from the shown content directly: the Lock Screen
+/// card, the compact island's two sides and the minimal dot.
+#Preview {
+  let state = LiveSamples.waiting
+  VStack(alignment: .leading, spacing: Tokens.Space.l) {
+    LiveLockScreen(state: state)
+    HStack(spacing: Tokens.Space.l) {
+      LiveCompactLeading(state: state)
+      LiveCompactTrailing(state: state)
+      LiveDot(tone: state.minimalTone, ringed: state.ringed)
+    }
+    .padding(Tokens.Space.l)
+  }
+  .background(Palette.surface)
 }
 #endif
