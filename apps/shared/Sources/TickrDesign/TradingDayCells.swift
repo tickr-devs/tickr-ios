@@ -282,7 +282,9 @@ struct DayPickSummary: View {
   }
 
   private var counts: String {
-    guard day != today, let summary else { return String(localized: DayPickWords.liveSummary) }
+    // Only today is live; a past day without a record (a Lab replay day the journal lacks) says so.
+    if day == today { return String(localized: DayPickWords.liveSummary) }
+    guard let summary else { return String(localized: DayPickWords.noRecords) }
     return String(localized: DayPickWords.trades(summary.trades)) + Self.separator
       + String(localized: DayPickWords.winsLosses(summary.wins, summary.losses))
   }
