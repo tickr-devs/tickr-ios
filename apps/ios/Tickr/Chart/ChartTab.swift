@@ -5,14 +5,13 @@ import TickrKit
 /// The Chart tab: one symbol's candles on one recorded day, with the bot's indicator lines, its
 /// entry, exit and stop, and the day's trades. Pick the day with the day capsule's calendar (or a swipe
 /// across the top bar), the symbol with the chips, the timeframe under the chart; touch and hold the chart for a candle.
-/// In landscape (IOS2Landscape board) the chart stands on the left, as tall as the screen allows,
-/// the chips and the day's cards on the right, and the chart's controls behind one button in the
-/// top bar, in a sheet.
+/// In landscape (mockup page p-landchart, variant A) the same one column with the chart across the
+/// whole width, its price pane as tall as the screen allows; the chart's controls are behind one
+/// button in the top bar, in a sheet, and the day's cards follow under the chart.
 struct ChartTab: View {
-  /// In landscape: the chart column's width and the price pane's height, in points (the board's
-  /// chart scaled to fit the 390-point height of a 6.1-inch iPhone under the top bar and above the
-  /// tab bar, so the chart shows whole without scrolling).
-  static let compactChartWidth: CGFloat = 268
+  /// In landscape: the price pane's height, in points, so the symbols and the chart show whole
+  /// under the top bar and above the tab bar on a 6.1-inch iPhone (390 points high) without
+  /// scrolling.
   static let compactPriceHeight: CGFloat = 200
 
   @Environment(AppModel.self) private var app
@@ -123,24 +122,21 @@ struct ChartTab: View {
     }
   }
 
-  /// The chart and everything around it, loading or read. In portrait one column: the symbols,
-  /// the chart right under them, its range, timeframe, zoom and lines, then why the bot acted.
-  /// In landscape, as on the board, the chart on the left and the symbols, why the bot acted and
-  /// the day's trades on the right; the controls are in the top bar's sheet. One layout for both
-  /// (`BoardColumns`), so turning the phone moves the chart instead of building it again.
+  /// The chart and everything around it, loading or read, in one column: the symbols, the chart
+  /// right under them, its range, timeframe, zoom and lines (in landscape in the top bar's sheet
+  /// instead), then why the bot acted and the day's trades. The column is the same in both
+  /// orientations, so turning the phone resizes the chart instead of building it again (which
+  /// also kept its zoom).
   private func board(_ url: URL) -> some View {
-    BoardColumns(twoColumns: compactHeight, spacing: Tokens.Space.m,
-      leadingWidth: Self.compactChartWidth) {
+    VStack(alignment: .leading, spacing: Tokens.Space.m) {
       SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
-        .boardColumn(.trailing)
       chartSlot
       // The controls stay live while the bars load, as on the Mac: another range or interval
       // never takes them away and back.
       if !compactHeight {
         ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
       }
-      Group { dayCards }
-        .boardColumn(.trailing)
+      dayCards
     }
   }
 
