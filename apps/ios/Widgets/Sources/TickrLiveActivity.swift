@@ -166,39 +166,39 @@ struct LiveCardBody: View {
           .foregroundStyle(Palette.textTertiary)
           .fixedSize(horizontal: false, vertical: true)
       }
-      LiveButtons(count: state.positions.count)
+      LiveButtons(chip: state.positions.isEmpty ? nil : state.positions.count)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 
-/// The three buttons that open the app on a tab: Positions (with the open positions' count),
-/// Chart and Activity.
+/// The three buttons that open the app on a tab: Positions (with the open positions' count in
+/// a chip, none with no position open), Chart and Activity.
 struct LiveButtons: View {
-  let count: Int
+  let chip: Int?
 
   var body: some View {
     HStack(spacing: Tokens.Space.s) {
-      LiveButton(link: .positions, title: L10n.positions, count: count)
+      LiveButton(link: .positions, title: L10n.positions, chip: chip)
       LiveButton(link: .chart, title: L10n.chart)
       LiveButton(link: .activity, title: L10n.activity)
     }
   }
 }
 
-/// One of the card's buttons: a light fill, its title and, above 0, a count in a chip.
+/// One of the card's buttons: a light fill, its title and its count in a chip, if it has one.
 struct LiveButton: View {
   let link: AppLink
   let title: LocalizedStringResource
-  var count = 0
+  var chip: Int?
 
   var body: some View {
     Link(destination: link.url) {
       HStack(spacing: Tokens.Space.xs) {
         Text(title)
           .fixedSize()
-        if count > 0 {
-          Text(String(count))
+        if let chip {
+          Text(String(chip))
             .font(Tokens.LiveActivity.caption)
             .monospacedDigit()
             .padding(.horizontal, Tokens.Space.xs)
