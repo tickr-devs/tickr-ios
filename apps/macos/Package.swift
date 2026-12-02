@@ -43,7 +43,9 @@ let package = Package(
       ],
       path: "Tickr",
       // The app icon is compiled by actool (Xcode, or scripts/make-app.sh), not by SwiftPM.
-      exclude: ["AppIcon.icon"],
+      // InfoPlist.xcstrings names the Xcode-built Mac app only (scripts/make-app.sh takes the name
+      // from Support/Info.plist).
+      exclude: ["AppIcon.icon", "InfoPlist.xcstrings"],
       resources: [.process("Localizable.xcstrings")],
       // The same language settings as the Xcode project (SWIFT_APPROACHABLE_CONCURRENCY and
       // SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY), so both builds compile alike.
