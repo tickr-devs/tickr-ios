@@ -45,9 +45,6 @@ struct TickrApp: App {
             }
           }
         }
-        // The window and its root view take the app's background: what a rotation uncovers before
-        // the screens have drawn at the new size reads as the background, not as black.
-        .background { WindowBackdrop() }
         .readFailureContext(model)
         .environment(model)
         .tint(Palette.info)
@@ -58,29 +55,6 @@ struct TickrApp: App {
           Container.shared.pushRegistrar().activated()
           Task { await Container.shared.appUpdates().refresh() }
         }
-    }
-  }
-}
-
-/// Paints the window and its root view controller's view in the app's background colour
-/// (`Palette.background`, light and dark). When the phone turns, UIKit sizes the window at once
-/// and plays the rotation while the screens lay out at the new size; until they have drawn, the
-/// part of the window they do not cover yet showed the root view's system background, black,
-/// beside the screen (half of it on Chart). With the app's own colour there the uncovered part
-/// reads as the screen's background.
-private struct WindowBackdrop: UIViewRepresentable {
-  func makeUIView(context: Context) -> BackdropView {
-    BackdropView()
-  }
-
-  func updateUIView(_ view: BackdropView, context: Context) {}
-
-  final class BackdropView: UIView {
-    override func didMoveToWindow() {
-      super.didMoveToWindow()
-      guard let window else { return }
-      window.backgroundColor = Palette.backgroundUIKit
-      window.rootViewController?.view.backgroundColor = Palette.backgroundUIKit
     }
   }
 }
