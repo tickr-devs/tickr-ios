@@ -28,7 +28,7 @@ enum L10n {
 
   enum App {
     static var about: LocalizedStringResource {
-      LocalizedStringResource("app.about", defaultValue: "About Tickr", bundle: L10n.bundle)
+      LocalizedStringResource("app.about", defaultValue: "About tickr.bot", bundle: L10n.bundle)
     }
     static var dayMenu: LocalizedStringResource {
       LocalizedStringResource("app.dayMenu", defaultValue: "Day", bundle: L10n.bundle)
@@ -40,7 +40,7 @@ enum L10n {
       LocalizedStringResource("app.nextTradingDay", defaultValue: "Next Trading Day", bundle: L10n.bundle)
     }
     static var openApp: LocalizedStringResource {
-      LocalizedStringResource("app.openApp", defaultValue: "Open Tickr", bundle: L10n.bundle)
+      LocalizedStringResource("app.openApp", defaultValue: "Open tickr.bot", bundle: L10n.bundle)
     }
     static var settings: LocalizedStringResource {
       LocalizedStringResource("app.settings", defaultValue: "Settings…", bundle: L10n.bundle)
@@ -821,7 +821,7 @@ enum L10n {
     }
     static var showInMenuBar: LocalizedStringResource {
       LocalizedStringResource("settings.showInMenuBar",
-        defaultValue: "Show Tickr in the menu bar",
+        defaultValue: "Show tickr.bot in the menu bar",
         bundle: L10n.bundle)
     }
     static var appearance: LocalizedStringResource {
@@ -2879,7 +2879,7 @@ enum L10n {
   enum MenuBar {
     /// Menu bar: the line under Pause entries, its only command.
     static var moreInApp: LocalizedStringResource {
-      LocalizedStringResource("menuBar.moreInApp", defaultValue: "To close positions or stop the bot, open Tickr.",
+      LocalizedStringResource("menuBar.moreInApp", defaultValue: "To close positions or stop the bot, open tickr.bot.",
         bundle: L10n.bundle)
     }
     /// Menu bar: label over today's result.
@@ -2914,7 +2914,7 @@ enum L10n {
     /// Under the panel's one command: where the others are.
     static var moreHint: LocalizedStringResource {
       LocalizedStringResource("menuBar.moreHint",
-        defaultValue: "To close positions or stop the bot, open Tickr.",
+        defaultValue: "To close positions or stop the bot, open tickr.bot.",
         bundle: L10n.bundle)
     }
   }
