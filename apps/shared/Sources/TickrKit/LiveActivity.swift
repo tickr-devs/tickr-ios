@@ -162,7 +162,9 @@ public enum LiveActivityState: String, Codable, Sendable, CaseIterable {
 }
 
 /// One open position on the activity. Prices are the bot's decimal strings; `target` is always
-/// nil until the bot has a profit target.
+/// nil until the bot has a profit target. A decoded price is encoded again exactly as the bot
+/// wrote it ("11.90"), so the content the app starts a card with is the bot's own; two positions
+/// are equal when their values are, whatever the text.
 public struct ActivityPosition: Codable, Hashable, Sendable {
   public let symbol: String
   /// The broker's last price; nil while its account read lacks it or is stale.
@@ -175,6 +177,8 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
   /// Whether the broker showed the stop working when the bot last read it; nil from a bot that
   /// does not send it, which never counts as working.
   public let stopVerified: Bool?
+  /// The prices' text as decoded (nil for one built in code, written as `Decimal` writes it).
+  private var wire: [String: String] = [:]
 
   enum CodingKeys: String, CodingKey {
     case symbol, last, stop, target
@@ -197,9 +201,15 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     symbol = try c.decode(String.self, forKey: .symbol)
-    last = try c.decodeNullable(DecimalString.self, forKey: .last)?.value
-    stop = try c.decodeNullable(DecimalString.self, forKey: .stop)?.value
-    target = try c.decodeNullable(DecimalString.self, forKey: .target)?.value
+    let prices: [(CodingKeys, DecimalString?)] = try [CodingKeys.last, .stop, .target].map {
+      ($0, try c.decodeNullable(DecimalString.self, forKey: $0))
+    }
+    last = prices[0].1?.value
+    stop = prices[1].1?.value
+    target = prices[2].1?.value
+    for (key, price) in prices {
+      if let price { wire[key.stringValue] = price.text }
+    }
     unrealizedCents = try c.decodeNullable(Int.self, forKey: .unrealizedCents)
     stopVerified = try c.decodeIfPresent(Bool.self, forKey: .stopVerified)
   }
@@ -207,11 +217,25 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
   public func encode(to encoder: Encoder) throws {
     var c = encoder.container(keyedBy: CodingKeys.self)
     try c.encode(symbol, forKey: .symbol)
-    try c.encodeNullable(last.map(Self.text), forKey: .last)
-    try c.encodeNullable(stop.map(Self.text), forKey: .stop)
-    try c.encodeNullable(target.map(Self.text), forKey: .target)
+    for (key, price) in [(CodingKeys.last, last), (.stop, stop), (.target, target)] {
+      try c.encodeNullable(price.map { wire[key.stringValue] ?? Self.text($0) }, forKey: key)
+    }
     try c.encodeNullable(unrealizedCents, forKey: .unrealizedCents)
     try c.encodeIfPresent(stopVerified, forKey: .stopVerified)
+  }
+
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.symbol == rhs.symbol && lhs.last == rhs.last && lhs.stop == rhs.stop && lhs.target == rhs.target
+      && lhs.unrealizedCents == rhs.unrealizedCents && lhs.stopVerified == rhs.stopVerified
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(symbol)
+    hasher.combine(last)
+    hasher.combine(stop)
+    hasher.combine(target)
+    hasher.combine(unrealizedCents)
+    hasher.combine(stopVerified)
   }
 
   /// The unrealized result in dollars.
