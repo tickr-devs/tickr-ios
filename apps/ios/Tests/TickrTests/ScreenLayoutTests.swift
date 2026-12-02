@@ -48,6 +48,12 @@ import TickrScreens
     #expect(Self.pick(.phone, .compact, Self.unfoldedDuo) == .compact)
   }
 
+  @Test func accessibilityTextSizesShowTheIPhoneScreens() {
+    #expect(ScreenLayout.pick(idiom: .pad, width: .regular, window: Self.iPad, configured: true, largeText: true) == .compact)
+    #expect(ScreenLayout.pick(idiom: .phone, width: .regular, window: Self.unfoldedDuo, configured: true, largeText: true)
+      == .compact)
+  }
+
   @Test func noConnectionShowsTheIPhoneScreensThatPair() {
     #expect(Self.pick(.pad, .regular, Self.iPad, configured: false) == .compact)
     #expect(Self.pick(.phone, .regular, Self.unfoldedDuo, configured: false) == .compact)

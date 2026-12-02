@@ -365,7 +365,7 @@ private struct SymbolListRow: View {
           }
           VStack(alignment: .leading, spacing: Tokens.Space.xs) {
             name
-            figures
+            ChipFlow(spacing: Tokens.Space.s) { figureParts }
           }
         }
         if let row {
@@ -415,20 +415,25 @@ private struct SymbolListRow: View {
 
   /// The price, the change (at least the design's width, so the column lines up) and the time.
   private var figures: some View {
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      Text(verbatim: shown.price.map { Money.price($0) } ?? Format.missing)
-        .font(Tokens.Typography.calloutMono)
-        .foregroundStyle(Palette.textPrimary)
-      Text(verbatim: SymbolsBoard.tableChange(shown.changePct) ?? Format.missing)
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle((shown.changePct ?? 0) < 0 ? Palette.droppedText : Palette.profitText)
-        .frame(minWidth: Self.changeWidth, alignment: .trailing)
-      SteadyFigure(time.map(Format.time) ?? Format.missing, shapes: Self.timeShapes, alignment: .trailing)
-        .font(Tokens.Typography.annotation)
-        .monospacedDigit()
-        .foregroundStyle(Palette.textQuaternary)
-    }
-    .fixedSize()
+    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) { figureParts }
+  }
+
+  /// The three figures, each whole; under the symbol they flow onto as many lines as they need.
+  @ViewBuilder private var figureParts: some View {
+    Text(verbatim: shown.price.map { Money.price($0) } ?? Format.missing)
+      .font(Tokens.Typography.calloutMono)
+      .foregroundStyle(Palette.textPrimary)
+      .fixedSize()
+    Text(verbatim: SymbolsBoard.tableChange(shown.changePct) ?? Format.missing)
+      .font(Tokens.Typography.annotation)
+      .foregroundStyle((shown.changePct ?? 0) < 0 ? Palette.droppedText : Palette.profitText)
+      .fixedSize()
+      .frame(minWidth: Self.changeWidth, alignment: .trailing)
+    SteadyFigure(time.map(Format.time) ?? Format.missing, shapes: Self.timeShapes, alignment: .trailing)
+      .font(Tokens.Typography.annotation)
+      .monospacedDigit()
+      .foregroundStyle(Palette.textQuaternary)
+      .fixedSize()
   }
 }
 
@@ -656,7 +661,7 @@ private struct SymbolDetailScreen: View {
             shownDay
           }
           VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-            priceAndChange
+            ChipFlow(spacing: Tokens.Space.s) { priceAndChangeParts }
             shownDay
           }
         }
@@ -704,18 +709,22 @@ private struct SymbolDetailScreen: View {
   }
 
   private var priceAndChange: some View {
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      Text(verbatim: shown.price.map { Money.price($0) } ?? Format.missing)
-        .font(Tokens.Typography.metric)
-        .foregroundStyle(Palette.textPrimary)
-      if let change = SymbolsBoard.tableChange(shown.changePct) {
-        Text(verbatim: change)
-          .font(Tokens.Typography.calloutMono)
-          .fontWeight(.semibold)
-          .foregroundStyle((shown.changePct ?? 0) < 0 ? Palette.droppedText : Palette.profitText)
-      }
+    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) { priceAndChangeParts }
+  }
+
+  /// The price and its change, each whole; at the largest sizes the change flows under the price.
+  @ViewBuilder private var priceAndChangeParts: some View {
+    Text(verbatim: shown.price.map { Money.price($0) } ?? Format.missing)
+      .font(Tokens.Typography.metric)
+      .foregroundStyle(Palette.textPrimary)
+      .fixedSize()
+    if let change = SymbolsBoard.tableChange(shown.changePct) {
+      Text(verbatim: change)
+        .font(Tokens.Typography.calloutMono)
+        .fontWeight(.semibold)
+        .foregroundStyle((shown.changePct ?? 0) < 0 ? Palette.droppedText : Palette.profitText)
+        .fixedSize()
     }
-    .fixedSize()
   }
 
   /// The shown day: "today", or the recorded day the line is of.

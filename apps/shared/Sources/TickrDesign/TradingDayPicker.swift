@@ -133,35 +133,58 @@ public struct TradingDayPicker: View {
     }
   }
 
-  /// ‹ November 2026 ›: the arrows always, the one that leads nowhere dimmed.
+  /// ‹ November 2026 ›: the arrows always, the one that leads nowhere dimmed. When the month's
+  /// words don't fit whole between the arrows (the largest text sizes) the month takes its own
+  /// line over them, wrapping only between its words.
   private var header: some View {
-    HStack(spacing: Tokens.Space.s) {
-      Button {
-        if let previous = previousMonth { month = previous }
-      } label: {
-        arrow(Symbols.previous)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Tokens.Space.s) {
+        previousArrow
+        Spacer(minLength: 0)
+        monthTitle.fixedSize()
+        Spacer(minLength: 0)
+        nextArrow
       }
-      .disabled(previousMonth == nil)
-      .accessibilityLabel(Text(DayPickWords.previousMonth))
-      Spacer(minLength: 0)
-      if let first = month.firstDay {
-        Text(first, format: Self.monthStyle)
-          .font(Tokens.Typography.calloutMono.bold())
-          .foregroundStyle(Palette.textPrimary)
-          // The month and year wrap at large text sizes, never shrink or get cut.
-          .multilineTextAlignment(.center)
-          .contentTransition(.opacity)
+      VStack(spacing: Tokens.Space.xs) {
+        monthTitle.fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: Tokens.Space.s) {
+          previousArrow
+          Spacer(minLength: 0)
+          nextArrow
+        }
       }
-      Spacer(minLength: 0)
-      Button {
-        if let later = nextMonth { month = later }
-      } label: {
-        arrow(Symbols.next)
-      }
-      .disabled(nextMonth == nil)
-      .accessibilityLabel(Text(DayPickWords.nextMonth))
     }
     .buttonStyle(.glyph)
+  }
+
+  private var previousArrow: some View {
+    Button {
+      if let previous = previousMonth { month = previous }
+    } label: {
+      arrow(Symbols.previous)
+    }
+    .disabled(previousMonth == nil)
+    .accessibilityLabel(Text(DayPickWords.previousMonth))
+  }
+
+  private var nextArrow: some View {
+    Button {
+      if let later = nextMonth { month = later }
+    } label: {
+      arrow(Symbols.next)
+    }
+    .disabled(nextMonth == nil)
+    .accessibilityLabel(Text(DayPickWords.nextMonth))
+  }
+
+  @ViewBuilder private var monthTitle: some View {
+    if let first = month.firstDay {
+      Text(first, format: Self.monthStyle)
+        .font(Tokens.Typography.calloutMono.bold())
+        .foregroundStyle(Palette.textPrimary)
+        .multilineTextAlignment(.center)
+        .contentTransition(.opacity)
+    }
   }
 
   /// A month's name and year, in New York's calendar whatever the device's time zone.

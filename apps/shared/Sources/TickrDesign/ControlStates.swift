@@ -134,8 +134,23 @@ public struct Badge: View {
   }
 
   public var body: some View {
+    // One line, whole; at the accessibility text sizes a badge wider than its row wraps between
+    // its words instead of running past the screen's edge.
+    if typeSize.isAccessibilitySize {
+      ViewThatFits(in: .horizontal) {
+        face.fixedSize()
+        face.fixedSize(horizontal: false, vertical: true)
+      }
+    } else {
+      face.fixedSize()
+    }
+  }
+
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  private var face: some View {
     let shape = RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous)
-    HStack(spacing: Tokens.Space.xs) {
+    return HStack(spacing: Tokens.Space.xs) {
       if let symbol {
         Image(systemName: symbol)
           .font(Tokens.Typography.badgeSymbol)
@@ -152,7 +167,6 @@ public struct Badge: View {
       .background(planned ? Color.clear : fill.opacity(Tokens.Opacity.badgeFill), in: shape)
       .overlay(shape.strokeBorder(fill.opacity(planned ? 1 : Tokens.Opacity.border),
         style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: planned || dashed ? Tokens.Stroke.dashFine : [])))
-      .fixedSize()
   }
 }
 
