@@ -45,9 +45,9 @@ struct HomeView: View {
         .onGeometryChange(for: CGRect.self) { proxy in
           proxy.frame(in: .global)
         } action: { frame in
-          // Only the wordmark laid out whole: while the bar places its items, or the wordmark
-          // has not measured "ickr.bot" yet, it passes through narrower frames, and an opening
-          // aimed at one of those flew past the screen's left edge.
+          // Only the wordmark laid out whole and on screen: while the bar places its items it
+          // may pass through other frames, and an opening aimed at one of those flew past the
+          // screen's left edge.
           if LaunchLanding.isWhole(frame, height: Tokens.Size.wordmark) {
             model.homeMarkCentre = CGPoint(x: frame.midX, y: frame.midY)
             // Set with the place, so a wordmark the sign-in reported for a moment at launch (on an

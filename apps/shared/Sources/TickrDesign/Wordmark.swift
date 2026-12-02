@@ -62,7 +62,13 @@ public struct Wordmark: View {
         .tracking(height * Tokens.Typography.wordmarkTextShare * Tokens.Typography.wordmarkTrackingShare)
         .fixedSize()
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { restWidth = $0 }
-        .frame(width: restWidth * rest, alignment: .leading)
+        // Whole, the text keeps its own width from the first layout. Only a partial wordmark (the
+        // launch's reveal) sizes it from the measured width, which is known one layout late: a
+        // whole wordmark sized that way first laid out as the "t" alone, and a navigation bar that
+        // sized its item then kept that narrow slot, centring the grown wordmark on it, so the
+        // header's wordmark stood half its text's width past the screen's leading edge until the
+        // bar laid out again.
+        .frame(width: rest < 1 ? restWidth * rest : nil, alignment: .leading)
         .clipped()
         .opacity(rest)
     }
