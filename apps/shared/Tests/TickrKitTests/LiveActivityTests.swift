@@ -138,7 +138,7 @@ import Testing
     let flat = try decode(Self.open.replacingOccurrences(of: "\"open\"", with: "\"flat\""))
     // A flat day says "bot working" on a fresh push only: stale, it waits as well.
     let waitingFlat = flat.shown(stale: true)
-    #expect(waitingFlat.waiting && waitingFlat.state == .flat && waitingFlat.positions.isEmpty)
+    #expect(waitingFlat.waiting && waitingFlat.state == .flat && waitingFlat.positions == flat.positions)
     // Waiting is shown only: it is never encoded, and a decoded push never waits.
     let again = try JSONDecoder().decode(State.self, from: JSONEncoder().encode(stale))
     #expect(again == open)

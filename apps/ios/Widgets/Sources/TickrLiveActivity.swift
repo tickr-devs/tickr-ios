@@ -113,7 +113,9 @@ struct LiveCompactTrailing: View {
   }
 }
 
-/// The Lock Screen card: the wordmark beside the day's result, then the card's body.
+/// The Lock Screen card: the wordmark beside the day's result, then the card's body. Its top and
+/// bottom margins are the tighter ones of the mockup: with the wider side margin there, two rows,
+/// or a row with a pause reason or a silent footnote, would not fit the system's 160 pt.
 struct LiveLockScreen: View {
   let state: TickrActivityAttributes.ContentState
 
@@ -126,7 +128,8 @@ struct LiveLockScreen: View {
       }
       LiveCardBody(state: state)
     }
-    .padding(Tokens.Space.l)
+    .padding(.horizontal, Tokens.Space.l)
+    .padding(.vertical, Tokens.Space.m)
   }
 }
 
