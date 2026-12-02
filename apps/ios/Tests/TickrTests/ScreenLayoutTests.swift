@@ -158,27 +158,19 @@ import TickrScreens
 /// The landscape chart's price pane fitted to the screen's height.
 @Suite struct LandscapeFitTests {
   private static let minimum: CGFloat = 120
-  private static let reserve: CGFloat = 32
+  private static let reserve: CGFloat = 36
 
-  private static func plot(current: CGFloat, bottom: CGFloat, visible: CGFloat) -> CGFloat {
-    LandscapeFit.plot(current: current, chartBottom: bottom, visible: visible, reserve: reserve, minimum: minimum)
+  private static func plot(visible: CGFloat, chrome: CGFloat) -> CGFloat {
+    LandscapeFit.plot(visible: visible, chrome: chrome, reserve: reserve, minimum: minimum)
   }
 
-  @Test func aCardRunningUnderTheTabBarShrinksByTheOverflow() {
-    // The card ends 40 points past the room it has: the pane gives up those 40.
-    #expect(Self.plot(current: 200, bottom: 340, visible: 332) == 160)
-  }
-
-  @Test func roomLeftOverGrowsThePane() {
-    #expect(Self.plot(current: 200, bottom: 250, visible: 332) == 250)
-  }
-
-  @Test func aFittedPaneStays() {
-    #expect(Self.plot(current: 200, bottom: 300, visible: 332) == 200)
-    #expect(Self.plot(current: 200, bottom: 300.4, visible: 332) == 200)
+  @Test func thePaneTakesTheRoomTheRestOfTheCardLeaves() {
+    // A Pro Max: 300 points between the bars, 100 of symbols and card around the pane.
+    #expect(Self.plot(visible: 300, chrome: 100) == 164)
   }
 
   @Test func thePaneNeverGoesUnderItsMinimum() {
-    #expect(Self.plot(current: 200, bottom: 600, visible: 332) == Self.minimum)
+    // An iPhone 17e as measured: 257 points between the bars, 144 of chrome.
+    #expect(Self.plot(visible: 257, chrome: 144) == Self.minimum)
   }
 }
