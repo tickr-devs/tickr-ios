@@ -104,7 +104,7 @@ public struct ChoiceSheet<ID: Hashable>: View {
     }
     .padding([.horizontal, .top], Tokens.Space.l)
     .frame(width: popover ? Tokens.Size.popover : nil)
-    .frame(maxHeight: popover ? Tokens.Size.allRowsHeight : nil)
+    .frame(maxHeight: popover ? ChoiceLook.popoverHeight : nil)
     .background(Palette.surface)
     .accessibilityElement(children: .contain)
   }
@@ -269,6 +269,8 @@ public struct ChoiceList<ID: Hashable>: View {
 enum ChoiceLook {
   /// Lists with more options than this get a search field.
   static let searchFrom = 12
+  /// Tallest the popover gets before its list scrolls, in points (the iPad's and the Mac's).
+  static let popoverHeight: CGFloat = 560
   /// Side of a row's ring, in points.
   static let mark: CGFloat = 20
   /// Symbols of the chosen ring's check and of the search field.
