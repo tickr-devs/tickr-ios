@@ -143,8 +143,8 @@ struct CandleChart: View {
   /// of the last closed candle's close, as the price above the chart does.
   var livePrice: Double?
   @Binding var viewport: ChartViewport
-  /// Height of the price pane, in points: `priceHeight`, or less where the screen is short (an
-  /// iPhone in landscape, `ChartTab.compactPriceHeight`).
+  /// Height of the price pane, in points: `priceHeight`, or on an iPhone in landscape the height
+  /// `ChartTab` fits to the screen (`LandscapeFit`).
   var plotHeight = CandleChart.priceHeight
   /// The value scales' width, grown with Dynamic Type so a price such as 128.40 is never cut.
   @ScaledMetric(relativeTo: .caption2) private var axisWidth = CandleChart.axisLabelWidth

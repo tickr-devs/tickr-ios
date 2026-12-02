@@ -27,7 +27,7 @@ struct ChartTab: View {
   /// The chart's controls are open in their sheet (landscape only).
   @State private var showsOptions = false
   /// The scroll view's visible height between its bars in landscape, in points; nil until the
-  /// phone has been turned once.
+  /// scroll view has been measured in landscape.
   @State private var landscapeVisible: CGFloat?
   /// Everything above the price pane's bottom edge that is not the pane (the top margin, the
   /// symbols, the card's padding, readout and legend) plus everything under it in the card (the
