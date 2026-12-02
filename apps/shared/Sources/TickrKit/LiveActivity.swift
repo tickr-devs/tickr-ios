@@ -10,7 +10,7 @@ import Foundation
 public struct TickrActivityAttributes: Codable, Hashable, Sendable {
   public init() {}
 
-  /// What the bot pushes as `content-state` (mockup v138): snake_case keys, every key present.
+  /// What the bot pushes as `content-state` (docs/api.md): snake_case keys, every key present.
   /// A state this app does not know fails to decode, so the activity keeps what it showed rather
   /// than guess.
   public struct ContentState: Codable, Hashable, Sendable {
@@ -104,12 +104,12 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
     /// The first update after a silence, with the bot calm again.
     public var isAnswering: Bool { state == .open && reasonCode == Self.botAnswering }
 
-    /// The content as shown: once iOS marked the activity stale, an open or paused day waits for
-    /// the next update with the rows as last pushed (`waiting`), never the silent bot's alarm,
-    /// since a late push is not a silent bot. An alarm keeps its look (it is the last thing the
-    /// bot said), and a flat day ends instead.
+    /// The content as shown: once iOS marked the activity stale, an open, paused or flat day
+    /// waits for the next update with the rows as last pushed (`waiting`), never the silent bot's
+    /// alarm, since a late push is not a silent bot; "bot working" shows on a fresh push only. An
+    /// alarm keeps its look (it is the last thing the bot said).
     public func shown(stale: Bool) -> Self {
-      guard stale, state == .open || state == .paused, !waiting else { return self }
+      guard stale, state != .alarm, !waiting else { return self }
       return Self(
         state: state, dayPnlCents: dayPnlCents, positions: positions, stopsConfirmedAt: stopsConfirmedAt,
         reasonCode: reasonCode, alarmSymbol: alarmSymbol, statusAt: statusAt, waiting: true)
@@ -145,22 +145,6 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       return .broker
     }
 
-    /// The rows past `limit`, said in one line ("+17 more · −$3.20 open").
-    public func hiddenPositions(limit: Int) -> [ActivityPosition] {
-      let shown = Set(shownPositions(limit: limit).map(\.symbol))
-      return positions.filter { !shown.contains($0.symbol) }
-    }
-
-    /// The hidden rows' unrealized result together; nil when there are none or one has no result,
-    /// so the line never sums a part as the whole.
-    public func hiddenResult(limit: Int) -> Decimal? {
-      let hidden = hiddenPositions(limit: limit)
-      guard !hidden.isEmpty else { return nil }
-      let results = hidden.compactMap(\.unrealized)
-      guard results.count == hidden.count else { return nil }
-      return results.reduce(0, +)
-    }
-
     /// Why entries are paused, in the person's language: a cause this app does not know reads as
     /// "Other reason" (and goes to the diagnostics log); nil when the bot sent none.
     public var pauseReason: String? {
@@ -170,7 +154,7 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
 }
 
 /// What the activity says about the bot: open with every stop verified, entries paused, a stop
-/// not verified (the one alarm), or flat at the end.
+/// not verified (the one alarm), or flat (no position open).
 public enum LiveActivityState: String, Codable, Sendable, CaseIterable {
   case open, paused, alarm, flat
 }

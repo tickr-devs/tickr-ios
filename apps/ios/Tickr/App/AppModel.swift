@@ -7,6 +7,17 @@ import UIKit
 
 enum AppTab: Hashable { case home, positions, chart, activity, lab }
 
+extension AppTab {
+  /// The tab a Live Activity button opens.
+  init(_ link: AppLink) {
+    switch link {
+    case .positions: self = .positions
+    case .chart: self = .chart
+    case .activity: self = .activity
+    }
+  }
+}
+
 /// A short message shown over the screen after a command (queued, done, refused, not sent).
 struct Notice: Identifiable, Equatable {
   enum Tone: Equatable { case info, success, failure }

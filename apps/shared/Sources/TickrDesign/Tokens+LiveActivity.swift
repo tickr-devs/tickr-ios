@@ -1,48 +1,62 @@
 import SwiftUI
 
-// Tokens of the iPhone Live Activity (mockup v138): the Dynamic Island and the Lock Screen card,
-// drawn by the widget extension (apps/ios/Widgets). In their own file because Tokens.swift is at
-// SwiftLint's file length limit.
+// Tokens of the iPhone Live Activity (mockup v361, board PLiveStates): the Dynamic Island and the
+// Lock Screen card, drawn by the widget extension (apps/ios/Widgets). In their own file because
+// Tokens.swift is at SwiftLint's file length limit.
 
 extension Tokens {
-  /// The Live Activity's type and its rows' stop-to-target bar.
+  /// The Live Activity's type, marks, rows and buttons.
   public enum LiveActivity {
     /// The compact island's count and day result, in points (14 pt, semibold, as the system's).
     public static let compactSize: CGFloat = 14
-    /// The expanded island's and the Lock Screen's day result, in points.
-    public static let headerFigureSize: CGFloat = 16
-    /// A position row's symbol and result, and the state line, in points.
+    /// The compact island's second line ("Updated 0:12", "since 14:02"), in points.
+    public static let compactCaptionSize: CGFloat = 10
+    /// The day's result in the card's header, in points.
+    public static let headerFigureSize: CGFloat = 20
+    /// "Updated 0:12" under the header's result, and the count chip, in points.
+    public static let captionSize: CGFloat = 12
+    /// A position row's symbol and result, the state line, the pause reason, the silent footnote
+    /// and the buttons, in points.
     public static let rowSize: CGFloat = 13
-    /// The stops line under the rows, in points.
-    public static let footnoteSize: CGFloat = 11
 
-    /// The compact island's open-position count and "Flat".
+    /// The compact island's count and "!" text.
     public static let compact = Font.system(size: compactSize, weight: .semibold)
     /// The compact island's day result: tabular digits, so a change never shifts it.
     public static let compactFigure = Font.system(size: compactSize, weight: .semibold, design: .monospaced)
-    /// "Tickr" beside the mark in the expanded island.
-    public static let brand = Font.system(size: headerFigureSize, weight: .semibold)
-    /// The day result in the expanded island and on the Lock Screen.
-    public static let headerFigure = Font.system(size: headerFigureSize, weight: .semibold, design: .monospaced)
-    /// The state line ("Entries paused · …", "Tickr · 2 positions protected").
-    public static let line = Font.system(size: rowSize, weight: .semibold)
+    /// The compact island's second line.
+    public static let compactCaption = Font.system(size: compactCaptionSize, weight: .medium)
+    /// The day result in the card's header.
+    public static let headerFigure = Font.system(size: headerFigureSize, weight: .bold, design: .monospaced)
+    /// "Updated 0:12" under the header's result, and the count chip.
+    public static let caption = Font.system(size: captionSize, weight: .medium)
+    /// The state line, the pause reason and the silent footnote: one text font.
+    public static let line = Font.system(size: rowSize, weight: .medium)
     /// A row's symbol.
     public static let symbol = Font.system(size: rowSize, weight: .bold, design: .monospaced)
     /// A row's unrealized result and its "stop $X" in place of a bar.
     public static let figure = Font.system(size: rowSize, weight: .semibold, design: .monospaced)
-    /// "Stops confirmed at broker 2 s ago".
-    public static let footnote = Font.system(size: footnoteSize, design: .monospaced)
+    /// The buttons' labels.
+    public static let button = Font.system(size: rowSize, weight: .medium)
 
     /// The expanded island's side margins, in points. The island masks its content to a rounded
     /// rectangle concentric with its own outline, so the narrower system margin leaves corners
     /// that cut the ink of text set flush to them (the day's result, a row's symbol and result).
     /// This margin keeps every glyph inside the mask.
     public static let expandedMargin: CGFloat = 26
-    /// The expanded island's bottom margin, in points: keeps the last line's ink above the bottom
-    /// corners of the same rounded mask.
+    /// The expanded island's bottom margin, in points: keeps the buttons above the bottom corners
+    /// of the same rounded mask.
     public static let expandedBottomMargin: CGFloat = 20
-    /// The mark beside "Tickr" in the expanded island, in points.
-    public static let mark: CGFloat = 18
+    /// The wordmark's mark height in the card's header, in points: its "ickr.bot" is 21 pt.
+    public static let wordmark: CGFloat = 24
+    /// The wordmark's "t" in the compact island, in points.
+    public static let compactMark: CGFloat = 16
+    /// The gaps between the compact island's "t", state mark and count, in points.
+    public static let compactGap: CGFloat = 7
+    /// The gap between the compact island's red "!" and its symbol or "Bot", in points.
+    public static let compactBadgeGap: CGFloat = 5
+    /// The box every state mark sits in (dot, ring, clock), so the state text always starts at
+    /// the same x, in points.
+    public static let markBox: CGFloat = 14
     /// Width of a row's symbol column, so the bars of every row line up, in points: holds the
     /// alarm's "!" badge beside a five-letter symbol, so an alarmed row never shifts the bar.
     public static let symbolColumn: CGFloat = 60
@@ -52,17 +66,23 @@ extension Tokens {
     public static let barHeight: CGFloat = 6
     /// The knob at the last price on the bar, in points.
     public static let knob: CGFloat = 12
-    /// The state dot's ring around it (open and alarm), in points.
-    public static let dotRing: CGFloat = 14
-    /// Most position rows on the Lock Screen card, whose height the system caps; the rest of the
-    /// positions are summed in the "+K more" line. Measured on the smallest island iPhone: the card
-    /// stays whole with the longest pause reason (three lines in Spanish), this many rows, the "+K
-    /// more" line and the stops line naming one price.
+    /// The buttons' height, in points.
+    public static let buttonHeight: CGFloat = 30
+    /// The buttons' corner radius, in points.
+    public static let buttonRadius: CGFloat = 9
+    /// The buttons' white fill, as an opacity.
+    public static let buttonFill: Double = 0.09
+    /// The Positions button's count chip: its white fill, as an opacity.
+    public static let chipFill: Double = 0.12
+    /// The count chip's least height and width, in points.
+    public static let chipHeight: CGFloat = 16
+    /// Most position rows on the card, whose height the system caps at 160 pt: the count of all
+    /// is on the Positions button. Fewer are drawn when the words need the room (`ViewThatFits`
+    /// in the card's body): a row never pushes a word or a button out of the card.
     public static let maxRows = 2
-    /// Most position rows on the expanded island, whose height the system caps: measured on the
-    /// smallest island iPhone with a two-line state line, this many rows and the "+K more" line
-    /// (the island drops the stops line while rows are hidden).
-    public static let islandMaxRows = 1
+    /// The rows while entries are paused (the reason takes a line) or the bot is silent (the
+    /// footnote takes one); none when the reason or the footnote wraps.
+    public static let quietRows = 1
     /// The rows while the bot is silent or a stale activity waits for a late update: as last
     /// pushed, dimmed to this opacity, because nothing newer has arrived (mockups p-livesilent,
     /// p-silentsplit).
