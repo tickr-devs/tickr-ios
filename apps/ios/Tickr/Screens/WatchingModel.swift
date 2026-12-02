@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import TickrDesign
 import TickrKit
 
 /// The symbols the strategy is watching closely today (GET /watching), read again every few
@@ -46,7 +47,7 @@ final class WatchingModel {
     do {
       let rows = try await client(url).watching(day: day)
       guard rows.day == day, source == url else { return }
-      watching = rows
+      RowMotion.show(rows, over: watching) { watching = rows }
       read.answered()
     } catch is CancellationError {
       return

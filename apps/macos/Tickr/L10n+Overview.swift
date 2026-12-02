@@ -67,13 +67,9 @@ extension L10n.Position {
 }
 
 extension L10n.Flow {
-  /// Under a stage's count: how many symbols it dropped ("−144").
+  /// Under a stage's count: how many symbols it dropped or entries it refused ("−144 out").
   static func dropped(_ count: Int) -> LocalizedStringResource {
-    LocalizedStringResource("flow.dropped", defaultValue: "−\(count)", bundle: L10n.bundle)
-  }
-  /// Under the risk stage's count: how many entries the risk limits refused ("2 refused").
-  static func refusedCount(_ count: Int) -> LocalizedStringResource {
-    LocalizedStringResource("flow.refusedCount", defaultValue: "\(count) refused", bundle: L10n.bundle)
+    LocalizedStringResource("flow.dropped", defaultValue: "−\(count) out", bundle: L10n.bundle)
   }
 }
 
@@ -85,10 +81,6 @@ extension L10n.FastMovers {
 }
 
 extension L10n.Toolbar {
-  /// The Overview's title bar line: the environment alone ("tickr — paper trading").
-  static func windowLineEnvironment(_ environment: String) -> LocalizedStringResource {
-    LocalizedStringResource("toolbar.windowLineEnvironment", defaultValue: "tickr — \(environment)", bundle: L10n.bundle)
-  }
   /// The connection status: the age of the bot's status ("updated 3 s ago").
   static func updated(_ age: String) -> LocalizedStringResource {
     LocalizedStringResource("toolbar.updated", defaultValue: "updated \(age)", bundle: L10n.bundle)

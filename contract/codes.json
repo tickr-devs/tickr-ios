@@ -105,8 +105,10 @@
   "entry_stop",
   "exit_not_filled",
   "exit_refused",
+  "extended_exit_slow",
   "foreign_order",
   "foreign_position",
+  "held_outside_sessions",
   "market_closed",
   "order_conflict",
   "order_missing",
@@ -122,6 +124,7 @@
   "unknown_order",
   "unprotected",
   "unprotected_timeout",
+  "watch_blind",
   "watchdog_started"
  ],
  "fence_reasons": {
@@ -199,6 +202,21 @@
   "exit_refused_stop_again": [
    []
   ],
+  "extended_exit_ended": [
+   [
+    "quantity",
+    "seconds",
+    "symbol"
+   ]
+  ],
+  "extended_exit_slow": [
+   [
+    "attempts",
+    "quantity",
+    "seconds",
+    "symbol"
+   ]
+  ],
   "foreign_order": [
    []
   ],
@@ -210,6 +228,12 @@
   ],
   "held_after_replace": [
    []
+  ],
+  "held_outside_sessions": [
+   [
+    "quantity",
+    "symbol"
+   ]
   ],
   "held_untracked_sell": [
    [
@@ -321,12 +345,27 @@
     "seconds"
    ]
   ],
+  "watch_blind": [
+   [
+    "symbol"
+   ]
+  ],
+  "watchdog_extended_record_unreadable": [
+   [
+    "error"
+   ]
+  ],
   "watchdog_record_unreadable": [
    [
     "error"
    ]
   ],
   "watchdog_started": [
+   [
+    "time"
+   ]
+  ],
+  "watchdog_started_unprotected": [
    [
     "time"
    ]

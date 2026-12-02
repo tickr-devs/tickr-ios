@@ -85,7 +85,7 @@ enum LayoutSweep {
   }
 
   /// Sets the main window to the app's least size when the app was launched with `smallestKey`,
-  /// once the status is read (the least width holds the title bar's line, which shows it).
+  /// once the status is read.
   static func smallestIfAsked(model: AppModel) {
     guard ProcessInfo.processInfo.environment[smallestKey] != nil else { return }
     Task { @MainActor in
@@ -102,7 +102,7 @@ enum LayoutSweep {
   /// the room its screen leaves it (`WindowFit`), as the window itself takes it.
   static func least(_ model: AppModel) -> CGSize {
     let comfortable = CGSize(
-      width: TickrMacApp.leastWidth(model: model, chart: Container.shared.chartModel()), height: TickrMacApp.minHeight)
+      width: TickrMacApp.leastWidth(model: model), height: TickrMacApp.minHeight)
     return WindowFit.least(comfortable: comfortable, room: mainWindow().flatMap(WindowFit.room(of:)))
   }
 
