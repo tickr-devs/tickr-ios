@@ -96,6 +96,19 @@ import Testing
     #expect(again == state)
   }
 
+  @Test func theBotsLiveCardStartsOnlyWhileOneIsLive() throws {
+    let live = try JSONDecoder().decode(LiveActivityV1.self, from: Data("""
+      {"active": true, "content": \(Self.silent), "api_version": 1}
+      """.utf8))
+    #expect(live.shown == (try decode(Self.silent)))
+    let none = try JSONDecoder().decode(LiveActivityV1.self, from: Data("""
+      {"active": false, "content": null, "api_version": 1}
+      """.utf8))
+    #expect(none.shown == nil)
+    let again = try JSONDecoder().decode(LiveActivityV1.self, from: JSONEncoder().encode(live))
+    #expect(again == live)
+  }
+
   @Test func readsAnOlderBotWithoutStatusAt() throws {
     let state = try decode(Self.open)
     #expect(state.statusAt == nil && state.statusTime == nil && !state.isSilent)

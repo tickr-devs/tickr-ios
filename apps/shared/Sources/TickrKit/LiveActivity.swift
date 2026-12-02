@@ -1,8 +1,10 @@
 import Foundation
 
 // The iPhone Live Activity of a trading day (docs/api.md, "Live Activity"): the bot starts,
-// updates and ends it by push only; the app never starts one. One definition for the app (which
-// reports the activity's push tokens) and the widget extension (which draws it). The
+// updates and ends it by push; the app starts one itself only when it opens with none on the
+// phone while the bot has one live (GET /live-activity), with the content the bot last pushed.
+// One definition for the app (which reports the activity's push tokens) and the widget extension
+// (which draws it). The
 // ActivityKit conformance is in LiveActivity+ActivityKit.swift.
 
 /// The activity's attributes: none. The bot's push names this type (`attributes-type`, config
@@ -291,4 +293,39 @@ public enum RegularHours {
   public static func sameDay(_ first: Date, _ second: Date) -> Bool {
     calendar.isDate(first, inSameDayAs: second)
   }
+}
+
+/// GET /live-activity: the Live Activity the bot last pushed; `content` only while one is live.
+public struct LiveActivityV1: Codable, Hashable, Sendable {
+  public let active: Bool
+  public let content: TickrActivityAttributes.ContentState?
+  public let apiVersion: Int
+
+  enum CodingKeys: String, CodingKey {
+    case active, content
+    case apiVersion = "api_version"
+  }
+
+  public init(active: Bool, content: TickrActivityAttributes.ContentState?, apiVersion: Int) {
+    self.active = active
+    self.content = content
+    self.apiVersion = apiVersion
+  }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    active = try c.decode(Bool.self, forKey: .active)
+    content = try c.decodeNullable(TickrActivityAttributes.ContentState.self, forKey: .content)
+    apiVersion = try c.decode(Int.self, forKey: .apiVersion)
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(active, forKey: .active)
+    try c.encodeNullable(content, forKey: .content)
+    try c.encode(apiVersion, forKey: .apiVersion)
+  }
+
+  /// The content to start a card with: the bot's while one is live, else nil.
+  public var shown: TickrActivityAttributes.ContentState? { active ? content : nil }
 }
