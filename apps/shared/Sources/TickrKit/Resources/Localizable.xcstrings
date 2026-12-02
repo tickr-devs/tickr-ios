@@ -1237,13 +1237,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To the Tickr app on your iPhone and Mac"
+            "value" : "To the tickr.bot app on your iPhone and Mac"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A la app Tickr de tu iPhone y tu Mac"
+            "value" : "A la app tickr.bot de tu iPhone y tu Mac"
           }
         }
       }
