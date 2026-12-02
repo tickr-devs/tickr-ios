@@ -24,7 +24,7 @@ Enforced by `apps/scripts/check_swift_rules.py` in the `swift-rules` CI job on e
 ## How we work
 
 - Work on a branch, open a pull request, keep PRs small (one reviewable idea).
-- The `claude-review` workflow reviews every head of a non-draft pull request from a branch of this repository and, when it approves, approves and queues that head; threads never merge or queue their own pull requests.
+- The `claude-review` workflow reviews every head of a non-draft pull request from a branch of this repository and, when it approves, approves and queues that head; agent sessions never merge or queue their own pull requests.
 - CI must be green. Tests run in a couple of minutes; if they get slow, fix that first.
 - No evidence packets, receipts, trackers or design tables. The PR description says what changed, how it was tested, and what is left.
 - Never weaken a test, raise a timeout or add a retry to make CI pass.
