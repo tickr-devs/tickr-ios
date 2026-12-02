@@ -4,7 +4,7 @@ import Testing
 @testable import TickrKit
 
 /// Reads cut by a suspension and reads on a connection that died while the app was away
-/// (`AppForeground`, `APIClient.answer`).
+/// (`AppForeground`, `APIClient.perform` and `APIClient.answer`).
 @Suite(.container) struct AppForegroundTests {
   private func client(_ transport: ScriptedTransport) -> APIClient {
     APIClient(baseURL: BotAddress.url, token: "t", transport: transport)
