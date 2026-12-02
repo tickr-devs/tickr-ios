@@ -86,6 +86,10 @@ public extension Tokens {
     public static let holdRingSize: CGFloat = button + (holdRingGap + holdRing / 2) * 2
     /// Where the ring starts filling: twelve o'clock, going clockwise.
     public static let holdRingStart = Angle.degrees(-90)
+    /// How far, in points, a target may sit from where the tour scrolls it (`TourScrollAim`) before
+    /// it is moved again, and how many times a tip moves it again after a scroll stops.
+    public static let scrollTolerance: CGFloat = 2
+    public static let scrollNudges = 2
     /// The "Tour ended" toast: how long it shows, in seconds, and its lift above the iPhone's tab
     /// bar, in points.
     public static let toastSeconds = 3.0
