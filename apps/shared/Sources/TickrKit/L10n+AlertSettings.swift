@@ -40,7 +40,7 @@ public enum AlertText {
   /// Where a push goes.
   public static var pushNote: LocalizedStringResource {
     LocalizedStringResource("kit.alerts.note.push",
-      defaultValue: "To the tickr.bot app on your iPhone and Mac", bundle: bundle)
+      defaultValue: "To the Tickr app on your iPhone and Mac", bundle: bundle)
   }
   /// The latest morning check proved the channel works.
   public static var works: LocalizedStringResource {
