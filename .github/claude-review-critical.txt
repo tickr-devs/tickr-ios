@@ -7,9 +7,12 @@
 
 # Sign-in, the session with the bot and where its credentials are kept.
 apps/macos/Tickr/SignIn/*
-apps/shared/Sources/TickrKit/APIClient+Session.swift
 apps/shared/Sources/TickrKit/BotSession.swift
 *Keychain*
+# Every call to the bot (credentials on each request, and the commands that act on trading).
+apps/shared/Sources/TickrKit/APIClient*
+# Capabilities and keychain access groups.
+*.entitlements
 # The rules and the review and release machinery.
 CLAUDE.md
 .github/*
