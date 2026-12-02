@@ -26,6 +26,9 @@ public struct TradingDayPicker: View {
   /// a tap outside still closes the popover. In the iPhone's sheet the swipe goes beside the other
   /// gestures, so a vertical drag that starts on the month still scrolls the sheet.
   let swipeFirst: Bool
+  /// Only these days can be picked (the Lab's replay days), recorded or not; nil: every recorded
+  /// day and today. Without it there are no quick chips (no live today to go back to).
+  let only: Set<WireDate>?
   /// A finger is on the month (only tracked in a popover).
   @GestureState private var touching = false
   @State private var month: DayCalendar.Month
@@ -35,9 +38,10 @@ public struct TradingDayPicker: View {
   /// schedule; `pick` shows a day (nil: today, live); `swipeFirst` in a popover.
   public init(
     days: [DaySummary], today: WireDate, shown: WireDate, next: WireDate?, swipeFirst: Bool = false,
-    pick: @escaping @MainActor (WireDate?) -> Void
+    only: Set<WireDate>? = nil, pick: @escaping @MainActor (WireDate?) -> Void
   ) {
     self.swipeFirst = swipeFirst
+    self.only = only
     self.days = days
     self.today = today
     self.next = next
@@ -46,16 +50,19 @@ public struct TradingDayPicker: View {
     _chosen = State(initialValue: shown)
   }
 
-  private var months: [DayCalendar.Month] { DayCalendar.months(days, including: today) }
+  private var months: [DayCalendar.Month] {
+    guard let only else { return DayCalendar.months(days, including: today) }
+    return Set(only.map { DayCalendar.Month($0) }).sorted(by: >)
+  }
   /// The months before and after the shown one that hold a recorded day (or today).
   private var previousMonth: DayCalendar.Month? { months.first { $0 < month } }
   private var nextMonth: DayCalendar.Month? { months.last { $0 > month } }
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      chips
+      if only == nil { chips }
       header
-      DayPickGrid(month: month, days: days, today: today, next: next, chosen: chosen) { chosen = $0 }
+      DayPickGrid(month: month, days: days, today: today, next: next, only: only, chosen: chosen) { chosen = $0 }
         .id(month)
         // Five columns hold the month's figures up to `largestGridText`; past it a cell's figure
         // would push the grid off the screen. The chips, the month, the summary and the button
@@ -69,7 +76,7 @@ public struct TradingDayPicker: View {
         total: DayCalendar.total(of: month, days: days.filter { $0.session != .closed }))
       DayPickSummary(day: chosen, summary: days.first { $0.day == chosen }, today: today)
       Button {
-        pick(chosen == today ? nil : chosen)
+        pick(picked)
       } label: {
         Text(DayPickWords.show).frame(maxWidth: .infinity)
       }
@@ -85,7 +92,7 @@ public struct TradingDayPicker: View {
     .onKeyPress(.leftArrow) { move(-1) }
     .onKeyPress(.rightArrow) { move(1) }
     .onKeyPress(.return) {
-      pick(chosen == today ? nil : chosen)
+      pick(picked)
       return .handled
     }
     #endif
@@ -172,9 +179,15 @@ public struct TradingDayPicker: View {
       .dimmedWhenDisabled()
   }
 
-  /// The days ← → step through: the recorded open days and today, oldest first.
+  /// What Show this day shows: the chosen day; nil for today, live (never in a calendar of given
+  /// days, which has no live day).
+  private var picked: WireDate? { chosen == today && only == nil ? nil : chosen }
+
+  /// The days ← → step through, oldest first: the given days, else the recorded open days and
+  /// today.
   private var pickable: [WireDate] {
-    Array(Set(days.filter { $0.session != .closed }.map(\.day) + [today])).sorted()
+    if let only { return only.sorted() }
+    return Array(Set(days.filter { $0.session != .closed }.map(\.day) + [today])).sorted()
   }
 
   /// Moves the picked day `step` places among `pickable`, and the month with it.
@@ -228,6 +241,7 @@ struct DayPickGrid: View {
   let days: [DaySummary]
   let today: WireDate
   let next: WireDate?
+  let only: Set<WireDate>?
   let chosen: WireDate
   let choose: (WireDate) -> Void
 
@@ -248,7 +262,7 @@ struct DayPickGrid: View {
           ForEach(Array(week.enumerated()), id: \.offset) { _, cell in
             if let cell {
               DayPickCell(day: cell.day,
-                kind: DayPick.kind(cell.day, summary: cell.summary, today: today, next: next),
+                kind: DayPick.kind(cell.day, summary: cell.summary, today: today, next: next, only: only),
                 largest: largest, chosen: cell.day == chosen) { choose(cell.day) }
             } else {
               Color.clear.frame(maxWidth: .infinity, minHeight: DayPickCell.height)

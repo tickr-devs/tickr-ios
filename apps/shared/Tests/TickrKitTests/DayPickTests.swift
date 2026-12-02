@@ -35,6 +35,23 @@ struct DayPickTests {
       next: try WireDate("2026-11-20")) == .empty)
   }
 
+  @Test("A calendar of given days picks only them, recorded or not")
+  func onlyGivenDays() throws {
+    let today = try WireDate("2026-11-27")
+    let recorded = try summary("2026-11-24", result: "17.40")
+    let closed = try summary("2026-11-26", result: "0", session: "none")
+    let unrecorded = try WireDate("2026-11-23")
+    let only: Set<WireDate> = [recorded.day, unrecorded]
+    #expect(DayPick.kind(recorded.day, summary: recorded, today: today, next: nil, only: only)
+      == .recorded(recorded, half: false))
+    #expect(DayPick.kind(unrecorded, summary: nil, today: today, next: nil, only: only) == .available)
+    // Today and a recorded day outside the given ones can't be picked.
+    #expect(DayPick.kind(today, summary: nil, today: today, next: nil, only: only) == .empty)
+    #expect(DayPick.kind(try WireDate("2026-11-20"), summary: recorded, today: today, next: nil, only: [unrecorded])
+      == .empty)
+    #expect(DayPick.kind(closed.day, summary: closed, today: today, next: nil, only: only) == .closed)
+  }
+
   @Test("The last trading day is the newest open day before today")
   func lastTradingDay() throws {
     let days = [
