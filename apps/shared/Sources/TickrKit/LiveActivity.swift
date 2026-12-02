@@ -324,7 +324,7 @@ public struct LiveActivityV1: Codable, Hashable, Sendable {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     active = try c.decode(Bool.self, forKey: .active)
     content = try c.decodeNullable(TickrActivityAttributes.ContentState.self, forKey: .content)
-    apiVersion = try c.decode(Int.self, forKey: .apiVersion)
+    apiVersion = try c.decodeVersion(forKey: .apiVersion, expected: Wire.apiVersion)
   }
 
   public func encode(to encoder: Encoder) throws {

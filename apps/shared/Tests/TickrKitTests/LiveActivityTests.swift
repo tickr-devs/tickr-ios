@@ -107,6 +107,12 @@ import Testing
     #expect(none.shown == nil)
     let again = try JSONDecoder().decode(LiveActivityV1.self, from: JSONEncoder().encode(live))
     #expect(again == live)
+    // Another API version is refused, never used to start a card.
+    #expect(throws: DecodingError.self) {
+      try JSONDecoder().decode(LiveActivityV1.self, from: Data("""
+        {"active": true, "content": \(Self.silent), "api_version": 2}
+        """.utf8))
+    }
   }
 
   @Test func readsAnOlderBotWithoutStatusAt() throws {

@@ -90,7 +90,8 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         NSFaceIDUsageDescription: Confirms commands that cancel orders or close positions.
-        # The bot starts, updates and ends the trading day's Live Activity by push (TickrWidgets).
+        # The trading day's Live Activity (TickrWidgets): the bot starts, updates and ends it by push;
+        # the app starts it itself when it opens with none on the phone while the bot has one live.
         NSSupportsLiveActivities: true
         # Only HTTPS and the system's own encryption: exempt, so App Store Connect asks nothing
         # at each TestFlight upload.

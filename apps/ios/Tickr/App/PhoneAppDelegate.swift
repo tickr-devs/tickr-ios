@@ -67,7 +67,8 @@ enum LiveActivityTokens {
 
   /// Starts the bot's live activity on this phone when none shows here: the content the bot
   /// last pushed, read from `endpoint` (never the demo day's). A read or a start that fails is
-  /// recorded in the diagnostics log; the bot's own start is the fallback.
+  /// recorded in the diagnostics log; the bot's own start is the fallback. A read cancelled
+  /// because the app left the front is no failure and is not recorded.
   static func restore(_ endpoint: APIClient.Endpoint) async {
     guard !DemoDay.isDemo(endpoint.baseURL), !showing, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
     do {
@@ -77,6 +78,7 @@ enum LiveActivityTokens {
         attributes: TickrActivityAttributes(), content: ActivityContent(state: content, staleDate: nil),
         pushType: .token)
     } catch {
+      if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { return }
       log.error("\(Self.restoreFailed, privacy: .public) \(error.localizedDescription, privacy: .public)")
     }
   }
