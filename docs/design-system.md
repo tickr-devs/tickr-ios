@@ -411,7 +411,7 @@ card and the expanded island share one body within the system's 160 pt: the tick
 "Updated m:ss" (a timer from `status_at`), the pause reason or the silent footnote on its own line,
 up to `maxRows` rows (`quietRows` while paused or silent; fewer when the text needs the room,
 `ViewThatFits`), and the Positions (count chip), Chart and Activity buttons, which open those tabs
-through `tickr://` links (`AppLink`). Every state mark sits in one `markBox`: a ringed teal
+through `tickrbot://` links (`AppLink`). Every state mark sits in one `markBox`: a ringed teal
 (`accent`) dot while every stop is protected, a plain teal dot with no position open, an amber
 (`warning`) dot while entries are paused, a red (`loss`) ring for a stop not confirmed or the bot's
 own silent push, and a grey clock while a stale activity waits (mockup p-silentsplit: the state

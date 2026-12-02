@@ -65,10 +65,10 @@ targets:
         # system language (docs/design-system.md). check_swift_rules.py keeps it complete.
         CFBundleLocalizations: [en, es]
         CFBundleShortVersionString: $(MARKETING_VERSION)
-        # The Live Activity's buttons open a tab: tickr://positions, chart, activity (AppLink).
+        # The Live Activity's buttons open a tab: tickrbot://positions, chart, activity (AppLink).
         CFBundleURLTypes:
           - CFBundleURLName: bot.tickr.ios
-            CFBundleURLSchemes: [tickr]
+            CFBundleURLSchemes: [tickrbot]
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # Launch screen: the window background with the mark (Assets.xcassets, made by
         # apps/scripts/make_brand_assets.py), so the first screen follows without a flash.
