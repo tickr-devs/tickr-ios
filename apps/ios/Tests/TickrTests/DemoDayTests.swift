@@ -156,4 +156,20 @@ import TickrKit
     #expect(try #require(times.reservedEnd) < first.start)
     #expect(CandleChart.timeDomain(later, times) == first.start...last.end)
   }
+
+  /// A study pane's legend for a candle its lines do not reach (the studies of a cleared or
+  /// shorter read beside the candles on screen) shows the names without values and never traps.
+  @Test func paneLegendsOutsideTheirLinesShowNoValue() throws {
+    let day = try series(on: "2026-11-16")
+    let last = try #require(day.candles.indices.last)
+    let empty = CandleStudies(candles: [])
+    for pane in [CandleChart.Pane.macd, .stochastic, .rsi, .atr] {
+      let items = CandleChart.paneLegend(pane, studies: empty, atr: [], at: last)
+      #expect(!items.isEmpty)
+      #expect(items.allSatisfy { $0.value == nil })
+    }
+    let full = CandleStudies(candles: day.candles)
+    let rsi = CandleChart.paneLegend(.rsi, studies: full, atr: [], at: last)
+    #expect(rsi.first?.value == full.rsi[last])
+  }
 }

@@ -327,7 +327,7 @@ struct CandleChart: View {
     case .macd:
       Chart {
         ForEach(drawn, id: \.self) { index in
-          if let value = plot.macdHistogram[index] {
+          if let value = plot.macdHistogram.value(at: index) ?? nil {
             BarMark(
               xStart: .value(Plot.time, bodyStart(candles[index])),
               xEnd: .value(Plot.time, bodyEnd(candles[index])),
@@ -454,7 +454,7 @@ struct CandleChart: View {
   @ViewBuilder private var volumeName: some View {
     if let last = candles.indices.last {
       let volume = Self.volumeText(candles[last].volume)
-      if let average = plot.volumeAverage[last], average > 0 {
+      if let average = plot.volumeAverage.value(at: last) ?? nil, average > 0 {
         Text(L10n.Chart.volumePane(volume, Money.number(candles[last].volume / average, fractionDigits: Self.ratioDigits)))
       } else {
         Text(L10n.Chart.volumePaneShort(volume))
@@ -501,7 +501,7 @@ struct CandleChart: View {
   /// A study's value range over the candles on screen, padded like the prices; a flat or empty
   /// study gets one unit either side.
   private func paneSpan(_ lines: [[Double?]]) -> ClosedRange<Double> {
-    let values = visibleIndices.flatMap { index in lines.compactMap { $0[index] } }
+    let values = visibleIndices.flatMap { index in lines.compactMap { $0.value(at: index) ?? nil } }
     guard let low = values.min(), let high = values.max() else { return -1...1 }
     guard high > low else { return (low - 1)...(high + 1) }
     let pad = (high - low) * Tokens.Chart.pricePadding
@@ -769,7 +769,7 @@ struct CandleChart: View {
   /// The defined values of a line among the drawn candles, at the middle of their candles.
   private func points(_ values: [Double?]) -> [LinePoint] {
     drawn.compactMap { index in
-      values[index].map { LinePoint(time: candles[index].middle, value: $0) }
+      (values.value(at: index) ?? nil).map { LinePoint(time: candles[index].middle, value: $0) }
     }
   }
 
@@ -783,7 +783,7 @@ struct CandleChart: View {
     let candle = candles[index]
     var dots: [PointedDot] = []
     func add(_ values: [Double?], _ color: Color) {
-      if values.indices.contains(index), let value = values[index] { dots.append(PointedDot(value: value, color: color)) }
+      if let value = values.value(at: index) ?? nil { dots.append(PointedDot(value: value, color: color)) }
     }
     var box: PointedBox?
     switch pane {
@@ -1376,7 +1376,7 @@ private struct ChartLegend: View {
     // Each value keeps the width of the widest of its line on the whole chart (`SteadyFigure`),
     // so the legend never reflows while the pointer moves.
     func add(_ name: LocalizedStringResource, _ values: [Double?], _ color: Color, study: Bool = false) {
-      guard values.indices.contains(index), let value = values[index] else { return }
+      guard let value = values.value(at: index) ?? nil else { return }
       items.append(ReadoutEntry(name: name, value: value, color: color, study: study,
         shapes: FigureShapes.of(values.lazy.compactMap { $0 }, Money.value)))
     }
