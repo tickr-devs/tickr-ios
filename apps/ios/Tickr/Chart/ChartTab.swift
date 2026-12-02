@@ -56,7 +56,7 @@ struct ChartTab: View {
     // sizes a turn reports on its way (a portrait one late in a turn to landscape, a wide one
     // early in a turn to portrait) never size the landscape chart, so a later turn lays it out
     // once, at its height. Whole points, so a fraction's rounding never lays it out again.
-    .onScrollGeometryChange(for: CGSize.self, of: { $0.containerSize }) { _, size in
+    .onScrollGeometryChange(for: CGSize.self) { $0.containerSize } action: { _, size in
       let height = size.height.rounded(.down)
       if compactHeight, size.width > size.height, height > .zero, height != landscapeVisible {
         landscapeVisible = height
