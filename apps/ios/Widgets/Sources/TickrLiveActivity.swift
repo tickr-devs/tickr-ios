@@ -13,7 +13,8 @@ struct TickrWidgetBundle: WidgetBundle {
 }
 
 /// The trading day's Live Activity (mockup v361, board PLiveStates), started, updated and ended by
-/// the bot's push: the Lock Screen card and the Dynamic Island (compact, minimal, expanded), both
+/// the bot's push (the app also starts it when it opens with none on the phone while the bot has
+/// one live): the Lock Screen card and the Dynamic Island (compact, minimal, expanded), both
 /// black. The card is the tickr.bot wordmark over the state line, the day's result and "Updated"
 /// on the right, up to two position rows, and the Positions, Chart and Activity buttons, within
 /// the system's 160 pt. A stale activity (no push before its stale date, which a late push causes
