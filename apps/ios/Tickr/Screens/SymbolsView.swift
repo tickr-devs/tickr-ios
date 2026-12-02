@@ -30,8 +30,6 @@ struct SymbolsView: View {
   static let id = "symbols"
   /// SF Symbols of the search field, the sort button and the sorted chip's direction.
   static let searchSymbol = "magnifyingglass"
-  /// A return typed into the search field, which a symbol never holds.
-  static let newline = "\n"
   static let sortSymbol = "arrow.up.arrow.down"
   static let ascendingSymbol = "arrow.up"
   static let descendingSymbol = "arrow.down"
@@ -78,15 +76,20 @@ struct SymbolsView: View {
       Image(systemName: Self.searchSymbol)
         .foregroundStyle(Palette.textQuaternary)
         .accessibilityHidden(true)
-      // Vertical, so the prompt wraps at the largest text sizes instead of being cut; a symbol is
-      // one line, so a return typed into it is dropped.
-      TextField(text: $search, prompt: Text(L10n.Symbols.search), axis: .vertical) { Text(L10n.Symbols.search) }
-        .onChange(of: search) { _, typed in
-          if typed.contains(Self.newline) { search = typed.replacing(Self.newline, with: "") }
+      // The prompt is drawn under the field, so it wraps at the largest text sizes where a
+      // field's own prompt would end in "…".
+      ZStack(alignment: .leading) {
+        if search.isEmpty {
+          Text(L10n.Symbols.search)
+            .foregroundStyle(Palette.textQuaternary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityHidden(true)
         }
-        .textInputAutocapitalization(.characters)
-        .autocorrectionDisabled()
-        .font(Tokens.Typography.calloutMono)
+        TextField(text: $search) { Text(L10n.Symbols.search) }
+          .textInputAutocapitalization(.characters)
+          .autocorrectionDisabled()
+      }
+      .font(Tokens.Typography.calloutMono)
     }
     .padding(.horizontal, Tokens.Space.m)
     .frame(minHeight: Tokens.Size.touchTarget)
