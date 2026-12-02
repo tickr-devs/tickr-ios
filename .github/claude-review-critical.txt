@@ -1,0 +1,34 @@
+# Paths whose changes are always reviewed by the critical-path model (CRITICAL_MODEL in
+# .github/scripts/claude_review.py), without a triage. Read from the base branch by the
+# claude-review workflow. One pattern per line, matched case-sensitively against every changed
+# path (old and new names); "*" also matches "/", so a folder pattern covers new files in it.
+# The list is a floor for the code where a mistake costs most, not a complete inventory: a pull
+# request that matches nothing is triaged by meaning, and the triage sends anything critical to
+# the same model. A new folder or file of such code gets a pattern in the pull request that adds it.
+
+# Sign-in, the session with the bot and where its credentials are kept.
+*SignIn*
+*Passkey*
+apps/shared/Sources/TickrKit/BotSession.swift
+apps/ios/Tickr/App/Connection.swift
+*Keychain*
+# Where the session and keychain services are registered.
+*Dependencies.swift
+# Every call to the bot (credentials on each request, and the commands that act on trading).
+apps/shared/Sources/TickrKit/APIClient*
+apps/shared/Sources/TickrKit/APITransport.swift
+apps/shared/Sources/TickrKit/CommandSend.swift
+# The owner check in front of commands.
+*Biometrics*
+apps/macos/Tickr/MacOwner.swift
+# Capabilities and keychain access groups.
+*.entitlements
+# The rules, their enforcers, and the review and release machinery.
+CLAUDE.md
+docs/design-system.md
+apps/scripts/check_*
+tests/test_no_*
+tests/test_swift_*
+tests/test_conflict_markers.py
+*.swiftlint.yml
+.github/*
