@@ -860,19 +860,33 @@ struct SettingsRow<Value: View, Subtitle: View>: View {
   }
 
   var body: some View {
-    LabeledContent {
-      value
-    } label: {
-      Label {
-        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-          label
-          subtitle
-            .font(Tokens.Typography.annotation)
-            .foregroundStyle(Palette.textQuaternary)
-        }
-      } icon: {
-        SettingsIcon(systemImage, tone: tone)
+    // The value beside the label while the label's words fit whole on its line; at the largest
+    // text sizes the value goes under the label, so no word is hyphenated to make room for it.
+    ViewThatFits(in: .horizontal) {
+      LabeledContent {
+        value.fixedSize()
+      } label: {
+        labelView(whole: true)
       }
+      VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+        labelView(whole: false)
+        value
+      }
+    }
+  }
+
+  /// The icon and the label with its line under it; `whole`, the label holds one line.
+  private func labelView(whole: Bool) -> some View {
+    Label {
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        label
+          .fixedSize(horizontal: whole, vertical: true)
+        subtitle
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.textQuaternary)
+      }
+    } icon: {
+      SettingsIcon(systemImage, tone: tone)
     }
   }
 }

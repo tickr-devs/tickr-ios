@@ -152,19 +152,18 @@ private struct ActiveCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
       CardLabel(L10n.Lab.active)
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
-        Text(verbatim: active.name)
-          .font(Tokens.Typography.title3MonoBold)
-          .foregroundStyle(Palette.textPrimary)
-          .fixedSize(horizontal: false, vertical: true)
-          .layoutPriority(1)
-        Text(verbatim: L10n.Lab.versionTag(active.version))
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textQuaternary)
-          .fixedSize()
-        Spacer(minLength: Tokens.Space.s)
-        // The version's role, as every version's role on both apps: a `Badge`.
-        Badge(L10n.Lab.activeBadge, tone: .accent)
+      // The name, its version and the badge on one line while they fit whole; else the badge
+      // over the name, which then has the card's whole width (never a hyphen inside a word).
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
+          name.fixedSize()
+          Spacer(minLength: Tokens.Space.s)
+          badge
+        }
+        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          badge
+          name.fixedSize(horizontal: false, vertical: true)
+        }
       }
       RowStack(alignment: .bottom, spacing: Tokens.Space.s) {
         VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
@@ -191,6 +190,26 @@ private struct ActiveCard: View {
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, alignment: .leading)
     .tickrCard(tint: Palette.accent)
+  }
+
+  /// The strategy's name and its version, side by side on their baseline.
+  private var name: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
+      Text(verbatim: active.name)
+        .font(Tokens.Typography.title3MonoBold)
+        .foregroundStyle(Palette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
+        .layoutPriority(1)
+      Text(verbatim: L10n.Lab.versionTag(active.version))
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(Palette.textQuaternary)
+        .fixedSize()
+    }
+  }
+
+  /// The version's role, as every version's role on both apps: a `Badge`.
+  private var badge: some View {
+    Badge(L10n.Lab.activeBadge, tone: .accent).fixedSize()
   }
 }
 

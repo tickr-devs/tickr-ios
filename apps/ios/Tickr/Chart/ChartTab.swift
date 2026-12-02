@@ -349,41 +349,60 @@ private struct DayBar: View {
   @State private var showsDays = false
 
   var body: some View {
-    HStack(alignment: .center, spacing: Tokens.Space.s) {
-      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        RowStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-          // While the day loads every piece stands as skeleton in its own size (sample values
-          // laid out, not drawn), so the bar never changes height when the bars arrive.
-          Text(verbatim: chart.symbol ?? SkeletonSample.symbol)
-            .font(Tokens.Typography.metric)
-            .foregroundStyle(Palette.textPrimary)
-            .fixedSize()
-            .skeleton(chart.symbol == nil, .value)
-          quote
-        }
-        if chart.isToday { live }
+    // One row while it fits; at the largest text sizes the buttons flow onto a line of their own
+    // under the symbol and its quote, so the price never breaks inside its number.
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .center, spacing: Tokens.Space.s) {
+        heading
+        Spacer(minLength: 0)
+        if !typeSize.stacksRows { dayStats }
+        controls
       }
-      Spacer(minLength: 0)
-      if !typeSize.stacksRows { dayStats }
-      if let options {
-        Button(action: options) {
-          Image(systemName: Self.optionsSymbol)
-        }
-        .buttonStyle(DayButtonStyle())
-        .accessibilityLabel(Text(ChartText.options))
-        .accessibilityIdentifier(AccessibilityID.chartOptions)
-      }
-      dayCapsule
-        .skeleton(chart.selectedDay == nil)
-      // The screen's own bar stands in for the title row: the demo day's badge ends it, as on
-      // every other screen (`ScreenBar`).
-      if app.connection.showsDemo {
-        EnvironmentBadge.demoDay
+      VStack(alignment: .leading, spacing: Tokens.Space.s) {
+        heading
+        ChipFlow(spacing: Tokens.Space.s) { controls }
       }
     }
     .contentShape(.rect)
     // Only the bar: a swipe over the chart pans its candles, never the day.
     .daySwipe(steps, back: { step(to: chart.previousDay) }, forward: { step(to: chart.nextDay) })
+  }
+
+  /// The symbol over its quote, and "● Live" on today.
+  private var heading: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      RowStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        // While the day loads every piece stands as skeleton in its own size (sample values
+        // laid out, not drawn), so the bar never changes height when the bars arrive.
+        Text(verbatim: chart.symbol ?? SkeletonSample.symbol)
+          .font(Tokens.Typography.metric)
+          .foregroundStyle(Palette.textPrimary)
+          .fixedSize()
+          .skeleton(chart.symbol == nil, .value)
+        quote
+      }
+      if chart.isToday { live }
+    }
+  }
+
+  /// The controls button, the day capsule and, on the demo day, its badge.
+  @ViewBuilder
+  private var controls: some View {
+    if let options {
+      Button(action: options) {
+        Image(systemName: Self.optionsSymbol)
+      }
+      .buttonStyle(DayButtonStyle())
+      .accessibilityLabel(Text(ChartText.options))
+      .accessibilityIdentifier(AccessibilityID.chartOptions)
+    }
+    dayCapsule
+      .skeleton(chart.selectedDay == nil)
+    // The screen's own bar stands in for the title row: the demo day's badge ends it, as on
+    // every other screen (`ScreenBar`).
+    if app.connection.showsDemo {
+      EnvironmentBadge.demoDay
+    }
   }
 
   /// Where the day can go: the demo day and a single recorded day go nowhere.
@@ -495,6 +514,7 @@ private struct DayBar: View {
         Text(verbatim: Percent.signed(fraction: change))
           .font(Tokens.Typography.captionMono)
       }
+      .fixedSize()
       .foregroundStyle(Palette.result(change))
       .accessibilityElement(children: .combine)
     } else {
@@ -507,6 +527,7 @@ private struct DayBar: View {
           .font(Tokens.Typography.captionMono)
           .skeleton(true)
       }
+      .fixedSize()
     }
   }
 }

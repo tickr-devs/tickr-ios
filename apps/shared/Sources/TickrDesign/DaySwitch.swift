@@ -81,7 +81,10 @@ public struct DayCapsule: View {
   }
 
   public var body: some View {
-    let title = caption.map { Text(verbatim: $0) } ?? Text(DayWords.today)
+    // The day is one word to the eye ("Tue Nov 24"): it never wraps inside the capsule; a row
+    // that can't hold it moves the capsule, never breaks it.
+    let title = (caption.map { Text(verbatim: $0) } ?? Text(DayWords.today))
+      .fixedSize()
     if opens {
       HStack(spacing: Tokens.Space.xs + Tokens.Space.xxs) {
         title
