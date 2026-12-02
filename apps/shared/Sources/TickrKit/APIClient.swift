@@ -89,6 +89,7 @@ public struct APIClient: Sendable {
   static let barsPath = "/bars"
   static let accountPath = "/account"
   static let quotesPath = "/quotes"
+  static let liveActivityPath = "/live-activity"
   static let jobsPath = "/jobs"
   static let systemPath = "/system"
   static let journalPath = "/journal"
@@ -177,6 +178,12 @@ public struct APIClient: Sendable {
   /// The newest quote of every symbol on the bot's quote stream (display only).
   public func quotes() async throws -> QuotesResponseV1 {
     try await perform(request(path: Self.quotesPath, body: nil), expect: Self.ok)
+  }
+
+  /// The Live Activity the bot last pushed: its content while one is live, so the phone can show
+  /// the same card at once when it has none.
+  public func liveActivity() async throws -> LiveActivityV1 {
+    try await perform(request(path: Self.liveActivityPath, body: nil), expect: Self.ok)
   }
 
   /// Every decision recorded for `symbol` on `day`, with checks (a shadow strategy's marked

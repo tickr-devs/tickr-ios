@@ -1,6 +1,7 @@
 import ActivityKit
 import TickrKit
 import UIKit
+import os
 
 /// Hands the bot the phone's push tokens (APNs): TickrScreens' `NotificationPermission` asks to
 /// show notifications and registers once allowed; the token it gets, and the Live Activity's
@@ -26,8 +27,12 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
 }
 
 /// The Live Activity's push tokens for the bot: the push-to-start token (the bot starts the
-/// activity at the day's first fill) and the update token of each activity it started. The app
-/// never starts an activity itself.
+/// activity at the day's first fill) and the update token of each activity. With no activity on
+/// the phone (swiped away, or ended by a reinstall) while the bot has one live, the app starts
+/// it itself when it comes to the front, with the content the bot last pushed (`restore`), so it
+/// shows as soon as the app goes away; its update token then takes the bot's next pushes. The
+/// push-to-start token also goes again, so the bot starts it if the app could not. It keeps one
+/// activity: a new one ends any other.
 @MainActor
 enum LiveActivityTokens {
   /// Reports every such token to `registrar` while the app runs.
@@ -40,18 +45,52 @@ enum LiveActivityTokens {
     }
     Task {
       for activity in Activity<TickrActivityAttributes>.activities { follow(activity, registrar) }
-      for await activity in Activity<TickrActivityAttributes>.activityUpdates { follow(activity, registrar) }
+      for await activity in Activity<TickrActivityAttributes>.activityUpdates {
+        follow(activity, registrar)
+        for other in Activity<TickrActivityAttributes>.activities where other.id != activity.id {
+          await other.end(nil, dismissalPolicy: .immediate)
+        }
+      }
     }
   }
 
   /// Reports the push-to-start token the system holds now. `pushToStartTokenUpdates` may yield a
   /// token only once after install, so a run that ended before reaching the bot would lose it;
-  /// the registrar sends a token it already sent to the same address only once.
+  /// the registrar sends a token it already sent to the same address only once, unless no
+  /// activity shows on the phone: then it goes again, so the bot sees it registered after its
+  /// last start and starts the day's activity again.
   static func current(_ registrar: PushRegistrar) {
-    if let token = Activity<TickrActivityAttributes>.pushToStartToken {
-      registrar.received(token, kind: .activityStart)
+    guard let token = Activity<TickrActivityAttributes>.pushToStartToken else { return }
+    if !showing { registrar.forget(.activityStart) }
+    registrar.received(token, kind: .activityStart)
+  }
+
+  /// Starts the bot's live activity on this phone when none shows here: the content the bot
+  /// last pushed, read from `endpoint` (never the demo day's). A read or a start that fails is
+  /// recorded in the diagnostics log; the bot's own start is the fallback.
+  static func restore(_ endpoint: APIClient.Endpoint) async {
+    guard !DemoDay.isDemo(endpoint.baseURL), !showing, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+    do {
+      let live = try await Container.shared.apiClient(endpoint).liveActivity()
+      guard let content = live.shown, !showing else { return }
+      _ = try Activity.request(
+        attributes: TickrActivityAttributes(), content: ActivityContent(state: content, staleDate: nil),
+        pushType: .token)
+    } catch {
+      log.error("\(Self.restoreFailed, privacy: .public) \(error.localizedDescription, privacy: .public)")
     }
   }
+
+  /// Whether an activity shows on this phone now (live or stale, not ended).
+  private static var showing: Bool {
+    Activity<TickrActivityAttributes>.activities.contains {
+      $0.activityState == .active || $0.activityState == .stale
+    }
+  }
+
+  /// Recorded when `restore` could not read or start the activity.
+  static let restoreFailed = "live-activity-restore"
+  private static let log = Logger(subsystem: ApiText.diagnosticsSubsystem, category: restoreFailed)
 
   /// Reports `activity`'s update token, and each new one, until it ends.
   private static func follow(_ activity: Activity<TickrActivityAttributes>, _ registrar: PushRegistrar) {
