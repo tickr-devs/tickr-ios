@@ -46,8 +46,8 @@ extension Container {
     self { AppUpdateGate(build: .main) }.cached
   }
 
-  /// How many times the app left the foreground (`AppForeground`): one per app run, so a read
-  /// cut by a suspension is told from a failed one on every screen.
+  /// Whether the app is in front (`AppForeground`): one per app run, so `APIClient` sends a read
+  /// cut by a suspension once more on every screen as soon as the app is back.
   public var appForeground: Factory<AppForeground> {
     self { AppForeground() }.cached
   }

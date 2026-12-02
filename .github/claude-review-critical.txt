@@ -17,6 +17,7 @@ apps/ios/Tickr/App/Connection.swift
 # Every call to the bot (credentials on each request, and the commands that act on trading).
 apps/shared/Sources/TickrKit/APIClient*
 apps/shared/Sources/TickrKit/APITransport.swift
+apps/shared/Sources/TickrKit/AppForeground.swift
 apps/shared/Sources/TickrKit/CommandSend.swift
 # The owner check in front of commands.
 *Biometrics*
