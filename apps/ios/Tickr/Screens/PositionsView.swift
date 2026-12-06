@@ -363,7 +363,7 @@ private struct LevelsCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       // No label (the board's chart speaks for itself); a note while the price line waits for bars.
-      if marks == nil {
+      if marks?.closes.isEmpty ?? true {
         HStack {
           Spacer(minLength: 0)
           Text(L10n.Positions.waitingForBars)
@@ -376,7 +376,7 @@ private struct LevelsCard: View {
         let height = geometry.size.height
         let width = geometry.size.width
         ZStack(alignment: .topLeading) {
-          if let marks {
+          if let marks, !marks.closes.isEmpty {
             price(marks, width: width, height: height)
           }
           line(L10n.Positions.entryLevel(Money.price(entry)), color: Palette.textQuaternary,
@@ -465,13 +465,14 @@ private struct ProtectionCard: View {
   let brokerReadAt: Date?
   let reconciled: Bool
 
-  /// "−0.6 / +1.2 R", or in dollars while R is undefined; a dash without bars.
+  /// "−0.6 / +1.2 R", or in dollars while R is undefined; a dash without bars (a live bid alone
+  /// cannot say how far the price went).
   private var excursion: String {
-    guard let marks else { return Format.missing }
-    if let adverse = marks.adverseR, let favorable = marks.favorableR {
-      return Money.signed(adverse, fractionDigits: 1) + Format.slash + Risk.text(favorable)
+    guard let adverse = marks?.adverse, let favorable = marks?.favorable else { return Format.missing }
+    if let adverseR = marks?.adverseR, let favorableR = marks?.favorableR {
+      return Money.signed(adverseR, fractionDigits: 1) + Format.slash + Risk.text(favorableR)
     }
-    return Money.signedUSD(marks.adverse) + Format.slash + Money.signedUSD(marks.favorable)
+    return Money.signedUSD(adverse) + Format.slash + Money.signedUSD(favorable)
   }
 
   var body: some View {

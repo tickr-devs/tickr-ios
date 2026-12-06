@@ -8,6 +8,8 @@ import Testing
 final class DayRoutes: URLProtocol {
   struct State: Sendable {
     var answers: [String: (Int, Data)] = [:]
+    /// Extra response headers by path.
+    var headers: [String: [String: String]] = [:]
     var asked: [String] = []
   }
 
@@ -27,13 +29,14 @@ final class DayRoutes: URLProtocol {
     let path = url.path()
     let answer = Self.state.withLock { state in
       state.asked.append(path)
-      return state.answers[path] ?? (404, Data())
+      return (state.answers[path] ?? (404, Data()), state.headers[path] ?? [:])
     }
-    if let response = HTTPURLResponse(url: url, statusCode: answer.0, httpVersion: "HTTP/1.1",
-      headerFields: ["Content-Type": "application/json"]) {
+    let fields = answer.1.merging(["Content-Type": "application/json"]) { ours, _ in ours }
+    if let response = HTTPURLResponse(url: url, statusCode: answer.0.0, httpVersion: "HTTP/1.1",
+      headerFields: fields) {
       client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
     }
-    client?.urlProtocol(self, didLoad: answer.1)
+    client?.urlProtocol(self, didLoad: answer.0.1)
     client?.urlProtocolDidFinishLoading(self)
   }
 
@@ -97,13 +100,67 @@ final class DayRoutes: URLProtocol {
     }
   }
 
-  @Test("Any other refusal is an error, never a silent switch of source")
-  func otherRefusalsFail() async throws {
+  @Test("A spent chart budget (429) is the capture, with or without Retry-After")
+  func spentBudgetIsTheCapture() async throws {
     let day = try #require(day)
     let limited = Data(#"{"error": "rate_limited", "cause": "chart read budget", "api_version": 1}"#.utf8)
     DayRoutes.state.withLock { $0.answers["/chart"] = (429, limited) }
+    guard case .capture = try await DayBars.read(client, symbol: "ABCD", day: day, today: day) else {
+      Issue.record("a 429 without Retry-After did not fall back to the capture")
+      return
+    }
+    // With Retry-After the refusal is `APIError.limited`; a fresh wait, so the chart is asked.
+    Container.shared.marketDataWait.register { MarketDataWait() }
+    DayRoutes.state.withLock { $0.headers["/chart"] = ["Retry-After": "12"]; $0.asked = [] }
+    guard case .capture = try await DayBars.read(client, symbol: "ABCD", day: day, today: day) else {
+      Issue.record("a 429 with Retry-After did not fall back to the capture")
+      return
+    }
+    #expect(DayRoutes.state.withLock { $0.asked } == ["/chart", "/bars"])
+  }
+
+  @Test("Any other refusal is an error, never a silent switch of source")
+  func otherRefusalsFail() async throws {
+    let day = try #require(day)
+    let broken = Data(#"{"error": "internal", "cause": "chart failed", "api_version": 1}"#.utf8)
+    DayRoutes.state.withLock { $0.answers["/chart"] = (500, broken) }
     await #expect(throws: APIError.self) {
       try await DayBars.read(client, symbol: "ABCD", day: day, today: day)
+    }
+  }
+
+  /// Today's 1d answer while the chart's budget has read nothing yet: no candle, `pending` 0 of 1.
+  func waitingChart() throws -> Data {
+    var chart = try #require(try JSONSerialization.jsonObject(with: fixture("chart-v1.json")) as? [String: Any])
+    chart["bars"] = [Any]()
+    chart["pending"] = ["read": 0, "total": 1, "retry_after_seconds": "12.000"]
+    return try JSONSerialization.data(withJSONObject: chart)
+  }
+
+  @Test("While market data has no candle yet, the Chart gets the wait and a position card the capture")
+  func waitingAnswer() async throws {
+    let day = try #require(day)
+    let waiting = try waitingChart()
+    DayRoutes.state.withLock { $0.answers["/chart"] = (200, waiting) }
+    guard case .marketData(let chart) = try await DayBars.read(client, symbol: "ABCD", day: day, today: day) else {
+      Issue.record("the Chart did not get the pending answer")
+      return
+    }
+    #expect(chart.pending != nil)
+    DayRoutes.state.withLock { $0.asked = [] }
+    let card = try await DayBars.read(client, symbol: "ABCD", day: day, today: day, waiting: .capture)
+    guard case .capture(let captured) = card else {
+      Issue.record("a position card got no price while market data waits")
+      return
+    }
+    #expect(!captured.bars.isEmpty)
+    #expect(DayRoutes.state.withLock { $0.asked } == ["/chart", "/bars"])
+    // An answer with candles is market data for every reader.
+    let candles = try fixture("chart-v1.json")
+    DayRoutes.state.withLock { $0.answers["/chart"] = (200, candles) }
+    guard case .marketData = try await DayBars.read(client, symbol: "ABCD", day: day, today: day, waiting: .capture) else {
+      Issue.record("a card skipped market data that had candles")
+      return
     }
   }
 

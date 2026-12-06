@@ -48,7 +48,7 @@ struct TickrApp: App {
         .readFailureContext(model)
         .environment(model)
         .tint(Palette.info)
-        // A Live Activity button: tickr://positions, chart or activity opens that tab.
+        // A Live Activity button: tickrbot://positions, chart or activity opens that tab.
         .onOpenURL { url in
           if let link = AppLink(url: url) { model.selectedTab = AppTab(link) }
         }
@@ -114,7 +114,10 @@ private struct PhoneSignInGate: View {
     .environment(\.commandsOnDemo, model.connection.showsDemo)
     .onChange(of: state.signedIn) { _, signedIn in model.connection = model.connection.signedIn(signedIn) }
     .task(id: SupportCheck(endpoint: endpoint, active: scenePhase == .active)) {
-      if scenePhase == .active, let endpoint { await gate.check(endpoint) }
+      guard scenePhase == .active, let endpoint else { return }
+      await gate.check(endpoint)
+      // The bot's live card, started here when the phone has none (swiped away, reinstalled).
+      if !gate.blocks, !model.connection.needsSignIn { await LiveActivityTokens.restore(endpoint) }
     }
     // "Turn on notifications" (board PushAsk) comes once the screens show after the opening,
     // never while the app loads or the sign-in shows: the iPhone's own screen, a sheet on the iPad.

@@ -32,7 +32,7 @@
 			<string>bot.tickr.ios</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>tickr</string>
+				<string>tickrbot</string>
 			</array>
 		</dict>
 	</array>

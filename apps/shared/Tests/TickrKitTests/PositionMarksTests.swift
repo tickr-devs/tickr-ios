@@ -82,6 +82,22 @@ struct PositionMarksTests {
     #expect(marks.live(nil) == marks)
   }
 
+  @Test("Before any bar the live bid alone gives the price, result and R, with no line or extremes")
+  func liveWithoutBars() throws {
+    let quote = try fixtureQuote("ABCD")
+    let price = try #require(LivePrice(quote: quote, now: quote.quotedAt.date.addingTimeInterval(1), maxAgeSeconds: 60))
+    let marks = PositionMarks(live: price, entry: 10, stop: Decimal(string: "9.50"), quantity: 100)
+    #expect(marks.isLive)
+    #expect(marks.last == price.bid)
+    #expect(marks.unrealized == 250)
+    #expect(marks.resultR == 5)
+    #expect(marks.closes.isEmpty)
+    #expect(marks.low == nil && marks.high == nil)
+    #expect(marks.adverse == nil && marks.favorable == nil)
+    #expect(marks.adverseR == nil && marks.favorableR == nil)
+    #expect(marks.isFresh(now: try time(30), staleSeconds: 0))
+  }
+
   @Test("A quote is live up to the configured age, never past it, and never without a limit")
   func liveAge() throws {
     let quote = try fixtureQuote("ABCD")
