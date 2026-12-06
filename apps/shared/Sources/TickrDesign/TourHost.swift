@@ -101,7 +101,7 @@ struct TourHost: ViewModifier {
       }
       .animation(reduceMotion ? nil : Tokens.Motion.quick, value: tour.running)
       // The screens change once the last tip has faded where it stood.
-      .onAppear { tour.screenDelay = .seconds(Tokens.Tour.tipLeavesSeconds) }
+      .onAppear { tour.screenDelay = .seconds(Tokens.Tour.screenAfterTip) }
       // The tips move to a host of their own (Settings' sheet or window) and back: this one's
       // fade rather than vanish.
       .animation(reduceMotion ? nil : Tokens.Motion.quick, value: tour.step.map(place.draws))
@@ -157,9 +157,10 @@ struct TourLayer: View {
   @Environment(\.tourRegularScreens) private var regular
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// The tip this layer was first drawn for, and when.
+  /// The tip this layer was first drawn for.
   @State private var arrival: TourStep
-  @State private var born = ContinuousClock.now
+  /// When the current tip's target first showed.
+  @State private var arrived: ContinuousClock.Instant?
 
   init(tour: Tour, step: TourStep, usesRoom: Bool) {
     self.tour = tour
@@ -246,16 +247,19 @@ struct TourLayer: View {
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: step)
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.spot)
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.landing)
-    // The bar moves to a new screen's room (a pushed screen has no tab bar) rather than jumping.
-    .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.room)
     // A new tip's target is still being put in place (a screen sliding in, a form sizing its rows,
     // the bar's room changing): the ring waits on the last target until the new one has held
     // still for a moment, or for at most a while, then moves once and the new tip shows.
     .task(id: Settle(step: step, spot: tour.spot, landing: tour.landing, room: tour.room, barTop: barTop,
-      tipHeight: tipHeight)) {
+      tipHeight: tipHeight, arrived: arrived)) {
       await settle(after: Tokens.Tour.settle)
     }
     .task(id: step) { await settle(after: Tokens.Tour.settleLimit) }
+    // When the new tip's target first shows on its new screen: the screen is just starting to
+    // slide or rise in.
+    .onChange(of: Arrival(step: step, shown: tour.spot != nil), initial: true) { old, new in
+      if new.step != old.step || arrived == nil { arrived = new.shown ? .now : nil }
+    }
   }
 
   /// What the ring lights: the last tip's target while the new one's settles, nothing on a layer
@@ -265,13 +269,17 @@ struct TourLayer: View {
     return arrival == step ? nil : tour.held
   }
 
-  /// Ends the tour's settling after `seconds`, unless the wait was started again or ended. A layer
-  /// drawn for this tip (Settings' sheet) waits at least until its sheet is up: a sheet rises
-  /// without moving what it shows in the window, so the target holds still while it rises.
+  /// Ends the tour's settling after `seconds`, unless the wait was started again or ended. A tip on
+  /// a new screen waits too until that screen has slid or risen in since its target first showed:
+  /// the system moves the whole screen, so the target's frame holds still while it moves.
   private func settle(after seconds: Double) async {
     guard tour.settling else { return }
-    let rising = arrival == step ? Duration.seconds(Tokens.Tour.sheetRise) - born.duration(to: .now) : .zero
-    try? await Task.sleep(for: max(.seconds(seconds), rising))
+    var wait = Duration.seconds(seconds)
+    if tour.screenChanged, seconds < Tokens.Tour.settleLimit {
+      guard let arrived else { return }
+      wait = max(wait, .seconds(Tokens.Tour.screenSlide) - arrived.duration(to: .now))
+    }
+    try? await Task.sleep(for: wait)
     guard !Task.isCancelled, tour.settling else { return }
     tour.settled()
   }
@@ -284,6 +292,13 @@ struct TourLayer: View {
     let room: CGRect?
     let barTop: CGFloat?
     let tipHeight: CGFloat
+    let arrived: ContinuousClock.Instant?
+  }
+
+  /// The tip shown and whether its target is on screen, for when the target first showed.
+  private struct Arrival: Equatable {
+    let step: TourStep
+    let shown: Bool
   }
 
   /// The tip leaving where it stands and the new one showing where it stands, a little grown

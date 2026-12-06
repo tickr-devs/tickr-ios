@@ -23,6 +23,9 @@ public final class Tour {
   public private(set) var screen: TourScreen?
   /// How long the last tip takes to fade where it stands (the tour's layer sets it).
   @ObservationIgnored public var screenDelay: Duration = .zero
+  /// The current tip showed on another screen than the last: its target arrives with a screen
+  /// sliding or rising in, which its frames do not show (the system moves the whole screen).
+  public private(set) var screenChanged = false
   /// The screen change waiting for the last tip to fade.
   @ObservationIgnored private var opening: Task<Void, Never>?
   /// The current tip's targets on screen, in the window's coordinates.
@@ -275,6 +278,7 @@ public final class Tour {
   private func open(_ next: TourScreen?) {
     opening?.cancel()
     opening = nil
+    screenChanged = screen != nil && next != nil && screen != next
     guard let shown = screen, next != nil, shown != next, screenDelay > .zero else {
       screen = next
       return
