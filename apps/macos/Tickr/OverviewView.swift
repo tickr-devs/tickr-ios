@@ -1455,8 +1455,9 @@ private struct JournalCard: View {
         // A click on the event strip marks its line here, or in the sheet when the card hides it.
         let focus = model.journalFocus.flatMap { Board.focus(of: $0, in: events) }
         CappedList(events, id: \.id, title: L10n.Journal.title, limit: Tokens.Lists.journalRows,
-          spacing: 0, focus: focus) { _, event in
-          JournalLine(event, arrived: arrived.contains(event.id), focused: event.id == focus)
+          spacing: 0, focus: focus, reveal: model.journalReveal) { _, event in
+          JournalLine(event, arrived: arrived.contains(event.id), focused: event.id == focus,
+            reveal: event.id == focus && model.journalReveal ? { model.journalReveal = false } : nil)
         }
         .textSelection(.enabled)
         .animation(Tokens.Motion.standard, value: events.map(\.id))

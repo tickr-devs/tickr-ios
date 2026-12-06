@@ -12,7 +12,8 @@ import TickrKit
 /// space takes the card's height and never depends on how many rows it holds, so the count cannot
 /// feed back into the card (`RowFit`). Put it last in its card: the link reaches the
 /// card's edges. `row` gets the row's place in the list (0 for the first) and the row. `focus`:
-/// a row asked for (a tap on the ticker): when the card does not show it, the sheet opens.
+/// a row asked for (a tap on the ticker); `reveal`: its request to be brought into view is not
+/// yet met: when the card does not show the row, the sheet opens (once: the row meets the request).
 public struct CappedList<Item, ID: Hashable, Row: View>: View {
   let items: [Item]
   let id: KeyPath<Item, ID>
@@ -22,6 +23,7 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
   let endsCard: Bool
   let fills: Bool
   let focus: ID?
+  let reveal: Bool
   let row: (Int, Item) -> Row
   @State private var showsAll = false
   /// Each shown row's height as last laid out, by id.
@@ -38,7 +40,7 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
   /// `fills`: false keeps the card at `limit` rows however tall it is (a board that caps the list).
   public init(
     _ items: [Item], id: KeyPath<Item, ID>, title: LocalizedStringResource, limit: Int = Tokens.Lists.cappedRows,
-    spacing: CGFloat = Tokens.Space.s, endsCard: Bool = true, fills: Bool = true, focus: ID? = nil,
+    spacing: CGFloat = Tokens.Space.s, endsCard: Bool = true, fills: Bool = true, focus: ID? = nil, reveal: Bool = false,
     @ViewBuilder row: @escaping (Int, Item) -> Row
   ) {
     self.items = items
@@ -49,6 +51,7 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
     self.endsCard = endsCard
     self.fills = fills
     self.focus = focus
+    self.reveal = reveal
     self.row = row
   }
 
@@ -83,9 +86,9 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
           heights = heights.filter { current.contains($0.key) }
         }
         // A row asked for below the card's last: the sheet opens on it, once the rows are laid out.
-        .task(id: focus) {
+        .task(id: reveal ? focus : nil) {
           await Task.yield()
-          guard let focus, let index = ids.firstIndex(of: focus), index >= listCap(ids).shown else { return }
+          guard reveal, let focus, let index = ids.firstIndex(of: focus), index >= listCap(ids).shown else { return }
           showsAll = true
         }
       if cap.hidden > 0 {

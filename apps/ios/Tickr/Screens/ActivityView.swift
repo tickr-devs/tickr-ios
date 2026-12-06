@@ -238,10 +238,10 @@ struct ActivityView: View {
         NotTaken(groups: activity.skipped, failure: activity.skippedFailure)
       case .journal:
         if let lines = activity.journalDay == skippedKey.day ? activity.journal : nil {
-          Journal(events: lines, focus: focus(in: lines))
+          Journal(events: lines, focus: focus(in: lines), reveal: reveal)
         } else if let status {
           let lines = Board.events(status)
-          Journal(events: lines, focus: focus(in: lines))
+          Journal(events: lines, focus: focus(in: lines), reveal: reveal)
         } else {
           ContentUnavailableView {
             Label { Text(L10n.Activity.pastJournalTitle) } icon: { Image(systemName: "list.bullet.rectangle") }
@@ -259,6 +259,11 @@ struct ActivityView: View {
   private func focus(in lines: [Board.Event]) -> String? {
     guard activity.selectedDay == nil, let event = model.journalFocus else { return nil }
     return Board.focus(of: event, in: lines)
+  }
+
+  /// While the tap's line is still to be brought into view: met once by the line.
+  private var reveal: (() -> Void)? {
+    model.journalReveal ? { model.journalRevealed() } : nil
   }
 }
 
@@ -1233,8 +1238,9 @@ private struct CauseText: View {
 
 private struct Journal: View {
   let events: [Board.Event]
-  /// The line a tap on Home's ticker asked for, marked and brought into view.
+  /// The line a tap on Home's ticker asked for, marked, and its request to be brought into view.
   var focus: String?
+  var reveal: (() -> Void)?
 
   var body: some View {
     Group {
@@ -1244,7 +1250,7 @@ private struct Journal: View {
           .foregroundStyle(Palette.textTertiary)
           .frame(maxWidth: .infinity, alignment: .leading)
       } else {
-        JournalLines(events, focus: focus)
+        JournalLines(events, focus: focus, reveal: reveal)
       }
     }
     .padding(.horizontal, Tokens.Space.m)

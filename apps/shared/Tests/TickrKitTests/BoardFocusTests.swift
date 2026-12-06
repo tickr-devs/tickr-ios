@@ -28,10 +28,17 @@ import Testing
     #expect(Board.focus(of: entry, in: Self.lines) == "journal-8")
   }
 
-  /// A symbol named by no line nearby falls back to the line of its tone.
-  @Test func toneWhenNoSymbolMatches() {
-    let command = Self.event("command-1", 1, "Bot started", .blue)
+  /// A command finds the line that opens with its title.
+  @Test func commandFindsItsTitle() {
+    let command = Self.event("command-1", 1, "Started", .blue)
     #expect(Board.focus(of: command, in: Self.lines) == "journal-6")
+  }
+
+  /// The journal read lags the status: a line of the same tone about another symbol is close in
+  /// time, and is still not the event's line.
+  @Test func anotherSymbolOfTheSameToneIsNoFocus() {
+    let entry = Self.event("trade-2-enter", 31, "WXYZ 10 @ 1.00", .teal)
+    #expect(Board.focus(of: entry, in: Self.lines) == nil)
   }
 
   /// Nothing within the window: no line is picked, never a guess.

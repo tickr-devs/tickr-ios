@@ -221,6 +221,9 @@ public struct Ticker: View {
     Marquee(moving: moving && !items.isEmpty, content: items, onTap: open.map { open in
       { x in if let id = item(at: x) { open(id) } }
     }) { row }
+    .onChange(of: items.map(\.id)) { _, current in
+      spans = spans.filter { current.contains($0.key) }
+    }
     .accessibilityActions {
       if let open {
         ForEach(items) { item in
@@ -230,9 +233,10 @@ public struct Ticker: View {
     }
   }
 
-  /// The event under `x` across the row; nil in a gap between two.
+  /// The shown event under `x` across the row; nil in a gap between two. Only the shown events
+  /// count: a span measured for an event that left the row may lie under another one now.
   private func item(at x: CGFloat) -> String? {
-    spans.first { $0.value.contains(x) }?.key
+    items.first { spans[$0.id]?.contains(x) == true }?.id
   }
 
   /// The design's ticker pills: a ringed dot and the bold tag in the event's colour, then the

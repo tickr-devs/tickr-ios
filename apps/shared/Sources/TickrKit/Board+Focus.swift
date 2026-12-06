@@ -16,9 +16,10 @@ extension Board {
   }
 
   /// The id of the journal line among `lines` that tells of `event` (a ticker's event): the line
-  /// with the same id; else, within `focusWindow`, the closest in time among the lines that name
-  /// the same first word (the symbol) and tone, then the same first word, then the same tone. Nil
-  /// when no such line is that close (never guessed): the journal then opens without a line picked.
+  /// with the same id; else, within `focusWindow`, the closest in time among the lines that open
+  /// with the same first word (the symbol, or a command's title) and tone, then the same first word.
+  /// A line about another symbol is never picked, even of the same tone. Nil when no such line is
+  /// that close (never guessed): the journal then opens without a line picked.
   public static func focus(of event: Event, in lines: [Event]) -> String? {
     if lines.contains(where: { $0.id == event.id }) { return event.id }
     let near = lines.filter { abs($0.time.timeIntervalSince(event.time)) <= focusWindow }
@@ -26,7 +27,6 @@ extension Board {
     let ranks: [(Event) -> Bool] = [
       { firstWord($0.text) == word && $0.tone == event.tone },
       { firstWord($0.text) == word },
-      { $0.tone == event.tone },
     ]
     for rank in ranks {
       let closest = near.filter(rank).min {

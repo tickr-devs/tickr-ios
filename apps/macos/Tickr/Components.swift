@@ -495,6 +495,7 @@ extension AppModel {
     section = .overview
     symbolsTab = nil
     journalFocus = event
+    journalReveal = true
   }
 }
 

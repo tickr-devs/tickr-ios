@@ -243,15 +243,27 @@ public final class AppModel {
     didSet {
       if section != .overview {
         symbolsTab = nil
-        journalFocus = nil
+        clearJournalFocus()
       }
     }
   }
   /// The event a click on the event strip opened the Overview's journal at, its line marked.
   var journalFocus: Board.Event?
+  /// Whether the click's request to bring that line into view (or open the journal's sheet on it)
+  /// is not yet met: met once, so returning to the Overview does not scroll or open it again.
+  var journalReveal = false
+
+  /// The journal line is no longer marked: the Overview was left, or a screen over it opened.
+  func clearJournalFocus() {
+    journalFocus = nil
+    journalReveal = false
+  }
   /// The Symbols screen's tab while it is open over the Overview (a funnel stage or "Show all"
   /// of the fast movers opened it); nil shows the Overview itself.
-  var symbolsTab: SymbolsTab?
+  var symbolsTab: SymbolsTab? {
+    // The Symbols screen over the Overview ends the mark of a clicked journal line.
+    didSet { if symbolsTab != nil { clearJournalFocus() } }
+  }
   /// Whether this launch's opening animation (BrandOpening) has played: once per launch, not on
   /// reopening the window.
   var openingPlayed = false
