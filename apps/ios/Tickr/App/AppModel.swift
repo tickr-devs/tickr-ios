@@ -134,7 +134,12 @@ final class AppModel {
   /// The working entries followed across reads, for "Cancelled at broker" (`EntryCancelWatch`).
   private(set) var entryWatch = EntryCancelWatch()
   var notice: Notice?
-  var selectedTab: AppTab = .home
+  var selectedTab: AppTab = .home {
+    // The line a ticker tap picked is marked while Activity shows it, until the tab is left.
+    didSet { if selectedTab != .activity { journalFocus = nil } }
+  }
+  /// The event a tap on Home's ticker opened Activity at: its pane shows it, its line marked.
+  private(set) var journalFocus: Board.Event?
   /// Centre of Home's wordmark on screen (global coordinates), where the opening animation lands;
   /// the sign-in's wordmark while the phone has no sign-in. Observed: the flight re-aims when it
   /// changes (`LaunchHandoff`).
@@ -347,6 +352,14 @@ final class AppModel {
     flowAnsweredDay = nil
     selectedDay = nil
     start()
+  }
+
+  /// A tap on Home's ticker: Activity opens on today at `event`, a refused entry among the signals
+  /// not taken, anything else in the journal with its line marked (`ActivityView`).
+  func showInActivity(_ event: Board.Event) {
+    selectedDay = nil
+    selectedTab = .activity
+    journalFocus = event
   }
 
   /// Another day is shown: what was read of the day before goes at once (the screens show the

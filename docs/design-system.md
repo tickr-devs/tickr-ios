@@ -372,7 +372,7 @@ size unchanged.
 | `cellStagger` | 0.025 s | Delay between the tiles of a grid filling in (Trades calendar, on appear and month change) |
 | `hoverLift` / `cellLift` | 1 pt / 2 pt | Rise of a button, and of a calendar tile, under the pointer (`quick`) |
 | `flash` / `flashSeconds` | ease-out 1.6 s | A genuinely new row's tint fading out (journal, not-taken signals), once per row |
-| `tickerSpeed` | 22 pt/s | Event ticker on iPhone, iPad and Mac, whatever the row's length (edges fade over 6% of its width). A finger holding the strip, or the pointer over it on the Mac, stops it where it is |
+| `tickerSpeed` | 22 pt/s | Event ticker on iPhone, iPad and Mac, whatever the row's length (edges fade over 6% of its width). A finger holding the strip, or the pointer over it on the Mac, stops it where it is. A tap (a click) on an event, moving or still, opens the journal at it with its line marked: iPhone Activity › Journal (a refused entry: Not taken), the Mac's and iPad's Overview journal card (or its sheet when the card hides the line) |
 | `pop` / `popStagger` | spring 0.5 s, damping 0.55 / 0.4 s | A dot popping in (`popIn`): the protection chain's steps, one after another, and again when a step changes |
 | `bump` / `bumpSeconds` / `bumpScale` | ease-in-out, two halves of 0.6 s / ×1.35 (iPhone), ×1.25 (Mac) | A count growing and settling once when it rises (`bumps(on:)`: Lab refusal counts), never when it falls or first appears |
 | `pressScale` | ×0.97 | Buttons and chips while pressed |

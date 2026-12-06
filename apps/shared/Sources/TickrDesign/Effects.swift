@@ -199,18 +199,40 @@ extension TickerItem.Tone {
 /// A slowly scrolling strip of recent events (a marquee) at `Motion.tickerSpeed` on every
 /// platform, whatever the row's length, so a line can be read as it passes. Held under a finger
 /// (or under the pointer on the Mac) it stands still. Paused when `moving` is false or Reduce
-/// Motion is on; then it is an ordinary horizontal scroll view.
+/// Motion is on; then it is an ordinary horizontal scroll view. `open`: a tap (a click) on an
+/// event, moving or still, opens it, given its id; VoiceOver offers each event as an action.
 public struct Ticker: View {
+  /// The row's own coordinate space, where each event's span is measured for a tap.
+  static let rowSpace = "ticker-row"
+
   let items: [TickerItem]
   let moving: Bool
+  let open: ((String) -> Void)?
+  /// Each event's span across the row, in points, by id.
+  @State private var spans: [String: ClosedRange<CGFloat>] = [:]
 
-  public init(_ items: [TickerItem], moving: Bool = true) {
+  public init(_ items: [TickerItem], moving: Bool = true, open: ((String) -> Void)? = nil) {
     self.items = items
     self.moving = moving
+    self.open = open
   }
 
   public var body: some View {
-    Marquee(moving: moving && !items.isEmpty, content: items) { row }
+    Marquee(moving: moving && !items.isEmpty, content: items, onTap: open.map { open in
+      { x in if let id = item(at: x) { open(id) } }
+    }) { row }
+    .accessibilityActions {
+      if let open {
+        ForEach(items) { item in
+          Button { open(item.id) } label: { Text(item.tag + JournalLine.space + item.text) }
+        }
+      }
+    }
+  }
+
+  /// The event under `x` across the row; nil in a gap between two.
+  private func item(at x: CGFloat) -> String? {
+    spans.first { $0.value.contains(x) }?.key
   }
 
   /// The design's ticker pills: a ringed dot and the bold tag in the event's colour, then the
@@ -234,9 +256,14 @@ public struct Ticker: View {
         .padding(.vertical, Tokens.Space.xxs / 2)
         .background(Palette.surface, in: Capsule())
         .overlay(Capsule().strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
+        .onGeometryChange(for: ClosedRange<CGFloat>.self) {
+          let frame = $0.frame(in: .named(Self.rowSpace))
+          return frame.minX...frame.maxX
+        } action: { spans[item.id] = $0 }
       }
     }
     .padding(.trailing, Tokens.Space.s)
+    .coordinateSpace(.named(Self.rowSpace))
   }
 
 }
@@ -244,7 +271,8 @@ public struct Ticker: View {
 /// A row that scrolls slowly to the left in a loop, faded at both ends, paused when `moving` is
 /// false or Reduce Motion is on; then it is an ordinary horizontal scroll view. While a finger
 /// presses it (on the Mac, while the pointer is over it) it stands still where it is, so a line
-/// can be read whole, and moves on from there when let go.
+/// can be read whole, and moves on from there when let go. `onTap` gets the place in the row
+/// (points from its leading edge) a tap or click landed on, moving or still.
 ///
 /// The row is drawn into a picture once per change of `content` (or of appearance) and Core
 /// Animation scrolls it (`MarqueeLayer`), so the scroll costs the app nothing per frame. Hover
@@ -264,20 +292,24 @@ public struct Marquee<Row: View>: View {
   /// Whether a finger presses the strip; false again when the touch ends or moves off into a
   /// scroll of the page.
   @State private var pressed = false
+  /// Where a tap reads the scrolling row's place.
+  @State private var reading = MarqueeReading()
   let moving: Bool
   /// What the row shows; a change draws the picture again.
   let content: AnyHashable
   /// Points per second.
   let speed: Double
+  let onTap: ((CGFloat) -> Void)?
   let row: Row
 
   public init(
     moving: Bool = true, content: AnyHashable, speed: Double = Tokens.Motion.tickerSpeed,
-    @ViewBuilder row: () -> Row
+    onTap: ((CGFloat) -> Void)? = nil, @ViewBuilder row: () -> Row
   ) {
     self.moving = moving
     self.content = content
     self.speed = speed
+    self.onTap = onTap
     self.row = row()
   }
 
@@ -300,7 +332,8 @@ public struct Marquee<Row: View>: View {
           row.fixedSize().hidden()
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
           if !picture.isEmpty {
-            MarqueeLayer(tiles: picture, scale: displayScale, speed: speed, paused: hovered || pressed)
+            MarqueeLayer(tiles: picture, scale: displayScale, speed: speed, paused: hovered || pressed,
+              reading: reading)
               .accessibilityRepresentation { row }
           }
         }
@@ -310,13 +343,21 @@ public struct Marquee<Row: View>: View {
         // on the strip from scrolling the page. A press that moves is cancelled and the page
         // scrolls; it never completes (no least duration), so it holds for as long as the finger.
         .onLongPressGesture(minimumDuration: .infinity, perform: {}, onPressingChanged: { pressed = $0 })
+        // A tap beside the hold: the place under it in the row as drawn now.
+        .simultaneousGesture(SpatialTapGesture().onEnded { tap in
+          onTap?(reading.rowX(at: tap.location.x, width: rowWidth))
+        }, isEnabled: onTap != nil)
         // minWidth 0: the strip takes the width it is offered, never the width of its row
         // (else it widens the whole screen and pushes everything else off the sides).
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .clipped()
         .task(id: pictureKey) { draw() }
       } else {
-        ScrollView(.horizontal) { row }
+        ScrollView(.horizontal) {
+          row
+            .contentShape(Rectangle())
+            .onTapGesture(coordinateSpace: .local) { place in onTap?(place.x) }
+        }
           .withoutScrollIndicators()
       }
     }

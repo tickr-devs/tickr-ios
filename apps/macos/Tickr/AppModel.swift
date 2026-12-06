@@ -238,9 +238,17 @@ public final class AppModel {
 
   // Navigation (the sidebar selection lives here so any card can jump to a section).
   var section: AppSection = .overview {
-    // The Symbols screen belongs to the Overview: another section closes it.
-    didSet { if section != .overview { symbolsTab = nil } }
+    // The Symbols screen belongs to the Overview: another section closes it, and the journal
+    // line a ticker click marked is no longer marked.
+    didSet {
+      if section != .overview {
+        symbolsTab = nil
+        journalFocus = nil
+      }
+    }
   }
+  /// The event a click on the event strip opened the Overview's journal at, its line marked.
+  var journalFocus: Board.Event?
   /// The Symbols screen's tab while it is open over the Overview (a funnel stage or "Show all"
   /// of the fast movers opened it); nil shows the Overview itself.
   var symbolsTab: SymbolsTab?

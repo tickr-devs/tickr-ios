@@ -21,12 +21,33 @@ struct MarqueeLayer {
   let speed: Double
   /// Whether the row stands still where it is (held under a finger or the pointer).
   let paused: Bool
+  /// Where a tap reads the row's place now.
+  let reading: MarqueeReading
 
   /// Size of the row in points.
   var size: CGSize {
     CGSize(
       width: tiles.reduce(0) { $0 + CGFloat($1.width) } / scale,
       height: CGFloat(tiles.map(\.height).max() ?? 0) / scale)
+  }
+}
+
+/// Where a scrolling marquee's row stands, for a tap on it (`Marquee`): the view that scrolls it,
+/// whose layer knows the shift Core Animation draws now.
+@MainActor
+final class MarqueeReading {
+  weak var view: MarqueeLayerView?
+
+  /// The place in the row under `x`, a point across the strip from its leading edge: the row is
+  /// drawn twice side by side, shifted left, so the place wraps around the row's `width`.
+  func rowX(at x: CGFloat, width: CGFloat) -> CGFloat {
+    MarqueeReading.rowX(at: x, shift: view?.shift ?? 0, width: width)
+  }
+
+  nonisolated static func rowX(at x: CGFloat, shift: CGFloat, width: CGFloat) -> CGFloat {
+    guard width > 0 else { return x }
+    let place = (x - shift).truncatingRemainder(dividingBy: width)
+    return place < 0 ? place + width : place
   }
 }
 
@@ -93,7 +114,7 @@ final class MarqueeLayerView: PlatformView {
   }
 
   /// Where the row is drawn now: its shift to the left, in points (zero or less).
-  private var shift: CGFloat {
+  var shift: CGFloat {
     (strip.presentation()?.value(forKeyPath: Self.keyPath) as? CGFloat) ?? 0
   }
 
@@ -143,7 +164,10 @@ typealias PlatformView = UIView
 
 extension MarqueeLayer: UIViewRepresentable {
   func makeUIView(context: Context) -> MarqueeLayerView { MarqueeLayerView(frame: .zero) }
-  func updateUIView(_ view: MarqueeLayerView, context: Context) { view.show(self) }
+  func updateUIView(_ view: MarqueeLayerView, context: Context) {
+    reading.view = view
+    view.show(self)
+  }
   func sizeThatFits(_ proposal: ProposedViewSize, uiView: MarqueeLayerView, context: Context) -> CGSize? {
     CGSize(width: proposal.width ?? size.width, height: size.height)
   }
@@ -153,7 +177,10 @@ typealias PlatformView = NSView
 
 extension MarqueeLayer: NSViewRepresentable {
   func makeNSView(context: Context) -> MarqueeLayerView { MarqueeLayerView(frame: .zero) }
-  func updateNSView(_ view: MarqueeLayerView, context: Context) { view.show(self) }
+  func updateNSView(_ view: MarqueeLayerView, context: Context) {
+    reading.view = view
+    view.show(self)
+  }
   func sizeThatFits(_ proposal: ProposedViewSize, nsView: MarqueeLayerView, context: Context) -> CGSize? {
     CGSize(width: proposal.width ?? size.width, height: size.height)
   }
