@@ -794,18 +794,19 @@ private struct PositionRow: View {
 }
 
 /// The day's events as the design's ticker strip: each event's tag in its tone and what happened,
-/// newest first (a risk refusal counts as an event), on a sunken strip faded at both ends. As on
-/// the board it scrolls, the whole row once every `Motion.tickerLoopSeconds`: the scroll is
-/// ornament (docs/design-system.md, rule 5); its items change only on real events. It scrolls only
-/// while `OrnamentGate` allows; otherwise, and under Reduce Motion, it holds still and a finger
-/// scrolls it.
+/// newest first (a risk refusal counts as an event), on a sunken strip faded at both ends. It
+/// scrolls at `Motion.tickerSpeed`, as on the Mac and iPad, and stands still while a finger holds
+/// it: the scroll is ornament (docs/design-system.md, rule 5); its items change only on real
+/// events. It scrolls only while `OrnamentGate` allows; otherwise, and under Reduce Motion, it holds
+/// still and a finger scrolls it.
 private struct EventStrip: View {
   /// Most events the strip carries.
   static let maxEvents = 12
   /// Corner radius of the strip, in points.
   static var radius: CGFloat { Tokens.Radius.large }
 
-  let items: [TickerItem]
+  @Environment(AppModel.self) private var model
+  let events: [Board.Event]
   /// Whether the strip scrolls (`OrnamentGate`); still otherwise, and a finger scrolls it.
   var scrolls = false
 
@@ -820,14 +821,18 @@ private struct EventStrip: View {
   static func make(status: StatusV1, skipped: SkippedV1?) -> EventStrip? {
     guard let latest = Board.latestEvent(status, skipped: skipped) else { return nil }
     let rest = Board.events(status).filter { $0.id != latest.id }
-    let items = ([latest] + rest).prefix(maxEvents).map {
-      TickerItem(id: $0.id, tag: $0.tag.uppercased(), text: $0.text, tone: $0.tone.ticker)
-    }
-    return EventStrip(items: Array(items))
+    return EventStrip(events: Array(([latest] + rest).prefix(maxEvents)))
+  }
+
+  private var items: [TickerItem] {
+    events.map { TickerItem(id: $0.id, tag: $0.tag.uppercased(), text: $0.text, tone: $0.tone.ticker) }
   }
 
   var body: some View {
-    Ticker(items, moving: scrolls, loopSeconds: Tokens.Motion.tickerLoopSeconds)
+    // A tap on an event opens Activity at it.
+    Ticker(items, moving: scrolls) { id in
+      if let event = events.first(where: { $0.id == id }) { model.showInActivity(event) }
+    }
       // The first tag starts clear of the faded edge.
       .contentMargins(.horizontal, Tokens.Space.l, for: .scrollContent)
       .padding(.vertical, Tokens.Space.s)

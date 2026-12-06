@@ -6,11 +6,11 @@ import TickrDesign
 // and does the right thing on both.
 
 extension View {
-  /// The pointing hand over a link on the Mac; a touch screen has no pointer.
+  /// The pointing hand over a link on the Mac, while `on`; a touch screen has no pointer.
   @ViewBuilder
-  func linkPointer() -> some View {
+  func linkPointer(_ on: Bool = true) -> some View {
     #if os(macOS)
-    pointerStyle(.link)
+    pointerStyle(on ? .link : nil)
     #else
     self
     #endif

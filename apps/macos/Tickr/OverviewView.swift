@@ -149,6 +149,8 @@ struct OverviewView: View {
           .coordinateSpace(.named(Self.contentSpace))
           // The first-run tour's tip brings its card into view.
           .tourScroll(proxy)
+          // A journal line an event strip click marked brings itself into view.
+          .environment(\.pageScroll, proxy)
           // The cards that change with the board (the day's result, Watching closely) read it
           // from the same width the grid picks its arrangement from.
           .environment(\.overviewLayout,
@@ -1451,8 +1453,13 @@ private struct JournalCard: View {
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textTertiary)
       } else {
+        // A click on the event strip marks its line here, or in the sheet when the card hides it.
+        let focus = model.journalFocus.flatMap { Board.focus(of: $0, in: events) }
         CappedList(events, id: \.id, title: L10n.Journal.title, limit: Tokens.Lists.journalRows,
-          spacing: 0) { _, event in JournalLine(event, arrived: arrived.contains(event.id)) }
+          spacing: 0, focus: focus, reveal: model.journalReveal) { _, event in
+          JournalLine(event, arrived: arrived.contains(event.id), focused: event.id == focus,
+            reveal: event.id == focus && model.journalReveal ? { model.journalReveal = false } : nil)
+        }
         .textSelection(.enabled)
         .animation(Tokens.Motion.standard, value: events.map(\.id))
         .onArrival(of: events.map(\.id)) { arrived = $0 }

@@ -4,7 +4,7 @@
 <dict>
 	<!-- The product name people see (menus, About, Dock); the target and module keep their code name. -->
 	<key>CFBundleName</key>
-	<string>Tickr</string>
+	<string>Tickr.bot</string>
 	<!-- Languages the String Catalogs translate (app and shared package). Required for the
 	     `make-app.sh` build, whose catalogs live in SwiftPM resource bundles, not the main bundle:
 	     without it macOS opens the app in English on a Spanish system. -->

@@ -45,6 +45,21 @@ import TickrKit
     app.selectedDay = nil
     #expect(app.isLive)
   }
+
+  /// A tap on Home's ticker opens Activity on today at the event, asks once to bring its line
+  /// into view, and another tab ends the mark.
+  @Test func aTickerTapOpensActivityOnToday() throws {
+    let app = AppModel()
+    app.selectedDay = try WireDate("2026-11-13")
+    let event = Board.Event(id: "trade-0-enter", time: Date(), tag: "", text: "ABCD", tone: .teal)
+    app.showInActivity(event)
+    #expect(app.selectedDay == nil && app.selectedTab == .activity)
+    #expect(app.journalFocus == event && app.journalReveal)
+    app.journalRevealed()
+    #expect(app.journalFocus == event && !app.journalReveal)
+    app.selectedTab = .home
+    #expect(app.journalFocus == nil && !app.journalReveal)
+  }
 }
 
 /// The Lab's active strategy follows the shown day: a recorded day's figures come from its own
