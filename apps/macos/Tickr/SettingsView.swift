@@ -19,7 +19,6 @@ struct SettingsView: View {
   /// The first-run tour: its Settings tips show their tab here, and the window closes after them.
   @State private var tour = Container.shared.tour()
   @Environment(\.dismissWindow) private var dismissWindow
-  @Environment(\.prewarming) private var prewarming
 
   /// Size of the Settings window's pane area, in points: the design's compact 680 wide, one size
   /// for every tab, so switching tabs never resizes the window; a longer pane scrolls inside it.
@@ -64,10 +63,8 @@ struct SettingsView: View {
     .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { inset in
       if titleInset == 0 { titleInset = inset }
     }
-    // A copy built ahead of time (`SettingsPrewarm`) reads nothing and follows no tour.
-    .task(id: model.endpoint) { if !prewarming { await model.followJobs() } }
+    .task(id: model.endpoint) { await model.followJobs() }
     .onChange(of: tour.step, initial: true) { old, step in
-      guard !prewarming else { return }
       switch step {
       case .settings: tab = .trading
       case .alerts: tab = .notifications
@@ -108,7 +105,6 @@ struct SettingsView: View {
 
 private struct GeneralSettings: View {
   @Environment(AppModel.self) private var model
-  @Environment(\.prewarming) private var prewarming
   @AppStorage(Defaults.showMenuBarExtra) private var showMenuBarExtra = true
   @State private var signIn = Container.shared.signInState()
   @State private var notifications = Container.shared.notificationPermission()
@@ -172,7 +168,7 @@ private struct GeneralSettings: View {
         }
       }
     }
-    .task { if !prewarming { await notifications.refresh() } }
+    .task { await notifications.refresh() }
     .alert(Text(L10n.SignIn.outQuestionMac), isPresented: $askingSignOut) {
       Button(role: .destructive) { Task { await DeviceSignOut.run() } } label: { Text(L10n.SignIn.signOut) }
       Button(role: .cancel) {} label: { Text(L10n.SignIn.cancel) }
@@ -393,7 +389,6 @@ private struct TradingSettings: View {
 /// is one change sent to the bot at once.
 private struct NotificationSettings: View {
   @Environment(AppModel.self) private var model
-  @Environment(\.prewarming) private var prewarming
 
   var body: some View {
     let routing = model.alertRouting
@@ -411,7 +406,7 @@ private struct NotificationSettings: View {
       }
     }
     .tourTarget(.alerts)
-    .task(id: model.endpoint) { if !prewarming { await model.refreshAlerts() } }
+    .task(id: model.endpoint) { await model.refreshAlerts() }
   }
 }
 
@@ -535,7 +530,6 @@ private struct StorageSettings: View {
 
 private struct AdvancedSettings: View {
   @Environment(AppModel.self) private var model
-  @Environment(\.prewarming) private var prewarming
 
   var body: some View {
     SettingsCard(L10n.Settings.botStatusInApp) {
@@ -550,7 +544,7 @@ private struct AdvancedSettings: View {
     BotServiceCard()
     JobsSection()
     ConfigCard()
-      .task(id: model.endpoint) { if !prewarming { await model.refreshConfig() } }
+      .task(id: model.endpoint) { await model.refreshConfig() }
   }
 }
 
