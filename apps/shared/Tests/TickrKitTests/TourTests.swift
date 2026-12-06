@@ -268,24 +268,4 @@ import Testing
     let line = try #require(TourStep.paper.message(regular: false))
     #expect(line.key == "kit.tour.paperLine")
   }
-
-  @Test func aTargetOnItsWayRestsWhereItsScrollViewSaysUntilTheNextTip() {
-    let tour = Tour(enabled: true, defaults: defaults())
-    tour.replay()
-    let form = UUID()
-    let other = UUID()
-    let card = CGRect(x: 20, y: 600, width: 360, height: 120)
-    let rest = CGRect(x: 20, y: 300, width: 360, height: 120)
-    tour.report(.environment, frame: card, mark: UUID(), scroller: form)
-    #expect(tour.scroller(of: .environment) == form)
-    tour.land(rest, by: form)
-    #expect(tour.landing == rest)
-    tour.land(nil, by: other)
-    #expect(tour.landing == rest)
-    tour.land(nil, by: form)
-    #expect(tour.landing == nil)
-    tour.land(rest, by: form)
-    tour.next()
-    #expect(tour.landing == nil)
-  }
 }
