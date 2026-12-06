@@ -258,6 +258,13 @@ private struct MacSignInGate: View {
       guard !gate.blocks else { return }
       Task { await notifications.screensShown() }
     }
+    // Once the opening has played and the first screen waits, the Settings panes are built out of
+    // sight, so ⌘, and the tour's Settings tips open them without the first build's wait.
+    .task(id: model.openingPlayed) {
+      guard model.openingPlayed else { return }
+      do { try await Task.sleep(for: .seconds(Tokens.Motion.prewarmAfterOpeningSeconds)) } catch { return }
+      await SettingsPrewarm.run(model: model)
+    }
     // The tour runs on the demo day the app carries (board PTourBar), held on its example moment:
     // nothing it shows or asks reaches the bot, and the bot's own data comes back when it ends,
     // however it ends.
