@@ -22,6 +22,14 @@ struct ProseTextTests {
     #expect(ApiText.prose(mismatch.textCodes, text: mismatch.text)
       == ApiText.fenceTitle("quantity-mismatch:t-0006") + ApiText.detailSeparator + fence)
     #expect(ApiText.prose(mismatch.textCodes, text: mismatch.text) != mismatch.text)
+
+    // Two known parts read as their sentences joined by the prose separator.
+    let detail = ["detail": "foreign-order:manual-1: open order not in our records"]
+    let reconcile = ReasonV1(code: ProseReason.reconcileMismatch.rawValue, params: detail)
+    let reconcileText = try #require(ProseReason.reconcileMismatch.text(detail))
+    #expect(ApiText.prose([part, reconcile], text: "bot words")
+      == ApiText.fenceTitle("quantity-mismatch:t-0006") + ApiText.detailSeparator + fence
+      + ApiText.proseSeparator + reconcileText)
   }
 
   @Test("No codes, an unknown code or a missing value: the bot's own words, never half translated")
