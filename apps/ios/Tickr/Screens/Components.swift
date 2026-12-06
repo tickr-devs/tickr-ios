@@ -457,6 +457,9 @@ extension EnvironmentValues {
   /// Where each tab's bar's top edge is while it is on screen, kept by the app's root so that the
   /// command notice (`NoticeOverlay`) floats above the bar.
   @Entry var tabBarTops: Binding<[AppTab: CGFloat]> = .constant([:])
+  /// The same tops as values, set by the root on each change, for views that follow them (the
+  /// tour bar's room).
+  @Entry var tabBarTopsShown: [AppTab: CGFloat] = [:]
 }
 
 private struct TabBarTopReport: ViewModifier {
@@ -476,10 +479,10 @@ private struct TabBarTopReport: ViewModifier {
 /// The tour bar's room on a tab's own screen: down to where the tab's bar starts.
 private struct TabTourRoom: ViewModifier {
   let tab: AppTab
-  @Environment(\.tabBarTops) private var tops
+  @Environment(\.tabBarTopsShown) private var tops
 
   func body(content: Content) -> some View {
-    content.tourBarRoom(bottom: tops.wrappedValue[tab])
+    content.tourBarRoom(bottom: tops[tab])
   }
 }
 

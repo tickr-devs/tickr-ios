@@ -236,8 +236,10 @@ struct TourLayer: View {
     // A new tip's target is still being put in place (a screen sliding in, a form sizing its rows,
     // the bar's room changing): the ring waits on the last target until the new one has held
     // still for a moment, or for at most a while, then moves once and the new tip shows.
-    .task(id: Settle(step: step, spot: tour.spot, landing: tour.landing, room: tour.room, barHeight: barHeight,
-      tipHeight: tipHeight, arrived: arrived)) {
+    // While the screen scrolls the target to where it will rest, that place is what settles: the
+    // target's own frame moves on every frame of the scroll.
+    .task(id: Settle(step: step, spot: tour.landing == nil ? tour.spot : nil, landing: tour.landing, room: tour.room,
+      barHeight: barHeight, tipHeight: tipHeight, arrived: arrived)) {
       await settle(after: Tokens.Tour.settle)
     }
     .task(id: step) { await settle(after: Tokens.Tour.settleLimit) }
@@ -251,12 +253,14 @@ struct TourLayer: View {
     }
   }
 
-  /// What the ring lights: the last tip's target while the new one's settles on the same screen;
+  /// What the ring lights: where the target will rest while its screen scrolls it there (the
+  /// content scrolls into the light, which never stays on what scrolls away); else the last tip's
+  /// target while the new one's settles on the same screen;
   /// nothing while a new screen comes (the last target's place shows something else there), and
   /// nothing on a layer that did not draw the last tip (Settings' own window or sheet: the last
   /// target is elsewhere).
   private var lit: CGRect? {
-    Self.lit(spot: tour.spot, held: tour.held, settling: tour.settling, drawn: drawn,
+    Self.lit(spot: tour.spot, landing: tour.landing, held: tour.held, settling: tour.settling, drawn: drawn,
       elsewhere: tour.heldElsewhere)
   }
 

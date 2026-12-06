@@ -35,6 +35,14 @@ import TickrKit
     #expect(TourLayer.lit(spot: spot, held: held, settling: false, drawn: .close, elsewhere: true) == spot)
   }
 
+  @Test("While a scroll moves the target, the light waits where it will rest, never on what scrolls")
+  func scrollLightsTheLanding() {
+    let landing = CGRect(x: 20, y: 300, width: 360, height: 120)
+    #expect(TourLayer.lit(spot: spot, landing: landing, held: held, settling: true, drawn: .today) == landing)
+    #expect(TourLayer.lit(spot: spot, landing: landing, held: held, settling: false, drawn: .funnel) == landing)
+    #expect(TourLayer.lit(spot: spot, landing: landing, held: held, settling: true, drawn: .today, elsewhere: true) == nil)
+  }
+
   @Test("The light closes where it stood until the new screen shows, then waits on the new target")
   func lightClosesInPlace() {
     #expect(TourLayer.shut(spot: spot, held: held, settling: true, newScreenShown: false) == held)
@@ -65,6 +73,9 @@ import TickrKit
     let room = TourBarRoom.room(measured, whole: false, bottom: 876)
     #expect(room.maxY == 876)
     #expect(room.width == 440)
+    // A frame that ends a bar's height above the bar still reaches the bar's top.
+    let short = TourBarRoom.Measured(frame: CGRect(x: 0, y: 0, width: 440, height: 796), insets: EdgeInsets())
+    #expect(TourBarRoom.room(short, whole: false, bottom: 876).maxY == 876)
   }
 
   @Test("With no bar reported the room is the frame less its bottom safe area; whole is the frame")

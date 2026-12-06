@@ -4,14 +4,15 @@ import TickrKit
 // What the tour's light shows from one tip to the next, from its parts (TourHost.swift).
 
 extension TourLayer {
-  /// `lit` from its parts: the target's own place once settled; while settling, the last tip's lit
-  /// area where this layer drew a tip (also when it is the same step, shown again) and that area
-  /// is on the new tip's screen (not `elsewhere`), else nothing.
-  static func lit(spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?, elsewhere: Bool = false)
-    -> CGRect? {
-    guard settling else { return spot }
+  /// `lit` from its parts: where the target will rest while a scroll moves it there (`landing`),
+  /// else its own place once settled; while settling, the landing or the last tip's lit area where
+  /// this layer drew a tip (also when it is the same step, shown again) and that area is on the
+  /// new tip's screen (not `elsewhere`), else nothing.
+  static func lit(spot: CGRect?, landing: CGRect? = nil, held: CGRect?, settling: Bool, drawn: TourStep?,
+    elsewhere: Bool = false) -> CGRect? {
+    guard settling else { return landing ?? spot }
     guard drawn != nil, !elsewhere else { return nil }
-    return held
+    return landing ?? held
   }
 
   /// `shut` from its parts.
