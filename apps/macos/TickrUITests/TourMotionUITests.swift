@@ -9,13 +9,16 @@ final class TourMotionUITests: XCTestCase {
   /// Environment variable of the fixture API (PreviewAPI.fixturesKey in the app) and its value.
   static let fixturesKey = "TICKR_FIXTURES"
   static let fixturesOn = "1"
-  /// English, no restored windows, the first-run tour on, and a development address that needs
-  /// no sign-in (the tour starts on the first screens).
+  /// English, no restored windows, no first-run tour of its own (the fixture run never starts
+  /// it), and a development address that needs no sign-in.
   static let arguments = [
     "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-ApplePersistenceIgnoreState", "YES",
-    "-showTour", "YES", "-apiBaseURL", "http://127.0.0.1:8766", "-appearance", "light",
+    "-showTour", "NO", "-apiBaseURL", "http://127.0.0.1:8766", "-appearance", "light",
   ]
-  /// English text from the catalog: the tour's Next button and the titles of tips 9 and 10.
+  /// English text from the catalog: the Help menu, its Show the Tour item (TourWords.menu), the
+  /// tour's Next button and the titles of tips 9 and 10.
+  static let helpMenu = "Help"
+  static let showTour = "Show the Tour"
   static let next = "Next"
   static let chartTip = "Entries, exits and the stop on the price"
   static let settingsTip = "Live, broker key and limits"
@@ -39,6 +42,14 @@ final class TourMotionUITests: XCTestCase {
     app.launchArguments = Self.arguments
     app.launchEnvironment[Self.fixturesKey] = Self.fixturesOn
     app.launch()
+    XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: Self.timeout), "no window")
+    // The tour from its first tip, as Help › Show the Tour starts it.
+    let help = app.menuBars.menuBarItems[Self.helpMenu].firstMatch
+    XCTAssertTrue(help.waitForExistence(timeout: Self.timeout), "no Help menu")
+    help.click()
+    let show = app.menuItems[Self.showTour].firstMatch
+    XCTAssertTrue(show.waitForExistence(timeout: Self.timeout), "no Show the Tour item")
+    show.click()
     let next = app.buttons[Self.next].firstMatch
     XCTAssertTrue(next.waitForExistence(timeout: Self.timeout), "no tour\n\(app.debugDescription)")
     for _ in 0..<Self.stepsToChart {

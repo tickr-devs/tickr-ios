@@ -268,14 +268,14 @@ struct TourLayer: View {
   /// What the ring lights: the last tip's target while the new one's settles, nothing on a layer
   /// that did not draw the last tip (Settings' own window or sheet: the last target is elsewhere).
   private var lit: CGRect? {
-    Self.lit(spot: tour.spot, held: tour.held, settling: tour.settling, drawn: drawn, step: step)
+    Self.lit(spot: tour.spot, held: tour.held, settling: tour.settling, drawn: drawn)
   }
 
   /// `lit` from its parts: the target's own place once settled; while settling, the last tip's lit
-  /// area where this layer drew that tip, else nothing.
-  static func lit(spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?, step: TourStep) -> CGRect? {
+  /// area where this layer drew a tip (also when it is the same step, shown again), else nothing.
+  static func lit(spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?) -> CGRect? {
     guard settling else { return spot }
-    guard let drawn, drawn != step else { return nil }
+    guard drawn != nil else { return nil }
     return held
   }
 

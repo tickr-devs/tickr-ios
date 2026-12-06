@@ -10,18 +10,20 @@ import TickrKit
 
   @Test("Once settled the ring is on the target")
   func settledLightsTheTarget() {
-    #expect(TourLayer.lit(spot: spot, held: held, settling: false, drawn: .chart, step: .settings) == spot)
+    #expect(TourLayer.lit(spot: spot, held: held, settling: false, drawn: .chart) == spot)
   }
 
   @Test("A layer that drew the last tip keeps its lit area while the new one settles, Back too")
   func drawnLayerHolds() {
-    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .chart, step: .settings) == held)
-    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .today, step: .paper) == held)
-    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .alerts, step: .settings) == held)
+    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .chart) == held)
+    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .today) == held)
+    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .alerts) == held)
+    // The same tip shown again (Show the Tour on its first tip) keeps its lit area too.
+    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .paper) == held)
   }
 
   @Test("A layer that has drawn no tip yet lights nothing until its target settles")
   func newLayerWaits() {
-    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: nil, step: .settings) == nil)
+    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: nil) == nil)
   }
 }
