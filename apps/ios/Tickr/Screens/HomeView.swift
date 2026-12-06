@@ -720,9 +720,16 @@ private struct PositionRow: View {
               }
             } else {
               SkeletonBlock(.block(height: Self.sparkHeight), width: Self.sparkWidth)
-              Text(verbatim: Money.price(Self.samplePrice))
-                .font(Tokens.Typography.annotation)
-                .skeleton(true)
+              // The live bid shows while the line still waits for its bars.
+              if let marks, current {
+                Text(marks.priceText)
+                  .font(Tokens.Typography.annotation)
+                  .foregroundStyle(Palette.textQuaternary)
+              } else {
+                Text(verbatim: Money.price(Self.samplePrice))
+                  .font(Tokens.Typography.annotation)
+                  .skeleton(true)
+              }
             }
           }
           Color.clear.frame(width: 0, height: 0)

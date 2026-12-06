@@ -15,11 +15,20 @@ final class PositionsModel {
   /// Marks by symbol from the bars alone, for the positions whose bars could be read.
   private var barMarks: [String: PositionMarks] = [:]
 
-  /// Marks by symbol, for the positions whose bars could be read, at the live bid where the bot's
-  /// quotes have one (`AppModel.livePrice`).
+  /// Marks by symbol at the live bid of the bot's quote stream where it has one
+  /// (`AppModel.livePrice`): over the bars where they could be read, else from the bid alone, so
+  /// a position's price and result never wait for its bars. A position with neither has none.
   var marks: [String: PositionMarks] {
     let app = Container.shared.appModel()
-    return barMarks.reduce(into: [:]) { found, entry in found[entry.key] = entry.value.live(app.livePrice(entry.key)) }
+    var found = barMarks.reduce(into: [String: PositionMarks]()) { found, entry in
+      found[entry.key] = entry.value.live(app.livePrice(entry.key))
+    }
+    for position in app.status?.positions ?? [] where found[position.symbol] == nil {
+      guard let price = app.livePrice(position.symbol) else { continue }
+      found[position.symbol] = PositionMarks(live: price, entry: position.entryPrice.value,
+        stop: position.stop.price?.value, quantity: position.quantity.value)
+    }
+    return found
   }
 
   /// Each open position's unrealized result by symbol, at marks that are current on the bot's
