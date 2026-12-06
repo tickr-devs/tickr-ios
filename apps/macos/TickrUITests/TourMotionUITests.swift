@@ -27,7 +27,7 @@ final class TourMotionUITests: XCTestCase {
   /// How long an element may take to appear, and how long each tip is given to settle, in seconds.
   static let timeout: TimeInterval = 10
   static let settleSeconds: TimeInterval = 1.5
-  /// How long the move is watched after Next, in seconds: well past the moment it settles.
+  /// How long the move is watched once tip 10 shows, in seconds: well past the moment it settles.
   static let watchSeconds: TimeInterval = 3
   /// How far, in points, the new tip may move once shown (rounding of its frame).
   static let still: CGFloat = 1
@@ -56,24 +56,25 @@ final class TourMotionUITests: XCTestCase {
       next.click()
       _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: Self.settleSeconds)
     }
-    XCTAssertTrue(text(Self.chartTip, in: app).waitForExistence(timeout: Self.timeout),
+    XCTAssertNotNil(place(of: Self.chartTip, in: app, within: Self.timeout),
       "not on the Chart tip\n\(app.debugDescription)")
     keep(XCUIScreen.main.screenshot(), name: "0000-before")
 
+    // Watched until tip 10 has stood for `watchSeconds`, or for `timeout` if it never shows.
     let start = Date()
     next.click()
     var places: [CGRect] = []
+    var shown: Date?
     var bothShown = 0
     var frame = 0
-    while Date().timeIntervalSince(start) < Self.watchSeconds {
+    while Date().timeIntervalSince(shown ?? start) < (shown == nil ? Self.timeout : Self.watchSeconds) {
       frame += 1
       let millis = Int(Date().timeIntervalSince(start) * 1000)
       keep(XCUIScreen.main.screenshot(), name: String(format: "%04d-%05dms", frame, millis))
-      let tip = text(Self.settingsTip, in: app)
-      let old = text(Self.chartTip, in: app)
-      if tip.exists {
-        places.append(tip.frame)
-        if old.exists { bothShown += 1 }
+      if let tip = place(of: Self.settingsTip, in: app) {
+        if shown == nil { shown = Date() }
+        places.append(tip)
+        if place(of: Self.chartTip, in: app) != nil { bothShown += 1 }
       }
     }
     keep(XCUIScreen.main.screenshot(), name: "9999-after")
@@ -84,11 +85,22 @@ final class TourMotionUITests: XCTestCase {
     XCTAssertEqual(bothShown, 0, "tips 9 and 10 showed together in \(bothShown) looks")
   }
 
-  /// The text `words` wherever the app shows it: a tip's title reads as the label of its text, which
-  /// the plain subscript does not find on macOS.
+  /// Where the text `words` stands on screen, nil while the app shows none. The static texts are
+  /// read afresh each time: a tip's title reads as the label of its text, and a query matching the
+  /// label kept answering from an older picture of the app and missed a tip that was showing.
   @MainActor
-  private func text(_ words: String, in app: XCUIApplication) -> XCUIElement {
-    app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", words, words)).firstMatch
+  private func place(of words: String, in app: XCUIApplication) -> CGRect? {
+    app.staticTexts.allElementsBoundByIndex.first { $0.label == words || $0.value as? String == words }?.frame
+  }
+
+  /// `place(of:in:)`, asked again until it is known or `seconds` have passed.
+  @MainActor
+  private func place(of words: String, in app: XCUIApplication, within seconds: TimeInterval) -> CGRect? {
+    let start = Date()
+    repeat {
+      if let place = place(of: words, in: app) { return place }
+    } while Date().timeIntervalSince(start) < seconds
+    return nil
   }
 
   /// Keeps `screenshot` with the run, named for its order and time.
