@@ -15,7 +15,7 @@ public struct NeedsLookButton: View {
   public var body: some View {
     if clean.verdict == .notClean {
       Button { open = true } label: {
-        Badge(verbatim: DayReason.link(clean), color: Palette.warningText)
+        Badge(verbatim: DayReason.link(clean), color: Palette.warningText).touchReach()
       }
       .buttonStyle(.plain)
       .accessibilityIdentifier(Self.id)
@@ -133,7 +133,7 @@ struct DayReasonOccurrences: View {
 }
 
 /// The owner's own trades of a recorded day, a plain grey line, never a warning: "Your own
-/// trades in the account: UK, SOFI." Nothing when there were none.
+/// trades in the account: SOFI, UK." Nothing when there were none.
 public struct OwnTradesLine: View {
   let text: String?
 

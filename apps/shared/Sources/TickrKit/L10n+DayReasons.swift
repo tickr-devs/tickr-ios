@@ -107,7 +107,7 @@ extension L10n {
   static func dayReasonUntil(_ time: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.dayReason.until", defaultValue: "until \(time)", bundle: bundle)
   }
-  /// The owner's own trades of the day, never a cause ("Your own trades in the account: UK, SOFI.").
+  /// The owner's own trades of the day, never a cause ("Your own trades in the account: SOFI, UK.").
   static func dayReasonOwnTrades(_ symbols: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.dayReason.ownTrades", defaultValue: "Your own trades in the account: \(symbols).",
       bundle: bundle)

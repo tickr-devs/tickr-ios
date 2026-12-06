@@ -38,8 +38,8 @@ struct CleanMark: View {
 }
 
 /// The shown day's verdict in its header, as the boards draw it: the shared `Badge` saying a clean
-/// day or one that needs a look, with what made it so in the tooltip; nothing while the verdict is
-/// unknown. Trades & days follows it with the records' agreement in words (`showsNote`), as
+/// day, or the "Needs a look · N ›" button that opens every cause in a popover; nothing while the
+/// verdict is unknown. Trades & days follows it with the records' agreement in words (`showsNote`), as
 /// MacTrades does; the Overview header draws the badge alone.
 struct CleanBadge: View {
   let clean: CleanDay

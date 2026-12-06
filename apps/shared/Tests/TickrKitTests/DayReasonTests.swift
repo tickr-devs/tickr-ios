@@ -37,6 +37,36 @@ struct DayReasonTests {
     #expect(reason.occurrences[1].until == nil)
   }
 
+  @Test("One time only reads as that time, never a range of one")
+  func oneTime() throws {
+    let once = #""first_at": "2026-11-12T16:02:00.000Z", "last_at": "2026-11-12T16:02:00.000Z", "#
+    let noLast = #""first_at": "2026-11-12T16:02:00.000Z", "last_at": null, "#
+    for facts in [once, noLast] {
+      let reason = try #require(DayReason.list(try notClean(seqs: [1], facts: facts)).first)
+      let values = Dictionary(uniqueKeysWithValues: reason.facts.map { ($0.label, $0.value) })
+      #expect(values[String(localized: L10n.dayReasonWhen)] == String(localized: L10n.dayReasonAt("11:02")))
+    }
+  }
+
+  @Test("The impact is named by its kind: time without a stop, and none for a kind without one")
+  func impactByKind() throws {
+    let seconds = #""impact_seconds": 90, "#
+    let unprotected = try #require(DayReason.list(
+      try notClean(seqs: [1], kind: "unprotected_position", facts: seconds)).first)
+    #expect(unprotected.facts.map(\.label) == [String(localized: L10n.dayReasonWithoutStop)])
+    #expect(unprotected.facts.first?.value == Elapsed.text(seconds: 90))
+    let exit = try #require(DayReason.list(try notClean(seqs: [1], kind: "safety_exit", facts: seconds)).first)
+    #expect(exit.facts.isEmpty)
+  }
+
+  @Test("A day-end cause has no Times fact: its count is the trades still open")
+  func dayEndHasNoTimes() throws {
+    let reason = try #require(DayReason.list(
+      try notClean(seqs: [1], kind: "day_end_not_clean", count: 2, facts: Self.mismatchFacts)).first)
+    #expect(!reason.facts.map(\.label).contains(String(localized: L10n.dayReasonTimes)))
+    #expect(reason.occurrences.count == 2)
+  }
+
   @Test("A cause from a bot that predates the facts shows its title and hint alone")
   func noFacts() throws {
     let reason = try #require(DayReason.list(try notClean(seqs: [1])).first)
@@ -46,7 +76,9 @@ struct DayReasonTests {
   @Test("The owner's own trades are one plain line, none without them")
   func ownTrades() throws {
     let own = try notClean(seqs: [1], own: #"["SOFI", "UK"]"#)
-    #expect(DayReason.ownTrades(own) == String(localized: L10n.dayReasonOwnTrades(["SOFI", "UK"].formatted(.list(type: .and)))))
+    let list = ["SOFI", "UK"].formatted(.list(type: .and, width: .narrow))
+    #expect(list == "SOFI, UK")
+    #expect(DayReason.ownTrades(own) == String(localized: L10n.dayReasonOwnTrades(list)))
     #expect(DayReason.ownTrades(try notClean(seqs: [1])) == nil)
   }
 

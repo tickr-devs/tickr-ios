@@ -52,11 +52,11 @@ public struct DayReason: Hashable, Sendable, Identifiable {
   /// The link to every occurrence of a cause and the title of what it opens.
   public static var everyTime: LocalizedStringResource { L10n.dayReasonEveryTime }
 
-  /// The owner's own trades of the day as one plain line ("Your own trades in the account: UK,
-  /// SOFI."); nil when there were none.
+  /// The owner's own trades of the day as one plain line ("Your own trades in the account: SOFI,
+  /// UK."); nil when there were none.
   public static func ownTrades(_ clean: CleanDay) -> String? {
     guard !clean.ownSymbols.isEmpty else { return nil }
-    return String(localized: L10n.dayReasonOwnTrades(clean.ownSymbols.formatted(.list(type: .and))))
+    return String(localized: L10n.dayReasonOwnTrades(clean.ownSymbols.formatted(.list(type: .and, width: .narrow))))
   }
 
   static func facts(_ cause: CleanCause) -> [Fact] {
