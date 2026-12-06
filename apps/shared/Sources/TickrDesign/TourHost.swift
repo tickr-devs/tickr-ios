@@ -100,6 +100,11 @@ struct TourHost: ViewModifier {
         }
       }
       .animation(reduceMotion ? nil : Tokens.Motion.quick, value: tour.running)
+      // The screens change once the last tip has faded where it stood.
+      .onAppear { tour.screenDelay = .seconds(Tokens.Tour.tipLeavesSeconds) }
+      // The tips move to a host of their own (Settings' sheet or window) and back: this one's
+      // fade rather than vanish.
+      .animation(reduceMotion ? nil : Tokens.Motion.quick, value: tour.step.map(place.draws))
       .animation(reduceMotion ? nil : Tokens.Motion.standard, value: ended)
       #if os(iOS)
       .sensoryFeedback(.impact(weight: .light), trigger: place == .settings ? 0 : tour.endedEarly)
@@ -152,8 +157,9 @@ struct TourLayer: View {
   @Environment(\.tourRegularScreens) private var regular
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// The tip this layer was first drawn for.
+  /// The tip this layer was first drawn for, and when.
   @State private var arrival: TourStep
+  @State private var born = ContinuousClock.now
 
   init(tour: Tour, step: TourStep, usesRoom: Bool) {
     self.tour = tour
@@ -245,7 +251,8 @@ struct TourLayer: View {
     // A new tip's target is still being put in place (a screen sliding in, a form sizing its rows,
     // the bar's room changing): the ring waits on the last target until the new one has held
     // still for a moment, or for at most a while, then moves once and the new tip shows.
-    .task(id: Settle(step: step, spot: tour.spot, landing: tour.landing, room: tour.room)) {
+    .task(id: Settle(step: step, spot: tour.spot, landing: tour.landing, room: tour.room, barTop: barTop,
+      tipHeight: tipHeight)) {
       await settle(after: Tokens.Tour.settle)
     }
     .task(id: step) { await settle(after: Tokens.Tour.settleLimit) }
@@ -258,10 +265,13 @@ struct TourLayer: View {
     return arrival == step ? nil : tour.held
   }
 
-  /// Ends the tour's settling after `seconds`, unless the wait was started again or ended.
+  /// Ends the tour's settling after `seconds`, unless the wait was started again or ended. A layer
+  /// drawn for this tip (Settings' sheet) waits at least until its sheet is up: a sheet rises
+  /// without moving what it shows in the window, so the target holds still while it rises.
   private func settle(after seconds: Double) async {
     guard tour.settling else { return }
-    try? await Task.sleep(for: .seconds(seconds))
+    let rising = arrival == step ? Duration.seconds(Tokens.Tour.sheetRise) - born.duration(to: .now) : .zero
+    try? await Task.sleep(for: max(.seconds(seconds), rising))
     guard !Task.isCancelled, tour.settling else { return }
     tour.settled()
   }
@@ -272,6 +282,8 @@ struct TourLayer: View {
     let spot: CGRect?
     let landing: CGRect?
     let room: CGRect?
+    let barTop: CGFloat?
+    let tipHeight: CGFloat
   }
 
   /// The tip leaving where it stands and the new one showing where it stands, a little grown

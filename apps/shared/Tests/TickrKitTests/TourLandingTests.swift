@@ -53,4 +53,27 @@ import Testing
     tour.skip()
     #expect(!tour.settling)
   }
+
+  @Test func theScreenFollowsTheTipAndGoesWithTheTour() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    #expect(tour.screen == nil)
+    tour.replay()
+    #expect(tour.screen == TourStep.paper.screen)
+    for _ in 1..<TourStep.settings.number { tour.next() }
+    #expect(tour.screen == .settings)
+    tour.skip()
+    #expect(tour.screen == nil)
+  }
+
+  @Test func withADelayTheScreenChangesOnlyAfterIt() async throws {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.screenDelay = .milliseconds(20)
+    tour.replay()
+    #expect(tour.screen == .home)
+    for _ in 1..<TourStep.close.number { tour.next() }
+    #expect(tour.step == .close)
+    #expect(tour.screen == .home)
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(tour.screen == .positions)
+  }
 }

@@ -103,7 +103,7 @@ struct AdaptiveRoot: View {
               .tourRegularScreens()
           }
           // The tour's Settings tips open the sheet, and the tips after them close it.
-          .onChange(of: tour.step?.screen == .settings) { _, inSettings in
+          .onChange(of: tour.screen == .settings) { _, inSettings in
             showsSettings = inSettings
           }
         }

@@ -95,9 +95,13 @@ public extension Tokens {
     /// `settleLimit` seconds, then move to it once.
     public static let settle = 0.1
     public static let settleLimit = 1.0
+    /// How long a sheet takes to rise, in seconds (UIKit's page sheet): Settings' own tour layer
+    /// lights its first target only once the sheet is up.
+    public static let sheetRise = 0.5
     /// From one tip to the next: the last tip fades where it stands (0.15 s); the new one shows at
     /// its own place, grown from this share of its size.
-    public static let tipLeaves = Animation.easeOut(duration: 0.15)
+    public static let tipLeavesSeconds = 0.15
+    public static let tipLeaves = Animation.easeOut(duration: tipLeavesSeconds)
     public static let tipShowScale: CGFloat = 0.96
     /// The "Tour ended" toast: how long it shows, in seconds, and its lift above the iPhone's tab
     /// bar, in points.

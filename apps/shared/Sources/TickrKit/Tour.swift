@@ -17,6 +17,14 @@ public final class Tour {
 
   /// The tip on screen; nil while the tour does not run.
   public private(set) var step: TourStep?
+  /// The screen the tips show on: the new tip's, once the last tip has faded where it stood
+  /// (`screenDelay`), so that it fades before the screen changes under it; nil while the tour does
+  /// not run. The screens follow this rather than the tip.
+  public private(set) var screen: TourScreen?
+  /// How long the last tip takes to fade where it stands (the tour's layer sets it).
+  @ObservationIgnored public var screenDelay: Duration = .zero
+  /// The screen change waiting for the last tip to fade.
+  @ObservationIgnored private var opening: Task<Void, Never>?
   /// The current tip's targets on screen, in the window's coordinates.
   public private(set) var frames: [TourTarget: CGRect] = [:]
   /// How many times the tour ended, finished or skipped, or interrupted and then the screen freed:
@@ -149,6 +157,7 @@ public final class Tour {
     frames = [:]
     rest()
     settled()
+    open(nil)
     interrupted = true
   }
 
@@ -259,6 +268,23 @@ public final class Tour {
     frames = Dictionary(uniqueKeysWithValues: next.targets.compactMap { target in covered(target).map { (target, $0) } })
     rest()
     step = next
+    open(next.screen)
+  }
+
+  /// Shows `next`, after the last tip has faded where the screen changes.
+  private func open(_ next: TourScreen?) {
+    opening?.cancel()
+    opening = nil
+    guard let shown = screen, next != nil, shown != next, screenDelay > .zero else {
+      screen = next
+      return
+    }
+    let delay = screenDelay
+    opening = Task { [weak self] in
+      try? await Task.sleep(for: delay)
+      guard !Task.isCancelled else { return }
+      self?.screen = next
+    }
   }
 
   /// No target is on its way: a new tip's screen sets its own landing.
@@ -272,6 +298,7 @@ public final class Tour {
     frames = [:]
     rest()
     settled()
+    open(nil)
     defaults.set(true, forKey: Self.seenKey)
     endings += 1
   }
