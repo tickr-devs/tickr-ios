@@ -23,8 +23,14 @@ enum SettingsPrewarm {
       window.isReleasedWhenClosed = false
       let host = NSHostingView(rootView: view)
       window.contentView = host
-      host.setFrameSize(host.fittingSize)
+      window.alphaValue = 0
+      window.ignoresMouseEvents = true
+      window.setContentSize(host.fittingSize)
+      window.setFrameOrigin(NSPoint(x: -window.frame.width * 4, y: -window.frame.height * 4))
+      window.orderFrontRegardless()
       host.layoutSubtreeIfNeeded()
+      host.display()
+      window.orderOut(nil)
       window.contentView = nil
       window.close()
       await Task.yield()
