@@ -18,7 +18,7 @@ public struct ActionButtonStyle: ButtonStyle {
   public enum Size: Sendable, Hashable, CaseIterable {
     /// Inline in a row or a card header.
     case compact
-    /// A panel's one main action, between compact and regular (the menu-bar panel's Open Tickr).
+    /// A panel's one main action, between compact and regular (the menu-bar panel's Open Tickr.bot).
     case medium
     /// The default.
     case regular
