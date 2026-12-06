@@ -281,7 +281,9 @@ public final class Tour {
       held = landing ?? spot
       heldRoom = room
     }
-    settling = step != nil
+    // The same tip shown again (Show the Tour on its first tip) has nothing to settle: no screen
+    // changes and no target moves, so a wait would never end.
+    settling = settling || (step != nil && step != next)
     frames = Dictionary(uniqueKeysWithValues: next.targets.compactMap { target in covered(target).map { (target, $0) } })
     rest()
     step = next

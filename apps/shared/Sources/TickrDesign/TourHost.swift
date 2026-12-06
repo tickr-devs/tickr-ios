@@ -190,7 +190,6 @@ struct TourLayer: View {
       .accessibilityHidden(true)
       GeometryReader { proxy in
         let global = proxy.frame(in: .global)
-        let spot = Self.spot(lit, in: global)
         // The tip stands beside where the target will rest once its screen has scrolled it into
         // view, and keeps that side: following the target on its way, it would start on the
         // side that fits where the target starts and then cross it.

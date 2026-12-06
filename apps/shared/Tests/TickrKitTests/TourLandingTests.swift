@@ -34,6 +34,14 @@ import Testing
     #expect(tour.landing == nil)
   }
 
+  @Test func theSameTipShownAgainDoesNotWait() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.replay()
+    tour.replay()
+    #expect(tour.step == .paper)
+    #expect(!tour.settling)
+  }
+
   @Test func aNewTipWaitsOnTheLastLitAreaUntilItsTargetSettles() {
     let tour = Tour(enabled: true, defaults: defaults())
     let card = CGRect(x: 20, y: 100, width: 360, height: 120)
