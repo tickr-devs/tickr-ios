@@ -156,8 +156,8 @@ final class DayRoutes: URLProtocol {
     #expect(!captured.bars.isEmpty)
     #expect(DayRoutes.state.withLock { $0.asked } == ["/chart", "/bars"])
     // An answer with candles is market data for every reader.
-    let chart = try fixture("chart-v1.json")
-    DayRoutes.state.withLock { $0.answers["/chart"] = (200, chart) }
+    let candles = try fixture("chart-v1.json")
+    DayRoutes.state.withLock { $0.answers["/chart"] = (200, candles) }
     guard case .marketData = try await DayBars.read(client, symbol: "ABCD", day: day, today: day, waiting: .capture) else {
       Issue.record("a card skipped market data that had candles")
       return
