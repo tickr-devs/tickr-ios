@@ -1,8 +1,10 @@
 import Foundation
 
 /// Where an open position stands by the captured one-minute bars since it opened: the last price,
-/// the open result, the result in R, and the worst and best prices reached (MAE and MFE). For
-/// display only; the bot never acts on these, and the broker's numbers stay the truth.
+/// the open result, the result in R, and the worst and best prices reached (MAE and MFE). Before
+/// any bar is read, the live bid alone (`init(live:…)`) gives the price and the results, without
+/// a line or extremes. For display only; the bot never acts on these, and the broker's numbers
+/// stay the truth.
 public struct PositionMarks: Hashable, Sendable {
   /// Seconds in one captured bar (the API serves M1 only).
   public static let barSeconds: TimeInterval = 60
@@ -17,19 +19,20 @@ public struct PositionMarks: Hashable, Sendable {
   public let unrealized: Decimal
   /// (last − entry) / (entry − stop); nil when the stop is unknown or not below the entry.
   public let resultR: Decimal?
-  /// Lowest low − entry per share (zero or less): the most the position has been against us.
-  public let adverse: Decimal
-  /// Highest high − entry per share (zero or more): the most it has been for us.
-  public let favorable: Decimal
+  /// Lowest low − entry per share (zero or less): the most the position has been against us; nil
+  /// without bars, since one bid cannot say how far the price went.
+  public let adverse: Decimal?
+  /// Highest high − entry per share (zero or more): the most it has been for us; nil without bars.
+  public let favorable: Decimal?
   /// The same two in R, when R is defined.
   public let adverseR: Decimal?
   public let favorableR: Decimal?
   /// The price line since the fill, oldest first: the entry price, then the close of every bar
-  /// since the open. It starts at the fill, so one bar already draws a line.
+  /// since the open. It starts at the fill, so one bar already draws a line. Empty without bars.
   public let closes: [Decimal]
-  /// Lowest low and highest high since the open.
-  public let low: Decimal
-  public let high: Decimal
+  /// Lowest low and highest high since the open; nil without bars.
+  public var low: Decimal? { path?.low }
+  public var high: Decimal? { path?.high }
 
   /// Whether the newest bar is the latest one the bot can have captured by `now` (the bot's
   /// clock), give or take `staleSeconds`: a bar is captured once it closes, so the newest is up to
@@ -51,12 +54,19 @@ public struct PositionMarks: Hashable, Sendable {
       basis: Basis(entry: entry, stop: stop, quantity: quantity))
   }
 
+  /// A position no bar covers yet, at its live bid: the price, the result and R, with no line
+  /// and no extremes (`adverse`, `favorable` nil) until the bars arrive.
+  public init(live price: LivePrice, entry: Decimal, stop: Decimal?, quantity: Decimal) {
+    self.init(newest: Newest(price: price.bid, at: price.quotedAt, isLive: true), path: nil,
+      basis: Basis(entry: entry, stop: stop, quantity: quantity))
+  }
+
   /// These marks with the position's live bid as the last price, when there is one: the result,
   /// R and the extremes follow it at once, and the line ends at it. Unchanged without one.
   public func live(_ price: LivePrice?) -> PositionMarks {
     guard let price else { return self }
-    return PositionMarks(newest: Newest(price: price.bid, at: price.quotedAt, isLive: true),
-      path: Path(low: min(low, price.bid), high: max(high, price.bid), closes: closes + [price.bid]), basis: basis)
+    let moved = path.map { Path(low: min($0.low, price.bid), high: max($0.high, price.bid), closes: $0.closes + [price.bid]) }
+    return PositionMarks(newest: Newest(price: price.bid, at: price.quotedAt, isLive: true), path: moved, basis: basis)
   }
 
   /// The newest price, when it was, and whether it is the live bid.
@@ -67,7 +77,7 @@ public struct PositionMarks: Hashable, Sendable {
   }
 
   /// The extremes and the price line since the open.
-  private struct Path {
+  private struct Path: Hashable, Sendable {
     let low: Decimal
     let high: Decimal
     let closes: [Decimal]
@@ -81,13 +91,15 @@ public struct PositionMarks: Hashable, Sendable {
   }
 
   private let basis: Basis
+  /// The extremes and the line; nil before any bar.
+  private let path: Path?
 
-  private init(newest: Newest, path: Path, basis: Basis) {
+  private init(newest: Newest, path: Path?, basis: Basis) {
     let entry = basis.entry
     let last = newest.price
     let risk: Decimal? = basis.stop.flatMap { $0 < entry ? entry - $0 : nil }
-    let adverse = min(path.low - entry, 0)
-    let favorable = max(path.high - entry, 0)
+    let adverse = path.map { min($0.low - entry, 0) }
+    let favorable = path.map { max($0.high - entry, 0) }
     self.last = last
     lastAt = newest.at
     isLive = newest.isLive
@@ -95,11 +107,10 @@ public struct PositionMarks: Hashable, Sendable {
     self.adverse = adverse
     self.favorable = favorable
     resultR = risk.map { (last - entry) / $0 }
-    adverseR = risk.map { adverse / $0 }
-    favorableR = risk.map { favorable / $0 }
-    closes = path.closes
-    low = path.low
-    high = path.high
+    adverseR = risk.flatMap { risk in adverse.map { $0 / risk } }
+    favorableR = risk.flatMap { risk in favorable.map { $0 / risk } }
+    closes = path?.closes ?? []
+    self.path = path
     self.basis = basis
   }
 }

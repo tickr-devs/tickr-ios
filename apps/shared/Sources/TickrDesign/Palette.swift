@@ -19,6 +19,9 @@ public enum Palette {
   public static let background = Color(light: 0xEEF2FA, dark: 0x070A16)
   /// Cards, panels, popovers.
   public static let surface = Color(Swatch.surface)
+  /// The Live Activity's Lock Screen card: black in both appearances, as the Dynamic Island is,
+  /// so the card and the island read as one (its texts are drawn in the dark appearance).
+  public static let liveCard = Color(light: 0x000000, dark: 0x000000)
   /// Inset areas inside a card: charts, wells.
   public static let surfaceSunken = Color(light: 0xF6F8FD, dark: 0x0A0F20)
   /// Card borders, grid lines, tracks of bars and rings.

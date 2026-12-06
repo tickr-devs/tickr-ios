@@ -4,7 +4,7 @@ import TickrKit
 /// The brand inside the apps (mockup v189, page p-logo option B, and v191,
 /// page p-machead): the mark's "t" without its tile, the letter in the text colour and the level
 /// in teal, then "ickr" and ".bot" (the wordmark reads "tickr.bot";
-/// the Home Screen and Dock name stays "tickr"). It stands in the headers, on the sign-in and at the launch; the app icon
+/// the Home Screen name is "tickr.bot" too, the Dock name stays "Tickr"). It stands in the headers, on the sign-in and at the launch; the app icon
 /// (the mark on its dark tile) stays on the Home Screen, the Dock and the App Store only, and
 /// explanation screens show a symbol for their meaning instead of any logo.
 ///
@@ -74,6 +74,50 @@ public struct Wordmark: View {
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(BrandText.name))
+  }
+}
+
+/// The whole wordmark drawn once, with no measuring and no state: for a widget (the Live
+/// Activity), which is drawn once and never applies a measured width (`Wordmark` measures its
+/// "ickr.bot" for the launch's slide, which would leave it cut to nothing there).
+public struct StillWordmark: View {
+  let height: CGFloat
+
+  public init(height: CGFloat) {
+    self.height = height
+  }
+
+  public var body: some View {
+    HStack(spacing: -height * Tokens.Typography.wordmarkOverlapShare) {
+      WordmarkGlyph(height: height, tone: .brand)
+      HStack(spacing: .zero) {
+        Text(BrandText.rest)
+          .font(Tokens.Typography.wordmark(markHeight: height))
+          .foregroundStyle(Palette.textPrimary)
+        Text(BrandText.domain)
+          .font(Tokens.Typography.wordmarkDomain(markHeight: height))
+          .foregroundStyle(Palette.wordmarkDomain)
+      }
+      .tracking(height * Tokens.Typography.wordmarkTextShare * Tokens.Typography.wordmarkTrackingShare)
+      .fixedSize()
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(BrandText.name))
+  }
+}
+
+/// The mark alone from the wordmark (its "t" without the tile), drawn once: the compact Live
+/// Activity's leading glyph.
+public struct WordmarkMark: View {
+  let height: CGFloat
+
+  public init(height: CGFloat) {
+    self.height = height
+  }
+
+  public var body: some View {
+    WordmarkGlyph(height: height, tone: .brand)
+      .accessibilityHidden(true)
   }
 }
 

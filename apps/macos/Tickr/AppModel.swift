@@ -1364,7 +1364,7 @@ public final class AppModel {
     let asked = link
     for symbol in symbols {
       do {
-        let fresh = try await DayBars.read(client, symbol: symbol, day: today, today: today)
+        let fresh = try await DayBars.read(client, symbol: symbol, day: today, today: today, waiting: .capture)
         guard asked == link else { return }
         // An answer the chart's budget left empty, or an older one, never replaces newer bars.
         if !Self.isOlder(fresh, than: barsBySymbol[symbol]) { barsBySymbol[symbol] = fresh }

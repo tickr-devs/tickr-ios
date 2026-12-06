@@ -1,8 +1,10 @@
 import Foundation
 
 // The iPhone Live Activity of a trading day (docs/api.md, "Live Activity"): the bot starts,
-// updates and ends it by push only; the app never starts one. One definition for the app (which
-// reports the activity's push tokens) and the widget extension (which draws it). The
+// updates and ends it by push; the app starts one itself only when it opens with none on the
+// phone while the bot has one live (GET /live-activity), with the content the bot last pushed.
+// One definition for the app (which reports the activity's push tokens) and the widget extension
+// (which draws it). The
 // ActivityKit conformance is in LiveActivity+ActivityKit.swift.
 
 /// The activity's attributes: none. The bot's push names this type (`attributes-type`, config
@@ -10,7 +12,7 @@ import Foundation
 public struct TickrActivityAttributes: Codable, Hashable, Sendable {
   public init() {}
 
-  /// What the bot pushes as `content-state` (mockup v138): snake_case keys, every key present.
+  /// What the bot pushes as `content-state` (docs/api.md): snake_case keys, every key present.
   /// A state this app does not know fails to decode, so the activity keeps what it showed rather
   /// than guess.
   public struct ContentState: Codable, Hashable, Sendable {
@@ -104,12 +106,12 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
     /// The first update after a silence, with the bot calm again.
     public var isAnswering: Bool { state == .open && reasonCode == Self.botAnswering }
 
-    /// The content as shown: once iOS marked the activity stale, an open or paused day waits for
-    /// the next update with the rows as last pushed (`waiting`), never the silent bot's alarm,
-    /// since a late push is not a silent bot. An alarm keeps its look (it is the last thing the
-    /// bot said), and a flat day ends instead.
+    /// The content as shown: once iOS marked the activity stale, an open, paused or flat day
+    /// waits for the next update with the rows as last pushed (`waiting`), never the silent bot's
+    /// alarm, since a late push is not a silent bot; "bot working" shows on a fresh push only. An
+    /// alarm keeps its look (it is the last thing the bot said).
     public func shown(stale: Bool) -> Self {
-      guard stale, state == .open || state == .paused, !waiting else { return self }
+      guard stale, state != .alarm, !waiting else { return self }
       return Self(
         state: state, dayPnlCents: dayPnlCents, positions: positions, stopsConfirmedAt: stopsConfirmedAt,
         reasonCode: reasonCode, alarmSymbol: alarmSymbol, statusAt: statusAt, waiting: true)
@@ -145,22 +147,6 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       return .broker
     }
 
-    /// The rows past `limit`, said in one line ("+17 more · −$3.20 open").
-    public func hiddenPositions(limit: Int) -> [ActivityPosition] {
-      let shown = Set(shownPositions(limit: limit).map(\.symbol))
-      return positions.filter { !shown.contains($0.symbol) }
-    }
-
-    /// The hidden rows' unrealized result together; nil when there are none or one has no result,
-    /// so the line never sums a part as the whole.
-    public func hiddenResult(limit: Int) -> Decimal? {
-      let hidden = hiddenPositions(limit: limit)
-      guard !hidden.isEmpty else { return nil }
-      let results = hidden.compactMap(\.unrealized)
-      guard results.count == hidden.count else { return nil }
-      return results.reduce(0, +)
-    }
-
     /// Why entries are paused, in the person's language: a cause this app does not know reads as
     /// "Other reason" (and goes to the diagnostics log); nil when the bot sent none.
     public var pauseReason: String? {
@@ -170,13 +156,15 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
 }
 
 /// What the activity says about the bot: open with every stop verified, entries paused, a stop
-/// not verified (the one alarm), or flat at the end.
+/// not verified (the one alarm), or flat (no position open).
 public enum LiveActivityState: String, Codable, Sendable, CaseIterable {
   case open, paused, alarm, flat
 }
 
 /// One open position on the activity. Prices are the bot's decimal strings; `target` is always
-/// nil until the bot has a profit target.
+/// nil until the bot has a profit target. A decoded price is encoded again exactly as the bot
+/// wrote it ("11.90"), so the content the app starts a card with is the bot's own; two positions
+/// are equal when their values are, whatever the text.
 public struct ActivityPosition: Codable, Hashable, Sendable {
   public let symbol: String
   /// The broker's last price; nil while its account read lacks it or is stale.
@@ -189,6 +177,8 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
   /// Whether the broker showed the stop working when the bot last read it; nil from a bot that
   /// does not send it, which never counts as working.
   public let stopVerified: Bool?
+  /// The prices' text as decoded (nil for one built in code, written as `Decimal` writes it).
+  private var wire: [String: String] = [:]
 
   enum CodingKeys: String, CodingKey {
     case symbol, last, stop, target
@@ -211,9 +201,15 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     symbol = try c.decode(String.self, forKey: .symbol)
-    last = try c.decodeNullable(DecimalString.self, forKey: .last)?.value
-    stop = try c.decodeNullable(DecimalString.self, forKey: .stop)?.value
-    target = try c.decodeNullable(DecimalString.self, forKey: .target)?.value
+    let prices: [(CodingKeys, DecimalString?)] = try [CodingKeys.last, .stop, .target].map {
+      ($0, try c.decodeNullable(DecimalString.self, forKey: $0))
+    }
+    last = prices[0].1?.value
+    stop = prices[1].1?.value
+    target = prices[2].1?.value
+    for (key, price) in prices {
+      if let price { wire[key.stringValue] = price.text }
+    }
     unrealizedCents = try c.decodeNullable(Int.self, forKey: .unrealizedCents)
     stopVerified = try c.decodeIfPresent(Bool.self, forKey: .stopVerified)
   }
@@ -221,11 +217,25 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
   public func encode(to encoder: Encoder) throws {
     var c = encoder.container(keyedBy: CodingKeys.self)
     try c.encode(symbol, forKey: .symbol)
-    try c.encodeNullable(last.map(Self.text), forKey: .last)
-    try c.encodeNullable(stop.map(Self.text), forKey: .stop)
-    try c.encodeNullable(target.map(Self.text), forKey: .target)
+    for (key, price) in [(CodingKeys.last, last), (.stop, stop), (.target, target)] {
+      try c.encodeNullable(price.map { wire[key.stringValue] ?? Self.text($0) }, forKey: key)
+    }
     try c.encodeNullable(unrealizedCents, forKey: .unrealizedCents)
     try c.encodeIfPresent(stopVerified, forKey: .stopVerified)
+  }
+
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.symbol == rhs.symbol && lhs.last == rhs.last && lhs.stop == rhs.stop && lhs.target == rhs.target
+      && lhs.unrealizedCents == rhs.unrealizedCents && lhs.stopVerified == rhs.stopVerified
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(symbol)
+    hasher.combine(last)
+    hasher.combine(stop)
+    hasher.combine(target)
+    hasher.combine(unrealizedCents)
+    hasher.combine(stopVerified)
   }
 
   /// The unrealized result in dollars.
@@ -291,4 +301,39 @@ public enum RegularHours {
   public static func sameDay(_ first: Date, _ second: Date) -> Bool {
     calendar.isDate(first, inSameDayAs: second)
   }
+}
+
+/// GET /live-activity: the Live Activity the bot last pushed; `content` only while one is live.
+public struct LiveActivityV1: Codable, Hashable, Sendable {
+  public let active: Bool
+  public let content: TickrActivityAttributes.ContentState?
+  public let apiVersion: Int
+
+  enum CodingKeys: String, CodingKey {
+    case active, content
+    case apiVersion = "api_version"
+  }
+
+  public init(active: Bool, content: TickrActivityAttributes.ContentState?, apiVersion: Int) {
+    self.active = active
+    self.content = content
+    self.apiVersion = apiVersion
+  }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    active = try c.decode(Bool.self, forKey: .active)
+    content = try c.decodeNullable(TickrActivityAttributes.ContentState.self, forKey: .content)
+    apiVersion = try c.decodeVersion(forKey: .apiVersion, expected: Wire.apiVersion)
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(active, forKey: .active)
+    try c.encodeNullable(content, forKey: .content)
+    try c.encode(apiVersion, forKey: .apiVersion)
+  }
+
+  /// The content to start a card with: the bot's while one is live, else nil.
+  public var shown: TickrActivityAttributes.ContentState? { active ? content : nil }
 }

@@ -12,51 +12,39 @@ struct TickrWidgetBundle: WidgetBundle {
   }
 }
 
-/// The trading day's Live Activity (mockup v138), started, updated and ended by the bot's push
-/// only: the Lock Screen card and the Dynamic Island (compact, minimal, expanded). The island is
-/// always black; the rows are the Lock Screen card's. A stale activity (no push before its stale
-/// date, which a late push causes as well as a silent server) waits calmly with its last rows;
-/// only the bot's own silent push shows the silent bot's alarm.
+/// The trading day's Live Activity (mockup v361, board PLiveStates), started, updated and ended by
+/// the bot's push (the app also starts it when it opens with none on the phone while the bot has
+/// one live): the Lock Screen card and the Dynamic Island (compact, minimal, expanded), both
+/// black. The card is the tickr.bot wordmark over the state line, the day's result and "Updated"
+/// on the right, up to two position rows, and the Positions, Chart and Activity buttons, within
+/// the system's 160 pt. A stale activity (no push before its stale date, which a late push causes
+/// as well as a silent server) waits calmly with its last rows; only the bot's own silent push
+/// shows the silent bot's alarm.
 struct TickrLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: TickrActivityAttributes.self) { context in
       LiveLockScreen(state: context.state.shown(stale: context.isStale))
-        .activityBackgroundTint(Palette.surface)
+        .environment(\.colorScheme, .dark)
+        .activityBackgroundTint(Palette.liveCard)
         .activitySystemActionForegroundColor(Palette.textPrimary)
     } dynamicIsland: { context in
       let state = context.state.shown(stale: context.isStale)
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          HStack(spacing: Tokens.Space.s) {
-            BrandMark(size: Tokens.LiveActivity.mark, live: false, drawsIn: false)
-            Text(L10n.brand)
-              .font(Tokens.LiveActivity.brand)
-              .foregroundStyle(Palette.textPrimary)
-              .fixedSize()
-          }
+          StillWordmark(height: Tokens.LiveActivity.wordmark)
         }
         DynamicIslandExpandedRegion(.trailing) {
           LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.headerFigure, muted: state.muted)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          VStack(alignment: .leading, spacing: Tokens.Space.s) {
-            LiveStateLine(state: state)
-            if state.state != .flat {
-              LiveRows(state: state, limit: Tokens.LiveActivity.islandMaxRows)
-              // The island's height is capped: the stops line only while every row shows.
-              if state.hiddenPositions(limit: Tokens.LiveActivity.islandMaxRows).isEmpty {
-                LiveStopsLine(state: state, limit: Tokens.LiveActivity.islandMaxRows)
-              }
-            }
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
+          LiveCardBody(state: state)
         }
       } compactLeading: {
         LiveCompactLeading(state: state)
       } compactTrailing: {
         LiveCompactTrailing(state: state)
       } minimal: {
-        LiveDot(tone: state.minimalTone, ringed: state.ringed)
+        LiveMark(tone: state.minimalTone, ringed: state.ringed, waiting: state.waiting)
       }
       .keylineTint(state.tone.fill)
       .contentMargins(.horizontal, Tokens.LiveActivity.expandedMargin, for: .expanded)
@@ -65,30 +53,29 @@ struct TickrLiveActivity: Widget {
   }
 }
 
-/// The compact island's leading side: the state's dot and the open positions' count, or "Flat".
+/// The compact island's leading side: the wordmark's "t", the state's mark and the open
+/// positions' count (none with no position open).
 struct LiveCompactLeading: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
-    HStack(spacing: Tokens.Space.xs) {
-      LiveDot(tone: state.tone, ringed: state.ringed)
-      Group {
-        if state.state == .flat {
-          Text(L10n.flat)
-        } else {
-          Text(String(state.positions.count))
-        }
+    HStack(spacing: Tokens.LiveActivity.compactGap) {
+      WordmarkMark(height: Tokens.LiveActivity.compactMark)
+      LiveMark(tone: state.tone, ringed: state.ringed, waiting: state.waiting)
+      if state.state != .flat {
+        Text(String(state.positions.count))
+          .font(Tokens.LiveActivity.compact)
+          .monospacedDigit()
+          .foregroundStyle(Palette.textPrimary)
+          .fixedSize()
       }
-      .font(Tokens.LiveActivity.compact)
-      .foregroundStyle(Palette.textPrimary)
-      .fixedSize()
     }
   }
 }
 
-/// The compact island's trailing side: the day's result, or during the alarm the red "!" and
-/// the symbol whose stop is not confirmed, or "Bot" while the bot is silent; while the update is
-/// late, the time of the last pushed status in grey (or the greyed result without one).
+/// The compact island's trailing side, two lines: the day's result, or during the alarm the red
+/// "!" and the symbol whose stop is not confirmed, or "Bot" while the bot is silent; under it
+/// "Updated 0:12", or "since 14:02" while nothing new arrives (the result then grey).
 struct LiveCompactTrailing: View {
   /// The alarm's badge.
   static let alarmSymbol = "exclamationmark.circle.fill"
@@ -96,66 +83,160 @@ struct LiveCompactTrailing: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
-    if state.waiting {
-      Group {
-        if let time = state.statusTime {
-          Text(time, style: .time)
-            .font(Tokens.LiveActivity.compact)
-            .monospacedDigit()
-            .foregroundStyle(Palette.textTertiary)
-            .fixedSize()
-        } else {
-          LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.compactFigure, muted: true)
-        }
-      }
-    } else if state.state == .alarm, state.isSilent || state.alarmSymbol != nil {
-      HStack(spacing: Tokens.Space.xs) {
-        Image(systemName: Self.alarmSymbol)
-          .foregroundStyle(Palette.onLoss, Palette.lossFill)
-        Group {
-          if let symbol = state.alarmSymbol {
-            Text(symbol)
-          } else {
-            Text(L10n.botShort)
+    VStack(alignment: .trailing, spacing: .zero) {
+      if !state.waiting, state.state == .alarm, state.isSilent || state.alarmSymbol != nil {
+        HStack(spacing: Tokens.LiveActivity.compactBadgeGap) {
+          Image(systemName: Self.alarmSymbol)
+            .foregroundStyle(Palette.onLoss, Palette.lossFill)
+          Group {
+            if let symbol = state.alarmSymbol {
+              Text(symbol)
+            } else {
+              Text(L10n.botShort)
+            }
           }
+          .foregroundStyle(Palette.lossText)
         }
-        .foregroundStyle(Palette.lossText)
+        .font(Tokens.LiveActivity.compact)
+        .fixedSize()
+      } else {
+        LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.compactFigure, muted: state.muted)
       }
-      .font(Tokens.LiveActivity.compact)
-      .fixedSize()
-    } else {
-      LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.compactFigure)
+      if let caption = state.compactCaption {
+        caption
+          .font(Tokens.LiveActivity.compactCaption)
+          .monospacedDigit()
+          .foregroundStyle(Palette.textTertiary)
+          .multilineTextAlignment(.trailing)
+          .fixedSize(horizontal: false, vertical: true)
+      }
     }
   }
 }
 
-/// The Lock Screen card: the state's headline beside the day's result, the rows, and when the
-/// broker last confirmed the stops (with their prices). Flat shows the day's last word only.
+/// The Lock Screen card: the wordmark beside the day's result, then the card's body. Its top and
+/// bottom margins are the tighter ones of the mockup: with the wider side margin there, two rows,
+/// or a row with a pause reason or a silent footnote, would not fit the system's 160 pt.
 struct LiveLockScreen: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        if state.state == .open, !state.isAnswering, !state.waiting {
-          HStack(spacing: Tokens.Space.s) {
-            LiveDot(tone: state.state.tone, ringed: true)
-            Text(L10n.protected(state.positions.count))
-              .font(Tokens.LiveActivity.line)
-              .foregroundStyle(Palette.textPrimary)
-              .fixedSize(horizontal: false, vertical: true)
-          }
-        } else {
-          LiveStateLine(state: state)
-        }
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      HStack(alignment: .center, spacing: Tokens.Space.s) {
+        StillWordmark(height: Tokens.LiveActivity.wordmark)
         Spacer(minLength: Tokens.Space.s)
         LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.headerFigure, muted: state.muted)
       }
-      if state.state != .flat {
-        LiveRows(state: state, limit: Tokens.LiveActivity.maxRows)
-        LiveStopsLine(state: state, limit: Tokens.LiveActivity.maxRows, prices: true)
-      }
+      LiveCardBody(state: state)
     }
-    .padding(Tokens.Space.l)
+    .padding(.horizontal, Tokens.Space.l)
+    .padding(.vertical, Tokens.Space.m)
+  }
+}
+
+/// Everything under the wordmark and the result, the same on the Lock Screen and the expanded
+/// island. The system caps both at 160 pt and never scrolls, so the rows give way when the words
+/// need the room (a pause reason or a silent footnote that wraps, a large text size): the first of
+/// the layouts that fits is drawn, the words and the buttons always whole.
+struct LiveCardBody: View {
+  let state: TickrActivityAttributes.ContentState
+
+  var body: some View {
+    ViewThatFits(in: .vertical) {
+      LiveCardStack(state: state, rows: state.rowLimit)
+      if state.rowLimit > Tokens.LiveActivity.quietRows {
+        LiveCardStack(state: state, rows: Tokens.LiveActivity.quietRows)
+      }
+      LiveCardStack(state: state, rows: .zero)
+    }
+  }
+}
+
+/// The card's body with `rows` position rows: the state line beside "Updated", the pause reason,
+/// the rows, the silent footnote and the buttons.
+struct LiveCardStack: View {
+  let state: TickrActivityAttributes.ContentState
+  let rows: Int
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        // The state line takes its width first: a timer text asks for more than it draws.
+        LiveStateLine(state: state)
+          .layoutPriority(1)
+        Spacer(minLength: Tokens.Space.s)
+        if let updated = state.updatedLine {
+          // Never `fixedSize()` in both axes: a timer text sized that way leaves the rows' bar
+          // (a GeometryReader) placed at an invalid frame, and the extension stops.
+          updated
+            .font(Tokens.LiveActivity.caption)
+            .monospacedDigit()
+            .foregroundStyle(Palette.textTertiary)
+            .multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+      if let reason = state.pauseLine {
+        Text(reason)
+          .font(Tokens.LiveActivity.line)
+          .foregroundStyle(Palette.warningText)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      if rows > 0 {
+        LiveRows(state: state, limit: rows)
+      }
+      // Only what is true while the bot is silent (board PSilentFoot), else nothing.
+      if state.isSilent, let footnote = state.silentFootnote(at: .now) {
+        Text(footnote)
+          .font(Tokens.LiveActivity.line)
+          .foregroundStyle(Palette.textTertiary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      LiveButtons(chip: state.positions.isEmpty ? nil : state.positions.count)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// The three buttons that open the app on a tab: Positions (with the open positions' count in
+/// a chip, none with no position open), Chart and Activity.
+struct LiveButtons: View {
+  let chip: Int?
+
+  var body: some View {
+    HStack(spacing: Tokens.Space.s) {
+      LiveButton(link: .positions, title: L10n.positions, chip: chip)
+      LiveButton(link: .chart, title: L10n.chart)
+      LiveButton(link: .activity, title: L10n.activity)
+    }
+  }
+}
+
+/// One of the card's buttons: a light fill, its title and its count in a chip, if it has one.
+struct LiveButton: View {
+  let link: AppLink
+  let title: LocalizedStringResource
+  var chip: Int?
+
+  var body: some View {
+    Link(destination: link.url) {
+      HStack(spacing: Tokens.Space.xs) {
+        Text(title)
+          .fixedSize()
+        if let chip {
+          Text(String(chip))
+            .font(Tokens.LiveActivity.caption)
+            .monospacedDigit()
+            .padding(.horizontal, Tokens.Space.xs)
+            .frame(minWidth: Tokens.LiveActivity.chipHeight, minHeight: Tokens.LiveActivity.chipHeight)
+            .background(Capsule().fill(Palette.textPrimary.opacity(Tokens.LiveActivity.chipFill)))
+        }
+      }
+      .font(Tokens.LiveActivity.button)
+      .foregroundStyle(Palette.textPrimary)
+      .frame(maxWidth: .infinity, minHeight: Tokens.LiveActivity.buttonHeight)
+      .background(RoundedRectangle(cornerRadius: Tokens.LiveActivity.buttonRadius)
+        .fill(Palette.textPrimary.opacity(Tokens.LiveActivity.buttonFill)))
+    }
   }
 }

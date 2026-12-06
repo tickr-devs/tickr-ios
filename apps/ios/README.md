@@ -21,8 +21,10 @@ Commands are offered only while the status is fresh.
 Push: once notifications are allowed, the app registers for the bot's push alerts (APNs) and
 sends its device token to the bot (`POST /push-token`) after it has reached the bot. The trading
 day's Live Activity (Lock Screen and Dynamic Island) is the widget extension `TickrWidgets`
-(`Widgets/`): the bot starts, updates and ends it by push only, from its push-to-start and update
-tokens, which the app sends the same way. The app tells the bot which APNs environment its tokens
+(`Widgets/`): the bot starts, updates and ends it by push, from its push-to-start and update
+tokens, which the app sends the same way; when the app opens with no activity on the phone while
+the bot has one live (`GET /live-activity`), it starts that activity itself with the bot's last
+content, and the bot's pushes then update it. The app tells the bot which APNs environment its tokens
 belong to from the profile it is signed with (TickrKit `PushIdentity`): any build installed from
 Xcode, Debug or Release, is development; TestFlight and the App Store are production.
 
@@ -57,7 +59,7 @@ phone's own token (`POST /session` in `docs/api.md`). The token is kept in the p
 ## TestFlight
 
 1. Once: in App Store Connect create the app record (My Apps, +, New App): iOS, a name no other
-   App Store app has (for example "Tickr Bot"; the name on the Home Screen stays "Tickr"), bundle
+   App Store app has (for example "tickr.bot"; the name on the Home Screen is "tickr.bot"), bundle
    id `bot.tickr.ios`. Register the ids first if Xcode has not yet (automatic signing does at the
    first device build).
 2. Raise `CURRENT_PROJECT_VERSION` in `project.yml` (the build number, one place for the app and
