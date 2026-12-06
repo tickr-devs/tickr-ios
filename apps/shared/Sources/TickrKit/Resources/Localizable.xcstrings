@@ -7450,6 +7450,24 @@
         }
       }
     },
+    "kit.fence.closing" : {
+      "comment" : "A fence (a block on new entries): closing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A position is being closed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se está cerrando una posición"
+          }
+        }
+      }
+    },
     "kit.fence.detail_budget" : {
       "comment" : "A fence (a block on new entries): detail_budget",
       "extractionState" : "manual",
@@ -8057,6 +8075,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El cierre de {quantity} de {expected} {symbol} no se envió fuera de la sesión regular; el stop se queda. Ciérrala en la app de Webull, o quita esto en la próxima sesión regular y el bot envía el cierre"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.close_selling" : {
+      "comment" : "A fence's cause (`Fence.code`). close_selling",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A close is selling {selling} of {expected} shares"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un cierre está vendiendo {selling} de {expected} acciones"
           }
         }
       }

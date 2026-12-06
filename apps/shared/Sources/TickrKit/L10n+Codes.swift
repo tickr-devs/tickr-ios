@@ -134,6 +134,10 @@ extension L10n {
     LocalizedStringResource("kit.fence.unprotected_timeout",
       defaultValue: "A position stayed unprotected too long", bundle: bundle)
   }
+  /// A fence (a block on new entries): closing
+  static var fenceClosing: LocalizedStringResource {
+    LocalizedStringResource("kit.fence.closing", defaultValue: "A position is being closed", bundle: bundle)
+  }
   /// A fence (a block on new entries): stop_rejected
   static var fenceStopRejected: LocalizedStringResource {
     LocalizedStringResource("kit.fence.stop_rejected", defaultValue: "The broker rejected a stop", bundle: bundle)

@@ -175,6 +175,11 @@ extension L10n {
       // swiftlint:disable:next line_length
       defaultValue: "An order last seen working is missing from the broker's open orders: it does not count until its detail is read", bundle: bundle)
   }
+  /// A fence's cause (`Fence.code`). close_selling (values: selling, expected)
+  static var fenceReasonCloseSelling: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.close_selling",
+      defaultValue: "A close is selling {selling} of {expected} shares", bundle: bundle)
+  }
   /// A fence's cause (`Fence.code`). stop_covers_part (values: verified, expected)
   static var fenceReasonStopCoversPart: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.stop_covers_part",
@@ -381,10 +386,5 @@ extension L10n {
   static var refusalReasonHalfDay: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.HALF_DAY",
       defaultValue: "{day} is a half day", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. OUTSIDE_REGULAR_SESSION (values: open, close)
-  static var refusalReasonOutsideRegularSession: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.OUTSIDE_REGULAR_SESSION",
-      defaultValue: "Regular hours are {open}–{close} New York time", bundle: bundle)
   }
 }

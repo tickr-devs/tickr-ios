@@ -80,6 +80,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case rule
   case seconds
   case section
+  case selling
   case sent
   case sentPrice = "sent_price"
   case setup
@@ -144,6 +145,7 @@ public enum FenceReason: String, CaseIterable, Sendable {
   case limitChangedAtBroker = "limit_changed_at_broker"
   case quantityChangedAtBroker = "quantity_changed_at_broker"
   case orderNotListed = "order_not_listed"
+  case closeSelling = "close_selling"
   case stopCoversPart = "stop_covers_part"
   case stopsOverPosition = "stops_over_position"
   case unprotectedCloseByHand = "unprotected_close_by_hand"
