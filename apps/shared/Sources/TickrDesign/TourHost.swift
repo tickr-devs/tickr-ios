@@ -200,7 +200,8 @@ struct TourLayer: View {
         // The tip stands beside where the target will rest once its screen has scrolled it into
         // view, and keeps that side: following the target on its way, it would start on the
         // side that fits where the target starts and then cross it.
-        let beside = Self.spot(tour.landing, in: global) ?? spot
+        // The new target's own place, not the ring's: the ring still moves there as the tip shows.
+        let beside = Self.spot(tour.landing, in: global) ?? Self.spot(tour.spot, in: global)
         let room = Self.room(usesRoom ? (tour.settling ? tour.heldRoom : tour.room) : nil, in: global)
         // The tip keeps a margin above the bar, and above the ✕ ask while it shows.
         let top = barHeight.map { room.maxY - Tokens.Tour.barMargin - $0 } ?? proxy.size.height
