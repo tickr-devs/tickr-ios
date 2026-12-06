@@ -68,6 +68,9 @@ public extension Tokens {
     /// be drawn under it. The two cover each other exactly, so the wait shows nothing; going at
     /// once left the header empty for about 100 ms.
     public static let launchHandoverSeconds = 0.1
+    /// Seconds after the opening has finished before Settings is built out of sight once
+    /// (`prewarming`): past the opening's last motion, while the first screen waits for a touch.
+    public static let prewarmAfterOpeningSeconds = 2.0
     /// Seconds the window shows the plain background before the mark starts drawing.
     public static let openingDelaySeconds = 0.1
     /// Seconds the opening waits for its window to come to the front; then it plays anyway, so a

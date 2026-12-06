@@ -32,6 +32,7 @@ struct SettingsView: View {
   @State private var showControl = false
   @State private var tour = Container.shared.tour()
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.prewarming) private var prewarming
 
   var body: some View {
     // The reader lets the tour's Settings tips scroll their section into view.
@@ -99,9 +100,10 @@ struct SettingsView: View {
     .listSectionSpacing(Tokens.Space.m)
     .pushedScreen(L10n.Settings.title)
     .formBar(back: L10n.App.home)
-    .task(id: model.connection.url) { await model.followAccount() }
-    .task(id: model.connection.url) { await model.followJobs() }
-    .task(id: model.connection.url) { await model.refreshConfig() }
+    // A copy built ahead of time (`SettingsPrewarm`) reads nothing.
+    .task(id: model.connection.url) { if !prewarming { await model.followAccount() } }
+    .task(id: model.connection.url) { if !prewarming { await model.followJobs() } }
+    .task(id: model.connection.url) { if !prewarming { await model.refreshConfig() } }
     .botControl(isPresented: $showControl)
     .confirmationDialog(Text(Self.isPad ? L10n.SignIn.signOutIPad : L10n.SignIn.signOutIPhone),
       isPresented: $confirmSignOut, titleVisibility: .visible) {
@@ -197,7 +199,7 @@ struct SettingsView: View {
         }
       }
     }
-    .task { await notifications.refresh() }
+    .task { if !prewarming { await notifications.refresh() } }
   }
 
   /// Whether this is an iPad (the texts name the device).
