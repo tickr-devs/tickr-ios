@@ -1588,13 +1588,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "tickr.bot"
+            "value" : "Tickr.bot"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "tickr.bot"
+            "value" : "Tickr.bot"
           }
         }
       }

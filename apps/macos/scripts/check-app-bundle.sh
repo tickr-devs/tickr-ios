@@ -1,10 +1,10 @@
 #!/bin/sh
-# Fail unless a built Tickr.app carries its app icon: Info.plist CFBundleIconFile and
+# Fail unless a built Tickr.bot.app carries its app icon: Info.plist CFBundleIconFile and
 # CFBundleIconName set, Contents/Resources/<CFBundleIconFile>.icns present, and Assets.car
 # present with an icon entry named CFBundleIconName (what Finder and the Dock look up).
-# Usage: apps/macos/scripts/check-app-bundle.sh apps/macos/build/Tickr.app
+# Usage: apps/macos/scripts/check-app-bundle.sh apps/macos/build/Tickr.bot.app
 set -eu
-APP="${1:?usage: check-app-bundle.sh path/to/Tickr.app}"
+APP="${1:?usage: check-app-bundle.sh path/to/Tickr.bot.app}"
 PLIST="$APP/Contents/Info.plist"
 RES="$APP/Contents/Resources"
 fail() { echo "check-app-bundle: $*" >&2; exit 1; }

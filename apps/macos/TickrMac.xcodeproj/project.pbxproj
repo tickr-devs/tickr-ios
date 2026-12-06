@@ -12,7 +12,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		A9E000000000000000000005 /* Tickr.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tickr.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A9E000000000000000000005 /* Tickr.bot.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tickr.bot.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A9E000000000000000000016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A9E000000000000000000020 /* TickrUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TickrUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A9E00000000000000000002B /* Identity.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Identity.xcconfig; sourceTree = "<group>"; };
@@ -76,7 +76,7 @@
 		A9E000000000000000000003 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A9E000000000000000000005 /* Tickr.app */,
+				A9E000000000000000000005 /* Tickr.bot.app */,
 				A9E000000000000000000020 /* TickrUITests.xctest */,
 			);
 			name = Products;
@@ -124,7 +124,7 @@
 				A9E00000000000000000000C /* TickrDesign */,
 			);
 			productName = Tickr;
-			productReference = A9E000000000000000000005 /* Tickr.app */;
+			productReference = A9E000000000000000000005 /* Tickr.bot.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A9E000000000000000000022 /* Tickr macOS UITests */ = {
@@ -303,7 +303,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Support/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Tickr;
+				INFOPLIST_KEY_CFBundleDisplayName = Tickr.bot;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -312,7 +312,8 @@
 				MARKETING_VERSION = 0.1;
 				CODE_SIGN_ENTITLEMENTS = "$(TICKR_MAC_ENTITLEMENTS)";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(TICKR_BUNDLE_ID_PREFIX).mac";
-				PRODUCT_NAME = Tickr;
+				PRODUCT_MODULE_NAME = Tickr;
+				PRODUCT_NAME = Tickr.bot;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 			};
@@ -331,7 +332,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Support/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Tickr;
+				INFOPLIST_KEY_CFBundleDisplayName = Tickr.bot;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -340,7 +341,8 @@
 				MARKETING_VERSION = 0.1;
 				CODE_SIGN_ENTITLEMENTS = "$(TICKR_MAC_ENTITLEMENTS)";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(TICKR_BUNDLE_ID_PREFIX).mac";
-				PRODUCT_NAME = Tickr;
+				PRODUCT_MODULE_NAME = Tickr;
+				PRODUCT_NAME = Tickr.bot;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 			};

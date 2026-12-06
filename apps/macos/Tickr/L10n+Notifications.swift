@@ -11,7 +11,7 @@ extension L10n {
     /// Under the title.
     static var lead: LocalizedStringResource {
       LocalizedStringResource("notifications.lead",
-        defaultValue: "Tickr tells you only what needs you.", bundle: L10n.bundle)
+        defaultValue: "Tickr.bot tells you only what needs you.", bundle: L10n.bundle)
     }
     /// The first reason.
     static var alarms: LocalizedStringResource {

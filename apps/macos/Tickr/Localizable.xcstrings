@@ -41,13 +41,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "About Tickr"
+            "value" : "About Tickr.bot"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acerca de Tickr"
+            "value" : "Acerca de Tickr.bot"
           }
         }
       }
@@ -92,13 +92,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Tickr"
+            "value" : "Open Tickr.bot"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir Tickr"
+            "value" : "Abrir Tickr.bot"
           }
         }
       }
@@ -6787,13 +6787,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To close positions or stop the bot, open Tickr."
+            "value" : "To close positions or stop the bot, open Tickr.bot."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para cerrar posiciones o detener el bot, abre Tickr."
+            "value" : "Para cerrar posiciones o detener el bot, abre Tickr.bot."
           }
         }
       }
@@ -6804,13 +6804,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To close positions or stop the bot, open Tickr."
+            "value" : "To close positions or stop the bot, open Tickr.bot."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para cerrar posiciones o detener el bot, abre Tickr."
+            "value" : "Para cerrar posiciones o detener el bot, abre Tickr.bot."
           }
         }
       }
@@ -6974,13 +6974,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tickr tells you only what needs you."
+            "value" : "Tickr.bot tells you only what needs you."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tickr solo te avisa de lo que requiere tu atención."
+            "value" : "Tickr.bot solo te avisa de lo que requiere tu atención."
           }
         }
       }
@@ -11384,13 +11384,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show Tickr in the menu bar"
+            "value" : "Show Tickr.bot in the menu bar"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar Tickr en la barra de menús"
+            "value" : "Mostrar Tickr.bot en la barra de menús"
           }
         }
       }
