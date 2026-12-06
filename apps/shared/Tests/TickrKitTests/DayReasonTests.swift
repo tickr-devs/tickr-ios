@@ -96,8 +96,9 @@ struct DayReasonTests {
     + #"{"at": "2026-11-12T16:02:00.000Z", "ended_at": "2026-11-12T16:04:00.000Z", "symbol": "ABCD", "text": "t"}, "#
     + #"{"at": "2026-11-12T16:41:00.000Z", "ended_at": null, "symbol": "KLMN", "text": "t"}], "#
 
-  private func notClean(seqs: [Int], kind: String = "reconcile_mismatch", count: Int? = nil, facts: String = "",
-                        own: String? = nil) throws -> CleanDay {
+  private func notClean(
+    seqs: [Int], kind: String = "reconcile_mismatch", count: Int? = nil, facts: String = "", own: String? = nil
+  ) throws -> CleanDay {
     let seqText = seqs.map(String.init).joined(separator: ",")
     let countText = count.map(String.init) ?? "null"
     let ownText = own.map { #", "own_symbols": \#($0)"# } ?? ""
