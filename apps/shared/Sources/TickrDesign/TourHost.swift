@@ -235,6 +235,12 @@ struct TourLayer: View {
             }
           }
         }
+        // The new tip shows a moment after the ring and the bar start moving, once the bar has
+        // left the room the tip takes; the last tip leaves at once.
+        .transaction(value: tour.settling) { transaction in
+          guard !tour.settling, !reduceMotion else { return }
+          transaction.animation = transaction.animation?.delay(Tokens.Tour.tipShowDelay)
+        }
         bar(in: room)
       }
     }

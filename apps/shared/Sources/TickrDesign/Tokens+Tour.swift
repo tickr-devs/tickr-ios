@@ -106,6 +106,8 @@ public extension Tokens {
     /// drawn to the end.
     public static let screenAfterTip = 0.2
     public static let tipShowScale: CGFloat = 0.96
+    /// How long after the ring and the bar start moving the new tip starts showing, in seconds.
+    public static let tipShowDelay = 0.15
     /// The "Tour ended" toast: how long it shows, in seconds, and its lift above the iPhone's tab
     /// bar, in points.
     public static let toastSeconds = 3.0
