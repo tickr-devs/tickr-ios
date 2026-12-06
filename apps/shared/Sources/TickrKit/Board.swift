@@ -105,6 +105,16 @@ public enum Board {
     public let text: String
     public let tone: Tone
 
+    /// Public for an event made outside `Board` (a recorded day's trade as the Mac's ticker shows
+    /// it), so a tap on it finds its journal line (`Board.focus`).
+    public init(id: String, time: Date, tag: String, text: String, tone: Tone) {
+      self.id = id
+      self.time = time
+      self.tag = tag
+      self.text = text
+      self.tone = tone
+    }
+
     /// The tag in plain words for a line of the journal: "Stop set", not the ticker's "STOP SET".
     public var plainTag: String {
       let lower = tag.lowercased(with: .current)

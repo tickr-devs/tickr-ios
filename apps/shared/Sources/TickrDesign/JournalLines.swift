@@ -6,19 +6,26 @@ import TickrKit
 /// dot in the event's tone and the event in plain words, its tag first ("Stop set ABCD 100 @
 /// 3.95", `Board.journal`). An event the bot adds while the list is on screen washes its line
 /// once. At the accessibility text sizes time and dot go on top, so the words keep the width.
+/// `focus`: the line a tap on the ticker asked for (`Board.focus`), marked; `reveal`, while the
+/// tap's request to bring it into view is not yet met: called once the line was scrolled to.
 public struct JournalLines: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var arrived: Set<String> = []
   let events: [Board.Event]
+  let focus: String?
+  let reveal: (() -> Void)?
 
-  public init(_ events: [Board.Event]) {
+  public init(_ events: [Board.Event], focus: String? = nil, reveal: (() -> Void)? = nil) {
     self.events = events
+    self.focus = focus
+    self.reveal = reveal
   }
 
   public var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       ForEach(events) { event in
-        JournalLine(event, arrived: arrived.contains(event.id))
+        JournalLine(event, arrived: arrived.contains(event.id), focused: event.id == focus,
+          reveal: event.id == focus ? reveal : nil)
           .transition(.asymmetric(insertion: .moving(from: .top, reduceMotion: reduceMotion), removal: .opacity))
       }
     }
@@ -30,24 +37,57 @@ public struct JournalLines: View {
 
 /// One line of the journal (`JournalLines`; a capped journal card lists them one by one): time,
 /// dot and the event in plain words, its tag first in the event's tone. `arrived`: the bot added
-/// it while the list was on screen, so its line washes once.
+/// it while the list was on screen, so its line washes once. `focused`: the line a tap on the
+/// ticker opened the journal at: it stands on a wash of its tone, ringed. `reveal`: the tap's
+/// request to bring it into view, not yet met: the line scrolls the page it is on (`pageScroll`)
+/// to bring itself to the middle once, then calls it, so it does not scroll there again when it
+/// reappears.
 public struct JournalLine: View {
   /// Side of an event's dot, in points.
   static let dotSide: CGFloat = 7
 
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.pageScroll) private var pageScroll
   let event: Board.Event
   let arrived: Bool
+  let focused: Bool
+  let reveal: (() -> Void)?
 
-  public init(_ event: Board.Event, arrived: Bool = false) {
+  public init(_ event: Board.Event, arrived: Bool = false, focused: Bool = false, reveal: (() -> Void)? = nil) {
     self.event = event
     self.arrived = arrived
+    self.focused = focused
+    self.reveal = reveal
   }
 
   public var body: some View {
     line(event)
       .padding(.vertical, Tokens.Space.xs)
+      .background {
+        if focused {
+          let tone = Tone(event.tone).fill
+          RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous)
+            .fill(tone.opacity(Tokens.Opacity.wash))
+            .strokeBorder(tone.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin)
+            .padding(.horizontal, -Tokens.Space.xs)
+        }
+      }
       .arrivalFlash(arrived, color: Tone(event.tone).fill)
+      .accessibilityAddTraits(focused ? .isSelected : [])
+      .id(event.id)
+      .task(id: focused && reveal != nil) { await bringIntoView() }
+  }
+
+  /// Brings the focused line to the middle of its page once it is laid out, and says so.
+  private func bringIntoView() async {
+    guard focused, let reveal, let pageScroll else { return }
+    await Task.yield()
+    let id = event.id
+    withAnimation(reduceMotion ? nil : Tokens.Motion.standard) {
+      pageScroll.scrollTo(id, anchor: .center)
+    }
+    reveal()
   }
 
   @ViewBuilder
@@ -102,4 +142,10 @@ public struct JournalLine: View {
 
   /// Between the tag and the line.
   static let space = " "
+}
+
+public extension EnvironmentValues {
+  /// The reader of the scrolling page a view is on (an iPhone `Screen`, the Mac's Overview, a
+  /// capped list's sheet), so a journal line a tap picked can bring itself into view.
+  @Entry var pageScroll: ScrollViewProxy?
 }
