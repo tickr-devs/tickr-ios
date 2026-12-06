@@ -89,13 +89,13 @@ struct TourBarRoom: ViewModifier {
 
   /// The room in `measured`: the whole frame (`whole`); else the frame less its side safe area,
   /// down to `bottom` where the screen's bar reports it, or less its bottom safe area where not.
-  /// A frame laid out above a bar already ends at its top, and its bottom safe area is still the
-  /// bar's: the bar's own top is the only bottom that holds for both.
+  /// The frame and its safe area do not tell where a bar drawn in that safe area starts (each
+  /// can already count it): the bar's own top is the one bottom that holds.
   static func room(_ measured: Measured, whole: Bool, bottom: CGFloat?) -> CGRect {
     let frame = measured.frame
     if whole { return frame }
     let insets = measured.insets
-    let end = bottom.map { min($0, frame.maxY) } ?? frame.maxY - insets.bottom
+    let end = bottom ?? frame.maxY - insets.bottom
     return CGRect(x: frame.minX + insets.leading, y: frame.minY,
       width: frame.width - insets.leading - insets.trailing, height: max(end - frame.minY, 0))
   }
