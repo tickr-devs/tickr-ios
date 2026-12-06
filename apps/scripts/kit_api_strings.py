@@ -115,6 +115,7 @@ for code, en, es in [
         "A position stayed unprotected too long",
         "Una posición estuvo sin protección demasiado tiempo",
     ),
+    ("closing", "A position is being closed", "Se está cerrando una posición"),
     ("stop_rejected", "The broker rejected a stop", "El bróker rechazó un stop"),
     ("exit_refused", "An exit was refused", "Se rechazó una salida"),
     (

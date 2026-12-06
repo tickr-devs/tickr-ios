@@ -26,4 +26,7 @@ public enum Symbols {
   public static let cleanDay = "checkmark.seal.fill"
   /// A day that was not clean and needs a look (the clean-day `Badge`).
   public static let notCleanDay = "exclamationmark.triangle.fill"
+  /// The owner's own trades in the account: a manual position the bot did not open, never a
+  /// cause of a not-clean day.
+  public static let ownTrades = "person"
 }

@@ -1,62 +1,70 @@
 import SwiftUI
 import TickrKit
 
-/// A not-clean day's causes as the DayReasons board draws them: one row per cause, a warning
-/// glyph, what happened and what it means. No ids and no bot text here: those are in
-/// `DayReasonDetails`, behind the card's "Details" link.
-public struct DayReasonRows: View {
-  let reasons: [DayReason]
+/// A not-clean recorded day's badge as the one way to its causes (board DayReasons, approved
+/// look B): "Needs a look · 2 ›" opens every cause in plain words, a popover from the badge on
+/// the Mac and a sheet on the iPhone and iPad. Nothing for any other verdict.
+public struct NeedsLookButton: View {
+  let clean: CleanDay
+  @State private var open = false
+  /// Accessibility id of the badge, for the UI tests.
+  public static let id = "day-reasons.badge"
 
-  public init(_ reasons: [DayReason]) { self.reasons = reasons }
+  public init(_ clean: CleanDay) { self.clean = clean }
 
   public var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      ForEach(reasons) { reason in
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-          Image(systemName: Symbols.notCleanDay)
-            .font(Tokens.Typography.symbolCompact)
-            .foregroundStyle(Palette.warningText)
-            .accessibilityHidden(true)
-          VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-            Text(verbatim: reason.title)
-              .font(Tokens.Typography.callout.weight(.semibold))
-              .foregroundStyle(Palette.textPrimary)
-            Text(verbatim: reason.hint)
-              .font(Tokens.Typography.caption)
-              .foregroundStyle(Palette.textTertiary)
-          }
-          .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // One phrase for VoiceOver: the title, then the hint.
-        .accessibilityElement(children: .combine)
+    if clean.verdict == .notClean {
+      Button { open = true } label: {
+        Badge(verbatim: DayReason.link(clean), color: Palette.warningText).touchReach()
       }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier(Self.id)
+      .accessibilityAddTraits(open ? .isSelected : [])
+      #if os(macOS)
+      .popover(isPresented: $open, arrowEdge: .bottom) { sheet().inPopover() }
+      #else
+      .sheet(isPresented: $open) { sheet() }
+      #endif
     }
+  }
+
+  /// Built only when it opens.
+  private func sheet() -> CardSheet<DayReasonList> {
+    let shown = $open
+    let reasons = DayReason.list(clean)
+    return CardSheet(title: DayReason.sheetTitle(clean), subtitle: nil, close: { shown.wrappedValue = false },
+      rows: { DayReasonList(reasons) })
   }
 }
 
-/// "Details" of a not-clean day: each cause's title, the bot's own text in mono and the journal
-/// entries that show it. In a sheet on the iPhone and iPad, in a popover on the Mac.
-public struct DayReasonDetails: View {
+/// Every cause of a not-clean day: a warning glyph and its title, what it means, its facts in a
+/// grid of two columns, and "Every time, N ›" when it happened more than once.
+public struct DayReasonList: View {
   let reasons: [DayReason]
 
   public init(_ reasons: [DayReason]) { self.reasons = reasons }
 
   public var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.l) {
+    VStack(alignment: .leading, spacing: Tokens.Space.xl) {
       ForEach(reasons) { reason in
-        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-          Text(verbatim: reason.title)
-            .font(Tokens.Typography.callout.weight(.semibold))
-            .foregroundStyle(Palette.textPrimary)
-          Text(verbatim: reason.raw)
-            .font(Tokens.Typography.captionMono)
+        VStack(alignment: .leading, spacing: Tokens.Space.s) {
+          Label {
+            Text(verbatim: reason.title)
+              .font(Tokens.Typography.callout.weight(.semibold))
+              .foregroundStyle(Palette.textPrimary)
+          } icon: {
+            Image(systemName: Symbols.notCleanDay)
+              .font(Tokens.Typography.symbolCompact)
+              .foregroundStyle(Palette.warningText)
+          }
+          Text(verbatim: reason.hint)
+            .font(Tokens.Typography.caption)
             .foregroundStyle(Palette.textSecondary)
-            .textSelection(.enabled)
-          if let line = reason.journalLine {
-            Text(verbatim: line)
-              .font(Tokens.Typography.caption)
-              .foregroundStyle(Palette.textTertiary)
+          if !reason.facts.isEmpty { DayReasonFacts(reason.facts) }
+          if reason.occurrences.count > 1 {
+            FooterDetail(DayReason.everyTime, count: reason.occurrences.count, endsCard: false) {
+              DayReasonOccurrences(reason.occurrences)
+            }
           }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -66,23 +74,81 @@ public struct DayReasonDetails: View {
   }
 }
 
-/// A not-clean day under its result (board DayReasons): the causes, then "Details", which opens
-/// the bot's own text in a sheet (iPhone, iPad) or a popover (Mac). Nothing for any other verdict.
-public struct DayReasonsBlock: View {
-  let reasons: [DayReason]
-  /// Accessibility id of the "Details" link, for the UI tests.
-  public static let detailsID = "day-reasons.details"
+/// A cause's facts, two to a row, each a small label over its value.
+struct DayReasonFacts: View {
+  let facts: [DayReason.Fact]
+  /// Two facts to a row, as the board draws them.
+  static let columns = 2
 
-  public init(_ clean: CleanDay) { reasons = DayReason.list(clean) }
+  init(_ facts: [DayReason.Fact]) { self.facts = facts }
 
-  public var body: some View {
-    if !reasons.isEmpty {
-      VStack(alignment: .leading, spacing: Tokens.Space.s) {
-        DayReasonRows(reasons)
-        FooterDetail(DayReason.details, endsCard: false, id: Self.detailsID) {
-          DayReasonDetails(reasons)
+  var body: some View {
+    let column = GridItem(.flexible(), spacing: Tokens.Space.s, alignment: .topLeading)
+    return LazyVGrid(columns: Array(repeating: column, count: Self.columns), alignment: .leading, spacing: Tokens.Space.s) {
+      ForEach(facts) { fact in
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          CardLabel(fact.label)
+          Text(verbatim: fact.value)
+            .font(Tokens.Typography.calloutMono.weight(.semibold))
+            .foregroundStyle(Palette.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Tokens.Space.s)
+        .background(Palette.surfaceSunken, in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
+        .accessibilityElement(children: .combine)
+      }
+    }
+  }
+}
+
+/// Every time a cause happened, one row each: "11:02  ABCD  until 11:03".
+struct DayReasonOccurrences: View {
+  let occurrences: [DayReason.Occurrence]
+
+  init(_ occurrences: [DayReason.Occurrence]) { self.occurrences = occurrences }
+
+  var body: some View {
+    ForEach(occurrences) { occurrence in
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.m) {
+        Text(verbatim: occurrence.time)
+          .foregroundStyle(Palette.textTertiary)
+        if let symbol = occurrence.symbol {
+          Text(verbatim: symbol)
+            .fontWeight(.semibold)
+            .foregroundStyle(Palette.textPrimary)
+        }
+        Spacer(minLength: Tokens.Space.s)
+        if let until = occurrence.until {
+          Text(verbatim: until)
+            .foregroundStyle(Palette.textQuaternary)
         }
       }
+      .font(Tokens.Typography.calloutMono)
+      .padding(.vertical, Tokens.Space.xs)
+      .accessibilityElement(children: .combine)
+      Divider().overlay(Palette.separator)
+    }
+  }
+}
+
+/// The owner's own trades of a recorded day, a plain grey line, never a warning: "Your own
+/// trades in the account: SOFI, UK." Nothing when there were none.
+public struct OwnTradesLine: View {
+  let text: String?
+
+  public init(_ clean: CleanDay) { text = DayReason.ownTrades(clean) }
+
+  public var body: some View {
+    if let text {
+      Label {
+        Text(verbatim: text).fixedSize(horizontal: false, vertical: true)
+      } icon: {
+        Image(systemName: Symbols.ownTrades)
+      }
+      .font(Tokens.Typography.caption)
+      .foregroundStyle(Palette.textTertiary)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 }
