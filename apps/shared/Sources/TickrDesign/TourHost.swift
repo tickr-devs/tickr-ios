@@ -150,8 +150,9 @@ struct TourLayer: View {
   let usesRoom: Bool
   /// The tip's height as drawn: it goes below its target only where it fits above the bar.
   @State private var tipHeight: CGFloat = 0
-  /// The bar's top in the layer, as drawn.
-  @State private var barTop: CGFloat?
+  /// The bar's height, the Mac's keys under it included: its top is that far above its room's
+  /// bottom margin, known as soon as the room is, before the bar is drawn there.
+  @State private var barHeight: CGFloat?
   /// How far above the bar the ✕ ask reaches while it shows (`TourBar`).
   @State private var ask: CGFloat = 0
   @Environment(\.tourRegularScreens) private var regular
@@ -168,9 +169,6 @@ struct TourLayer: View {
     self.usesRoom = usesRoom
     _arrival = State(initialValue: step)
   }
-
-  /// The layer's coordinate space, for the bar's top.
-  nonisolated static let space = "tourLayer"
 
   var body: some View {
     ZStack {
@@ -203,7 +201,7 @@ struct TourLayer: View {
         let beside = Self.spot(tour.landing, in: global) ?? spot
         let room = Self.room(usesRoom ? (tour.settling ? tour.heldRoom : tour.room) : nil, in: global)
         // The tip keeps a margin above the bar, and above the ✕ ask while it shows.
-        let top = barTop ?? proxy.size.height
+        let top = barHeight.map { room.maxY - Tokens.Tour.barMargin - $0 } ?? proxy.size.height
         let floor = top - Tokens.Tour.barMargin - ask
         let reach = Tokens.Tour.gap + Tokens.Tour.arrowHeight
         // Below the target where the tip fits above the bar, else above it.
@@ -237,7 +235,6 @@ struct TourLayer: View {
         }
         bar(in: room)
       }
-      .coordinateSpace(.named(Self.space))
     }
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
@@ -250,7 +247,7 @@ struct TourLayer: View {
     // A new tip's target is still being put in place (a screen sliding in, a form sizing its rows,
     // the bar's room changing): the ring waits on the last target until the new one has held
     // still for a moment, or for at most a while, then moves once and the new tip shows.
-    .task(id: Settle(step: step, spot: tour.spot, landing: tour.landing, room: tour.room, barTop: barTop,
+    .task(id: Settle(step: step, spot: tour.spot, landing: tour.landing, room: tour.room, barHeight: barHeight,
       tipHeight: tipHeight, arrived: arrived)) {
       await settle(after: Tokens.Tour.settle)
     }
@@ -290,7 +287,7 @@ struct TourLayer: View {
     let spot: CGRect?
     let landing: CGRect?
     let room: CGRect?
-    let barTop: CGFloat?
+    let barHeight: CGFloat?
     let tipHeight: CGFloat
     let arrived: ContinuousClock.Instant?
   }
@@ -321,7 +318,6 @@ struct TourLayer: View {
     return VStack(spacing: Tokens.Space.xs) {
       TourBar(step: step, tour: tour, ask: $ask)
         .frame(width: width)
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { barTop = $0 }
         // A screen scrolling its target into view keeps it above the bar.
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
           tour.clearance.floor = top - Tokens.Tour.barMargin
@@ -336,6 +332,7 @@ struct TourLayer: View {
         .accessibilityHidden(true)
       #endif
     }
+    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
     .padding(.bottom, Tokens.Tour.barMargin)
     .frame(width: room.width, height: room.height, alignment: .bottom)
     .position(x: room.midX, y: room.midY)
