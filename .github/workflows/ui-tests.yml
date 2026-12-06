@@ -42,7 +42,24 @@ jobs:
         run: |
           xcodebuild -workspace Tickr.xcworkspace -scheme "Tickr macOS" \
             -destination "platform=macOS" -derivedDataPath apps/macos/build/xcode \
-            CODE_SIGN_IDENTITY=- test
+            -resultBundlePath "$RUNNER_TEMP/ui-tests.xcresult" CODE_SIGN_IDENTITY=- test
+      # The tour's move between tips, picture by picture (TourMotionUITests), kept to be read
+      # frame by frame. Pictures of the app on the fixtures only.
+      - name: Keep the tour motion pictures
+        if: always()
+        run: |
+          [ -d "$RUNNER_TEMP/ui-tests.xcresult" ] || exit 0
+          mkdir -p "$RUNNER_TEMP/tour-motion"
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ui-tests.xcresult" \
+            --output-path "$RUNNER_TEMP/tour-motion" \
+            --test-id "TourMotionUITests/testTipNineToTenShowsOnceInPlace()" || true
+      - name: Upload the tour motion pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tour-motion
+          path: ${{ runner.temp }}/tour-motion
+          if-no-files-found: ignore
       # A launch that ends with the app not running (#883: "no window after launch, app state 1")
       # is a crash or an exit at launch; the crash report says which and where. Only the app's
       # own reports are kept (exception, backtrace; they hold no environment).
