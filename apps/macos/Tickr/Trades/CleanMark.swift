@@ -29,8 +29,7 @@ struct CleanMark: View {
     case .clean:
       return String(localized: L10n.Trades.cleanDay)
     case .notClean:
-      // The causes in plain words, one a line, as on the day card; the bot's own text is in
-      // the card's "Details".
+      // The causes in plain words, one a line; the badge opens their facts.
       return ([clean.needsLookTitle] + DayReason.list(clean).map(\.title)).joined(separator: Format.lineSeparator)
     case .unknown:
       return String(localized: L10n.Trades.cleanUnknown(ApiText.prose(clean.causeCodes, text: clean.cause) ?? Format.missing))
@@ -54,19 +53,26 @@ struct CleanBadge: View {
     switch clean.verdict {
     case .clean:
       badge(verbatim: String(localized: L10n.Trades.cleanBadge), note: L10n.Trades.recordsAgree, color: Palette.profitText)
-    case .notClean: badge(verbatim: clean.needsLookTitle, note: L10n.Trades.recordsDiffer, color: Palette.warningText)
+    case .notClean:
+      // The badge opens every cause in plain words, a popover from it (board DayReasons look B).
+      HStack(spacing: Tokens.Space.s) {
+        NeedsLookButton(clean)
+        if showsNote { note(L10n.Trades.recordsDiffer) }
+      }
     case .unknown: EmptyView()
     }
+  }
+
+  private func note(_ text: LocalizedStringResource) -> some View {
+    Text(text)
+      .font(Tokens.Typography.captionMono)
+      .foregroundStyle(Palette.textQuaternary)
   }
 
   private func badge(verbatim title: String, note: LocalizedStringResource, color: Color) -> some View {
     HStack(spacing: Tokens.Space.s) {
       Badge(verbatim: title, color: color)
-      if showsNote {
-        Text(note)
-          .font(Tokens.Typography.captionMono)
-          .foregroundStyle(Palette.textQuaternary)
-      }
+      if showsNote { self.note(note) }
     }
     .tip(Text(verbatim: CleanMark.text(clean)))
     .accessibilityElement(children: .combine)

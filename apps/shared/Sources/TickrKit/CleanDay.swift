@@ -25,6 +25,43 @@ public enum CleanCauseKind: String, Codable, Sendable, CaseIterable {
   }
 }
 
+/// One time a cause happened: when it began and ended, and the symbol it was about.
+public struct CleanOccurrence: Codable, Hashable, Sendable {
+  public let at: WireTime
+  /// When it ended (the fence cleared, the records agreed again); nil when the journal does not say.
+  public let endedAt: WireTime?
+  /// The symbol it was about; nil when the bot's records name none.
+  public let symbol: String?
+  /// The bot's own words for it, kept for the round trip only: the apps describe a cause from its
+  /// kind and facts.
+  public let text: String
+  public let textCodes: [ReasonV1]
+
+  enum CodingKeys: String, CodingKey {
+    case at, symbol, text
+    case endedAt = "ended_at"
+    case textCodes = "text_codes"
+  }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    at = try c.decode(WireTime.self, forKey: .at)
+    endedAt = try c.decodeNullable(WireTime.self, forKey: .endedAt)
+    symbol = try c.decodeNullable(String.self, forKey: .symbol)
+    text = try c.decode(String.self, forKey: .text)
+    textCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .textCodes) ?? []
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(at, forKey: .at)
+    try c.encodeNullable(endedAt, forKey: .endedAt)
+    try c.encodeNullable(symbol, forKey: .symbol)
+    try c.encode(text, forKey: .text)
+    try c.encode(textCodes, forKey: .textCodes)
+  }
+}
+
 /// One reason a day was not clean, with the journal entries that show it.
 public struct CleanCause: Codable, Hashable, Sendable {
   public let kind: CleanCauseKind
@@ -36,11 +73,24 @@ public struct CleanCause: Codable, Hashable, Sendable {
   public let count: Int?
   /// `text` as codes (docs/api.md, "Reason codes").
   public let textCodes: [ReasonV1]
+  /// Every occurrence's symbol, sorted; empty from a bot that predates the field.
+  public let symbols: [String]
+  /// The first and the last occurrence's start; nil when there is none.
+  public let firstAt: WireTime?
+  public let lastAt: WireTime?
+  /// How long the records differed (a mismatch) or a position had no verified stop, in seconds;
+  /// nil for other kinds or when not known.
+  public let impactSeconds: Int?
+  /// Each time it happened, oldest first.
+  public let occurrences: [CleanOccurrence]
 
   enum CodingKeys: String, CodingKey {
-    case kind, text, count
+    case kind, text, count, symbols, occurrences
     case journalSeqs = "journal_seqs"
     case textCodes = "text_codes"
+    case firstAt = "first_at"
+    case lastAt = "last_at"
+    case impactSeconds = "impact_seconds"
   }
 
   public init(from decoder: Decoder) throws {
@@ -50,6 +100,25 @@ public struct CleanCause: Codable, Hashable, Sendable {
     journalSeqs = try c.decode([Int].self, forKey: .journalSeqs)
     count = try c.decodeIfPresent(Int.self, forKey: .count)
     textCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .textCodes) ?? []
+    symbols = try c.decodeIfPresent([String].self, forKey: .symbols) ?? []
+    firstAt = try c.decodeIfPresent(WireTime.self, forKey: .firstAt)
+    lastAt = try c.decodeIfPresent(WireTime.self, forKey: .lastAt)
+    impactSeconds = try c.decodeIfPresent(Int.self, forKey: .impactSeconds)
+    occurrences = try c.decodeIfPresent([CleanOccurrence].self, forKey: .occurrences) ?? []
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(kind, forKey: .kind)
+    try c.encode(text, forKey: .text)
+    try c.encode(journalSeqs, forKey: .journalSeqs)
+    try c.encodeNullable(count, forKey: .count)
+    try c.encode(textCodes, forKey: .textCodes)
+    try c.encode(symbols, forKey: .symbols)
+    try c.encodeNullable(firstAt, forKey: .firstAt)
+    try c.encodeNullable(lastAt, forKey: .lastAt)
+    try c.encodeNullable(impactSeconds, forKey: .impactSeconds)
+    try c.encode(occurrences, forKey: .occurrences)
   }
 }
 
@@ -68,6 +137,9 @@ public struct CleanDay: Codable, Hashable, Sendable {
   public let dayEndSeq: Int?
   /// `cause` as codes (docs/api.md, "Reason codes"); empty when there is none.
   public let causeCodes: [ReasonV1]
+  /// Symbols of positions the bot did not open (the owner's own trades) held that date: never a
+  /// cause, shown as a plain line.
+  public let ownSymbols: [String]
 
   enum CodingKeys: String, CodingKey {
     case verdict, cause, causes
@@ -76,6 +148,7 @@ public struct CleanDay: Codable, Hashable, Sendable {
     case lastReconcileAt = "last_reconcile_at"
     case dayEndSeq = "day_end_seq"
     case causeCodes = "cause_codes"
+    case ownSymbols = "own_symbols"
   }
 
   public init(from decoder: Decoder) throws {
@@ -88,6 +161,7 @@ public struct CleanDay: Codable, Hashable, Sendable {
     lastReconcileAt = try c.decodeNullable(WireTime.self, forKey: .lastReconcileAt)
     dayEndSeq = try c.decodeNullable(Int.self, forKey: .dayEndSeq)
     causeCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .causeCodes) ?? []
+    ownSymbols = try c.decodeIfPresent([String].self, forKey: .ownSymbols) ?? []
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -100,5 +174,6 @@ public struct CleanDay: Codable, Hashable, Sendable {
     try c.encodeNullable(lastReconcileAt, forKey: .lastReconcileAt)
     try c.encodeNullable(dayEndSeq, forKey: .dayEndSeq)
     try c.encode(causeCodes, forKey: .causeCodes)
+    try c.encode(ownSymbols, forKey: .ownSymbols)
   }
 }

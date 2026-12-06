@@ -5594,6 +5594,40 @@
         }
       }
     },
+    "kit.dayReason.at" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ET"
+          }
+        }
+      }
+    },
+    "kit.dayReason.between" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@–%2$@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@–%2$@ ET"
+          }
+        }
+      }
+    },
     "kit.dayReason.dayEnd" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5686,53 +5720,19 @@
         }
       }
     },
-    "kit.dayReason.details" : {
+    "kit.dayReason.everyTime" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Details"
+            "value" : "Every time"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detalles"
-          }
-        }
-      }
-    },
-    "kit.dayReason.journalRow" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Journal row %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fila del diario %@"
-          }
-        }
-      }
-    },
-    "kit.dayReason.journalRows" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Journal rows %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filas del diario %@"
+            "value" : "Todas las veces"
           }
         }
       }
@@ -5829,6 +5829,23 @@
         }
       }
     },
+    "kit.dayReason.needsLookLink" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs a look · %lld ›"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requiere revisión · %lld ›"
+          }
+        }
+      }
+    },
     "kit.dayReason.other" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5852,13 +5869,47 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The bot's own words are in Details."
+            "value" : "A newer bot sent a reason this app doesn't know yet. Update the app to read it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las palabras del bot están en Detalles."
+            "value" : "Un bot más nuevo envió un motivo que esta app aún no conoce. Actualiza la app para leerlo."
+          }
+        }
+      }
+    },
+    "kit.dayReason.ownTrades" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own trades in the account: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus propias operaciones en la cuenta: %@."
+          }
+        }
+      }
+    },
+    "kit.dayReason.paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entries paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entradas en pausa"
           }
         }
       }
@@ -5893,6 +5944,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La cerró un problema con el stop, una pérdida de datos o un comando de emergencia."
+          }
+        }
+      }
+    },
+    "kit.dayReason.symbols" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbols"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Símbolos"
+          }
+        }
+      }
+    },
+    "kit.dayReason.times" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Times"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veces"
           }
         }
       }
@@ -6002,6 +6087,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El bot la cierra si el stop no se confirma a tiempo."
+          }
+        }
+      }
+    },
+    "kit.dayReason.until" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "until %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hasta las %@"
+          }
+        }
+      }
+    },
+    "kit.dayReason.when" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuándo"
+          }
+        }
+      }
+    },
+    "kit.dayReason.withoutStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without a stop"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin stop"
           }
         }
       }

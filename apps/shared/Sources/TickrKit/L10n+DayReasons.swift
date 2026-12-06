@@ -21,7 +21,7 @@ extension L10n {
   static var dayReasonMismatch: LocalizedStringResource {
     LocalizedStringResource("kit.dayReason.mismatch", defaultValue: "Records and the broker differed", bundle: bundle)
   }
-  /// The same, with the number of reconcile passes and fences that found a difference.
+  /// The same, with the number of times the records differed.
   static func dayReasonMismatches(_ count: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.dayReason.mismatches", defaultValue: "Records and the broker differed \(count) times",
       bundle: bundle)
@@ -64,18 +64,52 @@ extension L10n {
     LocalizedStringResource("kit.dayReason.other", defaultValue: "Other reason", bundle: bundle)
   }
   static var dayReasonOtherHint: LocalizedStringResource {
-    LocalizedStringResource("kit.dayReason.otherHint", defaultValue: "The bot's own words are in Details.", bundle: bundle)
+    LocalizedStringResource("kit.dayReason.otherHint",
+      defaultValue: "A newer bot sent a reason this app doesn't know yet. Update the app to read it.", bundle: bundle)
   }
-  /// Details: the one journal entry of a cause.
-  static func dayReasonJournalRow(_ seqs: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.dayReason.journalRow", defaultValue: "Journal row \(seqs)", bundle: bundle)
+  /// The badge as the link that opens the causes ("Needs a look · 2 ›").
+  static func needsLookLink(_ count: Int) -> LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.needsLookLink", defaultValue: "Needs a look · \(count) ›", bundle: bundle)
   }
-  /// Details: the journal entries of a cause.
-  static func dayReasonJournalRows(_ seqs: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.dayReason.journalRows", defaultValue: "Journal rows \(seqs)", bundle: bundle)
+  /// A cause's facts: the symbols it was about.
+  static var dayReasonSymbols: LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.symbols", defaultValue: "Symbols", bundle: bundle)
   }
-  /// The link and the sheet title that show the bot's own text of each cause.
-  static var dayReasonDetails: LocalizedStringResource {
-    LocalizedStringResource("kit.dayReason.details", defaultValue: "Details", bundle: bundle)
+  /// A cause's facts: when it happened.
+  static var dayReasonWhen: LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.when", defaultValue: "When", bundle: bundle)
+  }
+  /// When, one time ("10:42 ET").
+  static func dayReasonAt(_ time: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.at", defaultValue: "\(time) ET", bundle: bundle)
+  }
+  /// When, from the first time to the last ("11:02–11:41 ET").
+  static func dayReasonBetween(_ from: String, _ to: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.between", defaultValue: "\(from)–\(to) ET", bundle: bundle)
+  }
+  /// A cause's facts: how many times it happened.
+  static var dayReasonTimes: LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.times", defaultValue: "Times", bundle: bundle)
+  }
+  /// A mismatch's impact: how long new entries were paused.
+  static var dayReasonPaused: LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.paused", defaultValue: "Entries paused", bundle: bundle)
+  }
+  /// An unprotected position's impact: how long it had no confirmed stop.
+  static var dayReasonWithoutStop: LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.withoutStop", defaultValue: "Without a stop", bundle: bundle)
+  }
+  /// The link to every time a cause happened, and the title of what it opens.
+  static var dayReasonEveryTime: LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.everyTime", defaultValue: "Every time", bundle: bundle)
+  }
+  /// One time a cause happened: when it ended ("until 11:03").
+  static func dayReasonUntil(_ time: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.until", defaultValue: "until \(time)", bundle: bundle)
+  }
+  /// The owner's own trades of the day, never a cause ("Your own trades in the account: UK, SOFI.").
+  static func dayReasonOwnTrades(_ symbols: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.dayReason.ownTrades", defaultValue: "Your own trades in the account: \(symbols).",
+      bundle: bundle)
   }
 }
