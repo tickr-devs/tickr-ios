@@ -478,6 +478,30 @@ extension AppModel {
     }
     return events.map { TickerItem(id: $0.id, tag: $0.tag, text: $0.text, tone: $0.tone.tickerTone) }
   }
+
+  /// Whether a click on the strip's items can open anything: not on the quiet item alone.
+  static func tickerOpens(_ items: [TickerItem]) -> Bool {
+    items.contains { $0.id != quietTickerID }
+  }
+
+  /// A click on the event strip: the Overview opens with the event's journal line marked (a
+  /// recorded day's trade: the line of its close). The quiet item opens nothing.
+  func showInJournal(_ id: String) {
+    let event: Board.Event?
+    if let status, isLive {
+      event = Board.events(status).first { $0.id == id }
+    } else {
+      event = shownTrades.first { $0.tradeId == id }.map {
+        Board.Event(id: $0.tradeId, time: $0.closedAt.date, tag: Board.exitReasonTitle($0.exitReason),
+          text: $0.symbol, tone: Board.exitTone($0.exitReason, result: $0.resultUsd.value))
+      }
+    }
+    guard let event else { return }
+    section = .overview
+    symbolsTab = nil
+    journalFocus = event
+    journalReveal = true
+  }
 }
 
 /// The design's event strip under the title bar: the ticker across the screen's whole width on a
@@ -491,7 +515,13 @@ struct EventStrip: View {
 
   var body: some View {
     // Scrolls only while the bot is at work (OrnamentGate); still on a recorded day, stopped or stale.
-    Ticker(model.tickerItems, moving: model.ornamentsMove(reduceMotion: reduceMotion))
+    // A click on an event opens the Overview's journal at it; the quiet item opens nothing, so
+    // it offers no action and no link pointer.
+    let items = model.tickerItems
+    let opens = AppModel.tickerOpens(items)
+    Ticker(items, moving: model.ornamentsMove(reduceMotion: reduceMotion),
+      open: opens ? { model.showInJournal($0) } : nil)
+      .linkPointer(opens)
       .frame(height: Tokens.Size.ticker)
       .padding(.horizontal, Tokens.Space.l)
       .padding(.vertical, Tokens.Space.xs)

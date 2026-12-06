@@ -177,6 +177,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
         .padding(.bottom, Tokens.Space.xl)
         // The first-run tour's tip brings its target into view.
         .tourScroll(reader)
+        // A journal line a ticker tap picked brings itself into view.
+        .environment(\.pageScroll, reader)
       }
     }
     .scrollEdgeHints()

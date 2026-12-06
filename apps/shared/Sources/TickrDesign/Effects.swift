@@ -196,30 +196,47 @@ extension TickerItem.Tone {
   }
 }
 
-/// A slowly scrolling strip of recent events (a marquee), paused when `moving` is false or Reduce
-/// Motion is on; then it is an ordinary horizontal scroll view.
+/// A slowly scrolling strip of recent events (a marquee) at `Motion.tickerSpeed` on every
+/// platform, whatever the row's length, so a line can be read as it passes. Held under a finger
+/// (or under the pointer on the Mac) it stands still. Paused when `moving` is false or Reduce
+/// Motion is on; then it is an ordinary horizontal scroll view. `open`: a tap (a click) on an
+/// event, moving or still, opens it, given its id; VoiceOver offers each event as an action.
 public struct Ticker: View {
+  /// The row's own coordinate space, where each event's span is measured for a tap.
+  nonisolated static let rowSpace = "ticker-row"
+
   let items: [TickerItem]
   let moving: Bool
-  let pace: MarqueePace
+  let open: ((String) -> Void)?
+  /// Each event's span across the row, in points, by id.
+  @State private var spans: [String: ClosedRange<CGFloat>] = [:]
 
-  public init(_ items: [TickerItem], moving: Bool = true, speed: Double = Tokens.Motion.tickerSpeed) {
-    self.init(items, moving: moving, pace: .speed(speed))
-  }
-
-  /// `loopSeconds`: the whole row passes once in this many seconds, however long it is.
-  public init(_ items: [TickerItem], moving: Bool = true, loopSeconds: Double) {
-    self.init(items, moving: moving, pace: .loop(seconds: loopSeconds))
-  }
-
-  private init(_ items: [TickerItem], moving: Bool, pace: MarqueePace) {
+  public init(_ items: [TickerItem], moving: Bool = true, open: ((String) -> Void)? = nil) {
     self.items = items
     self.moving = moving
-    self.pace = pace
+    self.open = open
   }
 
   public var body: some View {
-    Marquee(moving: moving && !items.isEmpty, content: items, pace: pace) { row }
+    Marquee(moving: moving && !items.isEmpty, content: items, onTap: open.map { open in
+      { x in if let id = item(at: x) { open(id) } }
+    }) { row }
+    .onChange(of: items.map(\.id)) { _, current in
+      spans = spans.filter { current.contains($0.key) }
+    }
+    .accessibilityActions {
+      if let open {
+        ForEach(items) { item in
+          Button { open(item.id) } label: { Text(item.tag + JournalLine.space + item.text) }
+        }
+      }
+    }
+  }
+
+  /// The shown event under `x` across the row; nil in a gap between two. Only the shown events
+  /// count: a span measured for an event that left the row may lie under another one now.
+  private func item(at x: CGFloat) -> String? {
+    items.first { spans[$0.id]?.contains(x) == true }?.id
   }
 
   /// The design's ticker pills: a ringed dot and the bold tag in the event's colour, then the
@@ -243,147 +260,14 @@ public struct Ticker: View {
         .padding(.vertical, Tokens.Space.xxs / 2)
         .background(Palette.surface, in: Capsule())
         .overlay(Capsule().strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
+        .onGeometryChange(for: ClosedRange<CGFloat>.self) {
+          let frame = $0.frame(in: .named(Self.rowSpace))
+          return frame.minX...frame.maxX
+        } action: { spans[item.id] = $0 }
       }
     }
     .padding(.trailing, Tokens.Space.s)
+    .coordinateSpace(.named(Self.rowSpace))
   }
 
-}
-
-/// A row that scrolls slowly to the left in a loop, faded at both ends, paused when `moving` is
-/// false or Reduce Motion is on; then it is an ordinary horizontal scroll view.
-///
-/// The row is drawn into a picture once per change of `content` (or of appearance) and Core
-/// Animation scrolls it (`MarqueeLayer`), so the scroll costs the app nothing per frame. Hover
-/// help on the scrolling row is not shown; VoiceOver reads the live row.
-public struct Marquee<Row: View>: View {
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.colorScheme) private var colorScheme
-  @Environment(\.displayScale) private var displayScale
-  @Environment(\.locale) private var locale
-  @Environment(\.dynamicTypeSize) private var typeSize
-  @Environment(\.colorSchemeContrast) private var contrast
-  @State private var picture: [CGImage] = []
-  /// Width of the live row, in points: what the picture's tiles cover.
-  @State private var rowWidth: CGFloat = 0
-  let moving: Bool
-  /// What the row shows; a change draws the picture again.
-  let content: AnyHashable
-  let pace: MarqueePace
-  let row: Row
-
-  public init(
-    moving: Bool = true, content: AnyHashable, pace: MarqueePace = .speed(Tokens.Motion.tickerSpeed),
-    @ViewBuilder row: () -> Row
-  ) {
-    self.moving = moving
-    self.content = content
-    self.pace = pace
-    self.row = row()
-  }
-
-  /// Points per second for the row's current width.
-  private var speed: Double {
-    switch pace {
-    case .speed(let speed): return speed
-    case .loop(let seconds): return seconds > 0 ? Double(rowWidth) / seconds : 0
-    }
-  }
-
-  /// Everything the picture depends on.
-  private struct PictureKey: Hashable {
-    let content: AnyHashable
-    let scheme: ColorScheme
-    let scale: CGFloat
-    let locale: Locale
-    let typeSize: DynamicTypeSize
-    let contrast: ColorSchemeContrast
-    let width: CGFloat
-  }
-
-  public var body: some View {
-    Group {
-      if moving && !reduceMotion {
-        ZStack(alignment: .leading) {
-          // The live row, invisible: it gives the strip its height and the picture its width.
-          row.fixedSize().hidden()
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
-          if !picture.isEmpty {
-            MarqueeLayer(tiles: picture, scale: displayScale, speed: speed)
-              .accessibilityRepresentation { row }
-          }
-        }
-        // minWidth 0: the strip takes the width it is offered, never the width of its row
-        // (else it widens the whole screen and pushes everything else off the sides).
-        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-        .clipped()
-        .task(id: pictureKey) { draw() }
-      } else {
-        ScrollView(.horizontal) { row }
-          .withoutScrollIndicators()
-      }
-    }
-    .mask(LinearGradient(
-      stops: [.init(color: .clear, location: 0), .init(color: .black, location: MarqueeLayout.fadeEdge),
-        .init(color: .black, location: 1 - MarqueeLayout.fadeEdge), .init(color: .clear, location: 1)],
-      startPoint: .leading, endPoint: .trailing))
-    .accessibilityElement(children: .combine)
-  }
-
-  private var pictureKey: PictureKey {
-    PictureKey(
-      content: content, scheme: colorScheme, scale: displayScale, locale: locale, typeSize: typeSize,
-      contrast: contrast, width: rowWidth)
-  }
-
-  /// Draws the row into the picture the layer scrolls. A renderer does not inherit the screen's
-  /// environment, so what the row's look depends on is passed in. Increased contrast cannot be
-  /// set on a view (it is read-only), so a change of it only redraws; the palette has one value
-  /// per appearance.
-  private func draw() {
-    picture = MarqueeTiles.render(
-      row.environment(\.colorScheme, colorScheme)
-        .environment(\.locale, locale)
-        .environment(\.dynamicTypeSize, typeSize),
-      width: rowWidth, scale: displayScale)
-  }
-}
-
-/// A long row drawn as several pictures side by side. A renderer draws a picture wider than its
-/// largest texture as blank (an iPhone's ticker at @3x passed 8,192 pixels and showed nothing,
-/// 2026-11-15), so no tile is wider than `maxPixels`.
-enum MarqueeTiles {
-  /// Widest tile, in pixels: well under the 8,192-pixel texture limit a renderer met on iPhone.
-  static let maxPixels: CGFloat = 4096
-
-  /// Where each tile starts in the row and how wide it is, in points. Every tile but the last is
-  /// a whole number of points, so the tiles meet on pixel edges at any whole display scale.
-  static func spans(width: CGFloat, scale: CGFloat) -> [(x: CGFloat, width: CGFloat)] {
-    guard width > 0, scale > 0 else { return [] }
-    let step = max(1, (maxPixels / scale).rounded(.down))
-    return stride(from: 0, to: width, by: step).map { x in (x: x, width: min(step, width - x)) }
-  }
-
-  /// The row (laid out at its ideal size) as tiles at `scale` pixels per point, left to right.
-  /// Empty when the row has no width yet or a tile could not be drawn.
-  @MainActor
-  static func render(_ row: some View, width: CGFloat, scale: CGFloat) -> [CGImage] {
-    var tiles: [CGImage] = []
-    for span in spans(width: width, scale: scale) {
-      let renderer = ImageRenderer(
-        content: row.fixedSize()
-          .offset(x: -span.x)
-          .frame(width: span.width, alignment: .leading)
-          .clipped())
-      renderer.scale = scale
-      guard let tile = renderer.cgImage else { return [] }
-      tiles.append(tile)
-    }
-    return tiles
-  }
-}
-
-private enum MarqueeLayout {
-  /// Share of a marquee's width that fades out at each end.
-  static let fadeEdge = 0.06
 }

@@ -11,7 +11,9 @@ import TickrKit
 /// more as fit, so a large window fills its cards instead of leaving them half empty. The rows'
 /// space takes the card's height and never depends on how many rows it holds, so the count cannot
 /// feed back into the card (`RowFit`). Put it last in its card: the link reaches the
-/// card's edges. `row` gets the row's place in the list (0 for the first) and the row.
+/// card's edges. `row` gets the row's place in the list (0 for the first) and the row. `focus`:
+/// a row asked for (a tap on the ticker); `reveal`: its request to be brought into view is not
+/// yet met: when the card does not show the row, the sheet opens (once: the row meets the request).
 public struct CappedList<Item, ID: Hashable, Row: View>: View {
   let items: [Item]
   let id: KeyPath<Item, ID>
@@ -20,6 +22,8 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
   let spacing: CGFloat
   let endsCard: Bool
   let fills: Bool
+  let focus: ID?
+  let reveal: Bool
   let row: (Int, Item) -> Row
   @State private var showsAll = false
   /// Each shown row's height as last laid out, by id.
@@ -36,7 +40,7 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
   /// `fills`: false keeps the card at `limit` rows however tall it is (a board that caps the list).
   public init(
     _ items: [Item], id: KeyPath<Item, ID>, title: LocalizedStringResource, limit: Int = Tokens.Lists.cappedRows,
-    spacing: CGFloat = Tokens.Space.s, endsCard: Bool = true, fills: Bool = true,
+    spacing: CGFloat = Tokens.Space.s, endsCard: Bool = true, fills: Bool = true, focus: ID? = nil, reveal: Bool = false,
     @ViewBuilder row: @escaping (Int, Item) -> Row
   ) {
     self.items = items
@@ -46,14 +50,14 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
     self.spacing = spacing
     self.endsCard = endsCard
     self.fills = fills
+    self.focus = focus
+    self.reveal = reveal
     self.row = row
   }
 
   public var body: some View {
     let ids = items.map { $0[keyPath: id] }
-    let measured = ids.map { heights[$0].map(Double.init) }
-    let cap = ListCap(heights: measured, available: fills ? Double(available) : 0, spacing: Double(spacing),
-      limit: limit)
+    let cap = listCap(ids)
     let shown = Array(zip(ids.prefix(cap.shown), items.prefix(cap.shown)).enumerated())
     VStack(alignment: .leading, spacing: 0) {
       Color.clear
@@ -81,6 +85,12 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
         .onChange(of: ids) { _, current in
           heights = heights.filter { current.contains($0.key) }
         }
+        // A row asked for below the card's last: the sheet opens on it, once the rows are laid out.
+        .task(id: reveal ? focus : nil) {
+          await Task.yield()
+          guard reveal, let focus, let index = ids.firstIndex(of: focus), index >= listCap(ids).shown else { return }
+          showsAll = true
+        }
       if cap.hidden > 0 {
         CardFooterLink(ListWords.showAll, count: items.count) { showsAll = true }
           .padding(.top, Tokens.Space.m)
@@ -91,13 +101,23 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
             let all = Array(zip(ids, items).enumerated())
             CardSheet(title: title, subtitle: ListWords.allLatestFirst(items.count),
               close: { open.wrappedValue = false }, rows: {
-                VStack(alignment: .leading, spacing: spacing) {
-                  ForEach(all, id: \.element.0) { index, pair in row(index, pair.1) }
+                // The sheet's own scroll reader: a row asked for brings itself into view in it.
+                ScrollViewReader { proxy in
+                  VStack(alignment: .leading, spacing: spacing) {
+                    ForEach(all, id: \.element.0) { index, pair in row(index, pair.1) }
+                  }
+                  .environment(\.pageScroll, proxy)
                 }
               })
           }
       }
     }
+  }
+
+  /// How many rows the card shows of `ids`, from the rows' heights as last laid out.
+  private func listCap(_ ids: [ID]) -> ListCap {
+    ListCap(heights: ids.map { heights[$0].map(Double.init) }, available: fills ? Double(available) : 0,
+      spacing: Double(spacing), limit: limit)
   }
 }
 

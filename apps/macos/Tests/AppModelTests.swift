@@ -759,6 +759,32 @@ struct AppModelTests {
     #expect(!model.ornamentsMove(reduceMotion: false))
   }
 
+  @Test("A click on the event strip opens the Overview at the event's journal line, once; leaving it ends the mark")
+  func eventStripOpensTheJournal() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let status = try #require(model.status)
+    let event = try #require(Board.events(status).first)
+    model.section = .risk
+    model.showInJournal(event.id)
+    #expect(model.section == .overview && model.symbolsTab == nil)
+    #expect(model.journalFocus == event && model.journalReveal)
+    // The quiet item offers nothing to open; it and an id the strip no longer shows change nothing.
+    let quiet = TickerItem(id: AppModel.quietTickerID, tag: "", text: "", tone: .muted)
+    #expect(!AppModel.tickerOpens([quiet]))
+    #expect(AppModel.tickerOpens([quiet, TickerItem(id: event.id, tag: "", text: "", tone: .teal)]))
+    model.journalReveal = false
+    model.showInJournal(AppModel.quietTickerID)
+    model.showInJournal("gone")
+    #expect(model.journalFocus == event && !model.journalReveal)
+    // A screen over the Overview, or another section, ends the mark.
+    model.symbolsTab = .fastMovers
+    #expect(model.journalFocus == nil)
+    model.showInJournal(event.id)
+    model.section = .chart
+    #expect(model.journalFocus == nil && !model.journalReveal)
+  }
+
   @Test("Today's tile pulses for a trade or a position, not for another read of the same day")
   func todayEvent() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)

@@ -204,3 +204,23 @@ extension AppModelTests {
     RouteProtocol.routes.withLock { $0.bodies["/flow"] = nil }
   }
 }
+
+extension AppModelTests {
+  @Test("On a recorded day a click on a trade in the event strip marks the line of its close")
+  func recordedTradeOpensTheJournalAtItsClose() async throws {
+    let model = try await Self.modelWithDays()
+    let live = try #require(model.status.flatMap { Board.events($0).first })
+    model.selectedDay = try WireDate("2026-11-15")
+    try await Self.waitForPick(model)
+    let trade = try #require(model.shownTrades.first)
+    model.section = .trades
+    // An event of the live status is not on this day's strip.
+    model.showInJournal(live.id)
+    #expect(model.journalFocus == nil && model.section == .trades)
+    model.showInJournal(trade.tradeId)
+    let event = try #require(model.journalFocus)
+    #expect(model.section == .overview && model.journalReveal)
+    #expect(event.id == trade.tradeId && event.time == trade.closedAt.date && event.text == trade.symbol)
+    #expect(event.tone == Board.exitTone(trade.exitReason, result: trade.resultUsd.value))
+  }
+}

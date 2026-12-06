@@ -67,6 +67,12 @@ struct ActivityView: View {
     .loadsInPlace(activity.selectedDay == nil || activity.day != nil)
     .jumps(on: section)
     .jumps(on: activity.selectedDay)
+    // A tap on Home's ticker: today's pane that lists the event, its line marked.
+    .onChange(of: model.journalFocus?.id, initial: true) { _, id in
+      guard id != nil, let event = model.journalFocus else { return }
+      showsCalendar = false
+      section = Board.isRefusal(event) ? .skipped : .journal
+    }
     .task(id: model.connection.url) {
       guard let url = model.connection.url else { return }
       await activity.loadDays(url)
@@ -232,9 +238,10 @@ struct ActivityView: View {
         NotTaken(groups: activity.skipped, failure: activity.skippedFailure)
       case .journal:
         if let lines = activity.journalDay == skippedKey.day ? activity.journal : nil {
-          Journal(events: lines)
+          Journal(events: lines, focus: focus(in: lines), reveal: reveal)
         } else if let status {
-          Journal(events: Board.events(status))
+          let lines = Board.events(status)
+          Journal(events: lines, focus: focus(in: lines), reveal: reveal)
         } else {
           ContentUnavailableView {
             Label { Text(L10n.Activity.pastJournalTitle) } icon: { Image(systemName: "list.bullet.rectangle") }
@@ -246,6 +253,17 @@ struct ActivityView: View {
     }
     .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
     .id(section)
+  }
+
+  /// The line of today's journal a ticker tap asked for; none on a past day.
+  private func focus(in lines: [Board.Event]) -> String? {
+    guard activity.selectedDay == nil, let event = model.journalFocus else { return nil }
+    return Board.focus(of: event, in: lines)
+  }
+
+  /// While the tap's line is still to be brought into view: met once by the line.
+  private var reveal: (() -> Void)? {
+    model.journalReveal ? { model.journalRevealed() } : nil
   }
 }
 
@@ -1220,6 +1238,9 @@ private struct CauseText: View {
 
 private struct Journal: View {
   let events: [Board.Event]
+  /// The line a tap on Home's ticker asked for, marked, and its request to be brought into view.
+  var focus: String?
+  var reveal: (() -> Void)?
 
   var body: some View {
     Group {
@@ -1229,7 +1250,7 @@ private struct Journal: View {
           .foregroundStyle(Palette.textTertiary)
           .frame(maxWidth: .infinity, alignment: .leading)
       } else {
-        JournalLines(events)
+        JournalLines(events, focus: focus, reveal: reveal)
       }
     }
     .padding(.horizontal, Tokens.Space.m)
