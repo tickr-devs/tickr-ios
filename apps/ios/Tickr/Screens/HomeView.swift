@@ -99,7 +99,7 @@ struct HomeView: View {
     .navigationDestination(isPresented: $riskShown) { RiskView().pushedScreen() }
     .navigationDestination(isPresented: $showSettings) { SettingsView().pushedScreen() }
     // The tour's Settings tips open Settings, and the tips after them come back to Home.
-    .onChange(of: tour.step?.screen == .settings) { _, inSettings in
+    .onChange(of: tour.screen == .settings) { _, inSettings in
       showSettings = inSettings
     }
     // Another day lands at once: no crossfade of one day's figures over the other's.

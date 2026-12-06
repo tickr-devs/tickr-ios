@@ -34,8 +34,8 @@ struct RootView: View {
       .environment(\.screenBottomInset, proxy.safeAreaInsets.bottom)
     }
     .onChange(of: model.selectedTab) { _, tab in visits[tab, default: 0] += 1 }
-    .onChange(of: tour.step, initial: true) { _, step in
-      if let step { model.selectedTab = AppTab(step.screen) }
+    .onChange(of: tour.screen, initial: true) { _, screen in
+      if let screen { model.selectedTab = AppTab(screen) }
     }
     // An alarm takes the screen from the tour at once, and a first tour waits until it clears. The
     // demo day's own alarms are an example, never the bot's.

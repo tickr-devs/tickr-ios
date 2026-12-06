@@ -65,4 +65,13 @@ import Testing
     #expect(try #require(aim.anchor(id: id, shift: -5000)).y == 0)
     #expect(aim.anchor(id: CGRect(x: 0, y: 0, width: 10, height: 700), shift: 0) == nil)
   }
+
+  @Test("A scroll stops where its content ends: the target rests short of where it fits")
+  func travelClampsTheShift() {
+    let travel = TourScrollTravel(down: 40, up: 300)
+    #expect(travel.clamp(-200) == -200)
+    #expect(travel.clamp(-500) == -300)
+    #expect(travel.clamp(100) == 40)
+    #expect(TourScrollTravel(down: -5, up: -5).clamp(100) == 0)
+  }
 }

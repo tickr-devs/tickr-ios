@@ -90,6 +90,24 @@ public extension Tokens {
     /// it is moved again, and how many times a tip moves it again after a scroll stops.
     public static let scrollTolerance: CGFloat = 2
     public static let scrollNudges = 2
+    /// From one tip to the next the ring and the tip wait until the new target has held still this
+    /// long, in seconds (a pushed screen slides in, a form sizes its rows), and at most
+    /// `settleLimit` seconds, then move to it once.
+    public static let settle = 0.1
+    public static let settleLimit = 1.0
+    /// How long a new screen takes to slide or rise in, in seconds (a pushed screen 0.35, a sheet
+    /// 0.5): a tip on a new screen waits this long after its target first shows.
+    public static let screenSlide = 0.5
+    /// From one tip to the next the last tip fades where it stands, in seconds.
+    public static let tipLeavesSeconds = 0.15
+    public static let tipLeaves = Animation.easeOut(duration: tipLeavesSeconds)
+    /// When the screen changes after the last tip started fading, in seconds: once its fade is
+    /// drawn to the end.
+    public static let screenAfterTip = 0.2
+    /// The new tip shows at its own place, grown from this share of its size.
+    public static let tipShowScale: CGFloat = 0.96
+    /// How long after the ring and the bar start moving the new tip starts showing, in seconds.
+    public static let tipShowDelay = 0.15
     /// The "Tour ended" toast: how long it shows, in seconds, and its lift above the iPhone's tab
     /// bar, in points.
     public static let toastSeconds = 3.0

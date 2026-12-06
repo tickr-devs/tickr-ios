@@ -234,13 +234,13 @@ struct ScreenColumn: View {
     #if os(macOS)
     // The tour's Settings tips open the Settings window; it closes itself after them. The iPad's
     // Settings sheet opens from its own root.
-    .onChange(of: tour.step?.screen == .settings) { _, inSettings in
+    .onChange(of: tour.screen == .settings) { _, inSettings in
       if inSettings { openSettings() }
     }
     #endif
-    .onChange(of: tour.step, initial: true) { _, step in
-      guard let step else { return }
-      model.section = AppSection(step.screen)
+    .onChange(of: tour.screen, initial: true) { _, screen in
+      guard let screen else { return }
+      model.section = AppSection(screen)
       // A tip on the Overview shows the Overview itself, not the Symbols screen over it.
       model.symbolsTab = nil
     }

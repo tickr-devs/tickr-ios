@@ -345,6 +345,8 @@ extension View {
   func pushedScreen(_ title: LocalizedStringResource) -> some View {
     navigationTitle(Text(title))
       .background { EdgeSwipeBack() }
+      // The tour's bar stands in the pushed screen, which has no tab bar, from the moment it comes.
+      .tourBarRoom(whole: true)
   }
 
   /// A pushed form's bar (Settings, Configuration): its large title and the app's "‹ `back`".
