@@ -260,34 +260,11 @@ struct TourLayer: View {
       screenChanged: tour.screenChanged)
   }
 
-  /// `lit` from its parts: the target's own place once settled; while settling on the same screen,
-  /// the last tip's lit area where this layer drew a tip (also when it is the same step, shown
-  /// again), else nothing.
-  static func lit(spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?, screenChanged: Bool = false)
-    -> CGRect? {
-    guard settling else { return spot }
-    guard drawn != nil, !screenChanged else { return nil }
-    return held
-  }
-
   /// Where the light closes to while nothing is lit (`lit`): the last lit area while its screen
   /// still shows, so that it closes where it stood; then the new target, so that it opens there.
   private var shut: CGRect? {
     Self.shut(spot: tour.spot, held: tour.held, settling: tour.settling,
       newScreenShown: tour.screen == step.screen)
-  }
-
-  /// `shut` from its parts.
-  static func shut(spot: CGRect?, held: CGRect?, settling: Bool, newScreenShown: Bool) -> CGRect? {
-    if settling, !newScreenShown { return held }
-    return spot ?? held
-  }
-
-  /// The light closed to a point: the middle of `area`, or of the layer where there is none.
-  static func closed(_ area: CGRect?, in size: CGSize) -> CGRect {
-    let x = area?.midX ?? size.width / 2
-    let y = area?.midY ?? size.height / 2
-    return CGRect(x: x, y: y, width: 0, height: 0)
   }
 
   /// Ends the tour's settling after `seconds`, unless the wait was started again or ended. A tip on
@@ -301,17 +278,15 @@ struct TourLayer: View {
     var wait = Duration.seconds(seconds)
     if tour.screenChanged, seconds < Tokens.Tour.settleLimit {
       guard let arrived else { return }
-      wait = max(wait, .seconds(Tokens.Tour.screenSlide) - arrived.duration(to: .now))
+      // Only a pushed screen or a sheet slides in; a tab's screen shows at once, and its target's
+      // own moves (rows rising in) restart the wait by themselves.
+      if Self.slides(from: drawn, to: step) {
+        wait = max(wait, .seconds(Tokens.Tour.screenSlide) - arrived.duration(to: .now))
+      }
     }
     try? await Task.sleep(for: wait)
     guard !Task.isCancelled, tour.settling else { return }
     tour.settled()
-  }
-
-  /// Whether `step`'s best target (its first) is on screen.
-  static func bestShown(_ step: TourStep, frames: [TourTarget: CGRect]) -> Bool {
-    guard let best = step.targets.first else { return true }
-    return frames[best] != nil
   }
 
   /// What a settling target's wait restarts on: any move of the target, or a new tip.

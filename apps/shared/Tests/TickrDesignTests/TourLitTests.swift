@@ -44,6 +44,14 @@ import TickrKit
     #expect(TourLayer.closed(nil, in: CGSize(width: 400, height: 900)) == CGRect(x: 200, y: 450, width: 0, height: 0))
   }
 
+  @Test("Only Settings slides in or out; a tab's screen shows at once")
+  func onlySettingsSlides() {
+    #expect(TourLayer.slides(from: .chart, to: .settings))
+    #expect(TourLayer.slides(from: .alerts, to: .problems))
+    #expect(!TourLayer.slides(from: .days, to: .close))
+    #expect(!TourLayer.slides(from: .close, to: .activity))
+  }
+
   @Test("The ring waits for a tip's best target rather than stop on a fallback")
   func waitsForTheBestTarget() {
     #expect(!TourLayer.bestShown(.close, frames: [.position: spot]))
