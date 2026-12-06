@@ -50,6 +50,11 @@ struct TourTipPlacement: Layout {
   /// The lowest the tip's bottom reaches, in this layout's own space: a margin above the bar.
   let floor: CGFloat
 
+  /// The tip's width in a layer `width` wide: the design's, less the gap on each side.
+  static func width(in width: CGFloat) -> CGFloat {
+    min(Tokens.Tour.tipWidth, max(width - Tokens.Tour.gap - Tokens.Tour.gap, 0))
+  }
+
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     proposal.replacingUnspecifiedDimensions()
   }
@@ -57,7 +62,7 @@ struct TourTipPlacement: Layout {
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     guard let tip = subviews.first else { return }
     let gap = Tokens.Tour.gap
-    let width = min(Tokens.Tour.tipWidth, max(bounds.width - gap - gap, 0))
+    let width = Self.width(in: bounds.width)
     let size = tip.sizeThatFits(ProposedViewSize(width: width, height: nil))
     let bottom = min(bounds.maxY - gap, bounds.minY + floor)
     guard let target else {

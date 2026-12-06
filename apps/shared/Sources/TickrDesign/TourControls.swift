@@ -27,10 +27,6 @@ struct TourTip: View {
           .fixedSize(horizontal: false, vertical: true)
       }
     }
-    // A new tip's words fade in over the last one's in the one box: animated as the same text, the
-    // two blend and their lines land apart while the box changes height.
-    .id(step)
-    .transition(.opacity)
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
     .frame(maxWidth: .infinity, alignment: .leading)

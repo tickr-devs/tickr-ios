@@ -72,96 +72,6 @@ extension EnvironmentValues {
   @Entry var tourRegularScreens = false
 }
 
-/// Reports where the marked view is on screen to the one `Tour`, until it leaves, and again each
-/// time it comes back: a tab or section shown again keeps its views and their frames, so no
-/// geometry change reports them, while the copy that leaves takes the target with it.
-struct TourTargetMark: ViewModifier {
-  let target: TourTarget
-  /// One of several views drawing the target together (`tourTarget(_:part:)`).
-  let part: Bool
-  /// This view among others drawing the same target (each tab's own tab bar).
-  @State private var mark = UUID()
-  /// Where the view was last drawn, for its next appearance.
-  @State private var frame: CGRect?
-  /// The scroll view it is drawn in, which scrolls it into view (`tourScroll`).
-  @Environment(\.tourScroller) private var scroller
-
-  func body(content: Content) -> some View {
-    content
-      .onGeometryChange(for: CGRect.self) { proxy in
-        proxy.frame(in: .global)
-      } action: { frame in
-        self.frame = frame
-        report(frame)
-      }
-      .onAppear {
-        guard let frame else { return }
-        report(frame)
-      }
-      .onDisappear { Container.shared.tour().gone(target, mark: mark) }
-      // The scroll's id on a mark behind the view: the view keeps its own identity and id. A part
-      // carries none: its target's first row does (`tourScrollID`), the one id a scroll finds.
-      .background { if !part { Color.clear.id(target) } }
-  }
-
-  private func report(_ frame: CGRect) {
-    Container.shared.tour().report(target, frame: frame, mark: mark, part: part, scroller: scroller)
-  }
-}
-
-/// The scroll id of a target drawn in parts, on its first row, and where that row is: a screen
-/// scrolling to the target moves this row (`tourScrollID(_:)`).
-struct TourScrollID: ViewModifier {
-  let target: TourTarget
-  @State private var mark = UUID()
-
-  func body(content: Content) -> some View {
-    content
-      .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-        Container.shared.tour().reportAnchor(target, frame: frame, mark: mark)
-      }
-      .onDisappear { Container.shared.tour().anchorGone(target, mark: mark) }
-      // Outermost on the row: a form scrolls to a row's own id, and knows it before it builds
-      // the row.
-      .id(target)
-  }
-}
-
-/// Reports the marked screen's room, its frame less its safe area at the sides and bottom, to the
-/// one `Tour` until the screen leaves. The top is the frame's own: a large title that folds as
-/// the screen scrolls changes the top safe area, and the bar needs only the bottom.
-struct TourBarRoom: ViewModifier {
-  @State private var mark = UUID()
-  @State private var room: CGRect?
-
-  func body(content: Content) -> some View {
-    content
-      .onGeometryChange(for: CGRect.self) { proxy in
-        let frame = proxy.frame(in: .global)
-        let insets = proxy.safeAreaInsets
-        return CGRect(x: frame.minX + insets.leading, y: frame.minY,
-          width: frame.width - insets.leading - insets.trailing, height: frame.height - insets.bottom)
-      } action: { room in
-        self.room = room
-        Container.shared.tour().reportRoom(room, mark: mark)
-      }
-      .onAppear {
-        guard let room else { return }
-        Container.shared.tour().reportRoom(room, mark: mark)
-      }
-      .onDisappear { Container.shared.tour().roomGone(mark: mark) }
-  }
-}
-
-/// `tourTarget(_:)` when there is a target.
-struct TourMarkIf: ViewModifier {
-  let target: TourTarget?
-
-  func body(content: Content) -> some View {
-    if let target { content.tourTarget(target) } else { content }
-  }
-}
-
 /// The tour over the window: nothing while it does not run, and for a moment after it ended, that
 /// the screens show the bot's own data again (the tour runs on the demo day).
 struct TourHost: ViewModifier {
@@ -242,6 +152,16 @@ struct TourLayer: View {
   @Environment(\.tourRegularScreens) private var regular
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  /// The tip this layer was first drawn for.
+  @State private var arrival: TourStep
+
+  init(tour: Tour, step: TourStep, usesRoom: Bool) {
+    self.tour = tour
+    self.step = step
+    self.usesRoom = usesRoom
+    _arrival = State(initialValue: step)
+  }
+
   /// The layer's coordinate space, for the bar's top.
   nonisolated static let space = "tourLayer"
 
@@ -273,7 +193,7 @@ struct TourLayer: View {
         // The tip stands beside where the target will rest once its screen has scrolled it into
         // view, and keeps that side: following the target on its way, it would start on the
         // side that fits where the target starts and then cross it.
-        let beside = tour.settling ? spot : Self.spot(tour.landing, in: global) ?? spot
+        let beside = Self.spot(tour.landing, in: global) ?? spot
         let room = Self.room(usesRoom ? tour.room : nil, in: global)
         // The tip keeps a margin above the bar, and above the ✕ ask while it shows.
         let top = barTop ?? proxy.size.height
@@ -281,19 +201,31 @@ struct TourLayer: View {
         let reach = Tokens.Tour.gap + Tokens.Tour.arrowHeight
         // Below the target where the tip fits above the bar, else above it.
         let below = beside.map { $0.maxY + reach + tipHeight <= floor } ?? true
+        // The tip's height as it will be drawn, measured while it is away too: a new tip shows at
+        // once on the side it keeps.
+        TourTip(step: step, regular: regular)
+          .frame(width: TourTipPlacement.width(in: proxy.size.width))
+          .fixedSize(horizontal: false, vertical: true)
+          .hidden()
+          .accessibilityHidden(true)
+          .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            tipHeight = height
+            tour.clearance.tip = height + reach
+          }
         TourTipPlacement(target: beside, below: below, floor: floor) {
-          // One tip that moves with the ring from target to target, in the same animation, rather
-          // than a new tip after each move.
-          TourTip(step: step, regular: regular)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-              tipHeight = height
-              tour.clearance.tip = height + reach
+          // From one tip to the next the last tip fades where it is; the new one shows at its own
+          // place once its target has settled, while the ring moves alone: a tip that travelled
+          // with the ring would cross its new target on the way to the side it stands on.
+          if !tour.settling {
+            TourTip(step: step, regular: regular)
+              .transition(tipTransition(scale: true))
+            if beside != nil {
+              TourArrow(up: below)
+                .fill(Palette.surface)
+                .overlay(TourArrow(up: below).stroke(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin))
+                .accessibilityHidden(true)
+                .transition(tipTransition(scale: false))
             }
-          if beside != nil {
-            TourArrow(up: below)
-              .fill(Palette.surface)
-              .overlay(TourArrow(up: below).stroke(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin))
-              .accessibilityHidden(true)
           }
         }
         bar(in: room)
@@ -303,20 +235,28 @@ struct TourLayer: View {
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
     .accessibilityAction(.escape) { tour.skip() }
+    // Innermost, so that it wins over the new step's own: the last tip leaves quickly.
+    .animation(settleMotion, value: tour.settling)
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: step)
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.spot)
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.landing)
-    .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.settling)
-    // A new tip's target is still being put in place: the ring and the tip wait on the last one
-    // until it has held still for a moment, or for at most a while, then make one move.
-    .task(id: Settle(step: step, spot: tour.spot, landing: tour.landing)) {
+    // The bar moves to a new screen's room (a pushed screen has no tab bar) rather than jumping.
+    .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.room)
+    // A new tip's target is still being put in place (a screen sliding in, a form sizing its rows,
+    // the bar's room changing): the ring waits on the last target until the new one has held
+    // still for a moment, or for at most a while, then moves once and the new tip shows.
+    .task(id: Settle(step: step, spot: tour.spot, landing: tour.landing, room: tour.room)) {
       await settle(after: Tokens.Tour.settle)
     }
     .task(id: step) { await settle(after: Tokens.Tour.settleLimit) }
   }
 
-  /// What the lit area shows: the last tip's while the new one's target settles.
-  private var lit: CGRect? { tour.settling ? tour.held : tour.spot }
+  /// What the ring lights: the last tip's target while the new one's settles, nothing on a layer
+  /// that did not draw the last tip (Settings' own window or sheet: the last target is elsewhere).
+  private var lit: CGRect? {
+    guard tour.settling else { return tour.spot }
+    return arrival == step ? nil : tour.held
+  }
 
   /// Ends the tour's settling after `seconds`, unless the wait was started again or ended.
   private func settle(after seconds: Double) async {
@@ -331,6 +271,19 @@ struct TourLayer: View {
     let step: TourStep
     let spot: CGRect?
     let landing: CGRect?
+    let room: CGRect?
+  }
+
+  /// The tip leaving where it stands and the new one showing where it stands, a little grown
+  /// (`scale`: the tip itself, not under Reduce Motion), never moving between them.
+  private func tipTransition(scale: Bool) -> AnyTransition {
+    scale && !reduceMotion ? .opacity.combined(with: .scale(scale: Tokens.Tour.tipShowScale)) : .opacity
+  }
+
+  /// The last tip leaves quickly; the ring then moves and the new tip shows in one spring. Under
+  /// Reduce Motion both are the short fade.
+  private var settleMotion: Animation {
+    tour.settling || reduceMotion ? Tokens.Tour.tipLeaves : Tokens.Motion.standard
   }
 
   /// The bar, centred in `room` a margin above its bottom: as wide as the room less its margins on
