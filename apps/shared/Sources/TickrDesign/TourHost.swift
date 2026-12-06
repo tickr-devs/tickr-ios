@@ -261,14 +261,14 @@ struct TourLayer: View {
   /// target is elsewhere).
   private var lit: CGRect? {
     Self.lit(spot: tour.spot, landing: tour.landing, held: tour.held, settling: tour.settling, drawn: drawn,
-      elsewhere: tour.heldElsewhere)
+      elsewhere: tour.heldElsewhere, scrolled: tour.heldScrolled, landed: tour.landedInSettle)
   }
 
   /// Where the light closes to while nothing is lit (`lit`): the last lit area while its screen
   /// still shows, so that it closes where it stood; then the new target, so that it opens there.
   private var shut: CGRect? {
     Self.shut(spot: tour.spot, held: tour.held, settling: tour.settling,
-      newScreenShown: tour.screen == step.screen)
+      newScreenShown: tour.screen == step.screen, scrolling: tour.scrolling)
   }
 
   /// Ends the tour's settling after `seconds`, unless the wait was started again or ended. A tip on

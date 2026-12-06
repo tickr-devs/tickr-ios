@@ -43,6 +43,14 @@ import TickrKit
     #expect(TourLayer.lit(spot: spot, landing: landing, held: held, settling: true, drawn: .today, elsewhere: true) == nil)
   }
 
+  @Test("A scroll with no known landing closes the light; once it lands the light is on the target")
+  func blindScrollLightsNothing() {
+    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .funnel, scrolled: true) == nil)
+    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .funnel, scrolled: true, landed: true) == spot)
+    #expect(TourLayer.shut(spot: spot, held: held, settling: true, newScreenShown: true, scrolling: true) == held)
+    #expect(TourLayer.shut(spot: spot, held: held, settling: true, newScreenShown: true, scrolling: false) == spot)
+  }
+
   @Test("The light closes where it stood until the new screen shows, then waits on the new target")
   func lightClosesInPlace() {
     #expect(TourLayer.shut(spot: spot, held: held, settling: true, newScreenShown: false) == held)

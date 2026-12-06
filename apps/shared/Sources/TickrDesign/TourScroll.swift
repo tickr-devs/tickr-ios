@@ -66,6 +66,8 @@ struct TourScroll: ViewModifier {
       .onScrollGeometryChange(for: TourScrollTravel.self) { TourScrollTravel($0) } action: { _, new in travel = new }
       .onScrollPhaseChange { _, phase in
         idle = phase == .idle
+        // A scroll while a tip settles moves other content under the held area (`Tour.scroll`).
+        tour.scroll(!idle)
         if idle { settle() }
         land()
       }
@@ -74,7 +76,10 @@ struct TourScroll: ViewModifier {
         land()
       }
       .onChange(of: tour.clearance) { _, _ in land() }
-      .onDisappear { tour.land(nil, by: id) }
+      .onDisappear {
+        tour.land(nil, by: id)
+        if !idle { tour.scroll(false) }
+      }
   }
 
   /// Tells the tour where the target this scroll view moves will rest, as far as the content can
