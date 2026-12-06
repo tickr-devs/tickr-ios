@@ -16,14 +16,12 @@ struct ProseTextTests {
       == ProseReason.dayNotOver.text([:]))
 
     let dirty = try #require(days.first { $0.clean.verdict == .notClean })
-    let foreign = try #require(dirty.clean.causes.first { $0.textCodes.count == 2 })
-    let mismatch = try #require(foreign.textCodes.last)
-    let fence = try #require(FenceReason.foreignOrder.text([:]))
-    let reconcile = try #require(ProseReason.reconcileMismatch.text(mismatch.params))
-    #expect(ApiText.prose(foreign.textCodes, text: foreign.text)
-      == ApiText.fenceTitle("foreign-order:manual-1") + ApiText.detailSeparator + fence
-      + ApiText.proseSeparator + reconcile)
-    #expect(ApiText.prose(foreign.textCodes, text: foreign.text) != foreign.text)
+    let mismatch = try #require(dirty.clean.causes.first { $0.kind == .reconcileMismatch })
+    let part = try #require(mismatch.textCodes.first)
+    let fence = try #require(FenceReason.quantityMismatch.text(part.params))
+    #expect(ApiText.prose(mismatch.textCodes, text: mismatch.text)
+      == ApiText.fenceTitle("quantity-mismatch:t-0006") + ApiText.detailSeparator + fence)
+    #expect(ApiText.prose(mismatch.textCodes, text: mismatch.text) != mismatch.text)
   }
 
   @Test("No codes, an unknown code or a missing value: the bot's own words, never half translated")
