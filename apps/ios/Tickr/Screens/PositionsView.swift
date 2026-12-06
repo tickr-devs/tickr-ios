@@ -363,7 +363,7 @@ private struct LevelsCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       // No label (the board's chart speaks for itself); a note while the price line waits for bars.
-      if marks == nil {
+      if marks?.closes.isEmpty ?? true {
         HStack {
           Spacer(minLength: 0)
           Text(L10n.Positions.waitingForBars)
@@ -376,7 +376,7 @@ private struct LevelsCard: View {
         let height = geometry.size.height
         let width = geometry.size.width
         ZStack(alignment: .topLeading) {
-          if let marks {
+          if let marks, !marks.closes.isEmpty {
             price(marks, width: width, height: height)
           }
           line(L10n.Positions.entryLevel(Money.price(entry)), color: Palette.textQuaternary,

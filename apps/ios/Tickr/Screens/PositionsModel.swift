@@ -8,7 +8,8 @@ import TickrKit
 /// price for one moment; read again every few seconds while the tab is on screen. The last price
 /// and the results are the live bid of the bot's quotes (`LivePrice`) when there is one, so they
 /// follow the market every second, not every captured bar. Display only: the bot never acts
-/// on them, and a failed read leaves a position without marks, never with guessed ones.
+/// on them. A position whose bars could not be read has marks from its live bid alone (no line,
+/// no extremes), or none without a bid; never guessed ones.
 @MainActor
 @Observable
 final class PositionsModel {
