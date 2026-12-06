@@ -769,7 +769,10 @@ struct AppModelTests {
     model.showInJournal(event.id)
     #expect(model.section == .overview && model.symbolsTab == nil)
     #expect(model.journalFocus == event && model.journalReveal)
-    // The quiet item and an id the strip no longer shows change nothing.
+    // The quiet item offers nothing to open; it and an id the strip no longer shows change nothing.
+    let quiet = TickerItem(id: AppModel.quietTickerID, tag: "", text: "", tone: .muted)
+    #expect(!AppModel.tickerOpens([quiet]))
+    #expect(AppModel.tickerOpens([quiet, TickerItem(id: event.id, tag: "", text: "", tone: .teal)]))
     model.journalReveal = false
     model.showInJournal(AppModel.quietTickerID)
     model.showInJournal("gone")
