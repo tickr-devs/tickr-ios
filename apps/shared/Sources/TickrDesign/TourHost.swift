@@ -128,23 +128,6 @@ struct TourHost: ViewModifier {
   }
 }
 
-/// The toast after the tour: the screens show the bot's own data again, in the style of the
-/// app's toasts.
-struct TourEndedToast: View {
-  var body: some View {
-    Text(TourWords.dataBack)
-      .font(Tokens.Typography.callout.weight(.semibold))
-      .foregroundStyle(Palette.textPrimary)
-      .multilineTextAlignment(.center)
-      .fixedSize(horizontal: false, vertical: true)
-      .padding(.horizontal, Tokens.Space.l)
-      .padding(.vertical, Tokens.Space.m)
-      .glassEffect(.regular, in: Capsule())
-      .padding(.horizontal, Tokens.Space.l)
-      .allowsHitTesting(false)
-  }
-}
-
 /// The dimmed screen with its lit target, the tip, and the tour's bar at the bottom.
 struct TourLayer: View {
   let tour: Tour
