@@ -64,6 +64,9 @@ public final class Tour {
   /// The lit area kept while `settling`, in the window's coordinates; nil where the last tip had
   /// none.
   public private(set) var held: CGRect?
+  /// The bar's room kept while `settling`: a screen sliding out moves and narrows its room, and the
+  /// room of the screen it leaves for comes only once it is gone.
+  public private(set) var heldRoom: CGRect?
   /// The scroll view that set `landing`: only it clears it.
   @ObservationIgnored private var lander: UUID?
   /// The scroll view each target is drawn in (`report`), by its id: the one that scrolls it.
@@ -199,6 +202,7 @@ public final class Tour {
   public func settled() {
     settling = false
     held = nil
+    heldRoom = nil
   }
 
   /// The view `mark` that drew `target` left the screen; other views drawing it keep it.
@@ -266,7 +270,10 @@ public final class Tour {
   private func show(_ next: TourStep) {
     // From one tip to the next the lit area waits where it was; the first tip goes straight to its
     // target. Steps taken while one still settles keep the first lit area.
-    if !settling { held = landing ?? spot }
+    if !settling {
+      held = landing ?? spot
+      heldRoom = room
+    }
     settling = step != nil
     frames = Dictionary(uniqueKeysWithValues: next.targets.compactMap { target in covered(target).map { (target, $0) } })
     rest()

@@ -201,7 +201,7 @@ struct TourLayer: View {
         // view, and keeps that side: following the target on its way, it would start on the
         // side that fits where the target starts and then cross it.
         let beside = Self.spot(tour.landing, in: global) ?? spot
-        let room = Self.room(usesRoom ? tour.room : nil, in: global)
+        let room = Self.room(usesRoom ? (tour.settling ? tour.heldRoom : tour.room) : nil, in: global)
         // The tip keeps a margin above the bar, and above the ✕ ask while it shows.
         let top = barTop ?? proxy.size.height
         let floor = top - Tokens.Tour.barMargin - ask
