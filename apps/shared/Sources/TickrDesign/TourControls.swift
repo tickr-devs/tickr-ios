@@ -30,12 +30,12 @@ struct TourTip: View {
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.surface, in: RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous))
+    .background(Palette.tourTip, in: RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous))
     .overlay {
       RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous)
-        .strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin)
+        .strokeBorder(Palette.tourTipBorder, lineWidth: Tokens.Stroke.thin)
     }
-    .shadow(color: Palette.scrim.opacity(Tokens.Tour.shadowOpacity), radius: Tokens.Tour.shadowRadius,
+    .shadow(color: Palette.tourScrim.opacity(Tokens.Tour.shadowOpacity), radius: Tokens.Tour.shadowRadius,
       y: Tokens.Tour.shadowDrop)
     .accessibilityElement(children: .contain)
   }

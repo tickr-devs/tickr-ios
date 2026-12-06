@@ -177,6 +177,14 @@ public enum Palette {
   public static let onTile = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
   /// The sample notification's surface: the card tinted a little blue, as a system banner.
   public static let notificationSample = Color(light: 0xF6F7FB, dark: 0x161C31)
+  /// The tour's tip and its arrow: the card in light mode; in dark mode raised well above the
+  /// cards, which the dim around the lit target leaves nearly as dark as the tip would be.
+  public static let tourTip = Color(light: 0xFFFFFF, dark: 0x222B52)
+  /// The tour tip's border: the strong line in light mode, a brighter one in dark mode.
+  public static let tourTipBorder = Color(light: 0xCFD7E8, dark: 0x45528A)
+  /// The tour's dim around the lit target: deep navy in light mode; black in dark mode, where
+  /// navy over the dark screens hardly darkens them.
+  public static let tourScrim = Color(light: 0x080C1E, dark: 0x000000)
 
   // MARK: light-mode depth
 

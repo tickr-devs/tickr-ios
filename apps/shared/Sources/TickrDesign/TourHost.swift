@@ -38,8 +38,10 @@ public extension View {
   /// bottom (the tab bar's top, when the tab bar is its bottom safe area) and never under it.
   /// `whole`: the screen's whole frame (a pushed screen with no tab bar), the bar then standing
   /// where it does with no screen's room, above the window's own safe area.
-  func tourBarRoom(whole: Bool = false) -> some View {
-    modifier(TourBarRoom(whole: whole))
+  /// `bottom`: where the screen's own bar (the iPhone's tab bar) starts, in the window's
+  /// coordinates, once it is drawn: the room ends there.
+  func tourBarRoom(whole: Bool = false, bottom: CGFloat? = nil) -> some View {
+    modifier(TourBarRoom(whole: whole, bottom: bottom))
   }
 
   /// Scrolls the screen's content so that the current tip's target shows: put on the content of
@@ -170,21 +172,23 @@ struct TourLayer: View {
     ZStack {
       // The dim reaches under the status bar and the home indicator; the tip keeps to the safe area.
       GeometryReader { proxy in
-        let spot = Self.spot(lit, in: proxy.frame(in: .global))
-        let hole = spot ?? CGRect(x: proxy.size.width / 2, y: proxy.size.height / 2, width: 0, height: 0)
+        let global = proxy.frame(in: .global)
+        let spot = Self.spot(lit, in: global)
+        // Nothing lit: the light closes to a point, which moves unseen to where it opens next.
+        let hole = spot ?? Self.closed(Self.spot(shut, in: global), in: proxy.size)
         SpotlightShape(hole: hole)
-          .fill(Palette.scrim.opacity(Tokens.Tour.dim), style: FillStyle(eoFill: true))
+          .fill(Palette.tourScrim.opacity(Tokens.Tour.dim), style: FillStyle(eoFill: true))
           // Taps go nowhere, on the lit target too: a tap meant for the tip never reaches a trading
           // control under it (Close all, the bot's controls).
           .contentShape(Rectangle())
           .onTapGesture {}
-        if let spot {
-          RoundedRectangle(cornerRadius: Tokens.Tour.spotRadius, style: .continuous)
-            .strokeBorder(Palette.accent, lineWidth: Tokens.Tour.ring)
-            .frame(width: spot.width, height: spot.height)
-            .position(x: spot.midX, y: spot.midY)
-            .allowsHitTesting(false)
-        }
+        // The ring closes and opens with the light, fading as it does.
+        RoundedRectangle(cornerRadius: Tokens.Tour.spotRadius, style: .continuous)
+          .strokeBorder(Palette.accent, lineWidth: Tokens.Tour.ring)
+          .frame(width: hole.width, height: hole.height)
+          .position(x: hole.midX, y: hole.midY)
+          .opacity(spot == nil ? 0 : 1)
+          .allowsHitTesting(false)
       }
       .ignoresSafeArea()
       .accessibilityHidden(true)
@@ -222,8 +226,8 @@ struct TourLayer: View {
               .transition(tipTransition(scale: true))
             if beside != nil {
               TourArrow(up: below)
-                .fill(Palette.surface)
-                .overlay(TourArrow(up: below).stroke(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin))
+                .fill(Palette.tourTip)
+                .overlay(TourArrow(up: below).stroke(Palette.tourTipBorder, lineWidth: Tokens.Stroke.thin))
                 .accessibilityHidden(true)
                 .transition(tipTransition(scale: false))
             }
@@ -264,18 +268,43 @@ struct TourLayer: View {
     }
   }
 
-  /// What the ring lights: the last tip's target while the new one's settles, nothing on a layer
-  /// that did not draw the last tip (Settings' own window or sheet: the last target is elsewhere).
+  /// What the ring lights: the last tip's target while the new one's settles on the same screen;
+  /// nothing while a new screen comes (the last target's place shows something else there), and
+  /// nothing on a layer that did not draw the last tip (Settings' own window or sheet: the last
+  /// target is elsewhere).
   private var lit: CGRect? {
-    Self.lit(spot: tour.spot, held: tour.held, settling: tour.settling, drawn: drawn)
+    Self.lit(spot: tour.spot, held: tour.held, settling: tour.settling, drawn: drawn,
+      screenChanged: tour.screenChanged)
   }
 
-  /// `lit` from its parts: the target's own place once settled; while settling, the last tip's lit
-  /// area where this layer drew a tip (also when it is the same step, shown again), else nothing.
-  static func lit(spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?) -> CGRect? {
+  /// `lit` from its parts: the target's own place once settled; while settling on the same screen,
+  /// the last tip's lit area where this layer drew a tip (also when it is the same step, shown
+  /// again), else nothing.
+  static func lit(spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?, screenChanged: Bool = false)
+    -> CGRect? {
     guard settling else { return spot }
-    guard drawn != nil else { return nil }
+    guard drawn != nil, !screenChanged else { return nil }
     return held
+  }
+
+  /// Where the light closes to while nothing is lit (`lit`): the last lit area while its screen
+  /// still shows, so that it closes where it stood; then the new target, so that it opens there.
+  private var shut: CGRect? {
+    Self.shut(spot: tour.spot, held: tour.held, settling: tour.settling,
+      newScreenShown: tour.screen == step.screen)
+  }
+
+  /// `shut` from its parts.
+  static func shut(spot: CGRect?, held: CGRect?, settling: Bool, newScreenShown: Bool) -> CGRect? {
+    if settling, !newScreenShown { return held }
+    return spot ?? held
+  }
+
+  /// The light closed to a point: the middle of `area`, or of the layer where there is none.
+  static func closed(_ area: CGRect?, in size: CGSize) -> CGRect {
+    let x = area?.midX ?? size.width / 2
+    let y = area?.midY ?? size.height / 2
+    return CGRect(x: x, y: y, width: 0, height: 0)
   }
 
   /// Ends the tour's settling after `seconds`, unless the wait was started again or ended. A tip on
@@ -283,6 +312,9 @@ struct TourLayer: View {
   /// the system moves the whole screen, so the target's frame holds still while it moves.
   private func settle(after seconds: Double) async {
     guard tour.settling else { return }
+    // A fallback target can show before the best one (a screen laying out its rows): the ring waits
+    // for the best one, or the longest wait, rather than stop on the fallback and move again.
+    if seconds < Tokens.Tour.settleLimit, !Self.bestShown(step, frames: tour.frames) { return }
     var wait = Duration.seconds(seconds)
     if tour.screenChanged, seconds < Tokens.Tour.settleLimit {
       guard let arrived else { return }
@@ -291,6 +323,12 @@ struct TourLayer: View {
     try? await Task.sleep(for: wait)
     guard !Task.isCancelled, tour.settling else { return }
     tour.settled()
+  }
+
+  /// Whether `step`'s best target (its first) is on screen.
+  static func bestShown(_ step: TourStep, frames: [TourTarget: CGRect]) -> Bool {
+    guard let best = step.targets.first else { return true }
+    return frames[best] != nil
   }
 
   /// What a settling target's wait restarts on: any move of the target, or a new tip.
