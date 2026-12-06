@@ -21,7 +21,8 @@ public final class Tour {
   /// (`screenDelay`), so that it fades before the screen changes under it; nil while the tour does
   /// not run. The screens follow this rather than the tip.
   public private(set) var screen: TourScreen?
-  /// How long the last tip takes to fade where it stands (the tour's layer sets it).
+  /// How long after a new tip the screen changes: once the last tip's fade where it stands has
+  /// been drawn to its end (the tour's layer sets it).
   @ObservationIgnored public var screenDelay: Duration = .zero
   /// The current tip showed on another screen than the last: its target arrives with a screen
   /// sliding or rising in, which its frames do not show (the system moves the whole screen).

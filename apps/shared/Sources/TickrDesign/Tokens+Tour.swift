@@ -98,13 +98,13 @@ public extension Tokens {
     /// How long a new screen takes to slide or rise in, in seconds (a pushed screen 0.35, a sheet
     /// 0.5): a tip on a new screen waits this long after its target first shows.
     public static let screenSlide = 0.5
-    /// From one tip to the next: the last tip fades where it stands (0.15 s); the new one shows at
-    /// its own place, grown from this share of its size.
+    /// From one tip to the next the last tip fades where it stands, in seconds.
     public static let tipLeavesSeconds = 0.15
     public static let tipLeaves = Animation.easeOut(duration: tipLeavesSeconds)
     /// When the screen changes after the last tip started fading, in seconds: once its fade is
     /// drawn to the end.
     public static let screenAfterTip = 0.2
+    /// The new tip shows at its own place, grown from this share of its size.
     public static let tipShowScale: CGFloat = 0.96
     /// How long after the ring and the bar start moving the new tip starts showing, in seconds.
     public static let tipShowDelay = 0.15

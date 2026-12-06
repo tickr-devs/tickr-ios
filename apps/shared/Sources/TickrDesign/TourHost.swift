@@ -160,17 +160,11 @@ struct TourLayer: View {
   @Environment(\.tourRegularScreens) private var regular
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// The tip this layer was first drawn for.
-  @State private var arrival: TourStep
+  /// The last tip this layer showed once its target had settled; nil on a layer that has shown
+  /// none yet (Settings' own sheet or window, just opened).
+  @State private var drawn: TourStep?
   /// When the current tip's target first showed.
   @State private var arrived: ContinuousClock.Instant?
-
-  init(tour: Tour, step: TourStep, usesRoom: Bool) {
-    self.tour = tour
-    self.step = step
-    self.usesRoom = usesRoom
-    _arrival = State(initialValue: step)
-  }
 
   var body: some View {
     ZStack {
@@ -266,13 +260,23 @@ struct TourLayer: View {
     .onChange(of: Arrival(step: step, shown: tour.spot != nil), initial: true) { old, new in
       if new.step != old.step || arrived == nil { arrived = new.shown ? .now : nil }
     }
+    .onChange(of: tour.settling, initial: true) { _, settling in
+      if !settling { drawn = step }
+    }
   }
 
   /// What the ring lights: the last tip's target while the new one's settles, nothing on a layer
   /// that did not draw the last tip (Settings' own window or sheet: the last target is elsewhere).
   private var lit: CGRect? {
-    guard tour.settling else { return tour.spot }
-    return arrival == step ? nil : tour.held
+    Self.lit(spot: tour.spot, held: tour.held, settling: tour.settling, drawn: drawn, step: step)
+  }
+
+  /// `lit` from its parts: the target's own place once settled; while settling, the last tip's lit
+  /// area where this layer drew that tip, else nothing.
+  static func lit(spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?, step: TourStep) -> CGRect? {
+    guard settling else { return spot }
+    guard let drawn, drawn != step else { return nil }
+    return held
   }
 
   /// Ends the tour's settling after `seconds`, unless the wait was started again or ended. A tip on
