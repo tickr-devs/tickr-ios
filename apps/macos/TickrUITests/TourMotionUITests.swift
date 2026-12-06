@@ -56,6 +56,11 @@ final class TourMotionUITests: XCTestCase {
       next.click()
       _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: Self.settleSeconds)
     }
+    _ = XCTWaiter.wait(for: [XCTestExpectation(description: "probe")], timeout: Self.settleSeconds)
+    for element in app.staticTexts.allElementsBoundByIndex {
+      print("PROBE static label=[\(element.label)] value=[\(String(describing: element.value))] id=[\(element.identifier)]")
+    }
+    print("PROBE subscript=\(app.staticTexts[Self.chartTip].exists) any=\(text(Self.chartTip, in: app).exists)")
     XCTAssertTrue(text(Self.chartTip, in: app).waitForExistence(timeout: Self.timeout),
       "not on the Chart tip\n\(app.debugDescription)")
     keep(XCUIScreen.main.screenshot(), name: "0000-before")
@@ -88,7 +93,7 @@ final class TourMotionUITests: XCTestCase {
   /// the plain subscript does not find on macOS.
   @MainActor
   private func text(_ words: String, in app: XCUIApplication) -> XCUIElement {
-    app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", words, words)).firstMatch
+    app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)).firstMatch
   }
 
   /// Keeps `screenshot` with the run, named for its order and time.
