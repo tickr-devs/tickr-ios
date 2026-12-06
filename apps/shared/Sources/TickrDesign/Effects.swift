@@ -261,8 +261,9 @@ public struct Marquee<Row: View>: View {
   @State private var rowWidth: CGFloat = 0
   /// Whether the pointer is over the strip (the Mac's hover).
   @State private var hovered = false
-  /// Whether a finger presses the strip; reset when the touch ends or the page's scroll takes it.
-  @GestureState private var pressed = false
+  /// Whether a finger presses the strip; false again when the touch ends or moves off into a
+  /// scroll of the page.
+  @State private var pressed = false
   let moving: Bool
   /// What the row shows; a change draws the picture again.
   let content: AnyHashable
@@ -305,8 +306,10 @@ public struct Marquee<Row: View>: View {
         }
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
-        // Simultaneous, so a drag that starts on the strip still scrolls the page around it.
-        .simultaneousGesture(DragGesture(minimumDistance: 0).updating($pressed) { _, pressed, _ in pressed = true })
+        // A press, not a drag: a drag gesture (even simultaneous) kept a vertical swipe that began
+        // on the strip from scrolling the page. A press that moves is cancelled and the page
+        // scrolls; it never completes (no least duration), so it holds for as long as the finger.
+        .onLongPressGesture(minimumDuration: .infinity, perform: {}, onPressingChanged: { pressed = $0 })
         // minWidth 0: the strip takes the width it is offered, never the width of its row
         // (else it widens the whole screen and pushes everything else off the sides).
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
