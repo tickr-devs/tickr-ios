@@ -20,10 +20,6 @@ public enum DayBars: Hashable, Sendable {
   /// A recorded day, or today without market data: the bot's captured M1 bars.
   case capture(BarsV1)
 
-  /// HTTP statuses of GET /chart that leave today to the capture: 503 market data off or not
-  /// ready, 429 the chart's request budget spent (docs/api.md).
-  static let capturedStatuses: Set<Int> = [503, 429]
-
   /// What a reader gets while today's market-data answer has no candle yet (`pending`).
   public enum Waiting: Hashable, Sendable {
     /// The pending answer, so the Chart shows how far the read is and asks again when it says.
@@ -43,10 +39,9 @@ public enum DayBars: Hashable, Sendable {
         let chart = try await client.chart(symbol: symbol, interval: interval, range: .oneDay)
         let waits = chart.bars.isEmpty && chart.pending != nil
         if chart.holdsSession(of: day), !(waits && waiting == .capture) { return .marketData(chart) }
-      } catch APIError.refused(let status, _, _) where capturedStatuses.contains(status) {
-        // Market data is off, not ready or out of budget: the capture below.
-      } catch APIError.limited {
-        // The chart's budget is spent (429 with Retry-After): the capture below.
+      } catch let refusal as APIError where MarketDataWait.retryAfter(refusal) != nil {
+        // Market data is off, not ready or out of budget, the refusals that hold GET /chart
+        // (`MarketDataWait`): the capture below.
       }
     }
     return .capture(try await client.bars(symbol: symbol, day: day))

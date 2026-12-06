@@ -8,6 +8,8 @@ import Testing
 final class DayRoutes: URLProtocol {
   struct State: Sendable {
     var answers: [String: (Int, Data)] = [:]
+    /// Extra response headers by path.
+    var headers: [String: [String: String]] = [:]
     var asked: [String] = []
   }
 
@@ -27,13 +29,14 @@ final class DayRoutes: URLProtocol {
     let path = url.path()
     let answer = Self.state.withLock { state in
       state.asked.append(path)
-      return state.answers[path] ?? (404, Data())
+      return (state.answers[path] ?? (404, Data()), state.headers[path] ?? [:])
     }
-    if let response = HTTPURLResponse(url: url, statusCode: answer.0, httpVersion: "HTTP/1.1",
-      headerFields: ["Content-Type": "application/json"]) {
+    let fields = answer.1.merging(["Content-Type": "application/json"]) { ours, _ in ours }
+    if let response = HTTPURLResponse(url: url, statusCode: answer.0.0, httpVersion: "HTTP/1.1",
+      headerFields: fields) {
       client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
     }
-    client?.urlProtocol(self, didLoad: answer.1)
+    client?.urlProtocol(self, didLoad: answer.0.1)
     client?.urlProtocolDidFinishLoading(self)
   }
 
@@ -103,9 +106,17 @@ final class DayRoutes: URLProtocol {
     let limited = Data(#"{"error": "rate_limited", "cause": "chart read budget", "api_version": 1}"#.utf8)
     DayRoutes.state.withLock { $0.answers["/chart"] = (429, limited) }
     guard case .capture = try await DayBars.read(client, symbol: "ABCD", day: day, today: day) else {
-      Issue.record("a 429 did not fall back to the capture")
+      Issue.record("a 429 without Retry-After did not fall back to the capture")
       return
     }
+    // With Retry-After the refusal is `APIError.limited`; a fresh wait, so the chart is asked.
+    Container.shared.marketDataWait.register { MarketDataWait() }
+    DayRoutes.state.withLock { $0.headers["/chart"] = ["Retry-After": "12"]; $0.asked = [] }
+    guard case .capture = try await DayBars.read(client, symbol: "ABCD", day: day, today: day) else {
+      Issue.record("a 429 with Retry-After did not fall back to the capture")
+      return
+    }
+    #expect(DayRoutes.state.withLock { $0.asked } == ["/chart", "/bars"])
   }
 
   @Test("Any other refusal is an error, never a silent switch of source")
