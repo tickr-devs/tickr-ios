@@ -56,7 +56,7 @@ final class TourMotionUITests: XCTestCase {
       next.click()
       _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: Self.settleSeconds)
     }
-    XCTAssertTrue(app.staticTexts[Self.chartTip].firstMatch.waitForExistence(timeout: Self.timeout),
+    XCTAssertTrue(text(Self.chartTip, in: app).waitForExistence(timeout: Self.timeout),
       "not on the Chart tip\n\(app.debugDescription)")
     keep(XCUIScreen.main.screenshot(), name: "0000-before")
 
@@ -69,8 +69,8 @@ final class TourMotionUITests: XCTestCase {
       frame += 1
       let millis = Int(Date().timeIntervalSince(start) * 1000)
       keep(XCUIScreen.main.screenshot(), name: String(format: "%04d-%05dms", frame, millis))
-      let tip = app.staticTexts[Self.settingsTip].firstMatch
-      let old = app.staticTexts[Self.chartTip].firstMatch
+      let tip = text(Self.settingsTip, in: app)
+      let old = text(Self.chartTip, in: app)
       if tip.exists {
         places.append(tip.frame)
         if old.exists { bothShown += 1 }
@@ -82,6 +82,13 @@ final class TourMotionUITests: XCTestCase {
     let travel = places.map { max(abs($0.minX - first.minX), abs($0.minY - first.minY)) }.max() ?? 0
     XCTAssertLessThanOrEqual(travel, Self.still, "tip 10 moved \(travel) pt after it showed: \(places)")
     XCTAssertEqual(bothShown, 0, "tips 9 and 10 showed together in \(bothShown) looks")
+  }
+
+  /// The text `words` wherever the app shows it: a tip's title reads as the label of its text, which
+  /// the plain subscript does not find on macOS.
+  @MainActor
+  private func text(_ words: String, in app: XCUIApplication) -> XCUIElement {
+    app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", words, words)).firstMatch
   }
 
   /// Keeps `screenshot` with the run, named for its order and time.
