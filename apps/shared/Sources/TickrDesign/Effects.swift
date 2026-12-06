@@ -203,7 +203,7 @@ extension TickerItem.Tone {
 /// event, moving or still, opens it, given its id; VoiceOver offers each event as an action.
 public struct Ticker: View {
   /// The row's own coordinate space, where each event's span is measured for a tap.
-  static let rowSpace = "ticker-row"
+  nonisolated static let rowSpace = "ticker-row"
 
   let items: [TickerItem]
   let moving: Bool
