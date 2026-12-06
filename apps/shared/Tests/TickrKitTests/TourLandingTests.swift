@@ -80,4 +80,19 @@ import Testing
     try await Task.sleep(for: .milliseconds(200))
     #expect(tour.screen == .positions)
   }
+
+  @Test func aScreenSlidingOutKeepsTheBarOnTheScreenPushedOverIt() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    let home = UUID()
+    let settings = UUID()
+    let homeRoom = CGRect(x: 0, y: 0, width: 390, height: 700)
+    let settingsRoom = CGRect(x: 0, y: 0, width: 390, height: 780)
+    tour.reportRoom(homeRoom, mark: home)
+    tour.reportRoom(settingsRoom, mark: settings, moved: true)
+    #expect(tour.room == settingsRoom)
+    tour.reportRoom(homeRoom.offsetBy(dx: -100, dy: 0), mark: home, moved: true)
+    #expect(tour.room == settingsRoom)
+    tour.roomGone(mark: home)
+    #expect(tour.room == settingsRoom)
+  }
 }

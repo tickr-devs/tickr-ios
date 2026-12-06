@@ -229,13 +229,19 @@ public final class Tour {
 
   /// The screen marked `mark` has `frame` as the room for the tour's controls: the last screen to
   /// report its room owns it, until it leaves and the one before it does again.
-  public func reportRoom(_ frame: CGRect, mark: UUID) {
+  /// `moved`: the screen only moved or resized (a screen sliding out under a pushed one): it keeps
+  /// its place among the rooms, and takes the bar only if it reports for the first time.
+  public func reportRoom(_ frame: CGRect, mark: UUID, moved: Bool = false) {
     guard frame.width > 0, frame.height > 0 else {
       roomGone(mark: mark)
       return
     }
-    rooms.removeAll { $0.mark == mark }
-    rooms.append((mark, frame))
+    if moved, let index = rooms.firstIndex(where: { $0.mark == mark }) {
+      rooms[index].frame = frame
+    } else {
+      rooms.removeAll { $0.mark == mark }
+      rooms.append((mark, frame))
+    }
     showRoom()
   }
 

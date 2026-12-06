@@ -74,7 +74,7 @@ struct TourBarRoom: ViewModifier {
           width: frame.width - insets.leading - insets.trailing, height: frame.height - insets.bottom)
       } action: { room in
         self.room = room
-        Container.shared.tour().reportRoom(room, mark: mark)
+        Container.shared.tour().reportRoom(room, mark: mark, moved: true)
       }
       .onAppear {
         guard let room else { return }
