@@ -341,12 +341,19 @@ public struct Marquee<Row: View>: View {
         .onHover { hovered = $0 }
         // A press, not a drag: a drag gesture (even simultaneous) kept a vertical swipe that began
         // on the strip from scrolling the page. A press that moves is cancelled and the page
-        // scrolls; it never completes (no least duration), so it holds for as long as the finger.
+        // scrolls; its least duration is infinite, so it never completes and holds for as long as
+        // the finger.
         .onLongPressGesture(minimumDuration: .infinity, perform: {}, onPressingChanged: { pressed = $0 })
         // A tap beside the hold: the place under it in the row as drawn now.
         .simultaneousGesture(SpatialTapGesture().onEnded { tap in
           onTap?(reading.rowX(at: tap.location.x, width: rowWidth))
         }, isEnabled: onTap != nil)
+        // The strip that stops moving (the bot stops, the status goes stale) under the pointer or a
+        // finger hears no end of the hover or press: it must not come back held.
+        .onDisappear {
+          hovered = false
+          pressed = false
+        }
         // minWidth 0: the strip takes the width it is offered, never the width of its row
         // (else it widens the whole screen and pushes everything else off the sides).
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
