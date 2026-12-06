@@ -86,6 +86,7 @@ final class TourMotionUITests: XCTestCase {
 
   /// The text `words` wherever the app shows it: a tip's title reads as the label of its text, which
   /// the plain subscript does not find on macOS.
+  @MainActor
   private func text(_ words: String, in app: XCUIApplication) -> XCUIElement {
     app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", words, words)).firstMatch
   }
