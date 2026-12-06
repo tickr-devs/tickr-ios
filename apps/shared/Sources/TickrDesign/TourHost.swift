@@ -36,8 +36,10 @@ public extension View {
 
   /// Marks this screen's room as where the tour's bar stands: centred in it, a margin above its
   /// bottom (the tab bar's top, when the tab bar is its bottom safe area) and never under it.
-  func tourBarRoom() -> some View {
-    modifier(TourBarRoom())
+  /// `whole`: the screen's whole frame (a pushed screen with no tab bar), the bar then standing
+  /// where it does with no screen's room, above the window's own safe area.
+  func tourBarRoom(whole: Bool = false) -> some View {
+    modifier(TourBarRoom(whole: whole))
   }
 
   /// Scrolls the screen's content so that the current tip's target shows: put on the content of

@@ -62,6 +62,8 @@ struct TourScrollID: ViewModifier {
 /// one `Tour` until the screen leaves. The top is the frame's own: a large title that folds as
 /// the screen scrolls changes the top safe area, and the bar needs only the bottom.
 struct TourBarRoom: ViewModifier {
+  /// The whole frame, its safe area included (`tourBarRoom(whole:)`).
+  let whole: Bool
   @State private var mark = UUID()
   @State private var room: CGRect?
 
@@ -69,6 +71,7 @@ struct TourBarRoom: ViewModifier {
     content
       .onGeometryChange(for: CGRect.self) { proxy in
         let frame = proxy.frame(in: .global)
+        if whole { return frame }
         let insets = proxy.safeAreaInsets
         return CGRect(x: frame.minX + insets.leading, y: frame.minY,
           width: frame.width - insets.leading - insets.trailing, height: frame.height - insets.bottom)
