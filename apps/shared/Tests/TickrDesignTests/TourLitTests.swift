@@ -5,6 +5,7 @@ import Testing
 import TickrKit
 
 /// What the tour's ring lights from one tip to the next (`TourLayer.lit`).
+@MainActor
 @Suite struct TourLitTests {
   private let spot = CGRect(x: 20, y: 400, width: 360, height: 120)
   private let held = CGRect(x: 20, y: 100, width: 360, height: 200)
@@ -52,6 +53,7 @@ import TickrKit
 }
 
 /// Where the tour's bar stands on a screen (`TourBarRoom.room`).
+@MainActor
 @Suite struct TourBarRoomTests {
   // A tab's screen laid out above its tab bar: the frame ends at the bar's top (876) and its
   // bottom safe area is still the bar's height.
