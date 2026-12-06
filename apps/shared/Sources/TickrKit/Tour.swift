@@ -46,6 +46,13 @@ public final class Tour {
   /// into view still moves it there (`land(_:by:)`); nil once it rests. The tip goes there
   /// at once and keeps the side it has there, rather than following the target on its way.
   public private(set) var landing: CGRect?
+  /// A new tip's screen is still putting its target in place (a pushed screen sliding in, a form
+  /// sizing its rows, a scroll): the lit area and the tip stay on `held`, the last tip's lit
+  /// area, until the tour layer sees the target hold still (`settled()`), then move once.
+  public private(set) var settling = false
+  /// The lit area kept while `settling`, in the window's coordinates; nil where the last tip had
+  /// none.
+  public private(set) var held: CGRect?
   /// The scroll view that set `landing`: only it clears it.
   @ObservationIgnored private var lander: UUID?
   /// The scroll view each target is drawn in (`report`), by its id: the one that scrolls it.
@@ -141,6 +148,7 @@ public final class Tour {
     step = nil
     frames = [:]
     rest()
+    settled()
     interrupted = true
   }
 
@@ -173,6 +181,12 @@ public final class Tour {
     guard frame != nil || lander == scroller else { return }
     lander = frame == nil ? nil : scroller
     if landing != frame { landing = frame }
+  }
+
+  /// The new tip's target holds still, or waited long enough: the lit area and the tip go to it.
+  public func settled() {
+    settling = false
+    held = nil
   }
 
   /// The view `mark` that drew `target` left the screen; other views drawing it keep it.
@@ -238,6 +252,10 @@ public final class Tour {
   }
 
   private func show(_ next: TourStep) {
+    // From one tip to the next the lit area waits where it was; the first tip goes straight to its
+    // target. Steps taken while one still settles keep the first lit area.
+    if !settling { held = landing ?? spot }
+    settling = step != nil
     frames = Dictionary(uniqueKeysWithValues: next.targets.compactMap { target in covered(target).map { (target, $0) } })
     rest()
     step = next
@@ -253,6 +271,7 @@ public final class Tour {
     step = nil
     frames = [:]
     rest()
+    settled()
     defaults.set(true, forKey: Self.seenKey)
     endings += 1
   }

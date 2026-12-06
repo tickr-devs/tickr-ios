@@ -249,7 +249,7 @@ struct TourLayer: View {
     ZStack {
       // The dim reaches under the status bar and the home indicator; the tip keeps to the safe area.
       GeometryReader { proxy in
-        let spot = Self.spot(tour.spot, in: proxy.frame(in: .global))
+        let spot = Self.spot(lit, in: proxy.frame(in: .global))
         let hole = spot ?? CGRect(x: proxy.size.width / 2, y: proxy.size.height / 2, width: 0, height: 0)
         SpotlightShape(hole: hole)
           .fill(Palette.scrim.opacity(Tokens.Tour.dim), style: FillStyle(eoFill: true))
@@ -269,11 +269,11 @@ struct TourLayer: View {
       .accessibilityHidden(true)
       GeometryReader { proxy in
         let global = proxy.frame(in: .global)
-        let spot = Self.spot(tour.spot, in: global)
+        let spot = Self.spot(lit, in: global)
         // The tip stands beside where the target will rest once its screen has scrolled it into
         // view, and keeps that side: following the target on its way, it would start on the
         // side that fits where the target starts and then cross it.
-        let beside = Self.spot(tour.landing, in: global) ?? spot
+        let beside = tour.settling ? spot : Self.spot(tour.landing, in: global) ?? spot
         let room = Self.room(usesRoom ? tour.room : nil, in: global)
         // The tip keeps a margin above the bar, and above the ✕ ask while it shows.
         let top = barTop ?? proxy.size.height
@@ -306,6 +306,31 @@ struct TourLayer: View {
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: step)
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.spot)
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.landing)
+    .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.settling)
+    // A new tip's target is still being put in place: the ring and the tip wait on the last one
+    // until it has held still for a moment, or for at most a while, then make one move.
+    .task(id: Settle(step: step, spot: tour.spot, landing: tour.landing)) {
+      await settle(after: Tokens.Tour.settle)
+    }
+    .task(id: step) { await settle(after: Tokens.Tour.settleLimit) }
+  }
+
+  /// What the lit area shows: the last tip's while the new one's target settles.
+  private var lit: CGRect? { tour.settling ? tour.held : tour.spot }
+
+  /// Ends the tour's settling after `seconds`, unless the wait was started again or ended.
+  private func settle(after seconds: Double) async {
+    guard tour.settling else { return }
+    try? await Task.sleep(for: .seconds(seconds))
+    guard !Task.isCancelled, tour.settling else { return }
+    tour.settled()
+  }
+
+  /// What a settling target's wait restarts on: any move of the target, or a new tip.
+  private struct Settle: Equatable {
+    let step: TourStep
+    let spot: CGRect?
+    let landing: CGRect?
   }
 
   /// The bar, centred in `room` a margin above its bottom: as wide as the room less its margins on

@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import TickrKit
 
-/// Where a tour target that its screen scrolls into view will rest (`Tour.land(_:by:)`).
+/// Where a tour target that its screen scrolls into view will rest (`Tour.land(_:by:)`), and the
+/// wait on the last tip's lit area while a new tip's target settles (`settling`, `held`).
 @MainActor
 @Suite struct TourLandingTests {
   /// A fresh, empty UserDefaults for one test.
@@ -31,5 +32,25 @@ import Testing
     tour.land(rest, by: form)
     tour.next()
     #expect(tour.landing == nil)
+  }
+
+  @Test func aNewTipWaitsOnTheLastLitAreaUntilItsTargetSettles() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    let card = CGRect(x: 20, y: 100, width: 360, height: 120)
+    tour.report(.environment, frame: card, mark: UUID())
+    tour.replay()
+    #expect(!tour.settling)
+    #expect(tour.spot == card)
+    tour.next()
+    #expect(tour.settling)
+    #expect(tour.held == card)
+    tour.next()
+    #expect(tour.held == card)
+    tour.settled()
+    #expect(!tour.settling)
+    #expect(tour.held == nil)
+    tour.next()
+    tour.skip()
+    #expect(!tour.settling)
   }
 }

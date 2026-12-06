@@ -90,6 +90,11 @@ public extension Tokens {
     /// it is moved again, and how many times a tip moves it again after a scroll stops.
     public static let scrollTolerance: CGFloat = 2
     public static let scrollNudges = 2
+    /// From one tip to the next the ring and the tip wait until the new target has held still this
+    /// long, in seconds (a pushed screen slides in, a form sizes its rows), and at most
+    /// `settleLimit` seconds, then move to it once.
+    public static let settle = 0.1
+    public static let settleLimit = 1.0
     /// The "Tour ended" toast: how long it shows, in seconds, and its lift above the iPhone's tab
     /// bar, in points.
     public static let toastSeconds = 3.0
