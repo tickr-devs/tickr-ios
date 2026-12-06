@@ -24,9 +24,6 @@ public final class Tour {
   /// How long after a new tip the screen changes: once the last tip's fade where it stands has
   /// been drawn to its end (the tour's layer sets it).
   @ObservationIgnored public var screenDelay: Duration = .zero
-  /// The current tip showed on another screen than the last: its target arrives with a screen
-  /// sliding or rising in, which its frames do not show (the system moves the whole screen).
-  public private(set) var screenChanged = false
   /// The screen change waiting for the last tip to fade.
   @ObservationIgnored private var opening: Task<Void, Never>?
   /// The current tip's targets on screen, in the window's coordinates.
@@ -71,6 +68,11 @@ public final class Tour {
   /// The screen of the tip whose lit area is `held`: kept for the whole settle, through any steps
   /// taken during it, so that the held area is never drawn over another screen.
   public private(set) var heldScreen: TourScreen?
+  /// The screen shown left `heldScreen` during the settle, even if it has come back since: the
+  /// held area may have been drawn over another screen, and a screen moved in or out.
+  @ObservationIgnored private var screenLeft = false
+  /// Settings showed during the settle: it slides in or out (pushed or in a sheet).
+  @ObservationIgnored private var settingsShown = false
   /// The scroll view that set `landing`: only it clears it.
   @ObservationIgnored private var lander: UUID?
   /// The scroll view each target is drawn in (`report`), by its id: the one that scrolls it.
@@ -208,15 +210,20 @@ public final class Tour {
     held = nil
     heldRoom = nil
     heldScreen = nil
+    screenLeft = false
+    settingsShown = false
   }
 
   /// The new tip settles on another screen than the one `held` was lit on: that place shows
   /// something else now, so nothing is lit until the new target settles.
-  public var heldElsewhere: Bool { settling && heldScreen != step?.screen }
+  /// Also after a step out and back within the settle, once the screen shown has left.
+  public var heldElsewhere: Bool { settling && (screenLeft || heldScreen != step?.screen) }
 
   /// The screen change being settled slides a screen in or out (Settings, pushed or in a sheet)
   /// rather than switching tabs, which shows the new screen at once.
-  public var slides: Bool { heldElsewhere && (heldScreen == .settings || step?.screen == .settings) }
+  public var slides: Bool {
+    heldElsewhere && (heldScreen == .settings || step?.screen == .settings || settingsShown)
+  }
 
   /// The view `mark` that drew `target` left the screen; other views drawing it keep it.
   public func gone(_ target: TourTarget, mark: UUID) {
@@ -307,17 +314,25 @@ public final class Tour {
   private func open(_ next: TourScreen?) {
     opening?.cancel()
     opening = nil
-    screenChanged = screen != nil && next != nil && screen != next
     guard let shown = screen, next != nil, shown != next, screenDelay > .zero else {
-      screen = next
+      show(screen: next)
       return
     }
     let delay = screenDelay
     opening = Task { [weak self] in
       try? await Task.sleep(for: delay)
       guard !Task.isCancelled else { return }
-      self?.screen = next
+      self?.show(screen: next)
     }
+  }
+
+  /// The screens follow `next`; a settle remembers that the screen left the held area's, and
+  /// that Settings showed.
+  private func show(screen next: TourScreen?) {
+    screen = next
+    guard settling, let next else { return }
+    if next != heldScreen { screenLeft = true }
+    if next == .settings { settingsShown = true }
   }
 
   /// No target is on its way: a new tip's screen sets its own landing.

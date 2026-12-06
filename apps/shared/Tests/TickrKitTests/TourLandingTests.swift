@@ -78,13 +78,44 @@ import Testing
     #expect(tour.heldScreen == .chart)
     #expect(tour.heldElsewhere)
     #expect(tour.slides)
-    // Back twice to the chart in the same settle: its own area again, nothing slides.
+    // Back twice to the chart in the same settle: Settings showed and slides out, so the chart's
+    // held area stays unlit until the new target settles.
     tour.back()
     tour.back()
-    #expect(!tour.heldElsewhere)
-    #expect(!tour.slides)
+    #expect(tour.step == .chart)
+    #expect(tour.heldElsewhere)
+    #expect(tour.slides)
     tour.settled()
     #expect(tour.heldScreen == nil)
+    #expect(!tour.heldElsewhere)
+  }
+
+  @Test func outAndBackBeforeTheScreenChangesKeepsTheHeldArea() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.replay()
+    for _ in 1..<TourStep.days.number { tour.next() }
+    tour.settled()
+    tour.screenDelay = .seconds(60)
+    // Close's screen waits for the last tip to fade; Back comes first: Home never left.
+    tour.next()
+    #expect(tour.screen == .home)
+    tour.back()
+    #expect(tour.step == .days)
+    #expect(!tour.heldElsewhere)
+    #expect(!tour.slides)
+  }
+
+  @Test func outAndBackBetweenTabsAfterTheScreenChangedLightsNothing() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.replay()
+    for _ in 1..<TourStep.days.number { tour.next() }
+    tour.settled()
+    tour.next()
+    #expect(tour.screen == .positions)
+    tour.back()
+    #expect(tour.step == .days)
+    #expect(tour.heldElsewhere)
+    #expect(!tour.slides)
   }
 
   @Test func leavingSettingsSlidesSwitchingTabsDoesNot() {
