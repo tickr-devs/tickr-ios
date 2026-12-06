@@ -60,7 +60,7 @@ targets:
         # ProMotion iPhones draw Core Animation at up to 120 Hz in this app (the launch flight);
         # without it iOS caps an app's animations at 60 Hz.
         CADisableMinimumFrameDurationOnPhone: true
-        CFBundleDisplayName: tickr.bot
+        CFBundleDisplayName: Tickr.bot
         # Languages the String Catalogs translate (app and shared package); the app follows the
         # system language (docs/design-system.md). check_swift_rules.py keeps it complete.
         CFBundleLocalizations: [en, es]
@@ -148,7 +148,7 @@ targets:
     info:
       path: Widgets/Support/Info.plist
       properties:
-        CFBundleDisplayName: tickr.bot
+        CFBundleDisplayName: Tickr.bot
         # The extension's String Catalog and the shared package's (check_swift_rules.py).
         CFBundleLocalizations: [en, es]
         CFBundleShortVersionString: $(MARKETING_VERSION)

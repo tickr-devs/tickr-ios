@@ -1237,13 +1237,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To the Tickr app on your iPhone and Mac"
+            "value" : "To the Tickr.bot app on your iPhone and Mac"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A la app Tickr de tu iPhone y tu Mac"
+            "value" : "A la app Tickr.bot de tu iPhone y tu Mac"
           }
         }
       }
@@ -21928,13 +21928,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings opens by itself on this step. Later: ⌘ , or tickr.bot › Settings…"
+            "value" : "Settings opens by itself on this step. Later: ⌘ , or Tickr.bot › Settings…"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustes se abre solo en este paso. Después: ⌘ , o tickr.bot › Ajustes…"
+            "value" : "Ajustes se abre solo en este paso. Después: ⌘ , o Tickr.bot › Ajustes…"
           }
         }
       }
