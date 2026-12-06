@@ -28,7 +28,7 @@ final class TourMotionUITests: XCTestCase {
   static let timeout: TimeInterval = 10
   static let settleSeconds: TimeInterval = 1.5
   /// How long the move is watched after Next, in seconds: well past the moment it settles.
-  static let watchSeconds: TimeInterval = 3
+  static let watchSeconds: TimeInterval = 8
   /// How far, in points, the new tip may move once shown (rounding of its frame).
   static let still: CGFloat = 1
 
