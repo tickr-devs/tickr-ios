@@ -30,6 +30,34 @@ struct MarqueeLayer {
   }
 }
 
+/// What a marquee's layer does on a new `show`: stand still (`hold`, also when already held), run
+/// on from where it stood when let go (`resume`), start the loop again from where the row is
+/// drawn (`restart`: a new width or speed, or no loop yet), or nothing.
+enum MarqueeStep: Equatable {
+  case hold, resume, restart, keep
+
+  /// `held`: the layer's clock stands still; `changed`: the row's width or speed is new since the
+  /// last `show` (or there was none); `running`: the loop's animation is on the layer.
+  init(paused: Bool, held: Bool, changed: Bool, running: Bool) {
+    if paused {
+      self = .hold
+    } else if held {
+      self = .resume
+    } else if changed || !running {
+      self = .restart
+    } else {
+      self = .keep
+    }
+  }
+
+  /// The loop's time offset, in seconds, that starts it with the row drawn at `shift` (points, zero
+  /// or less), within a loop of `width` at `speed` points per second.
+  static func timeOffset(shift: CGFloat, width: CGFloat, speed: Double) -> Double {
+    guard speed > 0 else { return 0 }
+    return Double(min(-shift, width)) / speed
+  }
+}
+
 /// The view that holds the two copies of the row and their animation.
 final class MarqueeLayerView: PlatformView {
   /// Key of the scroll animation on the strip layer.
@@ -77,18 +105,22 @@ final class MarqueeLayerView: PlatformView {
     }
     strip.frame = CGRect(x: 0, y: 0, width: size.width + size.width, height: size.height)
     CATransaction.commit()
-    let restart = shown.map { $0.size.width != size.width || $0.speed != marquee.speed } ?? true
+    let changed = shown.map { $0.size.width != size.width || $0.speed != marquee.speed } ?? true
     shown = marquee
-    if marquee.paused {
+    switch MarqueeStep(paused: marquee.paused, held: strip.speed == 0, changed: changed,
+      running: strip.animation(forKey: Self.animationKey) != nil) {
+    case .hold:
       hold()
-    } else if strip.speed == 0 {
+    case .resume:
       // Let go: on from where it stood (read before the clock runs again, or it jumps ahead).
       let current = shift
       strip.speed = 1
       strip.timeOffset = 0
       scroll(width: size.width, speed: marquee.speed, from: current)
-    } else if restart || strip.animation(forKey: Self.animationKey) == nil {
+    case .restart:
       scroll(width: size.width, speed: marquee.speed, from: shift)
+    case .keep:
+      break
     }
   }
 
@@ -132,7 +164,7 @@ final class MarqueeLayerView: PlatformView {
     // Kept while the app is in the background or the view leaves its window, so it resumes.
     animation.isRemovedOnCompletion = false
     // Carry on from where the old loop was, within the new width.
-    animation.timeOffset = Double(min(-current, width)) / speed
+    animation.timeOffset = MarqueeStep.timeOffset(shift: current, width: width, speed: speed)
     // decorative: the ticker scrolls as an ornament; its items change only on real events.
     strip.add(animation, forKey: Self.animationKey)
   }
