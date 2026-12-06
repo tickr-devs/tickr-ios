@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
-import TickrKit
 @testable import TickrDesign
+import TickrKit
 
 /// What the tour's ring lights from one tip to the next (`TourLayer.lit`).
 @Suite struct TourLitTests {
