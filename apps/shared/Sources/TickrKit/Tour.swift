@@ -68,6 +68,9 @@ public final class Tour {
   /// The bar's room kept while `settling`: a screen sliding out moves and narrows its room, and the
   /// room of the screen it leaves for comes only once it is gone.
   public private(set) var heldRoom: CGRect?
+  /// The screen of the tip whose lit area is `held`: kept for the whole settle, through any steps
+  /// taken during it, so that the held area is never drawn over another screen.
+  public private(set) var heldScreen: TourScreen?
   /// The scroll view that set `landing`: only it clears it.
   @ObservationIgnored private var lander: UUID?
   /// The scroll view each target is drawn in (`report`), by its id: the one that scrolls it.
@@ -204,7 +207,16 @@ public final class Tour {
     settling = false
     held = nil
     heldRoom = nil
+    heldScreen = nil
   }
+
+  /// The new tip settles on another screen than the one `held` was lit on: that place shows
+  /// something else now, so nothing is lit until the new target settles.
+  public var heldElsewhere: Bool { settling && heldScreen != step?.screen }
+
+  /// The screen change being settled slides a screen in or out (Settings, pushed or in a sheet)
+  /// rather than switching tabs, which shows the new screen at once.
+  public var slides: Bool { heldElsewhere && (heldScreen == .settings || step?.screen == .settings) }
 
   /// The view `mark` that drew `target` left the screen; other views drawing it keep it.
   public func gone(_ target: TourTarget, mark: UUID) {
@@ -280,6 +292,7 @@ public final class Tour {
     if !settling {
       held = landing ?? spot
       heldRoom = room
+      heldScreen = step?.screen
     }
     // The same tip shown again (Show the Tour on its first tip) has nothing to settle: no screen
     // changes and no target moves, so a wait would never end.

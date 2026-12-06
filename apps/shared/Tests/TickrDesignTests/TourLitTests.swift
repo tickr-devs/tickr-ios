@@ -30,8 +30,8 @@ import TickrKit
 
   @Test("While a new screen comes nothing is lit: the last target's place shows something else")
   func newScreenLightsNothing() {
-    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .days, screenChanged: true) == nil)
-    #expect(TourLayer.lit(spot: spot, held: held, settling: false, drawn: .close, screenChanged: true) == spot)
+    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .days, elsewhere: true) == nil)
+    #expect(TourLayer.lit(spot: spot, held: held, settling: false, drawn: .close, elsewhere: true) == spot)
   }
 
   @Test("The light closes where it stood until the new screen shows, then waits on the new target")
@@ -42,14 +42,6 @@ import TickrKit
     let point = TourLayer.closed(held, in: CGSize(width: 400, height: 900))
     #expect(point == CGRect(x: held.midX, y: held.midY, width: 0, height: 0))
     #expect(TourLayer.closed(nil, in: CGSize(width: 400, height: 900)) == CGRect(x: 200, y: 450, width: 0, height: 0))
-  }
-
-  @Test("Only Settings slides in or out; a tab's screen shows at once")
-  func onlySettingsSlides() {
-    #expect(TourLayer.slides(from: .chart, to: .settings))
-    #expect(TourLayer.slides(from: .alerts, to: .problems))
-    #expect(!TourLayer.slides(from: .days, to: .close))
-    #expect(!TourLayer.slides(from: .close, to: .activity))
   }
 
   @Test("The ring waits for a tip's best target rather than stop on a fallback")

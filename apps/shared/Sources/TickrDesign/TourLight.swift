@@ -4,13 +4,13 @@ import TickrKit
 // What the tour's light shows from one tip to the next, from its parts (TourHost.swift).
 
 extension TourLayer {
-  /// `lit` from its parts: the target's own place once settled; while settling on the same screen,
-  /// the last tip's lit area where this layer drew a tip (also when it is the same step, shown
-  /// again), else nothing.
-  static func lit(spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?, screenChanged: Bool = false)
+  /// `lit` from its parts: the target's own place once settled; while settling, the last tip's lit
+  /// area where this layer drew a tip (also when it is the same step, shown again) and that area
+  /// is on the new tip's screen (not `elsewhere`), else nothing.
+  static func lit(spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?, elsewhere: Bool = false)
     -> CGRect? {
     guard settling else { return spot }
-    guard drawn != nil, !screenChanged else { return nil }
+    guard drawn != nil, !elsewhere else { return nil }
     return held
   }
 
@@ -25,12 +25,6 @@ extension TourLayer {
     let x = area?.midX ?? size.width / 2
     let y = area?.midY ?? size.height / 2
     return CGRect(x: x, y: y, width: 0, height: 0)
-  }
-
-  /// Whether going from the tip `last` to `next` slides a screen in or out (Settings, pushed or in
-  /// a sheet) rather than switching tabs.
-  static func slides(from last: TourStep?, to next: TourStep) -> Bool {
-    next.screen == .settings || last?.screen == .settings
   }
 
   /// Whether `step`'s best target (its first) is on screen.

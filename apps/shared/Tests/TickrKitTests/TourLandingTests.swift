@@ -66,6 +66,45 @@ import Testing
     #expect(!tour.settling)
   }
 
+  @Test func twoStepsInOneSettleKnowTheHeldAreaIsOnAnotherScreen() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.replay()
+    for _ in 1..<TourStep.chart.number { tour.next() }
+    tour.settled()
+    // Chart, then Settings and Alerts before anything settles: the held area is the chart's.
+    tour.next()
+    tour.next()
+    #expect(tour.step == .alerts)
+    #expect(tour.heldScreen == .chart)
+    #expect(tour.heldElsewhere)
+    #expect(tour.slides)
+    // Back twice to the chart in the same settle: its own area again, nothing slides.
+    tour.back()
+    tour.back()
+    #expect(!tour.heldElsewhere)
+    #expect(!tour.slides)
+    tour.settled()
+    #expect(tour.heldScreen == nil)
+  }
+
+  @Test func leavingSettingsSlidesSwitchingTabsDoesNot() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.replay()
+    for _ in 1..<TourStep.alerts.number { tour.next() }
+    tour.settled()
+    tour.next()
+    #expect(tour.step == .problems)
+    #expect(tour.heldElsewhere)
+    #expect(tour.slides)
+    tour.settled()
+    for _ in 0..<(TourStep.problems.number - TourStep.days.number) { tour.back() }
+    tour.settled()
+    #expect(tour.step == .days)
+    tour.next()
+    #expect(tour.heldElsewhere)
+    #expect(!tour.slides)
+  }
+
   @Test func theScreenFollowsTheTipAndGoesWithTheTour() {
     let tour = Tour(enabled: true, defaults: defaults())
     #expect(tour.screen == nil)

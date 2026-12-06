@@ -257,7 +257,7 @@ struct TourLayer: View {
   /// target is elsewhere).
   private var lit: CGRect? {
     Self.lit(spot: tour.spot, held: tour.held, settling: tour.settling, drawn: drawn,
-      screenChanged: tour.screenChanged)
+      elsewhere: tour.heldElsewhere)
   }
 
   /// Where the light closes to while nothing is lit (`lit`): the last lit area while its screen
@@ -276,11 +276,11 @@ struct TourLayer: View {
     // for the best one, or the longest wait, rather than stop on the fallback and move again.
     if seconds < Tokens.Tour.settleLimit, !Self.bestShown(step, frames: tour.frames) { return }
     var wait = Duration.seconds(seconds)
-    if tour.screenChanged, seconds < Tokens.Tour.settleLimit {
+    if tour.heldElsewhere, seconds < Tokens.Tour.settleLimit {
       guard let arrived else { return }
       // Only a pushed screen or a sheet slides in; a tab's screen shows at once, and its target's
       // own moves (rows rising in) restart the wait by themselves.
-      if Self.slides(from: drawn, to: step) {
+      if tour.slides {
         wait = max(wait, .seconds(Tokens.Tour.screenSlide) - arrived.duration(to: .now))
       }
     }
