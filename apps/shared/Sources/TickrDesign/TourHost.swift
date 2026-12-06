@@ -83,6 +83,8 @@ struct TourTargetMark: ViewModifier {
   @State private var mark = UUID()
   /// Where the view was last drawn, for its next appearance.
   @State private var frame: CGRect?
+  /// The scroll view it is drawn in, which scrolls it into view (`tourScroll`).
+  @Environment(\.tourScroller) private var scroller
 
   func body(content: Content) -> some View {
     content
@@ -103,7 +105,7 @@ struct TourTargetMark: ViewModifier {
   }
 
   private func report(_ frame: CGRect) {
-    Container.shared.tour().report(target, frame: frame, mark: mark, part: part)
+    Container.shared.tour().report(target, frame: frame, mark: mark, part: part, scroller: scroller)
   }
 }
 
@@ -268,14 +270,18 @@ struct TourLayer: View {
       GeometryReader { proxy in
         let global = proxy.frame(in: .global)
         let spot = Self.spot(tour.spot, in: global)
+        // The tip stands beside where the target will rest once its screen has scrolled it into
+        // view, and keeps that side: following the target on its way, it would start on the
+        // side that fits where the target starts and then cross it.
+        let beside = Self.spot(tour.landing, in: global) ?? spot
         let room = Self.room(usesRoom ? tour.room : nil, in: global)
         // The tip keeps a margin above the bar, and above the ✕ ask while it shows.
         let top = barTop ?? proxy.size.height
         let floor = top - Tokens.Tour.barMargin - ask
         let reach = Tokens.Tour.gap + Tokens.Tour.arrowHeight
         // Below the target where the tip fits above the bar, else above it.
-        let below = spot.map { $0.maxY + reach + tipHeight <= floor } ?? true
-        TourTipPlacement(target: spot, below: below, floor: floor) {
+        let below = beside.map { $0.maxY + reach + tipHeight <= floor } ?? true
+        TourTipPlacement(target: beside, below: below, floor: floor) {
           // One tip that moves with the ring from target to target, in the same animation, rather
           // than a new tip after each move.
           TourTip(step: step, regular: regular)
@@ -283,7 +289,7 @@ struct TourLayer: View {
               tipHeight = height
               tour.clearance.tip = height + reach
             }
-          if spot != nil {
+          if beside != nil {
             TourArrow(up: below)
               .fill(Palette.surface)
               .overlay(TourArrow(up: below).stroke(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin))
@@ -299,6 +305,7 @@ struct TourLayer: View {
     .accessibilityAction(.escape) { tour.skip() }
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: step)
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.spot)
+    .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.landing)
   }
 
   /// The bar, centred in `room` a margin above its bottom: as wide as the room less its margins on

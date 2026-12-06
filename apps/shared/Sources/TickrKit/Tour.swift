@@ -198,6 +198,14 @@ public final class Tour {
   /// Where the screen is free of the tour's own controls, for a screen that scrolls its target
   /// into view (`TourClearance`); the tour layer keeps it. Not observed: read when scrolling.
   @ObservationIgnored public var clearance = TourClearance()
+  /// Where the lit target will rest, in the window's coordinates, while the screen scrolling it
+  /// into view still moves it there (`land(_:by:)`); nil once it rests. The tip goes there
+  /// at once and keeps the side it has there, rather than following the target on its way.
+  public private(set) var landing: CGRect?
+  /// The scroll view that set `landing`: only it clears it.
+  @ObservationIgnored private var lander: UUID?
+  /// The scroll view each target is drawn in (`report`), by its id: the one that scrolls it.
+  @ObservationIgnored private var scrollers: [TourTarget: UUID] = [:]
   /// The view carrying the scroll id of each target drawn in parts (`reportAnchor`; a whole
   /// target carries its own), by the view that reported it, in the window's coordinates. Not
   /// observed: a scroll moves these on every frame.
@@ -288,6 +296,7 @@ public final class Tour {
     guard step != nil else { return }
     step = nil
     frames = [:]
+    rest()
     interrupted = true
   }
 
@@ -296,17 +305,30 @@ public final class Tour {
   /// kept while its tab is hidden): the last to report it owns it, never the area of all copies.
   /// Parts of one target (`part`: a form section's rows): it is lit as the area they cover.
   /// A view drawn with no area (a button that draws nothing without positions) is not there.
-  public func report(_ target: TourTarget, frame: CGRect, mark: UUID, part: Bool = false) {
+  /// `scroller`: the scroll view it is drawn in, which scrolls it into view (`scroller(of:)`).
+  public func report(_ target: TourTarget, frame: CGRect, mark: UUID, part: Bool = false, scroller: UUID? = nil) {
     guard frame.width > 0, frame.height > 0 else {
       gone(target, mark: mark)
       return
     }
+    scrollers[target] = scroller
     if part {
       latest[target, default: [:]][mark] = frame
     } else {
       latest[target] = [mark: frame]
     }
     update(target)
+  }
+
+  /// The scroll view that `target` was last drawn in; nil where none scrolls it.
+  public func scroller(of target: TourTarget) -> UUID? { scrollers[target] }
+
+  /// The scroll view `scroller` moves the lit target to rest at `frame`, or (nil) it rests where
+  /// it is: the tip stands where the target will be. Another scroll view's nil changes nothing.
+  public func land(_ frame: CGRect?, by scroller: UUID) {
+    guard frame != nil || lander == scroller else { return }
+    lander = frame == nil ? nil : scroller
+    if landing != frame { landing = frame }
   }
 
   /// The view `mark` that drew `target` left the screen; other views drawing it keep it.
@@ -373,12 +395,20 @@ public final class Tour {
 
   private func show(_ next: TourStep) {
     frames = Dictionary(uniqueKeysWithValues: next.targets.compactMap { target in covered(target).map { (target, $0) } })
+    rest()
     step = next
+  }
+
+  /// No target is on its way: a new tip's screen sets its own landing.
+  private func rest() {
+    landing = nil
+    lander = nil
   }
 
   private func end() {
     step = nil
     frames = [:]
+    rest()
     defaults.set(true, forKey: Self.seenKey)
     endings += 1
   }
