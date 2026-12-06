@@ -88,7 +88,9 @@ final class TourMotionUITests: XCTestCase {
   /// the plain subscript does not find on macOS.
   @MainActor
   private func text(_ words: String, in app: XCUIApplication) -> XCUIElement {
-    app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", words, words)).firstMatch
+    let found = app.staticTexts.allElementsBoundByIndex.first { $0.label == words || $0.value as? String == words }
+    print("PROBE text \(words) found=\(found != nil) predicate=\(app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", words, words)).firstMatch.exists)")
+    return found ?? app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", words, words)).firstMatch
   }
 
   /// Keeps `screenshot` with the run, named for its order and time.
