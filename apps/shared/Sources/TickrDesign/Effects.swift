@@ -196,30 +196,21 @@ extension TickerItem.Tone {
   }
 }
 
-/// A slowly scrolling strip of recent events (a marquee), paused when `moving` is false or Reduce
+/// A slowly scrolling strip of recent events (a marquee) at `Motion.tickerSpeed` on every
+/// platform, whatever the row's length, so a line can be read as it passes. Held under a finger
+/// (or under the pointer on the Mac) it stands still. Paused when `moving` is false or Reduce
 /// Motion is on; then it is an ordinary horizontal scroll view.
 public struct Ticker: View {
   let items: [TickerItem]
   let moving: Bool
-  let pace: MarqueePace
 
-  public init(_ items: [TickerItem], moving: Bool = true, speed: Double = Tokens.Motion.tickerSpeed) {
-    self.init(items, moving: moving, pace: .speed(speed))
-  }
-
-  /// `loopSeconds`: the whole row passes once in this many seconds, however long it is.
-  public init(_ items: [TickerItem], moving: Bool = true, loopSeconds: Double) {
-    self.init(items, moving: moving, pace: .loop(seconds: loopSeconds))
-  }
-
-  private init(_ items: [TickerItem], moving: Bool, pace: MarqueePace) {
+  public init(_ items: [TickerItem], moving: Bool = true) {
     self.items = items
     self.moving = moving
-    self.pace = pace
   }
 
   public var body: some View {
-    Marquee(moving: moving && !items.isEmpty, content: items, pace: pace) { row }
+    Marquee(moving: moving && !items.isEmpty, content: items) { row }
   }
 
   /// The design's ticker pills: a ringed dot and the bold tag in the event's colour, then the
@@ -251,7 +242,9 @@ public struct Ticker: View {
 }
 
 /// A row that scrolls slowly to the left in a loop, faded at both ends, paused when `moving` is
-/// false or Reduce Motion is on; then it is an ordinary horizontal scroll view.
+/// false or Reduce Motion is on; then it is an ordinary horizontal scroll view. While a finger
+/// presses it (on the Mac, while the pointer is over it) it stands still where it is, so a line
+/// can be read whole, and moves on from there when let go.
 ///
 /// The row is drawn into a picture once per change of `content` (or of appearance) and Core
 /// Animation scrolls it (`MarqueeLayer`), so the scroll costs the app nothing per frame. Hover
@@ -266,28 +259,26 @@ public struct Marquee<Row: View>: View {
   @State private var picture: [CGImage] = []
   /// Width of the live row, in points: what the picture's tiles cover.
   @State private var rowWidth: CGFloat = 0
+  /// Whether the pointer is over the strip (the Mac's hover).
+  @State private var hovered = false
+  /// Whether a finger presses the strip; false again when the touch ends or moves off into a
+  /// scroll of the page.
+  @State private var pressed = false
   let moving: Bool
   /// What the row shows; a change draws the picture again.
   let content: AnyHashable
-  let pace: MarqueePace
+  /// Points per second.
+  let speed: Double
   let row: Row
 
   public init(
-    moving: Bool = true, content: AnyHashable, pace: MarqueePace = .speed(Tokens.Motion.tickerSpeed),
+    moving: Bool = true, content: AnyHashable, speed: Double = Tokens.Motion.tickerSpeed,
     @ViewBuilder row: () -> Row
   ) {
     self.moving = moving
     self.content = content
-    self.pace = pace
+    self.speed = speed
     self.row = row()
-  }
-
-  /// Points per second for the row's current width.
-  private var speed: Double {
-    switch pace {
-    case .speed(let speed): return speed
-    case .loop(let seconds): return seconds > 0 ? Double(rowWidth) / seconds : 0
-    }
   }
 
   /// Everything the picture depends on.
@@ -309,9 +300,22 @@ public struct Marquee<Row: View>: View {
           row.fixedSize().hidden()
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
           if !picture.isEmpty {
-            MarqueeLayer(tiles: picture, scale: displayScale, speed: speed)
+            MarqueeLayer(tiles: picture, scale: displayScale, speed: speed, paused: hovered || pressed)
               .accessibilityRepresentation { row }
           }
+        }
+        .contentShape(Rectangle())
+        .onHover { hovered = $0 }
+        // A press, not a drag: a drag gesture (even simultaneous) kept a vertical swipe that began
+        // on the strip from scrolling the page. A press that moves is cancelled and the page
+        // scrolls; its least duration is infinite, so it never completes and holds for as long as
+        // the finger.
+        .onLongPressGesture(minimumDuration: .infinity, perform: {}, onPressingChanged: { pressed = $0 })
+        // The strip that stops moving (the bot stops, the status goes stale) under the pointer or a
+        // finger hears no end of the hover or press: it must not come back held.
+        .onDisappear {
+          hovered = false
+          pressed = false
         }
         // minWidth 0: the strip takes the width it is offered, never the width of its row
         // (else it widens the whole screen and pushes everything else off the sides).

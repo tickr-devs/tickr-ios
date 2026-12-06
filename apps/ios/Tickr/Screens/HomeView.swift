@@ -794,11 +794,11 @@ private struct PositionRow: View {
 }
 
 /// The day's events as the design's ticker strip: each event's tag in its tone and what happened,
-/// newest first (a risk refusal counts as an event), on a sunken strip faded at both ends. As on
-/// the board it scrolls, the whole row once every `Motion.tickerLoopSeconds`: the scroll is
-/// ornament (docs/design-system.md, rule 5); its items change only on real events. It scrolls only
-/// while `OrnamentGate` allows; otherwise, and under Reduce Motion, it holds still and a finger
-/// scrolls it.
+/// newest first (a risk refusal counts as an event), on a sunken strip faded at both ends. It
+/// scrolls at `Motion.tickerSpeed`, as on the Mac and iPad, and stands still while a finger holds
+/// it: the scroll is ornament (docs/design-system.md, rule 5); its items change only on real
+/// events. It scrolls only while `OrnamentGate` allows; otherwise, and under Reduce Motion, it holds
+/// still and a finger scrolls it.
 private struct EventStrip: View {
   /// Most events the strip carries.
   static let maxEvents = 12
@@ -827,7 +827,7 @@ private struct EventStrip: View {
   }
 
   var body: some View {
-    Ticker(items, moving: scrolls, loopSeconds: Tokens.Motion.tickerLoopSeconds)
+    Ticker(items, moving: scrolls)
       // The first tag starts clear of the faded edge.
       .contentMargins(.horizontal, Tokens.Space.l, for: .scrollContent)
       .padding(.vertical, Tokens.Space.s)
