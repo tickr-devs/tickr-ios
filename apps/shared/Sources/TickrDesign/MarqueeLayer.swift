@@ -6,14 +6,6 @@ import UIKit
 import AppKit
 #endif
 
-/// How fast a `Marquee` scrolls.
-public enum MarqueePace: Hashable, Sendable {
-  /// Points per second.
-  case speed(Double)
-  /// The whole row passes once in this many seconds, however long it is.
-  case loop(seconds: Double)
-}
-
 /// A picture of a marquee's row, drawn twice side by side and scrolled left in a loop by Core
 /// Animation. The render server moves it: the app's main thread and SwiftUI do no work per frame,
 /// where a SwiftUI-driven offset (or a TimelineView) recomputed the strip, and with it the screen
@@ -27,6 +19,8 @@ struct MarqueeLayer {
   let scale: CGFloat
   /// Points per second.
   let speed: Double
+  /// Whether the row stands still where it is (held under a finger or the pointer).
+  let paused: Bool
 
   /// Size of the row in points.
   var size: CGSize {
@@ -85,7 +79,30 @@ final class MarqueeLayerView: PlatformView {
     CATransaction.commit()
     let restart = shown.map { $0.size.width != size.width || $0.speed != marquee.speed } ?? true
     shown = marquee
-    if restart || strip.animation(forKey: Self.animationKey) == nil { scroll(width: size.width, speed: marquee.speed) }
+    if marquee.paused {
+      hold()
+    } else if strip.speed == 0 {
+      // Let go: on from where it stood (read before the clock runs again, or it jumps ahead).
+      let current = shift
+      strip.speed = 1
+      strip.timeOffset = 0
+      scroll(width: size.width, speed: marquee.speed, from: current)
+    } else if restart || strip.animation(forKey: Self.animationKey) == nil {
+      scroll(width: size.width, speed: marquee.speed, from: shift)
+    }
+  }
+
+  /// Where the row is drawn now: its shift to the left, in points (zero or less).
+  private var shift: CGFloat {
+    (strip.presentation()?.value(forKeyPath: Self.keyPath) as? CGFloat) ?? 0
+  }
+
+  /// Stops the row's clock where it is: the scroll stands still on screen until `show` lets go.
+  private func hold() {
+    guard strip.speed != 0 else { return }
+    let now = strip.convertTime(CACurrentMediaTime(), from: nil)
+    strip.speed = 0
+    strip.timeOffset = now
   }
 
   /// One layer per tile, each at its place in the row.
@@ -103,8 +120,7 @@ final class MarqueeLayerView: PlatformView {
     }
   }
 
-  private func scroll(width: CGFloat, speed: Double) {
-    let current = (strip.presentation()?.value(forKeyPath: Self.keyPath) as? CGFloat) ?? 0
+  private func scroll(width: CGFloat, speed: Double, from current: CGFloat) {
     strip.removeAnimation(forKey: Self.animationKey)
     guard width > 0, speed > 0 else { return }
     let animation = CABasicAnimation(keyPath: Self.keyPath)
