@@ -48,7 +48,8 @@ final class PositionsModel {
     let day = WireDate(newYorkDateOf: status.writtenAt.date)
     var read: [String: PositionMarks] = [:]
     for position in status.positions {
-      guard let bars = try? await DayBars.read(client(url), symbol: position.symbol, day: day, today: day) else {
+      guard let bars = try? await DayBars.read(client(url), symbol: position.symbol, day: day, today: day,
+        waiting: .capture) else {
         continue
       }
       read[position.symbol] = PositionMarks(bars: bars.bars, entry: position.entryPrice.value,
