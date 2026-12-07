@@ -94,8 +94,9 @@ enum L10n {
   static func worst(_ symbol: String, _ result: String) -> LocalizedStringResource {
     LocalizedStringResource("live.worst", defaultValue: "Worst \(symbol) \(result)", bundle: bundle)
   }
-  /// The short word before the compact island's counting age: "Updated 0:37".
+  /// The short word before the compact island's counting age: "Refresh 0:37" ("Hace 0:37"): short in
+  /// every language, so the island stays narrow.
   static var ageWord: LocalizedStringResource {
-    LocalizedStringResource("live.ageWord", defaultValue: "Updated", bundle: bundle)
+    LocalizedStringResource("live.ageWord", defaultValue: "Refresh", bundle: bundle)
   }
 }

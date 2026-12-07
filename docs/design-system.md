@@ -423,7 +423,7 @@ Lock Screen card is `Palette.liveCard`, black, drawn in the dark appearance. Row
 `StopTargetBar` (thinner, no ring), or "stop $X" while the bot has no target. The compact island
 shows the wordmark's "t" (`compactMark`), the mark and the count (`compactGap` apart), and on the
 right two short lines that fit its fixed height: the result (grey while nothing new arrives),
-"! ABCD" or "! Bot" (`compactBadgeGap`); under it `arrow.clockwise` and the update's age, the timer
+"! ABCD" or "! Bot" (`compactBadgeGap`); under it "Refresh" ("Hace") and the update's age, the timer
 held to `compactTimerWidth` (a free timer text takes every point offered and stretches the
 island), or a clock and the last update's time while nothing new arrives. "Updated" is on the card and the expanded
 island. The Lock Screen card keeps `cardMargin` all round in every state, `headerGap` under the

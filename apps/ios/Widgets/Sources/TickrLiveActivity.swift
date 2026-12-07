@@ -75,17 +75,12 @@ struct LiveCompactLeading: View {
 
 /// The compact island's trailing side, two short lines that fit its fixed height: the day's
 /// result (grey while nothing new arrives), or during the alarm the red "!" and the symbol whose
-/// stop is not confirmed, or "Bot" while the bot is silent; under it a refresh mark and the
+/// stop is not confirmed, or "Bot" while the bot is silent; under it "Refresh" and the
 /// update's age, held to a fixed width so the timer never stretches the island, or a clock and
 /// the time of the last update while nothing new arrives.
 struct LiveCompactTrailing: View {
   /// The alarm's badge.
   static let alarmSymbol = "exclamationmark.circle.fill"
-  /// The mark before the update's age.
-  static let refreshSymbol = "arrow.clockwise"
-  /// Whether a short word ("Updated", "Hace") stands before the age instead of the refresh mark
-  /// (proposal: the build picks one).
-  static let ageWord = false
 
   let state: TickrActivityAttributes.ContentState
 
@@ -111,8 +106,8 @@ struct LiveCompactTrailing: View {
       }
       if let time = state.statusTime {
         HStack(spacing: Tokens.LiveActivity.compactCaptionGap) {
-          if state.muted || !Self.ageWord {
-            Image(systemName: state.muted ? LiveMark.clockSymbol : Self.refreshSymbol)
+          if state.muted {
+            Image(systemName: LiveMark.clockSymbol)
           } else {
             Text(L10n.ageWord)
               .fixedSize()
