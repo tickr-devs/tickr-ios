@@ -116,6 +116,7 @@ struct LiveCompactTrailing: View {
               Text(L10n.botShort)
             }
           }
+          .font(Tokens.LiveActivity.compactFigure)
           .foregroundStyle(Palette.lossText)
         }
         .font(Tokens.LiveActivity.compactFigure)
@@ -176,7 +177,7 @@ struct LiveLockContent: View {
 }
 
 /// Everything under the wordmark and the result, the same on the Lock Screen and the expanded
-/// island, within the system's 160 pt: the state line, the pause reason or the silent footnote,
+/// island, within the system's 160 pt: the state line, the silent footnote,
 /// at most one row (the most urgent position; the Positions button counts them all) and the
 /// buttons.
 struct LiveCardBody: View {
@@ -191,8 +192,7 @@ struct LiveCardBody: View {
   }
 }
 
-/// The card's body with `rows` position rows: the state line (the pause reason while paused) beside
-/// "Updated", the rows, the silent footnote and the buttons.
+/// The card's body with `rows` position rows: the state line beside "Updated", the rows, the silent footnote and the buttons.
 struct LiveCardStack: View {
   let state: TickrActivityAttributes.ContentState
   let rows: Int
@@ -201,7 +201,7 @@ struct LiveCardStack: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        // The age keeps its fixed width; the state line (a pause reason) wraps beside it.
+        // The age keeps its fixed width; the state line takes the rest.
         LiveStateLine(state: state)
         Spacer(minLength: Tokens.Space.s)
         if let time = state.updatedTime {

@@ -61,8 +61,8 @@ enum LiveSamples {
     unrealizedCents: wideCents)
   static let widest = TickrActivityAttributes.ContentState(state: .paused, dayPnlCents: wideCents,
     positions: [smmt, wide], stopsConfirmedAt: nil, reasonCode: unprotectedCause, alarmSymbol: nil)
-  /// The longest pause reason (two lines in Spanish): the rows give way so it and the buttons stay
-  /// whole.
+  /// A pause with the longest reason: the card shows its rows like any other state, the reason
+  /// stays in the app.
   static let longestPauseCause = "stop_out_streak"
   static let longestPause = TickrActivityAttributes.ContentState(state: .paused, dayPnlCents: dayCents,
     positions: [abcd, klmn], stopsConfirmedAt: confirmedAt, reasonCode: longestPauseCause, alarmSymbol: nil,

@@ -53,10 +53,8 @@ extension TickrActivityAttributes.ContentState {
     }
   }
 
-  /// The state line as drawn: with its time where it has one, and while paused the reason itself
-  /// (it says that entries are paused and why), so the card and the expanded island keep the
-  /// height of the other states.
-  var line: Text { silentLine ?? waitingLine ?? pauseLine.map { Text($0) } ?? Text(stateLine) }
+  /// The state line as drawn: with its time where it has one.
+  var line: Text { silentLine ?? waitingLine ?? Text(stateLine) }
 
   /// The silent bot's line with the time of its last fresh status: "Bot silent since 10:42".
   var silentLine: Text? {
@@ -72,14 +70,13 @@ extension TickrActivityAttributes.ContentState {
       around: Text(time, style: .time))
   }
 
-  /// Why entries are paused, drawn as the state line; nil in any other state or without a reason.
-  var pauseLine: String? { state == .paused && !waiting ? pauseReason : nil }
-
-  /// The most position rows the card shows: one while the pause reason or the silent footnote
-  /// takes a line, else two; none with no position open. The Positions button counts them all.
+  /// The most position rows the card shows: none while the silent footnote takes their line or
+  /// with no position open, else `maxRows`. A pause shows its rows like any other state: its
+  /// reason, of any length, is in the app, since the card cannot grow past 160 pt. The Positions
+  /// button counts them all.
   var rowLimit: Int {
     guard state != .flat else { return 0 }
-    return state == .paused || isSilent ? Tokens.LiveActivity.quietRows : Tokens.LiveActivity.maxRows
+    return isSilent ? Tokens.LiveActivity.quietRows : Tokens.LiveActivity.maxRows
   }
 
   /// The status time that "Updated 0:12" counts from, on its own (no push per second); nil while

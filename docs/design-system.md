@@ -410,8 +410,8 @@ The iPhone's Lock Screen card and Dynamic Island (`apps/ios/Widgets`), drawn fro
 the bot pushes (TickrKit `TickrActivityAttributes`), in look B (board PLiveStates). The Lock Screen
 card and the expanded island share one body within the system's 160 pt: the tickr.bot wordmark
 (`StillWordmark`, drawn once with no measuring) beside the day's result, the state line beside
-"Updated m:ss" (a timer from `status_at`), the pause reason in place of the state line while paused, the silent footnote on its own line,
-up to `maxRows` rows, most urgent first (`quietRows` while paused or silent; one fixed layout per
+"Updated m:ss" (a timer from `status_at`), the silent footnote on its own line (a pause reason is in the app: any length must fit 160 pt),
+up to `maxRows` rows, most urgent first (`quietRows` while silent; one fixed layout per
 state, never `ViewThatFits`, which would stretch the card to 160 pt), and the Positions (count chip), Chart and Activity buttons, which open those tabs
 through `tickrbot://` links (`AppLink`). Every state mark sits in one `markBox`: a ringed teal
 (`accent`) dot while every stop is protected, a plain teal dot with no position open, an amber
@@ -437,7 +437,7 @@ wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows gi
 | `compactTrailingInset` / `cardTimerWidth` | 5 / 38 pt | Room at the compact island's trailing edge (timer overhang, rounded corner); the card's "Updated" timer width |
 | `headerFigureSize` | 20 pt | The day result beside the wordmark (bold mono) |
 | `captionSize` | 12 pt | "Updated m:ss" and the count chip |
-| `rowSize` | 13 pt | A row's symbol and result, the state line, the pause reason, the silent footnote, the buttons |
+| `rowSize` | 13 pt | A row's symbol and result, the state line, the silent footnote, the buttons |
 | `wordmark` | 24 pt | The wordmark's mark height ("ickr.bot" 21 pt) |
 | `compactMark` / `compactGap` / `compactBadgeGap` | 16 / 7 / 5 pt | The compact island's "t", its gaps, the gap after its "!" |
 | `markBox` | 14 pt | The box of every state mark (8 pt dot, 14 pt ring at 1.5 pt, 14 pt clock) |
@@ -449,7 +449,7 @@ wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows gi
 | `chipFill` / `chipHeight` | 24 % / 16 pt | The Positions button's count chip |
 | `cardMargin` / `headerGap` / `buttonsGap` | 16 / 6 / 4 pt | The Lock Screen card's margin; under the wordmark line; extra above the buttons |
 | `expandedButtonsInset` | 8 pt | The buttons' extra side inset in the expanded island, clear of its rounded bottom corners |
-| `maxRows` / `quietRows` | 1 / 0 | Most rows; while paused or silent |
+| `maxRows` / `quietRows` | 1 / 0 | Most rows; while silent |
 | `silentRows` | 0.45 | The rows' opacity while silent or waiting |
 
 ## Candle charts (`Tokens.Chart`)
