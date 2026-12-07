@@ -151,7 +151,7 @@ public struct StatusV1: Codable, Hashable, Sendable {
   public let entryStop: Bool
   public let entryBlock: EntryBlock?
   public let fences: [Fence]
-  public let position: Position?
+  public internal(set) var position: Position?
   public let tradesToday: [Trade]
   public let resultTodayGrossUsd: DecimalString
   public let freshness: Freshness
@@ -163,7 +163,7 @@ public struct StatusV1: Codable, Hashable, Sendable {
   /// What is left of the daily loss limit after losses and reservations; nil when unknown.
   public let dailyRoomUsd: DecimalString?
   /// Every open position; `position` is the first of them, kept for older readers.
-  public let positions: [Position]
+  public internal(set) var positions: [Position]
   /// The code version the running bot's run records; nil when not recorded. See `CodeVersion`.
   public let codeVersion: String?
   /// Today's broker fees, the result after them, and the broker's own realized result (docs/api.md); nil while unknown.

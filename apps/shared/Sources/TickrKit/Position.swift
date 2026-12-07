@@ -4,7 +4,7 @@ import Foundation
 // (src/tickr/api/contract.py); its own file to keep Contract.swift within the file length limit.
 
 public struct Stop: Codable, Hashable, Sendable {
-  public let state: StopState
+  public internal(set) var state: StopState
   public let price: DecimalString?
   public let clientOrderId: String?
 
@@ -33,7 +33,7 @@ public struct Position: Codable, Hashable, Sendable {
   public let quantity: DecimalString
   public let entryPrice: DecimalString
   public let openedAt: WireTime
-  public let stop: Stop
+  public internal(set) var stop: Stop
   /// How the entry order was sent; see `EntrySend`.
   public let entry: EntrySend
   /// Why the bot has no entry send record for the position; nil when it has one.

@@ -3,7 +3,7 @@ import Foundation
 /// GET /status. Always this shape; `status` is nil when the bot's file is missing or bad.
 public struct StatusResponseV1: Codable, Hashable, Sendable {
   public let servedAt: WireTime
-  public let status: StatusV1?
+  public internal(set) var status: StatusV1?
   public let ageSeconds: DecimalString?
   public let stale: Bool
   public let unavailableCause: String?
