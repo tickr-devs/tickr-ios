@@ -412,33 +412,7 @@ enum L10n {
     static var funnel: LocalizedStringResource {
       LocalizedStringResource("flow.funnel", defaultValue: "Funnel", bundle: L10n.bundle)
     }
-    /// The funnel's summary while every stop is at the broker (PFunnelSum 3): "9 bought, every stop
-    /// at the broker".
-    static func everyStop(_ bought: String) -> LocalizedStringResource {
-      LocalizedStringResource("flow.everyStop", defaultValue: "\(bought) bought, every stop at the broker",
-        bundle: L10n.bundle)
-    }
-    /// The same while the bot watches every stop itself: "2 bought, every stop watched by the bot".
-    static func everyStopBot(_ bought: String) -> LocalizedStringResource {
-      LocalizedStringResource("flow.everyStopBot", defaultValue: "\(bought) bought, every stop watched by the bot",
-        bundle: L10n.bundle)
-    }
-    /// The same with stops of both kinds: "3 bought, every one under a stop: 2 at the broker, 1 by
-    /// the bot"; arguments: the bought count, then the stops at the broker and the bot's.
-    static func everyStopSplit(_ bought: String, _ broker: Int, _ watched: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flow.everyStopSplit",
-        defaultValue: "\(bought) bought, every one under a stop: \(broker) at the broker, \(watched) by the bot",
-        bundle: L10n.bundle)
-    }
-    /// Under it, small: what the day's screeners found ("from 1,695 found today").
-    static func fromFoundToday(_ found: String) -> LocalizedStringResource {
-      LocalizedStringResource("flow.fromFoundToday", defaultValue: "from \(found) found today", bundle: L10n.bundle)
-    }
-    /// The same on a recorded day ("from 1,695 found").
-    static func fromFound(_ found: String) -> LocalizedStringResource {
-      LocalizedStringResource("flow.fromFound", defaultValue: "from \(found) found", bundle: L10n.bundle)
-    }
-    /// The bought and found line under a stop warning, or alone before any buy ("9 bought today
+    /// The bought and found line before any buy ("0 bought today
     /// from 1,695 found").
     static func boughtToday(_ bought: String, _ found: String) -> LocalizedStringResource {
       LocalizedStringResource("flow.boughtToday", defaultValue: "\(bought) bought today from \(found) found",
@@ -447,23 +421,6 @@ enum L10n {
     /// The same on a recorded day ("9 bought from 1,695 found").
     static func boughtFrom(_ bought: String, _ found: String) -> LocalizedStringResource {
       LocalizedStringResource("flow.boughtFrom", defaultValue: "\(bought) bought from \(found) found", bundle: L10n.bundle)
-    }
-    /// The funnel's warning: one position whose stop is missing or unknown at the broker.
-    static func noStopOne(_ total: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flow.noStopOne", defaultValue: "1 of \(total) positions has no stop", bundle: L10n.bundle)
-    }
-    /// The funnel's warning: several positions whose stops are missing or unknown at the broker.
-    static func noStopMany(_ count: Int, _ total: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flow.noStopMany", defaultValue: "\(count) of \(total) positions have no stop",
-        bundle: L10n.bundle)
-    }
-    /// The funnel's warning: one stop sent and not yet confirmed by the broker.
-    static func pendingOne(_ total: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flow.pendingOne", defaultValue: "1 of \(total) stops pending", bundle: L10n.bundle)
-    }
-    /// The funnel's warning: several stops sent and not yet confirmed by the broker.
-    static func pendingMany(_ count: Int, _ total: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flow.pendingMany", defaultValue: "\(count) of \(total) stops pending", bundle: L10n.bundle)
     }
     /// VoiceOver hint of the funnel row: a tap opens the funnel sheet.
     static var funnelHint: LocalizedStringResource {
@@ -791,14 +748,6 @@ enum L10n {
     static var hintOpen: LocalizedStringResource {
       LocalizedStringResource("activity.hintOpen", defaultValue: "Open positions", bundle: L10n.bundle)
     }
-    /// A calendar cell's wins, compact: "2W".
-    static func calendarWins(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("activity.calendarWins", defaultValue: "\(count)W", bundle: L10n.bundle)
-    }
-    /// A calendar cell's losses, compact: "1L".
-    static func calendarLosses(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("activity.calendarLosses", defaultValue: "\(count)L", bundle: L10n.bundle)
-    }
     static func chipWins(_ count: Int) -> LocalizedStringResource {
       LocalizedStringResource("activity.chipWins", defaultValue: "\(count) W", bundle: L10n.bundle)
     }
@@ -820,19 +769,6 @@ enum L10n {
     }
     static func lastSession(_ day: String) -> LocalizedStringResource {
       LocalizedStringResource("activity.lastSession", defaultValue: "\(day) · last session", bundle: L10n.bundle)
-    }
-    static var backToToday: LocalizedStringResource {
-      LocalizedStringResource("activity.backToToday", defaultValue: "Today", bundle: L10n.bundle)
-    }
-    /// The shown month's total result, under its name in the calendar.
-    static func monthTotal(_ result: String) -> LocalizedStringResource {
-      LocalizedStringResource("activity.monthTotal", defaultValue: "month \(result)", bundle: L10n.bundle)
-    }
-    static var previousMonth: LocalizedStringResource {
-      LocalizedStringResource("activity.previousMonth", defaultValue: "Previous month", bundle: L10n.bundle)
-    }
-    static var nextMonth: LocalizedStringResource {
-      LocalizedStringResource("activity.nextMonth", defaultValue: "Next month", bundle: L10n.bundle)
     }
     /// A picked past day without trades, by its date ("Mon Nov 16"), so the pick visibly lands.
     static func noTradesOn(_ day: String) -> LocalizedStringResource {
@@ -870,12 +806,6 @@ enum L10n {
     }
     static var retry: LocalizedStringResource {
       LocalizedStringResource("activity.retry", defaultValue: "Try Again", bundle: L10n.bundle)
-    }
-    static var daysFailed: LocalizedStringResource {
-      LocalizedStringResource("activity.daysFailed", defaultValue: "Couldn't list the recorded days", bundle: L10n.bundle)
-    }
-    static var noRecords: LocalizedStringResource {
-      LocalizedStringResource("activity.noRecords", defaultValue: "no records", bundle: L10n.bundle)
     }
     static func pastCounts(_ closed: Int, _ wins: Int, _ losses: Int) -> LocalizedStringResource {
       LocalizedStringResource("activity.pastCounts", defaultValue: "\(closed) closed · \(wins) W · \(losses) L",

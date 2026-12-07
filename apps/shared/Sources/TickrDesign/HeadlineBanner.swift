@@ -53,6 +53,11 @@ public struct HeadlineBanner: View {
   /// What the tour's tips point at here (`tourMarked()`): the pill and its facts as drawn, not
   /// the whole row the banner takes.
   private var tourTarget: TourTarget?
+  /// What ends the pill's row at the trailing edge (iOS Home's environment badge, board
+  /// PHomeHeader); with it the facts always take the row below.
+  private var badge: AnyView?
+  /// The narrowest a wrapped pill gets beside the badge before the badge moves under it.
+  @ScaledMetric(relativeTo: .subheadline) private var besideBadge = Tokens.Headline.besideBadge
 
   /// `pulse`: what a new pulse marks (`Headline.pulse`); nil for a headline that never pulses (a
   /// recorded day, a past view). `alarm`: the headline's severity is `.alarm`.
@@ -98,7 +103,52 @@ public struct HeadlineBanner: View {
     return String(title.dropLast())
   }
 
+  @ViewBuilder
   private func rows(countdown: SessionCountdown?, gate: EntryGate?) -> some View {
+    if let badge {
+      badgeRows(badge, countdown: countdown, gate: gate)
+    } else {
+      plainRows(countdown: countdown, gate: gate)
+    }
+  }
+
+  /// The pill with the badge at the row's end, the facts on their own row under them. A long
+  /// status wraps inside its pill with the badge still beside it; when even a narrow pill leaves
+  /// no room (the largest text sizes) the badge moves under the pill. Nothing is cut.
+  private func badgeRows(_ badge: AnyView, countdown: SessionCountdown?, gate: EntryGate?) -> some View {
+    VStack(alignment: .leading, spacing: Tokens.Headline.lineGap) {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Tokens.Headline.rowGap) {
+          pill(wrapped: false).modifier(TourPartIf(target: tourTarget))
+          Spacer(minLength: 0)
+          badge.fixedSize()
+        }
+        HStack(alignment: .top, spacing: Tokens.Headline.rowGap) {
+          pill(wrapped: true)
+            .frame(minWidth: besideBadge, idealWidth: besideBadge)
+            .modifier(TourPartIf(target: tourTarget))
+          badge.fixedSize()
+        }
+        VStack(alignment: .leading, spacing: Tokens.Headline.lineGap) {
+          pill(wrapped: true).modifier(TourPartIf(target: tourTarget))
+          badge
+        }
+      }
+      if countdown != nil || gate != nil {
+        ViewThatFits(in: .horizontal) {
+          factsRow(countdown: countdown, gate: gate)
+          factsRow(countdown: countdown, gate: gate, wraps: true)
+        }
+        .modifier(TourPartIf(target: tourTarget))
+      }
+    }
+    // The tour's headline tip rings the pill and its facts, never the badge (which has its own tip):
+    // they mark themselves as parts, and the row carries the scroll id.
+    .modifier(TourScrollIf(target: tourTarget))
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func plainRows(countdown: SessionCountdown?, gate: EntryGate?) -> some View {
     let hasFacts = countdown != nil || gate != nil
     // Every tone hugs its text while it fits on one line, an alarm too (the
     // red "Can't reach the bot" stretched across the whole window while the green one hugged).
@@ -126,6 +176,13 @@ public struct HeadlineBanner: View {
   public func tourMarked() -> HeadlineBanner {
     var banner = self
     banner.tourTarget = .headline
+    return banner
+  }
+
+  /// This banner with `view` at the end of the pill's row (iOS Home's environment badge).
+  public func badge(_ view: some View) -> HeadlineBanner {
+    var banner = self
+    banner.badge = AnyView(view)
     return banner
   }
 
@@ -236,5 +293,23 @@ public struct HeadlineBanner: View {
       if let gate { Badge(gate.title, symbol: gate.symbol, tone: gate.tone).fixedSize() }
     }
     if wraps { row } else { row.fixedSize() }
+  }
+}
+
+/// `target`'s part (`tourTarget(_:part:)`) where there is a target.
+private struct TourPartIf: ViewModifier {
+  let target: TourTarget?
+
+  func body(content: Content) -> some View {
+    if let target { content.tourTarget(target, part: true) } else { content }
+  }
+}
+
+/// `target`'s scroll id (`tourScrollID`) where there is a target.
+private struct TourScrollIf: ViewModifier {
+  let target: TourTarget?
+
+  func body(content: Content) -> some View {
+    if let target { content.tourScrollID(target) } else { content }
   }
 }

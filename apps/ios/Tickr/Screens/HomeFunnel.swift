@@ -4,7 +4,7 @@ import TickrKit
 
 /// Home's funnel as on the IOS2Home board (mockup v155): the card's label, then one row that is a
 /// single button: the nine stages as rings on one line (`FunnelRings`, the Mac's colours and
-/// glyphs), and under them one sentence on the day's buys and their stops (PFunnelSum 3). A tap
+/// glyphs), and under them the day's buys and their stops (`FunnelStopLine`, PFunnelStops A). A tap
 /// opens "Today's funnel" (IOS2Funnel): the same summary, each stage as a bar with its count and
 /// what it dropped (a tap on a stage opens its symbols, the Risk screen for Risk, or the broker
 /// check's detail), and "Symbols at each stage ›". While Home's ornaments move, ticker dots fall
@@ -78,35 +78,24 @@ struct FunnelCard: View {
     }
   }
 
-  /// One sentence on the day's buys and their stops (PFunnelSum 3), and a small grey line under
-  /// it: "9 bought, every stop at the broker" over "from 1,695 found today"; a stop not at the
-  /// broker turns the sentence into its warning ("1 of 9 positions has no stop") over "9 bought
-  /// today from 1,695 found"; before any buy, that line alone.
+  /// The day's buys and their stops (board PFunnelStops, variant A): "9 bought · all protected"
+  /// over a chip per kind of stop and "from 1,695 found today"; a stop that does not protect its
+  /// trade takes the headline's place in its colour, its chip first. Before any buy, one line:
+  /// "0 bought today from 1,695 found".
   private var summary: some View {
     let found = figure(count(.screeners))
-    let boughtFigure = figure(bought)
-    let line = recorded ? L10n.Flow.boughtFrom(boughtFigure, found) : L10n.Flow.boughtToday(boughtFigure, found)
+    let pending = (current || recorded) && flowPending
     return VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-      if let protection {
-        Label {
-          Text(protection.warning ?? Self.everyStop(protection.states, bought: boughtFigure))
-        } icon: {
-          Image(systemName: protection.symbol)
-        }
-        .font(Tokens.Typography.subheadline.weight(.semibold))
-        .foregroundStyle(protection.warning == nil ? Palette.textPrimary : protection.tone.text)
-        .fixedSize(horizontal: false, vertical: true)
-        Text(protection.warning == nil ? (recorded ? L10n.Flow.fromFound(found) : L10n.Flow.fromFoundToday(found)) : line)
-          .font(Tokens.Typography.footnote)
-          .foregroundStyle(Palette.textTertiary)
-          .fixedSize(horizontal: false, vertical: true)
-          .skeleton((current || recorded) && flowPending)
+      if let stops = stopLine {
+        FunnelStopLine(stops, footnote: Text(recorded ? FunnelStopText.fromFound(found) : FunnelStopText.fromFoundToday(found)),
+          pending: pending)
       } else {
-        Text(line)
+        let boughtFigure = figure(bought)
+        Text(recorded ? L10n.Flow.boughtFrom(boughtFigure, found) : L10n.Flow.boughtToday(boughtFigure, found))
           .font(Tokens.Typography.subheadline)
           .foregroundStyle(Palette.textPrimary)
           .fixedSize(horizontal: false, vertical: true)
-          .skeleton((current || recorded) && flowPending)
+          .skeleton(pending)
       }
     }
   }
@@ -238,44 +227,15 @@ extension FunnelCard {
       text: tone?.text ?? PipelineStage.reconcile.text, count: nil, value: value.map { String(localized: $0) })
   }
 
-  /// The day's stops for the summary: their glyph and tone, the warning when a stop does not
-  /// protect its position (nil when every one does), and the states the calm sentence counts;
-  /// nothing before a buy.
-  fileprivate var protection: FunnelProtection? {
+  /// The stop line's figures: an open position whose stop does not protect it first (the status
+  /// is newer than the flow), else the day's stops, one per trade, against the trades bought; nil
+  /// before any buy and while the status is not current.
+  fileprivate var stopLine: FunnelStops? {
     guard current || recorded else { return nil }
     let open = recorded ? [] : status.positions.map(\.stop.state)
+    if !StopState.allProtected(open) { return FunnelStops(open: open) }
     let day = (flow?.stops ?? []).map(\.state)
-    let states = day.isEmpty ? open : day.map(StopState.init)
-    guard !states.isEmpty else { return nil }
-    let tone = StopState.stageTone(open: open, day: day)
-    let symbol = StopState.combinedSymbol(open + day.map(StopState.init))
-    return FunnelProtection(warning: Self.stopWarning(open: open, all: states), symbol: symbol, tone: tone, states: states)
-  }
-
-  /// The summary while every stop protects its position: all at the broker ("9 bought, every stop
-  /// at the broker"), all watched by the bot, or both, counted ("3 bought, every one under a stop:
-  /// 2 at the broker, 1 by the bot").
-  static func everyStop(_ states: [StopState], bought: String) -> LocalizedStringResource {
-    let watched = states.filter { $0 == .watched }.count
-    let broker = states.count - watched
-    if watched == 0 { return L10n.Flow.everyStop(bought) }
-    if broker == 0 { return L10n.Flow.everyStopBot(bought) }
-    return L10n.Flow.everyStopSplit(bought, broker, watched)
-  }
-
-  /// The warning for stops not at the broker, the worst state winning, counted against `all` the
-  /// day's stops: an open position's stop missing or unknown ("1 of 9 positions has no stop")
-  /// before one still pending ("1 of 9 stops pending"), then any of the day's stops never
-  /// confirmed; nil when every stop protects its position (verified, or watched by the bot).
-  static func stopWarning(open: [StopState], all: [StopState]) -> LocalizedStringResource? {
-    let missing = open.filter { $0 == .missing || $0 == .unknown }.count
-    let pending = open.filter { $0 == .pending }.count
-    let unconfirmed = all.filter { !$0.isProtected }.count
-    let total = max(all.count, open.count)
-    if missing > 0 { return missing == 1 ? L10n.Flow.noStopOne(total) : L10n.Flow.noStopMany(missing, total) }
-    if pending > 0 { return pending == 1 ? L10n.Flow.pendingOne(total) : L10n.Flow.pendingMany(pending, total) }
-    if unconfirmed > 0 { return unconfirmed == 1 ? L10n.Flow.noStopOne(total) : L10n.Flow.noStopMany(unconfirmed, total) }
-    return nil
+    return FunnelStops(stops: day, bought: bought) ?? FunnelStops(open: open)
   }
 
   /// The order stage's count: the flow's, else (only when /flow failed) the status's trades today.
@@ -312,13 +272,4 @@ extension FunnelCard {
     let count = symbols.rows.filter { $0.stage == here && $0.state == .dropped }.count
     return count > 0 ? count : nil
   }
-}
-
-/// The funnel summary's stops: the warning when a stop does not protect its position (nil when
-/// every one does), their glyph and tone, and the states the calm sentence counts.
-private struct FunnelProtection {
-  let warning: LocalizedStringResource?
-  let symbol: String
-  let tone: Tone
-  let states: [StopState]
 }

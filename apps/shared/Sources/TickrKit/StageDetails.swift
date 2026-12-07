@@ -352,16 +352,16 @@ extension StageDetail {
     case .neverVerified: String(localized: L10n.stageNeverVerified)
     case .unknown: String(localized: L10n.stateUnknown)
     case .watched: String(localized: L10n.stateWatched)
+    case .refused: String(localized: FunnelStopText.refusedState)
     }
   }
 
-  /// Verified green, pending amber, never verified, missing or unknown red, as `StopState.tone`
-  /// in TickrDesign (mockup v100).
+  /// Verified green, pending and never verified amber, refused or unknown red (board PFunnelStops).
   static func tone(_ state: FlowStopState) -> Tone {
     switch state {
     case .verified, .watched: .green
-    case .pending: .amber
-    case .neverVerified, .unknown: .red
+    case .pending, .neverVerified: .amber
+    case .unknown, .refused: .red
     }
   }
 

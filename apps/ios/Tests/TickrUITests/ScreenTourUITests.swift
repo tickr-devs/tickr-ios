@@ -37,7 +37,6 @@ final class ScreenTourUITests: XCTestCase {
     static let stopCloseAndStop = "botControl.closeAndStop"
     static let stopLeaveOpen = "botControl.leaveOpen"
     static let notice = "notice"
-    static let calendar = "activity.calendar"
     /// The tab bar's buttons, in order: the app draws the design's own tab bar.
     static let tabs = ["tab.home", "tab.positions", "tab.chart", "tab.activity", "tab.lab"]
     /// Each pane chip of Activity.
@@ -243,10 +242,6 @@ final class ScreenTourUITests: XCTestCase {
       panes.element(boundBy: index).tap()
       sleep(Self.settle)
       capture(screen: "tab3-section\(index)")
-    }
-    if tap(app.buttons[Identifier.calendar]) {
-      shot("tab3-calendar")
-      _ = tap(app.buttons[Identifier.calendar])
     }
   }
 
