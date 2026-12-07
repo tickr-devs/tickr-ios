@@ -56,7 +56,7 @@ final class TourMotionUITests: XCTestCase {
       next.click()
       _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: Self.settleSeconds)
     }
-    XCTAssertNotNil(place(of: Self.chartTip, in: app, within: Self.timeout),
+    XCTAssertNotNil(try titles(in: app, within: Self.timeout)[Self.chartTip],
       "not on the Chart tip\n\(app.debugDescription)")
     keep(XCUIScreen.main.screenshot(), name: "0000-before")
 
@@ -71,10 +71,11 @@ final class TourMotionUITests: XCTestCase {
       frame += 1
       let millis = Int(Date().timeIntervalSince(start) * 1000)
       keep(XCUIScreen.main.screenshot(), name: String(format: "%04d-%05dms", frame, millis))
-      if let tip = place(of: Self.settingsTip, in: app) {
+      let look = try titles(in: app)
+      if let tip = look[Self.settingsTip] {
         if shown == nil { shown = Date() }
         places.append(tip)
-        if place(of: Self.chartTip, in: app) != nil { bothShown += 1 }
+        if look[Self.chartTip] != nil { bothShown += 1 }
       }
     }
     keep(XCUIScreen.main.screenshot(), name: "9999-after")
@@ -85,22 +86,34 @@ final class TourMotionUITests: XCTestCase {
     XCTAssertEqual(bothShown, 0, "tips 9 and 10 showed together in \(bothShown) looks")
   }
 
-  /// Where the text `words` stands on screen, nil while the app shows none. The static texts are
-  /// read afresh each time: a tip's title reads as the label of its text, and a query matching the
-  /// label kept answering from an older picture of the app and missed a tip that was showing.
+  /// Where the titles of tips 9 and 10 stand on screen, by title, from one fresh snapshot of the
+  /// app: every title and frame read in a look comes from the same moment. A tip's title reads as
+  /// the label of its text; a query matching that label kept answering from an older picture of
+  /// the app and missed a tip that was showing.
   @MainActor
-  private func place(of words: String, in app: XCUIApplication) -> CGRect? {
-    app.staticTexts.allElementsBoundByIndex.first { $0.label == words || $0.value as? String == words }?.frame
+  private func titles(in app: XCUIApplication) throws -> [String: CGRect] {
+    let wanted: Set = [Self.chartTip, Self.settingsTip]
+    var found: [String: CGRect] = [:]
+    var pending = [try app.snapshot()]
+    while let node = pending.popLast() {
+      if node.elementType == .staticText {
+        let words = [node.label, node.value as? String].compactMap { $0 }
+        if let title = words.first(where: wanted.contains) { found[title] = node.frame }
+      }
+      pending.append(contentsOf: node.children)
+    }
+    return found
   }
 
-  /// `place(of:in:)`, asked again until it is known or `seconds` have passed.
+  /// `titles(in:)`, looked at again until it holds one or `seconds` have passed.
   @MainActor
-  private func place(of words: String, in app: XCUIApplication, within seconds: TimeInterval) -> CGRect? {
+  private func titles(in app: XCUIApplication, within seconds: TimeInterval) throws -> [String: CGRect] {
     let start = Date()
     repeat {
-      if let place = place(of: words, in: app) { return place }
+      let found = try titles(in: app)
+      if !found.isEmpty { return found }
     } while Date().timeIntervalSince(start) < seconds
-    return nil
+    return [:]
   }
 
   /// Keeps `screenshot` with the run, named for its order and time.
