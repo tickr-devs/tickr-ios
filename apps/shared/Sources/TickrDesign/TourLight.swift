@@ -4,32 +4,17 @@ import TickrKit
 // What the tour's light shows from one tip to the next, from its parts (TourHost.swift).
 
 extension TourLayer {
-  /// `lit` from its parts: where the target will rest while a scroll moves it there (`landing`),
-  /// else its own place once settled; while settling, the landing or the last tip's lit area where
-  /// this layer drew a tip (also when it is the same step, shown again) and that area is on the
-  /// new tip's screen (not `elsewhere`), else nothing.
-  /// `scrolled`: a scroll moved the screen during the settle, so the held area's place shows other
-  /// content: once the scroll has said where the target rests (`landed`) the light is on the
-  /// target, else nothing is lit until it settles.
-  static func lit(
-    spot: CGRect?, landing: CGRect? = nil, held: CGRect?, settling: Bool, drawn: TourStep?,
-    elsewhere: Bool = false, scrolled: Bool = false, landed: Bool = false
-  ) -> CGRect? {
-    guard settling else { return landing ?? spot }
-    guard drawn != nil, !elsewhere else { return nil }
-    if let landing { return landing }
-    if landed { return spot }
-    return scrolled ? nil : held
-  }
-
-  /// `shut` from its parts.
-  /// While a scroll still moves the screen the light closes where it stood too: the new target is
-  /// on its way.
-  static func shut(
-    spot: CGRect?, held: CGRect?, settling: Bool, newScreenShown: Bool, scrolling: Bool = false
-  ) -> CGRect? {
-    if settling, !newScreenShown || scrolling { return held }
-    return spot ?? held
+  /// What the light shows from its parts (`TourLight`): once settled, the target itself; while a
+  /// new tip settles, the last tip's target as it moves (`held`, following a scroll), and on a
+  /// new screen, or on a layer that drew no tip yet (Settings' own window or sheet), the light
+  /// shut (`covered`) and, once the new screen shows, already at the new target, where it opens.
+  static func light(
+    spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?, screen: TourLight.Screen = .same
+  ) -> TourLight {
+    guard settling else { return TourLight(area: spot, covered: false) }
+    let covered = screen != .same || drawn == nil
+    let moved = screen == .left || drawn == nil
+    return TourLight(area: covered && moved ? spot : held, covered: covered)
   }
 
   /// The light closed to a point: the middle of `area`, or of the layer where there is none.
@@ -39,9 +24,40 @@ extension TourLayer {
     return CGRect(x: x, y: y, width: 0, height: 0)
   }
 
+  /// The lit area of `frame` in a layer at `space` (global coordinates), on screen or not.
+  static func place(_ frame: CGRect?, in space: CGRect) -> CGRect? {
+    frame.map {
+      $0.offsetBy(dx: -space.minX, dy: -space.minY).insetBy(dx: -Tokens.Tour.spotPadding, dy: -Tokens.Tour.spotPadding)
+    }
+  }
+
+  /// `frame` to whole points: the tail of a scroll's spring moves a target by fractions of a point
+  /// for a while, which is holding still to the eye.
+  static func whole(_ frame: CGRect) -> CGRect {
+    CGRect(x: frame.minX.rounded(), y: frame.minY.rounded(), width: frame.width.rounded(), height: frame.height.rounded())
+  }
+
   /// Whether `step`'s best target (its first) is on screen.
   static func bestShown(_ step: TourStep, frames: [TourTarget: CGRect]) -> Bool {
     guard let best = step.targets.first else { return true }
     return frames[best] != nil
+  }
+}
+
+/// Where the tour's light stands and whether it is shut there (`TourLayer.light`).
+struct TourLight: Equatable {
+  /// The lit area, in the window's coordinates; nil where there is none.
+  let area: CGRect?
+  /// The light is shut: the dim covers the area too, and the ring is not drawn.
+  let covered: Bool
+
+  /// The screen of a settling tip against the last tip's (`Tour.heldElsewhere`, `screenLeft`).
+  enum Screen {
+    /// The new tip is on the same screen, shown all along.
+    case same
+    /// The new tip is on another screen, which has not shown yet.
+    case leaving
+    /// The screen shown has left the last tip's.
+    case left
   }
 }
