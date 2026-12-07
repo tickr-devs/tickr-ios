@@ -100,6 +100,17 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       statusAt.map { Date(timeIntervalSince1970: TimeInterval($0)) }
     }
 
+    /// The longest age the activity's counting timer shows, in seconds: 59:59, the most its fixed
+    /// width holds. The timer holds there, so the activity must be stale by then.
+    public static let maxAge: TimeInterval = 3599
+
+    /// The latest stale date an activity showing this content may have: the moment its age would
+    /// pass `maxAge`, after which a held timer would no longer be true. Nil without a status time
+    /// (no age is shown). The bot's pushes set an earlier one of their own.
+    public var latestStaleDate: Date? {
+      statusTime.map { $0.addingTimeInterval(Self.maxAge) }
+    }
+
     /// The alarm of a bot that writes no fresh status: the rows are as last pushed.
     public var isSilent: Bool { state == .alarm && reasonCode == Self.botSilent }
 

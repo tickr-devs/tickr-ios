@@ -139,6 +139,12 @@ import Testing
     #expect(state.statusAt == nil && state.statusTime == nil && !state.isSilent)
   }
 
+  @Test func goesStaleBeforeItsAgePassesWhatTheTimerShows() throws {
+    let state = try decode(Self.silent)
+    #expect(state.latestStaleDate == Date(timeIntervalSince1970: 1_763_305_260 + State.maxAge))
+    #expect(try decode(Self.open).latestStaleDate == nil)
+  }
+
   @Test func theAnsweringLineIsOnlyOpenWithItsCode() throws {
     let answering = try decode(Self.open.replacingOccurrences(
       of: "\"reason_code\": null", with: "\"reason_code\": \"\(State.botAnswering)\""))

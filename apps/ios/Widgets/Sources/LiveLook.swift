@@ -191,18 +191,16 @@ struct LiveAge: View {
       } else {
         Text(word)
           .fixedSize()
-        // Counts up to `maxAge` and holds there, so it never needs an hour's digits: the
-        // activity is stale (and shows its time) long before. A timer text draws from its
+        // Counts up to `maxAge` and holds there, so it never needs an hour's digits: every
+        // activity is stale by then (`latestStaleDate`) and shows its time instead. A timer text draws from its
         // leading edge whatever its frame's alignment: the trailing text alignment ends it at
         // the frame's edge.
-        Text(timerInterval: time...time.addingTimeInterval(Self.maxAge), countsDown: false)
+        Text(timerInterval: time...time.addingTimeInterval(TickrActivityAttributes.ContentState.maxAge),
+          countsDown: false)
           .multilineTextAlignment(.trailing)
           .frame(width: timerWidth, alignment: .trailing)
       }
     }
     .monospacedDigit()
   }
-
-  /// The longest age the timer counts to, in seconds: 59:59, the most its width holds.
-  static let maxAge: TimeInterval = 3599
 }
