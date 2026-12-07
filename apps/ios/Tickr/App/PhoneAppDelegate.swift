@@ -12,6 +12,9 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
   func application(
     _ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Also when iOS launches the app in the background for a Live Activity the bot started by
+    // push: its update token goes to the bot at once (`PushRegistrar.launched`).
+    Container.shared.pushRegistrar().launched(signedIn: Container.shared.signInState().signedIn)
     LiveActivityTokens.watch(Container.shared.pushRegistrar())
     SystemRefreshIndicator.hide()
     return true

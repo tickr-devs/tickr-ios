@@ -55,6 +55,19 @@ public final class PushRegistrar {
     return registerDue()
   }
 
+  /// The app launched with a kept sign-in (`SignInState.signedIn` from the Keychain): its tokens
+  /// may go to the bot's own address before any status read. A launch the system makes in the
+  /// background, as when the bot starts a Live Activity by push, shows no screen and reads no
+  /// status, so without this the new activity's update token would wait for the app to be opened
+  /// and the bot could not update the activity until then. A later status read at the same
+  /// address (`reached`) sends nothing twice.
+  @discardableResult
+  public func launched(signedIn: Bool) -> Task<Void, Never>? {
+    guard signedIn, endpoint == nil else { return nil }
+    endpoint = APIClient.Endpoint(baseURL: BotAddress.url, signedIn: true)
+    return registerDue()
+  }
+
   /// This device signed in with the bot again. The bot drops a device's push tokens when its
   /// sign-in ends (sign-out, expiry, the name taken by another device), so every token goes again,
   /// once the next status read answers with the new sign-in (`reached`).

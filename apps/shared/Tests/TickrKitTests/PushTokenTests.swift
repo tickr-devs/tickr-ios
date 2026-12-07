@@ -151,6 +151,32 @@ extension APIClientTests {
     #expect(bodies.map { $0["token"] } == ["ab", "ab"])
   }
 
+  @MainActor @Test func aKeptSignInSendsTokensFromLaunchWithoutAStatusRead() async throws {
+    // A background launch for a push-started Live Activity reads no status: the new activity's
+    // update token still goes to the bot's address with the kept sign-in, and only once.
+    Container.shared.urlSession.register { StubProtocol.session() }
+    StubProtocol.answer = (200, Self.registered)
+    let kept = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: StubProtocol.session(), now: { .now })
+    await kept.signedIn(try signedInAnswer("a1", "r1"))
+    Container.shared.botSession.register { kept }
+    let registrar = PushRegistrar(identity: Self.identity)
+    await registrar.launched(signedIn: true)?.value
+    await registrar.received(Data([0x0D]), kind: .activityUpdate)?.value
+    #expect(StubProtocol.seen.count == 1)
+    #expect(StubProtocol.seen[0].url?.host() == BotAddress.url.host())
+    #expect(StubProtocol.seen[0].value(forHTTPHeaderField: "Authorization") == "Bearer a1")
+    let body = try #require(JSONSerialization.jsonObject(with: StubProtocol.seenBodies[0]) as? [String: String])
+    #expect(body["kind"] == "activity_update" && body["token"] == "0d")
+    // The status read that follows once the app is opened sends nothing again.
+    #expect(registrar.reached(APIClient.Endpoint(baseURL: BotAddress.url, signedIn: true)) == nil)
+    #expect(registrar.launched(signedIn: true) == nil)
+    // Without a sign-in, a launch sends nothing until the bot has answered.
+    let out = PushRegistrar(identity: Self.identity)
+    #expect(out.launched(signedIn: false) == nil)
+    #expect(out.received(Data([0x0D]), kind: .activityUpdate) == nil)
+    #expect(StubProtocol.seen.count == 1)
+  }
+
   @MainActor @Test func registrarIgnoresTheDemoDayAndABuildWithoutIdentity() async throws {
     Container.shared.urlSession.register { StubProtocol.session() }
     let demo = PushRegistrar(identity: Self.identity)
