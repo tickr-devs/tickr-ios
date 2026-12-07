@@ -3,6 +3,12 @@ import TickrKit
 
 // The marks the screens put on what the first-run tour points at (TourHost.swift).
 
+extension EnvironmentValues {
+  /// A copy of a screen built out of sight before it is first shown, only so that its first real
+  /// showing finds its types ready: its marks tell the tour nothing, and it starts no reads.
+  @Entry public var prewarming = false
+}
+
 /// Reports where the marked view is on screen to the one `Tour`, until it leaves, and again each
 /// time it comes back: a tab or section shown again keeps its views and their frames, so no
 /// geometry change reports them, while the copy that leaves takes the target with it.
@@ -14,6 +20,7 @@ struct TourTargetMark: ViewModifier {
   @State private var mark = UUID()
   /// Where the view was last drawn, for its next appearance.
   @State private var frame: CGRect?
+  @Environment(\.prewarming) private var prewarming
 
   func body(content: Content) -> some View {
     content
@@ -34,6 +41,7 @@ struct TourTargetMark: ViewModifier {
   }
 
   private func report(_ frame: CGRect) {
+    guard !prewarming else { return }
     Container.shared.tour().report(target, frame: frame, mark: mark, part: part)
   }
 }
@@ -43,10 +51,12 @@ struct TourTargetMark: ViewModifier {
 struct TourScrollID: ViewModifier {
   let target: TourTarget
   @State private var mark = UUID()
+  @Environment(\.prewarming) private var prewarming
 
   func body(content: Content) -> some View {
     content
       .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+        guard !prewarming else { return }
         Container.shared.tour().reportAnchor(target, frame: frame, mark: mark)
       }
       .onDisappear { Container.shared.tour().anchorGone(target, mark: mark) }
@@ -66,6 +76,7 @@ struct TourBarRoom: ViewModifier {
   let bottom: CGFloat?
   @State private var mark = UUID()
   @State private var measured: Measured?
+  @Environment(\.prewarming) private var prewarming
   /// The screen left (a tab switched away, a screen pushed over it): it stays built, and its
   /// geometry or `bottom` may still change, but it reports no room again until it shows.
   @State private var gone = false
@@ -90,7 +101,7 @@ struct TourBarRoom: ViewModifier {
   }
 
   private func report(moved: Bool) {
-    guard let measured, !gone else { return }
+    guard !prewarming, let measured, !gone else { return }
     Container.shared.tour().reportRoom(Self.room(measured, whole: whole, bottom: bottom), mark: mark, moved: moved)
   }
 

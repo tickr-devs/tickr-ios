@@ -45,6 +45,10 @@ struct TickrApp: App {
             }
           }
         }
+        // Once the opening has finished and nobody touches the screen for a moment, Settings is
+        // built out of sight, so the gear and the tour's Settings tips open it without the first
+        // build's wait. Touches are watched from launch, so a drag begun during the opening counts.
+        .task { await SettingsPrewarm.run(model: model) { !opening } }
         .readFailureContext(model)
         .environment(model)
         .tint(Palette.info)
