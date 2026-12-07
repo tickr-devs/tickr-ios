@@ -5033,91 +5033,6 @@
         }
       }
     },
-    "flow.everyStop" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ bought, every stop at the broker"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ compradas, todos los stops en el bróker"
-          }
-        }
-      }
-    },
-    "flow.everyStopBot" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ bought, every stop watched by the bot"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compradas: %@, todos los stops vigilados por el bot"
-          }
-        }
-      }
-    },
-    "flow.everyStopSplit" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ bought, every one under a stop: %2$lld at the broker, %3$lld by the bot"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compradas: %1$@, todas con stop: %2$lld en el bróker, %3$lld del bot"
-          }
-        }
-      }
-    },
-    "flow.fromFound" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "from %@ found"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "de %@ halladas"
-          }
-        }
-      }
-    },
-    "flow.fromFoundToday" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "from %@ found today"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "de %@ halladas hoy"
-          }
-        }
-      }
-    },
     "flow.funnel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5169,40 +5084,6 @@
         }
       }
     },
-    "flow.noStopMany" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$lld positions have no stop"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld de %2$lld posiciones no tienen stop"
-          }
-        }
-      }
-    },
-    "flow.noStopOne" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 of %lld positions has no stop"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 de %lld posiciones no tiene stop"
-          }
-        }
-      }
-    },
     "flow.openOnChart" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5216,40 +5097,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abre el gráfico de este símbolo"
-          }
-        }
-      }
-    },
-    "flow.pendingMany" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$lld stops pending"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld de %2$lld stops pendientes"
-          }
-        }
-      }
-    },
-    "flow.pendingOne" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 of %lld stops pending"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 de %lld stops pendiente"
           }
         }
       }
