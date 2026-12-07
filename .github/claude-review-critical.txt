@@ -24,9 +24,10 @@ apps/shared/Sources/TickrKit/CommandSend.swift
 apps/macos/Tickr/MacOwner.swift
 # Capabilities and keychain access groups.
 *.entitlements
-# The rules, their enforcers, and the review and release machinery.
+# The rules, their enforcers, and the review and release machinery. docs/design-system.md (the
+# look: tokens, layout, motion) is left to the triage: most interface changes touch it, and its
+# Swift rules are enforced by the checkers below, which stay on this list.
 CLAUDE.md
-docs/design-system.md
 apps/scripts/check_*
 tests/test_no_*
 tests/test_swift_*
