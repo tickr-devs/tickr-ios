@@ -14,6 +14,25 @@ struct TourTip: View {
   let regular: Bool
 
   var body: some View {
+    // All the words where they fit; where the room beside the target is smaller (a large
+    // accessibility text size), they scroll inside the tip rather than cover the target.
+    ViewThatFits(in: .vertical) {
+      words
+      ScrollView { words }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+    .background(Palette.tourTip, in: RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous))
+    .overlay {
+      RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous)
+        .strokeBorder(Palette.tourTipBorder, lineWidth: Tokens.Stroke.thin)
+    }
+    .shadow(color: Palette.tourScrim.opacity(Tokens.Tour.shadowOpacity), radius: Tokens.Tour.shadowRadius,
+      y: Tokens.Tour.shadowDrop)
+    .accessibilityElement(children: .contain)
+  }
+
+  /// The title and the line under it, padded inside the tip.
+  private var words: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       Text(step.title(regular: regular))
         .font(Tokens.Typography.headline)
@@ -30,14 +49,6 @@ struct TourTip: View {
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.tourTip, in: RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous))
-    .overlay {
-      RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous)
-        .strokeBorder(Palette.tourTipBorder, lineWidth: Tokens.Stroke.thin)
-    }
-    .shadow(color: Palette.tourScrim.opacity(Tokens.Tour.shadowOpacity), radius: Tokens.Tour.shadowRadius,
-      y: Tokens.Tour.shadowDrop)
-    .accessibilityElement(children: .contain)
   }
 
   /// `message` with its strong words (Markdown `**…**`) semibold in the warning colour.
