@@ -465,11 +465,19 @@ extension EnvironmentValues {
 private struct TabBarTopReport: ViewModifier {
   let tab: AppTab
   @Environment(\.tabBarTops) private var tops
+  /// Where the bar was last drawn: a tab shown again, or uncovered by a pushed screen, keeps its
+  /// bar's place, so no geometry change reports it again.
+  @State private var top: CGFloat?
 
   func body(content: Content) -> some View {
     content
       .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
+        top = $0
         tops.wrappedValue[tab] = $0
+      }
+      .onAppear {
+        guard let top else { return }
+        tops.wrappedValue[tab] = top
       }
       // A pushed screen covers the tab's own screen and its bar.
       .onDisappear { tops.wrappedValue[tab] = nil }

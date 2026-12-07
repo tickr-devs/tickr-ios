@@ -116,6 +116,26 @@ import Testing
     #expect(!tour.slides)
   }
 
+  @Test func theHeldAreaFollowsTheLastTargetUntilTheNewOneSettles() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    let mark = UUID()
+    let card = CGRect(x: 20, y: 100, width: 360, height: 120)
+    let scrolled = card.offsetBy(dx: 0, dy: -80)
+    tour.report(.environment, frame: card, mark: mark)
+    tour.replay()
+    tour.next()
+    #expect(tour.held == card)
+    tour.report(.environment, frame: scrolled, mark: mark)
+    #expect(tour.held == scrolled)
+    // Its view leaving keeps the held area where it was last drawn.
+    tour.gone(.environment, mark: mark)
+    #expect(tour.held == scrolled)
+    tour.settled()
+    #expect(tour.held == nil)
+    tour.report(.environment, frame: card, mark: mark)
+    #expect(tour.held == nil)
+  }
+
   @Test func theScreenFollowsTheTipAndGoesWithTheTour() {
     let tour = Tour(enabled: true, defaults: defaults())
     #expect(tour.screen == nil)
