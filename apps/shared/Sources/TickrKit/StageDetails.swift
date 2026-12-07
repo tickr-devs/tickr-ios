@@ -356,8 +356,7 @@ extension StageDetail {
     }
   }
 
-  /// Verified green, pending and never verified amber, refused, missing or unknown red (mockup v100;
-  /// a trade closed before its stop was confirmed as board PFunnelStops).
+  /// Verified green, pending and never verified amber, refused or unknown red (board PFunnelStops).
   static func tone(_ state: FlowStopState) -> Tone {
     switch state {
     case .verified, .watched: .green
