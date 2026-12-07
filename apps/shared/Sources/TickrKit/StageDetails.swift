@@ -277,8 +277,6 @@ extension StageDetail {
     var facts: [Fact] = []
     let stops = sources.flow?.stops ?? []
     if sources.flow != nil {
-      // "Verified" counts the broker's confirmations only; a stop the bot watched keeps the fact
-      // green without being called verified.
       let verified = stops.filter { $0.state == .verified }.count
       let protected = stops.filter { $0.state == .verified || $0.state == .watched }.count
       facts.append(fact(L10n.stageVerified, String(localized: L10n.stageCountOf(verified, stops.count)),
