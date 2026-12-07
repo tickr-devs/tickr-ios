@@ -162,10 +162,11 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     return screen
   }
 
-  /// The same brand screen with `view` in the bar's centre (Home's day button, board PHomeHeader).
-  func centred(_ view: some View) -> Self {
+  /// The same brand screen with `view` in the bar's centre (Home's day button, board PHomeHeader);
+  /// nil leaves the centre empty (`NoBarTitle`), never the screen's name.
+  func centred(_ view: AnyView?) -> Self {
     var screen = self
-    screen.centre = AnyView(view)
+    screen.centre = view
     return screen
   }
 

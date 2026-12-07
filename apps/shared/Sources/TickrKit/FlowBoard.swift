@@ -31,6 +31,12 @@ public struct FlowMark: Identifiable, Hashable, Sendable {
     self.note = note
     self.tone = tone
   }
+
+  /// `marks` with the ones to flag first (alarm, then pending), each group in its own order, so a
+  /// capped row of dots never hides a problem behind "+N more".
+  public static func problemsFirst(_ marks: [FlowMark]) -> [FlowMark] {
+    marks.filter { $0.tone == .alarm } + marks.filter { $0.tone == .pending } + marks.filter { $0.tone == .normal }
+  }
 }
 
 public enum FlowBoard {

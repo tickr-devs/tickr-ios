@@ -69,4 +69,11 @@ struct FlowBoardTests {
     #expect(marks.first { $0.id == "ABCD" }?.tone == .normal)
     #expect(marks.first { $0.id == "EFGH" }?.tone == .pending)
   }
+
+  @Test("A capped row of dots shows the problems first, each group in its own order")
+  func problemsFirst() {
+    let marks = [FlowMark(id: "A", stage: .stop), FlowMark(id: "B", stage: .stop, tone: .pending),
+      FlowMark(id: "C", stage: .stop), FlowMark(id: "D", stage: .stop, tone: .alarm)]
+    #expect(FlowMark.problemsFirst(marks).map(\.id) == ["D", "B", "A", "C"])
+  }
 }

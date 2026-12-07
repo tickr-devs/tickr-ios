@@ -851,7 +851,9 @@ private struct Pipeline: View {
           .tip(stage.note.map { Text(verbatim: $0) } ?? Text(L10n.Flow.notReported))
       }
       outLine(stage)
-      let here = stage.id.flowStage.map { flowStage in marks.filter { $0.stage == flowStage && !$0.refused } } ?? []
+      let here = stage.id.flowStage.map { flowStage in
+        FlowMark.problemsFirst(marks.filter { $0.stage == flowStage && !$0.refused })
+      } ?? []
       // A stop dot is green unless its own stop is waiting or unconfirmed: one unprotected
       // position reddens the stage, never the day's other stops.
       pool(here, color: stage.id.flowStage == .stop ? Palette.profit : stage.color)

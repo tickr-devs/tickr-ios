@@ -91,7 +91,7 @@ struct HomeView: View {
         .daySwipe(dayModel.arrows, back: { step { dayModel.back() } }, forward: { step { dayModel.forward() } })
     }
     .brandTitle()
-    .centred(Group { if dayInBar { daySwitch } })
+    .centred(dayInBar ? AnyView(daySwitch) : nil)
     .botControl(isPresented: $showControl)
     .navigationDestination(item: $symbolsTab) { SymbolsView(tab: $0).pushedScreen() }
     .navigationDestination(isPresented: $riskShown) { RiskView().pushedScreen() }
