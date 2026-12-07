@@ -9,6 +9,14 @@ extension Tokens {
   public enum LiveActivity {
     /// The compact island's count and day result, in points (14 pt, semibold, as the system's).
     public static let compactSize: CGFloat = 14
+    /// The compact island's second line (refresh mark and the update's age), in points.
+    public static let compactCaptionSize: CGFloat = 10
+    /// The width the compact island's counting age is held to, in points: room for "59:59" at
+    /// `compactCaptionSize`. A timer text left free takes all the width it is offered, which
+    /// stretches the island and wraps the line.
+    public static let compactTimerWidth: CGFloat = 32
+    /// The gap between the compact island's refresh mark and the age, in points.
+    public static let compactCaptionGap: CGFloat = 3
     /// The day's result in the card's header, in points.
     public static let headerFigureSize: CGFloat = 20
     /// "Updated 0:12" under the header's result, and the count chip, in points.
@@ -21,6 +29,8 @@ extension Tokens {
     public static let compact = Font.system(size: compactSize, weight: .semibold)
     /// The compact island's day result: tabular digits, so a change never shifts it.
     public static let compactFigure = Font.system(size: compactSize, weight: .semibold, design: .monospaced)
+    /// The compact island's second line.
+    public static let compactCaption = Font.system(size: compactCaptionSize, weight: .medium)
     /// The day result in the card's header.
     public static let headerFigure = Font.system(size: headerFigureSize, weight: .bold, design: .monospaced)
     /// "Updated 0:12" under the header's result, and the count chip.

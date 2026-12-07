@@ -73,18 +73,21 @@ struct LiveCompactLeading: View {
   }
 }
 
-/// The compact island's trailing side, one line, since the island's fixed height clips a second:
-/// the day's result (grey while nothing new arrives), or during the alarm the red "!" and the
-/// symbol whose stop is not confirmed, or "Bot" while the bot is silent. "Updated" is on the
-/// card and the expanded island.
+/// The compact island's trailing side, two short lines that fit its fixed height: the day's
+/// result (grey while nothing new arrives), or during the alarm the red "!" and the symbol whose
+/// stop is not confirmed, or "Bot" while the bot is silent; under it a refresh mark and the
+/// update's age, held to a fixed width so the timer never stretches the island, or a clock and
+/// the time of the last update while nothing new arrives.
 struct LiveCompactTrailing: View {
   /// The alarm's badge.
   static let alarmSymbol = "exclamationmark.circle.fill"
+  /// The mark before the update's age.
+  static let refreshSymbol = "arrow.clockwise"
 
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
-    Group {
+    VStack(alignment: .trailing, spacing: .zero) {
       if !state.waiting, state.state == .alarm, state.isSilent || state.alarmSymbol != nil {
         HStack(spacing: Tokens.LiveActivity.compactBadgeGap) {
           Image(systemName: Self.alarmSymbol)
@@ -102,6 +105,21 @@ struct LiveCompactTrailing: View {
         .fixedSize()
       } else {
         LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.compactFigure, muted: state.muted)
+      }
+      if let time = state.statusTime {
+        HStack(spacing: Tokens.LiveActivity.compactCaptionGap) {
+          Image(systemName: state.muted ? LiveMark.clockSymbol : Self.refreshSymbol)
+          if state.muted {
+            Text(time, style: .time)
+              .fixedSize()
+          } else {
+            Text(time, style: .timer)
+              .frame(width: Tokens.LiveActivity.compactTimerWidth, alignment: .trailing)
+          }
+        }
+        .font(Tokens.LiveActivity.compactCaption)
+        .monospacedDigit()
+        .foregroundStyle(Palette.textTertiary)
       }
     }
   }
