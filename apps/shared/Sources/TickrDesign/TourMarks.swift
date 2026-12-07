@@ -14,8 +14,6 @@ struct TourTargetMark: ViewModifier {
   @State private var mark = UUID()
   /// Where the view was last drawn, for its next appearance.
   @State private var frame: CGRect?
-  /// The scroll view it is drawn in, which scrolls it into view (`tourScroll`).
-  @Environment(\.tourScroller) private var scroller
 
   func body(content: Content) -> some View {
     content
@@ -36,7 +34,7 @@ struct TourTargetMark: ViewModifier {
   }
 
   private func report(_ frame: CGRect) {
-    Container.shared.tour().report(target, frame: frame, mark: mark, part: part, scroller: scroller)
+    Container.shared.tour().report(target, frame: frame, mark: mark, part: part)
   }
 }
 

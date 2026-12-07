@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import TickrKit
 
-/// Where a tour target that its screen scrolls into view will rest (`Tour.land(_:by:)`), and the
-/// wait on the last tip's lit area while a new tip's target settles (`settling`, `held`).
+/// The wait on the last tip's lit area while a new tip's target settles (`settling`, `held`), the
+/// screen the tips show on, and the bar's room.
 @MainActor
 @Suite struct TourLandingTests {
   /// A fresh, empty UserDefaults for one test.
@@ -12,26 +12,6 @@ import Testing
     let defaults = UserDefaults(suiteName: name)!
     defaults.removePersistentDomain(forName: name)
     return defaults
-  }
-
-  @Test func aTargetOnItsWayRestsWhereItsScrollViewSaysUntilTheNextTip() {
-    let tour = Tour(enabled: true, defaults: defaults())
-    tour.replay()
-    let form = UUID()
-    let other = UUID()
-    let card = CGRect(x: 20, y: 600, width: 360, height: 120)
-    let rest = CGRect(x: 20, y: 300, width: 360, height: 120)
-    tour.report(.environment, frame: card, mark: UUID(), scroller: form)
-    #expect(tour.scroller(of: .environment) == form)
-    tour.land(rest, by: form)
-    #expect(tour.landing == rest)
-    tour.land(nil, by: other)
-    #expect(tour.landing == rest)
-    tour.land(nil, by: form)
-    #expect(tour.landing == nil)
-    tour.land(rest, by: form)
-    tour.next()
-    #expect(tour.landing == nil)
   }
 
   @Test func theSameTipShownAgainDoesNotWait() {
@@ -134,29 +114,6 @@ import Testing
     tour.next()
     #expect(tour.heldElsewhere)
     #expect(!tour.slides)
-  }
-
-  @Test func aScrollDuringASettleMarksTheHeldAreaScrolledUntilItSettles() {
-    let tour = Tour(enabled: true, defaults: defaults())
-    tour.replay()
-    tour.next()
-    tour.settled()
-    // A person scrolling while no tip settles marks nothing.
-    tour.scroll(true)
-    tour.scroll(false)
-    #expect(!tour.heldScrolled)
-    tour.next()
-    tour.scroll(true)
-    #expect(tour.scrolling)
-    #expect(tour.heldScrolled)
-    #expect(!tour.landedInSettle)
-    tour.land(CGRect(x: 0, y: 300, width: 300, height: 100), by: UUID())
-    #expect(tour.landedInSettle)
-    tour.scroll(false)
-    #expect(tour.heldScrolled)
-    tour.settled()
-    #expect(!tour.heldScrolled)
-    #expect(!tour.landedInSettle)
   }
 
   @Test func theScreenFollowsTheTipAndGoesWithTheTour() {

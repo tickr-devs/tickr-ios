@@ -157,8 +157,8 @@ struct TourLayer: View {
       GeometryReader { proxy in
         let global = proxy.frame(in: .global)
         let spot = Self.spot(lit, in: global)
-        // Nothing lit: the light closes to a point, which moves unseen to where it opens next.
-        let hole = spot ?? Self.closed(Self.spot(shut, in: global), in: proxy.size)
+        // Nothing lit: the light closes to a point at the target, or the layer's middle.
+        let hole = spot ?? Self.closed(Self.spot(tour.spot, in: global), in: proxy.size)
         SpotlightShape(hole: hole)
           .fill(Palette.tourScrim.opacity(Tokens.Tour.dim), style: FillStyle(eoFill: true))
           // Taps go nowhere, on the lit target too: a tap meant for the tip never reaches a trading
@@ -177,11 +177,8 @@ struct TourLayer: View {
       .accessibilityHidden(true)
       GeometryReader { proxy in
         let global = proxy.frame(in: .global)
-        // The tip stands beside where the target will rest once its screen has scrolled it into
-        // view, and keeps that side: following the target on its way, it would start on the
-        // side that fits where the target starts and then cross it.
-        // The new target's own place, not the ring's: the ring still moves there as the tip shows.
-        let beside = Self.spot(tour.landing, in: global) ?? Self.spot(tour.spot, in: global)
+        // The tip shows only once its target holds still (`settling`), beside the target itself.
+        let beside = Self.spot(tour.spot, in: global)
         let room = Self.room(usesRoom ? (tour.settling ? tour.heldRoom : tour.room) : nil, in: global)
         // The tip keeps a margin above the bar, and above the ✕ ask while it shows.
         let top = barHeight.map { room.maxY - Tokens.Tour.barMargin - $0 } ?? proxy.size.height
@@ -232,14 +229,11 @@ struct TourLayer: View {
     .animation(settleMotion, value: tour.settling)
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: step)
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.spot)
-    .animation(reduceMotion ? nil : Tokens.Motion.standard, value: tour.landing)
     // A new tip's target is still being put in place (a screen sliding in, a form sizing its rows,
-    // the bar's room changing): the ring waits on the last target until the new one has held
-    // still for a moment, or for at most a while, then moves once and the new tip shows.
-    // While the screen scrolls the target to where it will rest, that place is what settles: the
-    // target's own frame moves on every frame of the scroll.
-    .task(id: Settle(step: step, spot: tour.landing == nil ? tour.spot : nil, landing: tour.landing, room: tour.room,
-      barHeight: barHeight, tipHeight: tipHeight, arrived: arrived)) {
+    // a scroll, the bar's room changing): the ring follows it, and the new tip shows once it has
+    // held still for a moment, or after at most a while.
+    .task(id: Settle(step: step, spot: tour.spot, room: tour.room, barHeight: barHeight, tipHeight: tipHeight,
+      arrived: arrived)) {
       await settle(after: Tokens.Tour.settle)
     }
     .task(id: step) { await settle(after: Tokens.Tour.settleLimit) }
@@ -253,22 +247,11 @@ struct TourLayer: View {
     }
   }
 
-  /// What the ring lights: where the target will rest while its screen scrolls it there (the
-  /// content scrolls into the light, which never stays on what scrolls away); else the last tip's
-  /// target while the new one's settles on the same screen;
-  /// nothing while a new screen comes (the last target's place shows something else there), and
-  /// nothing on a layer that did not draw the last tip (Settings' own window or sheet: the last
-  /// target is elsewhere).
+  /// What the ring lights: the new target from the moment it shows, following it as it moves;
+  /// the last tip's lit area only while the new tip's screen or best target has not shown yet.
   private var lit: CGRect? {
-    Self.lit(spot: tour.spot, landing: tour.landing, held: tour.held, settling: tour.settling, drawn: drawn,
-      elsewhere: tour.heldElsewhere, scrolled: tour.heldScrolled, landed: tour.landedInSettle)
-  }
-
-  /// Where the light closes to while nothing is lit (`lit`): the last lit area while its screen
-  /// still shows, so that it closes where it stood; then the new target, so that it opens there.
-  private var shut: CGRect? {
-    Self.shut(spot: tour.spot, held: tour.held, settling: tour.settling,
-      newScreenShown: tour.screen == step.screen, scrolling: tour.scrolling)
+    Self.lit(spot: tour.spot, held: tour.held, settling: tour.settling, drawn: drawn,
+      screenShown: tour.screen == step.screen, bestShown: Self.bestShown(step, frames: tour.frames))
   }
 
   /// Ends the tour's settling after `seconds`, unless the wait was started again or ended. A tip on
@@ -293,12 +276,10 @@ struct TourLayer: View {
     tour.settled()
   }
 
-  /// What a settling target's wait restarts on: a move of where it will rest while a scroll takes
-  /// it there (its own frame then moves on every frame), else any move of the target, or a new tip.
+  /// What a settling target's wait restarts on: any move of the target, or a new tip.
   private struct Settle: Equatable {
     let step: TourStep
     let spot: CGRect?
-    let landing: CGRect?
     let room: CGRect?
     let barHeight: CGFloat?
     let tipHeight: CGFloat

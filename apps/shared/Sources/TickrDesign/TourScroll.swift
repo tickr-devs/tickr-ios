@@ -1,11 +1,6 @@
 import SwiftUI
 import TickrKit
 
-extension EnvironmentValues {
-  /// The scroll view that scrolls a tour target into view (`tourScroll`), by its id; nil outside one.
-  @Entry var tourScroller: UUID?
-}
-
 // A screen scrolling the first-run tour's target into view (`tourScroll`, TourHost.swift).
 
 /// Scrolls to what the current tip points at: when the tip changes, and again when the target to
@@ -31,10 +26,6 @@ struct TourScroll: ViewModifier {
   @State private var idle = true
   /// How many times this tip's target was moved again after a scroll stopped.
   @State private var nudges = 0
-  /// How far the content can still move, for where a target scrolled to comes to rest.
-  @State private var travel = TourScrollTravel()
-  /// This scroll view, as its targets report it (`tourScroller`).
-  @State private var id = UUID()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// The room the bar takes at the content's end while the tour runs.
@@ -42,14 +33,12 @@ struct TourScroll: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .environment(\.tourScroller, id)
       .padding(.bottom, scrollView ? 0 : reserve)
       // nil keeps the scroll view's own margin while the tour is off, or on content.
       .contentMargins(.bottom, scrollView && tour.running ? reserve : nil, for: .scrollContent)
       .onChange(of: tour.step, initial: true) { _, _ in
         nudges = 0
         scroll(animated: true)
-        land()
       }
       .onChange(of: aim) { _, _ in scroll(animated: true) }
       .onGeometryChange(for: CGRect?.self) { proxy in
@@ -59,45 +48,16 @@ struct TourScroll: ViewModifier {
       } action: { frame in
         viewport = frame
         retry()
-        land()
       }
       .onScrollGeometryChange(for: CGSize.self) { $0.contentSize } action: { _, _ in retry() }
       .onScrollGeometryChange(for: EdgeInsets.self) { $0.contentInsets } action: { _, new in insets = new }
-      .onScrollGeometryChange(for: TourScrollTravel.self) { TourScrollTravel($0) } action: { _, new in travel = new }
       .onScrollPhaseChange { _, phase in
         idle = phase == .idle
-        // A scroll while a tip settles moves other content under the held area (`Tour.scroll`).
-        tour.scroll(!idle)
         if idle { settle() }
-        land()
       }
       .onChange(of: tour.spot) { _, _ in
         if idle { settle() }
-        land()
       }
-      .onChange(of: tour.clearance) { _, _ in land() }
-      .onDisappear {
-        tour.land(nil, by: id)
-        if !idle { tour.scroll(false) }
-      }
-  }
-
-  /// Tells the tour where the target this scroll view moves will rest, as far as the content can
-  /// move: nil once it rests there, or while this scroll view does not hold it.
-  private func land() {
-    guard let target = aim, tour.scroller(of: target) == id else {
-      tour.land(nil, by: id)
-      return
-    }
-    var landing: CGRect?
-    if !idle || nudges < Tokens.Tour.scrollNudges, let fit, let frame = tour.frames[target] {
-      let shift = travel.clamp(fit.shift(target: frame))
-      if abs(shift) > Tokens.Tour.scrollTolerance { landing = frame.offsetBy(dx: 0, dy: shift) }
-    }
-    // A scroll moves the target a little on every frame; where it rests stays within a point.
-    if let landing, let old = tour.landing, abs(landing.minY - old.minY) <= Tokens.Tour.scrollTolerance,
-      abs(landing.height - old.height) <= Tokens.Tour.scrollTolerance { return }
-    tour.land(landing, by: id)
   }
 
   /// What to scroll to: the tip's first target on screen, else its first.
@@ -182,30 +142,5 @@ struct TourScrollAim: Equatable {
     guard span > Tokens.Tour.scrollTolerance else { return nil }
     let share = (id.minY + shift - visible.minY) / span
     return UnitPoint(x: UnitPoint.center.x, y: min(max(share, 0), 1))
-  }
-}
-
-/// How far a scroll view's content can still move from where it is: down until its top shows,
-/// up until its end does. A scroll to a target stops there, short of where the target fits.
-struct TourScrollTravel: Equatable {
-  /// How far the content can move down, in points.
-  var down: CGFloat = 0
-  /// How far the content can move up, in points.
-  var up: CGFloat = 0
-
-  init(down: CGFloat = 0, up: CGFloat = 0) {
-    self.down = max(down, 0)
-    self.up = max(up, 0)
-  }
-
-  init(_ geometry: ScrollGeometry) {
-    let top = -geometry.contentInsets.top
-    let end = max(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.containerSize.height, top)
-    self.init(down: geometry.contentOffset.y - top, up: end - geometry.contentOffset.y)
-  }
-
-  /// `shift` (down positive, as `TourScrollAim.shift`) as far as the content can move.
-  func clamp(_ shift: CGFloat) -> CGFloat {
-    min(max(shift, -up), down)
   }
 }
