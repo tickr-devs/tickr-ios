@@ -93,7 +93,7 @@ enum LiveActivityTokens {
         keep(content)
         if let started {
           await started.update(ActivityContent(state: content, staleDate: content.latestStaleDate))
-        } else if !showing {
+        } else if !showing, UIApplication.shared.applicationState == .active {
           _ = start(content)
         }
       } catch {
@@ -114,17 +114,17 @@ enum LiveActivityTokens {
     }
   }
 
-  /// The newest content this phone had, from an activity iOS still lists (one swiped away keeps
-  /// its last content) or the copy kept on each change; nil when it is older than the card can
-  /// show at `now` or has no status time.
+  /// The content a swiped-away card starts again with (`ContentState.restorable`): from an
+  /// activity iOS still lists that did not end (one swiped away keeps its last content), or the
+  /// copy kept on each change and cleared when an activity ends.
   private static func kept(at now: Date) -> TickrActivityAttributes.ContentState? {
-    let listed = Activity<TickrActivityAttributes>.activities.map(\.content.state)
+    let listed = Activity<TickrActivityAttributes>.activities.map {
+      (ended: $0.activityState == .ended, content: $0.content.state)
+    }
     let stored = UserDefaults.standard.data(forKey: keptKey).flatMap {
       try? JSONDecoder().decode(TickrActivityAttributes.ContentState.self, from: $0)
     }
-    let newest = (listed + [stored].compactMap { $0 }).max { ($0.statusAt ?? .min) < ($1.statusAt ?? .min) }
-    guard let newest, let stale = newest.latestStaleDate, stale > now else { return nil }
-    return newest
+    return TickrActivityAttributes.ContentState.restorable(listed: listed, stored: stored, at: now)
   }
 
   /// Keeps `content` as the newest the phone had, for `restore`.
@@ -139,10 +139,12 @@ enum LiveActivityTokens {
   /// The few seconds iOS gives an app that left the front, asked for while `restore` reads.
   @MainActor
   private final class BackgroundRun {
+    /// The background task's name.
+    static let name = "live-activity-restore-read"
     private var id = UIBackgroundTaskIdentifier.invalid
 
     init() {
-      id = UIApplication.shared.beginBackgroundTask(withName: LiveActivityTokens.restoreFailed) { [weak self] in
+      id = UIApplication.shared.beginBackgroundTask(withName: Self.name) { [weak self] in
         self?.end()
       }
     }
@@ -165,11 +167,19 @@ enum LiveActivityTokens {
   static let restoreFailed = "live-activity-restore"
   private static let log = Logger(subsystem: ApiText.diagnosticsSubsystem, category: restoreFailed)
 
-  /// Reports `activity`'s update token, and each new one, until it ends, and keeps its content.
+  /// Reports `activity`'s update token, and each new one, until it ends, and keeps its content
+  /// until it ends.
   private static func follow(_ activity: Activity<TickrActivityAttributes>, _ registrar: PushRegistrar) {
     keep(activity.content.state)
     Task {
       for await content in activity.contentUpdates { keep(content.state) }
+    }
+    // An end by the bot or the app passes through `.ended`; a swipe goes straight to
+    // `.dismissed`, so only a swiped card's copy stays for `restore`.
+    Task {
+      for await state in activity.activityStateUpdates where state == .ended {
+        UserDefaults.standard.removeObject(forKey: keptKey)
+      }
     }
     Task {
       for await token in activity.pushTokenUpdates {
