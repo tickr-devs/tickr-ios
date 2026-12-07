@@ -34,9 +34,9 @@ public enum Tokens {
     public static let chip: CGFloat = 6
     /// Banners, inset panels, menus.
     public static let medium: CGFloat = 10
-    /// Small cards (sidebar, menu-bar panel).
+    /// Small cards (sidebar, menu-bar panel, panels over a screen) and panels inside a card.
     public static let large: CGFloat = 14
-    /// Standard cards.
+    /// Standard cards, on every platform: the radius follows a card's size, never the platform.
     public static let card: CGFloat = 18
   }
 
