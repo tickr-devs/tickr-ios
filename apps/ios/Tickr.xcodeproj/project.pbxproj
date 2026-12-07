@@ -21,6 +21,7 @@
 		7CB084A02679E090C7142A0C /* OrnamentGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0E977B53CF21942EADDAD4F /* OrnamentGateTests.swift */; };
 		A5A0D3F103F66BB6EA29091C /* SettingsLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60F5A42EE37116CEBED625E4 /* SettingsLogicTests.swift */; };
 		BCF5F0DD9CD326D009134257 /* ScreenTourUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D91F7F564FD5E92E54BA9BEF /* ScreenTourUITests.swift */; };
+		7A0C11D2E4F5061728394A5B /* TourWalkUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0C11D2E4F5061728394A5C /* TourWalkUITests.swift */; };
 		C546EC1D46CDFFB3EFDFA9AB /* ActivityDayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57F64E02FE4CCE52C70E1FFC /* ActivityDayTests.swift */; };
 		DBB0D8392DBD7EB26F0E4C32 /* TickrKit in Frameworks */ = {isa = PBXBuildFile; productRef = F376B3F8A2ADD36FB1EBC35E /* TickrKit */; };
 		E514DEA6B04F48F81C1734E9 /* ScreenLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18BB995A57154ACACE515962 /* ScreenLayoutTests.swift */; };
@@ -83,6 +84,7 @@
 		CD70E693B022AE3BEA065291 /* macos */ = {isa = PBXFileReference; lastKnownFileType = folder; name = macos; path = ../macos; sourceTree = SOURCE_ROOT; };
 		D3E4290BF0B075822E3AB8FC /* LayoutSweepUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutSweepUITests.swift; sourceTree = "<group>"; };
 		D91F7F564FD5E92E54BA9BEF /* ScreenTourUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTourUITests.swift; sourceTree = "<group>"; };
+		7A0C11D2E4F5061728394A5C /* TourWalkUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TourWalkUITests.swift; sourceTree = "<group>"; };
 		F2A0BE654C494944100CB943 /* HomeLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeLogicTests.swift; sourceTree = "<group>"; };
 		F77B0309379A40BBAF7EB73B /* TickrUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TickrUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -185,6 +187,7 @@
 			children = (
 				D3E4290BF0B075822E3AB8FC /* LayoutSweepUITests.swift */,
 				D91F7F564FD5E92E54BA9BEF /* ScreenTourUITests.swift */,
+				7A0C11D2E4F5061728394A5C /* TourWalkUITests.swift */,
 			);
 			path = TickrUITests;
 			sourceTree = "<group>";
@@ -387,6 +390,7 @@
 			files = (
 				650452331623CB514EA7765C /* LayoutSweepUITests.swift in Sources */,
 				BCF5F0DD9CD326D009134257 /* ScreenTourUITests.swift in Sources */,
+				7A0C11D2E4F5061728394A5B /* TourWalkUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

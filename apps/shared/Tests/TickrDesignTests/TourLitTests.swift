@@ -10,11 +10,8 @@ import TickrKit
   private let spot = CGRect(x: 20, y: 400, width: 360, height: 120)
   private let held = CGRect(x: 20, y: 100, width: 360, height: 200)
 
-  private func light(
-    spot: CGRect? = nil, settling: Bool, drawn: TourStep?, elsewhere: Bool = false, screenLeft: Bool = false
-  ) -> TourLight {
-    TourLayer.light(spot: spot ?? self.spot, held: held, settling: settling, drawn: drawn, elsewhere: elsewhere,
-      screenLeft: screenLeft)
+  private func light(settling: Bool, drawn: TourStep?, screen: TourLight.Screen = .same) -> TourLight {
+    TourLayer.light(spot: spot, held: held, settling: settling, drawn: drawn, screen: screen)
   }
 
   @Test("Once settled the light is open on the target")
@@ -32,8 +29,8 @@ import TickrKit
 
   @Test("For a new screen the light shuts where it stood, then waits shut at the new target")
   func newScreenShutsInPlace() {
-    #expect(light(settling: true, drawn: .days, elsewhere: true) == TourLight(area: held, covered: true))
-    #expect(light(settling: true, drawn: .days, elsewhere: true, screenLeft: true) == TourLight(area: spot, covered: true))
+    #expect(light(settling: true, drawn: .days, screen: .leaving) == TourLight(area: held, covered: true))
+    #expect(light(settling: true, drawn: .days, screen: .left) == TourLight(area: spot, covered: true))
   }
 
   @Test("A layer that has drawn no tip yet keeps the light shut at its target until it settles")
