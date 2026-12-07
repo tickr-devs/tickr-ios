@@ -63,6 +63,10 @@ enum L10n {
   static var stopUnknown: LocalizedStringResource {
     LocalizedStringResource("kit.stop.unknown", defaultValue: "STOP UNKNOWN", bundle: bundle)
   }
+  /// Tag: the bot watches the stop itself (the broker takes no stop that acts then).
+  static var stopWatched: LocalizedStringResource {
+    LocalizedStringResource("kit.stop.watched", defaultValue: "BOT STOP", bundle: bundle)
+  }
 
   // MARK: Stop states in a sentence (Board.stopStateTitle)
 
@@ -77,6 +81,9 @@ enum L10n {
   }
   static var stateUnknown: LocalizedStringResource {
     LocalizedStringResource("kit.state.unknown", defaultValue: "unknown", bundle: bundle)
+  }
+  static var stateWatched: LocalizedStringResource {
+    LocalizedStringResource("kit.state.watched", defaultValue: "watched by the bot", bundle: bundle)
   }
 
   // MARK: Operator commands

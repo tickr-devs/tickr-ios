@@ -46,6 +46,16 @@ import TickrKit
     #expect(StopState.stageTone(open: [.verified, .missing]) == .loss)
   }
 
+  @Test("A stop the bot watches itself protects the position and reads calm, never as an alarm")
+  func watchedStop() {
+    #expect(StopState.watched.isProtected)
+    #expect(StopState.watched.tone == .profit)
+    #expect(StopState(FlowStopState.watched) == .watched)
+    #expect(StopState.stageTone(open: [.watched], day: [.watched, .verified]) == .profit)
+    #expect(StopState.combinedSymbol([.verified, .watched]) == StopState.watchedSymbol)
+    #expect(StopState.allProtected([.verified, .watched]))
+  }
+
   @Test("The glyph's label names the symbol and the state")
   func stopLabel() {
     #expect(StopGlyph.label(.pending, symbol: "ABCD") == "ABCD · " + Board.stopStateTitle(.pending))

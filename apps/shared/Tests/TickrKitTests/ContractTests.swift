@@ -117,6 +117,8 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
     #expect(flow.chips.first { $0.symbol == "SPY" }?.excludedCause?.hasPrefix("SECURITY_TYPE_NOT_ALLOWED") == true)
     #expect(flow.reconcile.agreement == .match)
     #expect(flow.stops.map(\.state) == [.verified, .neverVerified, .pending])
+    let watched = try Wire.decoder().decode(FlowV1.self, from: fixture("flow-v1.watched.json"))
+    #expect(watched.stops.map(\.state).contains(.watched))
     let empty = try Wire.decoder().decode(FlowV1.self, from: fixture("flow-v1.empty.json"))
     #expect(empty.reconcile.agreement == nil)
     #expect(empty.reconcile.agreementCause != nil)

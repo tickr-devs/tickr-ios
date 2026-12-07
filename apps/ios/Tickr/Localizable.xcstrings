@@ -5866,6 +5866,23 @@
         }
       }
     },
+    "home.stopWatched" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bot stop %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stop del bot %@"
+          }
+        }
+      }
+    },
     "home.strategy" : {
       "extractionState" : "manual",
       "localizations" : {
