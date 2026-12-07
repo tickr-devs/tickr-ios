@@ -9344,13 +9344,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld of %2$lld stops confirmed at the broker"
+            "value" : "%1$lld of %2$lld positions under a stop"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld de %2$lld stops confirmados en el bróker"
+            "value" : "%1$lld de %2$lld posiciones con stop"
           }
         }
       }

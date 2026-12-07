@@ -35,7 +35,7 @@ enum LiveSamples {
   static let silentSeconds = 240
   static let silent = TickrActivityAttributes.ContentState(state: .alarm, dayPnlCents: dayCents,
     positions: [abcd, klmn], stopsConfirmedAt: confirmedAt, reasonCode: TickrActivityAttributes.ContentState.botSilent,
-    alarmSymbol: nil, statusAt: statusAt)
+    alarmSymbol: nil, statusAt: statusAt, silentStopsSent: .broker)
   static let answering = TickrActivityAttributes.ContentState(state: .open, dayPnlCents: dayCents,
     positions: [abcd, klmn], stopsConfirmedAt: confirmedAt,
     reasonCode: TickrActivityAttributes.ContentState.botAnswering, alarmSymbol: nil, statusAt: confirmedAt)

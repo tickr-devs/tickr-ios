@@ -415,16 +415,15 @@ public final class AppModel {
     return BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: botNow)
   }
   /// The facts beside the live headline (mockup v108): the gate of the status, and the countdown
-  /// to the regular close or the next open from /jobs, on the bot's clock.
+  /// to the next start or end of the bot's trading day from /jobs, on the bot's clock.
   public var headlineFacts: HeadlineBanner.Facts {
-    let session = jobs?.session
-    let next = jobs?.nextSession
+    let boundary = jobs?.dayBoundary
     let offset = botClockOffset
     let headline = headline
     return HeadlineBanner.Facts(gate: EntryGate.make(status, headline: headline)) { local in
       // Off by its schedule the headline names the bot's start; the market's open would only
       // compete with it (mockup v190, page p-off).
-      headline.calm ? nil : SessionCountdown.make(session: session, next: next, now: local.addingTimeInterval(offset))
+      headline.calm ? nil : SessionCountdown.make(boundary: boundary, now: local.addingTimeInterval(offset))
     }
   }
   /// What every section says about the link to the bot: last known data under a banner, or a
@@ -871,9 +870,9 @@ public final class AppModel {
       resolveSentCommands()
       pushRegistrar.reached(endpoint)
       await settleLost()
-      // Today's session and the next one for the headline's countdown: read once per bot day,
-      // and again once the next session has opened (it then names the one after).
-      if jobsReadDay != today || jobs?.nextSession.map({ $0.regularOpen.date <= botNow }) == true {
+      // The jobs for the headline's countdown: read once per bot day, and again once the bot's
+      // day edge it named has passed (it then names the next one).
+      if jobsReadDay != today || jobs?.dayBoundary.map({ $0.at.date <= botNow }) == true {
         jobsReadDay = today
         await refreshJobs()
         if jobs == nil { jobsReadDay = nil }

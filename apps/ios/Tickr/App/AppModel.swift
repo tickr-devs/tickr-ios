@@ -428,9 +428,9 @@ final class AppModel {
     }
     await settleLost(url)
     if response?.needsSettings(settings, readFor: settingsReadFor) ?? (settings == nil) { await refreshSettings(url) }
-    // Today's session and the next one for the headline's countdown: read once per bot day, and
-    // again once the next session has opened (it then names the one after).
-    if jobsReadDay != today || jobs?.nextSession.map({ $0.regularOpen.date <= botNow }) == true {
+    // The jobs for the headline's countdown: read once per bot day, and again once the bot's day
+    // edge it named has passed (it then names the next one).
+    if jobsReadDay != today || jobs?.dayBoundary.map({ $0.at.date <= botNow }) == true {
       jobsReadDay = today
       await refreshJobs()
       if jobs == nil { jobsReadDay = nil }

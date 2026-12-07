@@ -926,8 +926,8 @@ GROUPS = [
             ),
             (
                 "outside_session_only",
-                "Available after {until} ET: runs only outside the regular session",
-                "Disponible después de las {until} ET: solo se ejecuta fuera de la sesión regular",
+                "Available after {until} ET: runs only outside the bot's trading day",
+                "Disponible después de las {until} ET: solo se ejecuta fuera de la jornada de trading del bot",
             ),
             ("replay_running", "A replay is already running", "Ya hay una repetición en curso"),
             (
@@ -1334,8 +1334,8 @@ GROUPS = [
             ),
             (
                 "nightly_in_session",
-                "Refused during the regular session",
-                "Rechazado durante la sesión regular",
+                "Refused during the bot's trading day",
+                "Rechazado durante la jornada de trading del bot",
             ),
             (
                 "nightly_low_disk",

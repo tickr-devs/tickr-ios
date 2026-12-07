@@ -98,13 +98,13 @@ extension TickrActivityAttributes.ContentState {
     return Text(TextSlot(String(localized: L10n.since(TextSlot.marker))), around: Text(time, style: .time))
   }
 
-  /// The silent bot's footnote under its row, the same on the island and the Lock Screen
-  /// (`silentStops`): "Positions stay under broker stops", "No broker stops outside 9:30–16:00
-  /// ET", or nil when neither is true. The time is in the state line only.
-  func silentFootnote(at now: Date) -> LocalizedStringResource? {
-    switch silentStops(at: now) {
+  /// The silent bot's footnote under its row, the same on the island and the Lock Screen, as the
+  /// bot sent it (`silentStops`): "Positions stay under broker stops", "No stops at the broker
+  /// now", or nil when the bot sent neither. The time is in the state line only.
+  var silentFootnote: LocalizedStringResource? {
+    switch silentStops {
     case .broker: L10n.silentFootnote
-    case .outsideRegular: L10n.silentOutside
+    case .noBroker: L10n.silentNoBroker
     case nil: nil
     }
   }

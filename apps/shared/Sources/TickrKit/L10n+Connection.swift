@@ -241,10 +241,11 @@ extension L10n {
   static var connectionSafeTitle: LocalizedStringResource {
     LocalizedStringResource("kit.connection.safeTitle", defaultValue: "Your trades are safe", bundle: bundle)
   }
-  /// The safe card's line when the last answer had every position protected.
+  /// The safe card's line when the last answer had every position protected (a stop verified at
+  /// the broker, or one the bot watched).
   static var connectionSafeLine: LocalizedStringResource {
     LocalizedStringResource("kit.connection.safeLine",
-      defaultValue: "The bot keeps running on its server without this app. Every position has its stop at the broker.",
+      defaultValue: "The bot keeps running on its server without this app. Every position was under a stop.",
       bundle: bundle)
   }
   /// The safe card's line when no position was open at the last answer.
