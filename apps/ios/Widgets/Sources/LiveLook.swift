@@ -82,13 +82,9 @@ extension TickrActivityAttributes.ContentState {
     return state == .paused || isSilent ? Tokens.LiveActivity.quietRows : Tokens.LiveActivity.maxRows
   }
 
-  /// "Updated 0:12" under the result, counting on its own from the status shown (no push per
-  /// second); nil while the bot is silent or the update is late, whose line carries the time.
-  var updatedLine: Text? {
-    guard !muted, let time = statusTime else { return nil }
-    return Text(TextSlot(String(localized: L10n.updated(TextSlot.marker))),
-      around: Text(time, style: .timer))
-  }
+  /// The status time that "Updated 0:12" counts from, on its own (no push per second); nil while
+  /// the bot is silent or the update is late, whose line carries the time.
+  var updatedTime: Date? { muted ? nil : statusTime }
 
   /// The silent bot's footnote under its row, the same on the island and the Lock Screen
   /// (`silentStops`): "Positions stay under broker stops", "No broker stops outside 9:30–16:00
@@ -166,5 +162,27 @@ struct LiveDayResult: View {
       .monospacedDigit()
       .foregroundStyle(muted ? Palette.textTertiary : Palette.result(result))
       .fixedSize()
+  }
+}
+
+/// A word and the age counting from `time`, the timer held to `timerWidth` and ending at the
+/// line's trailing edge: a free timer text takes every point offered, and squeezed it wraps.
+struct LiveAge: View {
+  let word: LocalizedStringResource
+  let time: Date
+  let timerWidth: CGFloat
+  let gap: CGFloat
+
+  var body: some View {
+    HStack(spacing: gap) {
+      Text(word)
+        .fixedSize()
+      // A timer text draws from its leading edge whatever its frame's alignment: the trailing
+      // text alignment ends it at the frame's edge.
+      Text(time, style: .timer)
+        .multilineTextAlignment(.trailing)
+        .frame(width: timerWidth, alignment: .trailing)
+    }
+    .monospacedDigit()
   }
 }

@@ -65,10 +65,9 @@ enum L10n {
   static var silentOutside: LocalizedStringResource {
     LocalizedStringResource("live.silentOutside", defaultValue: "No broker stops outside 9:30–16:00 ET", bundle: bundle)
   }
-  /// How long ago the bot wrote the status shown, counting on its own: "Updated 0:12". `age` is
-  /// where the counting time goes (`TextSlot`).
-  static func updated(_ age: String) -> LocalizedStringResource {
-    LocalizedStringResource("live.updated", defaultValue: "Updated \(age)", bundle: bundle)
+  /// The word before the card's counting age: "Updated 0:12" ("Hace 0:12").
+  static var updatedWord: LocalizedStringResource {
+    LocalizedStringResource("live.updatedWord", defaultValue: "Updated", bundle: bundle)
   }
   /// The button that opens the Positions tab.
   static var positions: LocalizedStringResource {

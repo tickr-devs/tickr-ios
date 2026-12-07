@@ -297,19 +297,19 @@
         }
       }
     },
-    "live.updated" : {
+    "live.updatedWord" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Updated %@"
+            "value" : "Updated"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hace %@"
+            "value" : "Hace"
           }
         }
       }

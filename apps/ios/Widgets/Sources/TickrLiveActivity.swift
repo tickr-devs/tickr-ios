@@ -124,22 +124,16 @@ struct LiveCompactTrailing: View {
         LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.compactFigure, muted: state.muted)
       }
       if let time = state.statusTime {
-        HStack(spacing: Tokens.LiveActivity.compactCaptionGap) {
+        Group {
           if state.muted {
-            Image(systemName: LiveMark.clockSymbol)
+            HStack(spacing: Tokens.LiveActivity.compactCaptionGap) {
+              Image(systemName: LiveMark.clockSymbol)
+              Text(time, style: .time)
+                .fixedSize()
+            }
           } else {
-            Text(L10n.ageWord)
-              .fixedSize()
-          }
-          if state.muted {
-            Text(time, style: .time)
-              .fixedSize()
-          } else {
-            // A timer text draws from its leading edge whatever its frame's alignment: the
-            // trailing text alignment ends it at the line's edge, under the result.
-            Text(time, style: .timer)
-              .multilineTextAlignment(.trailing)
-              .frame(width: Tokens.LiveActivity.compactTimerWidth, alignment: .trailing)
+            LiveAge(word: L10n.ageWord, time: time, timerWidth: Tokens.LiveActivity.compactTimerWidth,
+              gap: Tokens.LiveActivity.compactCaptionGap)
           }
         }
         .font(Tokens.LiveActivity.compactCaption)
@@ -147,9 +141,9 @@ struct LiveCompactTrailing: View {
         .foregroundStyle(Palette.textTertiary)
       }
     }
-    // A running timer draws its last digit past the frame it measured, and the island clips what
-    // falls outside its trailing region: both lines end this far inside the region's edge.
-    .padding(.trailing, Tokens.LiveActivity.compactTimerOverhang)
+    // A running timer draws its last digit past the frame it measured, and the island's rounded
+    // corner clips the second line's last glyph: both lines end this far inside the region.
+    .padding(.trailing, Tokens.LiveActivity.compactTrailingInset)
   }
 }
 
@@ -207,19 +201,14 @@ struct LiveCardStack: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        // The state line takes its width first: a timer text asks for more than it draws.
+        // The age keeps its fixed width; the state line (a pause reason) wraps beside it.
         LiveStateLine(state: state)
-          .layoutPriority(1)
         Spacer(minLength: Tokens.Space.s)
-        if let updated = state.updatedLine {
-          // Never `fixedSize()` in both axes: a timer text sized that way leaves the rows' bar
-          // (a GeometryReader) placed at an invalid frame, and the extension stops.
-          updated
+        if let time = state.updatedTime {
+          LiveAge(word: L10n.updatedWord, time: time, timerWidth: Tokens.LiveActivity.cardTimerWidth,
+            gap: Tokens.Space.xs)
             .font(Tokens.LiveActivity.caption)
-            .monospacedDigit()
             .foregroundStyle(Palette.textTertiary)
-            .multilineTextAlignment(.trailing)
-            .fixedSize(horizontal: false, vertical: true)
         }
       }
       if rows > 0 {
