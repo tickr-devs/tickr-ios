@@ -124,15 +124,27 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
         || (state == .alarm && position.symbol == alarmSymbol)
     }
 
-    /// The rows the activity has room for (board PLiveText, rule R4): at most `limit`, the alarm's
-    /// position first, then the others that need a look, then the rest in the bot's order; shown
-    /// in the bot's order.
-    public func shownPositions(limit: Int) -> [ActivityPosition] {
+    /// Every open position, most urgent first: the alarm's position, then the others that need
+    /// a look, then the rest from the one nearest its stop (lowest `progress`; without one, last,
+    /// in the bot's order).
+    public var rankedPositions: [ActivityPosition] {
       let alarm = positions.filter { state == .alarm && $0.symbol == alarmSymbol }
       let others = positions.filter { unprotected($0) && !alarm.contains($0) }
-      let ranked = alarm + others + positions.filter { !unprotected($0) }
-      let picked = Set(ranked.prefix(limit).map(\.symbol))
-      return positions.filter { picked.contains($0.symbol) }
+      let rest = positions.filter { !unprotected($0) }.enumerated().sorted { lhs, rhs in
+        switch (lhs.element.progress, rhs.element.progress) {
+        case let (left?, right?) where left != right: left < right
+        case (_?, nil): true
+        case (nil, _?): false
+        default: lhs.offset < rhs.offset
+        }
+      }.map(\.element)
+      return alarm + others + rest
+    }
+
+    /// The rows the activity has room for (board PLiveText, rule R4): at most `limit` of
+    /// `rankedPositions`, most urgent first.
+    public func shownPositions(limit: Int) -> [ActivityPosition] {
+      Array(rankedPositions.prefix(limit))
     }
 
     /// What the silent bot's footnote may say (board PSilentFoot): nil while the bot is not

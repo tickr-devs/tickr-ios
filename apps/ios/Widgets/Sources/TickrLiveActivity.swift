@@ -184,7 +184,7 @@ struct LiveCardStack: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       if rows > 0 {
-        LiveRows(state: state, limit: rows)
+        LivePositions(state: state, limit: rows)
       }
       // Only what is true while the bot is silent (board PSilentFoot), else nothing.
       if state.isSilent, let footnote = state.silentFootnote(at: .now) {

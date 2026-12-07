@@ -82,4 +82,16 @@ enum L10n {
   static var activity: LocalizedStringResource {
     LocalizedStringResource("live.activity", defaultValue: "Activity", bundle: bundle)
   }
+  /// The positions that did not fit on one line of chips: "+17".
+  static func more(_ count: Int) -> LocalizedStringResource {
+    LocalizedStringResource("live.more", defaultValue: "+\(count)", bundle: bundle)
+  }
+  /// The summary's best position: "Best ABCD +$4.10".
+  static func best(_ symbol: String, _ result: String) -> LocalizedStringResource {
+    LocalizedStringResource("live.best", defaultValue: "Best \(symbol) \(result)", bundle: bundle)
+  }
+  /// The summary's worst position: "Worst KLMN −$1.20".
+  static func worst(_ symbol: String, _ result: String) -> LocalizedStringResource {
+    LocalizedStringResource("live.worst", defaultValue: "Worst \(symbol) \(result)", bundle: bundle)
+  }
 }
