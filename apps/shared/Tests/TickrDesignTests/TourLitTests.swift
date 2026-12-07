@@ -4,37 +4,41 @@ import Testing
 @testable import TickrDesign
 import TickrKit
 
-/// What the tour's ring lights from one tip to the next (`TourLayer.lit`).
+/// What the tour's light shows from one tip to the next (`TourLayer.light`).
 @MainActor
 @Suite struct TourLitTests {
   private let spot = CGRect(x: 20, y: 400, width: 360, height: 120)
   private let held = CGRect(x: 20, y: 100, width: 360, height: 200)
 
-  @Test("Once settled the ring is on the target")
+  private func light(
+    spot: CGRect? = nil, settling: Bool, drawn: TourStep?, elsewhere: Bool = false, screenLeft: Bool = false
+  ) -> TourLight {
+    TourLayer.light(spot: spot ?? self.spot, held: held, settling: settling, drawn: drawn, elsewhere: elsewhere,
+      screenLeft: screenLeft)
+  }
+
+  @Test("Once settled the light is open on the target")
   func settledLightsTheTarget() {
-    #expect(TourLayer.lit(spot: spot, held: held, settling: false, drawn: .chart) == spot)
-    #expect(TourLayer.lit(spot: spot, held: held, settling: false, drawn: nil) == spot)
+    #expect(light(settling: false, drawn: .chart) == TourLight(area: spot, covered: false))
+    #expect(light(settling: false, drawn: nil) == TourLight(area: spot, covered: false))
   }
 
-  @Test("While a new tip settles the ring is already on its target, following it as it moves")
-  func settlingLightsTheTarget() {
-    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .chart) == spot)
-    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: nil) == spot)
-  }
-
-  @Test("A layer that drew the last tip keeps its lit area until the new screen and best target show")
-  func drawnLayerHoldsUntilTheTargetShows() {
-    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .chart, screenShown: false) == held)
-    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .chart, bestShown: false) == held)
-    #expect(TourLayer.lit(spot: nil, held: held, settling: true, drawn: .chart) == held)
+  @Test("On the same screen the light stays on the last target until the new one settles")
+  func sameScreenHolds() {
+    #expect(light(settling: true, drawn: .chart) == TourLight(area: held, covered: false))
     // The same tip shown again (Show the Tour on its first tip) keeps its lit area too.
-    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: .paper, bestShown: false) == held)
+    #expect(light(settling: true, drawn: .paper) == TourLight(area: held, covered: false))
   }
 
-  @Test("A layer that has drawn no tip yet lights nothing until its target shows")
-  func newLayerWaits() {
-    #expect(TourLayer.lit(spot: spot, held: held, settling: true, drawn: nil, screenShown: false) == nil)
-    #expect(TourLayer.lit(spot: nil, held: held, settling: true, drawn: nil) == nil)
+  @Test("For a new screen the light shuts where it stood, then waits shut at the new target")
+  func newScreenShutsInPlace() {
+    #expect(light(settling: true, drawn: .days, elsewhere: true) == TourLight(area: held, covered: true))
+    #expect(light(settling: true, drawn: .days, elsewhere: true, screenLeft: true) == TourLight(area: spot, covered: true))
+  }
+
+  @Test("A layer that has drawn no tip yet keeps the light shut at its target until it settles")
+  func newLayerWaitsShut() {
+    #expect(light(settling: true, drawn: nil) == TourLight(area: spot, covered: true))
   }
 
   @Test("With nothing lit the light closes to a point at the target, or the layer's middle")

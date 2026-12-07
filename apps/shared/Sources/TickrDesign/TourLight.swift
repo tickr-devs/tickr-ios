@@ -4,18 +4,17 @@ import TickrKit
 // What the tour's light shows from one tip to the next, from its parts (TourHost.swift).
 
 extension TourLayer {
-  /// `lit` from its parts: the target's own place, which the ring follows as it moves (a screen
-  /// scrolling it into view, rows rising in), so the ring flies from one tip's target to the next
-  /// at once and never waits. While a tip settles before its screen shows (the last tip still
-  /// fades on its own) or before its best target has (a fallback shows first, a new screen still
-  /// builds), a layer that drew the last tip keeps that lit area rather than go to a place it
-  /// would leave again; a layer that drew none lights nothing yet.
-  static func lit(
-    spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?, screenShown: Bool = true, bestShown: Bool = true
-  ) -> CGRect? {
-    let kept = settling && drawn != nil ? held : nil
-    guard settling, !screenShown || !bestShown else { return spot ?? kept }
-    return kept
+  /// What the light shows from its parts (`TourLight`): once settled, the target itself; while a
+  /// new tip settles, the last tip's target as it moves (`held`, following a scroll), and on a
+  /// new screen, or on a layer that drew no tip yet (Settings' own window or sheet), the light
+  /// shut (`covered`) and, once the new screen shows, already at the new target, where it opens.
+  static func light(
+    spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?, elsewhere: Bool, screenLeft: Bool
+  ) -> TourLight {
+    guard settling else { return TourLight(area: spot, covered: false) }
+    let covered = elsewhere || drawn == nil
+    let moved = screenLeft || drawn == nil
+    return TourLight(area: covered && moved ? spot : held, covered: covered)
   }
 
   /// The light closed to a point: the middle of `area`, or of the layer where there is none.
@@ -30,4 +29,12 @@ extension TourLayer {
     guard let best = step.targets.first else { return true }
     return frames[best] != nil
   }
+}
+
+/// Where the tour's light stands and whether it is shut there (`TourLayer.light`).
+struct TourLight: Equatable {
+  /// The lit area, in the window's coordinates; nil where there is none.
+  let area: CGRect?
+  /// The light is shut: the dim covers the area too, and the ring is not drawn.
+  let covered: Bool
 }

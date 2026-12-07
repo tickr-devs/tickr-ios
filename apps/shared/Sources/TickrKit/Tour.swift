@@ -52,13 +52,16 @@ public final class Tour {
   /// into view (`TourClearance`); the tour layer keeps it. Not observed: read when scrolling.
   @ObservationIgnored public var clearance = TourClearance()
   /// A new tip's screen is still putting its target in place (a pushed screen sliding in, a form
-  /// sizing its rows, a scroll): the new tip waits until the tour layer sees the target hold still
-  /// (`settled()`); the ring follows the target meanwhile, and keeps to `held`, the last tip's lit
-  /// area, only until the new tip's screen and best target show.
+  /// sizing its rows, a scroll): the light stays on `held`, the last tip's target, and the new tip
+  /// waits, until the tour layer sees the new target hold still (`settled()`); then the light moves
+  /// once and the new tip shows.
   public private(set) var settling = false
-  /// The lit area kept while `settling`, in the window's coordinates; nil where the last tip had
-  /// none.
+  /// The last tip's lit target while `settling`, in the window's coordinates: it follows that
+  /// target's views, so a scroll moves it with the content rather than leave it over what scrolls
+  /// under it; nil where the last tip had none.
   public private(set) var held: CGRect?
+  /// The target `held` follows.
+  @ObservationIgnored private var heldTarget: TourTarget?
   /// The bar's room kept while `settling`: a screen sliding out moves and narrows its room, and the
   /// room of the screen it leaves for comes only once it is gone.
   public private(set) var heldRoom: CGRect?
@@ -67,7 +70,7 @@ public final class Tour {
   public private(set) var heldScreen: TourScreen?
   /// The screen shown left `heldScreen` during the settle, even if it has come back since: the
   /// held area may have been drawn over another screen, and a screen moved in or out.
-  @ObservationIgnored private var screenLeft = false
+  public private(set) var screenLeft = false
   /// Settings showed during the settle: it slides in or out (pushed or in a sheet).
   @ObservationIgnored private var settingsShown = false
   /// The view carrying the scroll id of each target drawn in parts (`reportAnchor`; a whole
@@ -187,6 +190,7 @@ public final class Tour {
   public func settled() {
     settling = false
     held = nil
+    heldTarget = nil
     heldRoom = nil
     heldScreen = nil
     screenLeft = false
@@ -260,8 +264,10 @@ public final class Tour {
     latest[target]?.values.reduce(nil) { area, frame in area?.union(frame) ?? frame }
   }
 
-  /// The current tip's frame of `target` follows its views.
+  /// The current tip's frame of `target` follows its views, and so does the held area.
   private func update(_ target: TourTarget) {
+    // Where its views leave, the held area stays where they were last drawn.
+    if settling, target == heldTarget, let area = covered(target), held != area { held = area }
     guard let step, step.targets.contains(target) else { return }
     let area = covered(target)
     if frames[target] != area { frames[target] = area }
@@ -276,6 +282,7 @@ public final class Tour {
     // From one tip to the next the lit area waits where it was; the first tip goes straight to its
     // target. Steps taken while one still settles keep the first lit area.
     if !settling {
+      heldTarget = step?.targets.first { frames[$0] != nil }
       held = spot
       heldRoom = room
       heldScreen = step?.screen
