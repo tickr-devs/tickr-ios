@@ -9,11 +9,11 @@ extension TourLayer {
   /// new screen, or on a layer that drew no tip yet (Settings' own window or sheet), the light
   /// shut (`covered`) and, once the new screen shows, already at the new target, where it opens.
   static func light(
-    spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?, elsewhere: Bool, screenLeft: Bool
+    spot: CGRect?, held: CGRect?, settling: Bool, drawn: TourStep?, screen: TourLight.Screen = .same
   ) -> TourLight {
     guard settling else { return TourLight(area: spot, covered: false) }
-    let covered = elsewhere || drawn == nil
-    let moved = screenLeft || drawn == nil
+    let covered = screen != .same || drawn == nil
+    let moved = screen == .left || drawn == nil
     return TourLight(area: covered && moved ? spot : held, covered: covered)
   }
 
@@ -50,4 +50,14 @@ struct TourLight: Equatable {
   let area: CGRect?
   /// The light is shut: the dim covers the area too, and the ring is not drawn.
   let covered: Bool
+
+  /// The screen of a settling tip against the last tip's (`Tour.heldElsewhere`, `screenLeft`).
+  enum Screen {
+    /// The new tip is on the same screen, shown all along.
+    case same
+    /// The new tip is on another screen, which has not shown yet.
+    case leaving
+    /// The screen shown has left the last tip's.
+    case left
+  }
 }

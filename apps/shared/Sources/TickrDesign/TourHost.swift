@@ -281,11 +281,11 @@ struct TourLayer: View {
     }
   }
 
-  /// What the light shows (`light(spot:held:settling:drawn:elsewhere:screenLeft:)`).
+  /// What the light shows (`light(spot:held:settling:drawn:screen:)`).
   private var light: TourLight {
     guard active else { return TourLight(area: tour.held ?? tour.spot, covered: true) }
-    return Self.light(spot: tour.spot, held: tour.held, settling: tour.settling, drawn: drawn,
-      elsewhere: tour.heldElsewhere, screenLeft: tour.screenLeft)
+    let screen: TourLight.Screen = tour.screenLeft ? .left : tour.heldElsewhere ? .leaving : .same
+    return Self.light(spot: tour.spot, held: tour.held, settling: tour.settling, drawn: drawn, screen: screen)
   }
 
   /// Ends the tour's settling after `seconds`, unless the wait was started again or ended. A tip on
