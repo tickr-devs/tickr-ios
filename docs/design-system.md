@@ -434,6 +434,7 @@ wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows gi
 |---|---|---|
 | `compactSize` | 14 pt | The compact island's count, "!" text and day result (semibold; the result mono) |
 | `compactCaptionSize` / `compactTimerWidth` / `compactCaptionGap` | 10 / 32 / 3 pt | The compact island's second line, its timer's fixed width, the gap after its mark |
+| `compactTimerOverhang` | 2 pt | Room left at the compact island's trailing edge: a running timer draws its last digit past its measured frame |
 | `headerFigureSize` | 20 pt | The day result beside the wordmark (bold mono) |
 | `captionSize` | 12 pt | "Updated m:ss" and the count chip |
 | `rowSize` | 13 pt | A row's symbol and result, the state line, the pause reason, the silent footnote, the buttons |

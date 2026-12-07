@@ -15,6 +15,10 @@ extension Tokens {
     /// `compactCaptionSize`. A timer text left free takes all the width it is offered, which
     /// stretches the island and wraps the line.
     public static let compactTimerWidth: CGFloat = 32
+    /// How far a running timer's last digit draws past the frame it measured, in points (1 to 2 pt
+    /// in the simulator's frames): the compact island's trailing side keeps this much room so the
+    /// island does not clip the digit.
+    public static let compactTimerOverhang: CGFloat = 2
     /// The gap between the compact island's refresh mark and the age, in points.
     public static let compactCaptionGap: CGFloat = 3
     /// The day's result in the card's header, in points.

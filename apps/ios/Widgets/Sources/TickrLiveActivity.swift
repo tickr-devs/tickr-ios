@@ -147,6 +147,9 @@ struct LiveCompactTrailing: View {
         .foregroundStyle(Palette.textTertiary)
       }
     }
+    // A running timer draws its last digit past the frame it measured, and the island clips what
+    // falls outside its trailing region: both lines end this far inside the region's edge.
+    .padding(.trailing, Tokens.LiveActivity.compactTimerOverhang)
   }
 }
 
