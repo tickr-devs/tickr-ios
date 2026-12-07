@@ -74,6 +74,9 @@ import TickrKit
     let url = try #require(connection.url)
     #expect(url.absoluteString == "http://127.0.0.1:9000")
     #expect(connection.endpoint(for: url).token == nil && !connection.endpoint(for: url).signedIn)
+    // The address alone decides, whatever sign-in the Keychain keeps: the launch's push
+    // registration (`PushRegistrar.launched`) gets this unsigned address and sends nothing.
+    #expect(connection.url.map(connection.endpoint(for:))?.signedIn == false)
     defaults.removePersistentDomain(forName: "DemoDayTests.address")
   }
 

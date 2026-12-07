@@ -19,7 +19,9 @@ is queued once; its result appears as a banner when the bot reports it in `recen
 Commands are offered only while the status is fresh.
 
 Push: once notifications are allowed, the app registers for the bot's push alerts (APNs) and
-sends its device token to the bot (`POST /push-token`) after it has reached the bot. The trading
+sends its device token to the bot (`POST /push-token`) after it has reached the bot, or from
+launch when the phone is signed in at the bot's own address (`PushRegistrar.launched`), so a
+launch iOS makes in the background, as for a Live Activity the bot started, still sends them. The trading
 day's Live Activity (Lock Screen and Dynamic Island) is the widget extension `TickrWidgets`
 (`Widgets/`): the bot starts, updates and ends it by push, from its push-to-start and update
 tokens, which the app sends the same way; when the app opens with no activity on the phone while
