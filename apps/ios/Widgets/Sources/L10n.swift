@@ -94,4 +94,8 @@ enum L10n {
   static func worst(_ symbol: String, _ result: String) -> LocalizedStringResource {
     LocalizedStringResource("live.worst", defaultValue: "Worst \(symbol) \(result)", bundle: bundle)
   }
+  /// The short word before the compact island's counting age: "Updated 0:37".
+  static var ageWord: LocalizedStringResource {
+    LocalizedStringResource("live.ageWord", defaultValue: "Updated", bundle: bundle)
+  }
 }

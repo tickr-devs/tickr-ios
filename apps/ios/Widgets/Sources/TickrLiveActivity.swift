@@ -83,6 +83,9 @@ struct LiveCompactTrailing: View {
   static let alarmSymbol = "exclamationmark.circle.fill"
   /// The mark before the update's age.
   static let refreshSymbol = "arrow.clockwise"
+  /// Whether a short word ("Updated", "Hace") stands before the age instead of the refresh mark
+  /// (proposal: the build picks one).
+  static let ageWord = false
 
   let state: TickrActivityAttributes.ContentState
 
@@ -108,7 +111,12 @@ struct LiveCompactTrailing: View {
       }
       if let time = state.statusTime {
         HStack(spacing: Tokens.LiveActivity.compactCaptionGap) {
-          Image(systemName: state.muted ? LiveMark.clockSymbol : Self.refreshSymbol)
+          if state.muted || !Self.ageWord {
+            Image(systemName: state.muted ? LiveMark.clockSymbol : Self.refreshSymbol)
+          } else {
+            Text(L10n.ageWord)
+              .fixedSize()
+          }
           if state.muted {
             Text(time, style: .time)
               .fixedSize()

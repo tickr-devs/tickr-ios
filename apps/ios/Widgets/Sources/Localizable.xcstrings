@@ -18,6 +18,23 @@
         }
       }
     },
+    "live.ageWord" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace"
+          }
+        }
+      }
+    },
     "live.alarm" : {
       "extractionState" : "manual",
       "localizations" : {
