@@ -104,7 +104,9 @@ struct LiveCompactTrailing: View {
   var body: some View {
     VStack(alignment: .trailing, spacing: .zero) {
       if !state.waiting, state.state == .alarm, state.isSilent || state.alarmSymbol != nil {
-        HStack(spacing: Tokens.LiveActivity.compactBadgeGap) {
+        // On the result's baseline, in the result's monospaced font, so the line ends where the
+        // result ends in every other state.
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.LiveActivity.compactBadgeGap) {
           Image(systemName: Self.alarmSymbol)
             .foregroundStyle(Palette.onLoss, Palette.lossFill)
           Group {
@@ -116,7 +118,7 @@ struct LiveCompactTrailing: View {
           }
           .foregroundStyle(Palette.lossText)
         }
-        .font(Tokens.LiveActivity.compact)
+        .font(Tokens.LiveActivity.compactFigure)
         .fixedSize()
       } else {
         LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.compactFigure, muted: state.muted)
@@ -133,7 +135,10 @@ struct LiveCompactTrailing: View {
             Text(time, style: .time)
               .fixedSize()
           } else {
+            // A timer text draws from its leading edge whatever its frame's alignment: the
+            // trailing text alignment ends it at the line's edge, under the result.
             Text(time, style: .timer)
+              .multilineTextAlignment(.trailing)
               .frame(width: Tokens.LiveActivity.compactTimerWidth, alignment: .trailing)
           }
         }
