@@ -422,12 +422,14 @@ alone). The day's result takes `Palette.result`. The island is always black (the
 Lock Screen card is `Palette.liveCard`, black, drawn in the dark appearance. Rows use the shared
 `StopTargetBar` (thinner, no ring), or "stop $X" while the bot has no target. The compact island
 shows the wordmark's "t" (`compactMark`), the mark and the count (`compactGap` apart), and on the
-right the result, "! ABCD" or "! Bot" (`compactBadgeGap`), over "Updated m:ss" or "since 14:02".
+right one line, since the island's fixed height clips a second: the result (grey while nothing
+new arrives), "! ABCD" or "! Bot" (`compactBadgeGap`). "Updated" is on the card and the expanded
+island. The Lock Screen card keeps `Space.l` all round while everything fits 160 pt, and only
+then takes `Space.m` above and below.
 
 | Token | Value | Use |
 |---|---|---|
 | `compactSize` | 14 pt | The compact island's count, "!" text and day result (semibold; the result mono) |
-| `compactCaptionSize` | 10 pt | The compact island's "Updated m:ss" / "since 14:02" |
 | `headerFigureSize` | 20 pt | The day result beside the wordmark (bold mono) |
 | `captionSize` | 12 pt | "Updated m:ss" and the count chip |
 | `rowSize` | 13 pt | A row's symbol and result, the state line, the pause reason, the silent footnote, the buttons |

@@ -91,13 +91,6 @@ extension TickrActivityAttributes.ContentState {
       around: Text(time, style: .timer))
   }
 
-  /// The compact island's second line: "Updated 0:12", or "since 14:02" while nothing new arrives.
-  var compactCaption: Text? {
-    guard let time = statusTime else { return nil }
-    guard muted else { return updatedLine }
-    return Text(TextSlot(String(localized: L10n.since(TextSlot.marker))), around: Text(time, style: .time))
-  }
-
   /// The silent bot's footnote under its row, the same on the island and the Lock Screen
   /// (`silentStops`): "Positions stay under broker stops", "No broker stops outside 9:30–16:00
   /// ET", or nil when neither is true. The time is in the state line only.

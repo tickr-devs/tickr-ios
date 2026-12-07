@@ -70,11 +70,6 @@ enum L10n {
   static func updated(_ age: String) -> LocalizedStringResource {
     LocalizedStringResource("live.updated", defaultValue: "Updated \(age)", bundle: bundle)
   }
-  /// The compact island's second line while nothing new arrives: "since 14:02". `time` is where
-  /// the time of the last status goes (`TextSlot`).
-  static func since(_ time: String) -> LocalizedStringResource {
-    LocalizedStringResource("live.since", defaultValue: "since \(time)", bundle: bundle)
-  }
   /// The button that opens the Positions tab.
   static var positions: LocalizedStringResource {
     LocalizedStringResource("live.positions", defaultValue: "Positions", bundle: bundle)

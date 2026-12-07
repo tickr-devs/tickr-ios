@@ -73,9 +73,10 @@ struct LiveCompactLeading: View {
   }
 }
 
-/// The compact island's trailing side, two lines: the day's result, or during the alarm the red
-/// "!" and the symbol whose stop is not confirmed, or "Bot" while the bot is silent; under it
-/// "Updated 0:12", or "since 14:02" while nothing new arrives (the result then grey).
+/// The compact island's trailing side, one line, since the island's fixed height clips a second:
+/// the day's result (grey while nothing new arrives), or during the alarm the red "!" and the
+/// symbol whose stop is not confirmed, or "Bot" while the bot is silent. "Updated" is on the
+/// card and the expanded island.
 struct LiveCompactTrailing: View {
   /// The alarm's badge.
   static let alarmSymbol = "exclamationmark.circle.fill"
@@ -83,7 +84,7 @@ struct LiveCompactTrailing: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
-    VStack(alignment: .trailing, spacing: .zero) {
+    Group {
       if !state.waiting, state.state == .alarm, state.isSilent || state.alarmSymbol != nil {
         HStack(spacing: Tokens.LiveActivity.compactBadgeGap) {
           Image(systemName: Self.alarmSymbol)
@@ -102,22 +103,30 @@ struct LiveCompactTrailing: View {
       } else {
         LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.compactFigure, muted: state.muted)
       }
-      if let caption = state.compactCaption {
-        caption
-          .font(Tokens.LiveActivity.compactCaption)
-          .monospacedDigit()
-          .foregroundStyle(Palette.textTertiary)
-          .multilineTextAlignment(.trailing)
-          .fixedSize(horizontal: false, vertical: true)
-      }
     }
   }
 }
 
-/// The Lock Screen card: the wordmark beside the day's result, then the card's body. Its top and
-/// bottom margins are the tighter ones of the mockup: with the wider side margin there, two rows,
-/// or a row with a pause reason or a silent footnote, would not fit the system's 160 pt.
+/// The Lock Screen card: the wordmark beside the day's result, then the card's body, with the
+/// side margin above and below as well whenever everything fits the system's 160 pt; only when
+/// it would not (two rows, a row with a pause reason or a silent footnote) the tighter margin
+/// above and below, before any row gives way.
 struct LiveLockScreen: View {
+  let state: TickrActivityAttributes.ContentState
+
+  var body: some View {
+    ViewThatFits(in: .vertical) {
+      LiveLockContent(state: state)
+        .padding(Tokens.Space.l)
+      LiveLockContent(state: state)
+        .padding(.horizontal, Tokens.Space.l)
+        .padding(.vertical, Tokens.Space.m)
+    }
+  }
+}
+
+/// The Lock Screen card's content, without its margins.
+struct LiveLockContent: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
@@ -129,8 +138,6 @@ struct LiveLockScreen: View {
       }
       LiveCardBody(state: state)
     }
-    .padding(.horizontal, Tokens.Space.l)
-    .padding(.vertical, Tokens.Space.m)
   }
 }
 

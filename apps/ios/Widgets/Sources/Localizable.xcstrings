@@ -246,23 +246,6 @@
         }
       }
     },
-    "live.since" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "since %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "desde las %@"
-          }
-        }
-      }
-    },
     "live.stopAt" : {
       "extractionState" : "manual",
       "localizations" : {
