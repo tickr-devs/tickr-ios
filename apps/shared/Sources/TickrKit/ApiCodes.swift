@@ -58,6 +58,7 @@ public enum FenceKind: String, CaseIterable, Sendable {
   case unprotected = "unprotected"
   case overProtected = "over_protected"
   case unprotectedTimeout = "unprotected_timeout"
+  case closing = "closing"
   case stopRejected = "stop_rejected"
   case exitRefused = "exit_refused"
   case cancelUnknown = "cancel_unknown"
@@ -92,6 +93,7 @@ public enum FenceKind: String, CaseIterable, Sendable {
     case .unprotected: L10n.fenceUnprotected
     case .overProtected: L10n.fenceOverProtected
     case .unprotectedTimeout: L10n.fenceUnprotectedTimeout
+    case .closing: L10n.fenceClosing
     case .stopRejected: L10n.fenceStopRejected
     case .exitRefused: L10n.fenceExitRefused
     case .cancelUnknown: L10n.fenceCancelUnknown

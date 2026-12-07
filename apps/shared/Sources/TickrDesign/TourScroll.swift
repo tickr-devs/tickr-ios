@@ -55,7 +55,9 @@ struct TourScroll: ViewModifier {
         idle = phase == .idle
         if idle { settle() }
       }
-      .onChange(of: tour.spot) { _, _ in if idle { settle() } }
+      .onChange(of: tour.spot) { _, _ in
+        if idle { settle() }
+      }
   }
 
   /// What to scroll to: the tip's first target on screen, else its first.
@@ -97,7 +99,7 @@ struct TourScroll: ViewModifier {
         fit.anchor(id: tour.anchor(target) ?? frame, shift: fit.shift(target: frame))
       }
     }
-    withAnimation(animated && !reduceMotion ? Tokens.Motion.standard : nil) {
+    withAnimation(animated && !reduceMotion ? Tokens.Tour.scroll : nil) {
       proxy.scrollTo(target, anchor: anchor ?? .center)
     }
   }

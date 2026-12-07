@@ -138,11 +138,11 @@ struct ChartView: View {
           // A chart, its skeleton and a note in its place are all exactly as tall as its panes
           // (`PaneStack`), so nothing under the card moves between them.
           .frame(maxWidth: .infinity, alignment: .top)
-          .background(Palette.surfaceSunken, in: .rect(cornerRadius: Tokens.Radius.large))
+          .background(Palette.surfaceSunken, in: .rect(cornerRadius: Tokens.Radius.card))
           // Nothing the chart draws (crosshair, tags) reaches past its card.
-          .clipShape(.rect(cornerRadius: Tokens.Radius.large))
+          .clipShape(.rect(cornerRadius: Tokens.Radius.card))
           .overlay(
-            RoundedRectangle(cornerRadius: Tokens.Radius.large)
+            RoundedRectangle(cornerRadius: Tokens.Radius.card)
               .strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
         historyScroller
       }

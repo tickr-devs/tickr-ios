@@ -345,6 +345,9 @@ extension View {
   func pushedScreen(_ title: LocalizedStringResource) -> some View {
     navigationTitle(Text(title))
       .background { EdgeSwipeBack() }
+      // The tour's bar stands in the pushed screen, which has no tab bar, from the moment it comes,
+      // at the height it has over the tab bar.
+      .modifier(PushedTourRoom())
   }
 
   /// A pushed form's bar (Settings, Configuration): its large title and the app's "‹ `back`".
@@ -377,8 +380,8 @@ extension View {
   /// design's Settings.
   func tabRoot(_ tab: AppTab) -> some View {
     navigationTitle(Text(tab.title))
-      // The tour's bar stands in the room above the tab bar.
-      .tourBarRoom()
+      // The tour's bar stands in the room above the tab bar, which ends at the bar's own top.
+      .modifier(TabTourRoom(tab: tab))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
       .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar().reportsTop(of: tab) }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
@@ -455,19 +458,58 @@ extension EnvironmentValues {
   /// Where each tab's bar's top edge is while it is on screen, kept by the app's root so that the
   /// command notice (`NoticeOverlay`) floats above the bar.
   @Entry var tabBarTops: Binding<[AppTab: CGFloat]> = .constant([:])
+  /// The same tops as values, set by the root on each change, for views that follow them (the
+  /// tour bar's room).
+  @Entry var tabBarTopsShown: [AppTab: CGFloat] = [:]
+  /// Where the last tab bar shown started, kept while a pushed screen covers it.
+  @Entry var tabBarTopKept: CGFloat?
 }
 
 private struct TabBarTopReport: ViewModifier {
   let tab: AppTab
   @Environment(\.tabBarTops) private var tops
+  /// Where the bar was last drawn: a tab shown again, or uncovered by a pushed screen, keeps its
+  /// bar's place, so no geometry change reports it again.
+  @State private var top: CGFloat?
+  /// The bar is on screen: a tab switched away stays built, and its bar's moves report nothing.
+  @State private var shown = false
 
   func body(content: Content) -> some View {
     content
       .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
-        tops.wrappedValue[tab] = $0
+        top = $0
+        if shown { tops.wrappedValue[tab] = $0 }
+      }
+      .onAppear {
+        shown = true
+        guard let top else { return }
+        tops.wrappedValue[tab] = top
       }
       // A pushed screen covers the tab's own screen and its bar.
-      .onDisappear { tops.wrappedValue[tab] = nil }
+      .onDisappear {
+        shown = false
+        tops.wrappedValue[tab] = nil
+      }
+  }
+}
+
+/// The tour bar's room on a pushed screen: its whole frame, down to where the tab bar it covers
+/// last started, so the bar stands where it did over the tab bar.
+private struct PushedTourRoom: ViewModifier {
+  @Environment(\.tabBarTopKept) private var top
+
+  func body(content: Content) -> some View {
+    content.tourBarRoom(whole: true, bottom: top)
+  }
+}
+
+/// The tour bar's room on a tab's own screen: down to where the tab's bar starts.
+private struct TabTourRoom: ViewModifier {
+  let tab: AppTab
+  @Environment(\.tabBarTopsShown) private var tops
+
+  func body(content: Content) -> some View {
+    content.tourBarRoom(bottom: tops[tab])
   }
 }
 

@@ -3,6 +3,11 @@
 import Foundation
 
 extension L10n {
+  /// A refused entry's detail (`refusal.params`), after the rule's title. OUTSIDE_REGULAR_SESSION (values: open, close)
+  static var refusalReasonOutsideRegularSession: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.OUTSIDE_REGULAR_SESSION",
+      defaultValue: "Regular hours are {open}–{close} New York time", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. AFTER_LAST_ENTRY (values: time)
   static var refusalReasonAfterLastEntry: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.AFTER_LAST_ENTRY",

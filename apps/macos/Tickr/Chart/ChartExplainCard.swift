@@ -26,7 +26,7 @@ struct ChartExplainCard: View {
     // Every card's padding: the "Why" footer link reaches its edges.
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .tickrCard(radius: Tokens.Radius.large)
+    .tickrCard()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(Self.contentID)
   }

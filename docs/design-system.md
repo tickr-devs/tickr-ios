@@ -85,6 +85,9 @@ emergency command tiers from the palette's values (`Swatch`) and fails below 4.5
 | `themePositions`, `themeOrders`, `themeBot`, `themeWatchdog`, `themeSecurity`, `themeOther` | The Urgent card's theme tiles | `#FF453A`, `#FF9F0A`, `#FFB340`, `#BF5AF2`, `#FF375F`, `#8E8E93` | same |
 | `onTile` | Symbols on those tiles and on a channel chip's check badge | `#FFFFFF` | `#FFFFFF` |
 | `notificationSample` | The Urgent card's sample notification (card tinted 7% toward `#8090C0`) | `#F6F7FB` | `#161C31` |
+| `tourTip` | The tour's tip and its arrow; raised above the cards in dark mode | `#FFFFFF` | `#222B52` |
+| `tourTipBorder` | The tour tip's border | `#CFD7E8` | `#45528A` |
+| `tourScrim` | The tour's dim around the lit target, and the tip's shadow | `#080C1E` | `#000000` |
 | `glowIndigo`, `glowTeal` | Light background corner glows (at `Opacity.glow`, reach 420 pt; teal centred on the right edge, a fifth down) | `#6366F1`, `#14B8A6` | not drawn |
 | `shadow` | Light card shadow (at `Opacity.shadow`) | `#283C96` | not drawn |
 | `scrim` | Dimmed backdrop behind a Mac overlay panel (at `Opacity.faint`) and that panel's shadow | `#080C1E` | `#080C1E` |
@@ -160,8 +163,8 @@ person's locale.
 | `small` | 6 | Badges, tags |
 | `chip` | 6 | Every chip (`ChipFace`: choice, on/off, menu label, small data chip), as the boards' `.u-chip` |
 | `medium` | 10 | Banners, inset panels |
-| `large` | 14 | Small cards (sidebar, menu-bar panel) |
-| `card` | 18 | Standard cards |
+| `large` | 14 | Small cards (sidebar, menu-bar panel, panels over the chart or a screen) and panels inside a card |
+| `card` | 18 | Standard cards on every platform (iPhone, iPad, Mac): Overview, Symbols, the Chart's pane and rail, Trades, the Mac's Settings, Notifications. The radius follows the card's size, never the platform. iPhone and iPad Settings and Config are system `Form` sections: the system's grouped form draws their corners, no token |
 
 ## Typography (`Tokens.Typography`)
 
@@ -282,7 +285,7 @@ Which component shows which fact, on both apps:
 | Trading gate open / closed | `Badge` (`profitText` open, `warning` closed; the cause in the hint or the caption under it): Mac Overview header, iOS Settings | Main ("GATE OPEN") |
 | A strategy version ("v3") | `Badge(verbatim:color:keepingCase: true)` / `Badge(keepingCase:)`: a version keeps its own case, never "V3" | MacLab, IOSHome |
 | Planned, not built yet | `Badge(_:tone: .highlight, planned: true)` (the Mac's `Badge.backlog` adds the BACKLOG hint) | every board's `.bl` |
-| A day's clean-day verdict | `Badge` (`profitText` "Clean day · broker and records agree", `warningText` "Needs a look"), words only: Mac Trades and Overview headers (`CleanBadge`, the causes in the tooltip), iOS Home's recorded day (the first cause under it) | MacTrades, Main, IOSHome |
+| A day's clean-day verdict | `Badge` (`profitText` "Clean day · broker and records agree", `warningText` "Needs a look · N ›"); a not-clean badge is a button (`NeedsLookButton`) that opens every cause with its facts and occurrences, a popover from the badge on the Mac and a sheet on the iPhone and iPad, never codes or journal rows. Mac Trades and Overview headers (`CleanBadge`), iOS Home's recorded day; only the own-trades line (`OwnTradesLine`, "Your own trades in the account: SOFI, UK.") runs under it | MacTrades, Main, IOSHome |
 | A segmented switch, its chosen segment a raised thumb that slides (Mac Settings theme, Chart range and type, Lab replay span, Activity panes, Watching closely sort) | `SegmentSwitch`; `fit:` sizes segments to their titles (Mac Chart); a `DesignGlyph` may lead a segment (the chart type: candles / line, both apps, a row of its own on iPhone) | Controls, Activity (`.u-seg`) |
 | A chip (Chart symbols, ranges' intervals, studies, LIVE, zoom; Lab version and day pickers; a symbol's screeners) | `ChipFace`: `.buttonStyle(.chip(selected:tone:))`, `.toggleStyle(.chip)`, `.chipFace(selected:tone:)` on a `Menu` label, `.chipFace(selected: false, small: true)` for data | Controls (`.u-chip`, `.u-chip.sm`) |
 | A Lab version's role (active / trades, candidate) | `Badge(_:tone:)`: `accent`, `warning`; no dot, no symbol | MacLab, IOSLab |
@@ -493,7 +496,7 @@ profit factor with 2 decimals, win rate and confidence in whole percents.
 
 | Component | Where | Rule |
 |---|---|---|
-| Card | `tickrCard()` + `CardLabel` | `surface` (`surfaceSunken` for the Mac journal's console), `Radius.card` (iOS) or `Radius.large` (Mac), `Space.l` padding, `separator` border; light mode adds `shadow`. Cards sharing a grid row are one height (`filling()` on the Mac); in a row of a set height a card scrolls under its header when its content is taller (`ScrollsWhenTall`) |
+| Card | `tickrCard()` + `CardLabel` | `surface` (`surfaceSunken` for the Mac journal's console), `Radius.card` on every platform, `Space.l` padding, `separator` border; light mode adds `shadow`. Cards sharing a grid row are one height (`filling()` on the Mac); in a row of a set height a card scrolls under its header when its content is taller (`ScrollsWhenTall`) |
 | Card grid (Mac) | `Grid` of cards | Fills the window's width: equal columns of at least `Size.gridColumnMin`, `Space.l` apart; a narrower window stacks into fewer columns |
 | Overview grid (Mac) | `WeightedColumns` | As the Main board: Live flow across the width; Watching closely, Positions, Safety with the bot at 1 : 1.4 : 1 in a 298-point row (cards scroll inside). The "Safety · bot" card has the bot's state pill in its header, the safety facts as `surfaceSunken` tiles in two columns (compact glyph, name in `caption`, value in `annotation` in its tone), then every command as small labelled buttons in two columns; the tiles scroll when the card is short, the commands never do; Risk room, Fast movers, the journal at 1.15 : 1.3 : 0.95 filling the rest of the window's height (at least 150 points). Below a 1040-point screen: Positions across, then the cards in two equal columns |
 | Header link | `HeaderLink` (TickrDesign); `HeaderLinkLabel` + `.headerLink()` for a `NavigationLink` | A card header's way elsewhere (Details, Lab, Open chart, Review, the iOS Home funnel's "Risk"): a capsule `Size.headerLink` tall, its tone (`info` unless the card asks for another) at `Opacity.wash` fill (`linkHover` under the pointer) and `linkOutline` stroke, text in the tone's text colour in `Typography.link`, an optional leading symbol, the disclosure chevron last (never an arrow) |

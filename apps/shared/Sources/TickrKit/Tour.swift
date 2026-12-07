@@ -1,162 +1,6 @@
 import Foundation
 import Observation
 
-/// One tip of the first-run tour (mockup page "common", board TourSpec): twelve tips on the real
-/// screens, each pointing at one thing, in the order a trading day is read.
-public enum TourStep: Int, CaseIterable, Sendable {
-  case paper = 1, today, funnel, position, control, days, close, activity, chart, settings, alerts, problems
-
-  /// How many tips the tour has.
-  public static var count: Int { allCases.count }
-
-  /// The tip's place in the tour, counted from 1.
-  public var number: Int { rawValue }
-
-  /// The tip after this one; nil after the last.
-  public var next: TourStep? { TourStep(rawValue: rawValue + 1) }
-
-  /// The tip before this one; nil before the first.
-  public var previous: TourStep? { TourStep(rawValue: rawValue - 1) }
-
-  /// The screen the tip shows on: the tour opens it before the tip appears.
-  public var screen: TourScreen {
-    switch self {
-    case .close: .positions
-    case .activity: .activity
-    case .chart: .chart
-    case .settings, .alerts: .settings
-    case .paper, .today, .funnel, .position, .control, .days, .problems: .home
-    }
-  }
-
-  /// What the tip points at, best first: the first of them on screen is lit; with none on screen
-  /// the tip stands in the middle with no arrow (a target the day lacks).
-  public var targets: [TourTarget] {
-    switch self {
-    case .paper: [.environment]
-    case .today: [.dayResult]
-    case .funnel: [.funnel]
-    case .position: [.position]
-    case .control: [.botControl]
-    case .days: [.daySwitch]
-    case .close: [.closePositions, .position, .tab(.positions)]
-    case .activity: [.tab(.activity)]
-    case .chart: [.chart, .tab(.chart)]
-    case .settings: [.settings]
-    case .alerts: [.alerts]
-    case .problems: [.headline]
-    }
-  }
-
-  /// The tip's title; `regular` on the Mac's screens (the Mac, an iPad), which step between days
-  /// with arrows instead of a swipe. The Mac has no Live Activity.
-  public func title(regular: Bool) -> LocalizedStringResource {
-    switch self {
-    case .days where regular: return L10n.tourDaysRegular
-    #if os(macOS)
-    case .alerts: return L10n.tourAlertsMac
-    #endif
-    default: return title
-    }
-  }
-
-  /// The tip's sentence under its title, where the design gives one, in the words of the screens
-  /// it shows on (`title(regular:)`).
-  public func message(regular: Bool) -> LocalizedStringResource? {
-    #if os(macOS)
-    if self == .alerts { return L10n.tourAlertsMacLine }
-    if self == .settings { return L10n.tourSettingsMacLine }
-    #endif
-    return message
-  }
-
-  /// How many tips come after this one.
-  public var left: Int { TourStep.count - number }
-
-  /// The tip's title on the iPhone.
-  var title: LocalizedStringResource {
-    switch self {
-    case .paper: L10n.tourPaper
-    case .today: L10n.tourToday
-    case .funnel: L10n.tourFunnel
-    case .position: L10n.tourPosition
-    case .control: L10n.tourControl
-    case .days: L10n.tourDays
-    case .close: L10n.tourClose
-    case .activity: L10n.tourActivity
-    case .chart: L10n.tourChart
-    case .settings: L10n.tourSettings
-    case .problems: L10n.tourProblems
-    case .alerts: L10n.tourAlerts
-    }
-  }
-
-  /// The tip's sentence on the iPhone. Its strong words (Markdown `**…**`) are a warning (the
-  /// first tip's: the tour shows the demo day).
-  var message: LocalizedStringResource? {
-    switch self {
-    case .paper: L10n.tourPaperLine
-    case .today: L10n.tourTodayLine
-    case .position: L10n.tourPositionLine
-    case .control: L10n.tourControlLine
-    case .activity: L10n.tourActivityLine
-    case .settings: L10n.tourSettingsLine
-    case .alerts: L10n.tourAlertsLine
-    case .problems: L10n.tourProblemsLine
-    case .funnel, .days, .close, .chart: nil
-    }
-  }
-}
-
-extension TourStep: Comparable {
-  /// Earlier in the tour.
-  public static func < (lhs: TourStep, rhs: TourStep) -> Bool { lhs.rawValue < rhs.rawValue }
-}
-
-/// The screen a tip shows on.
-public enum TourScreen: Sendable {
-  case home, positions, activity, chart
-  /// Settings: the tour opens it for its tips and closes it after them (the Mac's Settings
-  /// window, the iPad's sheet, the iPhone's pushed screen).
-  case settings
-}
-
-/// What can take the screen from the tour.
-public enum TourHold: Hashable, Sendable {
-  /// The headline shows an alarm.
-  case alarm
-  /// The bot needs a newer app (Update required).
-  case update
-  /// The bot's own status shows an alarm while the tour shows the demo day (`TourWatch`).
-  case botAlarm
-}
-
-/// A view a tip can point at; the screens mark each with `tourTarget(_:)` (TickrDesign).
-public enum TourTarget: Hashable, Sendable {
-  /// The Paper trading / Live trading badge.
-  case environment
-  /// The day's result: the ring, wins and losses, the free slots.
-  case dayResult
-  case funnel
-  /// The first open position with its broker stop, or the card that says there is none.
-  case position
-  /// The pause and stop button.
-  case botControl
-  /// The shown day's button with its arrows.
-  case daySwitch
-  /// Close all, on the positions screen.
-  case closePositions
-  /// A screen's own tab or sidebar row.
-  case tab(TourScreen)
-  case chart
-  /// Settings' trading mode, broker and limits.
-  case settings
-  /// Settings' notifications and Live Activity.
-  case alerts
-  /// The headline at the top, where a problem shows first.
-  case headline
-}
-
 /// The first-run tour: which tip shows, where its targets are on screen, and whether this device
 /// has seen it. It starts once, on the first screens after sign-in, and again from Settings ›
 /// Help; End tour or the last tip's Done end it and keep it from starting again. It only reads
@@ -173,6 +17,15 @@ public final class Tour {
 
   /// The tip on screen; nil while the tour does not run.
   public private(set) var step: TourStep?
+  /// The screen the tips show on: the new tip's, once the last tip has faded where it stood
+  /// (`screenDelay`), so that it fades before the screen changes under it; nil while the tour does
+  /// not run. The screens follow this rather than the tip.
+  public private(set) var screen: TourScreen?
+  /// How long after a new tip the screen changes: once the last tip's fade where it stands has
+  /// been drawn to its end (the tour's layer sets it).
+  @ObservationIgnored public var screenDelay: Duration = .zero
+  /// The screen change waiting for the last tip to fade.
+  @ObservationIgnored private var opening: Task<Void, Never>?
   /// The current tip's targets on screen, in the window's coordinates.
   public private(set) var frames: [TourTarget: CGRect] = [:]
   /// How many times the tour ended, finished or skipped, or interrupted and then the screen freed:
@@ -198,6 +51,28 @@ public final class Tour {
   /// Where the screen is free of the tour's own controls, for a screen that scrolls its target
   /// into view (`TourClearance`); the tour layer keeps it. Not observed: read when scrolling.
   @ObservationIgnored public var clearance = TourClearance()
+  /// A new tip's screen is still putting its target in place (a pushed screen sliding in, a form
+  /// sizing its rows, a scroll): the light stays on `held`, the last tip's target, and the new tip
+  /// waits, until the tour layer sees the new target hold still (`settled()`); then the light moves
+  /// once and the new tip shows.
+  public private(set) var settling = false
+  /// The last tip's lit target while `settling`, in the window's coordinates: it follows that
+  /// target's views, so a scroll moves it with the content rather than leave it over what scrolls
+  /// under it; nil where the last tip had none.
+  public private(set) var held: CGRect?
+  /// The target `held` follows.
+  @ObservationIgnored private var heldTarget: TourTarget?
+  /// The bar's room kept while `settling`: a screen sliding out moves and narrows its room, and the
+  /// room of the screen it leaves for comes only once it is gone.
+  public private(set) var heldRoom: CGRect?
+  /// The screen of the tip whose lit area is `held`: kept for the whole settle, through any steps
+  /// taken during it, so that the held area is never drawn over another screen.
+  public private(set) var heldScreen: TourScreen?
+  /// The screen shown left `heldScreen` during the settle, even if it has come back since: the
+  /// held area may have been drawn over another screen, and a screen moved in or out.
+  public private(set) var screenLeft = false
+  /// Settings showed during the settle: it slides in or out (pushed or in a sheet).
+  @ObservationIgnored private var settingsShown = false
   /// The view carrying the scroll id of each target drawn in parts (`reportAnchor`; a whole
   /// target carries its own), by the view that reported it, in the window's coordinates. Not
   /// observed: a scroll moves these on every frame.
@@ -288,6 +163,8 @@ public final class Tour {
     guard step != nil else { return }
     step = nil
     frames = [:]
+    settled()
+    open(nil)
     interrupted = true
   }
 
@@ -307,6 +184,28 @@ public final class Tour {
       latest[target] = [mark: frame]
     }
     update(target)
+  }
+
+  /// The new tip's target holds still, or waited long enough: the lit area and the tip go to it.
+  public func settled() {
+    settling = false
+    held = nil
+    heldTarget = nil
+    heldRoom = nil
+    heldScreen = nil
+    screenLeft = false
+    settingsShown = false
+  }
+
+  /// The new tip settles on another screen than the one `held` was lit on: that place shows
+  /// something else now, so nothing is lit until the new target settles.
+  /// Also after a step out and back within the settle, once the screen shown has left.
+  public var heldElsewhere: Bool { settling && (screenLeft || heldScreen != step?.screen) }
+
+  /// The screen change being settled slides a screen in or out (Settings, pushed or in a sheet)
+  /// rather than switching tabs, which shows the new screen at once.
+  public var slides: Bool {
+    heldElsewhere && (heldScreen == .settings || step?.screen == .settings || settingsShown)
   }
 
   /// The view `mark` that drew `target` left the screen; other views drawing it keep it.
@@ -333,13 +232,19 @@ public final class Tour {
 
   /// The screen marked `mark` has `frame` as the room for the tour's controls: the last screen to
   /// report its room owns it, until it leaves and the one before it does again.
-  public func reportRoom(_ frame: CGRect, mark: UUID) {
+  /// `moved`: the screen only moved or resized (a screen sliding out under a pushed one): it keeps
+  /// its place among the rooms, and takes the bar only if it reports for the first time.
+  public func reportRoom(_ frame: CGRect, mark: UUID, moved: Bool = false) {
     guard frame.width > 0, frame.height > 0 else {
       roomGone(mark: mark)
       return
     }
-    rooms.removeAll { $0.mark == mark }
-    rooms.append((mark, frame))
+    if moved, let index = rooms.firstIndex(where: { $0.mark == mark }) {
+      rooms[index].frame = frame
+    } else {
+      rooms.removeAll { $0.mark == mark }
+      rooms.append((mark, frame))
+    }
     showRoom()
   }
 
@@ -359,8 +264,10 @@ public final class Tour {
     latest[target]?.values.reduce(nil) { area, frame in area?.union(frame) ?? frame }
   }
 
-  /// The current tip's frame of `target` follows its views.
+  /// The current tip's frame of `target` follows its views, and so does the held area.
   private func update(_ target: TourTarget) {
+    // Where its views leave, the held area stays where they were last drawn.
+    if settling, target == heldTarget, let area = covered(target), held != area { held = area }
     guard let step, step.targets.contains(target) else { return }
     let area = covered(target)
     if frames[target] != area { frames[target] = area }
@@ -372,13 +279,52 @@ public final class Tour {
   }
 
   private func show(_ next: TourStep) {
+    // From one tip to the next the lit area waits where it was; the first tip goes straight to its
+    // target. Steps taken while one still settles keep the first lit area.
+    if !settling {
+      heldTarget = step?.targets.first { frames[$0] != nil }
+      held = spot
+      heldRoom = room
+      heldScreen = step?.screen
+    }
+    // The same tip shown again (Show the Tour on its first tip) has nothing to settle: no screen
+    // changes and no target moves, so a wait would never end.
+    settling = settling || (step != nil && step != next)
     frames = Dictionary(uniqueKeysWithValues: next.targets.compactMap { target in covered(target).map { (target, $0) } })
     step = next
+    open(next.screen)
+  }
+
+  /// Shows `next`, after the last tip has faded where the screen changes.
+  private func open(_ next: TourScreen?) {
+    opening?.cancel()
+    opening = nil
+    guard let shown = screen, next != nil, shown != next, screenDelay > .zero else {
+      show(screen: next)
+      return
+    }
+    let delay = screenDelay
+    opening = Task { [weak self] in
+      try? await Task.sleep(for: delay)
+      guard !Task.isCancelled else { return }
+      self?.show(screen: next)
+    }
+  }
+
+  /// The screens follow `next`; a settle remembers that the screen left the held area's, and
+  /// that Settings showed.
+  private func show(screen next: TourScreen?) {
+    screen = next
+    guard settling, let next else { return }
+    if next != heldScreen { screenLeft = true }
+    if next == .settings { settingsShown = true }
   }
 
   private func end() {
     step = nil
     frames = [:]
+    settled()
+    open(nil)
     defaults.set(true, forKey: Self.seenKey)
     endings += 1
   }

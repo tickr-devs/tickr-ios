@@ -55,6 +55,7 @@ extension FenceReason {
     case .limitChangedAtBroker: [ReasonSentence(L10n.fenceReasonLimitChangedAtBroker, [.quantity, .price, .sent, .sentPrice])]
     case .quantityChangedAtBroker: [ReasonSentence(L10n.fenceReasonQuantityChangedAtBroker, [.quantity, .sent])]
     case .orderNotListed: [ReasonSentence(L10n.fenceReasonOrderNotListed, [])]
+    case .closeSelling: [ReasonSentence(L10n.fenceReasonCloseSelling, [.selling, .expected])]
     case .stopCoversPart: [ReasonSentence(L10n.fenceReasonStopCoversPart, [.verified, .expected])]
     case .stopsOverPosition: [ReasonSentence(L10n.fenceReasonStopsOverPosition, [.covered, .held])]
     case .unprotectedCloseByHand: [ReasonSentence(L10n.fenceReasonUnprotectedCloseByHand, [.seconds])]

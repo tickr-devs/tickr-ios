@@ -395,10 +395,11 @@ private struct DayResult: View {
         .frame(maxWidth: .infinity, alignment: frameAlignment)
       }
     }
-    // A not-clean recorded day: its causes in plain words under the result (board DayReasons).
+    // A recorded day's own trades of the owner: a plain line under the result, never a cause
+    // (the header's badge opens the causes, board DayReasons look B).
     .safeAreaInset(edge: .bottom, spacing: Tokens.Space.m) {
       if !model.isLive, let clean = model.days.first(where: { $0.day == model.shownDay })?.clean {
-        DayReasonsBlock(clean).frame(maxWidth: .infinity, alignment: .leading)
+        OwnTradesLine(clean)
       }
     }
     .onAppear { countUp() }
@@ -1336,7 +1337,7 @@ private struct SafetyCard: View {
     }
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
-    .tickrCard(radius: Tokens.Radius.large)
+    .tickrCard()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(Self.id)
   }

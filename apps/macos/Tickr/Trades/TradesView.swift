@@ -276,7 +276,7 @@ private struct DaysColumn: View {
         .padding(.vertical, Self.verticalInset)
         .padding(.horizontal, Self.horizontalInset)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .tickrCard(radius: Tokens.Radius.large)
+        .tickrCard()
     }
   }
 }

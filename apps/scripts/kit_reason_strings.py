@@ -223,6 +223,11 @@ GROUPS = [
                 "bróker: no cuenta hasta leer su detalle",
             ),
             (
+                "close_selling",
+                "A close is selling {selling} of {expected} shares",
+                "Un cierre está vendiendo {selling} de {expected} acciones",
+            ),
+            (
                 "stop_covers_part",
                 "The verified stop covers {verified} of {expected} shares",
                 "El stop verificado cubre {verified} de {expected} acciones",

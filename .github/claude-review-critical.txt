@@ -4,7 +4,10 @@
 # path (old and new names); "*" also matches "/", so a folder pattern covers new files in it. The
 # list is a floor for the code where a mistake costs most, not a complete inventory: a pull request
 # that matches nothing is triaged by meaning, and the triage sends anything critical to the same
-# model. A new folder or file of such code gets a pattern in the pull request that adds it.
+# model. A new folder or file of such code gets a pattern in the pull request that adds it. Only
+# sign-in, the bot session and its credentials, the commands that act on trading and the review
+# gate belong here; interface code, CI, and the repository rules and their checkers go to the
+# triage.
 
 # Sign-in, the session with the bot and where its credentials are kept.
 *SignIn*
@@ -12,8 +15,9 @@
 apps/shared/Sources/TickrKit/BotSession.swift
 apps/ios/Tickr/App/Connection.swift
 *Keychain*
-# Where the session and keychain services are registered.
-*Dependencies.swift
+# Where the session, keychain, sign-in and passkey services are registered.
+apps/shared/Sources/TickrKit/Dependencies.swift
+apps/macos/Tickr/Dependencies.swift
 # Every call to the bot (credentials on each request, and the commands that act on trading).
 apps/shared/Sources/TickrKit/APIClient*
 apps/shared/Sources/TickrKit/APITransport.swift
@@ -24,12 +28,7 @@ apps/shared/Sources/TickrKit/CommandSend.swift
 apps/macos/Tickr/MacOwner.swift
 # Capabilities and keychain access groups.
 *.entitlements
-# The rules, their enforcers, and the review and release machinery.
-CLAUDE.md
-docs/design-system.md
-apps/scripts/check_*
-tests/test_no_*
-tests/test_swift_*
-tests/test_conflict_markers.py
-*.swiftlint.yml
-.github/*
+# The review gate: the model list above, the review instructions and the workflow that calls the
+# reviewer. Without it here a change that removes this floor would skip the critical-path model.
+.github/claude-review*
+.github/workflows/claude-review.yml

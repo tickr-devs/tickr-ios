@@ -135,7 +135,7 @@ private struct SymbolList: View {
     }
     .padding(Tokens.Space.m)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .tickrCard(radius: Tokens.Radius.large)
+    .tickrCard()
     .animation(Tokens.Motion.quick, value: symbol)
   }
 
@@ -205,7 +205,7 @@ private struct PositionCard: View {
     }
     .padding(Tokens.Space.m)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .tickrCard(radius: Tokens.Radius.large)
+    .tickrCard()
   }
 
   /// "label ........ value", the value right-aligned.
