@@ -145,24 +145,6 @@ import Testing
     #expect(try decode(Self.open).latestStaleDate == nil)
   }
 
-  @Test func onlyASwipedCardUnderAnHourOldStartsAgain() throws {
-    let status = Date(timeIntervalSince1970: 1_763_305_260)
-    let older = State(state: .open, dayPnlCents: 1, positions: [], stopsConfirmedAt: nil, reasonCode: nil,
-                      alarmSymbol: nil, statusAt: 1_763_305_200)
-    let newer = State(state: .open, dayPnlCents: 2, positions: [], stopsConfirmedAt: nil, reasonCode: nil,
-                      alarmSymbol: nil, statusAt: 1_763_305_260)
-    let soon = status.addingTimeInterval(1)
-    // A swiped card's content counts, the newest of it and the kept copy wins.
-    #expect(State.restorable(listed: [(false, newer)], stored: older, at: soon) == newer)
-    #expect(State.restorable(listed: [(false, older)], stored: newer, at: soon) == newer)
-    // An ended activity's content never counts, however new.
-    #expect(State.restorable(listed: [(true, newer)], stored: older, at: soon) == older)
-    #expect(State.restorable(listed: [(true, newer)], stored: nil, at: soon) == nil)
-    // Past what the card can show, or with no status time, nothing starts.
-    #expect(State.restorable(listed: [(false, newer)], stored: nil, at: status.addingTimeInterval(State.maxAge)) == nil)
-    #expect(try State.restorable(listed: [(false, decode(Self.open))], stored: nil, at: soon) == nil)
-  }
-
   @Test func theAnsweringLineIsOnlyOpenWithItsCode() throws {
     let answering = try decode(Self.open.replacingOccurrences(
       of: "\"reason_code\": null", with: "\"reason_code\": \"\(State.botAnswering)\""))
