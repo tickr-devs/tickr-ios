@@ -17,6 +17,24 @@ import Testing
   }
 }
 
+/// GET /jobs `day_boundary`: the next start or end of the bot's trading day, null with its cause.
+@Suite struct DayBoundaryContractTests {
+  @Test func dayBoundaryDecodes() throws {
+    let jobs = try Wire.decoder().decode(JobsV1.self, from: fixture("jobs-v1.json"))
+    #expect(jobs.dayBoundary?.kind == .closes)
+    #expect(jobs.dayBoundary?.at.text == "2026-11-17T01:00:00.000Z")
+    #expect(jobs.dayBoundaryCause == nil && jobs.dayBoundaryCauseCodes.isEmpty)
+  }
+
+  @Test("An older API without day_boundary decodes it as nil")
+  func olderApi() throws {
+    var object = try #require(JSONSerialization.jsonObject(with: fixture("jobs-v1.json")) as? [String: Any])
+    for key in ["day_boundary", "day_boundary_cause", "day_boundary_cause_codes"] { object[key] = nil }
+    let jobs = try Wire.decoder().decode(JobsV1.self, from: JSONSerialization.data(withJSONObject: object))
+    #expect(jobs.dayBoundary == nil && jobs.dayBoundaryCauseCodes.isEmpty)
+  }
+}
+
 /// GET /jobs `next_session`: the next regular open, null with its cause when the calendar cannot answer.
 @Suite struct NextSessionContractTests {
   @Test func nextSessionDecodes() throws {

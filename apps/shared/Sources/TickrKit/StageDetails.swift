@@ -277,7 +277,7 @@ extension StageDetail {
     var facts: [Fact] = []
     let stops = sources.flow?.stops ?? []
     if sources.flow != nil {
-      let verified = stops.filter { $0.state == .verified }.count
+      let verified = stops.filter { $0.state == .verified || $0.state == .watched }.count
       facts.append(fact(L10n.stageVerified, String(localized: L10n.stageCountOf(verified, stops.count)),
         verified == stops.count ? .green : .red))
     }
@@ -350,6 +350,7 @@ extension StageDetail {
     case .pending: String(localized: L10n.statePending)
     case .neverVerified: String(localized: L10n.stageNeverVerified)
     case .unknown: String(localized: L10n.stateUnknown)
+    case .watched: String(localized: L10n.stateWatched)
     }
   }
 
@@ -357,7 +358,7 @@ extension StageDetail {
   /// in TickrDesign (mockup v100).
   static func tone(_ state: FlowStopState) -> Tone {
     switch state {
-    case .verified: .green
+    case .verified, .watched: .green
     case .pending: .amber
     case .neverVerified, .unknown: .red
     }
@@ -365,7 +366,7 @@ extension StageDetail {
 
   static func tone(_ state: StopState) -> Tone {
     switch state {
-    case .verified: .green
+    case .verified, .watched: .green
     case .pending: .amber
     case .missing, .unknown: .red
     }

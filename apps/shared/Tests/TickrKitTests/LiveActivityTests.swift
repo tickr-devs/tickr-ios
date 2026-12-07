@@ -296,6 +296,18 @@ import Testing
     #expect(try JSONDecoder().decode(ActivityPosition.self, from: Data(older.utf8)).stopVerified == nil)
   }
 
+  @Test func theWatchedStopAndTheSilentFootnoteAreReadAsTheBotSentThem() throws {
+    let document = try Wire.decoder().decode(LiveActivityV1.self, from: fixture("live-activity-v1.silent-watched.json"))
+    let content = try #require(document.content)
+    #expect(content.silentStopsSent == .noBroker)
+    #expect(content.positions.map(\.stopWatched) == [true])
+    let calm = try Wire.decoder().decode(LiveActivityV1.self, from: fixture("live-activity-v1.json"))
+    #expect(calm.content?.silentStopsSent == nil)
+    #expect(calm.content?.positions.map(\.stopWatched) == [false])
+    let older = #"{"symbol":"A","last":"1","stop":"0.9","target":null,"unrealized_cents":5,"stop_verified":true}"#
+    #expect(try JSONDecoder().decode(ActivityPosition.self, from: Data(older.utf8)).stopWatched == nil)
+  }
+
   @Test func textSlotSplitsAtTheMarker() {
     let slot = TextSlot("Stops confirmed at broker \(TextSlot.marker) ago")
     #expect(slot.before == "Stops confirmed at broker " && slot.after == " ago")

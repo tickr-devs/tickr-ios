@@ -18845,6 +18845,23 @@
         }
       }
     },
+    "kit.state.watched" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "watched by the bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vigilado por el bot"
+          }
+        }
+      }
+    },
     "kit.stop.chooseBody" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19297,6 +19314,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "STOP ✓"
+          }
+        }
+      }
+    },
+    "kit.stop.watched" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BOT STOP"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STOP DEL BOT"
           }
         }
       }

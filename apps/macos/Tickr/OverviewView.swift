@@ -1190,6 +1190,7 @@ extension StopState {
     case .pending: return String(localized: L10n.Stop.pending)
     case .missing: return String(localized: L10n.Stop.missing)
     case .unknown: return String(localized: L10n.Stop.unknown)
+    case .watched: return String(localized: L10n.Stop.watched)
     }
   }
 }

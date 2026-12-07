@@ -169,6 +169,19 @@ public struct NextSessionV1: Codable, Hashable, Sendable {
   }
 }
 
+/// The next edge of the bot's trading day after the jobs' `served_at` (GET /jobs
+/// `day_boundary`): the end of the day it is in, or the start of the next day it trades. Display
+/// only, for the headline's countdown: the apps count to `at` and name `kind`, deciding nothing
+/// by the clock.
+public struct DayBoundaryV1: Codable, Hashable, Sendable {
+  public enum Kind: String, Codable, Hashable, Sendable {
+    case opens, closes
+  }
+
+  public let kind: Kind
+  public let at: WireTime
+}
+
 /// GET /jobs.
 public struct JobsV1: Codable, Hashable, Sendable {
   public let servedAt: WireTime
@@ -191,6 +204,12 @@ public struct JobsV1: Codable, Hashable, Sendable {
   public let nextSessionCause: String?
   /// The codes of `nextSessionCause` (empty from an older API).
   public let nextSessionCauseCodes: [ReasonV1]
+  /// The next start or end of the bot's trading day; nil with `dayBoundaryCause` when the
+  /// calendar cannot answer. Added after version 1 shipped: nil, with no cause, from an older API.
+  public let dayBoundary: DayBoundaryV1?
+  public let dayBoundaryCause: String?
+  /// The codes of `dayBoundaryCause` (empty from an older API).
+  public let dayBoundaryCauseCodes: [ReasonV1]
   public let apiVersion: Int
 
   enum CodingKeys: String, CodingKey {
@@ -206,6 +225,9 @@ public struct JobsV1: Codable, Hashable, Sendable {
     case nextSession = "next_session"
     case nextSessionCause = "next_session_cause"
     case nextSessionCauseCodes = "next_session_cause_codes"
+    case dayBoundary = "day_boundary"
+    case dayBoundaryCause = "day_boundary_cause"
+    case dayBoundaryCauseCodes = "day_boundary_cause_codes"
   }
 
   public init(from decoder: Decoder) throws {
@@ -225,6 +247,9 @@ public struct JobsV1: Codable, Hashable, Sendable {
     nextSession = try c.decodeIfPresent(NextSessionV1.self, forKey: .nextSession)
     nextSessionCause = try c.decodeIfPresent(String.self, forKey: .nextSessionCause)
     nextSessionCauseCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .nextSessionCauseCodes) ?? []
+    dayBoundary = try c.decodeIfPresent(DayBoundaryV1.self, forKey: .dayBoundary)
+    dayBoundaryCause = try c.decodeIfPresent(String.self, forKey: .dayBoundaryCause)
+    dayBoundaryCauseCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .dayBoundaryCauseCodes) ?? []
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -244,6 +269,9 @@ public struct JobsV1: Codable, Hashable, Sendable {
     try c.encodeNullable(nextSession, forKey: .nextSession)
     try c.encodeNullable(nextSessionCause, forKey: .nextSessionCause)
     try c.encode(nextSessionCauseCodes, forKey: .nextSessionCauseCodes)
+    try c.encodeNullable(dayBoundary, forKey: .dayBoundary)
+    try c.encodeNullable(dayBoundaryCause, forKey: .dayBoundaryCause)
+    try c.encode(dayBoundaryCauseCodes, forKey: .dayBoundaryCauseCodes)
   }
 
   /// Why today has no session the bot trades, in the person's language (the bot's words for an unknown code).

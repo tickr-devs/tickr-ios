@@ -18,6 +18,8 @@ extension StopState {
   public static let missingSymbol = "xmark.shield"
   /// The stop's state could not be read: an exclaimed shield.
   public static let unknownSymbol = "exclamationmark.shield"
+  /// The bot watches the stop itself: a half-filled shield (protected, not by the broker).
+  public static let watchedSymbol = "shield.lefthalf.filled"
   /// A stop's price level next to its figure (the Main board's "Stop" metric): a bare shield.
   public static let levelSymbol = "shield"
 
@@ -28,21 +30,22 @@ extension StopState {
     case .pending: return Self.pendingSymbol
     case .missing: return Self.missingSymbol
     case .unknown: return Self.unknownSymbol
+    case .watched: return Self.watchedSymbol
     }
   }
 
-  /// Verified profit (green), pending warning (amber: sent, not confirmed yet), missing or
-  /// unknown loss (red: no protection, a danger state). Mockup v100.
+  /// Verified or watched by the bot profit (green), pending warning (amber: sent, not confirmed
+  /// yet), missing or unknown loss (red: no protection, a danger state). Mockup v100.
   public var tone: Tone {
     switch self {
-    case .verified: return .profit
+    case .verified, .watched: return .profit
     case .pending: return .warning
     case .missing, .unknown: return .loss
     }
   }
 
   /// The states from best to worst, for picking the worst of several.
-  static let bestToWorst: [StopState] = [.verified, .pending, .unknown, .missing]
+  static let bestToWorst: [StopState] = [.verified, .watched, .pending, .unknown, .missing]
 
   /// How bad a state is: its place in `bestToWorst`.
   var rank: Int { Self.bestToWorst.firstIndex(of: self) ?? Self.bestToWorst.count }
@@ -71,6 +74,7 @@ extension StopState {
     case .pending: self = .pending
     case .neverVerified: self = .missing
     case .unknown: self = .unknown
+    case .watched: self = .watched
     }
   }
 

@@ -789,6 +789,7 @@ private struct PositionRow: View {
     case .pending: return L10n.Home.stopPending
     case .missing: return L10n.Home.noStop
     case .unknown: return L10n.Home.stopUnknown
+    case .watched: return L10n.Home.stopWatched(position.stop.price.map { Money.price($0.value) } ?? Format.missing)
     }
   }
 }

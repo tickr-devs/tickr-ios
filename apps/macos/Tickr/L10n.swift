@@ -171,6 +171,10 @@ enum L10n {
     static var unknown: LocalizedStringResource {
       LocalizedStringResource("stop.unknown", defaultValue: "Stop unknown", bundle: L10n.bundle)
     }
+    /// The bot watches the stop itself (the broker takes no stop that acts then).
+    static var watched: LocalizedStringResource {
+      LocalizedStringResource("stop.watched", defaultValue: "Bot stop", bundle: L10n.bundle)
+    }
   }
 
   enum Planned {
