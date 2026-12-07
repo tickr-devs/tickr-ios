@@ -7,8 +7,8 @@ public extension Tokens {
     // MARK: cards
 
     #if os(iOS)
-    /// A card's corner radius and inner padding.
-    public static let cardRadius: CGFloat = 28
+    /// A card's corner radius (a standard card's, as on every screen) and inner padding.
+    public static let cardRadius = Radius.card
     public static let cardPadding: CGFloat = 18
     /// The gap between cards, and between the two cards side by side on a wide screen.
     public static let cardGap: CGFloat = 14
@@ -29,8 +29,8 @@ public extension Tokens {
     /// Least height of a "Choose for each alert ›" row: a touch target.
     public static let disclosureHeight: CGFloat = 44
     #else
-    /// The Mac's grouped-pane scale (mockup p-maccards): a 12 pt card radius, tighter padding.
-    public static let cardRadius: CGFloat = 12
+    /// The Mac's grouped-pane scale (mockup p-maccards): a standard card's radius, tighter padding.
+    public static let cardRadius = Radius.card
     public static let cardPadding: CGFloat = 14
     public static let cardGap: CGFloat = 10
     /// A 28 pt tile with an 8 pt radius and a 14 pt symbol, without a glow under it.

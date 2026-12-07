@@ -1337,7 +1337,7 @@ private struct SafetyCard: View {
     }
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
-    .tickrCard(radius: Tokens.Radius.large)
+    .tickrCard()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(Self.id)
   }

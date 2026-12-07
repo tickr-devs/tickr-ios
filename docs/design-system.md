@@ -163,8 +163,8 @@ person's locale.
 | `small` | 6 | Badges, tags |
 | `chip` | 6 | Every chip (`ChipFace`: choice, on/off, menu label, small data chip), as the boards' `.u-chip` |
 | `medium` | 10 | Banners, inset panels |
-| `large` | 14 | Small cards (sidebar, menu-bar panel) |
-| `card` | 18 | Standard cards |
+| `large` | 14 | Small cards (sidebar, menu-bar panel, panels over the chart or a screen) and panels inside a card |
+| `card` | 18 | Standard cards on every platform (iPhone, iPad, Mac): Overview, Symbols, Chart, Trades, Settings, Notifications. The radius follows the card's size, never the platform |
 
 ## Typography (`Tokens.Typography`)
 
@@ -496,7 +496,7 @@ profit factor with 2 decimals, win rate and confidence in whole percents.
 
 | Component | Where | Rule |
 |---|---|---|
-| Card | `tickrCard()` + `CardLabel` | `surface` (`surfaceSunken` for the Mac journal's console), `Radius.card` (iOS) or `Radius.large` (Mac), `Space.l` padding, `separator` border; light mode adds `shadow`. Cards sharing a grid row are one height (`filling()` on the Mac); in a row of a set height a card scrolls under its header when its content is taller (`ScrollsWhenTall`) |
+| Card | `tickrCard()` + `CardLabel` | `surface` (`surfaceSunken` for the Mac journal's console), `Radius.card` on every platform, `Space.l` padding, `separator` border; light mode adds `shadow`. Cards sharing a grid row are one height (`filling()` on the Mac); in a row of a set height a card scrolls under its header when its content is taller (`ScrollsWhenTall`) |
 | Card grid (Mac) | `Grid` of cards | Fills the window's width: equal columns of at least `Size.gridColumnMin`, `Space.l` apart; a narrower window stacks into fewer columns |
 | Overview grid (Mac) | `WeightedColumns` | As the Main board: Live flow across the width; Watching closely, Positions, Safety with the bot at 1 : 1.4 : 1 in a 298-point row (cards scroll inside). The "Safety · bot" card has the bot's state pill in its header, the safety facts as `surfaceSunken` tiles in two columns (compact glyph, name in `caption`, value in `annotation` in its tone), then every command as small labelled buttons in two columns; the tiles scroll when the card is short, the commands never do; Risk room, Fast movers, the journal at 1.15 : 1.3 : 0.95 filling the rest of the window's height (at least 150 points). Below a 1040-point screen: Positions across, then the cards in two equal columns |
 | Header link | `HeaderLink` (TickrDesign); `HeaderLinkLabel` + `.headerLink()` for a `NavigationLink` | A card header's way elsewhere (Details, Lab, Open chart, Review, the iOS Home funnel's "Risk"): a capsule `Size.headerLink` tall, its tone (`info` unless the card asks for another) at `Opacity.wash` fill (`linkHover` under the pointer) and `linkOutline` stroke, text in the tone's text colour in `Typography.link`, an optional leading symbol, the disclosure chevron last (never an arrow) |

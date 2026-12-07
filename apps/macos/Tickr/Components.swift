@@ -204,7 +204,7 @@ struct Card<Trailing: View, Content: View>: View {
     }
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
-    .tickrCard(radius: Tokens.Radius.large, tint: tint, fill: fill)
+    .tickrCard(tint: tint, fill: fill)
   }
 }
 
