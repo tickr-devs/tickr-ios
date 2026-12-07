@@ -265,6 +265,9 @@ struct LiveButton: View {
       }
       .font(Tokens.LiveActivity.button)
       .foregroundStyle(Palette.textPrimary)
+      // The label's room on each side is part of the button's least width: a long label (with
+      // its chip) takes more than a third of the row, and the other buttons give way.
+      .padding(.horizontal, Tokens.Space.s)
       .frame(maxWidth: .infinity, minHeight: Tokens.LiveActivity.buttonHeight)
       .background(RoundedRectangle(cornerRadius: Tokens.LiveActivity.buttonRadius)
         .fill(Palette.textPrimary.opacity(Tokens.LiveActivity.buttonFill)))
