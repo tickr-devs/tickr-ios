@@ -56,8 +56,10 @@ public final class Tour {
   /// at once and keeps the side it has there, rather than following the target on its way.
   public private(set) var landing: CGRect?
   /// A new tip's screen is still putting its target in place (a pushed screen sliding in, a form
-  /// sizing its rows, a scroll): the lit area and the tip stay on `held`, the last tip's lit
-  /// area, until the tour layer sees the target hold still (`settled()`), then move once.
+  /// sizing its rows, a scroll): the tip waits, and the lit area stays on `held`, the last tip's
+  /// lit area, until the tour layer sees the target hold still (`settled()`), then moves once.
+  /// A scroll that knows where the target rests (`landing`) lights that place at once, and it is
+  /// what settles; another screen or a scroll with no landing lights nothing meanwhile.
   public private(set) var settling = false
   /// The lit area kept while `settling`, in the window's coordinates; nil where the last tip had
   /// none.
@@ -73,6 +75,12 @@ public final class Tour {
   @ObservationIgnored private var screenLeft = false
   /// Settings showed during the settle: it slides in or out (pushed or in a sheet).
   @ObservationIgnored private var settingsShown = false
+  /// A scroll view that scrolls a tour target into view is moving now (`scroll(_:)`).
+  public private(set) var scrolling = false
+  /// A scroll moved the screen during the settle: the held area's place shows other content.
+  @ObservationIgnored private var scrolled = false
+  /// A scroll told where the new target will rest during the settle (`land(_:by:)`).
+  @ObservationIgnored private var landed = false
   /// The scroll view that set `landing`: only it clears it.
   @ObservationIgnored private var lander: UUID?
   /// The scroll view each target is drawn in (`report`), by its id: the one that scrolls it.
@@ -201,6 +209,7 @@ public final class Tour {
   public func land(_ frame: CGRect?, by scroller: UUID) {
     guard frame != nil || lander == scroller else { return }
     lander = frame == nil ? nil : scroller
+    if frame != nil, settling { landed = true }
     if landing != frame { landing = frame }
   }
 
@@ -212,6 +221,21 @@ public final class Tour {
     heldScreen = nil
     screenLeft = false
     settingsShown = false
+    scrolled = false
+    landed = false
+  }
+
+  /// A scroll moved the screen during the settle (`scroll(_:)`), and the held area's place now
+  /// shows other content.
+  public var heldScrolled: Bool { settling && scrolled }
+
+  /// A scroll told where the new target rests during the settle (`land(_:by:)`).
+  public var landedInSettle: Bool { settling && landed }
+
+  /// A scroll view scrolling a tour target into view started (`moving`) or stopped moving.
+  public func scroll(_ moving: Bool) {
+    if moving, settling { scrolled = true }
+    if scrolling != moving { scrolling = moving }
   }
 
   /// The new tip settles on another screen than the one `held` was lit on: that place shows

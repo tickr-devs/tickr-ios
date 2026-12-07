@@ -136,6 +136,29 @@ import Testing
     #expect(!tour.slides)
   }
 
+  @Test func aScrollDuringASettleMarksTheHeldAreaScrolledUntilItSettles() {
+    let tour = Tour(enabled: true, defaults: defaults())
+    tour.replay()
+    tour.next()
+    tour.settled()
+    // A person scrolling while no tip settles marks nothing.
+    tour.scroll(true)
+    tour.scroll(false)
+    #expect(!tour.heldScrolled)
+    tour.next()
+    tour.scroll(true)
+    #expect(tour.scrolling)
+    #expect(tour.heldScrolled)
+    #expect(!tour.landedInSettle)
+    tour.land(CGRect(x: 0, y: 300, width: 300, height: 100), by: UUID())
+    #expect(tour.landedInSettle)
+    tour.scroll(false)
+    #expect(tour.heldScrolled)
+    tour.settled()
+    #expect(!tour.heldScrolled)
+    #expect(!tour.landedInSettle)
+  }
+
   @Test func theScreenFollowsTheTipAndGoesWithTheTour() {
     let tour = Tour(enabled: true, defaults: defaults())
     #expect(tour.screen == nil)
