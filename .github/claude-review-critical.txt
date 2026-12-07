@@ -5,8 +5,8 @@
 # list is a floor for the code where a mistake costs most, not a complete inventory: a pull request
 # that matches nothing is triaged by meaning, and the triage sends anything critical to the same
 # model. A new folder or file of such code gets a pattern in the pull request that adds it. Only
-# sign-in, the bot session and its credentials, and the commands that act on trading belong here;
-# interface code, CI, the repository rules and their checkers, and the review workflow go to the
+# sign-in, the bot session and its credentials, the commands that act on trading and the review
+# gate belong here; interface code, CI, and the repository rules and their checkers go to the
 # triage.
 
 # Sign-in, the session with the bot and where its credentials are kept.
