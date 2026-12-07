@@ -119,17 +119,18 @@ public struct HeadlineBanner: View {
     VStack(alignment: .leading, spacing: Tokens.Headline.lineGap) {
       ViewThatFits(in: .horizontal) {
         HStack(spacing: Tokens.Headline.rowGap) {
-          pill(wrapped: false)
+          pill(wrapped: false).modifier(TourPartIf(target: tourTarget))
           Spacer(minLength: 0)
           badge.fixedSize()
         }
         HStack(alignment: .top, spacing: Tokens.Headline.rowGap) {
           pill(wrapped: true)
             .frame(minWidth: besideBadge, idealWidth: besideBadge)
+            .modifier(TourPartIf(target: tourTarget))
           badge.fixedSize()
         }
         VStack(alignment: .leading, spacing: Tokens.Headline.lineGap) {
-          pill(wrapped: true)
+          pill(wrapped: true).modifier(TourPartIf(target: tourTarget))
           badge
         }
       }
@@ -138,9 +139,12 @@ public struct HeadlineBanner: View {
           factsRow(countdown: countdown, gate: gate)
           factsRow(countdown: countdown, gate: gate, wraps: true)
         }
+        .modifier(TourPartIf(target: tourTarget))
       }
     }
-    .modifier(TourMarkIf(target: tourTarget))
+    // The tour's headline tip rings the pill and its facts, never the badge (which has its own tip):
+    // they mark themselves as parts, and the row carries the scroll id.
+    .modifier(TourScrollIf(target: tourTarget))
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
@@ -289,5 +293,23 @@ public struct HeadlineBanner: View {
       if let gate { Badge(gate.title, symbol: gate.symbol, tone: gate.tone).fixedSize() }
     }
     if wraps { row } else { row.fixedSize() }
+  }
+}
+
+/// `target`'s part (`tourTarget(_:part:)`) where there is a target.
+private struct TourPartIf: ViewModifier {
+  let target: TourTarget?
+
+  func body(content: Content) -> some View {
+    if let target { content.tourTarget(target, part: true) } else { content }
+  }
+}
+
+/// `target`'s scroll id (`tourScrollID`) where there is a target.
+private struct TourScrollIf: ViewModifier {
+  let target: TourTarget?
+
+  func body(content: Content) -> some View {
+    if let target { content.tourScrollID(target) } else { content }
   }
 }
