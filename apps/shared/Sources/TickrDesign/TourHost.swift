@@ -61,13 +61,20 @@ public enum TourPlace: Sendable {
   /// The tips of Settings, in its own window or sheet.
   case settings
 
-  /// Whether this host draws `step`.
+  /// Whether this host draws `step`'s tip, light and bar.
   func draws(_ step: TourStep) -> Bool {
     switch self {
     case .everywhere: true
     case .screens: step.screen != .settings
     case .settings: step.screen == .settings
     }
+  }
+
+  /// Whether this host's layer is there while `screen` shows: the screens' always, dimmed with
+  /// nothing lit while Settings' own host draws, so the screens never show undimmed while Settings
+  /// opens or closes; Settings' own while Settings shows, until it has closed.
+  func covers(_ screen: TourScreen?) -> Bool {
+    self != .settings || screen == .settings
   }
 }
 
@@ -91,8 +98,8 @@ struct TourHost: ViewModifier {
   func body(content: Content) -> some View {
     content
       .overlay {
-        if let step = tour.step, place.draws(step) {
-          TourLayer(tour: tour, step: step, usesRoom: place != .settings)
+        if let step = tour.step, place.covers(tour.screen) {
+          TourLayer(tour: tour, step: step, usesRoom: place != .settings, active: place.draws(step))
             .transition(.opacity)
         }
       }
@@ -108,7 +115,7 @@ struct TourHost: ViewModifier {
       .onAppear { tour.screenDelay = .seconds(Tokens.Tour.screenAfterTip) }
       // The tips move to a host of their own (Settings' sheet or window) and back: this one's
       // fade rather than vanish.
-      .animation(reduceMotion ? nil : Tokens.Motion.quick, value: tour.step.map(place.draws))
+      .animation(reduceMotion ? nil : Tokens.Motion.quick, value: place.covers(tour.screen))
       .animation(reduceMotion ? nil : Tokens.Motion.standard, value: ended)
       #if os(iOS)
       .sensoryFeedback(.impact(weight: .light), trigger: place == .settings ? 0 : tour.endedEarly)
@@ -135,6 +142,9 @@ struct TourLayer: View {
   /// The bar stands in the screen's room (`tourBarRoom()`); a host of its own (Settings' window or
   /// sheet) keeps the bar to itself.
   let usesRoom: Bool
+  /// This layer draws the tip (`TourPlace.draws`); else it only dims, with its light shut, while
+  /// another host draws it.
+  let active: Bool
   /// The tip's height as drawn: it goes below its target only where it fits above the bar.
   @State private var tipHeight: CGFloat = 0
   /// The bar's height, the Mac's keys under it included: its top is that far above its room's
@@ -215,15 +225,18 @@ struct TourLayer: View {
           // From one tip to the next the last tip fades where it is; the new one shows at its own
           // place once its target has settled, while the ring moves alone: a tip that travelled
           // with the ring would cross its new target on the way to the side it stands on.
-          if !tour.settling {
+          // Each tip its own view: the last one fades where it stands, never turned into the next.
+          if active, !tour.settling {
             TourTip(step: step, regular: regular)
               .transition(tipTransition(scale: true))
+              .id(step)
             if beside != nil {
               TourArrow(up: below)
                 .fill(Palette.tourTip)
                 .overlay(TourArrow(up: below).stroke(Palette.tourTipBorder, lineWidth: Tokens.Stroke.thin))
                 .accessibilityHidden(true)
                 .transition(tipTransition(scale: false))
+                .id(step)
             }
           }
         }
@@ -233,7 +246,7 @@ struct TourLayer: View {
           guard !tour.settling, !reduceMotion else { return }
           transaction.animation = transaction.animation?.delay(Tokens.Tour.tipShowDelay)
         }
-        bar(in: room)
+        if active { bar(in: room) }
       }
     }
     .accessibilityElement(children: .contain)
@@ -242,13 +255,17 @@ struct TourLayer: View {
     // Innermost, so that it wins over the new step's own: the last tip leaves quickly.
     .animation(settleMotion, value: tour.settling)
     .animation(reduceMotion ? nil : Tokens.Motion.standard, value: step)
+    // Once settled the light follows its target's own moves (rows laid out late, a scroll that
+    // corrects itself) with a short motion rather than a jump; while settling it is locked to the
+    // last target, which a scroll moves with the content.
+    .animation(reduceMotion || tour.settling ? nil : Tokens.Motion.quick, value: tour.spot)
     // A new tip's target is still being put in place (a screen sliding in, a form sizing its rows,
     // a scroll, the bar's room changing): the light waits on the last target, or shut on a new
     // screen, until the new one has held still for a moment, or for at most a while; then it
     // moves or opens once and the new tip shows. Between tips the light follows its target with
     // no motion of its own: a scroll moves it with the content.
-    .task(id: Settle(step: step, screen: tour.screen, spot: tour.spot, room: tour.room, barHeight: barHeight,
-      tipHeight: tipHeight, arrived: arrived)) {
+    .task(id: Settle(step: step, screen: tour.screen, spot: tour.spot.map(Self.whole), room: tour.room,
+      barHeight: barHeight, tipHeight: tipHeight, arrived: arrived)) {
       await settle(after: Tokens.Tour.settle)
     }
     .task(id: step) { await settle(after: Tokens.Tour.settleLimit) }
@@ -265,7 +282,8 @@ struct TourLayer: View {
 
   /// What the light shows (`light(spot:held:settling:drawn:elsewhere:screenLeft:)`).
   private var light: TourLight {
-    Self.light(spot: tour.spot, held: tour.held, settling: tour.settling, drawn: drawn,
+    guard active else { return TourLight(area: tour.held ?? tour.spot, covered: true) }
+    return Self.light(spot: tour.spot, held: tour.held, settling: tour.settling, drawn: drawn,
       elsewhere: tour.heldElsewhere, screenLeft: tour.screenLeft)
   }
 
@@ -273,7 +291,7 @@ struct TourLayer: View {
   /// a new screen waits too until that screen has slid or risen in since its target first showed:
   /// the system moves the whole screen, so the target's frame holds still while it moves.
   private func settle(after seconds: Double) async {
-    guard tour.settling else { return }
+    guard active, tour.settling else { return }
     // The new screen is not there yet: its target's last frame may be a hidden copy's.
     if seconds < Tokens.Tour.settleLimit, tour.screen != step.screen { return }
     // A fallback target can show before the best one (a screen laying out its rows): the ring waits
@@ -368,12 +386,5 @@ struct TourLayer: View {
     let shown = CGRect(origin: .zero, size: space.size).intersection(local)
     guard !shown.isNull, shown.height >= local.height / 2, shown.width >= local.width / 2 else { return nil }
     return local
-  }
-
-  /// The lit area of `frame` in a layer at `space` (global coordinates), on screen or not.
-  static func place(_ frame: CGRect?, in space: CGRect) -> CGRect? {
-    frame.map {
-      $0.offsetBy(dx: -space.minX, dy: -space.minY).insetBy(dx: -Tokens.Tour.spotPadding, dy: -Tokens.Tour.spotPadding)
-    }
   }
 }

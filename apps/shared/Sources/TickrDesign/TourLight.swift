@@ -24,6 +24,19 @@ extension TourLayer {
     return CGRect(x: x, y: y, width: 0, height: 0)
   }
 
+  /// The lit area of `frame` in a layer at `space` (global coordinates), on screen or not.
+  static func place(_ frame: CGRect?, in space: CGRect) -> CGRect? {
+    frame.map {
+      $0.offsetBy(dx: -space.minX, dy: -space.minY).insetBy(dx: -Tokens.Tour.spotPadding, dy: -Tokens.Tour.spotPadding)
+    }
+  }
+
+  /// `frame` to whole points: the tail of a scroll's spring moves a target by fractions of a point
+  /// for a while, which is holding still to the eye.
+  static func whole(_ frame: CGRect) -> CGRect {
+    CGRect(x: frame.minX.rounded(), y: frame.minY.rounded(), width: frame.width.rounded(), height: frame.height.rounded())
+  }
+
   /// Whether `step`'s best target (its first) is on screen.
   static func bestShown(_ step: TourStep, frames: [TourTarget: CGRect]) -> Bool {
     guard let best = step.targets.first else { return true }
