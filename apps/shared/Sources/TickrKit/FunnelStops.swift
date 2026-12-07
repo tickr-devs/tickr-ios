@@ -61,11 +61,13 @@ public struct FunnelStops: Hashable, Sendable {
   public let chips: [Chip]
 
   /// The day's stops, one per trade, against the order stage's count of trades bought; nil
-  /// before any buy.
+  /// before any buy. A trade bought without a stop record counts as unknown, never as protected,
+  /// so the chips still sum to the trades bought.
   public init?(stops: [FlowStopState], bought: Int?) {
     let total = max(bought ?? stops.count, stops.count)
     guard total > 0, !stops.isEmpty else { return nil }
-    let counts = Dictionary(grouping: stops, by: Kind.init).mapValues(\.count)
+    var counts = Dictionary(grouping: stops, by: Kind.init).mapValues(\.count)
+    if total > stops.count { counts[.unknown, default: 0] += total - stops.count }
     self.bought = total
     chips = counts.keys.sorted().map { Chip(kind: $0, count: counts[$0] ?? 0) }
   }

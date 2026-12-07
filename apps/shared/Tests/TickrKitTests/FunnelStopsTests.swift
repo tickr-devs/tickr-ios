@@ -50,6 +50,15 @@ import Testing
     #expect(stops.bought == 2)
   }
 
+  @Test("A trade bought without a stop record counts as unknown, never as protected")
+  func unrecordedTradeIsUnknown() throws {
+    let stops = try #require(FunnelStops(stops: Array(repeating: .verified, count: 8), bought: 9))
+    #expect(stops.bought == 9)
+    #expect(stops.chips.map(\.kind) == [.unknown, .broker])
+    #expect(stops.chips.map(\.count) == [1, 8])
+    #expect(stops.problem?.kind == .unknown)
+  }
+
   @Test("A chip's words carry the count in bold")
   func chipWords() {
     #expect(String(localized: FunnelStopText.chip(.broker, count: 8)) == "**8** at broker")
