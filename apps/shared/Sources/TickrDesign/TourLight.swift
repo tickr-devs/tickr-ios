@@ -11,8 +11,10 @@ extension TourLayer {
   /// `scrolled`: a scroll moved the screen during the settle, so the held area's place shows other
   /// content: once the scroll has said where the target rests (`landed`) the light is on the
   /// target, else nothing is lit until it settles.
-  static func lit(spot: CGRect?, landing: CGRect? = nil, held: CGRect?, settling: Bool, drawn: TourStep?,
-    elsewhere: Bool = false, scrolled: Bool = false, landed: Bool = false) -> CGRect? {
+  static func lit(
+    spot: CGRect?, landing: CGRect? = nil, held: CGRect?, settling: Bool, drawn: TourStep?,
+    elsewhere: Bool = false, scrolled: Bool = false, landed: Bool = false
+  ) -> CGRect? {
     guard settling else { return landing ?? spot }
     guard drawn != nil, !elsewhere else { return nil }
     if let landing { return landing }
@@ -23,8 +25,9 @@ extension TourLayer {
   /// `shut` from its parts.
   /// While a scroll still moves the screen the light closes where it stood too: the new target is
   /// on its way.
-  static func shut(spot: CGRect?, held: CGRect?, settling: Bool, newScreenShown: Bool, scrolling: Bool = false)
-    -> CGRect? {
+  static func shut(
+    spot: CGRect?, held: CGRect?, settling: Bool, newScreenShown: Bool, scrolling: Bool = false
+  ) -> CGRect? {
     if settling, !newScreenShown || scrolling { return held }
     return spot ?? held
   }

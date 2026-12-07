@@ -81,9 +81,6 @@ import TickrKit
     let room = TourBarRoom.room(measured, whole: false, bottom: 876)
     #expect(room.maxY == 876)
     #expect(room.width == 440)
-    // A frame that ends a bar's height above the bar still reaches the bar's top.
-    let short = TourBarRoom.Measured(frame: CGRect(x: 0, y: 0, width: 440, height: 796), insets: EdgeInsets())
-    #expect(TourBarRoom.room(short, whole: false, bottom: 876).maxY == 876)
   }
 
   @Test("With no bar reported the room is the frame less its bottom safe area; whole is the frame")

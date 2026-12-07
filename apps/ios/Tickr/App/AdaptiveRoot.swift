@@ -112,7 +112,6 @@ struct AdaptiveRoot: View {
     .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
     .modifier(NoticeOverlay(barTops: tabBarTops))
     .environment(\.tabBarTops, $tabBarTops)
-    .environment(\.tabBarTopsShown, tabBarTops)
     // The first-run tour's tips over the screens, under the sheets, in the words of the layout
     // shown (the Mac's screens step between days with arrows).
     .tourHost(layout == .regular ? .screens : .everywhere)

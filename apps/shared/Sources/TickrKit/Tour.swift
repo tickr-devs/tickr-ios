@@ -56,8 +56,10 @@ public final class Tour {
   /// at once and keeps the side it has there, rather than following the target on its way.
   public private(set) var landing: CGRect?
   /// A new tip's screen is still putting its target in place (a pushed screen sliding in, a form
-  /// sizing its rows, a scroll): the lit area and the tip stay on `held`, the last tip's lit
-  /// area, until the tour layer sees the target hold still (`settled()`), then move once.
+  /// sizing its rows, a scroll): the tip waits, and the lit area stays on `held`, the last tip's
+  /// lit area, until the tour layer sees the target hold still (`settled()`), then moves once.
+  /// A scroll that knows where the target rests (`landing`) lights that place at once, and it is
+  /// what settles; another screen or a scroll with no landing lights nothing meanwhile.
   public private(set) var settling = false
   /// The lit area kept while `settling`, in the window's coordinates; nil where the last tip had
   /// none.

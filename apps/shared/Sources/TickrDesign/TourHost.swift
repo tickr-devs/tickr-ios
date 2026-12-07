@@ -293,7 +293,8 @@ struct TourLayer: View {
     tour.settled()
   }
 
-  /// What a settling target's wait restarts on: any move of the target, or a new tip.
+  /// What a settling target's wait restarts on: a move of where it will rest while a scroll takes
+  /// it there (its own frame then moves on every frame), else any move of the target, or a new tip.
   private struct Settle: Equatable {
     let step: TourStep
     let spot: CGRect?
