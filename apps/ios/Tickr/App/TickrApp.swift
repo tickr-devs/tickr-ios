@@ -45,12 +45,12 @@ struct TickrApp: App {
             }
           }
         }
-        // Once the opening has finished and the first screen waits, Settings is built out of
-        // sight, so the gear and the tour's Settings tips open it without the first build's wait.
+        // Once the opening has finished and nobody touches the screen for a moment, Settings is
+        // built out of sight, so the gear and the tour's Settings tips open it without the first
+        // build's wait.
         .task(id: opening) {
           guard !opening else { return }
-          do { try await Task.sleep(for: .seconds(Tokens.Motion.prewarmAfterOpeningSeconds)) } catch { return }
-          SettingsPrewarm.run(model: model)
+          await SettingsPrewarm.run(model: model)
         }
         .readFailureContext(model)
         .environment(model)
