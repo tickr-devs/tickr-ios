@@ -12,8 +12,10 @@ import Testing
   static let behind = 60
 
   static func content(cents: Int, statusAt: Int?) -> State {
-    State(state: .open, dayPnlCents: cents, positions: [], stopsConfirmedAt: nil, reasonCode: nil,
-          alarmSymbol: nil, statusAt: statusAt)
+    State(
+      state: .open, dayPnlCents: cents, positions: [], stopsConfirmedAt: nil, reasonCode: nil,
+      alarmSymbol: nil, statusAt: statusAt
+    )
   }
 
   let older = Self.content(cents: 1, statusAt: Self.statusAt - Self.behind)
