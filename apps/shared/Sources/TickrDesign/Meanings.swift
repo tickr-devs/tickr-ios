@@ -75,6 +75,7 @@ extension StopState {
     case .neverVerified: self = .missing
     case .unknown: self = .unknown
     case .watched: self = .watched
+    case .refused: self = .missing
     }
   }
 

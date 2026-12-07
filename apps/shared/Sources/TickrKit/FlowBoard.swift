@@ -105,7 +105,7 @@ public enum FlowBoard {
   private static func tone(_ stop: FlowStopState?) -> FlowMark.Tone {
     switch stop {
     case .pending?: .pending
-    case .neverVerified?, .unknown?: .alarm
+    case .neverVerified?, .unknown?, .refused?: .alarm
     case .verified?, .watched?, nil: .normal
     }
   }
