@@ -9,8 +9,20 @@ extension Tokens {
   public enum LiveActivity {
     /// The compact island's count and day result, in points (14 pt, semibold, as the system's).
     public static let compactSize: CGFloat = 14
-    /// The compact island's second line ("Updated 0:12", "since 14:02"), in points.
+    /// The compact island's second line (refresh mark and the update's age), in points.
     public static let compactCaptionSize: CGFloat = 10
+    /// The width the compact island's counting age is held to, in points: room for "59:59" at
+    /// `compactCaptionSize`. A timer text left free takes all the width it is offered, which
+    /// stretches the island and wraps the line.
+    public static let compactTimerWidth: CGFloat = 32
+    /// The room the compact island's trailing side keeps at its edge, in points: a running timer
+    /// draws its last digit 1 to 2 pt past the frame it measured, and the island's rounded corner
+    /// cuts the second line's last glyph with less than this.
+    public static let compactTrailingInset: CGFloat = 5
+    /// The width the card's counting age is held to, in points: room for "59:59" at `captionSize`.
+    public static let cardTimerWidth: CGFloat = 38
+    /// The gap between the compact island's refresh mark and the age, in points.
+    public static let compactCaptionGap: CGFloat = 3
     /// The day's result in the card's header, in points.
     public static let headerFigureSize: CGFloat = 20
     /// "Updated 0:12" under the header's result, and the count chip, in points.
@@ -46,6 +58,9 @@ extension Tokens {
     /// The expanded island's bottom margin, in points: keeps the buttons above the bottom corners
     /// of the same rounded mask.
     public static let expandedBottomMargin: CGFloat = 20
+    /// The buttons' side inset in the expanded island, in points, on top of `expandedMargin`: the
+    /// bottom corners curve in more than the sides, and cut the outer buttons' corners without it.
+    public static let expandedButtonsInset: CGFloat = 8
     /// The wordmark's mark height in the card's header, in points: its "ickr.bot" is 21 pt.
     public static let wordmark: CGFloat = 24
     /// The wordmark's "t" in the compact island, in points.
@@ -70,19 +85,25 @@ extension Tokens {
     public static let buttonHeight: CGFloat = 30
     /// The buttons' corner radius, in points.
     public static let buttonRadius: CGFloat = 9
-    /// The buttons' white fill, as an opacity.
-    public static let buttonFill: Double = 0.09
-    /// The Positions button's count chip: its white fill, as an opacity.
-    public static let chipFill: Double = 0.12
+    /// The buttons' white fill, as an opacity: light enough to read as a button on an OLED black.
+    public static let buttonFill: Double = 0.16
+    /// The Positions button's count chip: its white fill, as an opacity, a step above the button's.
+    public static let chipFill: Double = 0.24
+    /// The Lock Screen card's margin on every side, in points, the same in every state.
+    public static let cardMargin: CGFloat = 16
+    /// The gap between the wordmark line and the state line, in points.
+    public static let headerGap: CGFloat = 6
+    /// The extra gap above the buttons, in points, on top of the body's own spacing.
+    public static let buttonsGap: CGFloat = 4
     /// The count chip's least height and width, in points.
     public static let chipHeight: CGFloat = 16
     /// Most position rows on the card, whose height the system caps at 160 pt: the count of all
     /// is on the Positions button. Fewer are drawn when the words need the room (`ViewThatFits`
     /// in the card's body): a row never pushes a word or a button out of the card.
-    public static let maxRows = 2
-    /// The rows while entries are paused (the reason takes a line) or the bot is silent (the
-    /// footnote takes one); none when the reason or the footnote wraps.
-    public static let quietRows = 1
+    public static let maxRows = 1
+    /// The rows while entries are paused (the reason takes the row's room) or the bot is silent
+    /// (the footnote does).
+    public static let quietRows = 0
     /// The rows while the bot is silent or a stale activity waits for a late update: as last
     /// pushed, dimmed to this opacity, because nothing newer has arrived (mockups p-livesilent,
     /// p-silentsplit).

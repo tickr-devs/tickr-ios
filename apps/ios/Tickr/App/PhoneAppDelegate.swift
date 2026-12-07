@@ -79,9 +79,9 @@ enum LiveActivityTokens {
     do {
       let live = try await Container.shared.apiClient(endpoint).liveActivity()
       guard let content = live.shown, !showing else { return }
-      _ = try Activity.request(
-        attributes: TickrActivityAttributes(), content: ActivityContent(state: content, staleDate: nil),
-        pushType: .token)
+      // Stale once its age passes what the card can show; one whose status is older starts stale.
+      let shown = ActivityContent(state: content, staleDate: content.latestStaleDate)
+      _ = try Activity.request(attributes: TickrActivityAttributes(), content: shown, pushType: .token)
     } catch {
       if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { return }
       log.error("\(Self.restoreFailed, privacy: .public) \(error.localizedDescription, privacy: .public)")

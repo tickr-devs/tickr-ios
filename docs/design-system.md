@@ -410,9 +410,9 @@ The iPhone's Lock Screen card and Dynamic Island (`apps/ios/Widgets`), drawn fro
 the bot pushes (TickrKit `TickrActivityAttributes`), in look B (board PLiveStates). The Lock Screen
 card and the expanded island share one body within the system's 160 pt: the tickr.bot wordmark
 (`StillWordmark`, drawn once with no measuring) beside the day's result, the state line beside
-"Updated m:ss" (a timer from `status_at`), the pause reason or the silent footnote on its own line,
-up to `maxRows` rows (`quietRows` while paused or silent; fewer when the text needs the room,
-`ViewThatFits`), and the Positions (count chip), Chart and Activity buttons, which open those tabs
+"Updated m:ss" (a timer from `status_at`), the silent footnote on its own line (a pause reason is in the app: any length must fit 160 pt),
+up to `maxRows` rows, most urgent first (`quietRows` while silent; one fixed layout per
+state, never `ViewThatFits`, which would stretch the card to 160 pt), and the Positions (count chip), Chart and Activity buttons, which open those tabs
 through `tickrbot://` links (`AppLink`). Every state mark sits in one `markBox`: a ringed teal
 (`accent`) dot while every stop is protected, a plain teal dot with no position open, an amber
 (`warning`) dot while entries are paused, a red (`loss`) ring for a stop not confirmed or the bot's
@@ -422,15 +422,22 @@ alone). The day's result takes `Palette.result`. The island is always black (the
 Lock Screen card is `Palette.liveCard`, black, drawn in the dark appearance. Rows use the shared
 `StopTargetBar` (thinner, no ring), or "stop $X" while the bot has no target. The compact island
 shows the wordmark's "t" (`compactMark`), the mark and the count (`compactGap` apart), and on the
-right the result, "! ABCD" or "! Bot" (`compactBadgeGap`), over "Updated m:ss" or "since 14:02".
+right two short lines that fit its fixed height: the result (grey while nothing new arrives),
+"! ABCD" or "! Bot" (`compactBadgeGap`); under it "Refresh" ("Hace") and the update's age, the timer
+held to `compactTimerWidth` (a free timer text takes every point offered and stretches the
+island), or a clock and the last update's time while nothing new arrives. The minimal island
+(another app's activity holds the island) is the wordmark's "t", or the red "!" during the alarm. "Updated" is on the card and the expanded
+island. The Lock Screen card keeps `cardMargin` all round in every state, `headerGap` under the
+wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows give way first.
 
 | Token | Value | Use |
 |---|---|---|
 | `compactSize` | 14 pt | The compact island's count, "!" text and day result (semibold; the result mono) |
-| `compactCaptionSize` | 10 pt | The compact island's "Updated m:ss" / "since 14:02" |
+| `compactCaptionSize` / `compactTimerWidth` / `compactCaptionGap` | 10 / 32 / 3 pt | The compact island's second line, its timer's fixed width, the gap after its mark |
+| `compactTrailingInset` / `cardTimerWidth` | 5 / 38 pt | Room at the compact island's trailing edge (timer overhang, rounded corner); the card's "Updated" timer width |
 | `headerFigureSize` | 20 pt | The day result beside the wordmark (bold mono) |
 | `captionSize` | 12 pt | "Updated m:ss" and the count chip |
-| `rowSize` | 13 pt | A row's symbol and result, the state line, the pause reason, the silent footnote, the buttons |
+| `rowSize` | 13 pt | A row's symbol and result, the state line, the silent footnote, the buttons |
 | `wordmark` | 24 pt | The wordmark's mark height ("ickr.bot" 21 pt) |
 | `compactMark` / `compactGap` / `compactBadgeGap` | 16 / 7 / 5 pt | The compact island's "t", its gaps, the gap after its "!" |
 | `markBox` | 14 pt | The box of every state mark (8 pt dot, 14 pt ring at 1.5 pt, 14 pt clock) |
@@ -438,9 +445,11 @@ right the result, "! ABCD" or "! Bot" (`compactBadgeGap`), over "Updated m:ss" o
 | `figureColumn` | 64 pt | Least width of a row's result, so the bars end together |
 | `barHeight` | 6 pt | The bar's track and fill |
 | `knob` | 12 pt | The knob at the last price |
-| `buttonHeight` / `buttonRadius` / `buttonFill` | 30 pt / 9 pt / 9 % | The buttons, a white fill |
-| `chipFill` / `chipHeight` | 12 % / 16 pt | The Positions button's count chip |
-| `maxRows` / `quietRows` | 2 / 1 | Most rows; while paused or silent |
+| `buttonHeight` / `buttonRadius` / `buttonFill` | 30 pt / 9 pt / 16 % | The buttons, a white fill |
+| `chipFill` / `chipHeight` | 24 % / 16 pt | The Positions button's count chip |
+| `cardMargin` / `headerGap` / `buttonsGap` | 16 / 6 / 4 pt | The Lock Screen card's margin; under the wordmark line; extra above the buttons |
+| `expandedButtonsInset` | 8 pt | The buttons' extra side inset in the expanded island, clear of its rounded bottom corners |
+| `maxRows` / `quietRows` | 1 / 0 | Most rows; while silent |
 | `silentRows` | 0.45 | The rows' opacity while silent or waiting |
 
 ## Candle charts (`Tokens.Chart`)

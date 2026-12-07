@@ -62,6 +62,73 @@ struct LiveRows: View {
         LiveRow(position: position, alarmed: state.alarmed(position))
       }
     }
+  }
+}
+
+/// The open positions in the card's body: one position as its row with the stop-to-target bar;
+/// two or more as one line of chips, most urgent first, and "+N" for the rest.
+struct LivePositions: View {
+  let state: TickrActivityAttributes.ContentState
+  /// The most rows the card has room for.
+  let limit: Int
+
+  var body: some View {
+    Group {
+      if state.positions.count == 1 {
+        LiveRows(state: state, limit: limit)
+      } else {
+        LiveChips(state: state)
+      }
+    }
     .opacity(state.muted ? Tokens.LiveActivity.silentRows : 1)
+  }
+}
+
+/// One position as a chip: its symbol and its result, red behind a "!" while alarmed.
+struct LiveChip: View {
+  let position: ActivityPosition
+  let alarmed: Bool
+
+  var body: some View {
+    HStack(spacing: Tokens.Space.xs) {
+      if alarmed {
+        Image(systemName: LiveCompactTrailing.alarmSymbol)
+          .font(Tokens.LiveActivity.symbol)
+          .foregroundStyle(Palette.onLoss, Palette.lossFill)
+      }
+      Text(position.symbol)
+        .font(Tokens.LiveActivity.symbol)
+        .foregroundStyle(alarmed ? Palette.lossText : Palette.textPrimary)
+      Text(position.unrealized.map(Money.signedUSD) ?? ApiText.missing)
+        .font(Tokens.LiveActivity.figure)
+        .monospacedDigit()
+        .foregroundStyle(position.unrealized.map(Palette.result) ?? Palette.textQuaternary)
+    }
+    .fixedSize()
+  }
+}
+
+/// One line of chips, most urgent first: as many as fit, then "+N" for the rest.
+struct LiveChips: View {
+  let state: TickrActivityAttributes.ContentState
+
+  var body: some View {
+    let ranked = state.rankedPositions
+    ViewThatFits(in: .horizontal) {
+      ForEach(Array(stride(from: ranked.count, through: 1, by: -1)), id: \.self) { shown in
+        HStack(spacing: Tokens.Space.m) {
+          ForEach(ranked.prefix(shown), id: \.symbol) { position in
+            LiveChip(position: position, alarmed: state.alarmed(position))
+          }
+          if shown < ranked.count {
+            Text(L10n.more(ranked.count - shown))
+              .font(Tokens.LiveActivity.figure)
+              .foregroundStyle(Palette.textTertiary)
+              .fixedSize()
+          }
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }

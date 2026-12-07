@@ -139,6 +139,12 @@ import Testing
     #expect(state.statusAt == nil && state.statusTime == nil && !state.isSilent)
   }
 
+  @Test func goesStaleBeforeItsAgePassesWhatTheTimerShows() throws {
+    let state = try decode(Self.silent)
+    #expect(state.latestStaleDate == Date(timeIntervalSince1970: 1_763_305_260 + State.maxAge))
+    #expect(try decode(Self.open).latestStaleDate == nil)
+  }
+
   @Test func theAnsweringLineIsOnlyOpenWithItsCode() throws {
     let answering = try decode(Self.open.replacingOccurrences(
       of: "\"reason_code\": null", with: "\"reason_code\": \"\(State.botAnswering)\""))
@@ -199,18 +205,26 @@ import Testing
       reasonCode: nil, alarmSymbol: alarm)
   }
 
-  @Test func rowsUpToTheCapShowInTheBotsOrder() {
+  @Test func rowsWithoutABarKeepTheBotsOrder() {
     let rows = ["A", "B", "C"].map { Self.row($0) }
     let state = Self.state(rows)
     #expect(state.shownPositions(limit: 3) == rows)
+  }
+
+  @Test func protectedRowsComeNearestTheirStopFirst() {
+    // last is 11 in every row: progress (11 - stop) / (target - stop).
+    let rows = [Self.row("A", stop: 10, target: 12), Self.row("B", stop: 10.8, target: 12),
+      Self.row("C"), Self.row("D", stop: 9, target: 12)]
+    let state = Self.state(rows)
+    #expect(state.shownPositions(limit: 4).map(\.symbol) == ["B", "A", "D", "C"])
   }
 
   @Test func rowsPastTheCapKeepTheUnprotectedOnes() {
     let rows = [Self.row("A", cents: -50), Self.row("B", cents: 120), Self.row("C"), Self.row("D", stop: nil),
       Self.row("E", cents: -470)]
     let state = Self.state(rows, alarm: "E")
-    // E (the alarm) and D (no stop) come first; A fills the last row; shown in the bot's order.
-    #expect(state.shownPositions(limit: 3).map(\.symbol) == ["A", "D", "E"])
+    // E (the alarm), then D (no stop), then A, the first of the rest in the bot's order.
+    #expect(state.shownPositions(limit: 3).map(\.symbol) == ["E", "D", "A"])
   }
 
   @Test func unprotectedIsTheAlarmsRowOrOneWithoutAStop() {

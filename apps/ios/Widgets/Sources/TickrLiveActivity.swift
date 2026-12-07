@@ -37,14 +37,14 @@ struct TickrLiveActivity: Widget {
           LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.headerFigure, muted: state.muted)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          LiveCardBody(state: state)
+          LiveCardBody(state: state, buttonsInset: Tokens.LiveActivity.expandedButtonsInset)
         }
       } compactLeading: {
         LiveCompactLeading(state: state)
       } compactTrailing: {
         LiveCompactTrailing(state: state)
       } minimal: {
-        LiveMark(tone: state.minimalTone, ringed: state.ringed, waiting: state.waiting)
+        LiveMinimal(state: state)
       }
       .keylineTint(state.tone.fill)
       .contentMargins(.horizontal, Tokens.LiveActivity.expandedMargin, for: .expanded)
@@ -73,9 +73,28 @@ struct LiveCompactLeading: View {
   }
 }
 
-/// The compact island's trailing side, two lines: the day's result, or during the alarm the red
-/// "!" and the symbol whose stop is not confirmed, or "Bot" while the bot is silent; under it
-/// "Updated 0:12", or "since 14:02" while nothing new arrives (the result then grey).
+/// The minimal island, which iOS shows while another app's activity takes the island: the
+/// wordmark's "t", so the activity reads as Tickr.bot at a glance, or the red "!" while a stop is
+/// not confirmed or the bot is silent.
+struct LiveMinimal: View {
+  let state: TickrActivityAttributes.ContentState
+
+  var body: some View {
+    if !state.waiting, state.state == .alarm {
+      Image(systemName: LiveCompactTrailing.alarmSymbol)
+        .font(Tokens.LiveActivity.compact)
+        .foregroundStyle(Palette.onLoss, Palette.lossFill)
+    } else {
+      WordmarkMark(height: Tokens.LiveActivity.compactMark)
+    }
+  }
+}
+
+/// The compact island's trailing side, two short lines that fit its fixed height: the day's
+/// result (grey while nothing new arrives), or during the alarm the red "!" and the symbol whose
+/// stop is not confirmed, or "Bot" while the bot is silent; under it "Refresh" and the
+/// update's age, held to a fixed width so the timer never stretches the island, or a clock and
+/// the time of the last update while nothing new arrives.
 struct LiveCompactTrailing: View {
   /// The alarm's badge.
   static let alarmSymbol = "exclamationmark.circle.fill"
@@ -85,7 +104,9 @@ struct LiveCompactTrailing: View {
   var body: some View {
     VStack(alignment: .trailing, spacing: .zero) {
       if !state.waiting, state.state == .alarm, state.isSilent || state.alarmSymbol != nil {
-        HStack(spacing: Tokens.LiveActivity.compactBadgeGap) {
+        // On the result's baseline, in the result's monospaced font, so the line ends where the
+        // result ends in every other state.
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.LiveActivity.compactBadgeGap) {
           Image(systemName: Self.alarmSymbol)
             .foregroundStyle(Palette.onLoss, Palette.lossFill)
           Group {
@@ -95,33 +116,56 @@ struct LiveCompactTrailing: View {
               Text(L10n.botShort)
             }
           }
+          .font(Tokens.LiveActivity.compactFigure)
           .foregroundStyle(Palette.lossText)
         }
-        .font(Tokens.LiveActivity.compact)
+        .font(Tokens.LiveActivity.compactFigure)
         .fixedSize()
       } else {
         LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.compactFigure, muted: state.muted)
       }
-      if let caption = state.compactCaption {
-        caption
-          .font(Tokens.LiveActivity.compactCaption)
-          .monospacedDigit()
-          .foregroundStyle(Palette.textTertiary)
-          .multilineTextAlignment(.trailing)
-          .fixedSize(horizontal: false, vertical: true)
+      if let time = state.statusTime {
+        Group {
+          if state.muted {
+            HStack(spacing: Tokens.LiveActivity.compactCaptionGap) {
+              Image(systemName: LiveMark.clockSymbol)
+              Text(time, style: .time)
+                .fixedSize()
+            }
+          } else {
+            LiveAge(word: L10n.ageWord, dimmedWord: nil, time: time, timerWidth: Tokens.LiveActivity.compactTimerWidth,
+              gap: Tokens.LiveActivity.compactCaptionGap)
+          }
+        }
+        .font(Tokens.LiveActivity.compactCaption)
+        .monospacedDigit()
+        .foregroundStyle(Palette.textTertiary)
       }
     }
+    // A running timer draws its last digit past the frame it measured, and the island's rounded
+    // corner clips the second line's last glyph: both lines end this far inside the region.
+    .padding(.trailing, Tokens.LiveActivity.compactTrailingInset)
   }
 }
 
-/// The Lock Screen card: the wordmark beside the day's result, then the card's body. Its top and
-/// bottom margins are the tighter ones of the mockup: with the wider side margin there, two rows,
-/// or a row with a pause reason or a silent footnote, would not fit the system's 160 pt.
+/// The Lock Screen card: the wordmark beside the day's result, then the card's body, with the
+/// same margin on every side in every state, its height the content's own (at most 160 pt, the
+/// system's cap).
 struct LiveLockScreen: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+    LiveLockContent(state: state)
+      .padding(Tokens.LiveActivity.cardMargin)
+  }
+}
+
+/// The Lock Screen card's content, without its margins.
+struct LiveLockContent: View {
+  let state: TickrActivityAttributes.ContentState
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.LiveActivity.headerGap) {
       HStack(alignment: .center, spacing: Tokens.Space.s) {
         StillWordmark(height: Tokens.LiveActivity.wordmark)
         Spacer(minLength: Tokens.Space.s)
@@ -129,61 +173,47 @@ struct LiveLockScreen: View {
       }
       LiveCardBody(state: state)
     }
-    .padding(.horizontal, Tokens.Space.l)
-    .padding(.vertical, Tokens.Space.m)
   }
 }
 
 /// Everything under the wordmark and the result, the same on the Lock Screen and the expanded
-/// island. The system caps both at 160 pt and never scrolls, so the rows give way when the words
-/// need the room (a pause reason or a silent footnote that wraps, a large text size): the first of
-/// the layouts that fits is drawn, the words and the buttons always whole.
+/// island, within the system's 160 pt: the state line, the silent footnote,
+/// at most one row (the most urgent position; the Positions button counts them all) and the
+/// buttons.
 struct LiveCardBody: View {
   let state: TickrActivityAttributes.ContentState
+  /// The buttons' side inset, in points: the expanded island's rounded bottom corners need one.
+  var buttonsInset: CGFloat = .zero
 
   var body: some View {
-    ViewThatFits(in: .vertical) {
-      LiveCardStack(state: state, rows: state.rowLimit)
-      if state.rowLimit > Tokens.LiveActivity.quietRows {
-        LiveCardStack(state: state, rows: Tokens.LiveActivity.quietRows)
-      }
-      LiveCardStack(state: state, rows: .zero)
-    }
+    // One fixed layout per state, never `ViewThatFits`: a fitting choice takes all the height the
+    // system offers, so the card grew to 160 pt and its margins changed from state to state.
+    LiveCardStack(state: state, rows: state.rowLimit, buttonsInset: buttonsInset)
   }
 }
 
-/// The card's body with `rows` position rows: the state line beside "Updated", the pause reason,
-/// the rows, the silent footnote and the buttons.
+/// The card's body with `rows` position rows: the state line beside "Updated", the rows, the silent footnote and the buttons.
 struct LiveCardStack: View {
   let state: TickrActivityAttributes.ContentState
   let rows: Int
+  var buttonsInset: CGFloat = .zero
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        // The state line takes its width first: a timer text asks for more than it draws.
+        // The age keeps its fixed width; the state line takes the rest.
         LiveStateLine(state: state)
-          .layoutPriority(1)
         Spacer(minLength: Tokens.Space.s)
-        if let updated = state.updatedLine {
-          // Never `fixedSize()` in both axes: a timer text sized that way leaves the rows' bar
-          // (a GeometryReader) placed at an invalid frame, and the extension stops.
-          updated
+        if let time = state.updatedTime {
+          LiveAge(word: L10n.updatedWord, dimmedWord: L10n.updatedAtWord, time: time,
+            timerWidth: Tokens.LiveActivity.cardTimerWidth,
+            gap: Tokens.Space.xs)
             .font(Tokens.LiveActivity.caption)
-            .monospacedDigit()
             .foregroundStyle(Palette.textTertiary)
-            .multilineTextAlignment(.trailing)
-            .fixedSize(horizontal: false, vertical: true)
         }
       }
-      if let reason = state.pauseLine {
-        Text(reason)
-          .font(Tokens.LiveActivity.line)
-          .foregroundStyle(Palette.warningText)
-          .fixedSize(horizontal: false, vertical: true)
-      }
       if rows > 0 {
-        LiveRows(state: state, limit: rows)
+        LivePositions(state: state, limit: rows)
       }
       // Only what is true while the bot is silent (board PSilentFoot), else nothing.
       if state.isSilent, let footnote = state.silentFootnote {
@@ -193,6 +223,8 @@ struct LiveCardStack: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       LiveButtons(chip: state.positions.isEmpty ? nil : state.positions.count)
+        .padding(.top, Tokens.LiveActivity.buttonsGap)
+        .padding(.horizontal, buttonsInset)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -227,6 +259,7 @@ struct LiveButton: View {
           Text(String(chip))
             .font(Tokens.LiveActivity.caption)
             .monospacedDigit()
+            .fixedSize()
             .padding(.horizontal, Tokens.Space.xs)
             .frame(minWidth: Tokens.LiveActivity.chipHeight, minHeight: Tokens.LiveActivity.chipHeight)
             .background(Capsule().fill(Palette.textPrimary.opacity(Tokens.LiveActivity.chipFill)))
@@ -234,6 +267,9 @@ struct LiveButton: View {
       }
       .font(Tokens.LiveActivity.button)
       .foregroundStyle(Palette.textPrimary)
+      // The label's room on each side is part of the button's least width: a long label (with
+      // its chip) takes more than a third of the row, and the other buttons give way.
+      .padding(.horizontal, Tokens.Space.s)
       .frame(maxWidth: .infinity, minHeight: Tokens.LiveActivity.buttonHeight)
       .background(RoundedRectangle(cornerRadius: Tokens.LiveActivity.buttonRadius)
         .fill(Palette.textPrimary.opacity(Tokens.LiveActivity.buttonFill)))

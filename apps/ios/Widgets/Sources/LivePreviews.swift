@@ -61,8 +61,8 @@ enum LiveSamples {
     unrealizedCents: wideCents)
   static let widest = TickrActivityAttributes.ContentState(state: .paused, dayPnlCents: wideCents,
     positions: [smmt, wide], stopsConfirmedAt: nil, reasonCode: unprotectedCause, alarmSymbol: nil)
-  /// The longest pause reason (two lines in Spanish): the rows give way so it and the buttons stay
-  /// whole.
+  /// A pause with the longest reason: the card shows its rows like any other state, the reason
+  /// stays in the app.
   static let longestPauseCause = "stop_out_streak"
   static let longestPause = TickrActivityAttributes.ContentState(state: .paused, dayPnlCents: dayCents,
     positions: [abcd, klmn], stopsConfirmedAt: confirmedAt, reasonCode: longestPauseCause, alarmSymbol: nil,
@@ -128,7 +128,7 @@ enum LiveSamples {
 }
 
 /// The waiting look on every surface, drawn from the shown content directly: the Lock Screen
-/// card, the compact island's two sides and the minimal dot.
+/// card, the compact island's two sides and the minimal island.
 #Preview {
   let state = LiveSamples.waiting
   VStack(alignment: .leading, spacing: Tokens.Space.l) {
@@ -136,7 +136,7 @@ enum LiveSamples {
     HStack(spacing: Tokens.Space.l) {
       LiveCompactLeading(state: state)
       LiveCompactTrailing(state: state)
-      LiveMark(tone: state.minimalTone, ringed: state.ringed, waiting: state.waiting)
+      LiveMinimal(state: state)
     }
     .padding(Tokens.Space.l)
   }

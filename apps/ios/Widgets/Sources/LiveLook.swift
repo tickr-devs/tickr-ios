@@ -32,9 +32,6 @@ extension TickrActivityAttributes.ContentState {
   /// Whether the result and rows are greyed as last pushed: the silent bot, or a late update.
   var muted: Bool { isSilent || waiting }
 
-  /// The minimal island's dot: the day's sign while open, the state's tone otherwise.
-  var minimalTone: Tone { state == .open && !waiting ? Tone.result(dayResult) : tone }
-
   /// The state line's colour: white while open or with no position, else the state's.
   var lineColor: Color {
     if waiting { return Palette.textTertiary }
@@ -73,30 +70,18 @@ extension TickrActivityAttributes.ContentState {
       around: Text(time, style: .time))
   }
 
-  /// Why entries are paused, on its own amber line; nil in any other state or without a reason.
-  var pauseLine: String? { state == .paused && !waiting ? pauseReason : nil }
-
-  /// The most position rows the card shows: one while the pause reason or the silent footnote
-  /// takes a line, else two; none with no position open. The Positions button counts them all.
+  /// The most position rows the card shows: none while the silent footnote takes their line or
+  /// with no position open, else `maxRows`. A pause shows its rows like any other state: its
+  /// reason, of any length, is in the app, since the card cannot grow past 160 pt. The Positions
+  /// button counts them all.
   var rowLimit: Int {
     guard state != .flat else { return 0 }
-    return state == .paused || isSilent ? Tokens.LiveActivity.quietRows : Tokens.LiveActivity.maxRows
+    return isSilent ? Tokens.LiveActivity.quietRows : Tokens.LiveActivity.maxRows
   }
 
-  /// "Updated 0:12" under the result, counting on its own from the status shown (no push per
-  /// second); nil while the bot is silent or the update is late, whose line carries the time.
-  var updatedLine: Text? {
-    guard !muted, let time = statusTime else { return nil }
-    return Text(TextSlot(String(localized: L10n.updated(TextSlot.marker))),
-      around: Text(time, style: .timer))
-  }
-
-  /// The compact island's second line: "Updated 0:12", or "since 14:02" while nothing new arrives.
-  var compactCaption: Text? {
-    guard let time = statusTime else { return nil }
-    guard muted else { return updatedLine }
-    return Text(TextSlot(String(localized: L10n.since(TextSlot.marker))), around: Text(time, style: .time))
-  }
+  /// The status time that "Updated 0:12" counts from, on its own (no push per second); nil while
+  /// the bot is silent or the update is late, whose line carries the time.
+  var updatedTime: Date? { muted ? nil : statusTime }
 
   /// The silent bot's footnote under its row, the same on the island and the Lock Screen, as the
   /// bot sent it (`silentStops`): "Positions stay under broker stops", "No stops at the broker
@@ -174,5 +159,48 @@ struct LiveDayResult: View {
       .monospacedDigit()
       .foregroundStyle(muted ? Palette.textTertiary : Palette.result(result))
       .fixedSize()
+  }
+}
+
+/// A word and the age counting from `time`, the timer held to `timerWidth` and ending at the
+/// line's trailing edge: a free timer text takes every point offered, and squeezed it wraps.
+struct LiveAge: View {
+  let word: LocalizedStringResource
+  /// The word before the clock time on the dimmed Lock Screen ("Updated 2:34 PM"), where "ago"
+  /// words no longer fit; nil shows the clock mark instead.
+  let dimmedWord: LocalizedStringResource?
+  let time: Date
+  let timerWidth: CGFloat
+  let gap: CGFloat
+
+  /// The dimmed Lock Screen (Always On) shows a timer as words ("6 min"), which no fixed width
+  /// holds: there the age is the status's clock time instead.
+  @Environment(\.isLuminanceReduced) private var dimmed
+
+  var body: some View {
+    HStack(spacing: gap) {
+      if dimmed {
+        if let dimmedWord {
+          Text(dimmedWord)
+            .fixedSize()
+        } else {
+          Image(systemName: LiveMark.clockSymbol)
+        }
+        Text(time, style: .time)
+          .fixedSize()
+      } else {
+        Text(word)
+          .fixedSize()
+        // Counts up to `maxAge` and holds there, so it never needs an hour's digits: every
+        // activity is stale by then (`latestStaleDate`) and shows its time instead. A timer text draws from its
+        // leading edge whatever its frame's alignment: the trailing text alignment ends it at
+        // the frame's edge.
+        Text(timerInterval: time...time.addingTimeInterval(TickrActivityAttributes.ContentState.maxAge),
+          countsDown: false)
+          .multilineTextAlignment(.trailing)
+          .frame(width: timerWidth, alignment: .trailing)
+      }
+    }
+    .monospacedDigit()
   }
 }

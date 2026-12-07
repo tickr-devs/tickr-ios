@@ -65,15 +65,14 @@ enum L10n {
   static var silentNoBroker: LocalizedStringResource {
     LocalizedStringResource("live.silentNoBroker", defaultValue: "No stops at the broker now", bundle: bundle)
   }
-  /// How long ago the bot wrote the status shown, counting on its own: "Updated 0:12". `age` is
-  /// where the counting time goes (`TextSlot`).
-  static func updated(_ age: String) -> LocalizedStringResource {
-    LocalizedStringResource("live.updated", defaultValue: "Updated \(age)", bundle: bundle)
+  /// The word before the card's counting age: "Updated 0:12" ("Hace 0:12").
+  static var updatedWord: LocalizedStringResource {
+    LocalizedStringResource("live.updatedWord", defaultValue: "Updated", bundle: bundle)
   }
-  /// The compact island's second line while nothing new arrives: "since 14:02". `time` is where
-  /// the time of the last status goes (`TextSlot`).
-  static func since(_ time: String) -> LocalizedStringResource {
-    LocalizedStringResource("live.since", defaultValue: "since \(time)", bundle: bundle)
+  /// The word before the status's clock time on the dimmed Lock Screen: "Updated 2:34 PM"
+  /// ("Actualizado 14:34").
+  static var updatedAtWord: LocalizedStringResource {
+    LocalizedStringResource("live.updatedAtWord", defaultValue: "Updated", bundle: bundle)
   }
   /// The button that opens the Positions tab.
   static var positions: LocalizedStringResource {
@@ -86,5 +85,14 @@ enum L10n {
   /// The button that opens the Activity tab.
   static var activity: LocalizedStringResource {
     LocalizedStringResource("live.activity", defaultValue: "Activity", bundle: bundle)
+  }
+  /// The positions that did not fit on one line of chips: "+17".
+  static func more(_ count: Int) -> LocalizedStringResource {
+    LocalizedStringResource("live.more", defaultValue: "+\(count)", bundle: bundle)
+  }
+  /// The short word before the compact island's counting age: "Refresh 0:37" ("Hace 0:37"): short in
+  /// every language, so the island stays narrow.
+  static var ageWord: LocalizedStringResource {
+    LocalizedStringResource("live.ageWord", defaultValue: "Refresh", bundle: bundle)
   }
 }
