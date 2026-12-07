@@ -55,15 +55,15 @@ enum L10n {
   static var answering: LocalizedStringResource {
     LocalizedStringResource("live.answering", defaultValue: "Bot answering again", bundle: bundle)
   }
-  /// The footnote while the bot is silent and every stop was working at the broker in the regular
-  /// session; the time of the last status is in the state line only.
+  /// The footnote while the bot is silent and the bot's watchdog found every stop working at the
+  /// broker in the regular session; the time of the last status is in the state line only.
   static var silentFootnote: LocalizedStringResource {
     LocalizedStringResource("live.silentStops", defaultValue: "Positions stay under broker stops", bundle: bundle)
   }
-  /// The footnote while the bot is silent outside the regular session, when the broker holds no
-  /// stops and the bot watches them itself.
-  static var silentOutside: LocalizedStringResource {
-    LocalizedStringResource("live.silentOutside", defaultValue: "No broker stops outside 9:30–16:00 ET", bundle: bundle)
+  /// The footnote while the bot is silent and the bot's watchdog found no stop working at the
+  /// broker (outside the regular session the bot watches the stops itself).
+  static var silentNoBroker: LocalizedStringResource {
+    LocalizedStringResource("live.silentNoBroker", defaultValue: "No stops at the broker now", bundle: bundle)
   }
   /// How long ago the bot wrote the status shown, counting on its own: "Updated 0:12". `age` is
   /// where the counting time goes (`TextSlot`).

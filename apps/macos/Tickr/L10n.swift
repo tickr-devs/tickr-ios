@@ -2438,10 +2438,10 @@ enum L10n {
     static var nextRead: LocalizedStringResource {
       LocalizedStringResource("risk.nextRead", defaultValue: "Next broker read", bundle: L10n.bundle)
     }
-    /// Check: positions whose stop the broker confirmed.
+    /// Check: positions under a stop (confirmed at the broker, or watched by the bot).
     static func stopsCover(_ covered: Int, _ total: Int) -> LocalizedStringResource {
       LocalizedStringResource("risk.stopsCover",
-        defaultValue: "\(covered) of \(total) stops confirmed at the broker",
+        defaultValue: "\(covered) of \(total) positions under a stop",
         bundle: L10n.bundle)
     }
     /// When the bot reads the broker next (New York time).

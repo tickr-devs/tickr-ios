@@ -144,17 +144,10 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       return positions.filter { picked.contains($0.symbol) }
     }
 
-    /// What the silent bot's footnote may say (board PSilentFoot): nil while the bot is not
-    /// silent or any row lacks a confirmed stop (that wins); outside 9:30–16:00 ET, that the
-    /// broker holds no stops then; in the session, that the positions stay under broker stops,
-    /// only when the bot went silent in that same session (else nil).
-    public func silentStops(at now: Date) -> SilentStops? {
-      guard isSilent, !positions.isEmpty,
-        positions.allSatisfy({ $0.stop != nil && $0.stopVerified == true }) else { return nil }
-      guard RegularHours.contains(now) else { return .outsideRegular }
-      guard let last = statusTime, RegularHours.contains(last), RegularHours.sameDay(last, now) else { return nil }
-      return .broker
-    }
+    /// What the silent bot's footnote says (board PSilentFoot), as the bot's watchdog decided it
+    /// (`silent_stops`): nil while the bot is not silent, or from an older bot that sends none.
+    /// The app decides nothing by the clock.
+    public var silentStops: SilentStopsV1? { isSilent ? silentStopsSent : nil }
 
     /// Why entries are paused, in the person's language: a cause this app does not know reads as
     /// "Other reason" (and goes to the diagnostics log); nil when the bot sent none.
@@ -288,44 +281,6 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
 public enum SilentStopsV1: String, Codable, Hashable, Sendable {
   case broker
   case noBroker = "none"
-}
-
-/// The silent bot's footnote: every stop at the broker, or none there outside the regular session.
-public enum SilentStops: Sendable, Equatable {
-  case broker, outsideRegular
-}
-
-/// The regular session the Live Activity names ("9:30–16:00 ET"): Monday to Friday in New York
-/// time. A holiday or a half day holds no position, since the bot trades neither.
-public enum RegularHours {
-  /// The exchange's time zone.
-  static let zoneIdentifier = "America/New_York"
-  /// Minutes after midnight the regular session opens (9:30) and closes (16:00), New York time.
-  static let openMinute = 570
-  static let closeMinute = 960
-  /// Minutes in an hour.
-  static let minutesPerHour = 60
-  /// Gregorian weekdays of the session: Monday (2) to Friday (6).
-  static let weekdays = 2...6
-
-  static var calendar: Calendar {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: zoneIdentifier) ?? .gmt
-    return calendar
-  }
-
-  /// Whether `date` falls in a weekday's 9:30–16:00 New York time.
-  public static func contains(_ date: Date) -> Bool {
-    let parts = calendar.dateComponents([.weekday, .hour, .minute], from: date)
-    guard let weekday = parts.weekday, let hour = parts.hour, let minute = parts.minute else { return false }
-    let minutes = hour * minutesPerHour + minute
-    return weekdays.contains(weekday) && minutes >= openMinute && minutes < closeMinute
-  }
-
-  /// Whether both dates fall on the same New York day.
-  public static func sameDay(_ first: Date, _ second: Date) -> Bool {
-    calendar.isDate(first, inSameDayAs: second)
-  }
 }
 
 /// GET /live-activity: the Live Activity the bot last pushed; `content` only while one is live.

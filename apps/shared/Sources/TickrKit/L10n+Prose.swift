@@ -318,7 +318,7 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). outside_session_only (values: until)
   static var proseReasonOutsideSessionOnly: LocalizedStringResource {
     LocalizedStringResource("kit.prose.outside_session_only",
-      defaultValue: "Available after {until} ET: runs only outside the regular session", bundle: bundle)
+      defaultValue: "Available after {until} ET: runs only outside the bot's trading day", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). replay_running
   static var proseReasonReplayRunning: LocalizedStringResource {

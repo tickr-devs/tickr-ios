@@ -577,15 +577,14 @@ private struct Summary: View {
       .fixedSize(horizontal: false, vertical: true)
   }
 
-  /// The headline's facts on the live day: the status's gate, and the countdown to the regular
-  /// close or the next open from /jobs, on the bot's clock.
+  /// The headline's facts on the live day: the status's gate, and the countdown to the next start
+  /// or end of the bot's trading day from /jobs, on the bot's clock.
   private var facts: HeadlineBanner.Facts {
-    let session = model.jobs?.session
-    let next = model.jobs?.nextSession
+    let boundary = model.jobs?.dayBoundary
     let offset = model.botClockOffset
     let headline = model.headline
     return HeadlineBanner.Facts(gate: EntryGate.make(model.status, headline: headline)) { local in
-      headline.calm ? nil : SessionCountdown.make(session: session, next: next, now: local.addingTimeInterval(offset))
+      headline.calm ? nil : SessionCountdown.make(boundary: boundary, now: local.addingTimeInterval(offset))
     }
   }
 

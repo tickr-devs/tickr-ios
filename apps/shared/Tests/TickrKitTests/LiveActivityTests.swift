@@ -223,7 +223,7 @@ import Testing
   @Test func aSilentBotsRowWithoutAConfirmedStopIsUnprotected() {
     let pending = ActivityPosition(symbol: "B", last: 11, stop: 10, target: nil, unrealizedCents: 100,
       stopVerified: false)
-    let silent = Self.silent([Self.verified("A"), pending, Self.row("C")], since: Self.newYork(10, 40))
+    let silent = Self.silent([Self.verified("A"), pending, Self.row("C")], stops: nil)
     // A confirmed stop is fine; an unconfirmed one, or one from a bot that does not say, is not.
     #expect(silent.positions.map(silent.unprotected) == [false, true, true])
     // While the bot answers, a stop still waiting for the broker is the bot's own to watch.
@@ -242,51 +242,25 @@ import Testing
     #expect(state.shownPositions(limit: 1).map(\.symbol) == ["C"])
   }
 
-  /// 2026-11-30 (a Monday) at `hour`:`minute` New York time (UTC−5).
-  static func newYork(_ hour: Int, _ minute: Int, day: Int = 30) -> Date {
-    var parts = DateComponents(year: 2026, month: 11, day: day, hour: hour, minute: minute)
-    parts.timeZone = TimeZone(identifier: "America/New_York")
-    return Calendar(identifier: .gregorian).date(from: parts) ?? .distantPast
-  }
-
-  static func silent(_ positions: [ActivityPosition], since: Date) -> State {
+  static func silent(_ positions: [ActivityPosition], stops: SilentStopsV1?) -> State {
     State(state: .alarm, dayPnlCents: 0, positions: positions, stopsConfirmedAt: nil,
-      reasonCode: State.botSilent, alarmSymbol: nil, statusAt: Int(since.timeIntervalSince1970))
+      reasonCode: State.botSilent, alarmSymbol: nil, statusAt: 1_764_590_400, silentStopsSent: stops)
   }
 
   static func verified(_ symbol: String) -> ActivityPosition {
     ActivityPosition(symbol: symbol, last: 11, stop: 10, target: nil, unrealizedCents: 100, stopVerified: true)
   }
 
-  @Test func theSilentFootnotePromisesBrokerStopsOnlyWhenTheyWereWorkingInTheSession() {
+  @Test func theSilentFootnoteSaysWhatTheBotSentAndNothingElse() {
     let rows = [Self.verified("A"), Self.verified("B")]
-    #expect(Self.silent(rows, since: Self.newYork(10, 40)).silentStops(at: Self.newYork(10, 45)) == .broker)
-    // A stop the broker had not shown working, or a bot without the field: no promise.
-    let pending = [Self.verified("A"), Self.row("B")]
-    #expect(Self.silent(pending, since: Self.newYork(10, 40)).silentStops(at: Self.newYork(10, 45)) == nil)
-    // Silent since the pre-market: its stops were the bot's own, so no promise in the session.
-    #expect(Self.silent(rows, since: Self.newYork(9, 0)).silentStops(at: Self.newYork(9, 45)) == nil)
-    // Silent since the day before.
-    #expect(Self.silent(rows, since: Self.newYork(15, 0, day: 27)).silentStops(at: Self.newYork(10, 0)) == nil)
-  }
-
-  @Test func outsideTheSessionTheFootnoteSaysTheBrokerHoldsNoStops() {
-    let rows = [Self.verified("A"), Self.verified("B")]
-    #expect(Self.silent(rows, since: Self.newYork(15, 50)).silentStops(at: Self.newYork(16, 0)) == .outsideRegular)
-    #expect(Self.silent(rows, since: Self.newYork(8, 0)).silentStops(at: Self.newYork(9, 29)) == .outsideRegular)
-    // Saturday 2026-11-28.
-    #expect(Self.silent(rows, since: Self.newYork(11, 0, day: 28)).silentStops(at: Self.newYork(11, 5, day: 28))
-      == .outsideRegular)
-  }
-
-  @Test func aRowWithoutAConfirmedStopOrABotThatIsNotSilentGetsNoFootnote() {
-    let noStop = [Self.verified("A"), Self.row("B", stop: nil)]
-    #expect(Self.silent(noStop, since: Self.newYork(10, 40)).silentStops(at: Self.newYork(10, 45)) == nil)
-    #expect(Self.silent(noStop, since: Self.newYork(17, 0)).silentStops(at: Self.newYork(17, 5)) == nil)
-    // An unconfirmed stop wins over the hours too.
-    let pending = [Self.verified("A"), Self.row("B")]
-    #expect(Self.silent(pending, since: Self.newYork(17, 0)).silentStops(at: Self.newYork(17, 5)) == nil)
-    #expect(Self.state([Self.verified("A")]).silentStops(at: Self.newYork(10, 45)) == nil)
+    #expect(Self.silent(rows, stops: .broker).silentStops == .broker)
+    #expect(Self.silent(rows, stops: .noBroker).silentStops == .noBroker)
+    // An older bot that sends none: no footnote, nothing worked out from the clock.
+    #expect(Self.silent(rows, stops: nil).silentStops == nil)
+    // Only while the bot is silent.
+    let open = State(state: .open, dayPnlCents: 0, positions: rows, stopsConfirmedAt: nil, reasonCode: nil,
+      alarmSymbol: nil, statusAt: 1_764_590_400, silentStopsSent: .broker)
+    #expect(open.silentStops == nil)
   }
 
   @Test func stopVerifiedIsReadWhenSentAndAbsentFromAnOlderBot() throws {

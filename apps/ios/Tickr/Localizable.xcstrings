@@ -5050,6 +5050,40 @@
         }
       }
     },
+    "flow.everyStopBot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bought, every stop watched by the bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compradas: %@, todos los stops vigilados por el bot"
+          }
+        }
+      }
+    },
+    "flow.everyStopSplit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ bought, every one under a stop: %2$lld at the broker, %3$lld by the bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compradas: %1$@, todas con stop: %2$lld en el bróker, %3$lld del bot"
+          }
+        }
+      }
+    },
     "flow.fromFound" : {
       "extractionState" : "manual",
       "localizations" : {

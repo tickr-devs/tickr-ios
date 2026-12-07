@@ -4534,13 +4534,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The bot keeps running on its server without this app. Every position has its stop at the broker."
+            "value" : "The bot keeps running on its server without this app. Every position was under a stop."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bot sigue funcionando en su servidor sin esta app. Cada posición tiene su stop en el bróker."
+            "value" : "El bot sigue funcionando en su servidor sin esta app. Cada posición estaba con stop."
           }
         }
       }
@@ -5027,13 +5027,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Closes in"
+            "value" : "Trading ends in"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cierra en"
+            "value" : "Termina en"
           }
         }
       }
@@ -5078,13 +5078,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens in"
+            "value" : "Trading starts in"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre en"
+            "value" : "Empieza en"
           }
         }
       }
@@ -5095,13 +5095,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens"
+            "value" : "Trading starts"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre"
+            "value" : "Empieza"
           }
         }
       }
@@ -9510,13 +9510,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld open · %lld protected by a verified broker stop"
+            "value" : "%lld open · %lld protected"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld abiertas · %lld protegidas por un stop del bróker verificado"
+            "value" : "%lld abiertas · %lld protegidas"
           }
         }
       }
@@ -12910,13 +12910,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Refused during the regular session"
+            "value" : "Refused during the bot's trading day"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rechazado durante la sesión regular"
+            "value" : "Rechazado durante la jornada de trading del bot"
           }
         }
       }
@@ -13972,13 +13972,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Available after {until} ET: runs only outside the regular session"
+            "value" : "Available after {until} ET: runs only outside the bot's trading day"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disponible después de las {until} ET: solo se ejecuta fuera de la sesión regular"
+            "value" : "Disponible después de las {until} ET: solo se ejecuta fuera de la jornada de trading del bot"
           }
         }
       }
@@ -20147,6 +20147,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop verificado en el bróker"
+          }
+        }
+      }
+    },
+    "kit.symbols.passedWatched" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop watched by the bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop vigilado por el bot"
           }
         }
       }

@@ -195,19 +195,19 @@
         }
       }
     },
-    "live.silentOutside" : {
+    "live.silentNoBroker" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No broker stops outside 9:30–16:00 ET"
+            "value" : "No stops at the broker now"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin stops del bróker fuera de 9:30–16:00 ET"
+            "value" : "Sin stops en el bróker ahora"
           }
         }
       }

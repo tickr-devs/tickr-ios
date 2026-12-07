@@ -349,7 +349,7 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). nightly_in_session
   static var proseReasonNightlyInSession: LocalizedStringResource {
     LocalizedStringResource("kit.prose.nightly_in_session",
-      defaultValue: "Refused during the regular session", bundle: bundle)
+      defaultValue: "Refused during the bot's trading day", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). nightly_low_disk (values: free_mb, min_mb)
   static var proseReasonNightlyLowDisk: LocalizedStringResource {

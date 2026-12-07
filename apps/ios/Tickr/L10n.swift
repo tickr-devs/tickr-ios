@@ -418,6 +418,18 @@ enum L10n {
       LocalizedStringResource("flow.everyStop", defaultValue: "\(bought) bought, every stop at the broker",
         bundle: L10n.bundle)
     }
+    /// The same while the bot watches every stop itself: "2 bought, every stop watched by the bot".
+    static func everyStopBot(_ bought: String) -> LocalizedStringResource {
+      LocalizedStringResource("flow.everyStopBot", defaultValue: "\(bought) bought, every stop watched by the bot",
+        bundle: L10n.bundle)
+    }
+    /// The same with stops of both kinds: "3 bought, every one under a stop: 2 at the broker, 1 by
+    /// the bot"; arguments: the bought count, then the stops at the broker and the bot's.
+    static func everyStopSplit(_ bought: String, _ broker: Int, _ watched: Int) -> LocalizedStringResource {
+      LocalizedStringResource("flow.everyStopSplit",
+        defaultValue: "\(bought) bought, every one under a stop: \(broker) at the broker, \(watched) by the bot",
+        bundle: L10n.bundle)
+    }
     /// Under it, small: what the day's screeners found ("from 1,695 found today").
     static func fromFoundToday(_ found: String) -> LocalizedStringResource {
       LocalizedStringResource("flow.fromFoundToday", defaultValue: "from \(found) found today", bundle: L10n.bundle)

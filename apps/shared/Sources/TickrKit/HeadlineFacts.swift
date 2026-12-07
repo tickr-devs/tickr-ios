@@ -1,28 +1,27 @@
 import Foundation
 
-/// The facts beside the status headline (mockup v108): how long until the regular session opens
-/// or closes, and whether the bot may enter. Pure, so both apps and the tests share them.
+/// The facts beside the status headline (mockup v108): how long until the bot's trading day
+/// starts or ends, and whether the bot may enter. Pure, so both apps and the tests share them.
 
-/// How long until the regular session opens or closes, from the bot's `/jobs`: inside today's
-/// session the time to its close; otherwise the time to the next regular open (`next_session`,
-/// from the same exchange calendar, so overnight, over weekends and holidays too), written as a
-/// weekday and time once it is a day or more away ("Opens Mon 09:30"). Nil when neither is known
-/// (the calendar could not answer, an older bot without `next_session` after today's close): nothing
-/// is guessed.
+/// How long until the bot's trading day starts or ends, from the bot's `/jobs` `day_boundary`:
+/// the bot names the next edge and its kind, and the apps only count to it, written as a weekday
+/// and time once a start is a day or more away ("Trading starts Mon 04:00"). Nil when the bot
+/// sends none (the calendar could not answer, an older bot) or the edge has passed before the next
+/// read: nothing is guessed from the clock.
 public struct SessionCountdown: Equatable, Sendable {
   public enum Kind: Equatable, Sendable {
-    /// Before the next regular open, less than a day away: "Opens in 9 h 25 m".
+    /// Before the day starts, less than a day away: "Trading starts in 9 h 25 m".
     case opens
-    /// A day or more before the next regular open: "Opens Mon 09:30".
+    /// A day or more before the day starts: "Trading starts Mon 04:00".
     case opensOn
-    /// Inside the regular session: "Closes in 42 m".
+    /// Inside the bot's trading day: "Trading ends in 42 m".
     case closes
   }
 
   public let kind: Kind
   /// Whole minutes left, rounded up: "1 m" until the very moment, never "0 m".
   public let minutes: Int
-  /// The moment counted to: the open or the close.
+  /// The moment counted to: the day's start or end.
   public let at: Date
 
   /// Seconds in a minute, minutes in an hour, and minutes in a day: from a day away the open is
@@ -37,25 +36,23 @@ public struct SessionCountdown: Equatable, Sendable {
     self.at = at
   }
 
-  /// The countdown at `now` (on the bot's clock) from today's `session` and the `next` regular
-  /// session; nil when neither answers.
-  public static func make(session: SessionTimesV1?, next: NextSessionV1?, now: Date) -> SessionCountdown? {
-    if let session, now >= session.regularOpen.date, now < session.regularClose.date {
-      let close = session.regularClose.date
-      return SessionCountdown(kind: .closes, minutes: wholeMinutes(close.timeIntervalSince(now)), at: close)
+  /// The countdown at `now` (on the bot's clock) to the bot's `boundary`; nil without one or once
+  /// it has passed.
+  public static func make(boundary: DayBoundaryV1?, now: Date) -> SessionCountdown? {
+    guard let boundary, boundary.at.date > now else { return nil }
+    let minutes = wholeMinutes(boundary.at.date.timeIntervalSince(now))
+    switch boundary.kind {
+    case .closes: return SessionCountdown(kind: .closes, minutes: minutes, at: boundary.at.date)
+    case .opens:
+      return SessionCountdown(kind: minutes >= minutesPerDay ? .opensOn : .opens, minutes: minutes, at: boundary.at.date)
     }
-    // Today's open while it is still ahead, from an older bot that sends no `next_session`.
-    let todayOpen = session.map(\.regularOpen.date).flatMap { $0 > now ? $0 : nil }
-    guard let open = next.map(\.regularOpen.date) ?? todayOpen, open > now else { return nil }
-    let minutes = wholeMinutes(open.timeIntervalSince(now))
-    return SessionCountdown(kind: minutes >= minutesPerDay ? .opensOn : .opens, minutes: minutes, at: open)
   }
 
   private static func wholeMinutes(_ seconds: TimeInterval) -> Int {
     Int((seconds / secondsPerMinute).rounded(.up))
   }
 
-  /// "Opens in", "Opens" or "Closes in", in the person's language.
+  /// "Trading starts in", "Trading starts" or "Trading ends in", in the person's language.
   public var label: String {
     switch kind {
     case .opens: String(localized: L10n.countdownOpensIn)
@@ -64,8 +61,8 @@ public struct SessionCountdown: Equatable, Sendable {
     }
   }
 
-  /// The time left, "9 h 25 m" or "42 m" under an hour; a day or more away, the open's weekday and
-  /// New York time, "Mon 09:30".
+  /// The time left, "9 h 25 m" or "42 m" under an hour; a day or more away, the start's weekday
+  /// and New York time, "Mon 04:00".
   public func value(locale: Locale = .autoupdatingCurrent) -> String {
     if kind == .opensOn {
       var weekday = Date.FormatStyle.dateTime.weekday(.abbreviated).locale(locale)

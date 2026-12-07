@@ -284,7 +284,8 @@ private struct PositionDetail: View {
         model.selectedSymbol = position.symbol
         model.selectedTab = .chart
       } label: {
-        LevelsCard(entry: entry, stop: stop, marks: marks, current: marks.map(model.isCurrent) ?? false)
+        LevelsCard(entry: entry, stop: stop, watched: position.stop.state == .watched, marks: marks,
+          current: marks.map(model.isCurrent) ?? false)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
@@ -307,7 +308,7 @@ private struct PositionDetail: View {
   }
 }
 
-/// The design's risk band: entry and broker stop as two dashed levels, with the price since the
+/// The design's risk band: entry and stop as two dashed levels, with the price since the
 /// fill as a line over a soft area, all on one price scale measured in R (entry to stop) so the
 /// entry sits near the middle and the stop near the bottom with room under it. Without bars only
 /// the levels show, with a note that the price line waits for them.
@@ -331,6 +332,8 @@ private struct LevelsCard: View {
   @State private var drawn = false
   let entry: Decimal
   let stop: Decimal?
+  /// Whether the stop is the bot's own, outside the broker's stop hours; its line names the bot.
+  let watched: Bool
   let marks: PositionMarks?
   /// Whether the marks are current; an old last close does not pulse.
   let current: Bool
@@ -383,7 +386,8 @@ private struct LevelsCard: View {
             textColor: Palette.textTertiary, y: height * level(of: entry), width: width)
           if let stop {
             // The lower level's label hangs under its line, so the two labels never meet.
-            line(L10n.Positions.stopLevel(Money.price(stop)), color: Palette.loss, textColor: Palette.lossText,
+            let label = watched ? L10n.Home.stopWatched(Money.price(stop)) : L10n.Positions.stopLevel(Money.price(stop))
+            line(label, color: Palette.loss, textColor: Palette.lossText,
               y: height * level(of: stop), width: width, below: stop < entry)
           }
         }

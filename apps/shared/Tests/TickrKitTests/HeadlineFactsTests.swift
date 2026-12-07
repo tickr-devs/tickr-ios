@@ -2,102 +2,72 @@ import Foundation
 import Testing
 @testable import TickrKit
 
-/// The facts beside the headline (mockup v108): the session countdown and the gate badge.
+/// The facts beside the headline (mockup v108): the countdown to the bot's day edge and the gate badge.
 @Suite struct HeadlineFactsTests {
-  /// A regular session from 09:30 to 16:00 New York (14:30 to 21:00 UTC), as /jobs sends it.
-  static let sessionJSON = """
-    {"day": "2026-11-16", "regular_open": "2026-11-16T14:30:00.000Z",
-     "last_entry_at": "2026-11-16T20:45:00.000Z", "flatten_at": "2026-11-16T20:55:00.000Z",
-     "regular_close": "2026-11-16T21:00:00.000Z", "premarket_open": "2026-11-16T09:00:00.000Z",
-     "extended_close": "2026-11-17T01:00:00.000Z"}
-    """
-
-  func session() throws -> SessionTimesV1 {
-    try Wire.decoder().decode(SessionTimesV1.self, from: Data(Self.sessionJSON.utf8))
-  }
-
   func at(_ text: String) throws -> Date {
     try #require(ISO8601DateFormatter().date(from: text))
   }
 
-  func next(_ day: String, open: String, close: String) throws -> NextSessionV1 {
-    let json = """
-      {"day": "\(day)", "regular_open": "\(open)", "regular_close": "\(close)", "kind": "regular"}
-      """
-    return try Wire.decoder().decode(NextSessionV1.self, from: Data(json.utf8))
+  /// The bot's day edge as /jobs `day_boundary` sends it.
+  func boundary(_ kind: String, _ at: String) throws -> DayBoundaryV1 {
+    let json = #"{"kind": "\#(kind)", "at": "\#(at)"}"#
+    return try Wire.decoder().decode(DayBoundaryV1.self, from: Data(json.utf8))
   }
 
-  /// Today's session from /jobs as next_session names it before its open.
-  func todayNext() throws -> NextSessionV1 {
-    try next("2026-11-16", open: "2026-11-16T14:30:00.000Z", close: "2026-11-16T21:00:00.000Z")
-  }
-
-  @Test("Before the open it counts to the open, in hours and minutes")
+  @Test("Before the bot's day starts it counts to the start, in hours and minutes")
   func opensInHoursAndMinutes() throws {
-    let countdown = try #require(
-      SessionCountdown.make(session: try session(), next: try todayNext(), now: try at("2026-11-16T05:05:00Z")))
-    #expect((countdown.kind, countdown.minutes) == (.opens, 565))
-    #expect(countdown.label == "Opens in")
-    #expect(countdown.value() == "9 h 25 m")
+    // 23:55 New York to Tuesday's 04:00 (09:00 UTC): 4 h 5 m.
+    let countdown = try #require(SessionCountdown.make(
+      boundary: try boundary("opens", "2026-11-17T09:00:00.000Z"), now: try at("2026-11-17T04:55:00Z")))
+    #expect((countdown.kind, countdown.minutes) == (.opens, 245))
+    #expect(countdown.label == "Trading starts in")
+    #expect(countdown.value() == "4 h 5 m")
   }
 
-  @Test("Inside the session it counts to the close; under an hour in minutes only")
+  @Test("Inside the bot's day it counts to its end; under an hour in minutes only")
   func closesInMinutes() throws {
-    let tomorrow = try next("2026-11-17", open: "2026-11-17T14:30:00.000Z", close: "2026-11-17T21:00:00.000Z")
-    let countdown = try #require(
-      SessionCountdown.make(session: try session(), next: tomorrow, now: try at("2026-11-16T20:18:00Z")))
+    // 19:18 New York to the 20:00 end (01:00 UTC).
+    let countdown = try #require(SessionCountdown.make(
+      boundary: try boundary("closes", "2026-11-17T01:00:00.000Z"), now: try at("2026-11-17T00:18:00Z")))
     #expect((countdown.kind, countdown.minutes) == (.closes, 42))
-    #expect(countdown.label == "Closes in")
+    #expect(countdown.label == "Trading ends in")
     #expect(countdown.value() == "42 m")
   }
 
   @Test("Part of a minute counts as a whole one, so it never shows 0 m before the moment")
   func roundsUp() throws {
-    let countdown = SessionCountdown.make(session: try session(), next: try todayNext(),
-      now: try at("2026-11-16T14:29:30Z"))
+    let countdown = SessionCountdown.make(
+      boundary: try boundary("opens", "2026-11-16T09:00:00.000Z"), now: try at("2026-11-16T08:59:30Z"))
     #expect(countdown?.minutes == 1)
     #expect(SessionCountdown(kind: .closes, minutes: 60, at: Date()).value() == "1 h 0 m")
   }
 
-  @Test("After the close it counts to the next session's open, overnight too")
-  func afterTheClose() throws {
-    let tomorrow = try next("2026-11-17", open: "2026-11-17T14:30:00.000Z", close: "2026-11-17T21:00:00.000Z")
-    // 23:05 New York: 10 h 25 m to Tuesday's 09:30.
-    let countdown = try #require(
-      SessionCountdown.make(session: try session(), next: tomorrow, now: try at("2026-11-17T04:05:00Z")))
-    #expect((countdown.kind, countdown.minutes) == (.opens, 625))
-    #expect(countdown.value() == "10 h 25 m")
-  }
-
-  @Test("A day or more away (Friday evening to Monday) it names the weekday and time")
+  @Test("A start a day or more away (Friday evening to Monday) names the weekday and time")
   func weekend() throws {
-    let monday = try next("2026-11-23", open: "2026-11-23T14:30:00.000Z", close: "2026-11-23T21:00:00.000Z")
-    let countdown = try #require(SessionCountdown.make(session: nil, next: monday, now: try at("2026-11-20T22:00:00Z")))
+    let monday = try boundary("opens", "2026-11-23T09:00:00.000Z")
+    let countdown = try #require(SessionCountdown.make(boundary: monday, now: try at("2026-11-21T02:00:00Z")))
     #expect(countdown.kind == .opensOn)
-    #expect(countdown.label == "Opens")
-    #expect(countdown.value(locale: Locale(identifier: "en_US")) == "Mon 09:30")
+    #expect(countdown.label == "Trading starts")
+    #expect(countdown.value(locale: Locale(identifier: "en_US")) == "Mon 04:00")
     // Spanish: the language's own weekday abbreviation ("lun" or "lun."), then the time.
     let spanish = countdown.value(locale: Locale(identifier: "es_US"))
-    #expect(spanish.lowercased().hasPrefix("lun") && spanish.hasSuffix(" 09:30"), "\(spanish)")
+    #expect(spanish.lowercased().hasPrefix("lun") && spanish.hasSuffix(" 04:00"), "\(spanish)")
     // 23 h 59 m is still a countdown.
-    let almost = SessionCountdown.make(session: nil, next: monday, now: try at("2026-11-22T14:31:00Z"))
+    let almost = SessionCountdown.make(boundary: monday, now: try at("2026-11-22T09:01:00Z"))
     #expect(almost?.kind == .opens)
   }
 
-  @Test("At the open it turns to the close; nothing is shown when neither answers")
+  @Test("Nothing is shown without a day edge from the bot, or once it has passed before the next read")
   func boundaries() throws {
-    let countdown = SessionCountdown.make(session: try session(), next: try todayNext(), now: try at("2026-11-16T14:30:00Z"))
-    #expect((countdown?.kind, countdown?.minutes) == (.closes, 390))
-    // After the close without a next session (the calendar could not answer), or no data at all.
-    #expect(SessionCountdown.make(session: try session(), next: nil, now: try at("2026-11-16T21:00:00Z")) == nil)
-    #expect(SessionCountdown.make(session: nil, next: nil, now: try at("2026-11-16T15:00:00Z")) == nil)
-    // An older bot without next_session: today's open while it is ahead.
-    #expect(SessionCountdown.make(session: try session(), next: nil, now: try at("2026-11-16T14:00:00Z"))?.kind == .opens)
+    let end = try boundary("closes", "2026-11-17T01:00:00.000Z")
+    #expect(SessionCountdown.make(boundary: end, now: try at("2026-11-17T01:00:00Z")) == nil)
+    #expect(SessionCountdown.make(boundary: end, now: try at("2026-11-17T01:05:00Z")) == nil)
+    #expect(SessionCountdown.make(boundary: nil, now: try at("2026-11-16T15:00:00Z")) == nil)
   }
 
   /// `swift test` reads the English defaults only; the Spanish texts are read from the catalog
   /// and filled in as the app fills them.
-  @Test("Spanish: «Abre en 9 h 25 m», «Cierra en 42 m»")
+  @Test("Spanish: «Empieza en 9 h 25 m», «Termina en 42 m»")
   func spanish() throws {
     let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
       .deletingLastPathComponent().appending(path: "Sources/TickrKit/Resources/Localizable.xcstrings")
@@ -114,10 +84,10 @@ import Testing
       }
     }
     #expect(try spanish("kit.countdown.opensIn") + " " + filled(try spanish("kit.countdown.hoursMinutes"), 9, 25)
-      == "Abre en 9 h 25 m")
+      == "Empieza en 9 h 25 m")
     #expect(try spanish("kit.countdown.closesIn") + " " + filled(try spanish("kit.countdown.minutes"), 42)
-      == "Cierra en 42 m")
-    #expect(try spanish("kit.countdown.opensOn") == "Abre")
+      == "Termina en 42 m")
+    #expect(try spanish("kit.countdown.opensOn") == "Empieza")
     // Beside a closed gate's badge, as the English "Holding 2 positions · stops verified".
     #expect(filled(try spanish("kit.headline.holding"), 2) + " · " + (try spanish("kit.headline.stopsVerified"))
       == "Posiciones: 2 · stops verificados")

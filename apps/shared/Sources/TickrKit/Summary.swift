@@ -84,7 +84,10 @@ public struct Headline: Equatable, Sendable {
     if !status.positions.isEmpty {
       let count = status.positions.count
       let text = count == 1 ? L10n.headlineHoldingOne : L10n.headlineHolding(count)
-      let detail = count == 1 ? L10n.headlineStopVerified : L10n.headlineStopsVerified
+      // Every stop is protected here; one the bot watches itself is not called verified.
+      let watched = status.positions.contains { $0.stop.state == .watched }
+      let verified = count == 1 ? L10n.headlineStopVerified : L10n.headlineStopsVerified
+      let detail = watched ? L10n.stateWatched : verified
       return Headline(text: String(localized: text), severity: .ok, detail: String(localized: detail))
     }
     if gateClosed {

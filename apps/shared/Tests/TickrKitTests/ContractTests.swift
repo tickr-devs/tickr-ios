@@ -352,7 +352,7 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
     #expect(response.status?.entryBlock?.attention == true)
     let headline = Headline.make(response: response, readFailed: false)
     #expect(headline.severity == .attention)
-    #expect(headline.detail == "1 open · 1 protected by a verified broker stop")
+    #expect(headline.detail == "1 open · 1 protected")
   }
 
   @Test func allowedIsOK() throws {

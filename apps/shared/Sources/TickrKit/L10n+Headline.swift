@@ -36,10 +36,10 @@ extension L10n {
     LocalizedStringResource("kit.headline.entriesWorkingShort", defaultValue: "\(count) entries working", bundle: bundle)
   }
   /// The headline's detail with open positions; arguments: how many are open, and how many of
-  /// them a verified broker stop protects.
+  /// them a stop protects (verified at the broker, or watched by the bot).
   static func headlineProtectedPositions(_ count: Int, _ protected: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.headline.protectedPositions",
-      defaultValue: "\(count) open · \(protected) protected by a verified broker stop", bundle: bundle)
+      defaultValue: "\(count) open · \(protected) protected", bundle: bundle)
   }
 
   /// The headline while the trading gate is closed by configuration (mockup v109).
@@ -63,19 +63,19 @@ extension L10n {
 
   // MARK: Session countdown
 
-  /// Before the regular session: the label in front of the time left.
+  /// Before the bot's trading day starts: the label in front of the time left.
   static var countdownOpensIn: LocalizedStringResource {
-    LocalizedStringResource("kit.countdown.opensIn", defaultValue: "Opens in", bundle: bundle)
+    LocalizedStringResource("kit.countdown.opensIn", defaultValue: "Trading starts in", bundle: bundle)
   }
-  /// Inside the regular session: the label in front of the time left.
+  /// Inside the bot's trading day: the label in front of the time left.
   static var countdownClosesIn: LocalizedStringResource {
-    LocalizedStringResource("kit.countdown.closesIn", defaultValue: "Closes in", bundle: bundle)
+    LocalizedStringResource("kit.countdown.closesIn", defaultValue: "Trading ends in", bundle: bundle)
   }
-  /// A day or more before the next regular open: the label in front of its weekday and time.
+  /// A day or more before the bot's trading day starts: the label in front of its weekday and time.
   static var countdownOpensOn: LocalizedStringResource {
-    LocalizedStringResource("kit.countdown.opensOn", defaultValue: "Opens", bundle: bundle)
+    LocalizedStringResource("kit.countdown.opensOn", defaultValue: "Trading starts", bundle: bundle)
   }
-  /// The next open a day or more away; arguments: its abbreviated weekday, its New York time.
+  /// The next start a day or more away; arguments: its abbreviated weekday, its New York time.
   static func countdownWeekdayTime(_ weekday: String, _ time: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.countdown.weekdayTime", defaultValue: "\(weekday) \(time)", bundle: bundle)
   }
