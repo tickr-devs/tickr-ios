@@ -325,6 +325,21 @@ public struct LiveActivityV1: Codable, Hashable, Sendable {
     active = try c.decode(Bool.self, forKey: .active)
     content = try c.decodeNullable(TickrActivityAttributes.ContentState.self, forKey: .content)
     apiVersion = try c.decodeVersion(forKey: .apiVersion, expected: Wire.apiVersion)
+    if content != nil { try Self.requireKeys(in: c) }
+  }
+
+  /// The schema requires `status_at` and each position's `stop_verified`. The content state
+  /// reads them leniently (a card pushed by an older bot has neither), so this document, which
+  /// starts a card, is refused without them instead.
+  private static func requireKeys(in c: KeyedDecodingContainer<CodingKeys>) throws {
+    typealias State = TickrActivityAttributes.ContentState
+    let content = try c.nestedContainer(keyedBy: State.CodingKeys.self, forKey: .content)
+    _ = try content.decodeNullable(Int.self, forKey: .statusAt)
+    var positions = try content.nestedUnkeyedContainer(forKey: .positions)
+    while !positions.isAtEnd {
+      let position = try positions.nestedContainer(keyedBy: ActivityPosition.CodingKeys.self)
+      _ = try position.decode(Bool.self, forKey: .stopVerified)
+    }
   }
 
   public func encode(to encoder: Encoder) throws {

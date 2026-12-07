@@ -51,8 +51,22 @@ for code, en, es in [
         "The trading calendar cannot say whether the market is open.",
         "El calendario bursátil no puede decir si el mercado está abierto.",
     ),
-    ("outside_regular_session", "Outside the regular session.", "Fuera de la sesión regular."),
+    (
+        "outside_regular_session",
+        "Outside the trading sessions.",
+        "Fuera de las sesiones de trading.",
+    ),
+    (
+        "before_first_entry",
+        "Before the first entry time.",
+        "Antes de la hora de la primera entrada.",
+    ),
     ("after_last_entry", "Past the last entry time.", "Pasada la hora de la última entrada."),
+    (
+        "strategy_not_extended",
+        "The active strategy does not trade in this session.",
+        "La estrategia activa no opera en esta sesión.",
+    ),
     (
         "daily_money_unknown",
         "A trade closed today has fills without a known price.",

@@ -96,11 +96,15 @@ import Testing
     #expect(again == state)
   }
 
+  /// `silent` as the bot's GET /live-activity writes it: every key the schema requires.
+  static let silentDocument = Self.silent.replacingOccurrences(
+    of: "\"unrealized_cents\": 210}", with: "\"unrealized_cents\": 210, \"stop_verified\": true}")
+
   @Test func theBotsLiveCardStartsOnlyWhileOneIsLive() throws {
     let live = try JSONDecoder().decode(LiveActivityV1.self, from: Data("""
-      {"active": true, "content": \(Self.silent), "api_version": 1}
+      {"active": true, "content": \(Self.silentDocument), "api_version": 1}
       """.utf8))
-    #expect(live.shown == (try decode(Self.silent)))
+    #expect(live.shown == (try decode(Self.silentDocument)))
     let none = try JSONDecoder().decode(LiveActivityV1.self, from: Data("""
       {"active": false, "content": null, "api_version": 1}
       """.utf8))
@@ -110,8 +114,23 @@ import Testing
     // Another API version is refused, never used to start a card.
     #expect(throws: DecodingError.self) {
       try JSONDecoder().decode(LiveActivityV1.self, from: Data("""
-        {"active": true, "content": \(Self.silent), "api_version": 2}
+        {"active": true, "content": \(Self.silentDocument), "api_version": 2}
         """.utf8))
+    }
+  }
+
+  @Test func theBotsLiveCardIsRefusedWithoutAKeyTheSchemaRequires() throws {
+    // A pushed content state from an older bot may lack these; the document that starts a card may not.
+    // An unknown key in its place: the key itself is missing.
+    let noStatusAt = Self.silentDocument.replacingOccurrences(of: "\"status_at\"", with: "\"status_at_old\"")
+    let noStopVerified = Self.silent
+    #expect(Self.silentDocument != Self.silent && noStatusAt != Self.silentDocument)
+    for content in [noStatusAt, noStopVerified] {
+      #expect(throws: DecodingError.self) {
+        try JSONDecoder().decode(LiveActivityV1.self, from: Data("""
+          {"active": true, "content": \(content), "api_version": 1}
+          """.utf8))
+      }
     }
   }
 
