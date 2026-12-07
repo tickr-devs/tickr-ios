@@ -411,8 +411,8 @@ the bot pushes (TickrKit `TickrActivityAttributes`), in look B (board PLiveState
 card and the expanded island share one body within the system's 160 pt: the tickr.bot wordmark
 (`StillWordmark`, drawn once with no measuring) beside the day's result, the state line beside
 "Updated m:ss" (a timer from `status_at`), the pause reason or the silent footnote on its own line,
-up to `maxRows` rows (`quietRows` while paused or silent; fewer when the text needs the room,
-`ViewThatFits`), and the Positions (count chip), Chart and Activity buttons, which open those tabs
+up to `maxRows` rows, most urgent first (`quietRows` while paused or silent; one fixed layout per
+state, never `ViewThatFits`, which would stretch the card to 160 pt), and the Positions (count chip), Chart and Activity buttons, which open those tabs
 through `tickrbot://` links (`AppLink`). Every state mark sits in one `markBox`: a ringed teal
 (`accent`) dot while every stop is protected, a plain teal dot with no position open, an amber
 (`warning`) dot while entries are paused, a red (`loss`) ring for a stop not confirmed or the bot's
@@ -446,8 +446,8 @@ wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows gi
 | `knob` | 12 pt | The knob at the last price |
 | `buttonHeight` / `buttonRadius` / `buttonFill` | 30 pt / 9 pt / 16 % | The buttons, a white fill |
 | `chipFill` / `chipHeight` | 24 % / 16 pt | The Positions button's count chip |
-| `cardMargin` / `headerGap` / `buttonsGap` | 20 / 8 / 8 pt | The Lock Screen card's margin; under the wordmark line; extra above the buttons |
-| `maxRows` / `quietRows` | 2 / 1 | Most rows; while paused or silent |
+| `cardMargin` / `headerGap` / `buttonsGap` | 16 / 6 / 4 pt | The Lock Screen card's margin; under the wordmark line; extra above the buttons |
+| `maxRows` / `quietRows` | 1 / 0 | Most rows; while paused or silent |
 | `silentRows` | 0.45 | The rows' opacity while silent or waiting |
 
 ## Candle charts (`Tokens.Chart`)

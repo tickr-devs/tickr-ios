@@ -146,8 +146,8 @@ struct LiveCompactTrailing: View {
 }
 
 /// The Lock Screen card: the wordmark beside the day's result, then the card's body, with the
-/// same margin on every side in every state. The system caps the card at 160 pt, so the body's
-/// rows give way (`LiveCardBody`) before the margin or the spacing does.
+/// same margin on every side in every state, its height the content's own (at most 160 pt, the
+/// system's cap).
 struct LiveLockScreen: View {
   let state: TickrActivityAttributes.ContentState
 
@@ -174,20 +174,16 @@ struct LiveLockContent: View {
 }
 
 /// Everything under the wordmark and the result, the same on the Lock Screen and the expanded
-/// island. The system caps both at 160 pt and never scrolls, so the rows give way when the words
-/// need the room (a pause reason or a silent footnote that wraps, a large text size): the first of
-/// the layouts that fits is drawn, the words and the buttons always whole.
+/// island, within the system's 160 pt: the state line, the pause reason or the silent footnote,
+/// at most one row (the most urgent position; the Positions button counts them all) and the
+/// buttons.
 struct LiveCardBody: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
-    ViewThatFits(in: .vertical) {
-      LiveCardStack(state: state, rows: state.rowLimit)
-      if state.rowLimit > Tokens.LiveActivity.quietRows {
-        LiveCardStack(state: state, rows: Tokens.LiveActivity.quietRows)
-      }
-      LiveCardStack(state: state, rows: .zero)
-    }
+    // One fixed layout per state, never `ViewThatFits`: a fitting choice takes all the height the
+    // system offers, so the card grew to 160 pt and its margins changed from state to state.
+    LiveCardStack(state: state, rows: state.rowLimit)
   }
 }
 

@@ -80,22 +80,21 @@ extension Tokens {
     public static let buttonFill: Double = 0.16
     /// The Positions button's count chip: its white fill, as an opacity, a step above the button's.
     public static let chipFill: Double = 0.24
-    /// The Lock Screen card's margin on every side, in points, the same in every state: rows give
-    /// way before the margin does.
-    public static let cardMargin: CGFloat = 20
+    /// The Lock Screen card's margin on every side, in points, the same in every state.
+    public static let cardMargin: CGFloat = 16
     /// The gap between the wordmark line and the state line, in points.
-    public static let headerGap: CGFloat = 8
+    public static let headerGap: CGFloat = 6
     /// The extra gap above the buttons, in points, on top of the body's own spacing.
-    public static let buttonsGap: CGFloat = 8
+    public static let buttonsGap: CGFloat = 4
     /// The count chip's least height and width, in points.
     public static let chipHeight: CGFloat = 16
     /// Most position rows on the card, whose height the system caps at 160 pt: the count of all
     /// is on the Positions button. Fewer are drawn when the words need the room (`ViewThatFits`
     /// in the card's body): a row never pushes a word or a button out of the card.
-    public static let maxRows = 2
-    /// The rows while entries are paused (the reason takes a line) or the bot is silent (the
-    /// footnote takes one); none when the reason or the footnote wraps.
-    public static let quietRows = 1
+    public static let maxRows = 1
+    /// The rows while entries are paused (the reason takes the row's room) or the bot is silent
+    /// (the footnote does).
+    public static let quietRows = 0
     /// The rows while the bot is silent or a stale activity waits for a late update: as last
     /// pushed, dimmed to this opacity, because nothing newer has arrived (mockups p-livesilent,
     /// p-silentsplit).
