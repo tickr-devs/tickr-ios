@@ -80,8 +80,7 @@ private final class TouchWatch: UIGestureRecognizer, UIGestureRecognizerDelegate
     state = .failed
   }
 
-  func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-    shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+  func gestureRecognizer(_ own: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
     true
   }
 }
