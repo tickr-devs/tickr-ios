@@ -205,7 +205,8 @@ struct LiveCardStack: View {
         LiveStateLine(state: state)
         Spacer(minLength: Tokens.Space.s)
         if let time = state.updatedTime {
-          LiveAge(word: L10n.updatedWord, dimmedWord: L10n.updatedAtWord, time: time, timerWidth: Tokens.LiveActivity.cardTimerWidth,
+          LiveAge(word: L10n.updatedWord, dimmedWord: L10n.updatedAtWord, time: time,
+            timerWidth: Tokens.LiveActivity.cardTimerWidth,
             gap: Tokens.Space.xs)
             .font(Tokens.LiveActivity.caption)
             .foregroundStyle(Palette.textTertiary)
