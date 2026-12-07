@@ -23,6 +23,11 @@ import TickrScreens
     ScreenLayout.pick(idiom: idiom, width: width, window: window, configured: configured)
   }
 
+  @Test func onlyTheIPhoneScreensKeepATabBarTopForPushedScreens() {
+    #expect(ScreenLayout.compact.tabBarTop(kept: 794) == 794)
+    #expect(ScreenLayout.regular.tabBarTop(kept: 794) == nil)
+  }
+
   @Test func iPadInRegularWidthShowsTheMacScreens() {
     #expect(Self.pick(.pad, .regular, Self.iPad) == .regular)
   }

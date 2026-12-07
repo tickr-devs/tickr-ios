@@ -23,6 +23,13 @@ enum ScreenLayout: Equatable {
   /// folded landscape is no wider than this. Read by `pick`.
   static let foldedDuoLength: CGFloat = 678
 
+  /// The kept tab bar top (`tabBarTopKept`) a pushed screen's tour bar room ends at in this
+  /// layout: only the iPhone screens draw a tab bar under their pushed screens; the Mac screens'
+  /// Settings sheet has none, whatever top a compact window left behind.
+  func tabBarTop(kept: CGFloat?) -> CGFloat? {
+    self == .compact ? kept : nil
+  }
+
   /// The layout for a device of `idiom` in a window of `window` points, of size class `width`;
   /// the Mac screens also need a connection to show (the iPhone screens hold the pairing that
   /// makes one). At the accessibility text sizes (`largeText`) the iPhone screens show: they are
@@ -67,6 +74,8 @@ struct AdaptiveRoot: View {
   @State private var window: CGSize = .zero
   /// Where the shown tab bar starts, for the notice to float above it (`TickrTabBar`).
   @State private var tabBarTops: [AppTab: CGFloat] = [:]
+  /// Where the last tab bar shown started, for the tour's bar on a pushed screen.
+  @State private var tabBarTopKept: CGFloat?
   /// The Mac screens' section, kept while the iPhone screens show so that a round trip (fold and
   /// unfold) returns to it, unless a tab was picked meanwhile.
   @State private var section: AppSection = .overview
@@ -113,6 +122,12 @@ struct AdaptiveRoot: View {
     .modifier(NoticeOverlay(barTops: tabBarTops))
     .environment(\.tabBarTops, $tabBarTops)
     .environment(\.tabBarTopsShown, tabBarTops)
+    .environment(\.tabBarTopKept, layout.tabBarTop(kept: tabBarTopKept))
+    .onChange(of: tabBarTops) { _, tops in
+      if let top = tops[model.selectedTab] { tabBarTopKept = top }
+    }
+    // A top from another window size would put the tour's bar off a pushed screen.
+    .onChange(of: window) { tabBarTopKept = tabBarTops[model.selectedTab] }
     // The first-run tour's tips over the screens, under the sheets, in the words of the layout
     // shown (the Mac's screens step between days with arrows).
     .tourHost(layout == .regular ? .screens : .everywhere)
