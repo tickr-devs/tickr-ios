@@ -44,7 +44,7 @@ struct TickrLiveActivity: Widget {
       } compactTrailing: {
         LiveCompactTrailing(state: state)
       } minimal: {
-        LiveMark(tone: state.minimalTone, ringed: state.ringed, waiting: state.waiting)
+        LiveMinimal(state: state)
       }
       .keylineTint(state.tone.fill)
       .contentMargins(.horizontal, Tokens.LiveActivity.expandedMargin, for: .expanded)
@@ -69,6 +69,23 @@ struct LiveCompactLeading: View {
           .foregroundStyle(Palette.textPrimary)
           .fixedSize()
       }
+    }
+  }
+}
+
+/// The minimal island, which iOS shows while another app's activity takes the island: the
+/// wordmark's "t", so the activity reads as Tickr.bot at a glance, or the red "!" while a stop is
+/// not confirmed or the bot is silent.
+struct LiveMinimal: View {
+  let state: TickrActivityAttributes.ContentState
+
+  var body: some View {
+    if !state.waiting, state.state == .alarm {
+      Image(systemName: LiveCompactTrailing.alarmSymbol)
+        .font(Tokens.LiveActivity.compact)
+        .foregroundStyle(Palette.onLoss, Palette.lossFill)
+    } else {
+      WordmarkMark(height: Tokens.LiveActivity.compactMark)
     }
   }
 }

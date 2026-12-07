@@ -32,9 +32,6 @@ extension TickrActivityAttributes.ContentState {
   /// Whether the result and rows are greyed as last pushed: the silent bot, or a late update.
   var muted: Bool { isSilent || waiting }
 
-  /// The minimal island's dot: the day's sign while open, the state's tone otherwise.
-  var minimalTone: Tone { state == .open && !waiting ? Tone.result(dayResult) : tone }
-
   /// The state line's colour: white while open or with no position, else the state's.
   var lineColor: Color {
     if waiting { return Palette.textTertiary }

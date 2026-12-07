@@ -128,7 +128,7 @@ enum LiveSamples {
 }
 
 /// The waiting look on every surface, drawn from the shown content directly: the Lock Screen
-/// card, the compact island's two sides and the minimal dot.
+/// card, the compact island's two sides and the minimal island.
 #Preview {
   let state = LiveSamples.waiting
   VStack(alignment: .leading, spacing: Tokens.Space.l) {
@@ -136,7 +136,7 @@ enum LiveSamples {
     HStack(spacing: Tokens.Space.l) {
       LiveCompactLeading(state: state)
       LiveCompactTrailing(state: state)
-      LiveMark(tone: state.minimalTone, ringed: state.ringed, waiting: state.waiting)
+      LiveMinimal(state: state)
     }
     .padding(Tokens.Space.l)
   }
