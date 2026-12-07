@@ -170,16 +170,30 @@ struct LiveAge: View {
   let timerWidth: CGFloat
   let gap: CGFloat
 
+  /// The dimmed Lock Screen (Always On) shows a timer as words ("6 min"), which no fixed width
+  /// holds: there the age is the status's clock time instead.
+  @Environment(\.isLuminanceReduced) private var dimmed
+
   var body: some View {
     HStack(spacing: gap) {
       Text(word)
         .fixedSize()
-      // A timer text draws from its leading edge whatever its frame's alignment: the trailing
-      // text alignment ends it at the frame's edge.
-      Text(time, style: .timer)
-        .multilineTextAlignment(.trailing)
-        .frame(width: timerWidth, alignment: .trailing)
+      if dimmed {
+        Text(time, style: .time)
+          .fixedSize()
+      } else {
+        // Counts up to `maxAge` and holds there, so it never needs an hour's digits: the
+        // activity is stale (and shows its time) long before. A timer text draws from its
+        // leading edge whatever its frame's alignment: the trailing text alignment ends it at
+        // the frame's edge.
+        Text(timerInterval: time...time.addingTimeInterval(Self.maxAge), countsDown: false)
+          .multilineTextAlignment(.trailing)
+          .frame(width: timerWidth, alignment: .trailing)
+      }
     }
     .monospacedDigit()
   }
+
+  /// The longest age the timer counts to, in seconds: 59:59, the most its width holds.
+  static let maxAge: TimeInterval = 3599
 }
