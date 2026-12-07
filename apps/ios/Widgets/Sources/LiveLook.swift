@@ -166,6 +166,9 @@ struct LiveDayResult: View {
 /// line's trailing edge: a free timer text takes every point offered, and squeezed it wraps.
 struct LiveAge: View {
   let word: LocalizedStringResource
+  /// The word before the clock time on the dimmed Lock Screen ("Updated 2:34 PM"), where "ago"
+  /// words no longer fit; nil shows the clock mark instead.
+  let dimmedWord: LocalizedStringResource?
   let time: Date
   let timerWidth: CGFloat
   let gap: CGFloat
@@ -176,12 +179,18 @@ struct LiveAge: View {
 
   var body: some View {
     HStack(spacing: gap) {
-      Text(word)
-        .fixedSize()
       if dimmed {
+        if let dimmedWord {
+          Text(dimmedWord)
+            .fixedSize()
+        } else {
+          Image(systemName: LiveMark.clockSymbol)
+        }
         Text(time, style: .time)
           .fixedSize()
       } else {
+        Text(word)
+          .fixedSize()
         // Counts up to `maxAge` and holds there, so it never needs an hour's digits: the
         // activity is stale (and shows its time) long before. A timer text draws from its
         // leading edge whatever its frame's alignment: the trailing text alignment ends it at
