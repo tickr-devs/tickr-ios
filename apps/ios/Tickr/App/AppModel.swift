@@ -86,8 +86,8 @@ final class AppModel {
   /// Why it could not be read, if it could not.
   private(set) var configError: String?
   /// The day every tab shows: nil = today, live; else a recorded past day. One day for the whole
-  /// app, as on the Mac: Home's arrows, Activity's calendar and the Chart's day menu all set it,
-  /// and every tab that shows a day's data reads this one (Home showed
+  /// app, as on the Mac: Home's day button and swipe set it (the iPhone picks the day on Home
+  /// only, board PHomeHeader), and every tab that shows a day's data reads this one (Home showed
   /// yesterday's P&L over nothing while every other tab stayed on today).
   var selectedDay: WireDate? {
     didSet {

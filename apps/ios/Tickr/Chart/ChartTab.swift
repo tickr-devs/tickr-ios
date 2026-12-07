@@ -3,8 +3,8 @@ import TickrDesign
 import TickrKit
 
 /// The Chart tab: one symbol's candles on one recorded day, with the bot's indicator lines, its
-/// entry, exit and stop, and the day's trades. Pick the day with the day capsule's calendar (or a swipe
-/// across the top bar), the symbol with the chips, the timeframe under the chart; touch and hold the chart for a candle.
+/// entry, exit and stop, and the day's trades: the day picked on Home (board PHomeHeader). Pick the
+/// symbol with the chips, the timeframe under the chart; touch and hold the chart for a candle.
 /// In landscape (mockup page p-landchart, variant A) the same one column with the chart across the
 /// whole width, its price pane as tall as the screen allows; the chart's controls are behind one
 /// button in the top bar, in a sheet, and the day's cards follow under the chart.
@@ -72,8 +72,8 @@ struct ChartTab: View {
     .toolbarVisibility(.hidden, for: .navigationBar)
     // The symbol and the day stay on top as the screen's own bar, right under the status bar.
     .safeAreaBar(edge: .top) {
-      if let url = app.connection.url, showsBoard {
-        DayBar(chart: chart, url: url, options: openOptions)
+      if app.connection.url != nil, showsBoard {
+        DayBar(chart: chart, options: openOptions)
           .padding(.horizontal, Tokens.Space.m)
           .padding(.vertical, Tokens.Space.s)
           // On Liquid Glass, as the system's own bars: the chart scrolling under it never shows
@@ -357,11 +357,9 @@ struct ChartTab: View {
 }
 
 /// The screen's top bar as on the design (IOS2Chart): the symbol with its last price and the day's
-/// change on one row, "● Live" under it while the day is today, the day's high, low and volume, and
-/// the day capsule ("Today ▾"), whose menu lists every recorded day with its result. A sideways
-/// swipe across the bar changes the day; the chart under it keeps its own drag for panning. At
-/// large text sizes the price goes under the symbol. In landscape a button before the capsule opens
-/// the chart's controls.
+/// change on one row, "● Live" under it while the day is today, and the day's high, low and volume.
+/// The day is picked on Home only (board PHomeHeader). At large text sizes the price goes under the
+/// symbol. In landscape a button at the bar's end opens the chart's controls.
 private struct DayBar: View {
   /// The controls button's glyph (the board's sliders).
   static let optionsSymbol = "slider.horizontal.3"
@@ -369,11 +367,8 @@ private struct DayBar: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dynamicTypeSize) private var typeSize
   let chart: ChartModel
-  let url: URL
   /// Opens the chart's controls; nil where they stand under the chart (portrait).
   let options: (@MainActor () -> Void)?
-  /// The trading day calendar is open.
-  @State private var showsDays = false
 
   var body: some View {
     // One row while it fits; at the largest text sizes the buttons flow onto a line of their own
@@ -390,9 +385,6 @@ private struct DayBar: View {
         ChipFlow(spacing: Tokens.Space.s) { controls }
       }
     }
-    .contentShape(.rect)
-    // Only the bar: a swipe over the chart pans its candles, never the day.
-    .daySwipe(steps, back: { step(to: chart.previousDay) }, forward: { step(to: chart.nextDay) })
   }
 
   /// The symbol over its quote, and "● Live" on today.
@@ -412,7 +404,7 @@ private struct DayBar: View {
     }
   }
 
-  /// The controls button, the day capsule and, on the demo day, its badge.
+  /// The controls button and, on the demo day, its badge.
   @ViewBuilder
   private var controls: some View {
     if let options {
@@ -423,22 +415,11 @@ private struct DayBar: View {
       .accessibilityLabel(Text(ChartText.options))
       .accessibilityIdentifier(AccessibilityID.chartOptions)
     }
-    dayCapsule
-      .skeleton(chart.selectedDay == nil)
     // The screen's own bar stands in for the title row: the demo day's badge ends it, as on
     // every other screen (`ScreenBar`).
     if app.connection.showsDemo {
       EnvironmentBadge.demoDay
     }
-  }
-
-  /// Where the day can go: the demo day and a single recorded day go nowhere.
-  private var steps: DayArrows {
-    DayArrows(locked: chart.dayLocked, canGoBack: chart.previousDay != nil, canGoForward: chart.nextDay != nil)
-  }
-
-  private func step(to day: WireDate?) {
-    if let day { Task { await chart.show(day, from: url) } }
   }
 
   /// "● Live" while the shown day is today: one pulse per new minute bar of the shown symbol (a
@@ -453,46 +434,7 @@ private struct DayBar: View {
     .fixedSize()
   }
 
-  /// The shown day in full, for VoiceOver ("Mon Nov 16 · today").
-  private func fullDay(_ day: WireDate) -> String {
-    let text = DayText.day(day.noonInNewYork)
-    return day == app.today ? String(localized: L10n.Common.today(text)) : text
-  }
-
-  /// The capsule: "Today" on today, else the shown day; a tap opens the trading day calendar
-  /// (`TradingDayPicker`, p-daypick) in a sheet, as on Home. With one day to choose from (the demo
-  /// day, the only recorded day) the day is plain text.
-  @ViewBuilder
-  private var dayCapsule: some View {
-    let caption = chart.isToday ? nil : DayText.day((chart.selectedDay ?? app.today).noonInNewYork)
-    let label = Text(DayWords.label(fullDay(chart.selectedDay ?? app.today)))
-    if steps.visible || (chart.days.isEmpty && !chart.dayLocked) {
-      Button { showsDays = true } label: { DayCapsule(caption: caption) }
-        .buttonStyle(DayButtonStyle())
-        // While the days are read the capsule waits in its place.
-        .disabled(chart.days.isEmpty)
-        .accessibilityLabel(label)
-        .sheet(isPresented: $showsDays) {
-          let open = $showsDays
-          CardSheet(title: DayWords.title, subtitle: nil, close: { open.wrappedValue = false }, rows: { calendar })
-        }
-    } else {
-      DayCapsule(caption: caption, opens: false)
-        .accessibilityLabel(label)
-    }
-  }
-
-  /// The trading day calendar; a pick shows the day (none: today, live) and closes the sheet.
-  private var calendar: some View {
-    TradingDayPicker(days: chart.days, today: app.today, shown: chart.selectedDay ?? app.today,
-      next: app.response?.nextSessionDay) { picked in
-      showsDays = false
-      let day = picked ?? app.today
-      if day != chart.selectedDay { Task { await chart.show(day, from: url) } }
-    }
-  }
-
-  /// The shown candles' high, low and volume, small and dim beside the day capsule, as on the design.
+  /// The shown candles' high, low and volume, small and dim at the bar's end, as on the design.
   private var dayStats: some View {
     let candles = drawnCandles ?? []
     let loading = drawnCandles == nil

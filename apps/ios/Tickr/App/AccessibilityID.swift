@@ -16,8 +16,6 @@ enum AccessibilityID {
   static let stopLeaveOpen = "botControl.leaveOpen"
   /// The command notice floating at the top of the screen.
   static let notice = "notice"
-  /// Activity toolbar button that shows or hides the calendar.
-  static let calendar = "activity.calendar"
   /// Activity's unavailable state of a picked past day whose trades could not be read.
   static let dayUnavailable = "activity.dayUnavailable"
   /// The tab bar's buttons.

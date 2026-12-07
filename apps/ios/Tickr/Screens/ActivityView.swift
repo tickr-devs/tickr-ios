@@ -3,8 +3,8 @@ import TickrDesign
 import TickrKit
 
 /// What happened on a day: the day's result curve, closed trades, signals not taken, and the
-/// journal. Today is live from the status; the day capsule opens the calendar, which picks a recorded
-/// past day, shown read-only from the bot's history.
+/// journal, of the day picked on Home: today live from the status, a recorded past day read-only
+/// from the bot's history.
 struct ActivityView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   enum Pane: String, CaseIterable, Identifiable {
@@ -28,25 +28,10 @@ struct ActivityView: View {
   /// The open positions' marks (last price, R), as on Positions.
   @State private var prices = Container.shared.positionsModel()
   @State private var section: Pane = .trades
-  @State private var showsCalendar = false
 
   var body: some View {
+    // The day is picked on Home only (board PHomeHeader); Activity shows the app's shown day.
     Screen(L10n.App.activity, tab: .activity) {
-      // The day capsule ("Today ▾", IOS2Activity): it opens and closes the calendar of recorded days.
-      Button {
-        showsCalendar.toggle()
-      } label: {
-        DayCapsule(caption: dayCaption)
-      }
-      .buttonStyle(DayButtonStyle())
-      .accessibilityLabel(Text(DayWords.label(fullDay)))
-      .accessibilityAddTraits(showsCalendar ? .isSelected : [])
-      .accessibilityIdentifier(AccessibilityID.calendar)
-    } content: {
-      if showsCalendar, let url = model.connection.url {
-        DayPicker(activity: activity, url: url)
-          .transition(.moving(from: .top, reduceMotion: reduceMotion))
-      }
       if let selected = activity.selectedDay {
         pastDay(selected)
       } else if let status = model.status {
@@ -61,23 +46,21 @@ struct ActivityView: View {
       }
     }
     // Another pane or day replaces the one shown at once: a crossfade laid one pane's words over
-    // the other's. The calendar still slides; a loaded day takes its skeleton's place at once,
-    // without fading or rising (design-system "Loading").
-    .animation(Tokens.Motion.standard, value: showsCalendar)
+    // the other's. A loaded day takes its skeleton's place at once, without fading or rising
+    // (design-system "Loading").
     .loadsInPlace(activity.selectedDay == nil || activity.day != nil)
     .jumps(on: section)
     .jumps(on: activity.selectedDay)
     // A tap on Home's ticker: today's pane that lists the event, its line marked.
     .onChange(of: model.journalFocus?.id, initial: true) { _, id in
       guard id != nil, let event = model.journalFocus else { return }
-      showsCalendar = false
       section = Board.isRefusal(event) ? .skipped : .journal
     }
     .task(id: model.connection.url) {
       guard let url = model.connection.url else { return }
       await activity.loadDays(url)
     }
-    // The app's one shown day: another tab's pick (Home's arrows, the Chart's day menu) shows here.
+    // The app's one shown day, picked on Home, shows here.
     .task(id: ShownDayKey(url: model.connection.url, day: model.selectedDay)) {
       guard let url = model.connection.url else { return }
       await activity.follow(from: url)
@@ -111,23 +94,6 @@ struct ActivityView: View {
         await activity.loadJournal(url, day: day)
       }
     }
-  }
-
-  /// The capsule's caption: nil on today ("Today"), else the chosen past day or the last session
-  /// (a weekend, a day off), never called today.
-  private var dayCaption: String? {
-    if let selected = activity.selectedDay { return DayText.day(selected) }
-    guard let status = model.status, activity.sessionDay(of: status) != activity.today else { return nil }
-    return DayText.day(status.writtenAt.date)
-  }
-
-  /// The shown day in full, for VoiceOver ("Mon Nov 16 · today").
-  private var fullDay: String {
-    if let selected = activity.selectedDay { return DayText.day(selected) }
-    guard let status = model.status else { return String(localized: DayWords.today) }
-    let day = DayText.day(status.writtenAt.date)
-    return String(localized: activity.sessionDay(of: status) == activity.today
-      ? L10n.Common.today(day) : L10n.Activity.lastSession(day))
   }
 
   /// Changes when the status's session or its closed trades change, reloading the session's
@@ -275,244 +241,6 @@ extension ActivityView {
       identifier: AccessibilityID.activitySection)
       .accessibilityElement(children: .contain)
       .accessibilityLabel(Text(L10n.Activity.show))
-  }
-}
-
-/// The calendar of recorded days: one month of Monday-to-Friday weeks, each day tinted by its net
-/// result. Tapping a recorded day shows it; tapping today goes back to the live view.
-private struct DayPicker: View {
-  let activity: ActivityModel
-  let url: URL
-  /// The largest text size the day grid follows (see `body`).
-  static let gridLargest = DynamicTypeSize.xxxLarge
-
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  @Environment(AppModel.self) private var model
-
-  /// Today's live dot pulses once when today's trading changes: a trade closed, a position opened
-  /// or closed (the status's counts); still in between.
-  private var todayEvent: AnyHashable? {
-    guard let status = model.status else { return nil }
-    return AnyHashable([status.tradesToday.count, status.positions.count])
-  }
-
-  var body: some View {
-    VStack(spacing: Tokens.Space.s) {
-      header
-      if activity.selectedDay != nil && dynamicTypeSize.isAccessibilitySize {
-        backToToday
-      }
-      grid
-      if let failure = activity.daysFailure {
-        ReadFailureNote(L10n.Activity.daysFailed, detail: failure)
-      }
-    }
-    .padding(Tokens.Space.l)
-    .tickrCard()
-    .animation(Tokens.Motion.standard, value: activity.month)
-    .sensoryFeedback(.selection, trigger: activity.selectedDay)
-  }
-
-  /// The weekday names over the month's weeks. Five day columns hold a day's number and result
-  /// whole up to `gridLargest`; past it the grid stays at that size (the day's card under it reads
-  /// the day at the full size), as a narrow column would otherwise break "10" or "+104".
-  private var grid: some View {
-    VStack(spacing: Tokens.Space.s) {
-      HStack(spacing: dynamicTypeSize.isAccessibilitySize ? Tokens.Space.s : Tokens.Space.xs) {
-        ForEach(weekdays, id: \.self) { name in
-          Text(verbatim: name)
-            .font(Tokens.Typography.label)
-            .foregroundStyle(Palette.textQuaternary)
-            .frame(maxWidth: .infinity)
-        }
-      }
-      .accessibilityHidden(true)
-      // A new month assembles cell by cell (the board's per-cell fade-up, `Motion.cellStagger` apart).
-      VStack(spacing: Tokens.Space.s) {
-        ForEach(Array(activity.weeks.enumerated()), id: \.offset) { row, week in
-          // Wider gaps at accessibility sizes, where the day numbers fill their cells.
-          HStack(spacing: dynamicTypeSize.isAccessibilitySize ? Tokens.Space.s : Tokens.Space.xs) {
-            ForEach(week.indices, id: \.self) { column in
-              if let cell = week[column] {
-                DayCell(cell: cell, isToday: cell.day == activity.today,
-                  selected: cell.day == (activity.selectedDay ?? activity.today), todayEvent: todayEvent) {
-                  Task { await activity.show(cell.day, from: url) }
-                }
-                .rise(Double(row * week.count + column) * Tokens.Motion.cellStagger)
-              } else {
-                Color.clear.frame(maxWidth: .infinity, minHeight: DayCell.height)
-              }
-            }
-          }
-        }
-      }
-      .id(activity.month)
-    }
-    .dynamicTypeSize(...Self.gridLargest)
-  }
-
-  private var header: some View {
-    // The month arrows always, so earlier months stay reachable; the one that leads nowhere is
-    // dimmed. When the month's words don't fit whole between them (the largest text sizes) the
-    // month takes its own line over the arrows, wrapping only between its words.
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Tokens.Space.s) {
-        previousArrow
-        Spacer(minLength: 0)
-        month(whole: true)
-        // At accessibility sizes the button takes its own row under the month.
-        if activity.selectedDay != nil && !dynamicTypeSize.isAccessibilitySize {
-          backToToday
-        }
-        Spacer(minLength: 0)
-        nextArrow
-      }
-      VStack(spacing: Tokens.Space.xs) {
-        month(whole: false)
-        HStack(spacing: Tokens.Space.s) {
-          previousArrow
-          Spacer(minLength: 0)
-          nextArrow
-        }
-      }
-    }
-    .buttonStyle(.glyph)
-  }
-
-  private var previousArrow: some View {
-    Button {
-      if let month = activity.previousMonth { activity.month = month }
-    } label: {
-      monthArrow(Symbols.previous)
-    }
-    .disabled(activity.previousMonth == nil)
-    .accessibilityLabel(Text(L10n.Activity.previousMonth))
-  }
-
-  private var nextArrow: some View {
-    Button {
-      if let month = activity.nextMonth { activity.month = month }
-    } label: {
-      monthArrow(Symbols.next)
-    }
-    .disabled(activity.nextMonth == nil)
-    .accessibilityLabel(Text(L10n.Activity.nextMonth))
-  }
-
-  /// The month and year over the month's total; `whole`, each on one line, else each wraps
-  /// between its words. The total never breaks inside its amount.
-  @ViewBuilder
-  private func month(whole: Bool) -> some View {
-    if let first = activity.month.firstDay {
-      VStack(spacing: Tokens.Space.xxs) {
-        Text(first, format: .dateTime.month(.wide).year())
-          .font(Tokens.Typography.calloutMono.bold())
-          .foregroundStyle(Palette.textPrimary)
-          .fixedSize(horizontal: whole, vertical: true)
-        // The month's total result under its name, as the Mac shows it beside the month.
-        if let total = DayCalendar.total(of: activity.month, days: activity.days) {
-          Text(L10n.Activity.monthTotal(Money.unbroken(Money.signedUSD(total))))
-            .font(Tokens.Typography.label)
-            .foregroundStyle(Palette.result(total))
-            .fixedSize(horizontal: whole, vertical: true)
-        }
-      }
-      .multilineTextAlignment(.center)
-      .contentTransition(.opacity)
-    }
-  }
-
-  /// A month arrow: the bare glyph in the link colour, dimmed while it leads nowhere.
-  private func monthArrow(_ symbol: String) -> some View {
-    HeaderIcon(symbol: symbol, glass: false).foregroundStyle(Palette.infoText).dimmedWhenDisabled()
-  }
-
-  private var backToToday: some View {
-    TodayButton(L10n.Activity.backToToday) { activity.showToday() }
-      .transition(.scale(scale: Tokens.Motion.enterScale).combined(with: .opacity))
-  }
-
-  /// Short weekday names, Monday to Friday, in the phone's language.
-  private var weekdays: [String] {
-    let names = Calendar.current.shortStandaloneWeekdaySymbols
-    return Array(names[(DayCalendar.monday - 1)...(DayCalendar.friday - 1)])
-  }
-}
-
-/// One weekday of the calendar: its number and, when the bot recorded it, its net result with its
-/// wins and losses.
-private struct DayCell: View {
-  /// Height of a day's cell, in points: a comfortable touch target.
-  static let height: CGFloat = 46
-
-  let cell: DayCalendar.Cell
-  let isToday: Bool
-  let selected: Bool
-  /// Today's real change (see `DayPicker.todayEvent`): one pulse of today's dot per change.
-  let todayEvent: AnyHashable?
-  let action: () -> Void
-
-  var body: some View {
-    let result = cell.summary?.resultUsd.value
-    let shape = RoundedRectangle(cornerRadius: Tokens.Radius.small)
-    Button(action: action) {
-      VStack(spacing: Tokens.Space.xxs) {
-        Text(verbatim: String(cell.day.day))
-          .font(Tokens.Typography.calloutMono.bold())
-          // Inset from the cell's edges, so neighbouring day numbers never touch.
-          .padding(.horizontal, Tokens.Space.xxs)
-        if let result {
-          // figure: a calendar cell's day result in whole dollars without "$" (the IOSActivity
-          // board's compact cell), coloured by the figure as shown.
-          Text(verbatim: Money.signed(result, fractionDigits: 0))
-            .font(Tokens.Typography.annotation)
-            .foregroundStyle(Tone.result(result, fractionDigits: 0).text)
-          if let summary = cell.summary {
-            // Wins and losses side by side when they fit the cell, else one under the other.
-            ViewThatFits(in: .horizontal) {
-              HStack(spacing: Tokens.Space.xxs) { winsLosses(summary) }
-              VStack(spacing: 0) { winsLosses(summary) }
-            }
-            .font(Tokens.Typography.annotation)
-          }
-        } else if isToday {
-          PulseDot(Palette.accent, size: Tokens.Size.dotSmall, event: todayEvent)
-        }
-      }
-      // A margin above and below, so a day's last line (its wins and losses) never sits on the edge.
-      .padding(.vertical, Tokens.Space.xxs)
-      .frame(maxWidth: .infinity, minHeight: Self.height)
-      .foregroundStyle(result == nil && !isToday ? Palette.textQuaternary : Palette.textPrimary)
-      .background {
-        if let result { shape.fill(Palette.result(result).opacity(Tokens.Opacity.wash)) }
-      }
-      .overlay {
-        if selected {
-          shape.strokeBorder(isToday ? Palette.accent : Palette.info, lineWidth: Tokens.Stroke.regular)
-        }
-      }
-      .contentShape(shape)
-    }
-    .buttonStyle(.plain)
-    .disabled(result == nil && !isToday)
-    .accessibilityLabel(Text(verbatim: DayText.day(cell.day.noonInNewYork)))
-    .accessibilityValue(cell.summary.map {
-      Text(verbatim: Money.signedUSD($0.resultUsd.value) + Format.separator
-        + String(localized: L10n.Activity.chipWins($0.wins)) + Format.separator
-        + String(localized: L10n.Activity.chipLosses($0.losses)))
-    } ?? Text(L10n.Activity.noRecords))
-    .accessibilityAddTraits(selected ? .isSelected : [])
-  }
-
-  /// The day's wins ("2W") and losses ("1L"), green and pink when there are any.
-  @ViewBuilder
-  private func winsLosses(_ summary: DaySummary) -> some View {
-    Text(L10n.Activity.calendarWins(summary.wins))
-      .foregroundStyle(Tone.result(Decimal(summary.wins)).text)
-      .fixedSize()
-    Text(L10n.Activity.calendarLosses(summary.losses))
-      .foregroundStyle(Tone.loss(Decimal(summary.losses)).text)
-      .fixedSize()
   }
 }
 

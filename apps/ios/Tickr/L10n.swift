@@ -748,14 +748,6 @@ enum L10n {
     static var hintOpen: LocalizedStringResource {
       LocalizedStringResource("activity.hintOpen", defaultValue: "Open positions", bundle: L10n.bundle)
     }
-    /// A calendar cell's wins, compact: "2W".
-    static func calendarWins(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("activity.calendarWins", defaultValue: "\(count)W", bundle: L10n.bundle)
-    }
-    /// A calendar cell's losses, compact: "1L".
-    static func calendarLosses(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("activity.calendarLosses", defaultValue: "\(count)L", bundle: L10n.bundle)
-    }
     static func chipWins(_ count: Int) -> LocalizedStringResource {
       LocalizedStringResource("activity.chipWins", defaultValue: "\(count) W", bundle: L10n.bundle)
     }
@@ -777,19 +769,6 @@ enum L10n {
     }
     static func lastSession(_ day: String) -> LocalizedStringResource {
       LocalizedStringResource("activity.lastSession", defaultValue: "\(day) · last session", bundle: L10n.bundle)
-    }
-    static var backToToday: LocalizedStringResource {
-      LocalizedStringResource("activity.backToToday", defaultValue: "Today", bundle: L10n.bundle)
-    }
-    /// The shown month's total result, under its name in the calendar.
-    static func monthTotal(_ result: String) -> LocalizedStringResource {
-      LocalizedStringResource("activity.monthTotal", defaultValue: "month \(result)", bundle: L10n.bundle)
-    }
-    static var previousMonth: LocalizedStringResource {
-      LocalizedStringResource("activity.previousMonth", defaultValue: "Previous month", bundle: L10n.bundle)
-    }
-    static var nextMonth: LocalizedStringResource {
-      LocalizedStringResource("activity.nextMonth", defaultValue: "Next month", bundle: L10n.bundle)
     }
     /// A picked past day without trades, by its date ("Mon Nov 16"), so the pick visibly lands.
     static func noTradesOn(_ day: String) -> LocalizedStringResource {
@@ -827,12 +806,6 @@ enum L10n {
     }
     static var retry: LocalizedStringResource {
       LocalizedStringResource("activity.retry", defaultValue: "Try Again", bundle: L10n.bundle)
-    }
-    static var daysFailed: LocalizedStringResource {
-      LocalizedStringResource("activity.daysFailed", defaultValue: "Couldn't list the recorded days", bundle: L10n.bundle)
-    }
-    static var noRecords: LocalizedStringResource {
-      LocalizedStringResource("activity.noRecords", defaultValue: "no records", bundle: L10n.bundle)
     }
     static func pastCounts(_ closed: Int, _ wins: Int, _ losses: Int) -> LocalizedStringResource {
       LocalizedStringResource("activity.pastCounts", defaultValue: "\(closed) closed · \(wins) W · \(losses) L",

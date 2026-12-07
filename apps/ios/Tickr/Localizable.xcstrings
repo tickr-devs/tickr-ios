@@ -239,23 +239,6 @@
         }
       }
     },
-    "activity.backToToday" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoy"
-          }
-        }
-      }
-    },
     "activity.bestWhileOpen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -269,40 +252,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mejor mientras estuvo abierta, como mínimo"
-          }
-        }
-      }
-    },
-    "activity.calendarLosses" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldL"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldP"
-          }
-        }
-      }
-    },
-    "activity.calendarWins" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldW"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldG"
           }
         }
       }
@@ -371,23 +320,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld cerradas · %lld G · %lld P · %lld abiertas"
-          }
-        }
-      }
-    },
-    "activity.daysFailed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't list the recorded days"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron listar los días registrados"
           }
         }
       }
@@ -711,57 +643,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lldm"
-          }
-        }
-      }
-    },
-    "activity.monthTotal" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "month %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mes %@"
-          }
-        }
-      }
-    },
-    "activity.nextMonth" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next month"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mes siguiente"
-          }
-        }
-      }
-    },
-    "activity.noRecords" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no records"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sin registros"
           }
         }
       }
@@ -1119,23 +1000,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abre la posición"
-          }
-        }
-      }
-    },
-    "activity.previousMonth" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Previous month"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mes anterior"
           }
         }
       }
