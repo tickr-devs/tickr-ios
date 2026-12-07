@@ -24,9 +24,11 @@ apps/shared/Sources/TickrKit/CommandSend.swift
 apps/macos/Tickr/MacOwner.swift
 # Capabilities and keychain access groups.
 *.entitlements
-# The rules, their enforcers, and the review and release machinery. docs/design-system.md (the
-# look: tokens, layout, motion) is left to the triage: most interface changes touch it, and its
-# Swift rules are enforced by the checkers below, which stay on this list.
+# The rules, their enforcers, and the review and release machinery. docs/design-system.md is not
+# listed: most interface changes touch it, and it carries rules that no checker here enforces, so
+# a pull request that edits it is sent to the critical-path model only by the triage, which treats
+# a change to the repository rules as critical (TRIAGE_TASK in tickr-infra's
+# .github/scripts/claude_review.py).
 CLAUDE.md
 apps/scripts/check_*
 tests/test_no_*
