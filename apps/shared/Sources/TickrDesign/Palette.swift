@@ -22,6 +22,12 @@ public enum Palette {
   /// The Live Activity's Lock Screen card: black in both appearances, as the Dynamic Island is,
   /// so the card and the island read as one (its texts are drawn in the dark appearance).
   public static let liveCard = Color(light: 0x000000, dark: 0x000000)
+  /// The Live Activity's buttons, opaque: `textPrimary` at 16 % over the black card. A
+  /// translucent white is drawn unevenly by the Lock Screen on a device (one button bare, the
+  /// next faint), so the card uses the colour it would mix to.
+  public static let liveButton = Color(light: 0x252527, dark: 0x252527)
+  /// The Positions button's count chip, opaque: `textPrimary` at 24 % over `liveButton`.
+  public static let liveChip = Color(light: 0x545459, dark: 0x545459)
   /// Inset areas inside a card: charts, wells.
   public static let surfaceSunken = Color(light: 0xF6F8FD, dark: 0x0A0F20)
   /// Card borders, grid lines, tracks of bars and rings.

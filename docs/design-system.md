@@ -445,8 +445,8 @@ wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows gi
 | `figureColumn` | 64 pt | Least width of a row's result, so the bars end together |
 | `barHeight` | 6 pt | The bar's track and fill |
 | `knob` | 12 pt | The knob at the last price |
-| `buttonHeight` / `buttonRadius` / `buttonFill` | 30 pt / 9 pt / 16 % | The buttons, a white fill |
-| `chipFill` / `chipHeight` | 24 % / 16 pt | The Positions button's count chip |
+| `buttonHeight` / `buttonRadius` | 30 pt / 9 pt | The buttons, filled with the opaque `Palette.liveButton` (#252527) |
+| `chipHeight` | 16 pt | The Positions button's count chip, filled with `Palette.liveChip` (#545459) |
 | `cardMargin` / `headerGap` / `buttonsGap` | 16 / 6 / 4 pt | The Lock Screen card's margin; under the wordmark line; extra above the buttons |
 | `expandedButtonsInset` | 8 pt | The buttons' extra side inset in the expanded island, clear of its rounded bottom corners |
 | `maxRows` / `quietRows` | 1 / 0 | Most rows; while silent |
