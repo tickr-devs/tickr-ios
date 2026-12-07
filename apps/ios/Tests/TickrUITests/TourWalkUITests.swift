@@ -7,10 +7,12 @@ import XCTest
 /// Run on a booted Simulator against a running bot API (for example `tickr demo`), with the
 /// recording started first:
 ///   xcrun simctl io booted recordVideo --codec h264 tour.mp4 &
-///   xcodebuild test -project apps/ios/Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" \
+///   TEST_RUNNER_TOUR_WALK=1 xcodebuild test -project apps/ios/Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" \
 ///     -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
 ///     -only-testing:TickrUITests/TourWalkUITests -resultBundlePath walk.xcresult
-/// Environment: TOUR_API (default http://127.0.0.1:8776, the demo) and TOUR_LANGUAGE (default en).
+/// Environment: TOUR_WALK (any value; without it the test is skipped, as a recording tool),
+/// TOUR_API (default http://127.0.0.1:8776, the demo) and TOUR_LANGUAGE (default en), each passed
+/// with the TEST_RUNNER_ prefix.
 @MainActor
 final class TourWalkUITests: XCTestCase {
   private static let defaultAPI = "http://127.0.0.1:8776"
@@ -31,7 +33,10 @@ final class TourWalkUITests: XCTestCase {
     ProcessInfo.processInfo.environment[name]
   }
 
-  func testWalkEveryTip() {
+  func testWalkEveryTip() throws {
+    guard Self.variable("TOUR_WALK") != nil else {
+      throw XCTSkip("TOUR_WALK is not set: the tour walk is a recording tool")
+    }
     continueAfterFailure = false
     XCUIDevice.shared.orientation = .portrait
     let app = XCUIApplication()

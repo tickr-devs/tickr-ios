@@ -3,7 +3,8 @@ import XCTest
 
 /// Walks the first-run tour on the fixture API from its first tip to its last and keeps pictures
 /// of the screen as fast as they can be taken through each move, so every move between tips can
-/// be read frame by frame. It asserts only that the tour starts.
+/// be read frame by frame. It asserts only that the tour starts. A recording tool: it runs only
+/// with TOUR_WALK set (`TEST_RUNNER_TOUR_WALK=1 xcodebuild … test`), never in the UI test job.
 final class TourWalkUITests: XCTestCase {
   /// Environment variable of the fixture API (PreviewAPI.fixturesKey in the app) and its value.
   static let fixturesKey = "TICKR_FIXTURES"
@@ -26,8 +27,15 @@ final class TourWalkUITests: XCTestCase {
   static let timeout: TimeInterval = 10
   static let watchSeconds: TimeInterval = 2.5
 
+  /// Environment variable that asks for the walk.
+  static let walkKey = "TOUR_WALK"
+
   override func setUpWithError() throws {
     continueAfterFailure = false
+    // One named variable of the test process's environment, never the whole of it.
+    guard ProcessInfo.processInfo.environment[Self.walkKey] != nil else {
+      throw XCTSkip("TOUR_WALK is not set: the tour walk is a recording tool")
+    }
   }
 
   @MainActor

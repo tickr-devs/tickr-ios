@@ -90,13 +90,6 @@ import TickrKit
   @Test("With no bar reported the room is the frame less its bottom safe area; whole is the frame")
   func fallbacks() {
     #expect(TourBarRoom.room(measured, whole: false, bottom: nil).maxY == 796)
-    #expect(TourBarRoom.room(measured, whole: true, bottom: nil) == measured.frame)
-  }
-
-  @Test("A pushed screen's whole room ends where the tab bar's top was: the bar keeps its height")
-  func pushedKeepsTheTabBarsTop() {
-    let room = TourBarRoom.room(measured, whole: true, bottom: 796)
-    #expect(room.maxY == 796)
-    #expect(room.width == measured.frame.width)
+    #expect(TourBarRoom.room(measured, whole: true, bottom: 876) == measured.frame)
   }
 }

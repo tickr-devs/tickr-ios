@@ -66,9 +66,6 @@ struct TourBarRoom: ViewModifier {
   let bottom: CGFloat?
   @State private var mark = UUID()
   @State private var measured: Measured?
-  /// The screen left (a tab switched away, a screen pushed over it): it stays built, and its
-  /// geometry or `bottom` may still change, but it reports no room again until it shows.
-  @State private var gone = false
 
   func body(content: Content) -> some View {
     content
@@ -79,31 +76,22 @@ struct TourBarRoom: ViewModifier {
         report(moved: true)
       }
       .onChange(of: bottom) { report(moved: true) }
-      .onAppear {
-        gone = false
-        report(moved: false)
-      }
-      .onDisappear {
-        gone = true
-        Container.shared.tour().roomGone(mark: mark)
-      }
+      .onAppear { report(moved: false) }
+      .onDisappear { Container.shared.tour().roomGone(mark: mark) }
   }
 
   private func report(moved: Bool) {
-    guard let measured, !gone else { return }
+    guard let measured else { return }
     Container.shared.tour().reportRoom(Self.room(measured, whole: whole, bottom: bottom), mark: mark, moved: moved)
   }
 
-  /// The room in `measured`: the whole frame (`whole`), down to `bottom` where given; else the frame less its side safe area,
+  /// The room in `measured`: the whole frame (`whole`); else the frame less its side safe area,
   /// down to `bottom` where the screen's bar reports it, or less its bottom safe area where not.
   /// The frame and its safe area do not tell where a bar drawn in that safe area starts (each
   /// can already count it): the bar's own top is the one bottom that holds.
   static func room(_ measured: Measured, whole: Bool, bottom: CGFloat?) -> CGRect {
     let frame = measured.frame
-    if whole {
-      guard let bottom else { return frame }
-      return CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: max(bottom - frame.minY, 0))
-    }
+    if whole { return frame }
     let insets = measured.insets
     let end = bottom ?? frame.maxY - insets.bottom
     return CGRect(x: frame.minX + insets.leading, y: frame.minY,

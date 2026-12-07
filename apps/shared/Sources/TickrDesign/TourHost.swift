@@ -39,8 +39,7 @@ public extension View {
   /// `whole`: the screen's whole frame (a pushed screen with no tab bar), the bar then standing
   /// where it does with no screen's room, above the window's own safe area.
   /// `bottom`: where the screen's own bar (the iPhone's tab bar) starts, in the window's
-  /// coordinates, once it is drawn: the room ends there; on a whole frame, where the tab bar it
-  /// was pushed over starts, so the bar keeps its height.
+  /// coordinates, once it is drawn: the room ends there.
   func tourBarRoom(whole: Bool = false, bottom: CGFloat? = nil) -> some View {
     modifier(TourBarRoom(whole: whole, bottom: bottom))
   }
