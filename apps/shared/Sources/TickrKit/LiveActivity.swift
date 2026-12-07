@@ -334,17 +334,11 @@ public struct LiveActivityV1: Codable, Hashable, Sendable {
   private static func requireKeys(in c: KeyedDecodingContainer<CodingKeys>) throws {
     typealias State = TickrActivityAttributes.ContentState
     let content = try c.nestedContainer(keyedBy: State.CodingKeys.self, forKey: .content)
-    guard content.contains(.statusAt) else {
-      throw DecodingError.keyNotFound(State.CodingKeys.statusAt,
-        .init(codingPath: content.codingPath, debugDescription: "status_at is required"))
-    }
+    _ = try content.decodeNullable(Int.self, forKey: .statusAt)
     var positions = try content.nestedUnkeyedContainer(forKey: .positions)
     while !positions.isAtEnd {
       let position = try positions.nestedContainer(keyedBy: ActivityPosition.CodingKeys.self)
-      guard position.contains(.stopVerified) else {
-        throw DecodingError.keyNotFound(ActivityPosition.CodingKeys.stopVerified,
-          .init(codingPath: position.codingPath, debugDescription: "stop_verified is required"))
-      }
+      _ = try position.decode(Bool.self, forKey: .stopVerified)
     }
   }
 
