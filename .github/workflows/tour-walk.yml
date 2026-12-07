@@ -1,0 +1,34 @@
+name: tour-walk
+# Scratch: pictures of the macOS tour, tip by tip, light and dark. Never merged.
+on:
+  push:
+    branches: ["claude/tour-walk-*"]
+permissions:
+  contents: read
+jobs:
+  walk:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode
+        run: apps/scripts/select-xcode.sh
+      - name: Largest display mode
+        run: swift apps/scripts/largest-display-mode.swift
+      - name: Walk the tour, light and dark
+        run: |
+          for look in light dark; do
+            TEST_RUNNER_TOUR_APPEARANCE=$look xcodebuild -workspace Tickr.xcworkspace -scheme "Tickr macOS" \
+              -destination "platform=macOS" -derivedDataPath apps/macos/build/xcode \
+              -resultBundlePath "$RUNNER_TEMP/walk-$look.xcresult" CODE_SIGN_IDENTITY=- \
+              "-only-testing:Tickr macOS UITests/TourWalkUITests" test || true
+            mkdir -p "$RUNNER_TEMP/tour-walk/$look"
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/walk-$look.xcresult" \
+              --output-path "$RUNNER_TEMP/tour-walk/$look" || true
+          done
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tour-walk
+          path: ${{ runner.temp }}/tour-walk
