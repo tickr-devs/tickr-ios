@@ -49,10 +49,17 @@ enum LiveActivityTokens {
       }
     }
     Task {
-      for activity in Activity<TickrActivityAttributes>.activities { follow(activity, registrar) }
-      for await activity in Activity<TickrActivityAttributes>.activityUpdates {
+      // `activityUpdates` may also yield an activity that was already there at launch: only one
+      // not seen before is new and ends the others, so an older card never ends a fresh one.
+      var seen = Set<String>()
+      for activity in Activity<TickrActivityAttributes>.activities {
+        seen.insert(activity.id)
         follow(activity, registrar)
-        for other in Activity<TickrActivityAttributes>.activities where other.id != activity.id {
+      }
+      for await activity in Activity<TickrActivityAttributes>.activityUpdates {
+        guard seen.insert(activity.id).inserted else { continue }
+        follow(activity, registrar)
+        for other in Activity<TickrActivityAttributes>.activities where other.id != activity.id && live(other) {
           await other.end(nil, dismissalPolicy: .immediate)
         }
       }
