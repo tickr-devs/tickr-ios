@@ -64,6 +64,12 @@ import Testing
     #expect(stop.state == .refused)
   }
 
+  @Test("A stop state newer than the app reads as unknown, never blanks the flow")
+  func newerStateIsUnknown() throws {
+    let states = try Wire.decoder().decode([FlowStopState].self, from: Data(#"["refused","held_by_moon"]"#.utf8))
+    #expect(states == [.refused, .unknown])
+  }
+
   @Test("Open positions: a missing stop shows as unknown and leads, counted against the positions")
   func open() throws {
     let stops = try #require(FunnelStops(open: [.verified, .missing, .watched]))

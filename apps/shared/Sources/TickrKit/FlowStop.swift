@@ -7,6 +7,13 @@ public enum FlowStopState: String, Codable, Sendable {
   case verified, pending
   case neverVerified = "never_verified"
   case unknown, watched, refused
+
+  /// A state newer than the app reads as `unknown`: the stop is not known to protect the trade,
+  /// and the flow still shows, never blank for one value it cannot name.
+  public init(from decoder: Decoder) throws {
+    let raw = try decoder.singleValueContainer().decode(String.self)
+    self = Self(rawValue: raw) ?? .unknown
+  }
 }
 
 /// One trade of the day and the state of its broker-side stop.
