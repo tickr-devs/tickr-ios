@@ -73,9 +73,9 @@ struct LiveCompactLeading: View {
   }
 }
 
-/// The minimal island, which iOS shows while another app's activity takes the island: the
-/// wordmark's "t", so the activity reads as Tickr.bot at a glance, or the red "!" while a stop is
-/// not confirmed or the bot is silent.
+/// The minimal island, which iOS shows while another app's activity shares the island: the open
+/// positions' count in the day's result colour (grey while nothing new arrives), the red "!"
+/// while a stop is not confirmed or the bot is silent, or the wordmark's "t" with no position open.
 struct LiveMinimal: View {
   let state: TickrActivityAttributes.ContentState
 
@@ -84,8 +84,14 @@ struct LiveMinimal: View {
       Image(systemName: LiveCompactTrailing.alarmSymbol)
         .font(Tokens.LiveActivity.compact)
         .foregroundStyle(Palette.onLoss, Palette.lossFill)
-    } else {
+    } else if state.positions.isEmpty {
       WordmarkMark(height: Tokens.LiveActivity.compactMark)
+    } else {
+      Text(String(state.positions.count))
+        .font(Tokens.LiveActivity.compactFigure)
+        .monospacedDigit()
+        .foregroundStyle(state.muted ? Palette.textTertiary : Palette.result(state.dayResult))
+        .fixedSize()
     }
   }
 }
