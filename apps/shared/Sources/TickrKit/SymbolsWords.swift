@@ -44,10 +44,15 @@ extension SymbolsBoard {
   }
 
   /// The detail's headline: what happened in one word (Entered, Waiting, Skipped, Not entered,
-  /// Dropped, Not reached) and one caption, where it stands and why in short.
-  public static func headline(_ row: SymbolRowV1) -> (title: LocalizedStringResource, caption: String) {
+  /// Dropped, Not reached) and one caption, where it stands and why in short. A passed row whose
+  /// trade's stop the bot watched itself (`stops`, the day's flow) says so instead of the broker.
+  public static func headline(_ row: SymbolRowV1, stops: [FlowStopV1] = [])
+    -> (title: LocalizedStringResource, caption: String) {
     let outcome = SymbolsOutcome(row)
-    if outcome == .passed { return (outcome.title, String(localized: L10n.symbolsPassedDetail)) }
+    if outcome == .passed {
+      let watched = stops.contains { $0.symbol == row.symbol && $0.state == .watched }
+      return (outcome.title, String(localized: watched ? L10n.symbolsPassedWatched : L10n.symbolsPassedDetail))
+    }
     let afterDecision = row.stage.order > SymbolStage.strategy.order
     let title = outcome == .dropped && afterDecision ? L10n.symbolsNotEntered : outcome.title
     let place = String(localized: L10n.symbolsAtStage(String(localized: row.stage.title)))

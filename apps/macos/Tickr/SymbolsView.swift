@@ -686,7 +686,7 @@ private struct SymbolsDetailPanel: View {
         DayLine(closes: plotted.closes, previousClose: plotted.previousClose)
       }
       if let row {
-        let headline = SymbolsBoard.headline(row)
+        let headline = SymbolsBoard.headline(row, stops: model.flow?.stops ?? [])
         SymbolHeadline(headline.title, caption: headline.caption, color: SymbolsOutcome(row).headlineColor)
       }
       if let mover = line.mover {

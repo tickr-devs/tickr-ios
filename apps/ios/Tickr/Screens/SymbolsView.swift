@@ -688,7 +688,7 @@ private struct SymbolDetailScreen: View {
       if row != nil || line.mover != nil {
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
           if let row {
-            let headline = SymbolsBoard.headline(row)
+            let headline = SymbolsBoard.headline(row, stops: model.flow?.stops ?? [])
             SymbolHeadline(headline.title, caption: headline.caption, color: SymbolsOutcome(row).headlineColor)
           }
           if let mover = line.mover {

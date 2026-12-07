@@ -26,4 +26,10 @@ import Testing
     #expect(shown.status?.positions.map(\.stop.price) == read.status?.positions.map(\.stop.price))
     #expect(shown.servedAt == read.servedAt && shown.stale)
   }
+
+  @Test("The holding headline does not call the bot's own stop verified")
+  func holdingHeadline() throws {
+    let headline = Headline.make(response: try response(stale: false).shown, readFailed: false)
+    #expect(headline.detail == "watched by the bot")
+  }
 }

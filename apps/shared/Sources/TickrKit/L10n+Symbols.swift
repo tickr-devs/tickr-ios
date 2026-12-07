@@ -74,6 +74,10 @@ extension L10n {
   static var symbolsPassedDetail: LocalizedStringResource {
     LocalizedStringResource("kit.symbols.passedDetail", defaultValue: "Stop verified at broker", bundle: bundle)
   }
+  /// The same when the bot watched the stop itself (the broker takes no stop that acts then).
+  static var symbolsPassedWatched: LocalizedStringResource {
+    LocalizedStringResource("kit.symbols.passedWatched", defaultValue: "Stop watched by the bot", bundle: bundle)
+  }
   /// Outcome badge: still at a stage, nothing failed; argument: stage.
   static func symbolsAt(_ stage: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.symbols.at", defaultValue: "At \(stage)", bundle: bundle)

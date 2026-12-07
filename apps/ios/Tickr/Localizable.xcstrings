@@ -5062,7 +5062,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ compradas, todos los stops vigilados por el bot"
+            "value" : "Compradas: %@, todos los stops vigilados por el bot"
           }
         }
       }
@@ -5079,7 +5079,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ compradas, todas con stop: %2$lld en el bróker, %3$lld del bot"
+            "value" : "Compradas: %1$@, todas con stop: %2$lld en el bróker, %3$lld del bot"
           }
         }
       }

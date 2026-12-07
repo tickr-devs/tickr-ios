@@ -20151,6 +20151,23 @@
         }
       }
     },
+    "kit.symbols.passedWatched" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop watched by the bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop vigilado por el bot"
+          }
+        }
+      }
+    },
     "kit.symbols.position" : {
       "extractionState" : "manual",
       "localizations" : {
