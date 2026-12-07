@@ -23,6 +23,13 @@ enum ScreenLayout: Equatable {
   /// folded landscape is no wider than this. Read by `pick`.
   static let foldedDuoLength: CGFloat = 678
 
+  /// The kept tab bar top (`tabBarTopKept`) a pushed screen's tour bar room ends at in this
+  /// layout: only the iPhone screens draw a tab bar under their pushed screens; the Mac screens'
+  /// Settings sheet has none, whatever top a compact window left behind.
+  func tabBarTop(kept: CGFloat?) -> CGFloat? {
+    self == .compact ? kept : nil
+  }
+
   /// The layout for a device of `idiom` in a window of `window` points, of size class `width`;
   /// the Mac screens also need a connection to show (the iPhone screens hold the pairing that
   /// makes one). At the accessibility text sizes (`largeText`) the iPhone screens show: they are
@@ -115,7 +122,7 @@ struct AdaptiveRoot: View {
     .modifier(NoticeOverlay(barTops: tabBarTops))
     .environment(\.tabBarTops, $tabBarTops)
     .environment(\.tabBarTopsShown, tabBarTops)
-    .environment(\.tabBarTopKept, tabBarTopKept)
+    .environment(\.tabBarTopKept, layout.tabBarTop(kept: tabBarTopKept))
     .onChange(of: tabBarTops) { _, tops in
       if let top = tops[model.selectedTab] { tabBarTopKept = top }
     }
