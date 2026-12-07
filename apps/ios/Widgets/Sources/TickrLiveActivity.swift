@@ -258,6 +258,7 @@ struct LiveButton: View {
           Text(String(chip))
             .font(Tokens.LiveActivity.caption)
             .monospacedDigit()
+            .fixedSize()
             .padding(.horizontal, Tokens.Space.xs)
             .frame(minWidth: Tokens.LiveActivity.chipHeight, minHeight: Tokens.LiveActivity.chipHeight)
             .background(Capsule().fill(Palette.textPrimary.opacity(Tokens.LiveActivity.chipFill)))
