@@ -156,11 +156,14 @@ enum LiveActivityTokens {
     }
   }
 
+  /// Whether `activity` shows now (live or stale, not ended).
+  private static func live(_ activity: Activity<TickrActivityAttributes>) -> Bool {
+    activity.activityState == .active || activity.activityState == .stale
+  }
+
   /// Whether an activity shows on this phone now (live or stale, not ended).
   private static var showing: Bool {
-    Activity<TickrActivityAttributes>.activities.contains {
-      $0.activityState == .active || $0.activityState == .stale
-    }
+    Activity<TickrActivityAttributes>.activities.contains(where: live)
   }
 
   /// Recorded when `restore` could not read or start the activity.
@@ -170,9 +173,11 @@ enum LiveActivityTokens {
   /// Reports `activity`'s update token, and each new one, until it ends, and keeps its content
   /// until it ends.
   private static func follow(_ activity: Activity<TickrActivityAttributes>, _ registrar: PushRegistrar) {
-    keep(activity.content.state)
+    // Only a live card's content is kept: one that ended while the app was not running clears it.
+    if activity.activityState == .ended { UserDefaults.standard.removeObject(forKey: keptKey) }
+    if live(activity) { keep(activity.content.state) }
     Task {
-      for await content in activity.contentUpdates { keep(content.state) }
+      for await content in activity.contentUpdates where live(activity) { keep(content.state) }
     }
     // An end by the bot or the app passes through `.ended`; a swipe goes straight to
     // `.dismissed`, so only a swiped card's copy stays for `restore`.
