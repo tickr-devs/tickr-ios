@@ -65,6 +65,13 @@ extension Tokens {
     public static let wordmark: CGFloat = 24
     /// The wordmark's "t" in the compact island, in points.
     public static let compactMark: CGFloat = 16
+    /// The minimal island's ring around the "t", in points: fits the 28 pt circle iOS gives a
+    /// minimal presentation set apart from the island.
+    public static let minimalRing: CGFloat = 24
+    /// The ring's line, in points.
+    public static let minimalRingWidth: CGFloat = 2.5
+    /// The "t" inside the minimal island's ring, in points.
+    public static let minimalMark: CGFloat = 12
     /// The gaps between the compact island's "t", state mark and count, in points.
     public static let compactGap: CGFloat = 7
     /// The gap between the compact island's red "!" and its symbol or "Bot", in points.

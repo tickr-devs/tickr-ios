@@ -74,8 +74,8 @@ struct LiveCompactLeading: View {
 }
 
 /// The minimal island, which iOS shows while another app's activity takes the island: the
-/// wordmark's "t", so the activity reads as Tickr.bot at a glance, or the red "!" while a stop is
-/// not confirmed or the bot is silent.
+/// wordmark's "t", so the activity reads as Tickr.bot at a glance, in a ring coloured by the
+/// day's result, or the red "!" while a stop is not confirmed or the bot is silent.
 struct LiveMinimal: View {
   let state: TickrActivityAttributes.ContentState
 
@@ -85,8 +85,18 @@ struct LiveMinimal: View {
         .font(Tokens.LiveActivity.compact)
         .foregroundStyle(Palette.onLoss, Palette.lossFill)
     } else {
-      WordmarkMark(height: Tokens.LiveActivity.compactMark)
+      ZStack {
+        Circle().strokeBorder(ringColor, lineWidth: Tokens.LiveActivity.minimalRingWidth)
+        WordmarkMark(height: Tokens.LiveActivity.minimalMark)
+      }
+      .frame(width: Tokens.LiveActivity.minimalRing, height: Tokens.LiveActivity.minimalRing)
     }
+  }
+
+  /// The ring's colour: the day's result as the card shows it (green up, pink down, grey at
+  /// zero), grey while the bot is silent or the update is late.
+  private var ringColor: Color {
+    state.muted ? Palette.textTertiary : Tone.result(state.dayResult).fill
   }
 }
 
