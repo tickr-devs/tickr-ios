@@ -37,7 +37,7 @@ struct TickrLiveActivity: Widget {
           LiveDayResult(result: state.dayResult, font: Tokens.LiveActivity.headerFigure, muted: state.muted)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          LiveCardBody(state: state)
+          LiveCardBody(state: state, buttonsInset: Tokens.LiveActivity.expandedButtonsInset)
         }
       } compactLeading: {
         LiveCompactLeading(state: state)
@@ -184,19 +184,22 @@ struct LiveLockContent: View {
 /// buttons.
 struct LiveCardBody: View {
   let state: TickrActivityAttributes.ContentState
+  /// The buttons' side inset, in points: the expanded island's rounded bottom corners need one.
+  var buttonsInset: CGFloat = .zero
 
   var body: some View {
     // One fixed layout per state, never `ViewThatFits`: a fitting choice takes all the height the
     // system offers, so the card grew to 160 pt and its margins changed from state to state.
-    LiveCardStack(state: state, rows: state.rowLimit)
+    LiveCardStack(state: state, rows: state.rowLimit, buttonsInset: buttonsInset)
   }
 }
 
-/// The card's body with `rows` position rows: the state line beside "Updated", the pause reason,
-/// the rows, the silent footnote and the buttons.
+/// The card's body with `rows` position rows: the state line (the pause reason while paused) beside
+/// "Updated", the rows, the silent footnote and the buttons.
 struct LiveCardStack: View {
   let state: TickrActivityAttributes.ContentState
   let rows: Int
+  var buttonsInset: CGFloat = .zero
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
@@ -216,12 +219,6 @@ struct LiveCardStack: View {
             .fixedSize(horizontal: false, vertical: true)
         }
       }
-      if let reason = state.pauseLine {
-        Text(reason)
-          .font(Tokens.LiveActivity.line)
-          .foregroundStyle(Palette.warningText)
-          .fixedSize(horizontal: false, vertical: true)
-      }
       if rows > 0 {
         LivePositions(state: state, limit: rows)
       }
@@ -234,6 +231,7 @@ struct LiveCardStack: View {
       }
       LiveButtons(chip: state.positions.isEmpty ? nil : state.positions.count)
         .padding(.top, Tokens.LiveActivity.buttonsGap)
+        .padding(.horizontal, buttonsInset)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }

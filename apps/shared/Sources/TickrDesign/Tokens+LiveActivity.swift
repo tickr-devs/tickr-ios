@@ -52,6 +52,9 @@ extension Tokens {
     /// The expanded island's bottom margin, in points: keeps the buttons above the bottom corners
     /// of the same rounded mask.
     public static let expandedBottomMargin: CGFloat = 20
+    /// The buttons' side inset in the expanded island, in points, on top of `expandedMargin`: the
+    /// bottom corners curve in more than the sides, and cut the outer buttons' corners without it.
+    public static let expandedButtonsInset: CGFloat = 8
     /// The wordmark's mark height in the card's header, in points: its "ickr.bot" is 21 pt.
     public static let wordmark: CGFloat = 24
     /// The wordmark's "t" in the compact island, in points.

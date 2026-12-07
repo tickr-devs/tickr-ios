@@ -410,7 +410,7 @@ The iPhone's Lock Screen card and Dynamic Island (`apps/ios/Widgets`), drawn fro
 the bot pushes (TickrKit `TickrActivityAttributes`), in look B (board PLiveStates). The Lock Screen
 card and the expanded island share one body within the system's 160 pt: the tickr.bot wordmark
 (`StillWordmark`, drawn once with no measuring) beside the day's result, the state line beside
-"Updated m:ss" (a timer from `status_at`), the pause reason or the silent footnote on its own line,
+"Updated m:ss" (a timer from `status_at`), the pause reason in place of the state line while paused, the silent footnote on its own line,
 up to `maxRows` rows, most urgent first (`quietRows` while paused or silent; one fixed layout per
 state, never `ViewThatFits`, which would stretch the card to 160 pt), and the Positions (count chip), Chart and Activity buttons, which open those tabs
 through `tickrbot://` links (`AppLink`). Every state mark sits in one `markBox`: a ringed teal
@@ -447,6 +447,7 @@ wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows gi
 | `buttonHeight` / `buttonRadius` / `buttonFill` | 30 pt / 9 pt / 16 % | The buttons, a white fill |
 | `chipFill` / `chipHeight` | 24 % / 16 pt | The Positions button's count chip |
 | `cardMargin` / `headerGap` / `buttonsGap` | 16 / 6 / 4 pt | The Lock Screen card's margin; under the wordmark line; extra above the buttons |
+| `expandedButtonsInset` | 8 pt | The buttons' extra side inset in the expanded island, clear of its rounded bottom corners |
 | `maxRows` / `quietRows` | 1 / 0 | Most rows; while paused or silent |
 | `silentRows` | 0.45 | The rows' opacity while silent or waiting |
 

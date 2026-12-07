@@ -53,8 +53,10 @@ extension TickrActivityAttributes.ContentState {
     }
   }
 
-  /// The state line as drawn: with its time where it has one.
-  var line: Text { silentLine ?? waitingLine ?? Text(stateLine) }
+  /// The state line as drawn: with its time where it has one, and while paused the reason itself
+  /// (it says that entries are paused and why), so the card and the expanded island keep the
+  /// height of the other states.
+  var line: Text { silentLine ?? waitingLine ?? pauseLine.map { Text($0) } ?? Text(stateLine) }
 
   /// The silent bot's line with the time of its last fresh status: "Bot silent since 10:42".
   var silentLine: Text? {
@@ -70,7 +72,7 @@ extension TickrActivityAttributes.ContentState {
       around: Text(time, style: .time))
   }
 
-  /// Why entries are paused, on its own amber line; nil in any other state or without a reason.
+  /// Why entries are paused, drawn as the state line; nil in any other state or without a reason.
   var pauseLine: String? { state == .paused && !waiting ? pauseReason : nil }
 
   /// The most position rows the card shows: one while the pause reason or the silent footnote
