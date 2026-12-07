@@ -41,6 +41,23 @@ import TickrKit
     #expect(light(settling: true, drawn: nil) == TourLight(area: spot, covered: true))
   }
 
+  @Test("The screens' host dims under Settings' own; Settings' own stays until Settings has closed")
+  func hostsCoverEachOther() {
+    #expect(TourPlace.screens.covers(.settings))
+    #expect(TourPlace.screens.covers(.home))
+    #expect(!TourPlace.screens.draws(.settings))
+    #expect(TourPlace.settings.covers(.settings))
+    #expect(!TourPlace.settings.covers(.home))
+    #expect(!TourPlace.settings.draws(.problems))
+    #expect(TourPlace.everywhere.covers(.settings) && TourPlace.everywhere.draws(.settings))
+  }
+
+  @Test("A settling target holds still once it moves by less than a point")
+  func wholePoints() {
+    #expect(TourLayer.whole(CGRect(x: 20.4, y: 300.2, width: 360, height: 119.8))
+      == TourLayer.whole(CGRect(x: 20.1, y: 299.9, width: 360, height: 120.1)))
+  }
+
   @Test("With nothing lit the light closes to a point at the target, or the layer's middle")
   func lightClosesToAPoint() {
     let point = TourLayer.closed(held, in: CGSize(width: 400, height: 900))
