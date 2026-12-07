@@ -15,6 +15,9 @@
 apps/shared/Sources/TickrKit/BotSession.swift
 apps/ios/Tickr/App/Connection.swift
 *Keychain*
+# Where the session, keychain, sign-in and passkey services are registered.
+apps/shared/Sources/TickrKit/Dependencies.swift
+apps/macos/Tickr/Dependencies.swift
 # Every call to the bot (credentials on each request, and the commands that act on trading).
 apps/shared/Sources/TickrKit/APIClient*
 apps/shared/Sources/TickrKit/APITransport.swift
