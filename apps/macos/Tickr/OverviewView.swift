@@ -1190,6 +1190,7 @@ extension StopState {
     case .pending: return String(localized: L10n.Stop.pending)
     case .missing: return String(localized: L10n.Stop.missing)
     case .unknown: return String(localized: L10n.Stop.unknown)
+    case .watched: return String(localized: L10n.Stop.watched)
     }
   }
 }
@@ -1337,7 +1338,7 @@ private struct SafetyCard: View {
     }
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
-    .tickrCard(radius: Tokens.Radius.large)
+    .tickrCard()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(Self.id)
   }

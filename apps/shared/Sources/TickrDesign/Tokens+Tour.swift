@@ -90,6 +90,11 @@ public extension Tokens {
     /// it is moved again, and how many times a tip moves it again after a scroll stops.
     public static let scrollTolerance: CGFloat = 2
     public static let scrollNudges = 2
+    /// How a screen scrolls a tour target into view: an ease-out that ends exactly, in seconds, so
+    /// the target holds still at once rather than crawl through a spring's tail before the ring
+    /// may move to it.
+    public static let scrollSeconds = 0.35
+    public static let scroll = Animation.easeOut(duration: scrollSeconds)
     /// From one tip to the next the ring and the tip wait until the new target has held still this
     /// long, in seconds (a pushed screen slides in, a form sizes its rows), and at most
     /// `settleLimit` seconds, then move to it once.

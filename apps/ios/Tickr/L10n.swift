@@ -401,6 +401,10 @@ enum L10n {
     static var stopUnknown: LocalizedStringResource {
       LocalizedStringResource("home.stopUnknown", defaultValue: "stop unknown", bundle: L10n.bundle)
     }
+    /// The bot watches the stop itself; argument: its price.
+    static func stopWatched(_ price: String) -> LocalizedStringResource {
+      LocalizedStringResource("home.stopWatched", defaultValue: "bot stop \(price)", bundle: L10n.bundle)
+    }
   }
 
   enum Flow {

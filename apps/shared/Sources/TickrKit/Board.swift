@@ -245,6 +245,7 @@ public enum Board {
     case .pending: return String(localized: L10n.stopPending)
     case .missing: return String(localized: L10n.stopMissing)
     case .unknown: return String(localized: L10n.stopUnknown)
+    case .watched: return String(localized: L10n.stopWatched)
     }
   }
 
@@ -255,6 +256,7 @@ public enum Board {
     case .pending: return String(localized: L10n.statePending)
     case .missing: return String(localized: L10n.stateMissing)
     case .unknown: return String(localized: L10n.stateUnknown)
+    case .watched: return String(localized: L10n.stateWatched)
     }
   }
 

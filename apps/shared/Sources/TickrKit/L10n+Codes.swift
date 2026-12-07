@@ -52,11 +52,21 @@ extension L10n {
   /// Why entries are blocked: outside_regular_session
   static var blockOutsideRegularSession: LocalizedStringResource {
     LocalizedStringResource("kit.block.outside_regular_session",
-      defaultValue: "Outside the regular session.", bundle: bundle)
+      defaultValue: "Outside the trading sessions.", bundle: bundle)
+  }
+  /// Why entries are blocked: before_first_entry
+  static var blockBeforeFirstEntry: LocalizedStringResource {
+    LocalizedStringResource("kit.block.before_first_entry",
+      defaultValue: "Before the first entry time.", bundle: bundle)
   }
   /// Why entries are blocked: after_last_entry
   static var blockAfterLastEntry: LocalizedStringResource {
     LocalizedStringResource("kit.block.after_last_entry", defaultValue: "Past the last entry time.", bundle: bundle)
+  }
+  /// Why entries are blocked: strategy_not_extended
+  static var blockStrategyNotExtended: LocalizedStringResource {
+    LocalizedStringResource("kit.block.strategy_not_extended",
+      defaultValue: "The active strategy does not trade in this session.", bundle: bundle)
   }
   /// Why entries are blocked: daily_money_unknown
   static var blockDailyMoneyUnknown: LocalizedStringResource {

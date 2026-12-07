@@ -233,7 +233,7 @@ struct SymbolsView: View {
       .padding(.horizontal, Tokens.Space.m)
       .padding(.vertical, Tokens.Space.s)
     }
-    .tickrCard(radius: Tokens.Radius.large)
+    .tickrCard()
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text(L10n.Symbols.listLabel))
   }
@@ -273,7 +273,7 @@ struct SymbolsView: View {
       Footnote(L10n.Symbols.selectHint)
         .padding(Tokens.Space.l)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .tickrCard(radius: Tokens.Radius.large)
+        .tickrCard()
     }
   }
 }
@@ -361,7 +361,7 @@ private enum SymbolsSkeleton {
     }
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .tickrCard(radius: Tokens.Radius.large)
+    .tickrCard()
   }
 }
 
@@ -720,7 +720,7 @@ private struct SymbolsDetailPanel: View {
     }
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, alignment: .topLeading)
-    .tickrCard(radius: Tokens.Radius.large)
+    .tickrCard()
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text(L10n.Symbols.detailLabel))
   }

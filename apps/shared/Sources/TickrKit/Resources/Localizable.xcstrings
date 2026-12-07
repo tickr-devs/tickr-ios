@@ -1776,6 +1776,24 @@
         }
       }
     },
+    "kit.block.before_first_entry" : {
+      "comment" : "Why entries are blocked: before_first_entry",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before the first entry time."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de la hora de la primera entrada."
+          }
+        }
+      }
+    },
     "kit.block.bot_starting" : {
       "comment" : "Why entries are blocked: bot_starting",
       "extractionState" : "manual",
@@ -1945,13 +1963,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Outside the regular session."
+            "value" : "Outside the trading sessions."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fuera de la sesión regular."
+            "value" : "Fuera de las sesiones de trading."
           }
         }
       }
@@ -1988,6 +2006,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demasiados stops ejecutados seguidos hoy: sin nuevas entradas hasta mañana."
+          }
+        }
+      }
+    },
+    "kit.block.strategy_not_extended" : {
+      "comment" : "Why entries are blocked: strategy_not_extended",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The active strategy does not trade in this session."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La estrategia activa no opera en esta sesión."
           }
         }
       }
@@ -18809,6 +18845,23 @@
         }
       }
     },
+    "kit.state.watched" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "watched by the bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vigilado por el bot"
+          }
+        }
+      }
+    },
     "kit.stop.chooseBody" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19261,6 +19314,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "STOP ✓"
+          }
+        }
+      }
+    },
+    "kit.stop.watched" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BOT STOP"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STOP DEL BOT"
           }
         }
       }

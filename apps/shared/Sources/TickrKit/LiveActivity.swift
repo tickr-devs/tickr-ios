@@ -29,6 +29,9 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
     /// Unix seconds the bot wrote its last status the watchdog read fresh; nil from a bot that
     /// does not send it yet.
     public let statusAt: Int?
+    /// The silent bot's footnote as the bot's watchdog decided it (`bot_silent` only, else nil):
+    /// every stop at the broker in the regular session, or none there. Nil from an older bot.
+    public let silentStopsSent: SilentStopsV1?
     /// Shown only, never pushed: iOS marked the activity stale (no push came before the stale date
     /// the bot sets), which Apple's coalescing of low-priority pushes causes as well as a silent
     /// server. The rows are as last pushed and the look is calm; only the bot's own `bot_silent`
@@ -48,11 +51,13 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       case reasonCode = "reason_code"
       case alarmSymbol = "alarm_symbol"
       case statusAt = "status_at"
+      case silentStopsSent = "silent_stops"
     }
 
     public init(
       state: LiveActivityState, dayPnlCents: Int, positions: [ActivityPosition], stopsConfirmedAt: Int?,
-      reasonCode: String?, alarmSymbol: String?, statusAt: Int? = nil, waiting: Bool = false
+      reasonCode: String?, alarmSymbol: String?, statusAt: Int? = nil, silentStopsSent: SilentStopsV1? = nil,
+      waiting: Bool = false
     ) {
       self.state = state
       self.dayPnlCents = dayPnlCents
@@ -61,6 +66,7 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       self.reasonCode = reasonCode
       self.alarmSymbol = alarmSymbol
       self.statusAt = statusAt
+      self.silentStopsSent = silentStopsSent
       self.waiting = waiting
     }
 
@@ -73,6 +79,7 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       reasonCode = try c.decodeNullable(String.self, forKey: .reasonCode)
       alarmSymbol = try c.decodeNullable(String.self, forKey: .alarmSymbol)
       statusAt = try c.decodeIfPresent(Int.self, forKey: .statusAt)
+      silentStopsSent = try c.decodeIfPresent(SilentStopsV1.self, forKey: .silentStopsSent)
       waiting = false
     }
 
@@ -85,6 +92,7 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       try c.encodeNullable(reasonCode, forKey: .reasonCode)
       try c.encodeNullable(alarmSymbol, forKey: .alarmSymbol)
       try c.encodeNullable(statusAt, forKey: .statusAt)
+      try c.encodeNullable(silentStopsSent, forKey: .silentStopsSent)
     }
 
     /// The day's result in dollars.
@@ -114,7 +122,8 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       guard stale, state != .alarm, !waiting else { return self }
       return Self(
         state: state, dayPnlCents: dayPnlCents, positions: positions, stopsConfirmedAt: stopsConfirmedAt,
-        reasonCode: reasonCode, alarmSymbol: alarmSymbol, statusAt: statusAt, waiting: true)
+        reasonCode: reasonCode, alarmSymbol: alarmSymbol, statusAt: statusAt, silentStopsSent: silentStopsSent,
+        waiting: true)
     }
 
     /// Whether `position` needs a look: the alarm's position, one without a stop, or, while the
@@ -177,6 +186,9 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
   /// Whether the broker showed the stop working when the bot last read it; nil from a bot that
   /// does not send it, which never counts as working.
   public let stopVerified: Bool?
+  /// Whether the bot itself watched the stop when it last read it (outside the regular session,
+  /// where the broker takes no stop that acts); nil from a bot that does not send it.
+  public let stopWatched: Bool?
   /// The prices' text as decoded (nil for one built in code, written as `Decimal` writes it).
   private var wire: [String: String] = [:]
 
@@ -184,11 +196,12 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
     case symbol, last, stop, target
     case unrealizedCents = "unrealized_cents"
     case stopVerified = "stop_verified"
+    case stopWatched = "stop_watched"
   }
 
   public init(
     symbol: String, last: Decimal?, stop: Decimal?, target: Decimal?, unrealizedCents: Int?,
-    stopVerified: Bool? = nil
+    stopVerified: Bool? = nil, stopWatched: Bool? = nil
   ) {
     self.symbol = symbol
     self.last = last
@@ -196,6 +209,7 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
     self.target = target
     self.unrealizedCents = unrealizedCents
     self.stopVerified = stopVerified
+    self.stopWatched = stopWatched
   }
 
   public init(from decoder: Decoder) throws {
@@ -212,6 +226,7 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
     }
     unrealizedCents = try c.decodeNullable(Int.self, forKey: .unrealizedCents)
     stopVerified = try c.decodeIfPresent(Bool.self, forKey: .stopVerified)
+    stopWatched = try c.decodeIfPresent(Bool.self, forKey: .stopWatched)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -222,11 +237,13 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
     }
     try c.encodeNullable(unrealizedCents, forKey: .unrealizedCents)
     try c.encodeIfPresent(stopVerified, forKey: .stopVerified)
+    try c.encodeIfPresent(stopWatched, forKey: .stopWatched)
   }
 
   public static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.symbol == rhs.symbol && lhs.last == rhs.last && lhs.stop == rhs.stop && lhs.target == rhs.target
       && lhs.unrealizedCents == rhs.unrealizedCents && lhs.stopVerified == rhs.stopVerified
+      && lhs.stopWatched == rhs.stopWatched
   }
 
   public func hash(into hasher: inout Hasher) {
@@ -236,6 +253,7 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
     hasher.combine(target)
     hasher.combine(unrealizedCents)
     hasher.combine(stopVerified)
+    hasher.combine(stopWatched)
   }
 
   /// The unrealized result in dollars.
@@ -263,6 +281,13 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
 
   /// A price as the bot writes it ("12.48"): Decimal's own text, the same in every locale.
   static func text(_ price: Decimal) -> String { price.description }
+}
+
+/// What the bot's watchdog says of the silent bot's stops (`silent_stops`): every position's stop
+/// verified at the broker while the regular session is open, or not.
+public enum SilentStopsV1: String, Codable, Hashable, Sendable {
+  case broker
+  case noBroker = "none"
 }
 
 /// The silent bot's footnote: every stop at the broker, or none there outside the regular session.
@@ -325,6 +350,21 @@ public struct LiveActivityV1: Codable, Hashable, Sendable {
     active = try c.decode(Bool.self, forKey: .active)
     content = try c.decodeNullable(TickrActivityAttributes.ContentState.self, forKey: .content)
     apiVersion = try c.decodeVersion(forKey: .apiVersion, expected: Wire.apiVersion)
+    if content != nil { try Self.requireKeys(in: c) }
+  }
+
+  /// The schema requires `status_at` and each position's `stop_verified`. The content state
+  /// reads them leniently (a card pushed by an older bot has neither), so this document, which
+  /// starts a card, is refused without them instead.
+  private static func requireKeys(in c: KeyedDecodingContainer<CodingKeys>) throws {
+    typealias State = TickrActivityAttributes.ContentState
+    let content = try c.nestedContainer(keyedBy: State.CodingKeys.self, forKey: .content)
+    _ = try content.decodeNullable(Int.self, forKey: .statusAt)
+    var positions = try content.nestedUnkeyedContainer(forKey: .positions)
+    while !positions.isAtEnd {
+      let position = try positions.nestedContainer(keyedBy: ActivityPosition.CodingKeys.self)
+      _ = try position.decode(Bool.self, forKey: .stopVerified)
+    }
   }
 
   public func encode(to encoder: Encoder) throws {

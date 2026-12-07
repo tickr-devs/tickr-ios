@@ -13323,6 +13323,23 @@
         }
       }
     },
+    "stop.watched" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot stop"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop del bot"
+          }
+        }
+      }
+    },
     "stream.fresh" : {
       "extractionState" : "manual",
       "localizations" : {

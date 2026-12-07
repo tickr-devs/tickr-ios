@@ -196,13 +196,8 @@ extension View {
 /// The look of `CardFooterLink`: the row reaching the card's edges under a hairline, tinted under
 /// the pointer, pressed in a little while held.
 struct CardFooterLinkStyle: ButtonStyle {
-  #if os(iOS)
-  /// The card's corner radius, which the tint follows along the bottom edge (iOS cards).
+  /// The card's corner radius, which the tint follows along the bottom edge.
   static let cardRadius = Tokens.Radius.card
-  #else
-  /// The card's corner radius, which the tint follows along the bottom edge (Mac cards).
-  static let cardRadius = Tokens.Radius.large
-  #endif
   @State private var hovered = false
   @Environment(\.footerLinkInline) private var inline
 

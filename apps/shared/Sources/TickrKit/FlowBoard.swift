@@ -95,7 +95,7 @@ public enum FlowBoard {
   /// How an open position's stop colours its mark: verified, waiting, or missing or unknown.
   private static func tone(_ stop: StopState) -> FlowMark.Tone {
     switch stop {
-    case .verified: .normal
+    case .verified, .watched: .normal
     case .pending: .pending
     case .missing, .unknown: .alarm
     }
@@ -106,7 +106,7 @@ public enum FlowBoard {
     switch stop {
     case .pending?: .pending
     case .neverVerified?, .unknown?: .alarm
-    case .verified?, nil: .normal
+    case .verified?, .watched?, nil: .normal
     }
   }
 }

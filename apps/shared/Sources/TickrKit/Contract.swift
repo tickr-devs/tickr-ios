@@ -5,7 +5,10 @@ import Foundation
 
 public enum BotState: String, Codable, Sendable { case starting, running, stopping, stopped }
 
-public enum StopState: String, Codable, Sendable { case verified, pending, missing, unknown }
+/// A position's stop: verified working at the broker, sent and not confirmed, missing, not
+/// known, or watched by the bot itself (outside the regular session, where the broker takes no
+/// stop that acts).
+public enum StopState: String, Codable, Sendable { case verified, pending, missing, unknown, watched }
 
 public enum StreamHealth: String, Codable, Sendable { case fresh, quiet, lost, off }
 

@@ -20,8 +20,6 @@ struct TourTargetMark: ViewModifier {
   @State private var mark = UUID()
   /// Where the view was last drawn, for its next appearance.
   @State private var frame: CGRect?
-  /// The scroll view it is drawn in, which scrolls it into view (`tourScroll`).
-  @Environment(\.tourScroller) private var scroller
   @Environment(\.prewarming) private var prewarming
 
   func body(content: Content) -> some View {
@@ -44,7 +42,7 @@ struct TourTargetMark: ViewModifier {
 
   private func report(_ frame: CGRect) {
     guard !prewarming else { return }
-    Container.shared.tour().report(target, frame: frame, mark: mark, part: part, scroller: scroller)
+    Container.shared.tour().report(target, frame: frame, mark: mark, part: part)
   }
 }
 
@@ -79,6 +77,9 @@ struct TourBarRoom: ViewModifier {
   @State private var mark = UUID()
   @State private var measured: Measured?
   @Environment(\.prewarming) private var prewarming
+  /// The screen left (a tab switched away, a screen pushed over it): it stays built, and its
+  /// geometry or `bottom` may still change, but it reports no room again until it shows.
+  @State private var gone = false
 
   func body(content: Content) -> some View {
     content
@@ -89,24 +90,34 @@ struct TourBarRoom: ViewModifier {
         report(moved: true)
       }
       .onChange(of: bottom) { report(moved: true) }
-      .onAppear { report(moved: false) }
-      .onDisappear { Container.shared.tour().roomGone(mark: mark) }
+      .onAppear {
+        gone = false
+        report(moved: false)
+      }
+      .onDisappear {
+        gone = true
+        Container.shared.tour().roomGone(mark: mark)
+      }
   }
 
   private func report(moved: Bool) {
-    guard !prewarming, let measured else { return }
+    guard !prewarming, let measured, !gone else { return }
     Container.shared.tour().reportRoom(Self.room(measured, whole: whole, bottom: bottom), mark: mark, moved: moved)
   }
 
-  /// The room in `measured`: the whole frame (`whole`); else the frame less its side safe area,
+  /// The room in `measured`: the whole frame (`whole`), down to `bottom` where given; else the frame less its side safe area,
   /// down to `bottom` where the screen's bar reports it, or less its bottom safe area where not.
-  /// A frame laid out above a bar already ends at its top, and its bottom safe area is still the
-  /// bar's: the bar's own top is the only bottom that holds for both.
+  /// The frame and its safe area do not tell where a bar drawn in that safe area starts (each
+  /// can already count it): the bar's own top is the one bottom that holds.
   static func room(_ measured: Measured, whole: Bool, bottom: CGFloat?) -> CGRect {
     let frame = measured.frame
-    if whole { return frame }
+    if whole {
+      guard let bottom else { return frame }
+      // Never past the frame: a top kept from a taller window would put the bar off screen.
+      return CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: max(min(bottom, frame.maxY) - frame.minY, 0))
+    }
     let insets = measured.insets
-    let end = bottom.map { min($0, frame.maxY) } ?? frame.maxY - insets.bottom
+    let end = bottom ?? frame.maxY - insets.bottom
     return CGRect(x: frame.minX + insets.leading, y: frame.minY,
       width: frame.width - insets.leading - insets.trailing, height: max(end - frame.minY, 0))
   }
