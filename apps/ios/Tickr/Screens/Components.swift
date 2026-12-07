@@ -345,8 +345,9 @@ extension View {
   func pushedScreen(_ title: LocalizedStringResource) -> some View {
     navigationTitle(Text(title))
       .background { EdgeSwipeBack() }
-      // The tour's bar stands in the pushed screen, which has no tab bar, from the moment it comes.
-      .tourBarRoom(whole: true)
+      // The tour's bar stands in the pushed screen, which has no tab bar, from the moment it comes,
+      // at the height it has over the tab bar.
+      .modifier(PushedTourRoom())
   }
 
   /// A pushed form's bar (Settings, Configuration): its large title and the app's "‹ `back`".
@@ -460,6 +461,8 @@ extension EnvironmentValues {
   /// The same tops as values, set by the root on each change, for views that follow them (the
   /// tour bar's room).
   @Entry var tabBarTopsShown: [AppTab: CGFloat] = [:]
+  /// Where the last tab bar shown started, kept while a pushed screen covers it.
+  @Entry var tabBarTopKept: CGFloat?
 }
 
 private struct TabBarTopReport: ViewModifier {
@@ -481,6 +484,16 @@ private struct TabBarTopReport: ViewModifier {
       }
       // A pushed screen covers the tab's own screen and its bar.
       .onDisappear { tops.wrappedValue[tab] = nil }
+  }
+}
+
+/// The tour bar's room on a pushed screen: its whole frame, down to where the tab bar it covers
+/// last started, so the bar stands where it did over the tab bar.
+private struct PushedTourRoom: ViewModifier {
+  @Environment(\.tabBarTopKept) private var top
+
+  func body(content: Content) -> some View {
+    content.tourBarRoom(whole: true, bottom: top)
   }
 }
 

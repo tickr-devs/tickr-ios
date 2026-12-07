@@ -67,6 +67,8 @@ struct AdaptiveRoot: View {
   @State private var window: CGSize = .zero
   /// Where the shown tab bar starts, for the notice to float above it (`TickrTabBar`).
   @State private var tabBarTops: [AppTab: CGFloat] = [:]
+  /// Where the last tab bar shown started, for the tour's bar on a pushed screen.
+  @State private var tabBarTopKept: CGFloat?
   /// The Mac screens' section, kept while the iPhone screens show so that a round trip (fold and
   /// unfold) returns to it, unless a tab was picked meanwhile.
   @State private var section: AppSection = .overview
@@ -113,6 +115,10 @@ struct AdaptiveRoot: View {
     .modifier(NoticeOverlay(barTops: tabBarTops))
     .environment(\.tabBarTops, $tabBarTops)
     .environment(\.tabBarTopsShown, tabBarTops)
+    .environment(\.tabBarTopKept, tabBarTopKept)
+    .onChange(of: tabBarTops) { _, tops in
+      if let top = tops.values.first { tabBarTopKept = top }
+    }
     // The first-run tour's tips over the screens, under the sheets, in the words of the layout
     // shown (the Mac's screens step between days with arrows).
     .tourHost(layout == .regular ? .screens : .everywhere)
