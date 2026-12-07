@@ -15,7 +15,9 @@ public enum BlockCode: String, CaseIterable, Sendable {
   case noSessionToday = "no_session_today"
   case calendarUnknown = "calendar_unknown"
   case outsideRegularSession = "outside_regular_session"
+  case beforeFirstEntry = "before_first_entry"
   case afterLastEntry = "after_last_entry"
+  case strategyNotExtended = "strategy_not_extended"
   case dailyMoneyUnknown = "daily_money_unknown"
   case dailyCeiling = "daily_ceiling"
   case weeklyMoneyUnknown = "weekly_money_unknown"
@@ -35,7 +37,9 @@ public enum BlockCode: String, CaseIterable, Sendable {
     case .noSessionToday: L10n.blockNoSessionToday
     case .calendarUnknown: L10n.blockCalendarUnknown
     case .outsideRegularSession: L10n.blockOutsideRegularSession
+    case .beforeFirstEntry: L10n.blockBeforeFirstEntry
     case .afterLastEntry: L10n.blockAfterLastEntry
+    case .strategyNotExtended: L10n.blockStrategyNotExtended
     case .dailyMoneyUnknown: L10n.blockDailyMoneyUnknown
     case .dailyCeiling: L10n.blockDailyCeiling
     case .weeklyMoneyUnknown: L10n.blockWeeklyMoneyUnknown
