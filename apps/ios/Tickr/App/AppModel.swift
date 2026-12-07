@@ -410,7 +410,7 @@ final class AppModel {
     let fresh: StatusResponseV1
     let started = now()
     do {
-      fresh = try await Container.shared.apiClient(connection.endpoint(for: url)).status()
+      fresh = try await Container.shared.apiClient(connection.endpoint(for: url)).status().shown
       guard asked == link else { return false }
       RowMotion.show(fresh, over: response) { response = fresh }
       stopWatch.read(fresh.status)

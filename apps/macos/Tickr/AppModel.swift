@@ -850,7 +850,7 @@ public final class AppModel {
     var current = false
     let started = now()
     do {
-      let fresh = try await client.status()
+      let fresh = try await client.status().shown
       guard asked == link else { return false }
       current = !fresh.stale && fresh.status != nil
       let dayBefore = today
