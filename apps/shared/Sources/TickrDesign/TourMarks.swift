@@ -66,6 +66,9 @@ struct TourBarRoom: ViewModifier {
   let bottom: CGFloat?
   @State private var mark = UUID()
   @State private var measured: Measured?
+  /// The screen left (a tab switched away, a screen pushed over it): it stays built, and its
+  /// geometry or `bottom` may still change, but it reports no room again until it shows.
+  @State private var gone = false
 
   func body(content: Content) -> some View {
     content
@@ -76,12 +79,18 @@ struct TourBarRoom: ViewModifier {
         report(moved: true)
       }
       .onChange(of: bottom) { report(moved: true) }
-      .onAppear { report(moved: false) }
-      .onDisappear { Container.shared.tour().roomGone(mark: mark) }
+      .onAppear {
+        gone = false
+        report(moved: false)
+      }
+      .onDisappear {
+        gone = true
+        Container.shared.tour().roomGone(mark: mark)
+      }
   }
 
   private func report(moved: Bool) {
-    guard let measured else { return }
+    guard let measured, !gone else { return }
     Container.shared.tour().reportRoom(Self.room(measured, whole: whole, bottom: bottom), mark: mark, moved: moved)
   }
 
