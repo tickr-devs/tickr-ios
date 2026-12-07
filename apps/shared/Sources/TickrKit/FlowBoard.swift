@@ -104,8 +104,9 @@ public enum FlowBoard {
   /// How a symbol's broker stop colours its mark: waiting, never confirmed or unknown.
   private static func tone(_ stop: FlowStopState?) -> FlowMark.Tone {
     switch stop {
-    case .pending?: .pending
-    case .neverVerified?, .unknown?, .refused?: .alarm
+    // Closed before its stop was confirmed: no risk now, amber as the stop line says it.
+    case .pending?, .neverVerified?: .pending
+    case .unknown?, .refused?: .alarm
     case .verified?, .watched?, nil: .normal
     }
   }
