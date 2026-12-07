@@ -13,6 +13,7 @@
 *SignIn*
 *Passkey*
 apps/shared/Sources/TickrKit/BotSession.swift
+apps/shared/Sources/TickrKit/PushRegistrar.swift
 apps/ios/Tickr/App/Connection.swift
 *Keychain*
 # Where the session, keychain, sign-in and passkey services are registered.

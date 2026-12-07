@@ -4,8 +4,9 @@ import os
 /// Hands this device's APNs tokens to the bot (POST /push-token): the alert token from the app
 /// delegate, and on iOS the Live Activity's push-to-start and update tokens. A token goes once
 /// the app has reached the bot (an answered status read, or a refusal of this build as too old:
-/// a too-old build keeps its push alerts), and each token of a kind goes once to one address per
-/// run. A registration counts as sent only once the bot took it: a failed one is recorded in the
+/// a too-old build keeps its push alerts), or from launch when the launch's connection is the
+/// bot's own address with a kept sign-in (`launched`), and each token of a kind goes once to one
+/// address per run. A registration counts as sent only once the bot took it: a failed one is recorded in the
 /// diagnostics log and sent again when the app next comes to the front (`activated`), never in a
 /// loop. The token is never logged.
 @MainActor
@@ -26,7 +27,8 @@ public final class PushRegistrar {
   private let identity: PushIdentity?
   /// The newest token of each kind, in hex.
   private var tokens: [PushTokenKind: String] = [:]
-  /// The bot's address, once a status read there has answered.
+  /// The bot's address, once a status read there has answered, or from launch with a kept
+  /// sign-in (`launched`).
   private var endpoint: APIClient.Endpoint?
   private var sent: Set<Sent> = []
   /// Registrations on their way, so a second trigger meanwhile sends none of them again.
@@ -55,16 +57,18 @@ public final class PushRegistrar {
     return registerDue()
   }
 
-  /// The app launched with a kept sign-in (`SignInState.signedIn` from the Keychain): its tokens
-  /// may go to the bot's own address before any status read. A launch the system makes in the
-  /// background, as when the bot starts a Live Activity by push, shows no screen and reads no
-  /// status, so without this the new activity's update token would wait for the app to be opened
-  /// and the bot could not update the activity until then. A later status read at the same
-  /// address (`reached`) sends nothing twice.
+  /// The app launched with `endpoint`, its connection's (nil while it waits for a sign-in): when
+  /// that is the bot's own address with the kept sign-in, tokens go there before any status
+  /// read. A launch the system makes in the background, as when the bot starts a Live Activity by
+  /// push, shows no screen and reads no status, so without this the new activity's update token
+  /// would wait for the app to be opened and the bot could not update the activity until then.
+  /// A development address, the Simulator's token and the demo day register nothing here: they
+  /// wait for a status read (`reached`), as before. A later status read at the same address sends
+  /// nothing twice.
   @discardableResult
-  public func launched(signedIn: Bool) -> Task<Void, Never>? {
-    guard signedIn, endpoint == nil else { return nil }
-    endpoint = APIClient.Endpoint(baseURL: BotAddress.url, signedIn: true)
+  public func launched(_ endpoint: APIClient.Endpoint?) -> Task<Void, Never>? {
+    guard let endpoint, endpoint.signedIn, endpoint.baseURL == BotAddress.url, self.endpoint == nil else { return nil }
+    self.endpoint = endpoint
     return registerDue()
   }
 
