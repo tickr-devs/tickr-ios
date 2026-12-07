@@ -241,7 +241,7 @@ extension FunnelCard {
   /// The day's stops for the summary: their glyph and tone, the warning when a stop does not
   /// protect its position (nil when every one does), and the states the calm sentence counts;
   /// nothing before a buy.
-  fileprivate var protection: (warning: LocalizedStringResource?, symbol: String, tone: Tone, states: [StopState])? {
+  fileprivate var protection: FunnelProtection? {
     guard current || recorded else { return nil }
     let open = recorded ? [] : status.positions.map(\.stop.state)
     let day = (flow?.stops ?? []).map(\.state)
@@ -249,7 +249,7 @@ extension FunnelCard {
     guard !states.isEmpty else { return nil }
     let tone = StopState.stageTone(open: open, day: day)
     let symbol = StopState.combinedSymbol(open + day.map(StopState.init))
-    return (Self.stopWarning(open: open, all: states), symbol, tone, states)
+    return FunnelProtection(warning: Self.stopWarning(open: open, all: states), symbol: symbol, tone: tone, states: states)
   }
 
   /// The summary while every stop protects its position: all at the broker ("9 bought, every stop
@@ -312,4 +312,13 @@ extension FunnelCard {
     let count = symbols.rows.filter { $0.stage == here && $0.state == .dropped }.count
     return count > 0 ? count : nil
   }
+}
+
+/// The funnel summary's stops: the warning when a stop does not protect its position (nil when
+/// every one does), their glyph and tone, and the states the calm sentence counts.
+private struct FunnelProtection {
+  let warning: LocalizedStringResource?
+  let symbol: String
+  let tone: Tone
+  let states: [StopState]
 }
