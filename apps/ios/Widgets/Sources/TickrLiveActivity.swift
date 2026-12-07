@@ -108,20 +108,14 @@ struct LiveCompactTrailing: View {
 }
 
 /// The Lock Screen card: the wordmark beside the day's result, then the card's body, with the
-/// side margin above and below as well whenever everything fits the system's 160 pt; only when
-/// it would not (two rows, a row with a pause reason or a silent footnote) the tighter margin
-/// above and below, before any row gives way.
+/// same margin on every side in every state. The system caps the card at 160 pt, so the body's
+/// rows give way (`LiveCardBody`) before the margin or the spacing does.
 struct LiveLockScreen: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
-    ViewThatFits(in: .vertical) {
-      LiveLockContent(state: state)
-        .padding(Tokens.Space.l)
-      LiveLockContent(state: state)
-        .padding(.horizontal, Tokens.Space.l)
-        .padding(.vertical, Tokens.Space.m)
-    }
+    LiveLockContent(state: state)
+      .padding(Tokens.LiveActivity.cardMargin)
   }
 }
 
@@ -130,7 +124,7 @@ struct LiveLockContent: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+    VStack(alignment: .leading, spacing: Tokens.LiveActivity.headerGap) {
       HStack(alignment: .center, spacing: Tokens.Space.s) {
         StillWordmark(height: Tokens.LiveActivity.wordmark)
         Spacer(minLength: Tokens.Space.s)
@@ -200,6 +194,7 @@ struct LiveCardStack: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       LiveButtons(chip: state.positions.isEmpty ? nil : state.positions.count)
+        .padding(.top, Tokens.LiveActivity.buttonsGap)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }

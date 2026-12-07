@@ -424,8 +424,8 @@ Lock Screen card is `Palette.liveCard`, black, drawn in the dark appearance. Row
 shows the wordmark's "t" (`compactMark`), the mark and the count (`compactGap` apart), and on the
 right one line, since the island's fixed height clips a second: the result (grey while nothing
 new arrives), "! ABCD" or "! Bot" (`compactBadgeGap`). "Updated" is on the card and the expanded
-island. The Lock Screen card keeps `Space.l` all round while everything fits 160 pt, and only
-then takes `Space.m` above and below.
+island. The Lock Screen card keeps `cardMargin` all round in every state, `headerGap` under the
+wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows give way first.
 
 | Token | Value | Use |
 |---|---|---|
@@ -440,8 +440,9 @@ then takes `Space.m` above and below.
 | `figureColumn` | 64 pt | Least width of a row's result, so the bars end together |
 | `barHeight` | 6 pt | The bar's track and fill |
 | `knob` | 12 pt | The knob at the last price |
-| `buttonHeight` / `buttonRadius` / `buttonFill` | 30 pt / 9 pt / 9 % | The buttons, a white fill |
-| `chipFill` / `chipHeight` | 12 % / 16 pt | The Positions button's count chip |
+| `buttonHeight` / `buttonRadius` / `buttonFill` | 30 pt / 9 pt / 16 % | The buttons, a white fill |
+| `chipFill` / `chipHeight` | 24 % / 16 pt | The Positions button's count chip |
+| `cardMargin` / `headerGap` / `buttonsGap` | 20 / 8 / 8 pt | The Lock Screen card's margin; under the wordmark line; extra above the buttons |
 | `maxRows` / `quietRows` | 2 / 1 | Most rows; while paused or silent |
 | `silentRows` | 0.45 | The rows' opacity while silent or waiting |
 
