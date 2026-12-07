@@ -65,20 +65,8 @@ struct LiveRows: View {
   }
 }
 
-/// How the card shows the open positions in the room it has (proposal: the build picks one).
-enum LivePositionsLook {
-  /// Rows with the stop-to-target bar, most urgent first, as many as fit.
-  case rows
-  /// One line of symbol and result chips, most urgent first, and "+N" for the rest.
-  case chips
-  /// One line: the best and the worst position by result.
-  case summary
-
-  /// The look this build draws.
-  static let current: LivePositionsLook = .rows
-}
-
-/// The open positions in the card's body, in `LivePositionsLook.current`.
+/// The open positions in the card's body: one position as its row with the stop-to-target bar;
+/// two or more as one line of chips, most urgent first, and "+N" for the rest.
 struct LivePositions: View {
   let state: TickrActivityAttributes.ContentState
   /// The most rows the card has room for.
@@ -86,13 +74,10 @@ struct LivePositions: View {
 
   var body: some View {
     Group {
-      switch LivePositionsLook.current {
-      case .rows:
+      if state.positions.count == 1 {
         LiveRows(state: state, limit: limit)
-      case .chips:
+      } else {
         LiveChips(state: state)
-      case .summary:
-        LiveSummary(state: state)
       }
     }
     .opacity(state.muted ? Tokens.LiveActivity.silentRows : 1)
@@ -108,6 +93,7 @@ struct LiveChip: View {
     HStack(spacing: Tokens.Space.xs) {
       if alarmed {
         Image(systemName: LiveCompactTrailing.alarmSymbol)
+          .font(Tokens.LiveActivity.symbol)
           .foregroundStyle(Palette.onLoss, Palette.lossFill)
       }
       Text(position.symbol)
@@ -144,37 +130,5 @@ struct LiveChips: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-  }
-}
-
-/// One line: the best position on the left and the worst on the right; with one position, its
-/// chip. A position that needs a look takes the left place instead, red behind its "!".
-struct LiveSummary: View {
-  let state: TickrActivityAttributes.ContentState
-
-  var body: some View {
-    let ranked = state.rankedPositions
-    let byResult = state.positions.sorted { ($0.unrealizedCents ?? .zero) > ($1.unrealizedCents ?? .zero) }
-    HStack(spacing: Tokens.Space.m) {
-      if let first = ranked.first, state.alarmed(first) || ranked.count == 1 {
-        LiveChip(position: first, alarmed: state.alarmed(first))
-      } else if let best = byResult.first {
-        summaryText(L10n.best(best.symbol, best.unrealized.map(Money.signedUSD) ?? ApiText.missing),
-          result: best.unrealized)
-      }
-      Spacer(minLength: Tokens.Space.s)
-      if ranked.count > 1, let worst = byResult.last {
-        summaryText(L10n.worst(worst.symbol, worst.unrealized.map(Money.signedUSD) ?? ApiText.missing),
-          result: worst.unrealized)
-      }
-    }
-  }
-
-  private func summaryText(_ text: LocalizedStringResource, result: Decimal?) -> some View {
-    Text(text)
-      .font(Tokens.LiveActivity.figure)
-      .monospacedDigit()
-      .foregroundStyle(result.map(Palette.result) ?? Palette.textQuaternary)
-      .fixedSize()
   }
 }

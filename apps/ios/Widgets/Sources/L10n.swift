@@ -86,14 +86,6 @@ enum L10n {
   static func more(_ count: Int) -> LocalizedStringResource {
     LocalizedStringResource("live.more", defaultValue: "+\(count)", bundle: bundle)
   }
-  /// The summary's best position: "Best ABCD +$4.10".
-  static func best(_ symbol: String, _ result: String) -> LocalizedStringResource {
-    LocalizedStringResource("live.best", defaultValue: "Best \(symbol) \(result)", bundle: bundle)
-  }
-  /// The summary's worst position: "Worst KLMN −$1.20".
-  static func worst(_ symbol: String, _ result: String) -> LocalizedStringResource {
-    LocalizedStringResource("live.worst", defaultValue: "Worst \(symbol) \(result)", bundle: bundle)
-  }
   /// The short word before the compact island's counting age: "Refresh 0:37" ("Hace 0:37"): short in
   /// every language, so the island stays narrow.
   static var ageWord: LocalizedStringResource {
