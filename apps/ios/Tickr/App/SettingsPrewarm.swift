@@ -12,22 +12,31 @@ import UIKit.UIGestureRecognizerSubclass
 /// then taken out. It tells the tour nothing and starts no reads (`prewarming`).
 ///
 /// The build holds the main thread for about a third of a second, so it waits for a quiet
-/// moment: no finger on the screen for `Tokens.Motion.prewarmQuietSeconds`, which also lets a
-/// flicked list come to rest before it.
+/// moment: once `ready` holds, no finger on the screen for `Tokens.Motion.prewarmQuietSeconds`,
+/// which also lets a flicked list come to rest before it. The touches are watched from launch,
+/// because UIKit shows a touch only to the recognizers already on the window when it began.
 @MainActor
 enum SettingsPrewarm {
-  /// Waits for the quiet moment, then builds the copy in the app's key window; nothing when there
-  /// is none or the wait is cancelled.
-  static func run(model: AppModel) async {
-    let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-    guard let window = windows.first(where: \.isKeyWindow) else { return }
+  /// Watches the touches from now, waits for `ready` and the quiet moment, then builds the copy in
+  /// the app's window; nothing when there is none or the wait is cancelled.
+  static func run(model: AppModel, ready: () -> Bool) async {
+    let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+    guard let window = scene?.keyWindow ?? scene?.windows.first else { return }
     let touches = TouchWatch()
     window.addGestureRecognizer(touches)
     defer { window.removeGestureRecognizer(touches) }
     let quiet = Duration.seconds(Tokens.Motion.prewarmQuietSeconds)
-    while touches.down || ContinuousClock.now - touches.last < quiet {
-      let left = touches.down ? quiet : quiet - (ContinuousClock.now - touches.last)
-      do { try await Task.sleep(for: left) } catch { return }
+    var readyAt: ContinuousClock.Instant?
+    while true {
+      let now = ContinuousClock.now
+      if readyAt == nil, ready() { readyAt = now }
+      var wait = quiet
+      if let readyAt, !touches.down {
+        let still = now - max(readyAt, touches.last)
+        if still >= quiet { break }
+        wait = quiet - still
+      }
+      do { try await Task.sleep(for: wait) } catch { return }
     }
     let host = UIHostingController(rootView: NavigationStack { SettingsView().pushedScreen() }
       .environment(model)
