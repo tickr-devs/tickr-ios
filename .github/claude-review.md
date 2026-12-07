@@ -27,8 +27,8 @@ whether something is a bug, read more code until you know.
 
 The model reviewing this pull request was chosen by `.github/claude-review-critical.txt` (a
 list of path patterns) and a triage by meaning. When the pull request adds code of sign-in,
-the bot session and its credentials, or the commands that act on trading under a path that no
-pattern there covers, ask for a pattern to be added in the same pull request.
+the bot session and its credentials, the commands that act on trading or the review gate under
+a path that no pattern there covers, ask for a pattern to be added in the same pull request.
 
 Rules that apply in every repository here:
 
