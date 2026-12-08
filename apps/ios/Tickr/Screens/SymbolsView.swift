@@ -615,9 +615,9 @@ struct FastMoversCard: View {
       Image(systemName: InfoCaption.infoSymbol)
         .font(Tokens.Typography.callout)
         .foregroundStyle(showsRule ? Palette.infoText : Palette.textTertiary)
-        // On the card's trailing inset, as the footer's chevron; the target reaches inwards.
-        .frame(width: Tokens.Size.touchTarget, height: Tokens.Size.touchTarget, alignment: .trailing)
-        .contentShape(Rectangle())
+        // Laid out at the glyph's size on the card's trailing inset, as the footer's chevron; the
+        // tap area reaches a touch target.
+        .touchReach()
     }
     .buttonStyle(.plain)
     .disabled(rule == nil)
