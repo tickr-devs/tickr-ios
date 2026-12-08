@@ -245,10 +245,11 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
     #expect(response.unavailableCause == "the bot has not written a status file")
   }
 
-  /// Refuse, never guess: documents that break the wire rules do not decode.
+  /// Refuse, never guess: documents that break the wire rules do not decode. A state newer than the
+  /// app is no broken document: it reads as its safe side (`FallbackDecodingTests`).
   @Test(arguments: [
     "future schema version", "decimal as number", "time without milliseconds", "time with offset",
-    "unknown enum value", "missing nullable key", "missing key",
+    "missing nullable key", "missing key",
   ])
   func refusesBrokenDocument(label: String) throws {
     let mutations: [String: (inout [String: Any]) -> Void] = [
@@ -256,7 +257,6 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       "decimal as number": { $0["result_today_gross_usd"] = 1.5 },
       "time without milliseconds": { $0["written_at"] = "2026-11-16T15:00:00Z" },
       "time with offset": { $0["written_at"] = "2026-11-16T15:00:00.000+00:00" },
-      "unknown enum value": { $0["bot_state"] = "sleeping" },
       "missing nullable key": { $0.removeValue(forKey: "position") },
       "missing key": { $0.removeValue(forKey: "environment") },
     ]

@@ -10,11 +10,14 @@ public enum StopMode: String, Codable, Sendable, CaseIterable {
 }
 
 /// Where an obeyed or running stop-bot is (`StatusV1.stopProgress`).
-public enum StopStep: String, Codable, Sendable {
+public enum StopStep: String, FallbackDecodable, Codable, Sendable {
   case closingPositions = "closing_positions"
   case positionsClosed = "positions_closed"
   case stopping
   case stopped
+
+  /// A value newer than the app reads as `stopping`.
+  public static let fallback = Self.stopping
 }
 
 /// A stop-bot the bot obeyed or is carrying out (added after version 1 shipped).

@@ -316,7 +316,8 @@ extension HomeView {
     guard let status = model.status else { return Palette.textQuaternary }
     switch status.botState {
     case .running: return status.entryStop ? Palette.warningText : Palette.profitText
-    case .starting, .stopping: return Palette.warningText
+    // A state newer than the app is never read as calm or running.
+    case .starting, .stopping, .other: return Palette.warningText
     case .stopped: return Palette.lossText
     }
   }

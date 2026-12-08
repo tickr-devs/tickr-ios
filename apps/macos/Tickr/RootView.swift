@@ -517,7 +517,8 @@ private struct BotStateCard: View {
     guard let response = model.response, let status = response.status, !response.stale else { return Palette.loss }
     switch status.botState {
     case .running: return status.entryStop ? Palette.warning : Palette.profit
-    case .starting, .stopping: return Palette.warning
+    // A state newer than the app is never read as calm or running.
+    case .starting, .stopping, .other: return Palette.warning
     case .stopped: return Palette.textQuaternary
     }
   }

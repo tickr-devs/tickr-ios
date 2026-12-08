@@ -5,8 +5,11 @@ import Foundation
 // trading gate stays the single barrier, and nothing here enables an environment.
 
 /// What a readiness check proved.
-public enum ReadinessState: String, Codable, Sendable {
+public enum ReadinessState: String, FallbackDecodable, Codable, Sendable {
   case pass, fail, unknown
+
+  /// A value newer than the app reads as `unknown`.
+  public static let fallback = Self.unknown
 }
 
 /// A readiness check, in the fixed order the bot lists them.
