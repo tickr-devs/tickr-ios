@@ -113,7 +113,8 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       "quotes-v1", "quotes-response-v1", "day-events-v1", "system-v1",
       "settings-schema-v1", "settings-values-v1", "settings-draft-v1", "settings-history-v1",
       "settings-applied-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1",
-      "broker-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1"])
+      "broker-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
+      "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-beat-v1", "live-request-v1", "live-watch-v1"])
   }
 
   @Test func flowStagesChipsAndCauses() throws {
