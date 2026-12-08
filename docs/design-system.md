@@ -427,8 +427,8 @@ right two short lines that fit its fixed height: the result (grey while nothing 
 held to `compactTimerWidth` (a free timer text takes every point offered and stretches the
 island), or a clock and the last update's time while nothing new arrives. The minimal island
 (another app's activity holds the island) is the wordmark's "t" (`minimalMark`) in a ring
-(`minimalRing`, `minimalRingWidth`) coloured by the day's result (grey at zero, while silent or
-late), or the red "!" during the alarm. "Updated" is on the card and the expanded
+(`minimalRing`, `minimalRingWidth`) coloured by the day's result (grey at zero or while late),
+red during the alarm and while the bot is silent. "Updated" is on the card and the expanded
 island. The Lock Screen card keeps `cardMargin` all round in every state, `headerGap` under the
 wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows give way first.
 

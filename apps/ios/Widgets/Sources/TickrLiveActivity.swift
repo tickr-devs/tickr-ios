@@ -75,28 +75,25 @@ struct LiveCompactLeading: View {
 
 /// The minimal island, which iOS shows while another app's activity takes the island: the
 /// wordmark's "t", so the activity reads as Tickr.bot at a glance, in a ring coloured by the
-/// day's result, or the red "!" while a stop is not confirmed or the bot is silent.
+/// day's result, red while a stop is not confirmed or the bot is silent.
 struct LiveMinimal: View {
   let state: TickrActivityAttributes.ContentState
 
   var body: some View {
-    if !state.waiting, state.state == .alarm {
-      Image(systemName: LiveCompactTrailing.alarmSymbol)
-        .font(Tokens.LiveActivity.compact)
-        .foregroundStyle(Palette.onLoss, Palette.lossFill)
-    } else {
-      ZStack {
-        Circle().strokeBorder(ringColor, lineWidth: Tokens.LiveActivity.minimalRingWidth)
-        WordmarkMark(height: Tokens.LiveActivity.minimalMark)
-      }
-      .frame(width: Tokens.LiveActivity.minimalRing, height: Tokens.LiveActivity.minimalRing)
+    ZStack {
+      Circle().strokeBorder(ringColor, lineWidth: Tokens.LiveActivity.minimalRingWidth)
+      WordmarkMark(height: Tokens.LiveActivity.minimalMark)
     }
+    .frame(width: Tokens.LiveActivity.minimalRing, height: Tokens.LiveActivity.minimalRing)
   }
 
-  /// The ring's colour: the day's result as the card shows it (green up, pink down, grey at
-  /// zero), grey while the bot is silent or the update is late.
+  /// The ring's colour: red during the alarm (a stop not confirmed, or the bot silent), grey
+  /// while the update is late, else the day's result as the card shows it (green up, pink down,
+  /// grey at zero).
   private var ringColor: Color {
-    state.muted ? Palette.textTertiary : Tone.result(state.dayResult).fill
+    if state.waiting { return Palette.textTertiary }
+    if state.state == .alarm { return Palette.lossFill }
+    return Tone.result(state.dayResult).fill
   }
 }
 
