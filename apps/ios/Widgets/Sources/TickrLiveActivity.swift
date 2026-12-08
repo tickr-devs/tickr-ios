@@ -104,7 +104,7 @@ struct LiveCompactTrailing: View {
   var body: some View {
     VStack(alignment: .trailing, spacing: .zero) {
       if !state.waiting, state.state == .alarm, state.isSilent || state.alarmSymbol != nil {
-        // On the result's baseline, in the result's monospaced font, so the line ends where the
+        // On the result's baseline, in the result's font, so the line ends where the
         // result ends in every other state.
         HStack(alignment: .firstTextBaseline, spacing: Tokens.LiveActivity.compactBadgeGap) {
           Image(systemName: Self.alarmSymbol)
@@ -134,7 +134,9 @@ struct LiveCompactTrailing: View {
             }
           } else {
             LiveAge(word: L10n.ageWord, dimmedWord: nil, time: time, refresh: state.refreshWindow,
-              timerWidth: Tokens.LiveActivity.compactTimerWidth, gap: Tokens.LiveActivity.compactCaptionGap)
+              timerWidth: state.refreshWindow == nil
+                ? Tokens.LiveActivity.compactTimerWidth : Tokens.LiveActivity.compactCountdownWidth,
+              gap: Tokens.LiveActivity.compactCaptionGap)
           }
         }
         .font(Tokens.LiveActivity.compactCaption)
