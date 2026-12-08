@@ -212,6 +212,23 @@
         }
       }
     },
+    "live.refreshWord" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo en"
+          }
+        }
+      }
+    },
     "live.silent" : {
       "extractionState" : "manual",
       "localizations" : {

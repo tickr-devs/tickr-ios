@@ -170,6 +170,9 @@ struct LiveAge: View {
   /// words no longer fit; nil shows the clock mark instead.
   let dimmedWord: LocalizedStringResource?
   let time: Date
+  /// The countdown to the bot's next push (`refreshWindow`): while there is one, "Refresh 0:13"
+  /// counts down to it in place of the age, and starts over with each push.
+  var refresh: ClosedRange<Date>?
   let timerWidth: CGFloat
   let gap: CGFloat
 
@@ -188,6 +191,13 @@ struct LiveAge: View {
         }
         Text(time, style: .time)
           .fixedSize()
+      } else if let refresh {
+        Text(L10n.refreshWord)
+          .fixedSize()
+        // Holds at 0:00 when a push is late, until the next one or the stale look.
+        Text(timerInterval: refresh, countsDown: true)
+          .multilineTextAlignment(.trailing)
+          .frame(width: timerWidth, alignment: .trailing)
       } else {
         Text(word)
           .fixedSize()
