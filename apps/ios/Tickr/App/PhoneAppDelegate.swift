@@ -87,28 +87,34 @@ enum LiveActivityTokens {
   /// start that fails is recorded in the diagnostics log; the bot's own start is the fallback.
   static func restore(_ endpoint: APIClient.Endpoint) {
     guard !DemoDay.isDemo(endpoint.baseURL), !showing, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-    // The started card's id, not the activity: an activity is not Sendable, so the task looks
-    // it up again where it uses it.
+    // The started card's id, not the activity: an activity is not Sendable, so `correct` looks
+    // it up again off the main actor.
     let startedID = kept(at: .now).flatMap(start)?.id
     let run = BackgroundRun()
     Task {
       defer { run.end() }
       do {
         let live = try await Container.shared.apiClient(endpoint).liveActivity()
-        let started = Activity<TickrActivityAttributes>.activities.first { $0.id == startedID }
-        guard let content = live.shown else {
-          await started?.end(nil, dismissalPolicy: .immediate)
-          return
-        }
-        keep(content)
-        if let started {
-          await started.update(ActivityContent(state: content, staleDate: content.latestStaleDate))
-        } else if !showing, UIApplication.shared.applicationState == .active {
+        if let content = live.shown { keep(content) }
+        if let startedID {
+          await correct(startedID, to: live.shown)
+        } else if let content = live.shown, !showing, UIApplication.shared.applicationState == .active {
           _ = start(content)
         }
       } catch {
         log.error("\(Self.restoreFailed, privacy: .public) \(error.localizedDescription, privacy: .public)")
       }
+    }
+  }
+
+  /// Brings the card `restore` started (`id`) to the bot's answer: `content`, or the end when the
+  /// bot shows none.
+  private nonisolated static func correct(_ id: String, to content: TickrActivityAttributes.ContentState?) async {
+    guard let activity = Activity<TickrActivityAttributes>.activities.first(where: { $0.id == id }) else { return }
+    if let content {
+      await activity.update(ActivityContent(state: content, staleDate: content.latestStaleDate))
+    } else {
+      await activity.end(nil, dismissalPolicy: .immediate)
     }
   }
 
