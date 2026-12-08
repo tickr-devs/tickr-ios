@@ -186,6 +186,7 @@ for code, en, es in [
         "Iniciado por el vigilante: las entradas te esperan",
     ),
     ("disk_low", "The data disk is nearly full", "El disco de datos está casi lleno"),
+    ("market_feed_down", "The market data feed is down", "El flujo de datos del mercado está caído"),
 ]:
     add("fence_" + code, "kit.fence." + code, en, es, F + code)
 

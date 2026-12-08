@@ -83,6 +83,7 @@ public enum FenceKind: String, CaseIterable, Sendable {
   case marketClosed = "market_closed"
   case watchdogStarted = "watchdog_started"
   case diskLow = "disk_low"
+  case marketFeedDown = "market_feed_down"
 
   public var title: LocalizedStringResource {
     switch self {
@@ -118,6 +119,7 @@ public enum FenceKind: String, CaseIterable, Sendable {
     case .marketClosed: L10n.fenceMarketClosed
     case .watchdogStarted: L10n.fenceWatchdogStarted
     case .diskLow: L10n.fenceDiskLow
+    case .marketFeedDown: L10n.fenceMarketFeedDown
     }
   }
 }

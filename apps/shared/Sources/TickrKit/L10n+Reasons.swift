@@ -332,6 +332,11 @@ extension L10n {
     LocalizedStringResource("kit.fenceReason.disk_low",
       defaultValue: "Less than {mb} MB free on the data disk; no new entry until there is room", bundle: bundle)
   }
+  /// A fence's cause (`Fence.code`). market_feed_down
+  static var fenceReasonMarketFeedDown: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.market_feed_down",
+      defaultValue: "The market data stream is not connected; no new entry until it is back", bundle: bundle)
+  }
   /// A fence's cause (`Fence.code`). disk_unknown
   static var fenceReasonDiskUnknown: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.disk_unknown",
@@ -381,10 +386,5 @@ extension L10n {
   static var refusalReasonCalendarDayMismatch: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.CALENDAR_DAY_MISMATCH",
       defaultValue: "The calendar's day {calendar_day} is not today ({today})", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. HALF_DAY (values: day)
-  static var refusalReasonHalfDay: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.HALF_DAY",
-      defaultValue: "{day} is a half day", bundle: bundle)
   }
 }

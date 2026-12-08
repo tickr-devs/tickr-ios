@@ -175,6 +175,7 @@ public enum FenceReason: String, CaseIterable, Sendable {
   case extendedExitSlow = "extended_exit_slow"
   case watchBlind = "watch_blind"
   case diskLow = "disk_low"
+  case marketFeedDown = "market_feed_down"
   case diskUnknown = "disk_unknown"
   case watchdogStarted = "watchdog_started"
   case watchdogRecordUnreadable = "watchdog_record_unreadable"

@@ -395,6 +395,12 @@ GROUPS = [
                 "haya espacio",
             ),
             (
+                "market_feed_down",
+                "The market data stream is not connected; no new entry until it is back",
+                "El flujo de datos del mercado no está conectado; sin nuevas entradas hasta que "
+                "vuelva",
+            ),
+            (
                 "disk_unknown",
                 "Free space on the data disk unreadable; no new entry until it reads",
                 "Espacio libre del disco de datos ilegible; sin nuevas entradas hasta "
@@ -1485,30 +1491,6 @@ GROUPS = [
                 "chart_off",
                 "Live charts are turned off in the bot's settings",
                 "Los gráficos en vivo están apagados en los ajustes del bot",
-            ),
-            (
-                "chart_check_not_run",
-                "Live charts are off on the bot: the chart check has not been run yet",
-                "Los gráficos en vivo están apagados en el bot: aún no se ha ejecutado la "
-                "comprobación de gráficos",
-            ),
-            (
-                "chart_check_not_passed",
-                "Live charts are off on the bot: the last chart check did not pass",
-                "Los gráficos en vivo están apagados en el bot: la última comprobación de "
-                "gráficos no pasó",
-            ),
-            (
-                "chart_check_unreadable",
-                "Live charts are off on the bot: the last chart check's record cannot be read",
-                "Los gráficos en vivo están apagados en el bot: no se puede leer el registro de "
-                "la última comprobación de gráficos",
-            ),
-            (
-                "chart_check_error",
-                "Live charts are off on the bot: the chart check could not be looked up",
-                "Los gráficos en vivo están apagados en el bot: no se pudo consultar la "
-                "comprobación de gráficos",
             ),
             (
                 "chart_starting",

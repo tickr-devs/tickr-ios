@@ -85,6 +85,7 @@ extension FenceReason {
     case .extendedExitSlow: [ReasonSentence(L10n.fenceReasonExtendedExitSlow, [.quantity, .symbol, .attempts, .seconds])]
     case .watchBlind: [ReasonSentence(L10n.fenceReasonWatchBlind, [.symbol])]
     case .diskLow: [ReasonSentence(L10n.fenceReasonDiskLow, [.mb])]
+    case .marketFeedDown: [ReasonSentence(L10n.fenceReasonMarketFeedDown, [])]
     case .diskUnknown: [ReasonSentence(L10n.fenceReasonDiskUnknown, [])]
     case .watchdogStarted: [ReasonSentence(L10n.fenceReasonWatchdogStarted, [.time])]
     case .watchdogRecordUnreadable: [ReasonSentence(L10n.fenceReasonWatchdogRecordUnreadable, [])]

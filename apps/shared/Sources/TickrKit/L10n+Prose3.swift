@@ -114,26 +114,6 @@ extension L10n {
     LocalizedStringResource("kit.prose.chart_off",
       defaultValue: "Live charts are turned off in the bot's settings", bundle: bundle)
   }
-  /// A cause the API writes itself (`<field>_codes`). chart_check_not_run
-  static var proseReasonChartCheckNotRun: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.chart_check_not_run",
-      defaultValue: "Live charts are off on the bot: the chart check has not been run yet", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). chart_check_not_passed
-  static var proseReasonChartCheckNotPassed: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.chart_check_not_passed",
-      defaultValue: "Live charts are off on the bot: the last chart check did not pass", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). chart_check_unreadable
-  static var proseReasonChartCheckUnreadable: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.chart_check_unreadable",
-      defaultValue: "Live charts are off on the bot: the last chart check's record cannot be read", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). chart_check_error
-  static var proseReasonChartCheckError: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.chart_check_error",
-      defaultValue: "Live charts are off on the bot: the chart check could not be looked up", bundle: bundle)
-  }
   /// A cause the API writes itself (`<field>_codes`). chart_starting
   static var proseReasonChartStarting: LocalizedStringResource {
     LocalizedStringResource("kit.prose.chart_starting",
@@ -384,5 +364,26 @@ extension L10n {
   static var proseReasonCloseInProgress: LocalizedStringResource {
     LocalizedStringResource("kit.prose.close_in_progress",
       defaultValue: "A close is in progress; stop the bot again after it completes", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). trades_still_open (values: count)
+  static var proseReasonTradesStillOpen: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.trades_still_open",
+      // swiftlint:disable:next line_length
+      defaultValue: "{count} trade(s) open or entering: close them first (or send the emergency command), then stop the bot", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_already_running
+  static var proseReasonStopAlreadyRunning: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_already_running",
+      defaultValue: "A close-and-stop is already running", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). trades_left_open (values: count)
+  static var proseReasonTradesLeftOpen: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.trades_left_open",
+      defaultValue: "{count} trade(s) left open: nothing closes them; their broker stops are day orders", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_close_refused
+  static var proseReasonStopCloseRefused: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_close_refused",
+      defaultValue: "A closing order was refused: the bot places the stop again; look in the Webull app", bundle: bundle)
   }
 }
