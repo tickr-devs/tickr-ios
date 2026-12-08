@@ -715,28 +715,28 @@ public final class AppModel {
     let client = client
     tasks.append(Task { await socket.start() })
     tasks.append(Task {
-      await socket.follow(LiveOwner.status, { [client.statusWatch] }) { [weak self] in await self?.refreshStatus() }
+      await socket.follow(LiveOwner.status, { [client.statusWatch] }, read: { [weak self] in await self?.refreshStatus() })
     })
     tasks.append(Task {
-      await socket.follow(LiveOwner.history, { [weak self] in await self?.historyWatches() ?? [] }) { [weak self] in
+      await socket.follow(LiveOwner.history, { [weak self] in await self?.historyWatches() ?? [] }, read: { [weak self] in
         await self?.refreshHistory()
-      }
+      })
     })
     tasks.append(Task {
-      await socket.follow(LiveOwner.bars, { [weak self] in await self?.barsWatches() ?? [] }) { [weak self] in
+      await socket.follow(LiveOwner.bars, { [weak self] in await self?.barsWatches() ?? [] }, read: { [weak self] in
         await self?.refreshPositionBars()
-      }
+      })
     })
     tasks.append(Task {
-      await socket.follow(LiveOwner.flow, { [weak self] in await self?.flowWatches() ?? [] }) { [weak self] in
+      await socket.follow(LiveOwner.flow, { [weak self] in await self?.flowWatches() ?? [] }, read: { [weak self] in
         await self?.refreshLiveFlow()
-      }
+      })
     })
     tasks.append(Task {
-      await socket.follow(LiveOwner.account, { [client.accountWatch] }) { [weak self] in await self?.refreshAccount() }
+      await socket.follow(LiveOwner.account, { [client.accountWatch] }, read: { [weak self] in await self?.refreshAccount() })
     })
     tasks.append(Task {
-      await socket.follow(LiveOwner.quotes, { [client.quotesWatch] }) { [weak self] in await self?.refreshQuotes() }
+      await socket.follow(LiveOwner.quotes, { [client.quotesWatch] }, read: { [weak self] in await self?.refreshQuotes() })
     })
   }
 
@@ -1090,9 +1090,9 @@ public final class AppModel {
   /// Signed in, the bot pushes it instead.
   public func followLabReplay() async {
     if let socket = client.liveSocket {
-      await socket.follow(LiveOwner.lab, { [client] in [client.labReplayWatch] }) { [weak self] in
+      await socket.follow(LiveOwner.lab, { [client] in [client.labReplayWatch] }, read: { [weak self] in
         await self?.refreshLabReplay()
-      }
+      })
       return
     }
     while !Task.isCancelled {
@@ -1171,10 +1171,10 @@ public final class AppModel {
   /// Settings is open.
   public func followJobs() async {
     if let socket = client.liveSocket {
-      await socket.follow(LiveOwner.settings, { [client] in [client.jobsWatch, client.systemWatch] }) { [weak self] in
+      await socket.follow(LiveOwner.settings, { [client] in [client.jobsWatch, client.systemWatch] }, read: { [weak self] in
         await self?.refreshJobs()
         await self?.refreshSystem()
-      }
+      })
       return
     }
     while !Task.isCancelled {

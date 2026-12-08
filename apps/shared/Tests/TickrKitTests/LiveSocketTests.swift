@@ -110,7 +110,7 @@ final class FakeHTTP: APITransport, Sendable {
   static let settle = 100
 
   func text(_ name: String) throws -> String {
-    String(decoding: try fixture(name), as: UTF8.self)
+    try #require(String(bytes: try fixture(name), encoding: .utf8))
   }
 
   /// A device signed in with access token "a1"; each renewal answers the next pair, "a2" and on.
