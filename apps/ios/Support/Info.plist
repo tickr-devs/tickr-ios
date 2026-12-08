@@ -49,6 +49,8 @@
 	<string>Confirms commands that cancel orders or close positions.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
+	<true/>
 	<key>TickrSimulatorTokenFile</key>
 	<string>$(TICKR_SIMULATOR_FILE)</string>
 	<key>UILaunchScreen</key>

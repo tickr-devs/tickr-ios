@@ -133,8 +133,8 @@ struct LiveCompactTrailing: View {
                 .fixedSize()
             }
           } else {
-            LiveAge(word: L10n.ageWord, dimmedWord: nil, time: time, timerWidth: Tokens.LiveActivity.compactTimerWidth,
-              gap: Tokens.LiveActivity.compactCaptionGap)
+            LiveAge(word: L10n.ageWord, dimmedWord: nil, time: time, refresh: state.refreshWindow,
+              timerWidth: Tokens.LiveActivity.compactTimerWidth, gap: Tokens.LiveActivity.compactCaptionGap)
           }
         }
         .font(Tokens.LiveActivity.compactCaption)
@@ -205,7 +205,7 @@ struct LiveCardStack: View {
         LiveStateLine(state: state)
         Spacer(minLength: Tokens.Space.s)
         if let time = state.updatedTime {
-          LiveAge(word: L10n.updatedWord, dimmedWord: L10n.updatedAtWord, time: time,
+          LiveAge(word: L10n.updatedWord, dimmedWord: L10n.updatedAtWord, time: time, refresh: state.refreshWindow,
             timerWidth: Tokens.LiveActivity.cardTimerWidth,
             gap: Tokens.Space.xs)
             .font(Tokens.LiveActivity.caption)
