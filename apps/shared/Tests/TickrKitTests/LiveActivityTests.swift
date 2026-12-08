@@ -54,9 +54,15 @@ import Testing
     }
   }
 
-  @Test(arguments: ["\"closing\"", "\"OPEN\"", "null"])
-  func refusesAStateItDoesNotKnow(_ state: String) {
+  /// A state newer than the app reads as the alarm, never as calm; a missing state still refuses.
+  @Test(arguments: ["\"closing\"", "\"OPEN\""])
+  func readsAStateItDoesNotKnowAsAlarm(_ state: String) throws {
     let text = Self.open.replacingOccurrences(of: "\"open\"", with: state)
+    #expect(try decode(text).state == .alarm)
+  }
+
+  @Test func refusesANullState() {
+    let text = Self.open.replacingOccurrences(of: "\"open\"", with: "null")
     #expect(throws: DecodingError.self) { try decode(text) }
   }
 

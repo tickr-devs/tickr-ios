@@ -32,8 +32,15 @@ import Testing
     #expect(try detail { $0["positions"] = "none" } == "field positions has the wrong type")
   }
 
+  /// An enum still read strictly (a flow stage) names its unreadable value; a state that reads as
+  /// its safe side is no error (`FallbackDecodingTests`).
   @Test func unknownEnumValue() throws {
-    #expect(try detail { $0["bot_state"] = "sleeping" } == "field bot_state has a value this app cannot read")
+    do {
+      _ = try Wire.decoder().decode([FlowStage].self, from: Data(#"["nowhere"]"#.utf8))
+      Issue.record("an unknown flow stage decoded")
+    } catch {
+      #expect(Wire.detail(error).hasSuffix("has a value this app cannot read"))
+    }
   }
 
   @Test func wireRuleKeepsItsCause() throws {
