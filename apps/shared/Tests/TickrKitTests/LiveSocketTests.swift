@@ -129,8 +129,9 @@ struct NeverHeld: Error {}
 
   /// A socket on real time (a beat is 5 s, so no link goes silent during a test), or on a clock
   /// `scale` times faster.
-  func makeSocket(_ dialer: FakeDialer, session: BotSession, http: any APITransport = FakeHTTP(),
-                  scale: Double = 1) -> LiveSocket {
+  func makeSocket(
+    _ dialer: FakeDialer, session: BotSession, http: any APITransport = FakeHTTP(), scale: Double = 1
+  ) -> LiveSocket {
     let started = Date()
     return LiveSocket(baseURL: Self.base, session: session, dialer: dialer, http: http,
       sleep: { try await Task.sleep(for: .seconds($0 / scale)) }, random: { 0 },

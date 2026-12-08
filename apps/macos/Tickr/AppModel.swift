@@ -714,28 +714,28 @@ public final class AppModel {
   private func followLive(_ socket: LiveSocket) {
     let client = client
     tasks.append(Task { await socket.start() })
-    tasks.append(Task {
+    tasks.append(Task { [weak self] in
       await socket.follow(LiveOwner.status, { [client.statusWatch] }, read: { [weak self] in await self?.refreshStatus() })
     })
-    tasks.append(Task {
+    tasks.append(Task { [weak self] in
       await socket.follow(LiveOwner.history, { [weak self] in await self?.historyWatches() ?? [] }, read: { [weak self] in
         await self?.refreshHistory()
       })
     })
-    tasks.append(Task {
+    tasks.append(Task { [weak self] in
       await socket.follow(LiveOwner.bars, { [weak self] in await self?.barsWatches() ?? [] }, read: { [weak self] in
         await self?.refreshPositionBars()
       })
     })
-    tasks.append(Task {
+    tasks.append(Task { [weak self] in
       await socket.follow(LiveOwner.flow, { [weak self] in await self?.flowWatches() ?? [] }, read: { [weak self] in
         await self?.refreshLiveFlow()
       })
     })
-    tasks.append(Task {
+    tasks.append(Task { [weak self] in
       await socket.follow(LiveOwner.account, { [client.accountWatch] }, read: { [weak self] in await self?.refreshAccount() })
     })
-    tasks.append(Task {
+    tasks.append(Task { [weak self] in
       await socket.follow(LiveOwner.quotes, { [client.quotesWatch] }, read: { [weak self] in await self?.refreshQuotes() })
     })
   }
