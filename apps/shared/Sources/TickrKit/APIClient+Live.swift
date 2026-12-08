@@ -53,26 +53,32 @@ extension APIClient {
   }
 
   /// GET /skipped of `day`.
-  public func skippedWatch(day: WireDate) -> LiveSocket.Watch {
-    watch(Self.skippedWatch, Self.skippedPath, query: [(Self.dateQuery, day.text)])
-  }
+  public func skippedWatch(day: WireDate) -> LiveSocket.Watch { dayWatch(Self.skippedWatch, Self.skippedPath, day) }
 
   /// GET /performance from `from` to `to`.
   public func performanceWatch(from: WireDate, to: WireDate) -> LiveSocket.Watch {
     watch(Self.performanceWatch, Self.performancePath, query: [(Self.fromQuery, from.text), (Self.toQuery, to.text)])
   }
 
-  /// The reads of a day's cards: its flow, the symbols watched closely, every symbol, the fast
-  /// movers and its events.
+  /// The reads of a day's cards on the Mac: its flow, the symbols watched closely, every symbol,
+  /// the fast movers and its events.
   public func flowWatches(day: WireDate) -> [LiveSocket.Watch] {
-    let date = [(Self.dateQuery, day.text)]
-    return [
-      watch(Self.flowWatch, Self.flowPath, query: date),
-      watch(Self.watchingWatch, Self.watchingPath, query: date),
-      watch(Self.symbolsWatch, Self.symbolsPath, query: date),
-      watch(Self.moversWatch, Self.moversPath, query: date),
-      watch(Self.eventsWatch, Self.eventsPath, query: date),
-    ]
+    [flowWatch(day: day), watchingWatch(day: day), symbolsWatch(day: day), moversWatch(day: day), eventsWatch(day: day)]
+  }
+
+  /// GET /flow of `day`.
+  public func flowWatch(day: WireDate) -> LiveSocket.Watch { dayWatch(Self.flowWatch, Self.flowPath, day) }
+  /// GET /watching of `day`.
+  public func watchingWatch(day: WireDate) -> LiveSocket.Watch { dayWatch(Self.watchingWatch, Self.watchingPath, day) }
+  /// GET /symbols of `day`.
+  public func symbolsWatch(day: WireDate) -> LiveSocket.Watch { dayWatch(Self.symbolsWatch, Self.symbolsPath, day) }
+  /// GET /movers of `day`.
+  public func moversWatch(day: WireDate) -> LiveSocket.Watch { dayWatch(Self.moversWatch, Self.moversPath, day) }
+  /// GET /events of `day`.
+  public func eventsWatch(day: WireDate) -> LiveSocket.Watch { dayWatch(Self.eventsWatch, Self.eventsPath, day) }
+
+  private func dayWatch(_ name: String, _ path: String, _ day: WireDate) -> LiveSocket.Watch {
+    watch(name, path, query: [(Self.dateQuery, day.text)])
   }
 
   /// GET /bars of `symbol` on `day`.
