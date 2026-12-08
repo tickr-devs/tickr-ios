@@ -76,6 +76,12 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "push-token-v1": { try roundTrip(PushTokenV1.self, $0) },
   "app-support-v1": { try roundTrip(AppSupportV1.self, $0) },
   "live-activity-v1": { try roundTrip(LiveActivityV1.self, $0) },
+  "live-hello-v1": { try roundTrip(LiveHelloV1.self, $0) },
+  "live-reply-v1": { try roundTrip(LiveReplyV1.self, $0) },
+  "live-doc-v1": { try roundTrip(LiveDocV1.self, $0) },
+  "live-beat-v1": { try roundTrip(LiveBeatV1.self, $0) },
+  "live-request-v1": { try roundTrip(LiveRequestV1.self, $0) },
+  "live-watch-v1": { try roundTrip(LiveWatchV1.self, $0) },
 ]
 
 @Suite struct ContractTests {
