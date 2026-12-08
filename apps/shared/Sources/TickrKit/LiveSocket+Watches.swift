@@ -13,6 +13,7 @@ extension LiveSocket {
     owners[owner] = watches.isEmpty ? nil : watches
     let names = Set(watched().map(\.name))
     docs = docs.filter { names.contains($0.key) }
+    confirmed.formIntersection(names)
     builds = builds.filter { names.contains($0.key) }
     sendWatches()
   }
@@ -45,11 +46,12 @@ extension LiveSocket {
     Task { await self.transmit(frame, failing: nil) }
   }
 
-  /// The watch frame of every owner's watches but `dropped`; nil before the hello.
-  func watchFrame(without dropped: Set<String> = []) -> String? {
+  /// The watch frame of every owner's watches but `dropped`, naming no held document for those
+  /// `asking` (the bot sends them even when unchanged); nil before the hello.
+  func watchFrame(without dropped: Set<String> = [], asking: Set<String> = []) -> String? {
     guard let epoch = hello?.epoch, wire != nil else { return nil }
     let items = watched().filter { !dropped.contains($0.name) }.map { watch in
-      let have = docs[watch.name].flatMap { held in
+      let have = asking.contains(watch.name) ? nil : docs[watch.name].flatMap { held in
         held.epoch == epoch && held.doc.status == APIClient.ok
           ? LiveHaveV1(epoch: epoch, sha256: held.doc.sha256) : nil
       }
