@@ -445,6 +445,7 @@ extension BotState {
     case .running: return String(localized: L10n.BotState.running)
     case .stopping: return String(localized: L10n.BotState.stopping)
     case .stopped: return String(localized: L10n.BotState.stopped)
+    case .other: return String(localized: BotState.otherTitle)
     }
   }
 }

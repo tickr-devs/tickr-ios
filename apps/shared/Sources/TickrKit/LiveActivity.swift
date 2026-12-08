@@ -182,8 +182,11 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
 
 /// What the activity says about the bot: open with every stop verified, entries paused, a stop
 /// not verified (the one alarm), or flat (no position open).
-public enum LiveActivityState: String, Codable, Sendable, CaseIterable {
+public enum LiveActivityState: String, FallbackDecodable, Codable, Sendable, CaseIterable {
   case open, paused, alarm, flat
+
+  /// A value newer than the app reads as `alarm`.
+  public static let fallback = Self.alarm
 }
 
 /// One open position on the activity. Prices are the bot's decimal strings; `target` is always
@@ -301,9 +304,12 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
 
 /// What the bot's watchdog says of the silent bot's stops (`silent_stops`): every position's stop
 /// verified at the broker while the regular session is open, or not.
-public enum SilentStopsV1: String, Codable, Hashable, Sendable {
+public enum SilentStopsV1: String, FallbackDecodable, Codable, Hashable, Sendable {
   case broker
   case noBroker = "none"
+
+  /// A value newer than the app reads as `noBroker`.
+  public static let fallback = Self.noBroker
 }
 
 /// GET /live-activity: the Live Activity the bot last pushed; `content` only while one is live.

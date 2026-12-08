@@ -647,7 +647,7 @@ private struct BotServiceCard: View {
     switch model.status?.botState {
     case .running: return .accent
     case .starting: return .info
-    case .stopping: return .warning
+    case .stopping, .other: return .warning
     case .stopped, nil: return .neutral
     }
   }
@@ -666,6 +666,7 @@ private struct BotServiceCard: View {
     case .starting: return L10n.Settings.serviceStarting
     case .stopping: return L10n.Settings.serviceStopping
     case .stopped: return L10n.Settings.serviceStopped
+    case .other: return BotState.otherNote
     }
   }
 }

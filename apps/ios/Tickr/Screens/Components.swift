@@ -31,6 +31,7 @@ extension BotState {
     case .running: return L10n.BotState.running
     case .stopping: return L10n.BotState.stopping
     case .stopped: return L10n.BotState.stopped
+    case .other: return BotState.otherTitle
     }
   }
 }
