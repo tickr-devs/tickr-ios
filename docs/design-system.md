@@ -426,7 +426,9 @@ right two short lines that fit its fixed height: the result (grey while nothing 
 "! ABCD" or "! Bot" (`compactBadgeGap`); under it "Refresh" ("Hace") and the update's age, the timer
 held to `compactTimerWidth` (a free timer text takes every point offered and stretches the
 island), or a clock and the last update's time while nothing new arrives. The minimal island
-(another app's activity holds the island) is the wordmark's "t", or the red "!" during the alarm. "Updated" is on the card and the expanded
+(another app's activity holds the island) is the wordmark's "t" (`minimalMark`) in a ring
+(`minimalRing`, `minimalRingWidth`) coloured by the day's result (grey at zero or while late),
+red during the alarm and while the bot is silent. "Updated" is on the card and the expanded
 island. The Lock Screen card keeps `cardMargin` all round in every state, `headerGap` under the
 wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows give way first.
 
@@ -440,6 +442,7 @@ wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows gi
 | `rowSize` | 13 pt | A row's symbol and result, the state line, the silent footnote, the buttons |
 | `wordmark` | 24 pt | The wordmark's mark height ("ickr.bot" 21 pt) |
 | `compactMark` / `compactGap` / `compactBadgeGap` | 16 / 7 / 5 pt | The compact island's "t", its gaps, the gap after its "!" |
+| `minimalRing` / `minimalRingWidth` / `minimalMark` | 24 / 2.5 / 12 pt | The minimal island's ring, its line, the "t" inside it |
 | `markBox` | 14 pt | The box of every state mark (8 pt dot, 14 pt ring at 1.5 pt, 14 pt clock) |
 | `symbolColumn` | 60 pt | Least width of a row's symbol, so the bars line up |
 | `figureColumn` | 64 pt | Least width of a row's result, so the bars end together |
