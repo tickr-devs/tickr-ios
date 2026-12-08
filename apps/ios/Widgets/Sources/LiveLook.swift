@@ -165,6 +165,9 @@ struct LiveDayResult: View {
 /// A word and the age counting from `time`, the timer held to `timerWidth` and ending at the
 /// line's trailing edge: a free timer text takes every point offered, and squeezed it wraps.
 struct LiveAge: View {
+  /// The compact island's mark before the countdown to the bot's next push.
+  static let refreshSymbol = "arrow.clockwise"
+
   let word: LocalizedStringResource
   /// The word before the clock time on the dimmed Lock Screen ("Updated 2:34 PM"), where "ago"
   /// words no longer fit; nil shows the clock mark instead.
@@ -173,6 +176,8 @@ struct LiveAge: View {
   /// The countdown to the bot's next push (`refreshWindow`): while there is one, "Refresh 0:13"
   /// counts down to it in place of the age, and starts over with each push.
   var refresh: ClosedRange<Date>?
+  /// Shows the refresh mark (`refreshSymbol`) in place of the countdown's word, where room is short.
+  var refreshMark = false
   let timerWidth: CGFloat
   let gap: CGFloat
 
@@ -192,8 +197,13 @@ struct LiveAge: View {
         Text(time, style: .time)
           .fixedSize()
       } else if let refresh {
-        Text(L10n.refreshWord)
-          .fixedSize()
+        if refreshMark {
+          Image(systemName: Self.refreshSymbol)
+            .accessibilityLabel(Text(L10n.refreshWord))
+        } else {
+          Text(L10n.refreshWord)
+            .fixedSize()
+        }
         // Holds at 0:00 when a push is late, until the next one or the stale look.
         Text(timerInterval: refresh, countsDown: true)
           .multilineTextAlignment(.trailing)

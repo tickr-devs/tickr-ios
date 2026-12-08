@@ -133,7 +133,7 @@ struct LiveCompactTrailing: View {
                 .fixedSize()
             }
           } else {
-            LiveAge(word: L10n.ageWord, dimmedWord: nil, time: time, refresh: state.refreshWindow,
+            LiveAge(word: L10n.ageWord, dimmedWord: nil, time: time, refresh: state.refreshWindow, refreshMark: true,
               timerWidth: state.refreshWindow == nil
                 ? Tokens.LiveActivity.compactTimerWidth : Tokens.LiveActivity.compactCountdownWidth,
               gap: Tokens.LiveActivity.compactCaptionGap)
