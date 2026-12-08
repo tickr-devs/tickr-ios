@@ -68,8 +68,7 @@ struct FunnelCard: View {
       .staleDimmed(stale)
       CardStaleStrip(stale) { [model] in await model.retry(.funnel) }
     }
-    .padding(.horizontal, Tokens.Space.l)
-    .padding(.vertical, Tokens.Space.m)
+    .padding(Tokens.Space.l)
     .tickrCard()
     .sheet(isPresented: $sheetOpen, onDismiss: openPicked) {
       let shown = $sheetOpen

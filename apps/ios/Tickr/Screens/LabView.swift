@@ -227,8 +227,8 @@ struct InfoToggle: View {
       Image(systemName: InfoCaption.infoSymbol)
         .font(Tokens.Typography.callout)
         .foregroundStyle(shown ? Palette.infoText : Palette.textTertiary)
-        .frame(width: Tokens.Size.touchTarget, height: Tokens.Size.touchTarget)
-        .contentShape(Rectangle())
+        // Laid out at the glyph's size beside a card title; the tap area reaches a touch target.
+        .touchReach()
     }
     .buttonStyle(.plain)
     .accessibilityLabel(Text(label))
@@ -251,10 +251,9 @@ private struct RefusalsCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      HStack(spacing: 0) {
+      CardHeaderLayout(beside: true, reach: Tokens.Space.m) {
         CardLabel(L10n.Lab.refusals)
         InfoToggle(shown: $showsInfo, label: L10n.Lab.refusalsAbout)
-        Spacer(minLength: 0)
       }
       if showsInfo {
         InfoCaption(L10n.Lab.refusalsInfo)

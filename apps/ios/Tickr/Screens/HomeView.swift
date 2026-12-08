@@ -275,16 +275,8 @@ extension HomeView {
     ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
       EntryCard(row: entry, compact: compact).rise(step: Order.positions.rawValue + status.positions.count + index)
     }
-    if status.positions.isEmpty && entries.isEmpty {
-      Text(L10n.Home.noPosition)
-        .font(Tokens.Typography.subheadline)
-        .foregroundStyle(Palette.textTertiary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Tokens.Space.l)
-        .tickrCard()
-        .tourTarget(.position)
-        .rise(step: Order.positions.rawValue)
-    }
+    // Nothing open and no entry working: no card. The headline's line says "No open position"
+    // once; the tour's position tip then stands in the middle (a target the day lacks).
   }
 
   /// Today's funnel, with the status's own values while it is current.
@@ -382,12 +374,13 @@ private struct AgeLine: View {
   }
 
   /// "updated 3 s ago · quotes fresh": the quote stream only for a status of today (an old one
-  /// says nothing about the stream now); off is the bot's normal state while flat, said so.
+  /// says nothing about the stream now). Off is the bot's normal state while flat; that no
+  /// position is open is the headline's to say, once.
   private func line(isToday: Bool, now: Date) -> LocalizedStringResource {
     let age = Format.age(model.response, readAt: model.lastReadAt, now: now, stale: !model.restsBySchedule,
       failed: model.fetchError != nil)
     guard isToday, let stream = model.status?.freshness.stream else { return age }
-    let quotes = L10n.Flow.quotes(String(localized: stream == .off ? L10n.Settings.streamNoPosition : stream.title))
+    let quotes = L10n.Flow.quotes(String(localized: stream.title))
     return L10n.Home.ageQuotes(String(localized: age), String(localized: quotes))
   }
 }
@@ -558,7 +551,8 @@ private struct Summary: View {
               EmptyView()
             } else if !status.tradingGate.open {
               entryLine(L10n.Home.gateClosed(ApiText.gate(status.tradingGate)), tone: EntryGate.closed.tone)
-            } else if status.entryBlock != nil {
+            } else if status.entryBlock != nil, !headline.saysEntryBlock {
+              // Said once: not while the headline already gives the same cause.
               let entries = EntriesGlyph.make(status)
               entryLine(entries.label, tone: entries.tone)
             }

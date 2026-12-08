@@ -178,14 +178,13 @@ struct Card<Trailing: View, Content: View>: View {
       } else if ticks {
         SectionHeader(title, tone: tone) { trailing }
       } else {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        CardHeaderLayout(reach: Tokens.Space.m) {
           title
             .textCase(.uppercase)
             .font(Tokens.Typography.label)
             .tracking(Tokens.Typography.labelTracking)
             .foregroundStyle(Palette.textQuaternary)
             .accessibilityAddTraits(.isHeader)
-          Spacer(minLength: Tokens.Space.s)
           trailing
         }
       }

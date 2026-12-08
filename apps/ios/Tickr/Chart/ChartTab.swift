@@ -776,9 +776,7 @@ private struct DayTrades: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      HStack(alignment: .center, spacing: Tokens.Space.s) {
-        CardLabel(symbol.map(ChartText.tradesIn) ?? ChartText.trades)
-        Spacer(minLength: Tokens.Space.s)
+      CardTitleRow(symbol.map(ChartText.tradesIn) ?? ChartText.trades) {
         HeaderLink(ChartText.activity) { app.selectedTab = .activity }
       }
       if trades.isEmpty && position == nil {
