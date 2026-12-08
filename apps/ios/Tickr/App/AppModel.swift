@@ -284,6 +284,18 @@ final class AppModel {
 
   func start() {
     guard pollTask == nil else { return }
+    if let socket = liveSocket {
+      // Signed in: the status and the quotes are read when the bot pushes a change of them.
+      let client = client
+      pollTask = Task {
+        await socket.follow(LiveOwner.status, { [client.statusWatch] }) { [weak self] in await self?.refresh() }
+      }
+      quotesTask = Task {
+        await socket.follow(LiveOwner.quotes, { [client.quotesWatch] }) { [weak self] in await self?.refreshQuotes() }
+      }
+      return
+    }
+    // The demo day, or an address without a sign-in: read on a timer.
     pollTask = Task { [weak self] in
       while !Task.isCancelled {
         guard let self else { return }
@@ -501,6 +513,12 @@ final class AppModel {
   /// Reads the bot's last broker read at the status poll rate until cancelled; used while a screen
   /// that shows it is open.
   func followAccount() async {
+    if let socket = liveSocket {
+      await socket.follow(LiveOwner.account, { [client] in [client.accountWatch] }) { [weak self] in
+        await self?.refreshAccount()
+      }
+      return
+    }
     while !Task.isCancelled {
       await refreshAccount()
       let seconds = response.map { NSDecimalNumber(decimal: $0.pollSeconds.value).doubleValue }
@@ -583,6 +601,13 @@ final class AppModel {
   /// Reads the jobs and the System card at the status poll rate until cancelled; used while
   /// Settings is open.
   func followJobs() async {
+    if let socket = liveSocket {
+      await socket.follow(LiveOwner.settings, { [client] in [client.jobsWatch, client.systemWatch] }) { [weak self] in
+        await self?.refreshJobs()
+        await self?.refreshSystem()
+      }
+      return
+    }
     while !Task.isCancelled {
       await refreshJobs()
       await refreshSystem()
@@ -706,9 +731,52 @@ final class AppModel {
   /// The Fast movers card's strip, likewise.
   var moversStale: CardStale? { moversRead.stale(.movers, hasData: movers != nil) }
 
+  /// Names of the model's followers on the live socket, one per group of reads.
+  enum LiveOwner {
+    /// The status and everything that follows it.
+    static let status = "ios.status"
+    /// The live quotes.
+    static let quotes = "ios.quotes"
+    /// The broker account while a screen shows it.
+    static let account = "ios.account"
+    /// The jobs and the System card while Settings is open.
+    static let settings = "ios.settings"
+    /// The shown day's cards while Home is on screen.
+    static let flow = "ios.flow"
+  }
+
+  /// The client of the shown address (a demo day's or a signed-out one reads no socket).
+  private var client: APIClient {
+    Container.shared.apiClient(connection.url.map { connection.endpoint(for: $0) } ?? APIClient.Endpoint(baseURL: BotAddress.url))
+  }
+
+  /// The live socket the shown address is read over, when it is (signed in with the bot).
+  private var liveSocket: LiveSocket? { connection.url == nil ? nil : client.liveSocket }
+
+  /// The shown day's cards.
+  private func flowWatches() -> [LiveSocket.Watch] {
+    let client = client
+    return [client.flowWatch(day: shownDay), client.skippedWatch(day: shownDay), client.watchingWatch(day: shownDay),
+      client.symbolsWatch(day: shownDay), client.moversWatch(day: shownDay)]
+  }
+
+  /// The shown day's cards as pushed; a failed card says its next try is one beat away.
+  private func refreshLiveFlow() async {
+    await refreshFlow()
+    let next = Date.now.addingTimeInterval(Self.flowSeconds)
+    flowRead.nextRead = next
+    moversRead.nextRead = next
+  }
+
   /// Reads the shown day's flow until cancelled, every `flowSeconds` while the bot trades today,
   /// else every `restSeconds`; used while Home is on screen. A new shown day restarts it.
   func followFlow() async {
+    if let socket = liveSocket {
+      await socket.follow(LiveOwner.flow, { [weak self] in await self?.flowWatches() ?? [] }) { [weak self] in
+        await self?.refreshLiveFlow()
+      }
+      return
+    }
     var readAt: Date?
     while !Task.isCancelled {
       // Calm: read once per `restSeconds`, but look every `flowSeconds`, so the session's start

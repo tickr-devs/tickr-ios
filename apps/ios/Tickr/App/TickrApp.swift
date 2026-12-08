@@ -60,9 +60,15 @@ struct TickrApp: App {
         .onChange(of: scenePhase) { _, phase in
           // In the background iOS may suspend the app and cut the reads on their way; they are
           // sent again once it is active (`AppForeground`).
-          if phase == .background { Container.shared.appForeground().wentToBackground() }
+          // The live socket closes with the app and opens again when it is back in front.
+          let socket = Container.shared.liveSocket()
+          if phase == .background {
+            Container.shared.appForeground().wentToBackground()
+            Task { await socket.stop() }
+          }
           guard phase == .active else { return }
           Container.shared.appForeground().cameToFront()
+          Task { await socket.start() }
           LiveActivityTokens.current(Container.shared.pushRegistrar())
           Container.shared.pushRegistrar().activated()
           Task { await Container.shared.appUpdates().refresh() }
