@@ -66,6 +66,7 @@ struct PositionsView: View {
     }
     .animation(Tokens.Motion.standard, value: model.selectedSymbol)
     .refreshable {
+      await model.pull(AppModel.LiveOwner.status, AppModel.LiveOwner.quotes, AppModel.LiveOwner.account)
       await model.refresh()
       if let url = model.connection.url, let status = model.status { await prices.load(url, status: status) }
       if let url = model.connection.url { await watching.load(url, day: model.shownDay) }

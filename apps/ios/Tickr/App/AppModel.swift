@@ -160,6 +160,8 @@ final class AppModel {
   /// bot's clock decides what "today" is: the phone's clock can drift, and `tickr demo` plays a
   /// past day on a clock of its own.
   private(set) var botClockOffset: TimeInterval = 0
+  /// The bot's stamps behind `botClockOffset`.
+  @ObservationIgnored private var botClock = BotClock()
 
   @ObservationIgnored private var pollTask: Task<Void, Never>?
   /// The read of a newly shown day; another day cancels it.
@@ -195,8 +197,6 @@ final class AppModel {
   /// Seconds between two reads of the day's cards and of the quotes while nothing moves them: a
   /// recorded past day (its answers are settled), or the bot resting by its schedule.
   static let restSeconds = 60.0
-  /// A change of the bot's clock offset smaller than this (network delay) is ignored, in seconds.
-  static let clockToleranceSeconds: TimeInterval = 2
 
   var status: StatusV1? { response?.status }
   /// This moment on the bot's clock.
@@ -284,6 +284,18 @@ final class AppModel {
 
   func start() {
     guard pollTask == nil else { return }
+    if let socket = liveSocket {
+      // Signed in: the status and the quotes are read when the bot pushes a change of them.
+      let client = client
+      pollTask = Task { [weak self] in
+        await socket.follow(LiveOwner.status, { [client.statusWatch] }, read: { [weak self] in await self?.refresh() })
+      }
+      quotesTask = Task { [weak self] in
+        await socket.follow(LiveOwner.quotes, { [client.quotesWatch] }, read: { [weak self] in await self?.refreshQuotes() })
+      }
+      return
+    }
+    // The demo day, or an address without a sign-in: read on a timer.
     pollTask = Task { [weak self] in
       while !Task.isCancelled {
         guard let self else { return }
@@ -336,6 +348,7 @@ final class AppModel {
     reads = ReadFailures()
     lastReadAt = nil
     botClockOffset = 0
+    botClock = BotClock()
     settings = nil
     settingsError = nil
     quotes.clear()
@@ -438,11 +451,10 @@ final class AppModel {
     return asked == link && !fresh.stale && fresh.status != nil
   }
 
-  /// Takes the bot's clock from a status served at `servedAt`. Network delay moves the offset by
-  /// milliseconds on every poll; only a larger change is taken, so views don't redraw for it.
+  /// Takes the bot's clock from a status served at `servedAt` (`BotClock`: a stamp held up on its
+  /// way never turns it back).
   private func followBotClock(servedAt: Date) {
-    let offset = servedAt.timeIntervalSince(now())
-    if abs(offset - botClockOffset) > Self.clockToleranceSeconds { botClockOffset = offset }
+    if botClock.follow(servedAt: servedAt, now: now(), source: link) { botClockOffset = botClock.offset }
   }
 
   /// Try now (board ConnState): reads /status at once, for at most `ReadFailures.tryLimitSeconds`.
@@ -501,6 +513,12 @@ final class AppModel {
   /// Reads the bot's last broker read at the status poll rate until cancelled; used while a screen
   /// that shows it is open.
   func followAccount() async {
+    if let socket = liveSocket {
+      await socket.follow(LiveOwner.account, { [client] in [client.accountWatch] }, read: { [weak self] in
+        await self?.refreshAccount()
+      })
+      return
+    }
     while !Task.isCancelled {
       await refreshAccount()
       let seconds = response.map { NSDecimalNumber(decimal: $0.pollSeconds.value).doubleValue }
@@ -583,6 +601,13 @@ final class AppModel {
   /// Reads the jobs and the System card at the status poll rate until cancelled; used while
   /// Settings is open.
   func followJobs() async {
+    if let socket = liveSocket {
+      await socket.follow(LiveOwner.settings, { [client] in [client.jobsWatch, client.systemWatch] }, read: { [weak self] in
+        await self?.refreshJobs()
+        await self?.refreshSystem()
+      })
+      return
+    }
     while !Task.isCancelled {
       await refreshJobs()
       await refreshSystem()
@@ -706,9 +731,58 @@ final class AppModel {
   /// The Fast movers card's strip, likewise.
   var moversStale: CardStale? { moversRead.stale(.movers, hasData: movers != nil) }
 
+  /// Names of the model's followers on the live socket, one per group of reads.
+  enum LiveOwner {
+    /// The status and everything that follows it.
+    static let status = "ios.status"
+    /// The live quotes.
+    static let quotes = "ios.quotes"
+    /// The broker account while a screen shows it.
+    static let account = "ios.account"
+    /// The jobs and the System card while Settings is open.
+    static let settings = "ios.settings"
+    /// The shown day's cards while Home is on screen.
+    static let flow = "ios.flow"
+  }
+
+  /// The client of the shown address (a demo day's or a signed-out one reads no socket).
+  private var client: APIClient {
+    Container.shared.apiClient(connection.url.map { connection.endpoint(for: $0) } ?? APIClient.Endpoint(baseURL: BotAddress.url))
+  }
+
+  /// The live socket the shown address is read over, when it is (signed in with the bot).
+  private var liveSocket: LiveSocket? { connection.url == nil ? nil : client.liveSocket }
+
+  /// The shown day's cards.
+  private func flowWatches() -> [LiveSocket.Watch] {
+    let client = client
+    return [client.flowWatch(day: shownDay), client.skippedWatch(day: shownDay), client.watchingWatch(day: shownDay),
+      client.symbolsWatch(day: shownDay), client.moversWatch(day: shownDay)]
+  }
+
+  /// Pull to refresh on a screen that shows what `owners` follow: the bot sends those documents
+  /// again, or a socket that is down connects now; nothing on the demo day.
+  func pull(_ owners: String...) async {
+    await liveSocket?.refresh(owners)
+  }
+
+  /// The shown day's cards as pushed; a failed card says its next try is one beat away.
+  private func refreshLiveFlow() async {
+    await refreshFlow()
+    let next = Date.now.addingTimeInterval(Self.flowSeconds)
+    flowRead.nextRead = next
+    moversRead.nextRead = next
+  }
+
   /// Reads the shown day's flow until cancelled, every `flowSeconds` while the bot trades today,
   /// else every `restSeconds`; used while Home is on screen. A new shown day restarts it.
   func followFlow() async {
+    if let socket = liveSocket {
+      await socket.follow(LiveOwner.flow, { [weak self] in await self?.flowWatches() ?? [] }, read: { [weak self] in
+        await self?.refreshLiveFlow()
+      })
+      return
+    }
     var readAt: Date?
     while !Task.isCancelled {
       // Calm: read once per `restSeconds`, but look every `flowSeconds`, so the session's start
