@@ -18,7 +18,7 @@ public enum AlertTheme: CaseIterable, Sendable, Hashable {
     case .unknownOrderStatus, .brokerReadsFailing, .tokenNeedsConfirmation:
       return .orders
     case .botCrashed, .botDidNotStart, .botDidNotStop, .botDown, .botDownWithOpenTrade, .preflightFailed,
-      .strategyNotLoaded, .protectionChangeIgnored:
+      .strategyNotLoaded, .protectionChangeIgnored, .marketFeedDown:
       return .bot
     case .watchdogNotFlat, .watchdogCannotCheck, .watchdogRestartedBot, .watchdogRestartRefused,
       .watchdogRestartFailed:
