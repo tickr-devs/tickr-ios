@@ -13,8 +13,8 @@ extension LiveSocket: APITransport {
     launch()
     try await ready()
     if method == .get, let watch = watched().first(where: { $0.path == path }) {
-      if docs[watch.name] == nil { try await firstDoc(watch.name) }
-      if let held = docs[watch.name] {
+      if !confirmed.contains(watch.name) { try await firstDoc(watch.name) }
+      if confirmed.contains(watch.name), let held = docs[watch.name] {
         return try answer(url, status: held.doc.status, retryAfter: nil, body: held.doc.body)
       }
     }
@@ -74,8 +74,8 @@ extension LiveSocket: APITransport {
     }
   }
 
-  /// Wait for watch `name`'s first document, at most `connectSeconds`; then the read goes as a
-  /// request.
+  /// Wait for watch `name`'s document on this socket, at most `connectSeconds`; then the read
+  /// goes as a request.
   private func firstDoc(_ name: String) async throws {
     let id = UUID()
     let timeout = Task {

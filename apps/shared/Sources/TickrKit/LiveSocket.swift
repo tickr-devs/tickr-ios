@@ -93,6 +93,9 @@ public actor LiveSocket {
   var owners: [String: [Watch]] = [:]
   /// The last document of each watch, with the epoch it came in.
   var docs: [String: (epoch: String, doc: LiveDocV1)] = [:]
+  /// The watches whose held document the bot sent or named fresh on this socket: only those
+  /// answer a read. A document kept from an earlier socket, or one a pull asked again, waits.
+  var confirmed: Set<String> = []
   /// The time of each watch's last build the bot named (doc or beat).
   var builds: [String: Date] = [:]
   /// Each owner's change streams: told when one of the owner's watches changed.
@@ -137,6 +140,7 @@ public actor LiveSocket {
     stop()
     held = false
     docs = [:]
+    confirmed = []
     builds = [:]
   }
 
@@ -149,7 +153,8 @@ public actor LiveSocket {
 
   /// Pull to refresh on a screen whose reads `owners` follow: on an open socket the bot sends
   /// those owners' documents again (their watches are dropped and set anew, so none is skipped as
-  /// unchanged); a socket waiting to reconnect connects at once. A socket the bot held (a refused
+  /// unchanged); the documents held meanwhile stay shown, and a read waits for the new ones. A
+  /// socket waiting to reconnect connects at once. A socket the bot held (a refused
   /// token, a replaced or too busy socket) or one waiting out the bot's `Retry-After` stays as it
   /// is, so a pull never adds a refused try.
   public func refresh(_ owners: [String]) {
@@ -160,8 +165,8 @@ public actor LiveSocket {
     }
     let names = Set(owners.flatMap { self.owners[$0] ?? [] }.map(\.name))
     guard !names.isEmpty else { return }
-    docs = docs.filter { !names.contains($0.key) }
-    let frames = [watchFrame(without: names), watchFrame()].compactMap { $0 }
+    confirmed.subtract(names)
+    let frames = [watchFrame(without: names), watchFrame(asking: names)].compactMap { $0 }
     Task {
       for frame in frames { await self.transmit(frame, failing: nil) }
     }
@@ -255,6 +260,7 @@ public actor LiveSocket {
     let socket = sockets
     self.wire = wire
     hello = nil
+    confirmed = []
     lastFrameAt = now()
     var greeted = false
     let watchdog = Task { await self.closeWhenSilent(wire) }
@@ -265,7 +271,7 @@ public actor LiveSocket {
         hello = nil
         for (_, reply) in replies { reply.resume(throwing: URLError(.networkConnectionLost)) }
         replies = [:]
-        if greeted { notifyAll() }
+        if greeted { notifyAll(reread: !held) }
       }
     }
     do {

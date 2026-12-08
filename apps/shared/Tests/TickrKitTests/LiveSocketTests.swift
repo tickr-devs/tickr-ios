@@ -337,8 +337,9 @@ struct NeverHeld: Error {}
     let wire = try await watching(dialer)
     wire.push(.success(try text("live-doc-v1.json")))
     _ = await ticks.next()
-    await socket.stop()
+    wire.push(.failure(.closed(code: LiveSocket.replaced)))
     #expect(await ticks.next() != nil)
+    try await ended(socket)
     await #expect(throws: UnsentRequest.self) { try await socket.answerOnce(to: get("/commands/pending")) }
   }
 
@@ -358,6 +359,11 @@ struct NeverHeld: Error {}
     let frames = wire.sent(LiveWatchV1.self).dropFirst(before)
     #expect(frames.map { $0.watches.map(\.watch) } == [["status"], ["pending", "status"]])
     #expect(frames.last?.watches.allSatisfy { $0.have == nil } == true)
+    let read = Task { try await socket.response(to: get("/commands/pending")) }
+    try await until { await socket.awaitingDoc["pending"]?.isEmpty == false }
+    wire.push(.success(try text("live-doc-v1.json")))
+    #expect((try await read.value.1 as? HTTPURLResponse)?.statusCode == APIClient.ok)
+    #expect(wire.sent(LiveRequestV1.self).isEmpty)
     await socket.stop()
   }
 }
