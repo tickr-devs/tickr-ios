@@ -181,6 +181,8 @@ public final class AppModel {
   /// bot's clock decides what "today" is and how old its reads are: the Mac's clock can drift,
   /// and `tickr demo` plays a past day on a clock of its own.
   public private(set) var botClockOffset: TimeInterval = 0
+  /// The bot's stamps behind `botClockOffset`.
+  @ObservationIgnored private var botClock = BotClock()
 
   // Live state.
   public private(set) var response: StatusResponseV1?
@@ -525,8 +527,6 @@ public final class AppModel {
 
   /// Length of one captured bar (M1).
   static let barSeconds: TimeInterval = 60
-  /// A change of the bot's clock offset smaller than this (network delay) is ignored, in seconds.
-  static let clockToleranceSeconds: TimeInterval = 2
   /// Calendar days of the performance card, counting the shown day (the design's "30 days").
   static let performanceDays = 30
 
@@ -987,11 +987,10 @@ public final class AppModel {
     return current && asked == link
   }
 
-  /// Takes the bot's clock from a status served at `servedAt`. Network delay moves the offset by
-  /// milliseconds on every poll; only a larger change is taken, so views don't redraw for it.
+  /// Takes the bot's clock from a status served at `servedAt` (`BotClock`: a stamp held up on its
+  /// way never turns it back).
   private func followBotClock(servedAt: Date) {
-    let offset = servedAt.timeIntervalSince(now())
-    if abs(offset - botClockOffset) > Self.clockToleranceSeconds { botClockOffset = offset }
+    if botClock.follow(servedAt: servedAt, now: now(), source: link) { botClockOffset = botClock.offset }
   }
 
   public func refreshSettings() async {
