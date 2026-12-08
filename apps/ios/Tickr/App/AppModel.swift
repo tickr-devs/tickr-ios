@@ -287,10 +287,10 @@ final class AppModel {
     if let socket = liveSocket {
       // Signed in: the status and the quotes are read when the bot pushes a change of them.
       let client = client
-      pollTask = Task {
+      pollTask = Task { [weak self] in
         await socket.follow(LiveOwner.status, { [client.statusWatch] }, read: { [weak self] in await self?.refresh() })
       }
-      quotesTask = Task {
+      quotesTask = Task { [weak self] in
         await socket.follow(LiveOwner.quotes, { [client.quotesWatch] }, read: { [weak self] in await self?.refreshQuotes() })
       }
       return
