@@ -503,8 +503,16 @@ private struct LiveFlowCard: View {
       Group {
         if model.dayPending || model.flowPending {
           Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
-        } else if let chips = model.flow?.chips, !chips.isEmpty {
-          FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
+        } else {
+          if let chips = model.flow?.chips, !chips.isEmpty {
+            FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
+          }
+          // The day's buys and their stops (board PFunnelStops, variant A), as on the iPhone.
+          if let stops = stopLine {
+            let found = flowCount(.screeners).map(Self.number) ?? Format.missing
+            FunnelStopLine(stops,
+              footnote: Text(model.isLive ? FunnelStopText.fromFoundToday(found) : FunnelStopText.fromFound(found)))
+          }
         }
         let marks = self.marks
         Pipeline(stages: stages(marks), marks: marks, moving: model.isLive,
@@ -610,6 +618,16 @@ extension LiveFlowCard {
   }
 
   fileprivate var reconcile: FlowStages.Reconcile { model.shownReconcile }
+
+  /// The stop line's figures: an open position whose stop does not protect it first (the status
+  /// is newer than the flow), else the day's stops, one per trade, against the trades bought; nil
+  /// before any buy.
+  fileprivate var stopLine: FunnelStops? {
+    let open = model.isLive ? (model.status.map(Board.positions) ?? []).map(\.stop.state) : []
+    if !StopState.allProtected(open) { return FunnelStops(open: open) }
+    let day = (model.flow?.stops ?? []).map(\.state)
+    return FunnelStops(stops: day, bought: flowCount(.order)) ?? FunnelStops(open: open)
+  }
 }
 
 extension Board.Event.Tone {
@@ -833,7 +851,9 @@ private struct Pipeline: View {
           .tip(stage.note.map { Text(verbatim: $0) } ?? Text(L10n.Flow.notReported))
       }
       outLine(stage)
-      let here = stage.id.flowStage.map { flowStage in marks.filter { $0.stage == flowStage && !$0.refused } } ?? []
+      let here = stage.id.flowStage.map { flowStage in
+        FlowMark.problemsFirst(marks.filter { $0.stage == flowStage && !$0.refused })
+      } ?? []
       // A stop dot is green unless its own stop is waiting or unconfirmed: one unprotected
       // position reddens the stage, never the day's other stops.
       pool(here, color: stage.id.flowStage == .stop ? Palette.profit : stage.color)

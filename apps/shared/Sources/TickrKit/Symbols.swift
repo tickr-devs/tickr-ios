@@ -15,7 +15,7 @@ public enum SymbolStage: String, Codable, Sendable, CaseIterable {
 }
 
 /// Where a symbol stands now at its current stage.
-public enum SymbolState: String, Codable, Sendable, CaseIterable {
+public enum SymbolState: String, FallbackDecodable, Codable, Sendable, CaseIterable {
   /// Through the last stage: in a trade whose broker stop was seen working.
   case passed
   /// Nothing failed; the next stage has not happened yet.
@@ -24,6 +24,9 @@ public enum SymbolState: String, Codable, Sendable, CaseIterable {
   case dropped
   /// The latest discovery pass stopped before deciding it.
   case notReached = "not_reached"
+
+  /// A value newer than the app reads as `waiting`.
+  public static let fallback = Self.waiting
 }
 
 /// When a symbol first got to a stage; nil where no record says (the order and stop stages).

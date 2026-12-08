@@ -75,7 +75,7 @@ public struct Position: Codable, Hashable, Sendable {
 }
 
 /// The recorded outcome of the one send of an entry order.
-public enum SendOutcome: String, Codable, Sendable {
+public enum SendOutcome: String, FallbackDecodable, Codable, Sendable {
   /// Recorded before the HTTP call; not sent yet.
   case intent
   /// Sent; the broker's answer did not arrive.
@@ -86,6 +86,9 @@ public enum SendOutcome: String, Codable, Sendable {
   case unknown
   /// No send was recorded.
   case absent
+
+  /// A value newer than the app reads as `unknown`.
+  public static let fallback = Self.unknown
 }
 
 /// The entry order of a position or trade: its intent, its one send and its fill. Every field is

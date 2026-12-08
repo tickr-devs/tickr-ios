@@ -5,8 +5,11 @@ import Foundation
 // compared with a second version, and what a run may ask for.
 
 /// Where the replay is: never run, running, finished with a summary, or failed with a cause.
-public enum LabReplayState: String, Codable, Sendable, CaseIterable {
+public enum LabReplayState: String, FallbackDecodable, Codable, Sendable, CaseIterable {
   case idle, running, done, failed
+
+  /// A value newer than the app reads as `failed`.
+  public static let fallback = Self.failed
 }
 
 /// What a finished replay found: the days it covered, the replayed trades in R with their

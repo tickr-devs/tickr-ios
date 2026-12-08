@@ -3,8 +3,9 @@ import TickrDesign
 import TickrKit
 import TickrScreens
 
-/// The first screen (IOS2Home board, mockup v155): the shown day's button, the one line that says
-/// what the bot is doing, the day's result, the day's events as a ticker, open positions, the
+/// The first screen (IOS2Home board, mockup v155; its top as board PHomeHeader): the shown day's
+/// button in the bar's centre, the one line that says what the bot is doing with the environment's
+/// badge at its end, the day's result, the day's events as a ticker, open positions, the
 /// funnel on one line and the fast movers. The power button opens bot control; a sideways swipe
 /// changes the day. In landscape (IOS2Landscape) the same in two columns.
 struct HomeView: View {
@@ -26,6 +27,7 @@ struct HomeView: View {
   @State private var dayStepped = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.verticalSizeClass) private var verticalSizeClass
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   /// Whether Home's looping ornaments (the brand mark's halo, the ticker's scroll) move: they read
   /// as "the bot is at work", so only on the live day with a fresh status while the bot runs.
@@ -56,11 +58,6 @@ struct HomeView: View {
           }
         }
     } actions: {
-      if let environment = model.status?.environment {
-        EnvironmentBadge(ApiText.environment(environment), raw: environment,
-          accessibilityLabel: ApiText.environmentLabel(environment))
-          .tourTarget(.environment)
-      }
       Button {
         showControl = true
       } label: {
@@ -79,12 +76,12 @@ struct HomeView: View {
       }
       .accessibilityLabel(Text(L10n.Home.settings))
       .accessibilityIdentifier(AccessibilityID.settings)
-      // In landscape the day's button moves into the title row (IOS2Landscape board).
-      if compactHeight { daySwitch }
     } content: {
       // A newer App Store version (board IOSUpdates): nothing shows without one.
       UpdateAvailableCard()
-      if !compactHeight { daySwitch.rise(step: Order.day.rawValue) }
+      // The largest text sizes leave the bar no room between the wordmark and the buttons: the
+      // day's button takes its own row under it (board PHomeHeader).
+      if !dayInBar { daySwitch.rise(step: Order.day.rawValue) }
       // Only the day's content follows a sideways swipe: the title row, the tab bar and the
       // background stay put (the whole screen, tab bar and all,
       // slid out and black showed behind it). A day after the first one lands in place, with no
@@ -94,6 +91,7 @@ struct HomeView: View {
         .daySwipe(dayModel.arrows, back: { step { dayModel.back() } }, forward: { step { dayModel.forward() } })
     }
     .brandTitle()
+    .centred(dayInBar ? AnyView(daySwitch) : nil)
     .botControl(isPresented: $showControl)
     .navigationDestination(item: $symbolsTab) { SymbolsView(tab: $0).pushedScreen() }
     .navigationDestination(isPresented: $riskShown) { RiskView().pushedScreen() }
@@ -179,8 +177,12 @@ extension HomeView {
       .tourTarget(.daySwitch)
   }
 
-  /// An iPhone in landscape: Home lays out in two columns, the day's button in the title row.
+  /// An iPhone in landscape: Home lays out in two columns.
   fileprivate var compactHeight: Bool { verticalSizeClass == .compact }
+
+  /// The day's button stands in the bar's centre, between the wordmark and the buttons (board
+  /// PHomeHeader), except at the accessibility text sizes.
+  fileprivate var dayInBar: Bool { !typeSize.isAccessibilitySize }
 
   /// What Home shows under the summary.
   fileprivate enum Phase {
@@ -314,7 +316,8 @@ extension HomeView {
     guard let status = model.status else { return Palette.textQuaternary }
     switch status.botState {
     case .running: return status.entryStop ? Palette.warningText : Palette.profitText
-    case .starting, .stopping: return Palette.warningText
+    // A state newer than the app is never read as calm or running.
+    case .starting, .stopping, .other: return Palette.warningText
     case .stopped: return Palette.lossText
     }
   }
@@ -498,10 +501,15 @@ private struct Summary: View {
       // As IOSHome draws it (mockup v108): the shared headline on its own row above the ring, the
       // title over its detail, with the session countdown and the gate badge on the live day.
       if !linkDown {
-        HeadlineBanner(text, detail: detail, tone: tone, alarm: past == nil && headline.severity == .alarm,
+        let banner = HeadlineBanner(text, detail: detail, tone: tone, alarm: past == nil && headline.severity == .alarm,
           pulse: past == nil && (headline.severity != .ok || model.response?.stale == false) ? AnyHashable(pulse) : nil,
           arrangement: .stacked, facts: past == nil ? facts : nil)
           .tourMarked()
+        // The environment's badge ends the headline's row (board PHomeHeader).
+        if let badge = environmentBadge { banner.badge(badge) } else { banner }
+      } else if let badge = environmentBadge {
+        // While the link is down the banner above speaks; the badge keeps its place at the end.
+        badge.frame(maxWidth: .infinity, alignment: .trailing)
       }
       RowStack(spacing: Tokens.Space.l) {
         if showsRing { ring(stats: stats, parts: parts) }
@@ -568,6 +576,16 @@ private struct Summary: View {
       if let past { OwnTradesLine(past.clean) }
     }
     .animation(Tokens.Motion.standard, value: pulse)
+  }
+
+  /// "PAPER TRADING" (the demo's "DEMO"): where the bot trades, from its status; the tour's first
+  /// tip points at it.
+  private var environmentBadge: (some View)? {
+    model.status.map { status in
+      EnvironmentBadge(ApiText.environment(status.environment), raw: status.environment,
+        accessibilityLabel: ApiText.environmentLabel(status.environment))
+        .tourTarget(.environment)
+    }
   }
 
   private func entryLine(_ text: LocalizedStringResource, tone: Tone) -> some View {

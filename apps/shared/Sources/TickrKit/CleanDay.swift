@@ -3,11 +3,14 @@ import Foundation
 // The clean-day verdict of days-v1 (docs/api.md, "Clean day").
 
 /// The clean-day verdict of one date.
-public enum CleanVerdict: String, Codable, Sendable {
+public enum CleanVerdict: String, FallbackDecodable, Codable, Sendable {
   case clean
   case notClean = "not_clean"
   /// The journal cannot tell yet (the day is not over) or at all; `CleanDay.cause` says why.
   case unknown
+
+  /// A value newer than the app reads as `unknown`.
+  public static let fallback = Self.unknown
 }
 
 /// What made a day not clean. A kind from a newer bot reads as `other`, never as a failed read.

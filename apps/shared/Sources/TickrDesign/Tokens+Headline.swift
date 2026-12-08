@@ -40,6 +40,9 @@ public extension Tokens {
     public static let factsGap = Space.m
     /// Between the pill and the facts when they wrap to the next line.
     public static let lineGap = Space.s
+    /// The narrowest a wrapped pill gets beside the environment badge before the badge moves under
+    /// it, in points at the default text size (iOS Home, board PHomeHeader).
+    public static let besideBadge: CGFloat = 150
     /// Between the clock glyph, the label and the time left (5 px).
     public static let countdownGap: CGFloat = 5
     /// Between the title and the detail of the stacked iOS pill.

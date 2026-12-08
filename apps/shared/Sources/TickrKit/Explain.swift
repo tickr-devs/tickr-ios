@@ -13,10 +13,13 @@ public enum Verdict: String, Codable, Sendable {
 }
 
 /// What the platform's admission did with the decision.
-public enum Admission: String, Codable, Sendable {
+public enum Admission: String, FallbackDecodable, Codable, Sendable {
   case taken, refused
   case notEvaluated = "not_evaluated"
   case notApplicable = "not_applicable"
+
+  /// A value newer than the app reads as `notEvaluated`.
+  public static let fallback = Self.notEvaluated
 }
 
 /// One rule the strategy checked: `measured operator threshold`, with its outcome.

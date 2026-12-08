@@ -34,10 +34,10 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
 /// The Live Activity's push tokens for the bot: the push-to-start token (the bot starts the
 /// activity at the day's first fill) and the update token of each activity. With no activity on
 /// the phone (swiped away, or ended by a reinstall) while the bot has one live, the app starts
-/// it itself when it comes to the front, with the content the bot last pushed (`restore`), so it
-/// shows as soon as the app goes away; its update token then takes the bot's next pushes. The
-/// push-to-start token also goes again, so the bot starts it if the app could not. It keeps one
-/// activity: a new one ends any other.
+/// it itself the moment it comes to the front, with the content the phone last had, corrected by
+/// the bot's answer (`restore`), so it shows as soon as the app goes away; its update token then
+/// takes the bot's next pushes. The push-to-start token also goes again, so the bot starts it if
+/// the app could not. It keeps one activity: a new one ends any other.
 @MainActor
 enum LiveActivityTokens {
   /// Reports every such token to `registrar` while the app runs.
@@ -49,10 +49,17 @@ enum LiveActivityTokens {
       }
     }
     Task {
-      for activity in Activity<TickrActivityAttributes>.activities { follow(activity, registrar) }
-      for await activity in Activity<TickrActivityAttributes>.activityUpdates {
+      // `activityUpdates` may also yield an activity that was already there at launch: only one
+      // not seen before is new and ends the others, so an older card never ends a fresh one.
+      var seen = Set<String>()
+      for activity in Activity<TickrActivityAttributes>.activities {
+        seen.insert(activity.id)
         follow(activity, registrar)
-        for other in Activity<TickrActivityAttributes>.activities where other.id != activity.id {
+      }
+      for await activity in Activity<TickrActivityAttributes>.activityUpdates {
+        guard seen.insert(activity.id).inserted else { continue }
+        follow(activity, registrar)
+        for other in Activity<TickrActivityAttributes>.activities where other.id != activity.id && live(other) {
           await other.end(nil, dismissalPolicy: .immediate)
         }
       }
@@ -70,37 +77,131 @@ enum LiveActivityTokens {
     registrar.received(token, kind: .activityStart)
   }
 
-  /// Starts the bot's live activity on this phone when none shows here: the content the bot
-  /// last pushed, read from `endpoint` (never the demo day's). A read or a start that fails is
-  /// recorded in the diagnostics log; the bot's own start is the fallback. A read cancelled
-  /// because the app left the front is no failure and is not recorded.
-  static func restore(_ endpoint: APIClient.Endpoint) async {
+  /// Starts the bot's live activity on this phone when none shows here, the moment the app comes
+  /// to the front: iOS starts one only while the app is in front, and a person who swiped the
+  /// card away often opens the app for a second. So the card starts at once from the content the
+  /// phone last had (`kept`), when that is under an hour old, and then the bot's answer from
+  /// `endpoint` (never the demo day's) corrects it: its content, or the end when the bot shows
+  /// none. With nothing kept the card starts on that answer, if the app is still in front. The
+  /// read runs on after the app leaves the front, for the few seconds iOS gives it. A read or a
+  /// start that fails is recorded in the diagnostics log; the bot's own start is the fallback.
+  static func restore(_ endpoint: APIClient.Endpoint) {
     guard !DemoDay.isDemo(endpoint.baseURL), !showing, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-    do {
-      let live = try await Container.shared.apiClient(endpoint).liveActivity()
-      guard let content = live.shown, !showing else { return }
-      // Stale once its age passes what the card can show; one whose status is older starts stale.
-      let shown = ActivityContent(state: content, staleDate: content.latestStaleDate)
-      _ = try Activity.request(attributes: TickrActivityAttributes(), content: shown, pushType: .token)
-    } catch {
-      if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { return }
-      log.error("\(Self.restoreFailed, privacy: .public) \(error.localizedDescription, privacy: .public)")
+    // The started card's id, not the activity: an activity is not Sendable, so `correct` looks
+    // it up again off the main actor.
+    let startedID = kept(at: .now).flatMap(start)?.id
+    let run = BackgroundRun()
+    Task {
+      defer { run.end() }
+      do {
+        let live = try await Container.shared.apiClient(endpoint).liveActivity()
+        if let content = live.shown { keep(content) }
+        if let startedID {
+          await correct(startedID, to: live.shown)
+        } else if let content = live.shown, !showing, UIApplication.shared.applicationState == .active {
+          _ = start(content)
+        }
+      } catch {
+        log.error("\(Self.restoreFailed, privacy: .public) \(error.localizedDescription, privacy: .public)")
+      }
     }
+  }
+
+  /// Brings the card `restore` started (`id`) to the bot's answer: `content`, or the end when the
+  /// bot shows none.
+  private nonisolated static func correct(_ id: String, to content: TickrActivityAttributes.ContentState?) async {
+    guard let activity = Activity<TickrActivityAttributes>.activities.first(where: { $0.id == id }) else { return }
+    if let content {
+      await activity.update(ActivityContent(state: content, staleDate: content.latestStaleDate))
+    } else {
+      await activity.end(nil, dismissalPolicy: .immediate)
+    }
+  }
+
+  /// Starts an activity showing `content`; stale once its age passes what the card can show, so
+  /// one whose status is older starts stale. Nil, recorded, when iOS refuses it.
+  private static func start(_ content: TickrActivityAttributes.ContentState) -> Activity<TickrActivityAttributes>? {
+    do {
+      let shown = ActivityContent(state: content, staleDate: content.latestStaleDate)
+      return try Activity.request(attributes: TickrActivityAttributes(), content: shown, pushType: .token)
+    } catch {
+      log.error("\(Self.restoreFailed, privacy: .public) \(error.localizedDescription, privacy: .public)")
+      return nil
+    }
+  }
+
+  /// The content a swiped-away card starts again with (`ContentState.restorable`): from an
+  /// activity iOS still lists that did not end (one swiped away keeps its last content), or the
+  /// copy kept on each change and cleared when an activity ends.
+  private static func kept(at now: Date) -> TickrActivityAttributes.ContentState? {
+    let listed = Activity<TickrActivityAttributes>.activities.map {
+      (ended: $0.activityState == .ended, content: $0.content.state)
+    }
+    let stored = UserDefaults.standard.data(forKey: keptKey).flatMap {
+      try? JSONDecoder().decode(TickrActivityAttributes.ContentState.self, from: $0)
+    }
+    return TickrActivityAttributes.ContentState.restorable(listed: listed, stored: stored, at: now)
+  }
+
+  /// Keeps `content` as the newest the phone had, for `restore`.
+  private static func keep(_ content: TickrActivityAttributes.ContentState) {
+    guard let data = try? JSONEncoder().encode(content) else { return }
+    UserDefaults.standard.set(data, forKey: keptKey)
+  }
+
+  /// UserDefaults key of the newest Live Activity content this phone had.
+  static let keptKey = "liveActivityKept"
+
+  /// The few seconds iOS gives an app that left the front, asked for while `restore` reads.
+  @MainActor
+  private final class BackgroundRun {
+    /// The background task's name.
+    static let name = "live-activity-restore-read"
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+      id = UIApplication.shared.beginBackgroundTask(withName: Self.name) { [weak self] in
+        self?.end()
+      }
+    }
+
+    func end() {
+      guard id != .invalid else { return }
+      UIApplication.shared.endBackgroundTask(id)
+      id = .invalid
+    }
+  }
+
+  /// Whether `activity` shows now (live or stale, not ended).
+  private static func live(_ activity: Activity<TickrActivityAttributes>) -> Bool {
+    activity.activityState == .active || activity.activityState == .stale
   }
 
   /// Whether an activity shows on this phone now (live or stale, not ended).
   private static var showing: Bool {
-    Activity<TickrActivityAttributes>.activities.contains {
-      $0.activityState == .active || $0.activityState == .stale
-    }
+    Activity<TickrActivityAttributes>.activities.contains(where: live)
   }
 
   /// Recorded when `restore` could not read or start the activity.
   static let restoreFailed = "live-activity-restore"
   private static let log = Logger(subsystem: ApiText.diagnosticsSubsystem, category: restoreFailed)
 
-  /// Reports `activity`'s update token, and each new one, until it ends.
+  /// Reports `activity`'s update token, and each new one, until it ends, and keeps its content
+  /// until it ends.
   private static func follow(_ activity: Activity<TickrActivityAttributes>, _ registrar: PushRegistrar) {
+    // Only a live card's content is kept: one that ended while the app was not running clears it.
+    if activity.activityState == .ended { UserDefaults.standard.removeObject(forKey: keptKey) }
+    if live(activity) { keep(activity.content.state) }
+    Task {
+      for await content in activity.contentUpdates where live(activity) { keep(content.state) }
+    }
+    // An end by the bot or the app passes through `.ended`; a swipe goes straight to
+    // `.dismissed`, so only a swiped card's copy stays for `restore`.
+    Task {
+      for await state in activity.activityStateUpdates where state == .ended {
+        UserDefaults.standard.removeObject(forKey: keptKey)
+      }
+    }
     Task {
       for await token in activity.pushTokenUpdates {
         registrar.received(token, kind: .activityUpdate)

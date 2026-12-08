@@ -171,30 +171,4 @@ import TickrKit
     #expect(onScreen.height < Self.screenHeight)
     #expect(onScreen.width <= Self.screenWidth)
   }
-
-  @Test("The funnel's stop warning: missing or unknown outranks pending, counted against the day's stops")
-  func stopWarning() {
-    #expect(FunnelCard.stopWarning(open: [.verified, .verified], all: [.verified, .verified])?.key == nil)
-    #expect(FunnelCard.stopWarning(open: [.pending], all: [.pending, .verified])?.key == "flow.pendingOne")
-    #expect(FunnelCard.stopWarning(open: [.pending, .pending, .verified], all: [.pending, .pending, .verified])?.key
-      == "flow.pendingMany")
-    #expect(FunnelCard.stopWarning(open: [.missing], all: [.missing])?.key == "flow.noStopOne")
-    #expect(FunnelCard.stopWarning(open: [.unknown], all: [.unknown])?.key == "flow.noStopOne")
-    #expect(FunnelCard.stopWarning(open: [.pending, .missing], all: [.pending, .missing])?.key == "flow.noStopOne")
-    #expect(FunnelCard.stopWarning(open: [.missing, .unknown, .pending], all: [.missing, .unknown, .pending])?.key
-      == "flow.noStopMany")
-    // A closed position's stop never confirmed, with every open one verified.
-    #expect(FunnelCard.stopWarning(open: [.verified], all: [.verified, .missing])?.key == "flow.noStopOne")
-  }
-
-  @Test("A stop the bot watches itself is no warning; the calm sentence says who holds the stops")
-  func botStops() {
-    // A pre-market trade closed under the bot's stop, with two broker stops open.
-    #expect(FunnelCard.stopWarning(open: [.verified, .verified], all: [.verified, .verified, .watched]) == nil)
-    #expect(FunnelCard.everyStop([.verified, .verified], bought: "2").key == "flow.everyStop")
-    #expect(FunnelCard.everyStop([.watched, .watched], bought: "2").key == "flow.everyStopBot")
-    let split = FunnelCard.everyStop([.verified, .verified, .watched], bought: "3")
-    #expect(split.key == "flow.everyStopSplit")
-    #expect(String(localized: split) == "3 bought, every one under a stop: 2 at the broker, 1 by the bot")
-  }
 }

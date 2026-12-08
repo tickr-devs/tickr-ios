@@ -119,6 +119,18 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       statusTime.map { $0.addingTimeInterval(Self.maxAge) }
     }
 
+    /// The content a card the person swiped away may start again with at `now`: the newest of
+    /// `listed` (the content of each activity iOS lists, and whether it ended) and `stored` (the
+    /// copy the phone kept). An ended activity's content never counts: the bot or the app ended
+    /// it, and only a swipe skips the end. Nil when the newest is older than the card can show
+    /// (`latestStaleDate`) or has no status time.
+    public static func restorable(listed: [(ended: Bool, content: Self)], stored: Self?, at now: Date) -> Self? {
+      let live = listed.filter { !$0.ended }.map(\.content) + [stored].compactMap { $0 }
+      let newest = live.max { ($0.statusAt ?? .min) < ($1.statusAt ?? .min) }
+      guard let newest, let stale = newest.latestStaleDate, stale > now else { return nil }
+      return newest
+    }
+
     /// The alarm of a bot that writes no fresh status: the rows are as last pushed.
     public var isSilent: Bool { state == .alarm && reasonCode == Self.botSilent }
 
@@ -182,8 +194,11 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
 
 /// What the activity says about the bot: open with every stop verified, entries paused, a stop
 /// not verified (the one alarm), or flat (no position open).
-public enum LiveActivityState: String, Codable, Sendable, CaseIterable {
+public enum LiveActivityState: String, FallbackDecodable, Codable, Sendable, CaseIterable {
   case open, paused, alarm, flat
+
+  /// A value newer than the app reads as `alarm`.
+  public static let fallback = Self.alarm
 }
 
 /// One open position on the activity. Prices are the bot's decimal strings; `target` is always
@@ -301,9 +316,12 @@ public struct ActivityPosition: Codable, Hashable, Sendable {
 
 /// What the bot's watchdog says of the silent bot's stops (`silent_stops`): every position's stop
 /// verified at the broker while the regular session is open, or not.
-public enum SilentStopsV1: String, Codable, Hashable, Sendable {
+public enum SilentStopsV1: String, FallbackDecodable, Codable, Hashable, Sendable {
   case broker
   case noBroker = "none"
+
+  /// A value newer than the app reads as `noBroker`.
+  public static let fallback = Self.noBroker
 }
 
 /// GET /live-activity: the Live Activity the bot last pushed; `content` only while one is live.

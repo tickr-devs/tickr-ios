@@ -35,11 +35,13 @@ import TickrKit
     #expect(StopState.allProtected([]))
   }
 
-  @Test("The broker-stop stage: green with no position on every screen, unless a day's trade lost its stop")
+  @Test("The broker-stop stage: green with no position on every screen, unless a day's trade had its stop refused")
   func stopStage() {
     #expect(StopState.stageTone(open: []) == .profit)
     #expect(StopState.stageTone(open: [], day: [.verified, .pending]) == .profit)
-    #expect(StopState.stageTone(open: [], day: [.verified, .neverVerified]) == .loss)
+    #expect(StopState.stageTone(open: [], day: [.verified, .neverVerified]) == .profit)
+    #expect(StopState.stageTone(open: [.verified], day: [.neverVerified]) == .warning)
+    #expect(StopState.stageTone(open: [], day: [.verified, .refused]) == .loss)
     #expect(StopState.stageTone(open: [.verified], day: [.verified]) == .profit)
     #expect(StopState.stageTone(open: [.verified], day: [.pending]) == .warning)
     #expect(StopState.stageTone(open: [.pending]) == .warning)

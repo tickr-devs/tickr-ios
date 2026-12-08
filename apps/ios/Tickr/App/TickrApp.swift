@@ -45,6 +45,10 @@ struct TickrApp: App {
             }
           }
         }
+        // Once the opening has finished and nobody touches the screen for a moment, Settings is
+        // built out of sight, so the gear and the tour's Settings tips open it without the first
+        // build's wait. Touches are watched from launch, so a drag begun during the opening counts.
+        .task { await SettingsPrewarm.run(model: model) { !opening } }
         .readFailureContext(model)
         .environment(model)
         .tint(Palette.info)
@@ -115,9 +119,10 @@ private struct PhoneSignInGate: View {
     .onChange(of: state.signedIn) { _, signedIn in model.connection = model.connection.signedIn(signedIn) }
     .task(id: SupportCheck(endpoint: endpoint, active: scenePhase == .active)) {
       guard scenePhase == .active, let endpoint else { return }
+      // The bot's live card, started here when the phone has none (swiped away, reinstalled):
+      // first, since iOS starts one only while the app is in front.
+      if !gate.blocks, !model.connection.needsSignIn { LiveActivityTokens.restore(endpoint) }
       await gate.check(endpoint)
-      // The bot's live card, started here when the phone has none (swiped away, reinstalled).
-      if !gate.blocks, !model.connection.needsSignIn { await LiveActivityTokens.restore(endpoint) }
     }
     // "Turn on notifications" (board PushAsk) comes once the screens show after the opening,
     // never while the app loads or the sign-in shows: the iPhone's own screen, a sheet on the iPad.

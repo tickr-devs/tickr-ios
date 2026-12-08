@@ -279,6 +279,7 @@ struct NotificationsSection: View {
   static let symbol = "bell.badge.fill"
 
   @Environment(AppModel.self) private var model
+  @Environment(\.prewarming) private var prewarming
 
   var body: some View {
     SettingsCard(AlertText.title) {
@@ -293,7 +294,7 @@ struct NotificationsSection: View {
       }
       .accessibilityIdentifier(Self.openID)
     }
-    .task(id: model.connection.url) { await model.refreshAlerts() }
+    .task(id: model.connection.url) { if !prewarming { await model.refreshAlerts() } }
   }
 
   /// The row's accessibility identifier, for the UI tests.

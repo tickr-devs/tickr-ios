@@ -147,10 +147,6 @@ final class ChartModel {
     guard isToday, let symbol else { return nil }
     return DayChange.previousClose(symbol, flow: Container.shared.appModel().flow)
   }
-  /// The day before and after the chosen one among the recorded days (newest first); none while
-  /// the demo day is on, the only day then.
-  var previousDay: WireDate? { dayLocked ? nil : neighbour(1) }
-  var nextDay: WireDate? { dayLocked ? nil : neighbour(-1) }
   /// The demo day is on: the chart stays on its day (the API's today).
   var dayLocked: Bool { Container.shared.appModel().connection.showsDemo }
 
@@ -159,7 +155,7 @@ final class ChartModel {
     Container.shared.apiClient(Container.shared.appModel().connection.endpoint(for: url))
   }
 
-  /// Follows the app's shown day when another tab changed it (Home's arrows, Activity's calendar),
+  /// Follows the app's shown day, picked on Home,
   /// when the chart has that day recorded.
   func follow(_ url: URL) async {
     let shown = Container.shared.appModel().shownDay
@@ -410,12 +406,6 @@ final class ChartModel {
     atr = []
     times = .day
     studies = CandleStudies(candles: [])
-  }
-
-  private func neighbour(_ step: Int) -> WireDate? {
-    guard let index = days.firstIndex(where: { $0.day == selectedDay }) else { return nil }
-    let target = index + step
-    return days.indices.contains(target) ? days[target].day : nil
   }
 }
 

@@ -12,7 +12,8 @@ struct FlowBoardTests {
     let marks = FlowBoard.marks(flow: flow, skipped: skipped)
     #expect(marks.map(\.id) == ["ABCD", "EFGH", "SPY", "WXYZ"])
     #expect(marks.map(\.stage) == [.order, .order, .universe, .stop])
-    #expect(marks.map(\.tone) == [.pending, .alarm, .normal, .normal])
+    // EFGH closed before its stop was confirmed: amber, as the stop line says it.
+    #expect(marks.map(\.tone) == [.pending, .pending, .normal, .normal])
     // SPY was left out by the universe; ABCD's later refusal does not undo its fill.
     #expect(marks.map(\.refused) == [false, false, true, false])
     #expect(marks[2].note == ProseReason.universeType.text(["measured": "ETF"]))
@@ -66,6 +67,13 @@ struct FlowBoardTests {
     // The flow still says ABCD's stop is pending; the status, newer, says it is verified.
     let marks = FlowBoard.marks(flow: flow, skipped: nil, positions: status.positions)
     #expect(marks.first { $0.id == "ABCD" }?.tone == .normal)
-    #expect(marks.first { $0.id == "EFGH" }?.tone == .alarm)
+    #expect(marks.first { $0.id == "EFGH" }?.tone == .pending)
+  }
+
+  @Test("A capped row of dots shows the problems first, each group in its own order")
+  func problemsFirst() {
+    let marks = [FlowMark(id: "A", stage: .stop), FlowMark(id: "B", stage: .stop, tone: .pending),
+      FlowMark(id: "C", stage: .stop), FlowMark(id: "D", stage: .stop, tone: .alarm)]
+    #expect(FlowMark.problemsFirst(marks).map(\.id) == ["D", "B", "A", "C"])
   }
 }

@@ -85,10 +85,6 @@ extension Tokens {
     public static let buttonHeight: CGFloat = 30
     /// The buttons' corner radius, in points.
     public static let buttonRadius: CGFloat = 9
-    /// The buttons' white fill, as an opacity: light enough to read as a button on an OLED black.
-    public static let buttonFill: Double = 0.16
-    /// The Positions button's count chip: its white fill, as an opacity, a step above the button's.
-    public static let chipFill: Double = 0.24
     /// The Lock Screen card's margin on every side, in points, the same in every state.
     public static let cardMargin: CGFloat = 16
     /// The gap between the wordmark line and the state line, in points.

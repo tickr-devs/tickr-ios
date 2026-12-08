@@ -67,8 +67,7 @@ public struct DaySwitch: View {
 }
 
 /// What the day capsule says: the day ("Today", or "Fri Nov 13") and the down chevron, the face of
-/// a `DaySwitch` or of any other control that opens the shown day's choices (the iPhone Chart's
-/// menu of recorded days, Activity's calendar), styled `DayButtonStyle`. With nowhere to go
+/// a `DaySwitch`, styled `DayButtonStyle`. With nowhere to go
 /// (`opens` false) the day alone, as plain text in the capsule's font.
 public struct DayCapsule: View {
   /// nil on today ("Today"), else the shown day.

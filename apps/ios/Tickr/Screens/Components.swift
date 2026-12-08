@@ -31,6 +31,7 @@ extension BotState {
     case .running: return L10n.BotState.running
     case .stopping: return L10n.BotState.stopping
     case .stopped: return L10n.BotState.stopped
+    case .other: return BotState.otherTitle
     }
   }
 }
@@ -139,6 +140,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   /// The bar shows the title; false where `leading` is the brand (Home's wordmark), and the title
   /// is only the screen's name for VoiceOver and the app switcher.
   private var titleShown = true
+  /// What stands in the bar's centre (Home's day button), where no title shows.
+  private var centre: AnyView?
   @Environment(AppModel.self) private var model
 
   init(
@@ -157,6 +160,14 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   func brandTitle() -> Self {
     var screen = self
     screen.titleShown = false
+    return screen
+  }
+
+  /// The same brand screen with `view` in the bar's centre (Home's day button, board PHomeHeader);
+  /// nil leaves the centre empty (`NoBarTitle`), never the screen's name.
+  func centred(_ view: AnyView?) -> Self {
+    var screen = self
+    screen.centre = view
     return screen
   }
 
@@ -186,7 +197,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
     .modifier(ScreenBar(brand: !titleShown, back: tab == nil ? back ?? L10n.Common.back : nil,
-      leading: leading, actions: actions))
+      leading: leading, actions: actions, centre: centre))
     if let tab {
       scroll.tabRoot(tab)
     } else {
@@ -223,6 +234,8 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   let back: LocalizedStringResource?
   let leading: Leading
   let actions: Actions
+  /// The bar's centre on a brand screen (Home's day button); nil leaves it empty.
+  var centre: AnyView?
   @Environment(AppModel.self) private var model
 
   func body(content: Content) -> some View {
@@ -237,7 +250,10 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
         if brand {
           ToolbarItem(placement: .topBarLeading) { leading }
             .sharedBackgroundVisibility(.hidden)
-          ToolbarItem(placement: .principal) { NoBarTitle() }
+          ToolbarItem(placement: .principal) {
+            if let centre { centre } else { NoBarTitle() }
+          }
+          .sharedBackgroundVisibility(.hidden)
         }
         ToolbarItem(placement: .topBarTrailing) {
           HStack(spacing: Tokens.Space.xs) {

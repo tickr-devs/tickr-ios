@@ -3,14 +3,29 @@ import Foundation
 // Swift mirror of src/tickr/api/contract.py, version 1. JSON keys are spelled out in
 // CodingKeys so a rename on either side fails the fixture tests instead of decoding silently.
 
-public enum BotState: String, Codable, Sendable { case starting, running, stopping, stopped }
+public enum BotState: String, FallbackDecodable, Codable, Sendable {
+  case starting, running, stopping, stopped, other
+
+  /// A value newer than the app reads as `other`.
+  public static let fallback = Self.other
+}
 
 /// A position's stop: verified working at the broker, sent and not confirmed, missing, not
 /// known, or watched by the bot itself (outside the regular session, where the broker takes no
 /// stop that acts).
-public enum StopState: String, Codable, Sendable { case verified, pending, missing, unknown, watched }
+public enum StopState: String, FallbackDecodable, Codable, Sendable {
+  case verified, pending, missing, unknown, watched
 
-public enum StreamHealth: String, Codable, Sendable { case fresh, quiet, lost, off }
+  /// A value newer than the app reads as `unknown`.
+  public static let fallback = Self.unknown
+}
+
+public enum StreamHealth: String, FallbackDecodable, Codable, Sendable {
+  case fresh, quiet, lost, off
+
+  /// A value newer than the app reads as `lost`.
+  public static let fallback = Self.lost
+}
 
 /// A command's kind. A kind from a newer bot reads as `other`, so one unknown command never fails
 /// a whole status or command list.
@@ -33,7 +48,12 @@ public enum CommandKind: String, Codable, Sendable, CaseIterable {
   }
 }
 
-public enum CommandOutcome: String, Codable, Sendable { case done, refused }
+public enum CommandOutcome: String, FallbackDecodable, Codable, Sendable {
+  case done, refused
+
+  /// A value newer than the app reads as `refused`.
+  public static let fallback = Self.refused
+}
 
 public struct EntryBlock: Codable, Hashable, Sendable {
   public let cause: String

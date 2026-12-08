@@ -1,12 +1,15 @@
 import Foundation
 
 /// What the flow knows about a trade's stop: confirmed by the broker, waiting for confirmation,
-/// never confirmed before the trade ended, not known, or watched by the bot itself (a trade held
-/// outside the regular session, where the broker takes no stop that acts).
-public enum FlowStopState: String, Codable, Sendable {
+/// never confirmed before the trade ended, not known, watched by the bot itself (a trade held
+/// outside the regular session, where the broker takes no stop that acts), or refused by the broker.
+public enum FlowStopState: String, FallbackDecodable, Codable, Sendable {
   case verified, pending
   case neverVerified = "never_verified"
-  case unknown, watched
+  case unknown, watched, refused
+
+  /// A state newer than the app reads as `unknown`: the stop is not known to protect the trade.
+  public static let fallback = Self.unknown
 }
 
 /// One trade of the day and the state of its broker-side stop.

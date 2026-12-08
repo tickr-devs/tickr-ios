@@ -262,7 +262,7 @@ struct LiveButton: View {
             .fixedSize()
             .padding(.horizontal, Tokens.Space.xs)
             .frame(minWidth: Tokens.LiveActivity.chipHeight, minHeight: Tokens.LiveActivity.chipHeight)
-            .background(Capsule().fill(Palette.textPrimary.opacity(Tokens.LiveActivity.chipFill)))
+            .background(Capsule().fill(Palette.liveChip))
         }
       }
       .font(Tokens.LiveActivity.button)
@@ -272,7 +272,7 @@ struct LiveButton: View {
       .padding(.horizontal, Tokens.Space.s)
       .frame(maxWidth: .infinity, minHeight: Tokens.LiveActivity.buttonHeight)
       .background(RoundedRectangle(cornerRadius: Tokens.LiveActivity.buttonRadius)
-        .fill(Palette.textPrimary.opacity(Tokens.LiveActivity.buttonFill)))
+        .fill(Palette.liveButton))
     }
   }
 }

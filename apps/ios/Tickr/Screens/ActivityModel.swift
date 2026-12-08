@@ -40,8 +40,6 @@ final class ActivityModel {
   /// then shows what the status says).
   private(set) var journal: [Board.Event]?
   private(set) var journalDay: WireDate?
-  /// The month the calendar shows.
-  var month = DayCalendar.Month(Container.shared.appModel().today)
   /// Number of the newest load of a day; an answer to an older one is dropped.
   @ObservationIgnored private var latestRequest = 0
   /// The past day this tab last began reading; another tab's pick is read when it differs.
@@ -58,13 +56,6 @@ final class ActivityModel {
 
   /// Today in New York, on the bot's clock.
   var today: WireDate { Container.shared.appModel().today }
-  /// The months the calendar can show, newest first.
-  var months: [DayCalendar.Month] { DayCalendar.months(days, including: today) }
-  /// The shown month as weeks of Monday to Friday.
-  var weeks: [[DayCalendar.Cell?]] { DayCalendar.weeks(of: month, days: days) }
-  /// The month before and after the shown one among `months`.
-  var previousMonth: DayCalendar.Month? { months.first { $0 < month } }
-  var nextMonth: DayCalendar.Month? { months.last { $0 > month } }
   /// The bot's summary of the chosen past day.
   var summary: DaySummary? { days.first { $0.day == selectedDay } }
 
@@ -185,7 +176,6 @@ final class ActivityModel {
     let request = begin()
     askedDay = day
     Container.shared.appModel().selectedDay = day
-    month = DayCalendar.Month(day)
     // A day read before shows at once; it is read again behind it.
     self.day = pastDays.parts(of: day)?.day
     phase = self.day == nil ? .loading : .loaded
@@ -215,11 +205,9 @@ final class ActivityModel {
     Container.shared.appModel().selectedDay = nil
     day = nil
     phase = .idle
-    month = DayCalendar.Month(today)
   }
 
-  /// Follows the app's shown day when another tab changed it (Home's arrows, the Chart's day
-  /// menu): reads that day's trades, or goes back to today.
+  /// Follows the app's shown day, picked on Home: reads that day's trades, or goes back to today.
   func follow(from url: URL) async {
     if let picked = selectedDay {
       guard picked != askedDay else { return }  // read (or being read) here already

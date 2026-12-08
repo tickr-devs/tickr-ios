@@ -31,6 +31,12 @@ public struct FlowMark: Identifiable, Hashable, Sendable {
     self.note = note
     self.tone = tone
   }
+
+  /// `marks` with the ones to flag first (alarm, then pending), each group in its own order, so a
+  /// capped row of dots never hides a problem behind "+N more".
+  public static func problemsFirst(_ marks: [FlowMark]) -> [FlowMark] {
+    marks.filter { $0.tone == .alarm } + marks.filter { $0.tone == .pending } + marks.filter { $0.tone == .normal }
+  }
 }
 
 public enum FlowBoard {
@@ -104,8 +110,9 @@ public enum FlowBoard {
   /// How a symbol's broker stop colours its mark: waiting, never confirmed or unknown.
   private static func tone(_ stop: FlowStopState?) -> FlowMark.Tone {
     switch stop {
-    case .pending?: .pending
-    case .neverVerified?, .unknown?: .alarm
+    // Closed before its stop was confirmed: no risk now, amber as the stop line says it.
+    case .pending?, .neverVerified?: .pending
+    case .unknown?, .refused?: .alarm
     case .verified?, .watched?, nil: .normal
     }
   }
