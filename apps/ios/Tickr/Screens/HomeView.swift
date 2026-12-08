@@ -103,6 +103,7 @@ struct HomeView: View {
     // Another day lands at once: no crossfade of one day's figures over the other's.
     .jumps(on: model.shownDay)
     .refreshable {
+      await model.pull(AppModel.LiveOwner.status, AppModel.LiveOwner.quotes, AppModel.LiveOwner.flow)
       await model.refreshAll()
       if let url = model.connection.url { await dayModel.load(url) }
     }

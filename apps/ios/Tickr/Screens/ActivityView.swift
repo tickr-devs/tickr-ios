@@ -85,6 +85,7 @@ struct ActivityView: View {
       await activity.loadSession(url, of: status)
     }
     .refreshable {
+      await model.pull(AppModel.LiveOwner.status)
       await model.refresh()
       guard let url = model.connection.url else { return }
       await activity.loadDays(url)

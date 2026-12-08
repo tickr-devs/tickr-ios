@@ -760,6 +760,12 @@ final class AppModel {
       client.symbolsWatch(day: shownDay), client.moversWatch(day: shownDay)]
   }
 
+  /// Pull to refresh on a screen that shows what `owners` follow: the bot sends those documents
+  /// again, or a socket that is down connects now; nothing on the demo day.
+  func pull(_ owners: String...) async {
+    await liveSocket?.refresh(owners)
+  }
+
   /// The shown day's cards as pushed; a failed card says its next try is one beat away.
   private func refreshLiveFlow() async {
     await refreshFlow()

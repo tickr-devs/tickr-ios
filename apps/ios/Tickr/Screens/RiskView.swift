@@ -26,7 +26,10 @@ struct RiskView: View {
       }
       AccountCard(response: model.account, failure: model.accountError).rise(step: Order.account.rawValue)
     }
-    .refreshable { await model.refreshAll() }
+    .refreshable {
+      await model.pull(AppModel.LiveOwner.status, AppModel.LiveOwner.account)
+      await model.refreshAll()
+    }
     .task(id: model.connection.url) { await model.followAccount() }
     // The records' reconciliation and the latest entry size of the Risk room card.
     .task(id: model.connection.url) { await model.refreshFlow() }
