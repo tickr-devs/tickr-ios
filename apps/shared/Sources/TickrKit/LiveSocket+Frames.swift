@@ -20,17 +20,21 @@ extension LiveSocket {
     case .doc(let doc):
       take(doc)
     case .beat(let beat):
-      for item in beat.fresh where !settling.contains(item.watch) {
-        // A fresh build the bot did not send matched the document held: it answers again.
-        if docs[item.watch]?.epoch == hello?.epoch, confirmed.insert(item.watch).inserted {
-          resumeReads(item.watch)
-        }
-        guard builds[item.watch].map({ item.builtAt.date > $0 }) ?? true else { continue }
-        builds[item.watch] = item.builtAt.date
-        notify(item.watch)
-      }
+      take(beat)
     case .unknown:
       return
+    }
+  }
+
+  func take(_ beat: LiveBeatV1) {
+    for item in beat.fresh where !settling.contains(item.watch) {
+      // A fresh build the bot did not send matched the document held: it answers again.
+      if docs[item.watch]?.epoch == hello?.epoch, confirmed.insert(item.watch).inserted {
+        resumeReads(item.watch)
+      }
+      guard builds[item.watch].map({ item.builtAt.date > $0 }) ?? true else { continue }
+      builds[item.watch] = item.builtAt.date
+      notify(item.watch)
     }
   }
 
