@@ -354,13 +354,13 @@ public struct CardStyle: ViewModifier {
 
   public func body(content: Content) -> some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+    // The fill casts the shadow: a shadow on the content hides AppKit views inside from the pointer.
     content
-      .background(shape.fill(fill))
+      .background(shape.fill(fill).shadow(
+        color: scheme == .light ? Palette.shadow.opacity(Tokens.Opacity.shadow) : .clear,
+        radius: Tokens.Size.shadowRadius, x: 0, y: Tokens.Size.shadowOffset))
       .overlay(shape.strokeBorder(tint.map { $0.opacity(Tokens.Opacity.border) } ?? Palette.separator,
         lineWidth: Tokens.Stroke.thin))
-      .shadow(
-        color: scheme == .light ? Palette.shadow.opacity(Tokens.Opacity.shadow) : .clear,
-        radius: Tokens.Size.shadowRadius, x: 0, y: Tokens.Size.shadowOffset)
   }
 }
 
