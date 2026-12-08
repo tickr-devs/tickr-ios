@@ -178,7 +178,7 @@ struct Card<Trailing: View, Content: View>: View {
       } else if ticks {
         SectionHeader(title, tone: tone) { trailing }
       } else {
-        CardHeaderLayout {
+        CardHeaderLayout(reach: Tokens.Space.m) {
           title
             .textCase(.uppercase)
             .font(Tokens.Typography.label)

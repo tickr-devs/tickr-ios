@@ -231,22 +231,26 @@ struct CardFooterLinkStyle: ButtonStyle {
 /// from its top edge whatever control it carries.
 public struct CardTitleRow<Trailing: View>: View {
   let label: CardLabel
+  let reach: CGFloat
   let trailing: Trailing
 
-  public init(_ title: LocalizedStringResource, @ViewBuilder trailing: () -> Trailing) {
+  /// `reach`: the card's spacing under the row (`CardHeaderLayout`).
+  public init(_ title: LocalizedStringResource, reach: CGFloat = Tokens.Space.s, @ViewBuilder trailing: () -> Trailing) {
     self.label = CardLabel(title)
+    self.reach = reach
     self.trailing = trailing()
   }
 
   /// Text that is already localized or is data (a symbol). Prefer the localized initializer.
   @_disfavoredOverload
-  public init(_ text: String, @ViewBuilder trailing: () -> Trailing) {
+  public init(_ text: String, reach: CGFloat = Tokens.Space.s, @ViewBuilder trailing: () -> Trailing) {
     self.label = CardLabel(text)
+    self.reach = reach
     self.trailing = trailing()
   }
 
   public var body: some View {
-    CardHeaderLayout {
+    CardHeaderLayout(reach: reach) {
       label
       trailing
     }
@@ -256,17 +260,20 @@ public struct CardTitleRow<Trailing: View>: View {
 /// A card's header: a title (first subview) and at most one control (second), the control
 /// centred on the title, at the row's trailing edge or `beside` the title. The title starts at
 /// the top, so it keeps the card's inset from the card's top edge however tall the control is.
-/// What the control reaches above the title lies in the card's padding; what it reaches below
-/// counts in the row's height, so the content under the row never sits under its touch target.
+/// What the control reaches above the title lies in the card's padding; below, it may reach into
+/// the card's spacing under the row (`reach`, the stack's own spacing), and what it reaches past
+/// that counts in the row's height, so the content never sits under its touch target.
 /// The control takes its ideal width up to half the row, and wraps within it; the title takes
 /// the rest and wraps too, never cut.
 public struct CardHeaderLayout: Layout {
   let spacing: CGFloat
   let beside: Bool
+  let reach: CGFloat
 
-  public init(spacing: CGFloat = Tokens.Space.s, beside: Bool = false) {
+  public init(spacing: CGFloat = Tokens.Space.s, beside: Bool = false, reach: CGFloat = Tokens.Space.s) {
     self.spacing = spacing
     self.beside = beside
+    self.reach = reach
   }
 
   private struct Sizes {
@@ -294,7 +301,7 @@ public struct CardHeaderLayout: Layout {
     let below = (s.title.height + s.control.height) / 2
     let gap = s.control.width > 0 ? spacing : 0
     return CGSize(width: proposal.width ?? s.title.width + gap + s.control.width,
-      height: max(s.title.height, below))
+      height: max(s.title.height, below - reach))
   }
 
   public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

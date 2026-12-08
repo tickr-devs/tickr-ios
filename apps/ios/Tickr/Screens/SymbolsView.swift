@@ -569,7 +569,7 @@ struct FastMoversCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
       // Always there, dimmed until the movers load.
-      CardTitleRow(L10n.FastMovers.title) { ruleButton }
+      CardTitleRow(L10n.FastMovers.title, reach: Tokens.Space.m) { ruleButton }
       if showsRule, let rule {
         Text(verbatim: rule)
           .font(Tokens.Typography.annotation)
