@@ -160,6 +160,8 @@ final class AppModel {
   /// bot's clock decides what "today" is: the phone's clock can drift, and `tickr demo` plays a
   /// past day on a clock of its own.
   private(set) var botClockOffset: TimeInterval = 0
+  /// The bot's stamps behind `botClockOffset`.
+  @ObservationIgnored private var botClock = BotClock()
 
   @ObservationIgnored private var pollTask: Task<Void, Never>?
   /// The read of a newly shown day; another day cancels it.
@@ -195,8 +197,6 @@ final class AppModel {
   /// Seconds between two reads of the day's cards and of the quotes while nothing moves them: a
   /// recorded past day (its answers are settled), or the bot resting by its schedule.
   static let restSeconds = 60.0
-  /// A change of the bot's clock offset smaller than this (network delay) is ignored, in seconds.
-  static let clockToleranceSeconds: TimeInterval = 2
 
   var status: StatusV1? { response?.status }
   /// This moment on the bot's clock.
@@ -348,6 +348,7 @@ final class AppModel {
     reads = ReadFailures()
     lastReadAt = nil
     botClockOffset = 0
+    botClock = BotClock()
     settings = nil
     settingsError = nil
     quotes.clear()
@@ -450,11 +451,10 @@ final class AppModel {
     return asked == link && !fresh.stale && fresh.status != nil
   }
 
-  /// Takes the bot's clock from a status served at `servedAt`. Network delay moves the offset by
-  /// milliseconds on every poll; only a larger change is taken, so views don't redraw for it.
+  /// Takes the bot's clock from a status served at `servedAt` (`BotClock`: a stamp held up on its
+  /// way never turns it back).
   private func followBotClock(servedAt: Date) {
-    let offset = servedAt.timeIntervalSince(now())
-    if abs(offset - botClockOffset) > Self.clockToleranceSeconds { botClockOffset = offset }
+    if botClock.follow(servedAt: servedAt, now: now(), source: link) { botClockOffset = botClock.offset }
   }
 
   /// Try now (board ConnState): reads /status at once, for at most `ReadFailures.tryLimitSeconds`.

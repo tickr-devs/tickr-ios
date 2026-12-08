@@ -103,9 +103,14 @@ struct HomeView: View {
     // Another day lands at once: no crossfade of one day's figures over the other's.
     .jumps(on: model.shownDay)
     .refreshable {
+      // The spinner waits for the new status (the bot's fast lane); the day's cards, the settings
+      // and the list of days follow as they come, so a busy bot never holds the spinner.
       await model.pull(AppModel.LiveOwner.status, AppModel.LiveOwner.quotes, AppModel.LiveOwner.flow)
-      await model.refreshAll()
-      if let url = model.connection.url { await dayModel.load(url) }
+      await model.refresh()
+      Task {
+        await model.refreshAll()
+        if let url = model.connection.url { await dayModel.load(url) }
+      }
     }
     // A new address or a new day (the bot's clock, known once its status arrives) reads at once.
     .task(id: DaysKey(url: model.connection.url, today: model.today)) { await model.followFlow() }
