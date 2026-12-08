@@ -60,10 +60,12 @@ extension LiveSocket: APITransport {
     return (try body.data(), response)
   }
 
-  /// Wait for the bot's hello, at most `connectSeconds`; a socket that is not running fails at once.
+  /// Wait for the bot's hello, at most `connectSeconds`; a socket that is not running fails at once,
+  /// but one the app stopped waits too: the screens' first reads on coming back to the front can
+  /// run before the app's `start`, and failing them showed every card as not updated.
   private func ready() async throws {
     if isOpen { return }
-    guard runner != nil else { throw URLError(.notConnectedToInternet) }
+    guard runner != nil || away else { throw URLError(.notConnectedToInternet) }
     let id = UUID()
     let timeout = Task {
       try await self.sleep(Self.connectSeconds)
