@@ -28,10 +28,13 @@ public actor LiveSocket {
 
   /// The socket's route, under the bot's address.
   static let route = "live"
-  /// The routes that stay HTTP: they make or give up the credential, or run in the background.
+  /// The route that pairs a device with a code.
   static let pairPath = "/pair"
+  /// The routes that stay HTTP: they make or give up the credential, or run in the background
+  /// (the push tokens, and the Live Activity the iPhone reads while it leaves the front).
   static let httpRoutes: Set<String> = [
     APIClient.sessionPath, APIClient.refreshPath, APIClient.appSupportPath, APIClient.pushTokenPath, pairPath,
+    APIClient.liveActivityPath,
   ]
   /// Seconds before each reconnect after a lost socket, the last one repeating.
   static let backoffSeconds: [Double] = [1, 2, 4, 8, 16, 30]

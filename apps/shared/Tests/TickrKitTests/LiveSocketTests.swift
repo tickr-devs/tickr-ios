@@ -237,7 +237,9 @@ struct NeverHeld: Error {}
     _ = try await socket.response(to: refresh)
     _ = try await socket.response(to: signOut)
     _ = try await socket.response(to: get(APIClient.appSupportPath))
-    #expect(http.asked == [APIClient.refreshPath, APIClient.sessionPath, APIClient.appSupportPath])
+    _ = try await socket.response(to: get(APIClient.liveActivityPath))
+    #expect(http.asked == [APIClient.refreshPath, APIClient.sessionPath, APIClient.appSupportPath,
+      APIClient.liveActivityPath])
     #expect(dialer.wires.isEmpty)
   }
 
