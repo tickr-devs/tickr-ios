@@ -23,9 +23,12 @@ public final class SignInState {
   }
 
   /// The bot gave this device its tokens (kept by `BotSession`) for the account `email`. The bot
-  /// holds no push token of a new sign-in, so `PushRegistrar` sends them all again.
+  /// holds no push token of a new sign-in, so `PushRegistrar` sends them all again, and the live
+  /// socket opens with the new tokens (also after one the bot had held).
   public func signedIn(email: String) {
     Container.shared.pushRegistrar().signedIn()
+    let socket = Container.shared.liveSocket()
+    Task { await socket.start() }
     self.email = email
     defaults.set(email, forKey: Self.emailKey)
     ended = nil
@@ -34,6 +37,7 @@ public final class SignInState {
 
   /// Signed out here, on purpose.
   public func signedOut() {
+    closeSocket()
     forgetEmail()
     ended = nil
     signedIn = false
@@ -42,9 +46,16 @@ public final class SignInState {
   /// The sign-in ended without the owner asking (`BotSession`).
   public func end(_ why: SignInEnd) {
     guard signedIn else { return }
+    closeSocket()
     forgetEmail()
     ended = why
     signedIn = false
+  }
+
+  /// The live socket of a sign-in that is gone closes and forgets what the bot pushed.
+  private func closeSocket() {
+    let socket = Container.shared.liveSocket()
+    Task { await socket.reset() }
   }
 
   private func forgetEmail() {

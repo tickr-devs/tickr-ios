@@ -22,9 +22,22 @@ extension Container {
         return APIClient(baseURL: endpoint.baseURL, transport: self.demoSource())
       }
       if endpoint.waitsForSignIn { return APIClient(baseURL: endpoint.baseURL, transport: SignInFirst()) }
-      return APIClient(baseURL: endpoint.baseURL, token: endpoint.token,
-        session: endpoint.signedIn ? self.botSession() : nil, transport: self.urlSession())
+      if endpoint.signedIn {
+        return APIClient(baseURL: endpoint.baseURL, session: self.botSession(), transport: self.liveSocket())
+      }
+      return APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: self.urlSession())
     }
+  }
+
+  /// The signed-in device's one live socket to the bot (`LiveSocket`): every read and command of
+  /// every screen goes over it, and the routes it watches are pushed, never polled. One per app
+  /// run; the apps start it when they come to front, stop it when they leave, and reset it on
+  /// sign-out. Tests give their own.
+  public var liveSocket: Factory<LiveSocket> {
+    self {
+      LiveSocket(baseURL: BotAddress.url, session: self.botSession(),
+        dialer: SessionDialer(session: self.urlSession()), http: self.urlSession())
+    }.cached
   }
 
   /// Client of GET /app-support at an address: no token and no sign-in needed (the bot answers
