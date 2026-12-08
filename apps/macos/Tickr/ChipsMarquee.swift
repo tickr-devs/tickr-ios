@@ -141,7 +141,12 @@ struct ChipsMarquee<Item: Hashable, Chip: View>: View {
               .strokeBorder(Palette.info, lineWidth: Tokens.Stroke.thin)
               .opacity(pointed == slot && opens(item) ? 1 : 0)
           }
-          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { [handle] in handle.widths[slot] = $0 }
+          // Only a page drawn now tells widths: a page being replaced reports its chips again (0
+          // wide) as it goes, and a slot it shared with a drawn page lost its width, so every
+          // chip after it was outlined one chip off.
+          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { [handle] in
+            if handle.view?.draws(slots) == true { handle.widths[slot] = $0 }
+          }
       }
     }
     .padding(.trailing, Self.spacing)
@@ -443,6 +448,9 @@ final class ChipsMarqueeView: NSView {
     place()
     turnOrScroll(from: shift)
   }
+
+  /// Whether a page draws exactly `slots` now.
+  func draws(_ slots: Range<Int>) -> Bool { slots == leadSlots || slots == nextSlots }
 
   /// Forgets the widths of slots no page draws any more.
   private func keepWidthsDrawn() {

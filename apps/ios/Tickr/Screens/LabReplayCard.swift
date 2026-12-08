@@ -64,10 +64,9 @@ struct LabReplayCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      HStack(spacing: 0) {
+      CardHeaderLayout(beside: true, reach: Tokens.Space.m) {
         CardLabel(L10n.Lab.compare)
         InfoToggle(shown: $showsInfo, label: L10n.Lab.compareAbout)
-        Spacer(minLength: 0)
       }
       if showsInfo {
         InfoCaption(L10n.Lab.replayNote)

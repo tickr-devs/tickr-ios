@@ -57,7 +57,8 @@ public struct FunnelStopLine: View {
   public var body: some View {
     let problem = stops.problem
     let tone = problem?.kind.tone ?? .profit
-    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+    // A row's gap between the headline and the chips: the chips read as their own row.
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
       Label {
         Text(stops.headline)
           .foregroundStyle(problem == nil ? Palette.textPrimary : tone.text)

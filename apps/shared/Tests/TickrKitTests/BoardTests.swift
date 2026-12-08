@@ -127,6 +127,34 @@ import Testing
     #expect(headline.text.contains("EFGH"))
   }
 
+  /// The fixture's status with its positions as given, its entry block calm (not for the operator).
+  func calmBlock(flat: Bool) throws -> StatusResponseV1 {
+    var response = try #require(try JSONSerialization.jsonObject(with: fixture("status-response-v1.json")) as? [String: Any])
+    var status = try #require(response["status"] as? [String: Any])
+    var block = try #require(status["entry_block"] as? [String: Any])
+    block["attention"] = false
+    status["entry_block"] = block
+    var positions = try #require(status["positions"] as? [[String: Any]])
+    if flat {
+      positions = []
+    } else {
+      var stop = try #require(positions[0]["stop"] as? [String: Any])
+      stop["state"] = "verified"
+      positions[0]["stop"] = stop
+    }
+    status["positions"] = positions
+    response["status"] = status
+    return try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: response))
+  }
+
+  @Test("A flat bot's headline gives the entry block; one holding protected positions does not")
+  func headlineSaysEntryBlock() throws {
+    let flat = Headline.make(response: try calmBlock(flat: true), readFailed: false)
+    #expect(flat.saysEntryBlock)
+    let holding = Headline.make(response: try calmBlock(flat: false), readFailed: false)
+    #expect(!holding.saysEntryBlock)
+  }
+
   /// The bot's block is then the unprotected fence itself: the headline says the missing stop
   /// once, not again as "A position has no verified stop" (simulator check, 2026-11-26).
   @Test("A missing stop that is also the entry block is said once")

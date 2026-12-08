@@ -33,9 +33,8 @@ struct ChartExplainCard: View {
 
   @ViewBuilder private var content: some View {
     if let decision = shown {
-      HStack(spacing: Tokens.Space.s) {
+      CardHeaderLayout {
         CardLabel(label(decision))
-        Spacer(minLength: 0)
         Badge(decision.action.title, color: decision.action.color)
       }
       summary(decision)
