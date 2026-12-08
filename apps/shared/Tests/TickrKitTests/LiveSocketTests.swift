@@ -101,13 +101,19 @@ final class FakeHTTP: APITransport, Sendable {
   }
 }
 
+/// A condition a test waited for never held.
+struct NeverHeld: Error {}
+
 @Suite(.container) struct LiveSocketTests {
   static let normalClose = 1000
   static let base = URL(string: "https://api.tickr.test")!
-  /// Waits are a thousandth of their seconds, so a test runs in milliseconds.
-  static let scale = 1000.0
-  /// How long a test lets the socket's tasks run, in milliseconds.
-  static let settle = 100
+  /// The silent-link test runs the socket's clock this many times faster than real time.
+  static let fastClock = 1000.0
+  /// How long a test waits for what the socket's tasks should do, in seconds, however busy the
+  /// test machine is. A wait ends as soon as its condition holds.
+  static let patience = 30
+  /// How often a waiting test looks again, in milliseconds.
+  static let poll = 5
 
   func text(_ name: String) throws -> String {
     try #require(String(bytes: try fixture(name), encoding: .utf8))
@@ -121,15 +127,34 @@ final class FakeHTTP: APITransport, Sendable {
     return bot
   }
 
-  func makeSocket(_ dialer: FakeDialer, session: BotSession, http: any APITransport = FakeHTTP()) -> LiveSocket {
+  /// A socket on real time (a beat is 5 s, so no link goes silent during a test), or on a clock
+  /// `scale` times faster.
+  func makeSocket(_ dialer: FakeDialer, session: BotSession, http: any APITransport = FakeHTTP(),
+                  scale: Double = 1) -> LiveSocket {
     let started = Date()
     return LiveSocket(baseURL: Self.base, session: session, dialer: dialer, http: http,
-      sleep: { try await Task.sleep(for: .seconds($0 / Self.scale)) }, random: { 0 },
-      now: { started.addingTimeInterval(Date().timeIntervalSince(started) * Self.scale) })
+      sleep: { try await Task.sleep(for: .seconds($0 / scale)) }, random: { 0 },
+      now: { started.addingTimeInterval(Date().timeIntervalSince(started) * scale) })
   }
 
-  func settle() async throws {
-    try await Task.sleep(for: .milliseconds(Self.settle))
+  /// Waits until `condition` holds; throws when it still does not after `patience` seconds.
+  func until(_ condition: @Sendable () async -> Bool) async throws {
+    let deadline = ContinuousClock.now + .seconds(Self.patience)
+    while await !condition() {
+      guard ContinuousClock.now < deadline else { throw NeverHeld() }
+      try await Task.sleep(for: .milliseconds(Self.poll))
+    }
+  }
+
+  /// Waits until the socket's run ended (stopped, held, or never started a socket).
+  func ended(_ socket: LiveSocket) async throws {
+    try await until { await socket.runner == nil }
+  }
+
+  /// Waits until the socket sent its first watch frame, which follows the bot's hello.
+  func watching(_ dialer: FakeDialer) async throws -> FakeWire {
+    try await until { dialer.wires.first.map { !$0.sent(LiveWatchV1.self).isEmpty } ?? false }
+    return try #require(dialer.wires.first)
   }
 
   func get(_ path: String) -> URLRequest {
@@ -143,8 +168,7 @@ final class FakeHTTP: APITransport, Sendable {
     let dialer = FakeDialer([{ $0.push(.success(hello)) }])
     let socket = makeSocket(dialer, session: try await session())
     await socket.watch(owner: "home", [.init(name: "pending", path: "/commands/pending")])
-    try await settle()
-    let wire = try #require(dialer.wires.first)
+    let wire = try await watching(dialer)
     #expect(wire.request.value(forHTTPHeaderField: APIClient.authorizationHeader) == "Bearer a1")
     #expect(wire.request.url?.path == "/live")
     #expect(wire.sent(LiveWatchV1.self).last?.watches.map(\.path) == ["/commands/pending"])
@@ -157,8 +181,7 @@ final class FakeHTTP: APITransport, Sendable {
     let socket = makeSocket(dialer, session: try await session())
     let changes = await socket.changes(owner: "home")
     await socket.watch(owner: "home", [.init(name: "pending", path: "/commands/pending")])
-    try await settle()
-    let wire = try #require(dialer.wires.first)
+    let wire = try await watching(dialer)
     wire.push(.success(try text("live-doc-v1.json")))
     var ticks = changes.makeAsyncIterator()
     #expect(await ticks.next() != nil)
@@ -175,8 +198,8 @@ final class FakeHTTP: APITransport, Sendable {
     let dialer = FakeDialer([{ $0.push(.success(hello)) }])
     let socket = makeSocket(dialer, session: try await session())
     let client = APIClient(baseURL: Self.base, transport: socket)
-    async let sent = client.send(.flattenSymbol("ABCD"), idempotencyKey: "press-1")
-    try await settle()
+    let sent = Task { try await client.send(.flattenSymbol("ABCD"), idempotencyKey: "press-1") }
+    try await until { dialer.wires.first.map { !$0.sent(LiveRequestV1.self).isEmpty } ?? false }
     let wire = try #require(dialer.wires.first)
     let request = try #require(wire.sent(LiveRequestV1.self).first)
     #expect(request.method == .post)
@@ -184,7 +207,7 @@ final class FakeHTTP: APITransport, Sendable {
     #expect(request.key == "press-1")
     #expect(request.body == .object(["symbol": .string("ABCD")]))
     wire.push(.success(reply.replacingOccurrences(of: "\"r-41\"", with: "\"\(request.id)\"")))
-    #expect(try await sent.command.kind == .flatten)
+    #expect(try await sent.value.command.kind == .flatten)
     await socket.stop()
   }
 
@@ -194,11 +217,11 @@ final class FakeHTTP: APITransport, Sendable {
     let socket = makeSocket(dialer, session: try await session())
     let client = APIClient(baseURL: Self.base, transport: socket)
     let sent = Task { try await client.send(.flatten, idempotencyKey: "press-2") }
-    try await settle()
+    try await until { dialer.wires.first.map { !$0.sent(LiveRequestV1.self).isEmpty } ?? false }
     try #require(dialer.wires.first).push(.failure(.lost))
     await #expect(throws: APIError.self) { try await sent.value }
-    try await settle()
-    #expect(dialer.wires.count == 2)
+    try await until { dialer.wires.count == 2 }
+    try await until { await socket.isOpen }
     #expect(dialer.wires.last?.sent(LiveRequestV1.self).isEmpty == true)
     await socket.stop()
   }
@@ -223,7 +246,7 @@ final class FakeHTTP: APITransport, Sendable {
     let signedOut = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: FakeHTTP(), now: { Date() })
     let socket = makeSocket(dialer, session: signedOut)
     await socket.start()
-    try await settle()
+    try await ended(socket)
     #expect(dialer.wires.isEmpty)
     await #expect(throws: UnsentRequest.self) { try await socket.answerOnce(to: get("/status")) }
     #expect(dialer.wires.isEmpty)
@@ -234,10 +257,10 @@ final class FakeHTTP: APITransport, Sendable {
     let dialer = FakeDialer([refused, refused, refused])
     let socket = makeSocket(dialer, session: try await session())
     await socket.start()
-    try await settle()
-    #expect(dialer.wires.count == LiveSocket.authFailureLimit)
+    try await until { dialer.wires.count == LiveSocket.authFailureLimit }
+    try await ended(socket)
     await #expect(throws: UnsentRequest.self) { try await socket.answerOnce(to: get("/status")) }
-    try await settle()
+    #expect(await socket.runner == nil)
     #expect(dialer.wires.count == LiveSocket.authFailureLimit)
   }
 
@@ -250,9 +273,8 @@ final class FakeHTTP: APITransport, Sendable {
     ])
     let socket = makeSocket(dialer, session: try await session())
     await socket.start()
-    try await settle()
-    #expect(dialer.wires.count == 3)
-    #expect(await socket.isOpen)
+    try await until { dialer.wires.count == 3 }
+    try await until { await socket.isOpen }
     await socket.stop()
   }
 
@@ -262,7 +284,7 @@ final class FakeHTTP: APITransport, Sendable {
     let dialer = FakeDialer([{ $0.push(.success(hello)); $0.push(.failure(.closed(code: code))) }])
     let socket = makeSocket(dialer, session: try await session())
     await socket.start()
-    try await settle()
+    try await ended(socket)
     #expect(dialer.wires.count == 1)
     #expect(await !socket.isOpen)
   }
@@ -270,10 +292,9 @@ final class FakeHTTP: APITransport, Sendable {
   @Test func aSilentLinkIsClosedAndOpenedAgain() async throws {
     let hello = try text("live-hello-v1.json")
     let dialer = FakeDialer([{ $0.push(.success(hello)) }, { $0.push(.success(hello)) }])
-    let socket = makeSocket(dialer, session: try await session())
+    let socket = makeSocket(dialer, session: try await session(), scale: Self.fastClock)
     await socket.start()
-    try await settle()
-    #expect(dialer.wires.count >= 2)
+    try await until { dialer.wires.count >= 2 }
     await socket.stop()
   }
 
@@ -282,10 +303,10 @@ final class FakeHTTP: APITransport, Sendable {
     let dialer = FakeDialer([{ $0.push(.success(hello)) }])
     let socket = makeSocket(dialer, session: try await session())
     await socket.start()
-    try await settle()
+    try await until { await socket.isOpen }
     await socket.stop()
     await socket.watch(owner: "home", [.init(name: "status", path: "/status")])
-    try await settle()
+    #expect(await socket.runner == nil)
     #expect(dialer.wires.count == 1)
   }
 
@@ -294,11 +315,10 @@ final class FakeHTTP: APITransport, Sendable {
     let dialer = FakeDialer([{ $0.push(.success(hello)) }])
     let socket = makeSocket(dialer, session: try await session())
     await socket.watch(owner: "home", [.init(name: "pending", path: "/commands/pending")])
-    async let read = socket.response(to: get("/commands/pending"))
-    try await settle()
-    let wire = try #require(dialer.wires.first)
+    let read = Task { try await socket.response(to: get("/commands/pending")) }
+    let wire = try await watching(dialer)
     wire.push(.success(try text("live-doc-v1.json")))
-    let (_, response) = try await read
+    let (_, response) = try await read.value
     #expect((response as? HTTPURLResponse)?.statusCode == APIClient.ok)
     #expect(wire.sent(LiveRequestV1.self).isEmpty)
     await socket.stop()
@@ -311,8 +331,7 @@ final class FakeHTTP: APITransport, Sendable {
     let changes = await socket.changes(owner: "home")
     var ticks = changes.makeAsyncIterator()
     await socket.watch(owner: "home", [.init(name: "pending", path: "/commands/pending")])
-    try await settle()
-    let wire = try #require(dialer.wires.first)
+    let wire = try await watching(dialer)
     wire.push(.success(try text("live-doc-v1.json")))
     _ = await ticks.next()
     await socket.stop()
@@ -326,13 +345,13 @@ final class FakeHTTP: APITransport, Sendable {
     let socket = makeSocket(dialer, session: try await session())
     await socket.watch(owner: "home", [.init(name: "pending", path: "/commands/pending")])
     await socket.watch(owner: "other", [.init(name: "status", path: "/status")])
-    try await settle()
-    let wire = try #require(dialer.wires.first)
+    let wire = try await watching(dialer)
+    try await until { wire.sent(LiveWatchV1.self).last?.watches.count == 2 }
     wire.push(.success(try text("live-doc-v1.json")))
-    try await settle()
+    try await until { await socket.builtAt("pending") != nil }
     let before = wire.sent(LiveWatchV1.self).count
     await socket.refresh(["home"])
-    try await settle()
+    try await until { wire.sent(LiveWatchV1.self).count >= before + 2 }
     let frames = wire.sent(LiveWatchV1.self).dropFirst(before)
     #expect(frames.map { $0.watches.map(\.watch) } == [["status"], ["pending", "status"]])
     #expect(frames.last?.watches.allSatisfy { $0.have == nil } == true)
