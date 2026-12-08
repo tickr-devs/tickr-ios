@@ -289,6 +289,24 @@
         }
       }
     },
+    "kit.alert.market-feed-down" : {
+      "comment" : "An alert the owner can receive: market-feed-down",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The market data feed is down"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El flujo de datos del mercado está caído"
+          }
+        }
+      }
+    },
     "kit.alert.not-flat-after-flatten" : {
       "comment" : "An alert the owner can receive: not-flat-after-flatten",
       "extractionState" : "manual",
@@ -7702,6 +7720,24 @@
         }
       }
     },
+    "kit.fence.market_feed_down" : {
+      "comment" : "A fence (a block on new entries): market_feed_down",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The market data feed is down"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El flujo de datos del mercado está caído"
+          }
+        }
+      }
+    },
     "kit.fence.order_conflict" : {
       "comment" : "A fence (a block on new entries): order_conflict",
       "extractionState" : "manual",
@@ -8435,6 +8471,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La orden se cambió en el bróker a {quantity} acciones con límite {price} (enviada {sent} a {sent_price}): no cuenta hasta que coincida"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.market_feed_down" : {
+      "comment" : "A fence's cause (`Fence.code`). market_feed_down",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The market data stream is not connected; no new entry until it is back"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El flujo de datos del mercado no está conectado; sin nuevas entradas hasta que vuelva"
           }
         }
       }
@@ -12104,78 +12158,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los datos de mercado enviaron velas de {symbol} fuera de orden temporal"
-          }
-        }
-      }
-    },
-    "kit.prose.chart_check_error" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). chart_check_error",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live charts are off on the bot: the chart check could not be looked up"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los gráficos en vivo están apagados en el bot: no se pudo consultar la comprobación de gráficos"
-          }
-        }
-      }
-    },
-    "kit.prose.chart_check_not_passed" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). chart_check_not_passed",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live charts are off on the bot: the last chart check did not pass"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los gráficos en vivo están apagados en el bot: la última comprobación de gráficos no pasó"
-          }
-        }
-      }
-    },
-    "kit.prose.chart_check_not_run" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). chart_check_not_run",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live charts are off on the bot: the chart check has not been run yet"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los gráficos en vivo están apagados en el bot: aún no se ha ejecutado la comprobación de gráficos"
-          }
-        }
-      }
-    },
-    "kit.prose.chart_check_unreadable" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). chart_check_unreadable",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live charts are off on the bot: the last chart check's record cannot be read"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los gráficos en vivo están apagados en el bot: no se puede leer el registro de la última comprobación de gráficos"
           }
         }
       }

@@ -76,6 +76,9 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "push-token-v1": { try roundTrip(PushTokenV1.self, $0) },
   "app-support-v1": { try roundTrip(AppSupportV1.self, $0) },
   "live-activity-v1": { try roundTrip(LiveActivityV1.self, $0) },
+  "live-hello-v1": { try roundTrip(LiveHelloV1.self, $0) }, "live-reply-v1": { try roundTrip(LiveReplyV1.self, $0) },
+  "live-doc-v1": { try roundTrip(LiveDocV1.self, $0) }, "live-beat-v1": { try roundTrip(LiveBeatV1.self, $0) },
+  "live-request-v1": { try roundTrip(LiveRequestV1.self, $0) }, "live-watch-v1": { try roundTrip(LiveWatchV1.self, $0) },
 ]
 
 @Suite struct ContractTests {
@@ -100,14 +103,14 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       .map { String($0.dropLast(".schema.json".count)) }
     #expect(Set(names).subtracting(unmirroredSchemas) == ["status-v1", "command-v1", "status-response-v1",
       "command-accepted-v1", "command-receipt-v1", "paired-v1", "pending-commands-v1", "error-v1",
-      "days-v1", "day-v1", "bars-v1", "settings-v1", "explain-v1",
-      "decisions-v1", "skipped-v1", "performance-v1",
+      "days-v1", "day-v1", "bars-v1", "settings-v1", "explain-v1", "decisions-v1", "skipped-v1", "performance-v1",
       "flow-v1", "watching-v1", "symbols-v1", "movers-v1", "account-v1", "account-response-v1",
       "chart-v1", "jobs-v1", "journal-v1", "lab-replay-v1", "bot-start-v1", "config-v1", "trade-whatif-v1",
       "quotes-v1", "quotes-response-v1", "day-events-v1", "system-v1",
       "settings-schema-v1", "settings-values-v1", "settings-draft-v1", "settings-history-v1",
       "settings-applied-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1",
-      "broker-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1"])
+      "broker-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
+      "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-beat-v1", "live-request-v1", "live-watch-v1"])
   }
 
   @Test func flowStagesChipsAndCauses() throws {

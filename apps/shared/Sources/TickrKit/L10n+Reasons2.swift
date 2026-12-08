@@ -3,6 +3,11 @@
 import Foundation
 
 extension L10n {
+  /// A refused entry's detail (`refusal.params`), after the rule's title. HALF_DAY (values: day)
+  static var refusalReasonHalfDay: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.HALF_DAY",
+      defaultValue: "{day} is a half day", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. OUTSIDE_REGULAR_SESSION (values: open, close)
   static var refusalReasonOutsideRegularSession: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.OUTSIDE_REGULAR_SESSION",

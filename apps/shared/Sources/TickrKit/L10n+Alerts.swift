@@ -36,6 +36,10 @@ extension L10n {
     LocalizedStringResource("kit.alert.stream-lost-with-position",
       defaultValue: "Price stream lost with a position open", bundle: bundle)
   }
+  /// An alert the owner can receive: market-feed-down
+  static var alertMarketFeedDown: LocalizedStringResource {
+    LocalizedStringResource("kit.alert.market-feed-down", defaultValue: "The market data feed is down", bundle: bundle)
+  }
   /// An alert the owner can receive: daily-ceiling-reached
   static var alertDailyCeilingReached: LocalizedStringResource {
     LocalizedStringResource("kit.alert.daily-ceiling-reached", defaultValue: "Daily loss limit reached", bundle: bundle)

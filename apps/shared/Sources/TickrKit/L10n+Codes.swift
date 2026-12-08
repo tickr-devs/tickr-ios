@@ -236,6 +236,10 @@ extension L10n {
   static var fenceDiskLow: LocalizedStringResource {
     LocalizedStringResource("kit.fence.disk_low", defaultValue: "The data disk is nearly full", bundle: bundle)
   }
+  /// A fence (a block on new entries): market_feed_down
+  static var fenceMarketFeedDown: LocalizedStringResource {
+    LocalizedStringResource("kit.fence.market_feed_down", defaultValue: "The market data feed is down", bundle: bundle)
+  }
   /// Order side buy
   static var orderSideBuy: LocalizedStringResource {
     LocalizedStringResource("kit.order.side_BUY", defaultValue: "Buy", bundle: bundle)

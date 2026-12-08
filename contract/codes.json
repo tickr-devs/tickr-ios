@@ -113,6 +113,7 @@
   "foreign_position",
   "held_outside_sessions",
   "market_closed",
+  "market_feed_down",
   "order_conflict",
   "order_missing",
   "over_protected",
@@ -257,6 +258,9 @@
     "sent",
     "sent_price"
    ]
+  ],
+  "market_feed_down": [
+   []
   ],
   "open_orders_read_failed": [
    [
@@ -656,28 +660,6 @@
   "chart_bars_out_of_order": [
    [
     "symbol"
-   ]
-  ],
-  "chart_check_error": [
-   [
-    "error"
-   ]
-  ],
-  "chart_check_not_passed": [
-   [
-    "environment",
-    "verdict"
-   ]
-  ],
-  "chart_check_not_run": [
-   [
-    "environment"
-   ]
-  ],
-  "chart_check_unreadable": [
-   [
-    "error",
-    "folder"
    ]
   ],
   "chart_client_failed": [

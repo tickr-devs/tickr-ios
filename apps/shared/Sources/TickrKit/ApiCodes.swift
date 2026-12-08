@@ -83,6 +83,7 @@ public enum FenceKind: String, CaseIterable, Sendable {
   case marketClosed = "market_closed"
   case watchdogStarted = "watchdog_started"
   case diskLow = "disk_low"
+  case marketFeedDown = "market_feed_down"
 
   public var title: LocalizedStringResource {
     switch self {
@@ -118,6 +119,7 @@ public enum FenceKind: String, CaseIterable, Sendable {
     case .marketClosed: L10n.fenceMarketClosed
     case .watchdogStarted: L10n.fenceWatchdogStarted
     case .diskLow: L10n.fenceDiskLow
+    case .marketFeedDown: L10n.fenceMarketFeedDown
     }
   }
 }
@@ -307,6 +309,7 @@ public enum AlertKindCode: String, CaseIterable, Sendable {
   case foreignExposure = "foreign-exposure"
   case brokerReadsFailing = "broker-reads-failing"
   case streamLostWithPosition = "stream-lost-with-position"
+  case marketFeedDown = "market-feed-down"
   case dailyCeilingReached = "daily-ceiling-reached"
   case botCrashed = "bot-crashed"
   case botDidNotStart = "bot-did-not-start"
@@ -343,6 +346,7 @@ public enum AlertKindCode: String, CaseIterable, Sendable {
     case .foreignExposure: L10n.alertForeignExposure
     case .brokerReadsFailing: L10n.alertBrokerReadsFailing
     case .streamLostWithPosition: L10n.alertStreamLostWithPosition
+    case .marketFeedDown: L10n.alertMarketFeedDown
     case .dailyCeilingReached: L10n.alertDailyCeilingReached
     case .botCrashed: L10n.alertBotCrashed
     case .botDidNotStart: L10n.alertBotDidNotStart

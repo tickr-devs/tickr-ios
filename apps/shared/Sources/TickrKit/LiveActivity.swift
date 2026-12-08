@@ -32,6 +32,10 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
     /// The silent bot's footnote as the bot's watchdog decided it (`bot_silent` only, else nil):
     /// every stop at the broker in the regular session, or none there. Nil from an older bot.
     public let silentStopsSent: SilentStopsV1?
+    /// Unix seconds the bot sent this push, and when its next push is due: the card counts down
+    /// between them ("Refresh 0:13"). Nil from a bot that does not send them yet.
+    public let pushedAt: Int?
+    public let refreshAt: Int?
     /// Shown only, never pushed: iOS marked the activity stale (no push came before the stale date
     /// the bot sets), which Apple's coalescing of low-priority pushes causes as well as a silent
     /// server. The rows are as last pushed and the look is calm; only the bot's own `bot_silent`
@@ -52,12 +56,14 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       case alarmSymbol = "alarm_symbol"
       case statusAt = "status_at"
       case silentStopsSent = "silent_stops"
+      case pushedAt = "pushed_at"
+      case refreshAt = "refresh_at"
     }
 
     public init(
       state: LiveActivityState, dayPnlCents: Int, positions: [ActivityPosition], stopsConfirmedAt: Int?,
       reasonCode: String?, alarmSymbol: String?, statusAt: Int? = nil, silentStopsSent: SilentStopsV1? = nil,
-      waiting: Bool = false
+      pushedAt: Int? = nil, refreshAt: Int? = nil, waiting: Bool = false
     ) {
       self.state = state
       self.dayPnlCents = dayPnlCents
@@ -67,6 +73,8 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       self.alarmSymbol = alarmSymbol
       self.statusAt = statusAt
       self.silentStopsSent = silentStopsSent
+      self.pushedAt = pushedAt
+      self.refreshAt = refreshAt
       self.waiting = waiting
     }
 
@@ -80,6 +88,8 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       alarmSymbol = try c.decodeNullable(String.self, forKey: .alarmSymbol)
       statusAt = try c.decodeIfPresent(Int.self, forKey: .statusAt)
       silentStopsSent = try c.decodeIfPresent(SilentStopsV1.self, forKey: .silentStopsSent)
+      pushedAt = try c.decodeIfPresent(Int.self, forKey: .pushedAt)
+      refreshAt = try c.decodeIfPresent(Int.self, forKey: .refreshAt)
       waiting = false
     }
 
@@ -93,6 +103,8 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
       try c.encodeNullable(alarmSymbol, forKey: .alarmSymbol)
       try c.encodeNullable(statusAt, forKey: .statusAt)
       try c.encodeNullable(silentStopsSent, forKey: .silentStopsSent)
+      try c.encodeNullable(pushedAt, forKey: .pushedAt)
+      try c.encodeNullable(refreshAt, forKey: .refreshAt)
     }
 
     /// The day's result in dollars.
@@ -106,6 +118,13 @@ public struct TickrActivityAttributes: Codable, Hashable, Sendable {
     /// When the bot last wrote a fresh status.
     public var statusTime: Date? {
       statusAt.map { Date(timeIntervalSince1970: TimeInterval($0)) }
+    }
+
+    /// The countdown to the bot's next push, from this push's time: nil without both times or
+    /// when the next is not after this one.
+    public var refreshWindow: ClosedRange<Date>? {
+      guard let pushedAt, let refreshAt, refreshAt > pushedAt else { return nil }
+      return Date(timeIntervalSince1970: TimeInterval(pushedAt))...Date(timeIntervalSince1970: TimeInterval(refreshAt))
     }
 
     /// The longest age the activity's counting timer shows, in seconds: 59:59, the most its fixed

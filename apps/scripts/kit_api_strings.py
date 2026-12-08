@@ -186,6 +186,7 @@ for code, en, es in [
         "Iniciado por el vigilante: las entradas te esperan",
     ),
     ("disk_low", "The data disk is nearly full", "El disco de datos está casi lleno"),
+    ("market_feed_down", "The market data feed is down", "El flujo de datos del mercado está caído"),
 ]:
     add("fence_" + code, "kit.fence." + code, en, es, F + code)
 
@@ -317,6 +318,11 @@ for code, en, es in [
         "stream-lost-with-position",
         "Price stream lost with a position open",
         "Se perdió el flujo de precios con una posición abierta",
+    ),
+    (
+        "market-feed-down",
+        "The market data feed is down",
+        "El flujo de datos del mercado está caído",
     ),
     ("daily-ceiling-reached", "Daily loss limit reached", "Se alcanzó el límite de pérdida diaria"),
     ("bot-crashed", "The bot crashed", "El bot se cayó"),
