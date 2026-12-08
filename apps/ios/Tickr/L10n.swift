@@ -341,9 +341,6 @@ enum L10n {
       LocalizedStringResource("home.pastDayNote",
         defaultValue: "\(day) is a recorded day. Its trades are on the Activity tab.", bundle: L10n.bundle)
     }
-    static var noPosition: LocalizedStringResource {
-      LocalizedStringResource("home.noPosition", defaultValue: "No open position.", bundle: L10n.bundle)
-    }
     static var settings: LocalizedStringResource {
       LocalizedStringResource("home.settings", defaultValue: "Settings", bundle: L10n.bundle)
     }

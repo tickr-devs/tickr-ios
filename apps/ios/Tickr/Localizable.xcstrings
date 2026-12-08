@@ -5407,23 +5407,6 @@
         }
       }
     },
-    "home.noPosition" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No open position."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin posición abierta."
-          }
-        }
-      }
-    },
     "home.noStop" : {
       "extractionState" : "manual",
       "localizations" : {
