@@ -901,6 +901,8 @@ public final class AppModel {
   /// True when it answered. A read still on its way then is cancelled and counts as a try with no
   /// answer, so the popover says so instead of spinning on; the poll goes on at its own pace.
   public func tryNow() async -> Bool {
+    // On the live socket: the bot sends the status again, or a socket that is down connects now.
+    await client.liveSocket?.refresh([LiveOwner.status])
     let asked = link
     let before = lastReadAt
     let answered = await withTaskGroup(of: Bool?.self) { group in
@@ -1233,6 +1235,7 @@ public final class AppModel {
   /// Retry on a card's strip (board CardStale): reads the shown day's cards again, at most
   /// `ReadFailures.tryLimitSeconds`. True when that card's read answered.
   public func retry(_ card: CardStale.Card) async -> Bool {
+    await client.liveSocket?.refresh([LiveOwner.flow])
     let finished = await ManualRead.limited { await self.refreshFlow() }
     guard finished else { return false }
     return switch card {

@@ -319,4 +319,23 @@ final class FakeHTTP: APITransport, Sendable {
     #expect(await ticks.next() != nil)
     await #expect(throws: UnsentRequest.self) { try await socket.answerOnce(to: get("/commands/pending")) }
   }
+
+  @Test func aPullAsksTheBotForOnlyThatScreensDocumentsAgain() async throws {
+    let hello = try text("live-hello-v1.json")
+    let dialer = FakeDialer([{ $0.push(.success(hello)) }])
+    let socket = makeSocket(dialer, session: try await session())
+    await socket.watch(owner: "home", [.init(name: "pending", path: "/commands/pending")])
+    await socket.watch(owner: "other", [.init(name: "status", path: "/status")])
+    try await settle()
+    let wire = try #require(dialer.wires.first)
+    wire.push(.success(try text("live-doc-v1.json")))
+    try await settle()
+    let before = wire.sent(LiveWatchV1.self).count
+    await socket.refresh(["home"])
+    try await settle()
+    let frames = wire.sent(LiveWatchV1.self).dropFirst(before)
+    #expect(frames.map { $0.watches.map(\.watch) } == [["status"], ["pending", "status"]])
+    #expect(frames.last?.watches.allSatisfy { $0.have == nil } == true)
+    await socket.stop()
+  }
 }

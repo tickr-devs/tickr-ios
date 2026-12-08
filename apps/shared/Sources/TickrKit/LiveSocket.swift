@@ -163,6 +163,8 @@ public actor LiveSocket: APITransport {
   private var runner: Task<Void, Never>?
   /// Which `start` the running loop belongs to, so a loop that ends after a newer start keeps it.
   private var runs = 0
+  /// The backoff wait in progress, if any.
+  private var pausing: Task<Void, Never>?
   /// Stopped, or halted by the bot (a refused token twice, a replaced or too busy socket): no
   /// socket until `start`, so nothing asks the bot again on its own.
   private var held = false
@@ -231,6 +233,26 @@ public actor LiveSocket: APITransport {
     runner = Task { await self.run(run) }
   }
 
+  /// Pull to refresh on a screen whose reads `owners` follow: on an open socket the bot sends
+  /// those owners' documents again (their watches are dropped and set anew, so none is skipped as
+  /// unchanged); a socket waiting to reconnect connects at once. A socket the bot held (a refused
+  /// token, a replaced or too busy socket) or one waiting out the bot's `Retry-After` stays as it
+  /// is, so a pull never adds a refused try.
+  public func refresh(_ owners: [String]) {
+    guard isOpen else {
+      pausing?.cancel()
+      launch()
+      return
+    }
+    let names = Set(owners.flatMap { self.owners[$0] ?? [] }.map(\.name))
+    guard !names.isEmpty else { return }
+    docs = docs.filter { !names.contains($0.key) }
+    let frames = [watchFrame(without: names), watchFrame()].compactMap { $0 }
+    Task {
+      for frame in frames { await self.transmit(frame, failing: nil) }
+    }
+  }
+
   /// Whether the socket is open and the bot said hello.
   public var isOpen: Bool { wire != nil && hello != nil }
 
@@ -269,7 +291,7 @@ public actor LiveSocket: APITransport {
         try? await sleep(Double(retryAfter))
         continue
       default:
-        try? await sleep(backoff(attempt))
+        await pause(backoff(attempt))
         attempt += 1
         continue
       }
@@ -336,6 +358,14 @@ public actor LiveSocket: APITransport {
   private func silenceLimit() -> Double {
     guard let hello else { return Self.connectSeconds }
     return NSDecimalNumber(decimal: hello.beatSeconds.value).doubleValue * Self.silentBeats
+  }
+
+  /// The wait before a reconnect, which a pull to refresh cuts short (`refresh`).
+  private func pause(_ seconds: Double) async {
+    let wait = Task { _ = try? await self.sleep(seconds) }
+    pausing = wait
+    await wait.value
+    pausing = nil
   }
 
   private func backoff(_ attempt: Int) -> Double {
@@ -444,17 +474,24 @@ public actor LiveSocket: APITransport {
   }
 
   private func sendWatches() {
-    guard let epoch = hello?.epoch, wire != nil else { return }
-    let items = watched().map { watch in
+    guard let frame = watchFrame() else { return }
+    Task { await self.transmit(frame, failing: nil) }
+  }
+
+  /// The watch frame of every owner's watches but `dropped`; nil before the hello.
+  private func watchFrame(without dropped: Set<String> = []) -> String? {
+    guard let epoch = hello?.epoch, wire != nil else { return nil }
+    let items = watched().filter { !dropped.contains($0.name) }.map { watch in
       let have = docs[watch.name].flatMap { held in
         held.epoch == epoch && held.doc.status == APIClient.ok
           ? LiveHaveV1(epoch: epoch, sha256: held.doc.sha256) : nil
       }
       return LiveWatchItemV1(watch: watch.name, path: watch.path, have: have)
     }
-    guard let data = try? Wire.encoder().encode(LiveWatchV1(id: nextId(Self.watchPrefix), watches: items)),
-      let text = String(bytes: data, encoding: .utf8) else { return }
-    Task { await self.transmit(text, failing: nil) }
+    guard let data = try? Wire.encoder().encode(LiveWatchV1(id: nextId(Self.watchPrefix), watches: items)) else {
+      return nil
+    }
+    return String(bytes: data, encoding: .utf8)
   }
 
   // MARK: APITransport
