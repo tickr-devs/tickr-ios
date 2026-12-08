@@ -139,7 +139,7 @@ public struct SectionHeader<Trailing: View>: View {
           .fixedSize()
       }
       Spacer(minLength: Tokens.Space.s)
-      trailing
+      trailing.headerAccessory()
     }
   }
 }

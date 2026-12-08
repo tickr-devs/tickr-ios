@@ -36,7 +36,7 @@ struct ChartExplainCard: View {
       HStack(spacing: Tokens.Space.s) {
         CardLabel(label(decision))
         Spacer(minLength: 0)
-        Badge(decision.action.title, color: decision.action.color)
+        Badge(decision.action.title, color: decision.action.color).headerAccessory()
       }
       summary(decision)
       if !decision.checks.isEmpty {

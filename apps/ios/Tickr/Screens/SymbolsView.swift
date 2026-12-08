@@ -568,12 +568,8 @@ struct FastMoversCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      HStack(alignment: .center, spacing: Tokens.Space.s) {
-        CardLabel(L10n.FastMovers.title)
-        Spacer(minLength: 0)
-        // Always there, so the header keeps its height while the movers load; dimmed until then.
-        ruleButton
-      }
+      // Always there, dimmed until the movers load.
+      CardTitleRow(L10n.FastMovers.title) { ruleButton }
       if showsRule, let rule {
         Text(verbatim: rule)
           .font(Tokens.Typography.annotation)
@@ -619,7 +615,8 @@ struct FastMoversCard: View {
       Image(systemName: InfoCaption.infoSymbol)
         .font(Tokens.Typography.callout)
         .foregroundStyle(showsRule ? Palette.infoText : Palette.textTertiary)
-        .frame(width: Tokens.Size.touchTarget, height: Tokens.Size.touchTarget)
+        // On the card's trailing inset, as the footer's chevron; the target reaches inwards.
+        .frame(width: Tokens.Size.touchTarget, height: Tokens.Size.touchTarget, alignment: .trailing)
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

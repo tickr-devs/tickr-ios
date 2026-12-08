@@ -186,7 +186,7 @@ struct Card<Trailing: View, Content: View>: View {
             .foregroundStyle(Palette.textQuaternary)
             .accessibilityAddTraits(.isHeader)
           Spacer(minLength: Tokens.Space.s)
-          trailing
+          trailing.headerAccessory()
         }
       }
       // A card sharing a row of a set height scrolls under its header when its content is taller.

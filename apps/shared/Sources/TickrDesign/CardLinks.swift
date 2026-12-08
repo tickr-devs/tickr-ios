@@ -204,8 +204,8 @@ struct CardFooterLinkStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .environment(\.footerLinkHovered, hovered)
-      .padding(.leading, Tokens.Space.l)
-      .padding(.trailing, Tokens.Space.m)
+      // The card's own inset on both sides: the chip lines up with the content's trailing edge.
+      .padding(.horizontal, Tokens.Space.l)
       .padding(.vertical, Tokens.Space.xs)
       .frame(maxWidth: .infinity, minHeight: Tokens.Size.footerLink, alignment: .leading)
       .background(
@@ -223,5 +223,42 @@ struct CardFooterLinkStyle: ButtonStyle {
       .onHover { hovered = $0 }
       .animation(Tokens.Motion.quick, value: hovered)
       .animation(Tokens.Motion.quick, value: configuration.isPressed)
+  }
+}
+
+/// A card's title row: the label on the left and a control on the right (an info button, a
+/// header link). The control keeps its width but adds no height (`headerAccessory()`), so every
+/// card's title keeps the card's own inset from its top edge whatever control it carries.
+public struct CardTitleRow<Trailing: View>: View {
+  let label: CardLabel
+  let trailing: Trailing
+
+  public init(_ title: LocalizedStringResource, @ViewBuilder trailing: () -> Trailing) {
+    self.label = CardLabel(title)
+    self.trailing = trailing()
+  }
+
+  /// Text that is already localized or is data (a symbol). Prefer the localized initializer.
+  @_disfavoredOverload
+  public init(_ text: String, @ViewBuilder trailing: () -> Trailing) {
+    self.label = CardLabel(text)
+    self.trailing = trailing()
+  }
+
+  public var body: some View {
+    HStack(alignment: .center, spacing: Tokens.Space.s) {
+      label
+      Spacer(minLength: Tokens.Space.s)
+      trailing.headerAccessory()
+    }
+  }
+}
+
+public extension View {
+  /// A control in a card's title row: laid out at its own width and no height, centred on the
+  /// title, so the row is as tall as the title alone and every card's title sits the card's inset
+  /// below its top edge. The control is drawn and answers taps over its whole size.
+  func headerAccessory() -> some View {
+    fixedSize().frame(height: 0)
   }
 }
