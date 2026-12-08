@@ -181,6 +181,8 @@ public final class AppModel {
   /// bot's clock decides what "today" is and how old its reads are: the Mac's clock can drift,
   /// and `tickr demo` plays a past day on a clock of its own.
   public private(set) var botClockOffset: TimeInterval = 0
+  /// The bot's stamps behind `botClockOffset`.
+  @ObservationIgnored private var botClock = BotClock()
 
   // Live state.
   public private(set) var response: StatusResponseV1?
@@ -525,8 +527,6 @@ public final class AppModel {
 
   /// Length of one captured bar (M1).
   static let barSeconds: TimeInterval = 60
-  /// A change of the bot's clock offset smaller than this (network delay) is ignored, in seconds.
-  static let clockToleranceSeconds: TimeInterval = 2
   /// Calendar days of the performance card, counting the shown day (the design's "30 days").
   static let performanceDays = 30
 
@@ -625,6 +625,11 @@ public final class AppModel {
   public func start() {
     reading = true
     guard tasks.isEmpty, !needsSignIn else { return }
+    if let socket = client.liveSocket {
+      followLive(socket)
+      return
+    }
+    // The demo day, or an address without a sign-in (the Simulator's): read on a timer.
     tasks.append(Task { [weak self] in
       while !Task.isCancelled {
         guard let self else { return }
@@ -683,6 +688,83 @@ public final class AppModel {
       }
     })
   }
+
+  /// Names of the model's followers on the live socket, one per group of reads.
+  enum LiveOwner {
+    /// The status line and everything that follows it.
+    static let status = "mac.status"
+    /// The day list and the shown day's trades, Not taken and performance.
+    static let history = "mac.history"
+    /// Today's bars of the open positions.
+    static let bars = "mac.bars"
+    /// The shown day's cards.
+    static let flow = "mac.flow"
+    /// The broker account.
+    static let account = "mac.account"
+    /// The live quotes.
+    static let quotes = "mac.quotes"
+    /// The jobs and the System card while Settings is open.
+    static let settings = "mac.settings"
+    /// The Lab's replay while the Lab is open.
+    static let lab = "mac.lab"
+  }
+
+  /// Signed in: each group of reads runs when the bot pushes a change of one of its routes on
+  /// the live socket (`LiveSocket.follow`), and never on a timer.
+  private func followLive(_ socket: LiveSocket) {
+    let client = client
+    tasks.append(Task { await socket.start() })
+    tasks.append(Task { [weak self] in
+      await socket.follow(LiveOwner.status, { [client.statusWatch] }, read: { [weak self] in await self?.refreshStatus() })
+    })
+    tasks.append(Task { [weak self] in
+      await socket.follow(LiveOwner.history, { [weak self] in await self?.historyWatches() ?? [] }, read: { [weak self] in
+        await self?.refreshHistory()
+      })
+    })
+    tasks.append(Task { [weak self] in
+      await socket.follow(LiveOwner.bars, { [weak self] in await self?.barsWatches() ?? [] }, read: { [weak self] in
+        await self?.refreshPositionBars()
+      })
+    })
+    tasks.append(Task { [weak self] in
+      await socket.follow(LiveOwner.flow, { [weak self] in await self?.flowWatches() ?? [] }, read: { [weak self] in
+        await self?.refreshLiveFlow()
+      })
+    })
+    tasks.append(Task { [weak self] in
+      await socket.follow(LiveOwner.account, { [client.accountWatch] }, read: { [weak self] in await self?.refreshAccount() })
+    })
+    tasks.append(Task { [weak self] in
+      await socket.follow(LiveOwner.quotes, { [client.quotesWatch] }, read: { [weak self] in await self?.refreshQuotes() })
+    })
+  }
+
+  /// The shown day's cards as pushed; a failed card says its next try is one beat away.
+  private func refreshLiveFlow() async {
+    await refreshFlow()
+    planCardReads(calm: false)
+  }
+
+  private func refreshQuotes() async {
+    await quotes.refresh(client)
+  }
+
+  /// The day list, today's trades, and the shown day's Not taken and performance.
+  private func historyWatches() -> [LiveSocket.Watch] {
+    client.historyWatches(day: today) + [
+      client.skippedWatch(day: shownDay),
+      client.performanceWatch(from: shownDay.adding(days: 1 - Self.performanceDays), to: shownDay),
+    ]
+  }
+
+  /// Today's bars of each open position.
+  private func barsWatches() -> [LiveSocket.Watch] {
+    (status?.positions.map(\.symbol) ?? []).map { client.barsWatch(symbol: $0, day: today) }
+  }
+
+  /// The shown day's cards.
+  private func flowWatches() -> [LiveSocket.Watch] { client.flowWatches(day: shownDay) }
 
   /// The live price of `symbol` now, from the bot's quotes; nil when there is none (`LivePrice`).
   public func livePrice(_ symbol: String) -> LivePrice? {
@@ -819,6 +901,8 @@ public final class AppModel {
   /// True when it answered. A read still on its way then is cancelled and counts as a try with no
   /// answer, so the popover says so instead of spinning on; the poll goes on at its own pace.
   public func tryNow() async -> Bool {
+    // On the live socket: the bot sends the status again, or a socket that is down connects now.
+    await client.liveSocket?.refresh([LiveOwner.status])
     let asked = link
     let before = lastReadAt
     let answered = await withTaskGroup(of: Bool?.self) { group in
@@ -903,11 +987,10 @@ public final class AppModel {
     return current && asked == link
   }
 
-  /// Takes the bot's clock from a status served at `servedAt`. Network delay moves the offset by
-  /// milliseconds on every poll; only a larger change is taken, so views don't redraw for it.
+  /// Takes the bot's clock from a status served at `servedAt` (`BotClock`: a stamp held up on its
+  /// way never turns it back).
   private func followBotClock(servedAt: Date) {
-    let offset = servedAt.timeIntervalSince(now())
-    if abs(offset - botClockOffset) > Self.clockToleranceSeconds { botClockOffset = offset }
+    if botClock.follow(servedAt: servedAt, now: now(), source: link) { botClockOffset = botClock.offset }
   }
 
   public func refreshSettings() async {
@@ -1003,7 +1086,14 @@ public final class AppModel {
   }
 
   /// Reads the replay until cancelled, more often while it runs; used while the Lab is open.
+  /// Signed in, the bot pushes it instead.
   public func followLabReplay() async {
+    if let socket = client.liveSocket {
+      await socket.follow(LiveOwner.lab, { [client] in [client.labReplayWatch] }, read: { [weak self] in
+        await self?.refreshLabReplay()
+      })
+      return
+    }
     while !Task.isCancelled {
       await refreshLabReplay()
       let seconds = labReplay?.state == .running ? Pace.labReplayRunningSeconds : Pace.labReplaySeconds
@@ -1079,6 +1169,13 @@ public final class AppModel {
   /// Reads the jobs and the System card at the status poll rate until cancelled; used while
   /// Settings is open.
   public func followJobs() async {
+    if let socket = client.liveSocket {
+      await socket.follow(LiveOwner.settings, { [client] in [client.jobsWatch, client.systemWatch] }, read: { [weak self] in
+        await self?.refreshJobs()
+        await self?.refreshSystem()
+      })
+      return
+    }
     while !Task.isCancelled {
       await refreshJobs()
       await refreshSystem()
@@ -1137,6 +1234,7 @@ public final class AppModel {
   /// Retry on a card's strip (board CardStale): reads the shown day's cards again, at most
   /// `ReadFailures.tryLimitSeconds`. True when that card's read answered.
   public func retry(_ card: CardStale.Card) async -> Bool {
+    await client.liveSocket?.refresh([LiveOwner.flow])
     let finished = await ManualRead.limited { await self.refreshFlow() }
     guard finished else { return false }
     return switch card {
