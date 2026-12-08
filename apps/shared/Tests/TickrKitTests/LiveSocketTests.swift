@@ -193,10 +193,10 @@ final class FakeHTTP: APITransport, Sendable {
     let dialer = FakeDialer([{ $0.push(.success(hello)) }, { $0.push(.success(hello)) }])
     let socket = makeSocket(dialer, session: try await session())
     let client = APIClient(baseURL: Self.base, transport: socket)
-    async let sent = client.send(.flatten, idempotencyKey: "press-2")
+    let sent = Task { try await client.send(.flatten, idempotencyKey: "press-2") }
     try await settle()
     try #require(dialer.wires.first).push(.failure(.lost))
-    await #expect(throws: APIError.self) { try await sent }
+    await #expect(throws: APIError.self) { try await sent.value }
     try await settle()
     #expect(dialer.wires.count == 2)
     #expect(dialer.wires.last?.sent(LiveRequestV1.self).isEmpty == true)
