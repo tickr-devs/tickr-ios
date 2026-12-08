@@ -433,7 +433,7 @@ wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows gi
 | Token | Value | Use |
 |---|---|---|
 | `compactSize` | 14 pt | The compact island's count, "!" text and day result (semibold; the result mono) |
-| `compactCaptionSize` / `compactTimerWidth` / `compactCountdownWidth` / `compactCaptionGap` | 10 / 32 / 22 / 3 pt | The compact island's second line, its age's and its countdown's fixed widths, the gap after its mark |
+| `compactCaptionSize` / `compactTimerWidth` / `compactCountdownWidth` / `compactCaptionGap` | 10 / 32 / 24 / 3 pt | The compact island's second line, its age's and its countdown's fixed widths, the gap after its mark |
 | `compactTrailingInset` / `cardTimerWidth` | 5 / 38 pt | Room at the compact island's trailing edge (timer overhang, rounded corner); the card's "Updated" timer width |
 | `headerFigureSize` | 20 pt | The day result beside the wordmark (bold mono) |
 | `captionSize` | 12 pt | "Updated m:ss" and the count chip |

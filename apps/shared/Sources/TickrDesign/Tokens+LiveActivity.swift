@@ -17,7 +17,7 @@ extension Tokens {
     public static let compactTimerWidth: CGFloat = 32
     /// The width the compact island's countdown to the bot's next push is held to, in points:
     /// room for "0:15" at `compactCaptionSize`, so the island is no wider than the countdown needs.
-    public static let compactCountdownWidth: CGFloat = 22
+    public static let compactCountdownWidth: CGFloat = 24
     /// The room the compact island's trailing side keeps at its edge, in points: a running timer
     /// draws its last digit 1 to 2 pt past the frame it measured, and the island's rounded corner
     /// cuts the second line's last glyph with less than this.
