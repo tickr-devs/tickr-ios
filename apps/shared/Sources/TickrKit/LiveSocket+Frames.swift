@@ -15,11 +15,12 @@ extension LiveSocket {
       for (_, waiter) in waiting { waiter.resume() }
       waiting = [:]
     case .reply(let reply):
+      if reply.id == lastWatchId { settling = [] }
       replies.removeValue(forKey: reply.id)?.resume(returning: reply)
     case .doc(let doc):
       take(doc)
     case .beat(let beat):
-      for item in beat.fresh {
+      for item in beat.fresh where !settling.contains(item.watch) {
         // A fresh build the bot did not send matched the document held: it answers again.
         if docs[item.watch]?.epoch == hello?.epoch, confirmed.insert(item.watch).inserted {
           resumeReads(item.watch)
@@ -34,10 +35,12 @@ extension LiveSocket {
   }
 
   func take(_ doc: LiveDocV1) {
-    guard let epoch = hello?.epoch, watched().contains(where: { $0.name == doc.watch }) else { return }
-    // The same revision comes again when a pull asked for it.
-    if let held = docs[doc.watch], held.epoch == epoch, doc.rev < held.doc.rev { return }
-    docs[doc.watch] = (epoch, doc)
+    // The frames of one socket come in order, so each document is the watch's newest. Its `rev`
+    // counts within one watch on one socket (it starts again on a new socket and when a pull sets
+    // the watch anew), so it is never compared with a held document's.
+    guard let epoch = hello?.epoch, !settling.contains(doc.watch),
+      let watch = watched().first(where: { $0.name == doc.watch }) else { return }
+    docs[doc.watch] = (epoch, watch.path, doc)
     confirmed.insert(doc.watch)
     builds[doc.watch] = doc.builtAt.date
     notify(doc.watch)
@@ -72,9 +75,11 @@ extension LiveSocket {
     return "\(prefix)\(counter)"
   }
 
-  func transmit(_ text: String, failing id: String?) async {
+  /// Sends `text` on the current socket, or only on socket `socket` when named (a request goes
+  /// out only on the socket it was asked on, never on the next one).
+  func transmit(_ text: String, failing id: String?, socket: Int? = nil) async {
     do {
-      guard let wire else { throw URLError(.networkConnectionLost) }
+      guard let wire, socket.map({ $0 == sockets }) ?? true else { throw URLError(.networkConnectionLost) }
       try await wire.send(text)
     } catch {
       if let id { replies.removeValue(forKey: id)?.resume(throwing: URLError(.networkConnectionLost)) }

@@ -26,7 +26,8 @@ extension LiveSocket: APITransport {
     guard let text = String(bytes: data, encoding: .utf8) else { throw URLError(.cannotDecodeContentData) }
     let reply = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<LiveReplyV1, any Error>) in
       replies[id] = continuation
-      Task { await self.transmit(text, failing: id) }
+      let socket = sockets
+      Task { await self.transmit(text, failing: id, socket: socket) }
     }
     return try answer(url, status: reply.status, retryAfter: reply.retryAfterSeconds, body: reply.body)
   }
