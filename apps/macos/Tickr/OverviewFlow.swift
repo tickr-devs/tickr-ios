@@ -439,7 +439,8 @@ private struct MoverRuleButton: View {
       Image(systemName: InfoCaption.infoSymbol)
         .font(Tokens.Typography.caption)
         .foregroundStyle(Palette.textTertiary)
-        .frame(minWidth: Tokens.Size.headerLink, minHeight: Tokens.Size.headerLink)
+        // On the card's trailing inset, as the footer's chevron; the target reaches inwards.
+        .frame(minWidth: Tokens.Size.headerLink, minHeight: Tokens.Size.headerLink, alignment: .trailing)
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
