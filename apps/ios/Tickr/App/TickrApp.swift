@@ -16,6 +16,8 @@ struct TickrApp: App {
   /// Until the flying mark has landed in Home's title: Home's own wordmark stays unseen until then.
   @State private var landed = false
   @Environment(\.scenePhase) private var scenePhase
+  /// The front and background changes so far, so the live socket takes them in order.
+  @State private var sceneSteps = 0
 
   /// Applies a change of the opening with no animation: the landed wordmark and Home's cover each
   /// other exactly, so Home's shows and the flying one goes in a single frame each.
@@ -62,13 +64,14 @@ struct TickrApp: App {
           // sent again once it is active (`AppForeground`).
           // The live socket closes with the app and opens again when it is back in front.
           let socket = Container.shared.liveSocket()
-          if phase == .background {
-            Container.shared.appForeground().wentToBackground()
-            Task { await socket.stop() }
+          if phase == .background || phase == .active {
+            sceneSteps += 1
+            let step = sceneSteps
+            Task { await socket.scene(active: phase == .active, step: step) }
           }
+          if phase == .background { Container.shared.appForeground().wentToBackground() }
           guard phase == .active else { return }
           Container.shared.appForeground().cameToFront()
-          Task { await socket.start() }
           LiveActivityTokens.current(Container.shared.pushRegistrar())
           Container.shared.pushRegistrar().activated()
           Task { await Container.shared.appUpdates().refresh() }
