@@ -148,6 +148,9 @@ struct TourLayer: View {
   let active: Bool
   /// The tip's height as drawn: it goes below its target only where it fits above the bar.
   @State private var tipHeight: CGFloat = 0
+  /// The tip's design width at the text size shown: wider as the words grow, so a tip at a large
+  /// accessibility size stays a few lines rather than a tall column.
+  @ScaledMetric(relativeTo: .subheadline) private var tipWidth = Tokens.Tour.tipWidth
   /// The bar's height, the Mac's keys under it included: its top is that far above its room's
   /// bottom margin, known as soon as the room is, before the bar is drawn there.
   @State private var barHeight: CGFloat?
@@ -209,12 +212,15 @@ struct TourLayer: View {
         let top = barHeight.map { room.maxY - Tokens.Tour.barMargin - $0 } ?? proxy.size.height
         let floor = top - Tokens.Tour.barMargin - ask
         let reach = Tokens.Tour.gap + Tokens.Tour.arrowHeight
-        // Below the target where the tip fits above the bar, else above it.
-        let below = beside.map { $0.maxY + reach + tipHeight <= floor } ?? true
+        // Below the target where the tip fits above the bar, else above it where it fits, else
+        // on the side with more room.
+        let below = beside.map {
+          TourTipPlacement.below($0, height: tipHeight, top: Tokens.Tour.gap, floor: floor)
+        } ?? true
         // The tip's height as it will be drawn, measured while it is away too: a new tip shows at
         // once on the side it keeps.
         TourTip(step: step, regular: regular)
-          .frame(width: TourTipPlacement.width(in: proxy.size.width))
+          .frame(width: TourTipPlacement.width(in: proxy.size.width, design: tipWidth))
           .fixedSize(horizontal: false, vertical: true)
           .hidden()
           .accessibilityHidden(true)
@@ -222,7 +228,7 @@ struct TourLayer: View {
             tipHeight = height
             tour.clearance.tip = height + reach
           }
-        TourTipPlacement(target: beside, below: below, floor: floor) {
+        TourTipPlacement(target: beside, below: below, floor: floor, design: tipWidth) {
           // From one tip to the next the last tip fades where it is; the new one shows at its own
           // place once its target has settled, while the ring moves alone: a tip that travelled
           // with the ring would cross its new target on the way to the side it stands on.

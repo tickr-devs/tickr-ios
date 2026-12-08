@@ -13,7 +13,8 @@ public extension Tokens {
     public static let spotRadius: CGFloat = Tokens.Radius.card + spotPadding
     /// Width of the accent ring around the lit area, in points (the board's 3 px).
     public static let ring: CGFloat = 3
-    /// Widest a tip grows, in points (the board's 270 px); narrower where the screen is.
+    /// Widest a tip grows, in points (the board's 270 px) at the default text size; it grows with
+    /// the text size (`TourLayer`) and is narrower where the screen is.
     public static let tipWidth: CGFloat = 270
     /// Gap between the lit area and the tip's arrow, and the tip's least distance from the
     /// screen's edges, in points.
