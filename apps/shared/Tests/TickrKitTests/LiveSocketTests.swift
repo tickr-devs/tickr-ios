@@ -267,7 +267,7 @@ struct NeverHeld: Error {}
     #expect(dialer.wires.count == LiveSocket.authFailureLimit)
   }
 
-  @Test func anExpiredAccessReconnectsAtOnceAndALostLinkAfterABackoff() async throws {
+  @Test func anAccessThatExpiresAtOnceAndALostLinkReconnectAfterABackoff() async throws {
     let hello = try text("live-hello-v1.json")
     let dialer = FakeDialer([
       { $0.push(.success(hello)); $0.push(.failure(.closed(code: LiveSocket.accessExpired))) },

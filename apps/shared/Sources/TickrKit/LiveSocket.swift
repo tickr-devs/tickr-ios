@@ -83,7 +83,8 @@ public actor LiveSocket {
   /// socket until `start`, so nothing asks the bot again on its own.
   private var held = false
   /// Counts sockets, so the end of an older one never clears a newer one.
-  private var sockets = 0
+  /// The number of the current socket; a request is sent only on the socket it was asked on.
+  var sockets = 0
   var wire: (any LiveWire)?
   var hello: LiveHelloV1?
   var lastFrameAt = Date.distantPast
@@ -91,11 +92,16 @@ public actor LiveSocket {
   var replies: [String: CheckedContinuation<LiveReplyV1, any Error>] = [:]
   var waiting: [UUID: CheckedContinuation<Void, any Error>] = [:]
   var owners: [String: [Watch]] = [:]
-  /// The last document of each watch, with the epoch it came in.
-  var docs: [String: (epoch: String, doc: LiveDocV1)] = [:]
+  /// The last document of each watch, with the epoch it came in and the path it answers.
+  var docs: [String: (epoch: String, path: String, doc: LiveDocV1)] = [:]
   /// The watches whose held document the bot sent or named fresh on this socket: only those
   /// answer a read. A document kept from an earlier socket, or one a pull asked again, waits.
   var confirmed: Set<String> = []
+  /// Watches whose path changed on this socket: their documents in flight still answer the old
+  /// path, so none is taken until the bot replied to the watch frame that changed them.
+  var settling: Set<String> = []
+  /// The id of the last watch frame sent.
+  var lastWatchId: String?
   /// The time of each watch's last build the bot named (doc or beat).
   var builds: [String: Date] = [:]
   /// Each owner's change streams: told when one of the owner's watches changed.
@@ -194,9 +200,10 @@ public actor LiveSocket {
       let opened = now()
       let (end, greeted) = await connect(token)
       if greeted { refusedTokens = .zero }
-      if now().timeIntervalSince(opened) >= Self.steadySeconds { attempt = .zero }
+      let steady = now().timeIntervalSince(opened) >= Self.steadySeconds
+      if steady { attempt = .zero }
       guard !Task.isCancelled else { break }
-      switch await next(after: end, token: token, refusedTokens: &refusedTokens) {
+      switch await next(after: end, token: token, steady: steady, refusedTokens: &refusedTokens) {
       case .again:
         continue
       case .backOff:
@@ -224,7 +231,7 @@ public actor LiveSocket {
   /// The step after `end`, as docs/api.md "Live socket" says: a refused or expired token renews
   /// once (a second refusal in a row holds), a revoked device, an app the bot will not serve, a
   /// newer socket or a flood hold, 429 waits its `Retry-After`, anything else backs off.
-  private func next(after end: LiveEnd, token: String, refusedTokens: inout Int) async -> Next {
+  private func next(after end: LiveEnd, token: String, steady: Bool, refusedTokens: inout Int) async -> Next {
     switch end {
     case .refused(Self.unauthorized, _):
       refusedTokens += 1
@@ -232,8 +239,10 @@ public actor LiveSocket {
       await session.rejected(token)
       return .again
     case .closed(Self.accessExpired):
+      // A renewed token connects at once; a socket the bot ends this way soon after it opened
+      // (the clocks disagree on the expiry) backs off, so renewals never loop.
       await session.rejected(token)
-      return .again
+      return steady ? .again : .backOff
     case .closed(Self.revoked):
       await session.rejected(token)
       return .hold
@@ -261,6 +270,7 @@ public actor LiveSocket {
     self.wire = wire
     hello = nil
     confirmed = []
+    settling = []
     lastFrameAt = now()
     var greeted = false
     let watchdog = Task { await self.closeWhenSilent(wire) }

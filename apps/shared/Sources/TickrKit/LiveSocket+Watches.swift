@@ -10,11 +10,16 @@ extension LiveSocket {
   public func watch(owner: String, _ watches: [Watch]) {
     launch()
     guard owners[owner] != watches else { return }
+    let before = paths()
     owners[owner] = watches.isEmpty ? nil : watches
-    let names = Set(watched().map(\.name))
-    docs = docs.filter { names.contains($0.key) }
-    confirmed.formIntersection(names)
-    builds = builds.filter { names.contains($0.key) }
+    // A watch keeps its name when its path changes (another day, another symbol): what was held
+    // for the old path is dropped with it.
+    let after = paths()
+    let kept = Set(after.keys.filter { before[$0] == after[$0] })
+    if isOpen { settling.formUnion(after.keys.filter { before[$0] != nil && !kept.contains($0) }) }
+    docs = docs.filter { kept.contains($0.key) && after[$0.key] == $0.value.path }
+    confirmed.formIntersection(kept)
+    builds = builds.filter { kept.contains($0.key) }
     sendWatches()
   }
 
@@ -34,6 +39,11 @@ extension LiveSocket {
 
   private func dropListener(_ id: UUID) {
     listeners[id] = nil
+  }
+
+  /// The path of each watched name.
+  private func paths() -> [String: String] {
+    Dictionary(watched().map { ($0.name, $0.path) }, uniquingKeysWith: { first, _ in first })
   }
 
   func watched() -> [Watch] {
@@ -57,9 +67,9 @@ extension LiveSocket {
       }
       return LiveWatchItemV1(watch: watch.name, path: watch.path, have: have)
     }
-    guard let data = try? Wire.encoder().encode(LiveWatchV1(id: nextId(Self.watchPrefix), watches: items)) else {
-      return nil
-    }
+    let id = nextId(Self.watchPrefix)
+    guard let data = try? Wire.encoder().encode(LiveWatchV1(id: id, watches: items)) else { return nil }
+    lastWatchId = id
     return String(bytes: data, encoding: .utf8)
   }
 }
