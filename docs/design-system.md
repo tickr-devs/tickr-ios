@@ -410,7 +410,7 @@ The iPhone's Lock Screen card and Dynamic Island (`apps/ios/Widgets`), drawn fro
 the bot pushes (TickrKit `TickrActivityAttributes`), in look B (board PLiveStates). The Lock Screen
 card and the expanded island share one body within the system's 160 pt: the tickr.bot wordmark
 (`StillWordmark`, drawn once with no measuring) beside the day's result, the state line beside
-"Updated m:ss" (a timer from `status_at`), the silent footnote on its own line (a pause reason is in the app: any length must fit 160 pt),
+"Refresh 0:15" ("Nuevo en"), a countdown from the push's `pushed_at` to its `refresh_at` that starts over with each push, or "Updated m:ss" (a timer from `status_at`) from a bot that sends no push times, the silent footnote on its own line (a pause reason is in the app: any length must fit 160 pt),
 up to `maxRows` rows, most urgent first (`quietRows` while silent; one fixed layout per
 state, never `ViewThatFits`, which would stretch the card to 160 pt), and the Positions (count chip), Chart and Activity buttons, which open those tabs
 through `tickrbot://` links (`AppLink`). Every state mark sits in one `markBox`: a ringed teal
@@ -423,8 +423,8 @@ Lock Screen card is `Palette.liveCard`, black, drawn in the dark appearance. Row
 `StopTargetBar` (thinner, no ring), or "stop $X" while the bot has no target. The compact island
 shows the wordmark's "t" (`compactMark`), the mark and the count (`compactGap` apart), and on the
 right two short lines that fit its fixed height: the result (grey while nothing new arrives),
-"! ABCD" or "! Bot" (`compactBadgeGap`); under it "Refresh" ("Hace") and the update's age, the timer
-held to `compactTimerWidth` (a free timer text takes every point offered and stretches the
+"! ABCD" or "! Bot" (`compactBadgeGap`); under it "Refresh" ("Nuevo en") and the countdown to the next push, or ("Hace") the update's age, the timer
+held to `compactTimerWidth`, or `compactCountdownWidth` for the countdown to the bot's next push (a free timer text takes every point offered and stretches the
 island), or a clock and the last update's time while nothing new arrives. The minimal island
 (another app's activity holds the island) is the wordmark's "t" (`minimalMark`) in a ring
 (`minimalRing`, `minimalRingWidth`) coloured by the day's result (grey at zero or while late),
@@ -434,14 +434,14 @@ wordmark line and `buttonsGap` more above the buttons; within 160 pt the rows gi
 
 | Token | Value | Use |
 |---|---|---|
-| `compactSize` | 14 pt | The compact island's count, "!" text and day result (semibold; the result mono) |
-| `compactCaptionSize` / `compactTimerWidth` / `compactCaptionGap` | 10 / 32 / 3 pt | The compact island's second line, its timer's fixed width, the gap after its mark |
+| `compactSize` | 14 pt | The compact island's count, "!" text and day result (semibold; the result with tabular digits) |
+| `compactCaptionSize` / `compactTimerWidth` / `compactCountdownWidth` / `compactCaptionGap` | 10 / 32 / 24 / 3 pt | The compact island's second line, its age's and its countdown's fixed widths, the gap after its mark |
 | `compactTrailingInset` / `cardTimerWidth` | 5 / 38 pt | Room at the compact island's trailing edge (timer overhang, rounded corner); the card's "Updated" timer width |
 | `headerFigureSize` | 20 pt | The day result beside the wordmark (bold mono) |
 | `captionSize` | 12 pt | "Updated m:ss" and the count chip |
 | `rowSize` | 13 pt | A row's symbol and result, the state line, the silent footnote, the buttons |
 | `wordmark` | 24 pt | The wordmark's mark height ("ickr.bot" 21 pt) |
-| `compactMark` / `compactGap` / `compactBadgeGap` | 16 / 7 / 5 pt | The compact island's "t", its gaps, the gap after its "!" |
+| `compactMark` / `compactGap` / `compactBadgeGap` | 16 / 5 / 5 pt | The compact island's "t", its gaps, the gap after its "!" |
 | `minimalRing` / `minimalRingWidth` / `minimalMark` | 24 / 2.5 / 12 pt | The minimal island's ring, its line, the "t" inside it |
 | `markBox` | 14 pt | The box of every state mark (8 pt dot, 14 pt ring at 1.5 pt, 14 pt clock) |
 | `symbolColumn` | 60 pt | Least width of a row's symbol, so the bars line up |

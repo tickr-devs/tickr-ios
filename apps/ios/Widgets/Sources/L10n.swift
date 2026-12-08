@@ -90,6 +90,10 @@ enum L10n {
   static func more(_ count: Int) -> LocalizedStringResource {
     LocalizedStringResource("live.more", defaultValue: "+\(count)", bundle: bundle)
   }
+  /// The word before the countdown to the bot's next push: "Refresh 0:13" ("Nuevo en 0:13").
+  static var refreshWord: LocalizedStringResource {
+    LocalizedStringResource("live.refreshWord", defaultValue: "Refresh", bundle: bundle)
+  }
   /// The short word before the compact island's counting age: "Refresh 0:37" ("Hace 0:37"): short in
   /// every language, so the island stays narrow.
   static var ageWord: LocalizedStringResource {
