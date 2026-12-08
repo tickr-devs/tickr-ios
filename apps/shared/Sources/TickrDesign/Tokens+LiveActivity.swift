@@ -15,6 +15,9 @@ extension Tokens {
     /// `compactCaptionSize`. A timer text left free takes all the width it is offered, which
     /// stretches the island and wraps the line.
     public static let compactTimerWidth: CGFloat = 32
+    /// The width the compact island's countdown to the bot's next push is held to, in points:
+    /// room for "0:15" at `compactCaptionSize`, so the island is no wider than the countdown needs.
+    public static let compactCountdownWidth: CGFloat = 24
     /// The room the compact island's trailing side keeps at its edge, in points: a running timer
     /// draws its last digit 1 to 2 pt past the frame it measured, and the island's rounded corner
     /// cuts the second line's last glyph with less than this.
@@ -33,8 +36,9 @@ extension Tokens {
 
     /// The compact island's count and "!" text.
     public static let compact = Font.system(size: compactSize, weight: .semibold)
-    /// The compact island's day result: tabular digits, so a change never shifts it.
-    public static let compactFigure = Font.system(size: compactSize, weight: .semibold, design: .monospaced)
+    /// The compact island's day result: the system font, narrower than a monospaced one, with
+    /// tabular digits (`monospacedDigit` where it is drawn), so a change never shifts it.
+    public static let compactFigure = Font.system(size: compactSize, weight: .semibold)
     /// The compact island's second line.
     public static let compactCaption = Font.system(size: compactCaptionSize, weight: .medium)
     /// The day result in the card's header.
@@ -66,7 +70,7 @@ extension Tokens {
     /// The wordmark's "t" in the compact island, in points.
     public static let compactMark: CGFloat = 16
     /// The gaps between the compact island's "t", state mark and count, in points.
-    public static let compactGap: CGFloat = 7
+    public static let compactGap: CGFloat = 5
     /// The gap between the compact island's red "!" and its symbol or "Bot", in points.
     public static let compactBadgeGap: CGFloat = 5
     /// The box every state mark sits in (dot, ring, clock), so the state text always starts at
