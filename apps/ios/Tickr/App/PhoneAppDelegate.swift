@@ -87,12 +87,15 @@ enum LiveActivityTokens {
   /// start that fails is recorded in the diagnostics log; the bot's own start is the fallback.
   static func restore(_ endpoint: APIClient.Endpoint) {
     guard !DemoDay.isDemo(endpoint.baseURL), !showing, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-    let started = kept(at: .now).flatMap(start)
+    // The started card's id, not the activity: an activity is not Sendable, so the task looks
+    // it up again where it uses it.
+    let startedID = kept(at: .now).flatMap(start)?.id
     let run = BackgroundRun()
     Task {
       defer { run.end() }
       do {
         let live = try await Container.shared.apiClient(endpoint).liveActivity()
+        let started = Activity<TickrActivityAttributes>.activities.first { $0.id == startedID }
         guard let content = live.shown else {
           await started?.end(nil, dismissalPolicy: .immediate)
           return
