@@ -155,13 +155,13 @@ final class FakeHTTP: APITransport, Sendable {
     let hello = try text("live-hello-v1.json")
     let dialer = FakeDialer([{ $0.push(.success(hello)) }])
     let socket = makeSocket(dialer, session: try await session())
-    let updates = await socket.updates()
+    let changes = await socket.changes(owner: "home")
     await socket.watch(owner: "home", [.init(name: "pending", path: "/commands/pending")])
     try await settle()
     let wire = try #require(dialer.wires.first)
     wire.push(.success(try text("live-doc-v1.json")))
-    var names = updates.makeAsyncIterator()
-    #expect(await names.next() == "pending")
+    var ticks = changes.makeAsyncIterator()
+    #expect(await ticks.next() != nil)
     let (data, response) = try await socket.response(to: get("/commands/pending"))
     #expect((response as? HTTPURLResponse)?.statusCode == APIClient.ok)
     #expect(try Wire.decoder().decode(PendingCommandsV1.self, from: data).commands.map(\.kind) == [.flatten])
@@ -287,5 +287,36 @@ final class FakeHTTP: APITransport, Sendable {
     await socket.watch(owner: "home", [.init(name: "status", path: "/status")])
     try await settle()
     #expect(dialer.wires.count == 1)
+  }
+
+  @Test func aWatchedReadWaitsForItsFirstDocumentInsteadOfAsking() async throws {
+    let hello = try text("live-hello-v1.json")
+    let dialer = FakeDialer([{ $0.push(.success(hello)) }])
+    let socket = makeSocket(dialer, session: try await session())
+    await socket.watch(owner: "home", [.init(name: "pending", path: "/commands/pending")])
+    async let read = socket.response(to: get("/commands/pending"))
+    try await settle()
+    let wire = try #require(dialer.wires.first)
+    wire.push(.success(try text("live-doc-v1.json")))
+    let (_, response) = try await read
+    #expect((response as? HTTPURLResponse)?.statusCode == APIClient.ok)
+    #expect(wire.sent(LiveRequestV1.self).isEmpty)
+    await socket.stop()
+  }
+
+  @Test func aDroppedSocketTellsEveryOwnerToReadAgainAndNoDocumentAnswers() async throws {
+    let hello = try text("live-hello-v1.json")
+    let dialer = FakeDialer([{ $0.push(.success(hello)) }])
+    let socket = makeSocket(dialer, session: try await session())
+    let changes = await socket.changes(owner: "home")
+    var ticks = changes.makeAsyncIterator()
+    await socket.watch(owner: "home", [.init(name: "pending", path: "/commands/pending")])
+    try await settle()
+    let wire = try #require(dialer.wires.first)
+    wire.push(.success(try text("live-doc-v1.json")))
+    _ = await ticks.next()
+    await socket.stop()
+    #expect(await ticks.next() != nil)
+    await #expect(throws: UnsentRequest.self) { try await socket.answerOnce(to: get("/commands/pending")) }
   }
 }

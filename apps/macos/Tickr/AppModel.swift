@@ -625,6 +625,11 @@ public final class AppModel {
   public func start() {
     reading = true
     guard tasks.isEmpty, !needsSignIn else { return }
+    if let socket = client.liveSocket {
+      followLive(socket)
+      return
+    }
+    // The demo day, or an address without a sign-in (the Simulator's): read on a timer.
     tasks.append(Task { [weak self] in
       while !Task.isCancelled {
         guard let self else { return }
@@ -683,6 +688,83 @@ public final class AppModel {
       }
     })
   }
+
+  /// Names of the model's followers on the live socket, one per group of reads.
+  enum LiveOwner {
+    /// The status line and everything that follows it.
+    static let status = "mac.status"
+    /// The day list and the shown day's trades, Not taken and performance.
+    static let history = "mac.history"
+    /// Today's bars of the open positions.
+    static let bars = "mac.bars"
+    /// The shown day's cards.
+    static let flow = "mac.flow"
+    /// The broker account.
+    static let account = "mac.account"
+    /// The live quotes.
+    static let quotes = "mac.quotes"
+    /// The jobs and the System card while Settings is open.
+    static let settings = "mac.settings"
+    /// The Lab's replay while the Lab is open.
+    static let lab = "mac.lab"
+  }
+
+  /// Signed in: each group of reads runs when the bot pushes a change of one of its routes on
+  /// the live socket (`LiveSocket.follow`), and never on a timer.
+  private func followLive(_ socket: LiveSocket) {
+    let client = client
+    tasks.append(Task { await socket.start() })
+    tasks.append(Task {
+      await socket.follow(LiveOwner.status, { [client.statusWatch] }) { [weak self] in await self?.refreshStatus() }
+    })
+    tasks.append(Task {
+      await socket.follow(LiveOwner.history, { [weak self] in await self?.historyWatches() ?? [] }) { [weak self] in
+        await self?.refreshHistory()
+      }
+    })
+    tasks.append(Task {
+      await socket.follow(LiveOwner.bars, { [weak self] in await self?.barsWatches() ?? [] }) { [weak self] in
+        await self?.refreshPositionBars()
+      }
+    })
+    tasks.append(Task {
+      await socket.follow(LiveOwner.flow, { [weak self] in await self?.flowWatches() ?? [] }) { [weak self] in
+        await self?.refreshLiveFlow()
+      }
+    })
+    tasks.append(Task {
+      await socket.follow(LiveOwner.account, { [client.accountWatch] }) { [weak self] in await self?.refreshAccount() }
+    })
+    tasks.append(Task {
+      await socket.follow(LiveOwner.quotes, { [client.quotesWatch] }) { [weak self] in await self?.refreshQuotes() }
+    })
+  }
+
+  /// The shown day's cards as pushed; a failed card says its next try is one beat away.
+  private func refreshLiveFlow() async {
+    await refreshFlow()
+    planCardReads(calm: false)
+  }
+
+  private func refreshQuotes() async {
+    await quotes.refresh(client)
+  }
+
+  /// The day list, today's trades, and the shown day's Not taken and performance.
+  private func historyWatches() -> [LiveSocket.Watch] {
+    client.historyWatches(day: today) + [
+      client.skippedWatch(day: shownDay),
+      client.performanceWatch(from: shownDay.adding(days: 1 - Self.performanceDays), to: shownDay),
+    ]
+  }
+
+  /// Today's bars of each open position.
+  private func barsWatches() -> [LiveSocket.Watch] {
+    (status?.positions.map(\.symbol) ?? []).map { client.barsWatch(symbol: $0, day: today) }
+  }
+
+  /// The shown day's cards.
+  private func flowWatches() -> [LiveSocket.Watch] { client.flowWatches(day: shownDay) }
 
   /// The live price of `symbol` now, from the bot's quotes; nil when there is none (`LivePrice`).
   public func livePrice(_ symbol: String) -> LivePrice? {
@@ -1003,7 +1085,14 @@ public final class AppModel {
   }
 
   /// Reads the replay until cancelled, more often while it runs; used while the Lab is open.
+  /// Signed in, the bot pushes it instead.
   public func followLabReplay() async {
+    if let socket = client.liveSocket {
+      await socket.follow(LiveOwner.lab, { [client] in [client.labReplayWatch] }) { [weak self] in
+        await self?.refreshLabReplay()
+      }
+      return
+    }
     while !Task.isCancelled {
       await refreshLabReplay()
       let seconds = labReplay?.state == .running ? Pace.labReplayRunningSeconds : Pace.labReplaySeconds
@@ -1079,6 +1168,13 @@ public final class AppModel {
   /// Reads the jobs and the System card at the status poll rate until cancelled; used while
   /// Settings is open.
   public func followJobs() async {
+    if let socket = client.liveSocket {
+      await socket.follow(LiveOwner.settings, { [client] in [client.jobsWatch, client.systemWatch] }) { [weak self] in
+        await self?.refreshJobs()
+        await self?.refreshSystem()
+      }
+      return
+    }
     while !Task.isCancelled {
       await refreshJobs()
       await refreshSystem()

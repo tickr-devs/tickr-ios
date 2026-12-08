@@ -179,7 +179,10 @@ public actor LiveSocket: APITransport {
   private var docs: [String: (epoch: String, doc: LiveDocV1)] = [:]
   /// The time of each watch's last build the bot named (doc or beat).
   private var builds: [String: Date] = [:]
-  private var listeners: [UUID: AsyncStream<String>.Continuation] = [:]
+  /// Each owner's change streams: told when one of the owner's watches changed.
+  private var listeners: [UUID: (owner: String, continuation: AsyncStream<Void>.Continuation)] = [:]
+  /// Reads of a watched route waiting for its first document, by the watch's name.
+  private var awaitingDoc: [String: [UUID: CheckedContinuation<Void, any Error>]] = [:]
 
   public init(
     baseURL: URL, session: BotSession, dialer: any LiveDialer, http: any APITransport,
@@ -300,6 +303,7 @@ public actor LiveSocket: APITransport {
         hello = nil
         for (_, reply) in replies { reply.resume(throwing: URLError(.networkConnectionLost)) }
         replies = [:]
+        if greeted { notifyAll() }
       }
     }
     do {
@@ -373,7 +377,19 @@ public actor LiveSocket: APITransport {
   }
 
   private func notify(_ name: String) {
-    for (_, listener) in listeners { listener.yield(name) }
+    for (_, listener) in listeners where owners[listener.owner]?.contains(where: { $0.name == name }) == true {
+      listener.continuation.yield()
+    }
+    for (_, waiter) in awaitingDoc.removeValue(forKey: name) ?? [:] { waiter.resume() }
+  }
+
+  /// Every owner reads again: the socket ended, so its documents no longer answer.
+  private func notifyAll() {
+    for (_, listener) in listeners { listener.continuation.yield() }
+    for (_, waiters) in awaitingDoc {
+      for (_, waiter) in waiters { waiter.resume(throwing: URLError(.networkConnectionLost)) }
+    }
+    awaitingDoc = [:]
   }
 
   private func nextId(_ prefix: String) -> String {
@@ -395,19 +411,22 @@ public actor LiveSocket: APITransport {
   /// Watch `watches` for `owner` (a screen's model), replacing what it watched before. The socket
   /// watches every owner's routes; each new document or newer build is told on `updates()` by name.
   public func watch(owner: String, _ watches: [Watch]) {
-    owners[owner] = watches
     launch()
+    guard owners[owner] != watches else { return }
+    owners[owner] = watches.isEmpty ? nil : watches
     let names = Set(watched().map(\.name))
     docs = docs.filter { names.contains($0.key) }
     builds = builds.filter { names.contains($0.key) }
     sendWatches()
   }
 
-  /// The names of the watches whose document changed or whose build is newer, as they arrive.
-  public func updates() -> AsyncStream<String> {
-    let (stream, continuation) = AsyncStream<String>.makeStream()
+  /// Ticks once whenever one of `owner`'s watches got a new document or a newer build, or the
+  /// socket ended (then every read of the owner fails until it is back). Ticks that come while
+  /// the owner is still reading collapse into one.
+  public func changes(owner: String) -> AsyncStream<Void> {
+    let (stream, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
     let id = UUID()
-    listeners[id] = continuation
+    listeners[id] = (owner, continuation)
     continuation.onTermination = { _ in Task { await self.dropListener(id) } }
     return stream
   }
@@ -445,11 +464,14 @@ public actor LiveSocket: APITransport {
       let method = request.httpMethod.flatMap(LiveMethod.init(rawValue:)) else {
       return try await http.response(to: request)
     }
-    if method == .get, let held = watched().first(where: { $0.path == path }).flatMap({ docs[$0.name] }) {
-      return try answer(url, status: held.doc.status, retryAfter: nil, body: held.doc.body)
-    }
     launch()
     try await ready()
+    if method == .get, let watch = watched().first(where: { $0.path == path }) {
+      if docs[watch.name] == nil { try await firstDoc(watch.name) }
+      if let held = docs[watch.name] {
+        return try answer(url, status: held.doc.status, retryAfter: nil, body: held.doc.body)
+      }
+    }
     let body = try request.httpBody.map { try Wire.decoder().decode(JSONValue.self, from: $0) }
     let id = nextId(Self.requestPrefix)
     let frame = LiveRequestV1(id: id, method: method, path: path,
@@ -474,9 +496,12 @@ public actor LiveSocket: APITransport {
 
   /// The route with its query as the URL carries them, when `url` is under the bot's address.
   private func route(of url: URL) -> String? {
-    guard url.host == baseURL.host, let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
-      return nil
-    }
+    url.host == baseURL.host ? Self.route(of: url) : nil
+  }
+
+  /// The route of `url` with its query, as a request frame and a watch name it.
+  static func route(of url: URL) -> String {
+    guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url.path }
     return parts.percentEncodedQuery.map { "\(parts.percentEncodedPath)?\($0)" } ?? parts.percentEncodedPath
   }
 
@@ -500,6 +525,20 @@ public actor LiveSocket: APITransport {
     defer { timeout.cancel() }
     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
       waiting[id] = continuation
+    }
+  }
+
+  /// Wait for watch `name`'s first document, at most `connectSeconds`; then the read goes as a
+  /// request.
+  private func firstDoc(_ name: String) async throws {
+    let id = UUID()
+    let timeout = Task {
+      try await self.sleep(Self.connectSeconds)
+      self.awaitingDoc[name]?.removeValue(forKey: id)?.resume()
+    }
+    defer { timeout.cancel() }
+    try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+      awaitingDoc[name, default: [:]][id] = continuation
     }
   }
 
