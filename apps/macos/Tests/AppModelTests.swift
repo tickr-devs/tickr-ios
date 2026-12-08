@@ -6,6 +6,26 @@ import TickrDesign
 import TickrKit
 @testable import TickrScreens
 
+/// A live socket's dialer that records each upgrade and answers none: every socket ends at once,
+/// as a lost link.
+final class CountingDialer: LiveDialer, Sendable {
+  private let requests = Mutex<[URLRequest]>([])
+
+  var opened: [URLRequest] { requests.withLock { $0 } }
+
+  func open(_ request: URLRequest) -> any LiveWire {
+    requests.withLock { $0.append(request) }
+    return LostWire()
+  }
+}
+
+/// A wire whose link is already lost.
+struct LostWire: LiveWire {
+  func send(_ text: String) async throws { throw LiveEnd.lost }
+  func receive() async throws -> String { throw LiveEnd.lost }
+  func close() {}
+}
+
 /// Answers the API reads the app model makes from canned bodies by path, and records the
 /// symbols whose bars were asked for. Shared state, so the suite runs one test at a time.
 final class RouteProtocol: URLProtocol {
@@ -871,20 +891,27 @@ struct AppModelTests {
     #expect(Self.asked().isEmpty)
   }
 
-  @Test("Reads start after sign-in and stop again on sign-out")
+  @Test("Reads start on the live socket after sign-in, none as plain HTTP, and stop on sign-out")
   func readsFollowTheSignIn() async throws {
     try await Self.signInHeld()
+    let dialer = CountingDialer()
+    Container.shared.liveSocket.register {
+      LiveSocket(baseURL: BotAddress.url, session: Container.shared.botSession(), dialer: dialer,
+        http: RouteProtocol.session())
+    }
     let model = AppModel(baseURL: BotAddress.url)
     model.start()
     model.use(signedIn: true)
-    for _ in 0..<Self.pollRounds where !Self.asked().contains("/status") { try await Task.sleep(for: Self.pollPause) }
-    #expect(Self.asked().contains("/status"))
-    await Self.readEverything(model)
-    #expect(Set(Self.asked()).isSuperset(of: ["/status", "/settings", "/config", "/jobs"]))
+    for _ in 0..<Self.pollRounds where dialer.opened.isEmpty { try await Task.sleep(for: Self.pollPause) }
+    let upgrade = try #require(dialer.opened.first)
+    #expect(upgrade.url?.path == "/live")
+    #expect(upgrade.value(forHTTPHeaderField: "Authorization") == "Bearer a1")
+    #expect(!Self.asked().contains("/status"))
     model.use(signedIn: false)
     Self.forgetPaths()
     await Self.readEverything(model)
     model.stop()
+    await Container.shared.liveSocket().stop()
     #expect(Self.asked().isEmpty)
   }
 

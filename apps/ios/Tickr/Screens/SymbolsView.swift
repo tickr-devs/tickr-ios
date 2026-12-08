@@ -53,7 +53,10 @@ struct SymbolsView: View {
       list
     }
     .accessibilityIdentifier(Self.id)
-    .refreshable { await model.refreshFlow() }
+    .refreshable {
+      await model.pull(AppModel.LiveOwner.flow)
+      await model.refreshFlow()
+    }
     .task(id: model.connection.url) { await model.followFlow() }
     .navigationDestination(item: $selected) { item in
       SymbolDetailScreen(line: line(item.id)).pushedScreen()

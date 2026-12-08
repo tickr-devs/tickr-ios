@@ -51,6 +51,7 @@ struct LabView: View {
       await prices.follow(url, status: status)
     }
     .refreshable {
+      await model.pull(AppModel.LiveOwner.status)
       await model.refresh()
       await load()
     }
