@@ -309,6 +309,7 @@ public enum AlertKindCode: String, CaseIterable, Sendable {
   case foreignExposure = "foreign-exposure"
   case brokerReadsFailing = "broker-reads-failing"
   case streamLostWithPosition = "stream-lost-with-position"
+  case marketFeedDown = "market-feed-down"
   case dailyCeilingReached = "daily-ceiling-reached"
   case botCrashed = "bot-crashed"
   case botDidNotStart = "bot-did-not-start"
@@ -345,6 +346,7 @@ public enum AlertKindCode: String, CaseIterable, Sendable {
     case .foreignExposure: L10n.alertForeignExposure
     case .brokerReadsFailing: L10n.alertBrokerReadsFailing
     case .streamLostWithPosition: L10n.alertStreamLostWithPosition
+    case .marketFeedDown: L10n.alertMarketFeedDown
     case .dailyCeilingReached: L10n.alertDailyCeilingReached
     case .botCrashed: L10n.alertBotCrashed
     case .botDidNotStart: L10n.alertBotDidNotStart

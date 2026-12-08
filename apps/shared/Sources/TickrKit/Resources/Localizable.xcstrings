@@ -289,6 +289,24 @@
         }
       }
     },
+    "kit.alert.market-feed-down" : {
+      "comment" : "An alert the owner can receive: market-feed-down",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The market data feed is down"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El flujo de datos del mercado está caído"
+          }
+        }
+      }
+    },
     "kit.alert.not-flat-after-flatten" : {
       "comment" : "An alert the owner can receive: not-flat-after-flatten",
       "extractionState" : "manual",

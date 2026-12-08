@@ -319,6 +319,11 @@ for code, en, es in [
         "Price stream lost with a position open",
         "Se perdió el flujo de precios con una posición abierta",
     ),
+    (
+        "market-feed-down",
+        "The market data feed is down",
+        "El flujo de datos del mercado está caído",
+    ),
     ("daily-ceiling-reached", "Daily loss limit reached", "Se alcanzó el límite de pérdida diaria"),
     ("bot-crashed", "The bot crashed", "El bot se cayó"),
     ("bot-did-not-start", "The bot did not start", "El bot no arrancó"),
