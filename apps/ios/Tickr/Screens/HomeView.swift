@@ -551,7 +551,7 @@ private struct Summary: View {
               EmptyView()
             } else if !status.tradingGate.open {
               entryLine(L10n.Home.gateClosed(ApiText.gate(status.tradingGate)), tone: EntryGate.closed.tone)
-            } else if let block = status.entryBlock, !headline.text.contains(ApiText.entryBlock(block)) {
+            } else if status.entryBlock != nil, !headline.saysEntryBlock {
               // Said once: not while the headline already gives the same cause.
               let entries = EntriesGlyph.make(status)
               entryLine(entries.label, tone: entries.tone)

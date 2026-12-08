@@ -178,15 +178,14 @@ struct Card<Trailing: View, Content: View>: View {
       } else if ticks {
         SectionHeader(title, tone: tone) { trailing }
       } else {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        CardHeaderLayout {
           title
             .textCase(.uppercase)
             .font(Tokens.Typography.label)
             .tracking(Tokens.Typography.labelTracking)
             .foregroundStyle(Palette.textQuaternary)
             .accessibilityAddTraits(.isHeader)
-          Spacer(minLength: Tokens.Space.s)
-          trailing.headerAccessory()
+          trailing
         }
       }
       // A card sharing a row of a set height scrolls under its header when its content is taller.

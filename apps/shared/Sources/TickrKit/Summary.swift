@@ -27,6 +27,9 @@ public struct Headline: Equatable, Sendable {
   /// The line after the headline about a trusted status: the open positions (`detail(_:)`), "stops
   /// verified" after the holding headline, or why entries are off; nil without a trusted status.
   public let detail: String?
+  /// The headline already gives the bot's entry block, its cause or the same fence in other
+  /// words: a screen does not say it a second time.
+  public let saysEntryBlock: Bool
 
   /// The event key of `Headline.pulse`.
   public enum Pulse: Hashable, Sendable {
@@ -37,7 +40,11 @@ public struct Headline: Equatable, Sendable {
   }
 
   /// `pulse` defaults to the text.
-  public init(text: String, severity: Severity, calm: Bool = false, pulse: Pulse? = nil, detail: String? = nil) {
+  public init(
+    text: String, severity: Severity, calm: Bool = false, pulse: Pulse? = nil, detail: String? = nil,
+    saysEntryBlock: Bool = false
+  ) {
+    self.saysEntryBlock = saysEntryBlock
     self.text = text
     self.severity = severity
     self.calm = calm
@@ -70,14 +77,15 @@ public struct Headline: Equatable, Sendable {
       let start = String(localized: L10n.headlineNoVerifiedStop(position.symbol, Board.stopStateTitle(position.stop.state)))
       return Headline(
         text: blocksForThisFence(status) ? start.trimmingCharacters(in: .whitespaces) : start + summary(response),
-        severity: .alarm, detail: detail(status))
+        severity: .alarm, detail: detail(status), saysEntryBlock: status.entryBlock != nil)
     }
     // Below an alarm (mockup v109): a block that needs the operator, then held positions, then a
     // trading gate closed in config, then the calm rest. The closed gate is a setting, not a fault:
     // it never warns, and its grey badge beside the headline says it even while positions are held.
     let gateClosed = status.entryBlock.map { BlockCode(rawValue: $0.cause) == .tradingGateClosed } ?? false
     if status.entryBlock?.attention == true, !gateClosed {
-      return Headline(text: summary(response), severity: .attention, detail: detail(status))
+      return Headline(text: summary(response), severity: .attention, detail: detail(status),
+        saysEntryBlock: true)
     }
     // Open positions, all protected and nothing for the operator to do: the headline says what
     // the bot holds, as on the design, not why a further entry would be refused.
@@ -95,7 +103,8 @@ public struct Headline: Equatable, Sendable {
         detail: String(localized: L10n.headlineGateClosedInConfig))
     }
     // An ordinary refusal (outside the entry window) is calm.
-    return Headline(text: summary(response), severity: .ok, detail: detail(status))
+    return Headline(text: summary(response), severity: .ok, detail: detail(status),
+      saysEntryBlock: status.entryBlock != nil)
   }
 
   /// The line after the headline about a trusted status: how many positions are open and how

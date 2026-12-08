@@ -227,8 +227,8 @@ struct CardFooterLinkStyle: ButtonStyle {
 }
 
 /// A card's title row: the label on the left and a control on the right (an info button, a
-/// header link). The control keeps its width but adds no height (`headerAccessory()`), so every
-/// card's title keeps the card's own inset from its top edge whatever control it carries.
+/// header link), laid out by `CardHeaderLayout` so every card's title keeps the card's own inset
+/// from its top edge whatever control it carries.
 public struct CardTitleRow<Trailing: View>: View {
   let label: CardLabel
   let trailing: Trailing
@@ -246,19 +246,63 @@ public struct CardTitleRow<Trailing: View>: View {
   }
 
   public var body: some View {
-    HStack(alignment: .center, spacing: Tokens.Space.s) {
+    CardHeaderLayout {
       label
-      Spacer(minLength: Tokens.Space.s)
-      trailing.headerAccessory()
+      trailing
     }
   }
 }
 
-public extension View {
-  /// A control in a card's title row: laid out at its own width and no height, centred on the
-  /// title, so the row is as tall as the title alone and every card's title sits the card's inset
-  /// below its top edge. The control is drawn and answers taps over its whole size.
-  func headerAccessory() -> some View {
-    fixedSize().frame(height: 0)
+/// A card's header: a title (first subview) and at most one control (second), the control
+/// centred on the title, at the row's trailing edge or `beside` the title. The title starts at
+/// the top, so it keeps the card's inset from the card's top edge however tall the control is.
+/// What the control reaches above the title lies in the card's padding; what it reaches below
+/// counts in the row's height, so the content under the row never sits under its touch target.
+/// The control takes its ideal width up to half the row, and wraps within it; the title takes
+/// the rest and wraps too, never cut.
+public struct CardHeaderLayout: Layout {
+  let spacing: CGFloat
+  let beside: Bool
+
+  public init(spacing: CGFloat = Tokens.Space.s, beside: Bool = false) {
+    self.spacing = spacing
+    self.beside = beside
+  }
+
+  private struct Sizes {
+    var title: CGSize
+    var control: CGSize
+    var titleWidth: CGFloat?
+    var controlWidth: CGFloat?
+  }
+
+  private func sizes(_ width: CGFloat?, _ subviews: Subviews) -> Sizes {
+    guard subviews.count > 1 else {
+      return Sizes(title: subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)) ?? .zero,
+        control: .zero, titleWidth: width, controlWidth: nil)
+    }
+    let ideal = subviews[1].sizeThatFits(.unspecified)
+    let controlWidth = width.map { min(ideal.width, $0 / 2) } ?? ideal.width
+    let control = subviews[1].sizeThatFits(ProposedViewSize(width: controlWidth, height: nil))
+    let titleWidth = width.map { max($0 - control.width - spacing, 0) }
+    let title = subviews[0].sizeThatFits(ProposedViewSize(width: titleWidth, height: nil))
+    return Sizes(title: title, control: control, titleWidth: titleWidth, controlWidth: controlWidth)
+  }
+
+  public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let s = sizes(proposal.width, subviews)
+    let below = (s.title.height + s.control.height) / 2
+    let gap = s.control.width > 0 ? spacing : 0
+    return CGSize(width: proposal.width ?? s.title.width + gap + s.control.width,
+      height: max(s.title.height, below))
+  }
+
+  public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let s = sizes(bounds.width, subviews)
+    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: s.titleWidth, height: nil))
+    guard subviews.count > 1 else { return }
+    let x = beside ? bounds.minX + s.title.width + spacing : bounds.maxX - s.control.width
+    let y = bounds.minY + (s.title.height - s.control.height) / 2
+    subviews[1].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: s.controlWidth, height: nil))
   }
 }

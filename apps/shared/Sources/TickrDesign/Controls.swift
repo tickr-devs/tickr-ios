@@ -115,31 +115,32 @@ public struct SectionHeader<Trailing: View>: View {
   }
 
   public var body: some View {
-    HStack(alignment: .center, spacing: Tokens.Space.s) {
-      Capsule()
-        .fill(tone.fill)
-        .frame(width: Tokens.Stroke.bold + Tokens.Stroke.thin, height: Tokens.Typography.labelSize)
-        .shadow(color: tone.fill.opacity(Tokens.Opacity.medium), radius: Tokens.Space.xs)
-        .accessibilityHidden(true)
-      title
-        .textCase(.uppercase)
-        .font(Tokens.Typography.label)
-        .tracking(Tokens.Typography.labelTracking)
-        .foregroundStyle(Palette.textLabel)
-        .accessibilityAddTraits(.isHeader)
-      if let count {
-        Text(verbatim: count)
-          .font(Tokens.Typography.badge)
-          .foregroundStyle(Palette.textTertiary)
-          .padding(.horizontal, Tokens.Space.xs)
-          .padding(.vertical, Tokens.Space.xxs)
-          .background(Capsule().fill(Palette.surfaceSunken))
-          .overlay(Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin))
-          .contentTransition(.numericText())
-          .fixedSize()
+    CardHeaderLayout {
+      HStack(alignment: .center, spacing: Tokens.Space.s) {
+        Capsule()
+          .fill(tone.fill)
+          .frame(width: Tokens.Stroke.bold + Tokens.Stroke.thin, height: Tokens.Typography.labelSize)
+          .shadow(color: tone.fill.opacity(Tokens.Opacity.medium), radius: Tokens.Space.xs)
+          .accessibilityHidden(true)
+        title
+          .textCase(.uppercase)
+          .font(Tokens.Typography.label)
+          .tracking(Tokens.Typography.labelTracking)
+          .foregroundStyle(Palette.textLabel)
+          .accessibilityAddTraits(.isHeader)
+        if let count {
+          Text(verbatim: count)
+            .font(Tokens.Typography.badge)
+            .foregroundStyle(Palette.textTertiary)
+            .padding(.horizontal, Tokens.Space.xs)
+            .padding(.vertical, Tokens.Space.xxs)
+            .background(Capsule().fill(Palette.surfaceSunken))
+            .overlay(Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin))
+            .contentTransition(.numericText())
+            .fixedSize()
+        }
       }
-      Spacer(minLength: Tokens.Space.s)
-      trailing.headerAccessory()
+      trailing
     }
   }
 }

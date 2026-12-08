@@ -251,10 +251,9 @@ private struct RefusalsCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      HStack(spacing: 0) {
+      CardHeaderLayout(spacing: 0, beside: true) {
         CardLabel(L10n.Lab.refusals)
-        InfoToggle(shown: $showsInfo, label: L10n.Lab.refusalsAbout).headerAccessory()
-        Spacer(minLength: 0)
+        InfoToggle(shown: $showsInfo, label: L10n.Lab.refusalsAbout)
       }
       if showsInfo {
         InfoCaption(L10n.Lab.refusalsInfo)
