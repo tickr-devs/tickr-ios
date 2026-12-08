@@ -288,10 +288,10 @@ final class AppModel {
       // Signed in: the status and the quotes are read when the bot pushes a change of them.
       let client = client
       pollTask = Task {
-        await socket.follow(LiveOwner.status, { [client.statusWatch] }) { [weak self] in await self?.refresh() }
+        await socket.follow(LiveOwner.status, { [client.statusWatch] }, read: { [weak self] in await self?.refresh() })
       }
       quotesTask = Task {
-        await socket.follow(LiveOwner.quotes, { [client.quotesWatch] }) { [weak self] in await self?.refreshQuotes() }
+        await socket.follow(LiveOwner.quotes, { [client.quotesWatch] }, read: { [weak self] in await self?.refreshQuotes() })
       }
       return
     }
@@ -514,9 +514,9 @@ final class AppModel {
   /// that shows it is open.
   func followAccount() async {
     if let socket = liveSocket {
-      await socket.follow(LiveOwner.account, { [client] in [client.accountWatch] }) { [weak self] in
+      await socket.follow(LiveOwner.account, { [client] in [client.accountWatch] }, read: { [weak self] in
         await self?.refreshAccount()
-      }
+      })
       return
     }
     while !Task.isCancelled {
@@ -602,10 +602,10 @@ final class AppModel {
   /// Settings is open.
   func followJobs() async {
     if let socket = liveSocket {
-      await socket.follow(LiveOwner.settings, { [client] in [client.jobsWatch, client.systemWatch] }) { [weak self] in
+      await socket.follow(LiveOwner.settings, { [client] in [client.jobsWatch, client.systemWatch] }, read: { [weak self] in
         await self?.refreshJobs()
         await self?.refreshSystem()
-      }
+      })
       return
     }
     while !Task.isCancelled {
@@ -778,9 +778,9 @@ final class AppModel {
   /// else every `restSeconds`; used while Home is on screen. A new shown day restarts it.
   func followFlow() async {
     if let socket = liveSocket {
-      await socket.follow(LiveOwner.flow, { [weak self] in await self?.flowWatches() ?? [] }) { [weak self] in
+      await socket.follow(LiveOwner.flow, { [weak self] in await self?.flowWatches() ?? [] }, read: { [weak self] in
         await self?.refreshLiveFlow()
-      }
+      })
       return
     }
     var readAt: Date?
