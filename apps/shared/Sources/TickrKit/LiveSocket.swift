@@ -82,6 +82,9 @@ public actor LiveSocket {
   /// Stopped, or halted by the bot (a refused token twice, a replaced or too busy socket): no
   /// socket until `start`, so nothing asks the bot again on its own.
   private var held = false
+  /// Stopped by the app (it went to the background): a read asked meanwhile waits for the next
+  /// `start`, since coming back to the front starts the screens' reads and the socket together.
+  var away = false
   /// Counts sockets, so the end of an older one never clears a newer one.
   /// The number of the current socket; a request is sent only on the socket it was asked on.
   var sockets = 0
@@ -129,12 +132,14 @@ public actor LiveSocket {
   /// Connect now (the app came to front); also undoes a stop. Nothing when already running.
   public func start() {
     held = false
+    away = false
     launch()
   }
 
   /// Close the socket and stay closed until `start` (the app went to the background).
   public func stop() {
     held = true
+    away = true
     runner?.cancel()
     runner = nil
     wire?.close()
@@ -145,6 +150,7 @@ public actor LiveSocket {
   public func reset() {
     stop()
     held = false
+    away = false
     docs = [:]
     confirmed = []
     builds = [:]

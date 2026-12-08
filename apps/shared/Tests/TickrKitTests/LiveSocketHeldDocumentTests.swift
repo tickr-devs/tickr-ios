@@ -120,4 +120,23 @@ extension LiveSocketTests {
     #expect(try commands(try await read.value) == .zero)
     await socket.stop()
   }
+
+  @Test func aReadAskedBeforeTheAppStartsTheSocketAgainWaitsForIt() async throws {
+    let hello = try text("live-hello-v1.json")
+    let dialer = FakeDialer([{ $0.push(.success(hello)) }, { $0.push(.success(hello)) }])
+    let socket = makeSocket(dialer, session: try await session())
+    await socket.watch(owner: "home", [.init(name: "pending", path: "/commands/pending")])
+    try await watching(dialer).push(.success(try pendingDoc(rev: Self.heldRev, empty: false)))
+    try await until { await socket.builtAt("pending") != nil }
+    await socket.stop()
+    try await until { await !socket.isOpen }
+    let read = Task { try await socket.response(to: get("/commands/pending")) }
+    try await until { await socket.waiting.isEmpty == false }
+    await socket.start()
+    try await until { dialer.wires.count == 2 }
+    try await until { await socket.awaitingDoc["pending"]?.isEmpty == false }
+    try #require(dialer.wires.last).push(.success(try pendingDoc(rev: 1, empty: true)))
+    #expect(try commands(try await read.value) == .zero)
+    await socket.stop()
+  }
 }
