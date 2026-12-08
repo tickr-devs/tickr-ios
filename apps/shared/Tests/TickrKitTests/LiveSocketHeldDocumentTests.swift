@@ -139,4 +139,31 @@ extension LiveSocketTests {
     #expect(try commands(try await read.value) == .zero)
     await socket.stop()
   }
+
+  @Test func aReadWhoseSocketIsFoundDeadAsksOnceMoreOnTheNext() async throws {
+    let hello = try text("live-hello-v1.json")
+    let dialer = FakeDialer([{ $0.push(.success(hello)) }, { $0.push(.success(hello)) }])
+    let socket = makeSocket(dialer, session: try await session())
+    await socket.watch(owner: "home", [.init(name: "pending", path: "/commands/pending")])
+    let first = try await watching(dialer)
+    let read = Task { try await socket.response(to: get("/commands/pending")) }
+    try await until { await socket.awaitingDoc["pending"]?.isEmpty == false }
+    first.push(.failure(.lost))
+    try await until { dialer.wires.count == 2 }
+    try await until { await socket.awaitingDoc["pending"]?.isEmpty == false }
+    try #require(dialer.wires.last).push(.success(try pendingDoc(rev: 1, empty: true)))
+    #expect(try commands(try await read.value) == .zero)
+    await socket.stop()
+  }
+
+  @Test func aLateBackgroundChangeNeverStopsTheSocketInFront() async throws {
+    let hello = try text("live-hello-v1.json")
+    let dialer = FakeDialer([{ $0.push(.success(hello)) }])
+    let socket = makeSocket(dialer, session: try await session())
+    await socket.scene(active: true, step: 2)
+    await socket.scene(active: false, step: 1)
+    try await until { await socket.isOpen }
+    #expect(await socket.runner != nil)
+    await socket.stop()
+  }
 }

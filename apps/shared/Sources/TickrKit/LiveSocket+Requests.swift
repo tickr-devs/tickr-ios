@@ -10,6 +10,21 @@ extension LiveSocket: APITransport {
       let method = request.httpMethod.flatMap(LiveMethod.init(rawValue:)) else {
       return try await http.response(to: request)
     }
+    guard method == .get else { return try await exchange(request, url: url, path: path, method: method) }
+    // A read whose socket was found dead on its way (the app back from a suspension that ended the
+    // connection) asks once more on the next socket: a read changes nothing, and the next socket
+    // has said hello, so no try goes out without a token.
+    do {
+      return try await exchange(request, url: url, path: path, method: method)
+    } catch let error as URLError where error.code == .networkConnectionLost {
+      return try await exchange(request, url: url, path: path, method: method)
+    }
+  }
+
+  /// One read or command on the current socket, once it said hello.
+  private func exchange(
+    _ request: URLRequest, url: URL, path: String, method: LiveMethod
+  ) async throws -> (Data, URLResponse) {
     launch()
     try await ready()
     if method == .get, let watch = watched().first(where: { $0.path == path }) {

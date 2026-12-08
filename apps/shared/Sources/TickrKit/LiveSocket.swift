@@ -85,6 +85,8 @@ public actor LiveSocket {
   /// Stopped by the app (it went to the background): a read asked meanwhile waits for the next
   /// `start`, since coming back to the front starts the screens' reads and the socket together.
   var away = false
+  /// The last front or background change taken (`scene`).
+  private var sceneStep = 0
   /// Counts sockets, so the end of an older one never clears a newer one.
   /// The number of the current socket; a request is sent only on the socket it was asked on.
   var sockets = 0
@@ -134,6 +136,15 @@ public actor LiveSocket {
     held = false
     away = false
     launch()
+  }
+
+  /// The app's front or background, as its `step`-th change: `start` or `stop`. The app asks from
+  /// separate tasks that may run out of order; a change older than the last one taken is dropped,
+  /// so a quick background-and-front never leaves the socket stopped in front.
+  public func scene(active: Bool, step: Int) {
+    guard step > sceneStep else { return }
+    sceneStep = step
+    if active { start() } else { stop() }
   }
 
   /// Close the socket and stay closed until `start` (the app went to the background).
