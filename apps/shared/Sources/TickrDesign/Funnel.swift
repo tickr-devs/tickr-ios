@@ -210,6 +210,8 @@ public struct FunnelBarRow: View {
       }
     }
     .frame(minWidth: Tokens.Size.funnelBarMin, maxWidth: .infinity, minHeight: Tokens.Size.funnelBar)
+    // Where the funnel sheet's dots fall (`funnelDrops(moving:)`).
+    .anchorPreference(key: FunnelTracks.self, value: .bounds) { [$0] }
   }
 
   /// The bar's width as a share of the track: its count against the widest stage's; nil for no bar.

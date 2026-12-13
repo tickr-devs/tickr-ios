@@ -50,4 +50,17 @@ import TickrKit
     #expect(FunnelCascadeView.centre(0, of: 3, line: .cells, ring: 20, in: bounds) == CGPoint(x: 50, y: 10))
     #expect(FunnelCascadeView.centre(2, of: 3, line: .cells, ring: 20, in: bounds) == CGPoint(x: 250, y: 10))
   }
+
+  @Test("The dots fall down the middle of the bars' tracks, wherever the columns put them")
+  func dotsFollowTheTracks() {
+    // Rows whose name column is wider than their value column: the tracks sit right of centre.
+    let tracks = [CGRect(x: 120, y: 0, width: 160, height: 24), CGRect(x: 120, y: 32, width: 160, height: 24)]
+    let span = FunnelTracks.span(tracks)
+    #expect(span?.midX == 200)
+    #expect(span?.width == 160)
+    // The stacked rows of a narrow sheet: the span covers every track.
+    #expect(FunnelTracks.span([CGRect(x: 0, y: 0, width: 100, height: 24), CGRect(x: 10, y: 40, width: 120, height: 24)])
+      == CGRect(x: 0, y: 0, width: 130, height: 0))
+    #expect(FunnelTracks.span([]) == nil)
+  }
 }

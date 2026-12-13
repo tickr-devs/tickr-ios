@@ -22,10 +22,6 @@ extension Tokens.Size {
   public static let funnelDropRim: CGFloat = 1.5
   public static let funnelDropGlow: CGFloat = 10
   public static let funnelDropGlowSpread: CGFloat = 2
-  /// How far in from each side of the funnel sheet's bars the dots' column starts (the board's
-  /// `.fnflow`: the name column and its gap on the left, the value, chevron and gaps on the right),
-  /// in points; the dots fall down its middle.
-  public static let funnelFlowInset: CGFloat = 106
   /// How far sideways a dot that drops out at the middle stages slides, in points (`fnout`).
   public static let funnelDropShift: CGFloat = 34
   /// The day button's least height (the board's `.daycap`); its touch target is `touchTarget`.

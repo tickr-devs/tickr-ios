@@ -7,8 +7,7 @@ import AppKit
 #endif
 
 /// Ticker dots falling through the funnel sheet's bars, as on the IOSFunnel board (mockup v159):
-/// an overlay over the bars' column, `Size.funnelFlowInset` in from each side, as tall as the
-/// bars. Four white dots with a dark rim and a soft glow fall from the top to the bottom one after
+/// down the middle of the bars' tracks (`FunnelTracks`), as tall as the bars. Four white dots with a dark rim and a soft glow fall from the top to the bottom one after
 /// another, fading in at the top and out at the bottom; the second and the fourth drop out at the
 /// middle stages (they stop near the middle, slide aside and fade). While `moving` (the caller's
 /// `OrnamentGate`) and Reduce Motion is off they fall; otherwise none shows. An ornament: it shows
@@ -16,18 +15,47 @@ import AppKit
 ///
 /// Core Animation plays the fall in the render server, so the app does no work per frame (as
 /// `Hatch` and `MarqueeLayer` do).
-public struct FunnelDrops: View {
+public extension View {
+  /// The falling dots over this stack of `FunnelBarRow`s, down the middle of their tracks.
+  func funnelDrops(moving: Bool) -> some View {
+    overlayPreferenceValue(FunnelTracks.self) { tracks in
+      GeometryReader { proxy in
+        if let span = FunnelTracks.span(tracks.map { proxy[$0] }) {
+          FunnelDrops(moving: moving)
+            .frame(width: span.width, height: proxy.size.height)
+            .position(x: span.midX, y: proxy.size.height / 2)
+        }
+      }
+    }
+  }
+}
+
+/// Where each `FunnelBarRow` draws its bar's track, so the dots fall down the bars' own middle.
+/// The bars are centred in the room between a row's name and value columns, whose widths follow
+/// the stage names and counts: a fixed inset from the stack's sides put the dots off the bars'
+/// centre line.
+public struct FunnelTracks: PreferenceKey {
+  public static let defaultValue: [Anchor<CGRect>] = []
+
+  public static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) {
+    value += nextValue()
+  }
+
+  /// The horizontal span the tracks cover together (its x and width; no height); nil without a
+  /// track.
+  static func span(_ tracks: [CGRect]) -> CGRect? {
+    guard let left = tracks.map(\.minX).min(), let right = tracks.map(\.maxX).max(), right > left else { return nil }
+    return CGRect(x: left, y: 0, width: right - left, height: 0)
+  }
+}
+
+struct FunnelDrops: View {
   let moving: Bool
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  public init(moving: Bool) {
-    self.moving = moving
-  }
-
-  public var body: some View {
+  var body: some View {
     FunnelDropsLayer(dot: Palette.funnelDrop, rim: Palette.funnelDropRim.opacity(Tokens.Opacity.funnelDropRim),
       moving: moving && !reduceMotion)
-      .padding(.horizontal, Tokens.Size.funnelFlowInset)
       .allowsHitTesting(false)
       .accessibilityHidden(true)
   }
