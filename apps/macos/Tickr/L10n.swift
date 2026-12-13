@@ -264,6 +264,16 @@ enum L10n {
         defaultValue: "Open positions: \(count). Each stays under its broker stop, a DAY order: nothing closes it at the session's end. Close them in Webull, or start the bot to trade again, which clears the earlier Stop.",
         bundle: L10n.bundle)
     }
+    static var unknownTitle: LocalizedStringResource {
+      LocalizedStringResource("bot.unknownTitle", defaultValue: "Bot in an Unknown State with Open Positions",
+        bundle: L10n.bundle)
+    }
+    static func unknownOpen(_ count: Int) -> LocalizedStringResource {
+      LocalizedStringResource("bot.unknownOpen",
+        // swiftlint:disable:next line_length
+        defaultValue: "Open positions: \(count). The bot reports a state this app does not know, so it may not be trading. Each position stays under its stop. Update the app, check the bot on the server, or close the positions in Webull.",
+        bundle: L10n.bundle)
+    }
     static var silentTitle: LocalizedStringResource {
       LocalizedStringResource("bot.silentTitle", defaultValue: "Bot Not Responding with Open Positions", bundle: L10n.bundle)
     }

@@ -317,11 +317,14 @@ struct AppModelTests {
     #expect(chart.decisionsError != nil)
   }
 
-  @Test("Positions with a stopped or silent bot are flagged; a fresh running bot is not")
+  @Test("Positions with a stopped, silent or unknown-state bot are flagged; a fresh running bot is not")
   func unattendedPositions() async throws {
     let cases: [(String, Bool, Unattended?)] = [
       ("stopped", false, Unattended(reason: .stopped, count: 1)),
       ("running", true, Unattended(reason: .silent, count: 1)),
+      // A state from a newer bot is the unsafe side, never "running".
+      ("hibernating", false, Unattended(reason: .unknown, count: 1)),
+      ("hibernating", true, Unattended(reason: .silent, count: 1)),
       ("running", false, nil),
     ]
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
