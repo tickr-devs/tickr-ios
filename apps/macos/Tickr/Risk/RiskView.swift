@@ -467,10 +467,11 @@ private struct ReconciliationCard: View {
             .stroke(Palette.info, style: StrokeStyle(lineWidth: Self.ringWidth, lineCap: .round))
             .rotationEffect(.degrees(Self.topDegrees))
         }
-        Text(left.map { String(localized: L10n.Risk.seconds(Format.wholeSeconds(Decimal($0)))) } ?? Format.missing)
+        // Ticks each second: redraws only itself (`TickingText`).
+        TickingText(left.map { String(localized: L10n.Risk.seconds(Format.wholeSeconds(Decimal($0)))) } ?? Format.missing,
+          alignment: .center)
           .font(Tokens.Typography.chip)
           .foregroundStyle(left == nil ? Palette.textQuaternary : Palette.textPrimary)
-          .monospacedDigit()
       }
       .frame(width: Self.ringSize, height: Self.ringSize)
       .accessibilityElement(children: .ignore)
@@ -816,9 +817,9 @@ private struct SessionCard: View {
       let now = model.botTime(context.date)
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
-          Text(verbatim: Format.marketTime(now))
+          // Ticks each second: redraws only itself (`TickingText`).
+          TickingText(Format.marketTime(now))
             .font(Tokens.Typography.metric)
-            .monospacedDigit()
             .foregroundStyle(Palette.textPrimary)
           Text(L10n.Risk.timeZone)
             .font(Tokens.Typography.annotation)

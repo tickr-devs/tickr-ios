@@ -141,6 +141,36 @@ public struct SteadyFigure: View {
   }
 }
 
+/// A text that changes every tick (an age counting seconds, a clock) without laying out anything
+/// around it. Its room is its shape (`FigureShapes`: every digit as 0, in equal-width digits), drawn
+/// hidden; the text itself is drawn over that room. A change that keeps the shape ("3 s" to
+/// "4 s") redraws only the text: the room's own text, and so every layout above it, stays as it
+/// was. On the iPad a once-a-second age inside the Overview's card grid re-laid out the whole
+/// screen on every tick (0.5 to 0.7 s of the main thread each second). Only a change of shape ("9 s"
+/// to "10 s") lays out again. Text is never cut: the room is the very text with its digits as 0.
+public struct TickingText: View {
+  let text: String
+  let alignment: Alignment
+
+  public init(_ text: String, alignment: Alignment = .topLeading) {
+    self.text = text
+    self.alignment = alignment
+  }
+
+  public var body: some View {
+    Text(verbatim: FigureShapes.shapes([text]).first ?? text)
+      .monospacedDigit()
+      .fixedSize(horizontal: false, vertical: true)
+      .hidden()
+      .accessibilityHidden(true)
+      .overlay(alignment: alignment) {
+        Text(verbatim: text)
+          .monospacedDigit()
+          .fixedSize(horizontal: false, vertical: true)
+      }
+  }
+}
+
 /// A row that always stays on one line at one height (the chart's readout, both apps): `content`
 /// in `font` with `spacing` between its items where that fits across, else with `tightSpacing`,
 /// else in `compactFont`. The row is as tall as one line of `font` whichever is drawn, so

@@ -146,15 +146,15 @@ struct BotStatusLine: View {
     return HStack(spacing: Tokens.Space.m) {
       StateGlyph(silent ? BotCheck.readSymbol : worst?.symbol ?? Self.passSymbol, tone: tone,
         label: Text(verbatim: head))
+      // Both lines can hold an age that counts seconds: ticking texts, so a tick redraws only them
+      // and never lays out the card grid around this card.
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(verbatim: head)
+        TickingText(head)
           .font(Tokens.Typography.figure)
           .foregroundStyle(silent || worst != nil ? tone.text : Palette.textPrimary)
-          .fixedSize(horizontal: false, vertical: true)
-        Text(sub)
+        TickingText(String(localized: sub))
           .font(Tokens.Typography.captionMono)
           .foregroundStyle(Palette.textTertiary)
-          .fixedSize(horizontal: false, vertical: true)
       }
       Spacer(minLength: 0)
       Chevron()

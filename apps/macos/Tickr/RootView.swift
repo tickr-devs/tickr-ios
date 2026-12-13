@@ -843,11 +843,11 @@ struct ConnectionStatus: View {
     TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
       HStack(spacing: Self.dotGap) {
         dot
-        Text(verbatim: text(now: model.botTime(context.date)))
+        // Ticks each second: redraws only itself (`TickingText`).
+        TickingText(text(now: model.botTime(context.date)), alignment: .topTrailing)
           .font(Tokens.Typography.subheadlineMono)
           .foregroundStyle(Palette.textQuaternary)
           .multilineTextAlignment(.trailing)
-          .fixedSize(horizontal: false, vertical: true)
       }
       #if os(macOS)
       .frame(width: Self.width, alignment: .trailing)
