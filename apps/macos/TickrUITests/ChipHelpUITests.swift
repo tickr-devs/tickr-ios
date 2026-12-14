@@ -32,10 +32,12 @@ final class ChipHelpUITests: XCTestCase {
     app.launchArguments = Self.arguments
     app.launchEnvironment[Self.fixturesKey] = Self.fixturesOn
     app.launch()
-    let flow = app.descendants(matching: .any)[Self.liveFlow].firstMatch
-    XCTAssertTrue(flow.waitForExistence(timeout: Self.timeout), "live flow\n\(app.debugDescription)")
-    let chip = flow.descendants(matching: .any)
-      .matching(NSPredicate(format: "label BEGINSWITH %@", Self.skipped)).firstMatch
+    // The card's identifier sits on each of its parts, so the chip is looked up by its own text
+    // (value "SPY, skipped") inside the card's chip strip, a scroll view.
+    let strip = app.scrollViews[Self.liveFlow].firstMatch
+    XCTAssertTrue(strip.waitForExistence(timeout: Self.timeout), "live flow\n\(app.debugDescription)")
+    let chip = strip.staticTexts
+      .matching(NSPredicate(format: "value BEGINSWITH %@", Self.skipped)).firstMatch
     XCTAssertTrue(chip.waitForExistence(timeout: Self.timeout), "skipped chip\n\(app.debugDescription)")
     chip.hover()
     let help = app.helpTags.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
