@@ -40,11 +40,8 @@ final class ChipHelpUITests: XCTestCase {
     let chip = app.scrollViews[Self.liveFlow].firstMatch.staticTexts
       .matching(NSPredicate(format: "value BEGINSWITH %@", Self.skipped)).firstMatch
     XCTAssertTrue(chip.waitForExistence(timeout: Self.timeout), "skipped chip\n\(app.debugDescription)")
-    // The chip's tooltip view lies over its text, so the pointer goes to the chip's middle
-    // rather than to the text element, which XCTest then counts as covered.
-    let middle = chip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
     for visit in 1...Self.visits {
-      middle.hover()
+      chip.hover()
       let shown = app.helpTags.firstMatch.waitForExistence(timeout: Self.helpTimeout)
       let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
       picture.name = "visit \(visit)"
