@@ -115,7 +115,9 @@ public struct ConnectionTitle: View {
   }
 
   public var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+    // A value, not the main actor's property: the alignment guide's closure is Sendable.
+    let lift = self.lift
+    return HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
       Group {
         if message.reconnectsItself {
           ProgressView()
