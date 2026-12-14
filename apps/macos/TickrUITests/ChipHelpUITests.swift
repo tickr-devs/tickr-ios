@@ -34,6 +34,10 @@ final class ChipHelpUITests: XCTestCase {
     app.launchEnvironment[Self.fixturesKey] = Self.fixturesOn
     app.launch()
     hoverSkipped(app, phase: "shown day")
+    // Control: the same chip again on the same day after the pointer leaves.
+    app.staticTexts.matching(identifier: Self.liveFlow).firstMatch.hover()
+    XCTAssertTrue(app.helpTags.firstMatch.waitForNonExistence(timeout: Self.helpTimeout), "help stayed (same day)")
+    hoverSkipped(app, phase: "shown day again")
     let back = app.buttons["Previous Day"].firstMatch
     XCTAssertTrue(back.waitForExistence(timeout: Self.timeout), "previous day")
     if back.isEnabled {
