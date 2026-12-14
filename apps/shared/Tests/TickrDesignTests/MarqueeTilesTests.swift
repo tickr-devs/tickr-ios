@@ -1,9 +1,11 @@
 import CoreGraphics
+import FactoryTesting
 import SwiftUI
 import Testing
 @testable import TickrDesign
+import TickrKit
 
-@Suite struct MarqueeTilesTests {
+@Suite(.container) struct MarqueeTilesTests {
   /// Width of the iPhone ticker row that came out blank at @3x (2026-11-15), in points.
   static let longRow: CGFloat = 2822
   static let iPhoneScale: CGFloat = 3
@@ -43,11 +45,12 @@ import Testing
     let row = Rectangle().fill(Color.black).frame(width: 4, height: 4)
     let tiles = MarqueeTiles.render(row, width: 4, scale: 1)
     try #require(!tiles.isEmpty)
+    let pictures = Container.shared.marqueePictures()
     let keys = (0...MarqueePictures.capacity).map { "marquee-test-\($0)" }
-    for key in keys { MarqueePictures.keep(tiles, for: key) }
-    #expect(MarqueePictures.tiles(for: keys[0]) == nil)
-    #expect(MarqueePictures.tiles(for: keys[1])?.count == tiles.count)
-    #expect(MarqueePictures.tiles(for: keys[MarqueePictures.capacity]) != nil)
+    for key in keys { pictures.keep(tiles, for: key) }
+    #expect(pictures.tiles(for: keys[0]) == nil)
+    #expect(pictures.tiles(for: keys[1])?.count == tiles.count)
+    #expect(pictures.tiles(for: keys[MarqueePictures.capacity]) != nil)
   }
 
   /// Whether the image's middle pixel is opaque.

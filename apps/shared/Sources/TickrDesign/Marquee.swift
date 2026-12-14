@@ -1,4 +1,5 @@
 import SwiftUI
+import TickrKit
 
 /// A row that scrolls slowly to the left in a loop, faded at both ends, paused when `moving` is
 /// false or Reduce Motion is on; then it is an ordinary horizontal scroll view. While a finger
@@ -119,7 +120,8 @@ public struct Marquee<Row: View>: View {
   /// per appearance.
   private func draw() {
     let key = pictureKey
-    if let kept = MarqueePictures.tiles(for: key) {
+    let pictures = Container.shared.marqueePictures()
+    if let kept = pictures.tiles(for: key) {
       picture = kept
       return
     }
@@ -128,29 +130,40 @@ public struct Marquee<Row: View>: View {
         .environment(\.locale, locale)
         .environment(\.dynamicTypeSize, typeSize),
       width: rowWidth, scale: displayScale)
-    if !picture.isEmpty { MarqueePictures.keep(picture, for: key) }
+    if !picture.isEmpty { pictures.keep(picture, for: key) }
   }
 }
 
 /// The pictures drawn last, by everything they depend on (`Marquee.PictureKey`): a strip that
 /// comes back on screen (a screen picked again in the sidebar or the tab bar builds its views
 /// anew, and its state with them) shows the picture it had at once instead of drawing the whole
-/// row again, which took most of a screen switch on a long row.
+/// row again, which took most of a screen switch on a long row. One for the app
+/// (`Container.marqueePictures`).
 @MainActor
-enum MarqueePictures {
+public final class MarqueePictures {
   /// Pictures kept at most: one per strip on screen in every appearance a switch meets, with room
   /// to spare; the oldest goes first.
   static let capacity = 8
-  private static var kept: [(key: AnyHashable, tiles: [CGImage])] = []
+  private var kept: [(key: AnyHashable, tiles: [CGImage])] = []
 
-  static func tiles(for key: AnyHashable) -> [CGImage]? {
+  public init() {}
+
+  func tiles(for key: AnyHashable) -> [CGImage]? {
     kept.first { $0.key == key }?.tiles
   }
 
-  static func keep(_ tiles: [CGImage], for key: AnyHashable) {
+  func keep(_ tiles: [CGImage], for key: AnyHashable) {
     kept.removeAll { $0.key == key }
     kept.append((key, tiles))
-    if kept.count > capacity { kept.removeFirst(kept.count - capacity) }
+    if kept.count > Self.capacity { kept.removeFirst(kept.count - Self.capacity) }
+  }
+}
+
+extension Container {
+  /// The marquees' kept pictures (`MarqueePictures`), shared by every strip of the app.
+  @MainActor
+  public var marqueePictures: Factory<MarqueePictures> {
+    self { MarqueePictures() }.cached
   }
 }
 
