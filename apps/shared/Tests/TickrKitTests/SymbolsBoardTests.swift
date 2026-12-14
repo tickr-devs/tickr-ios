@@ -74,7 +74,7 @@ struct SymbolsBoardTests {
     let slow = try #require(rows["SLOW"])
     #expect(SymbolsBoard.outcome(slow).tone == .notReached)
     // Why the pass stopped, in words: never the broker route's text.
-    #expect(SymbolsBoard.reason(slow) == String(localized: L10n.notReachedRequestBudget))
+    #expect(SymbolsBoard.reason(slow) == String(localized: L10n.notReachedDelayedData))
   }
 
   @Test("A cause code this app does not know reads as Other reason, never as the code")

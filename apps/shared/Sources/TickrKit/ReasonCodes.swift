@@ -13,6 +13,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case barMax = "bar_max"
   case bid
   case bot
+  case broker
   case buyingPower = "buying_power"
   case calendarDay = "calendar_day"
   case cap

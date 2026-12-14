@@ -134,6 +134,9 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   /// The bar shows the title; false where `leading` is the brand (Home's wordmark), and the title
   /// is only the screen's name for VoiceOver and the app switcher.
   private var titleShown = true
+  /// The content dims while the link is down (`linkDownDimmed`); false where the screen dims its
+  /// own parts, so a control that is not a figure (a pane picker) keeps its look.
+  private var dimsContent = true
   @Environment(AppModel.self) private var model
 
   init(
@@ -155,6 +158,13 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     return screen
   }
 
+  /// The same screen whose content dims its own parts while the link is down.
+  func dimsOwnContent() -> Self {
+    var screen = self
+    screen.dimsContent = false
+    return screen
+  }
+
   var body: some View {
     let scroll = ScrollView {
       // The reader inside the scroll view: the scroll modifiers below need the view itself.
@@ -164,6 +174,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
           // variant D): on Home in the wordmark's place (`ScreenBar`), elsewhere at the top.
           if titleShown { ConnectionPrompt() }
           content
+            .linkDownDimmed(enabled: dimsContent)
         }
         // The gap from the bar to the first card: never less than under the old title row.
         .padding(.top, ScreenBarMetrics.gapBelow)

@@ -32,6 +32,16 @@ struct ProseTextTests {
       + ApiText.proseSeparator + reconcileText)
   }
 
+  @Test("A cause that sends the person to the broker names the broker the bot sent")
+  func brokerNamed() throws {
+    let params = ["seconds": "31", "broker": "Some Broker"]
+    let text = try #require(FenceReason.detailUnreadable.text(params))
+    #expect(text.contains("Some Broker"))
+    #expect(!text.contains("{broker}"))
+    // An older bot sends no broker: the sentence does not fit, so its own words show.
+    #expect(FenceReason.detailUnreadable.text(["seconds": "31"]) == nil)
+  }
+
   @Test("No codes, an unknown code or a missing value: the bot's own words, never half translated")
   func fallback() {
     let known = ReasonV1(code: ProseReason.dayNotOver.rawValue, params: [:])

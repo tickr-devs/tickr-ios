@@ -25,11 +25,13 @@ extension Container {
     self { ActivityModel() }
   }
 
-  /// The Positions tab's marks from the bars of each open position. A new one each time the tab
-  /// builds its view.
+  /// The open positions' marks from their bars, one for every screen that shows them (Home,
+  /// Positions, Activity, Lab) while any of them is built: a screen opened while the link is down
+  /// shows the figures the others read before (`AppModel.pricesAt`), never "—" for want of its
+  /// own first read.
   @MainActor
   var positionsModel: Factory<PositionsModel> {
-    self { PositionsModel() }
+    self { PositionsModel() }.shared
   }
 
   /// The Lab tab's reads: the day's refusals and record, and the replay. A new one each time the tab builds its view.

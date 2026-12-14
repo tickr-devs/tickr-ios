@@ -180,7 +180,6 @@ public enum ProseReason: String, CaseIterable, Sendable { // swiftlint:disable:t
   case chartOff = "chart_off"
   case chartStarting = "chart_starting"
   case chartClientFailed = "chart_client_failed"
-  case chartReadBudget = "chart_read_budget"
   case chartDataDelayed = "chart_data_delayed"
   case chartSymbolUnknown = "chart_symbol_unknown"
   case chartReadFailed = "chart_read_failed"
