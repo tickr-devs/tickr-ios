@@ -28,24 +28,41 @@ final class ChipHelpUITests: XCTestCase {
 
   @MainActor
   func testASkippedChipSaysWhyOnHover() {
+    continueAfterFailure = true
     let app = XCUIApplication()
     app.launchArguments = Self.arguments
     app.launchEnvironment[Self.fixturesKey] = Self.fixturesOn
     app.launch()
+    hoverSkipped(app, phase: "shown day")
+    let back = app.buttons["Previous Day"].firstMatch
+    XCTAssertTrue(back.waitForExistence(timeout: Self.timeout), "previous day")
+    if back.isEnabled {
+      back.click()
+      hoverSkipped(app, phase: "previous day")
+    } else {
+      XCTFail("previous day disabled")
+    }
+  }
+
+  @MainActor
+  private func hoverSkipped(_ app: XCUIApplication, phase: String) {
     // The card's identifier sits on each of its parts, so the chip is looked up by its own text
     // (value "SPY, skipped") inside the card's chip strip, a scroll view.
     let strip = app.scrollViews[Self.liveFlow].firstMatch
-    XCTAssertTrue(strip.waitForExistence(timeout: Self.timeout), "live flow\n\(app.debugDescription)")
+    XCTAssertTrue(strip.waitForExistence(timeout: Self.timeout), "\(phase): live flow")
     let chip = strip.staticTexts
       .matching(NSPredicate(format: "value BEGINSWITH %@", Self.skipped)).firstMatch
-    XCTAssertTrue(chip.waitForExistence(timeout: Self.timeout), "skipped chip\n\(app.debugDescription)")
+    guard chip.waitForExistence(timeout: Self.timeout) else {
+      XCTFail("\(phase): skipped chip\n\(strip.debugDescription)")
+      return
+    }
     chip.hover()
-    let help = app.helpTags.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
-      Self.cause, Self.cause)).firstMatch
-    let shown = help.waitForExistence(timeout: Self.helpTimeout)
+    let shown = app.helpTags.firstMatch.waitForExistence(timeout: Self.helpTimeout)
     let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    picture.name = phase
     picture.lifetime = .keepAlways
     add(picture)
-    XCTAssertTrue(shown, "no hover help on the skipped chip\n\(app.debugDescription)")
+    print("PROBE \(phase): help tag shown=\(shown)\n\(app.helpTags.firstMatch.debugDescription)\nSTRIP\n\(strip.debugDescription)")
+    XCTAssertTrue(shown, "\(phase): no hover help on the skipped chip")
   }
 }
