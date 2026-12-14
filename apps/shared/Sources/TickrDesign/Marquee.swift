@@ -118,11 +118,39 @@ public struct Marquee<Row: View>: View {
   /// set on a view (it is read-only), so a change of it only redraws; the palette has one value
   /// per appearance.
   private func draw() {
+    let key = pictureKey
+    if let kept = MarqueePictures.tiles(for: key) {
+      picture = kept
+      return
+    }
     picture = MarqueeTiles.render(
       row.environment(\.colorScheme, colorScheme)
         .environment(\.locale, locale)
         .environment(\.dynamicTypeSize, typeSize),
       width: rowWidth, scale: displayScale)
+    if !picture.isEmpty { MarqueePictures.keep(picture, for: key) }
+  }
+}
+
+/// The pictures drawn last, by everything they depend on (`Marquee.PictureKey`): a strip that
+/// comes back on screen (a screen picked again in the sidebar or the tab bar builds its views
+/// anew, and its state with them) shows the picture it had at once instead of drawing the whole
+/// row again, which took most of a screen switch on a long row.
+@MainActor
+enum MarqueePictures {
+  /// Pictures kept at most: one per strip on screen in every appearance a switch meets, with room
+  /// to spare; the oldest goes first.
+  static let capacity = 8
+  private static var kept: [(key: AnyHashable, tiles: [CGImage])] = []
+
+  static func tiles(for key: AnyHashable) -> [CGImage]? {
+    kept.first { $0.key == key }?.tiles
+  }
+
+  static func keep(_ tiles: [CGImage], for key: AnyHashable) {
+    kept.removeAll { $0.key == key }
+    kept.append((key, tiles))
+    if kept.count > capacity { kept.removeFirst(kept.count - capacity) }
   }
 }
 

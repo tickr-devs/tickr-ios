@@ -176,7 +176,7 @@ struct ChartView: View {
   /// candidates (the rail lists them).
   private var symbols: [String] {
     let document = model.isLive ? model.todayDocument : model.dayDocument
-    let all = model.positions.map(\.id) + (document?.barSymbols ?? []) + model.shownTrades.map(\.symbol)
+    let all = model.positionSymbols + (document?.barSymbols ?? []) + model.shownTrades.map(\.symbol)
       + ChartRail.watched(model.watching) + ChartRail.candidates(model.flow).map(\.symbol)
     var seen = Set<String>()
     return all.filter { seen.insert($0).inserted }
@@ -188,7 +188,7 @@ struct ChartView: View {
   private var symbol: String? {
     let document = model.isLive ? model.todayDocument : model.dayDocument
     // In `symbols`' order, each source read only when the ones before did not answer.
-    let sources: [() -> [String]] = [{ model.positions.map(\.id) }, { document?.barSymbols ?? [] },
+    let sources: [() -> [String]] = [{ model.positionSymbols }, { document?.barSymbols ?? [] },
       { model.shownTrades.map(\.symbol) }, { ChartRail.watched(model.watching) },
       { ChartRail.candidates(model.flow).map(\.symbol) }]
     if !picked.isEmpty, sources.contains(where: { $0().contains(picked) }) { return picked }

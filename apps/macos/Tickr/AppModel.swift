@@ -487,6 +487,13 @@ public final class AppModel {
     return rows(status)
   }
 
+  /// The symbols of `positions`, in their order, without building the rows (their bars and
+  /// marks): for readers that need only which symbols are open.
+  public var positionSymbols: [String] {
+    guard isLive, let status else { return [] }
+    return status.positions.map(\.symbol)
+  }
+
   /// The rows of the status's open positions, whatever day the window shows.
   private func rows(_ status: StatusV1) -> [PositionRow] {
     status.positions.map { position in

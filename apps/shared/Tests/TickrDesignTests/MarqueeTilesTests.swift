@@ -38,6 +38,18 @@ import Testing
     #expect(tiles.allSatisfy(Self.hasInk))
   }
 
+  /// A strip back on screen gets the picture it had; the oldest of more than `capacity` goes.
+  @MainActor @Test func keptPictures() throws {
+    let row = Rectangle().fill(Color.black).frame(width: 4, height: 4)
+    let tiles = MarqueeTiles.render(row, width: 4, scale: 1)
+    try #require(!tiles.isEmpty)
+    let keys = (0...MarqueePictures.capacity).map { "marquee-test-\($0)" }
+    for key in keys { MarqueePictures.keep(tiles, for: key) }
+    #expect(MarqueePictures.tiles(for: keys[0]) == nil)
+    #expect(MarqueePictures.tiles(for: keys[1])?.count == tiles.count)
+    #expect(MarqueePictures.tiles(for: keys[MarqueePictures.capacity]) != nil)
+  }
+
   /// Whether the image's middle pixel is opaque.
   private static func hasInk(_ image: CGImage) -> Bool {
     var pixel = [UInt8](repeating: 0, count: 4)
