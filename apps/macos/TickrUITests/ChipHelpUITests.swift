@@ -51,6 +51,27 @@ final class ChipHelpUITests: XCTestCase {
     }
   }
 
+  /// Control: a toolbar button's help shown, left and shown again.
+  @MainActor
+  func testAToolbarHelpShowsAgain() {
+    continueAfterFailure = true
+    let app = XCUIApplication()
+    app.launchArguments = Self.arguments
+    app.launchEnvironment[Self.fixturesKey] = Self.fixturesOn
+    app.launch()
+    let today = app.buttons["Previous Day"].firstMatch
+    XCTAssertTrue(today.waitForExistence(timeout: Self.timeout), "button")
+    let away = app.staticTexts.matching(identifier: Self.liveFlow).firstMatch
+    XCTAssertTrue(away.waitForExistence(timeout: Self.timeout), "title")
+    for round in 1...2 {
+      today.hover()
+      let shown = app.helpTags.firstMatch.waitForExistence(timeout: Self.helpTimeout)
+      print("PROBE toolbar round \(round): shown=\(shown)")
+      away.hover()
+      _ = app.helpTags.firstMatch.waitForNonExistence(timeout: Self.helpTimeout)
+    }
+  }
+
   @MainActor
   private func hoverSkipped(_ app: XCUIApplication, phase: String) {
     // The card's identifier sits on each of its parts, so the chip is looked up by its own text
