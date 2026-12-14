@@ -122,7 +122,7 @@ struct SymbolsView: View {
                 tab = item
                 order = nil
                 filter = .all
-                proxy.scrollTo(item.id, anchor: .center)
+                proxy.scrollTo(TabButton(tab: item), anchor: .center)
               }
             } label: {
               UnderlineTab(item.title, count: count(item), selected: item == tab,
@@ -130,7 +130,9 @@ struct SymbolsView: View {
                 .font(Tokens.Typography.body)
             }
             .buttonStyle(.plain)
-            .id(item.id)
+            // Its own id: the ForEach element's id (item.id) also covers the divider drawn
+            // before Fast movers, which scrollTo found first and centred instead of the tab.
+            .id(TabButton(tab: item))
             if case .stage(let stage) = item, stage != SymbolStage.allCases.last {
               Image(systemName: Symbols.next)
                 .font(Tokens.Typography.chevron)
@@ -143,10 +145,15 @@ struct SymbolsView: View {
       }
       .withoutScrollIndicators()
       .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
-      .onAppear { proxy.scrollTo(tab.id, anchor: .center) }
+      .onAppear { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text(L10n.Symbols.stages))
+  }
+
+  /// The scroll id of a tab's button in the strip.
+  private struct TabButton: Hashable {
+    let tab: SymbolsTab
   }
 
   private func count(_ item: SymbolsTab) -> String {
