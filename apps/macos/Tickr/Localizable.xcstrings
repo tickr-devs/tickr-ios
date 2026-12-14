@@ -749,6 +749,40 @@
         }
       }
     },
+    "bot.unknownOpen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open positions: %lld. The bot reports a state this app does not know, so it may not be trading or watching stops. Check each stop in Webull, then update the app, check the bot on the server, or close the positions in Webull."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posiciones abiertas: %lld. El bot informa un estado que esta app no conoce, así que puede que no esté operando ni vigilando stops. Revisa cada stop en Webull y luego actualiza la app, revisa el bot en el servidor o cierra las posiciones en Webull."
+          }
+        }
+      }
+    },
+    "bot.unknownTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot in an Unknown State with Open Positions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot en un estado desconocido con posiciones abiertas"
+          }
+        }
+      }
+    },
     "botState.running" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -119,6 +119,9 @@ public struct Unattended: Equatable, Sendable {
     case stopped
     /// The bot's status went stale: it may have crashed.
     case silent
+    /// The bot reports a state this app does not know (a newer bot): it may not be trading, so
+    /// the positions count as unattended until the app is updated.
+    case unknown
   }
 
   public let reason: Reason
@@ -504,6 +507,7 @@ public final class AppModel {
     guard let response, let status = response.status, !status.positions.isEmpty else { return nil }
     if status.botState == .stopped { return Unattended(reason: .stopped, count: status.positions.count) }
     if response.stale { return Unattended(reason: .silent, count: status.positions.count) }
+    if status.botState == .other { return Unattended(reason: .unknown, count: status.positions.count) }
     return nil
   }
 

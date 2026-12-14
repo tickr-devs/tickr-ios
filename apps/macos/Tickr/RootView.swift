@@ -202,7 +202,7 @@ struct ScreenColumn: View {
           .modifier(ScreenRoomFrame(least: screenLeast))
       }
       // On Overview a stopped bot's positions have their own panel (StoppedPositionsPanel).
-      if let unattended = model.unattendedPositions, unattended.reason == .silent || model.section != .overview {
+      if let unattended = model.unattendedPositions, unattended.reason != .stopped || model.section != .overview {
         UnattendedBanner(unattended: unattended)
           .padding(Tokens.Space.l)
           .frame(maxHeight: .infinity, alignment: .top)
@@ -894,9 +894,9 @@ struct UnattendedBanner: View {
         .font(Tokens.Typography.symbol)
         .foregroundStyle(Palette.loss)
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(unattended.reason == .stopped ? L10n.Bot.stoppedTitle : L10n.Bot.silentTitle)
+        Text(title)
           .font(Tokens.Typography.callout.weight(.semibold))
-        Text(unattended.reason == .stopped ? L10n.Bot.stoppedOpen(unattended.count) : L10n.Bot.silentOpen(unattended.count))
+        Text(detail)
           .font(Tokens.Typography.caption)
           .foregroundStyle(Palette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
@@ -907,6 +907,22 @@ struct UnattendedBanner: View {
     .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Tokens.Radius.medium))
     .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(Palette.loss.opacity(Tokens.Opacity.border)))
     .accessibilityElement(children: .combine)
+  }
+
+  private var title: LocalizedStringResource {
+    switch unattended.reason {
+    case .stopped: return L10n.Bot.stoppedTitle
+    case .silent: return L10n.Bot.silentTitle
+    case .unknown: return L10n.Bot.unknownTitle
+    }
+  }
+
+  private var detail: LocalizedStringResource {
+    switch unattended.reason {
+    case .stopped: return L10n.Bot.stoppedOpen(unattended.count)
+    case .silent: return L10n.Bot.silentOpen(unattended.count)
+    case .unknown: return L10n.Bot.unknownOpen(unattended.count)
+    }
   }
 }
 
