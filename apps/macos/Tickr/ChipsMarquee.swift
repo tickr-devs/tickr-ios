@@ -67,9 +67,9 @@ struct ChipsMarquee<Item: Hashable, Chip: View>: View {
         marquee
         #endif
       } else {
-        ScrollView(.horizontal) {
-          // Lazy: only the chips in view are built.
-          LazyHStack(spacing: Self.spacing) {
+        Group {
+          // SCRATCH probe: a plain stack, no scroll view.
+          HStack(spacing: Self.spacing) {
             ForEach(items, id: \.self) { item in
               if opens(item) {
                 LinkTile(hint(item)) { open(item) } label: { chip(item) }
