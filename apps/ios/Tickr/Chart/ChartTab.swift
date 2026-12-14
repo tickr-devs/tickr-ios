@@ -153,13 +153,17 @@ struct ChartTab: View {
   private func board(_ url: URL) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
       SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
+      // While the link is down the chart and the day's cards dim as every other screen's figures;
+      // the symbols and the controls stay as they are, still usable (as Activity's pane picker).
       chartSlot
+        .linkDownDimmed()
       // The controls stay live while the bars load, as on the Mac: another range or interval
       // never takes them away and back.
       if !compactHeight {
         ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
       }
       dayCards
+        .linkDownDimmed()
     }
   }
 
@@ -366,6 +370,7 @@ private struct DayBar: View {
 
   @Environment(AppModel.self) private var app
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.readFailureContext) private var readContext
   let chart: ChartModel
   /// Opens the chart's controls; nil where they stand under the chart (portrait).
   let options: (@MainActor () -> Void)?
@@ -391,7 +396,8 @@ private struct DayBar: View {
   /// skeleton forever.
   private var symbolless: Bool { chart.phase == .loaded && chart.symbol == nil }
 
-  /// The symbol over its quote, and "● Live" on today; the day alone on a day without symbols.
+  /// The symbol over its quote, and "● Live" on today while the link is up; the day alone on a
+  /// day without symbols.
   @ViewBuilder
   private var heading: some View {
     if symbolless, let day = chart.selectedDay {
@@ -416,7 +422,9 @@ private struct DayBar: View {
           .skeleton(chart.symbol == nil, .value)
         quote
       }
-      if chart.isToday { live }
+      // Never "Live" while the link to the bot is down: the price then stands still, and the
+      // header's connection state says why.
+      if chart.isToday, readContext?.connectionDown != true { live }
     }
   }
 

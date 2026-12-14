@@ -51,7 +51,7 @@ public enum ApiText {
 
   /// What the fence says, in the person's language when the bot sent its cause as a code with
   /// every value the sentence needs, else the bot's own words. It often says what to do ("close
-  /// the position in the Webull app"), so it stays visible.
+  /// the position in the broker's app"), so it stays visible.
   public static func fenceDetail(_ fence: Fence) -> String {
     FenceReason(rawValue: fence.code)?.text(fence.params) ?? fence.text
   }

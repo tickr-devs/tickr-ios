@@ -296,7 +296,6 @@ for code, en, es in [
 # SymbolRowV1.cause of a not_reached row (contract.NotReachedCause)
 NR = "Why the latest pass stopped before deciding a symbol: "
 for code, en, es in [
-    ("REQUEST_BUDGET", "Data request limit reached", "Límite de solicitudes de datos alcanzado"),
     ("DELAYED_DATA", "Market data delayed", "Datos de mercado con retraso"),
 ]:
     add("not_reached_" + code, "kit.notReached." + code, en, es, NR + code)
@@ -331,8 +330,8 @@ for code, en, es in [
     ("preflight-failed", "The morning check failed", "Falló la verificación matutina"),
     (
         "token-needs-confirmation",
-        "The Webull token waits for your confirmation",
-        "El token de Webull espera tu confirmación",
+        "The broker's API token waits for your confirmation",
+        "El token de la API del bróker espera tu confirmación",
     ),
     (
         "observers-stopped",

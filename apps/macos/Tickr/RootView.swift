@@ -183,8 +183,10 @@ struct ScreenColumn: View {
       VStack(spacing: 0) {
         if section != .overview { EventStrip() }
         // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
-        // section keeps its last known data, never dimmed.
+        // section keeps its last known data, dimmed while the link is down (board PSockConn,
+        // variant D).
         detail
+          .linkDownDimmed()
           // One container element per screen.
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier(section.screenID)
@@ -817,7 +819,8 @@ struct ConnectionStatus: View {
   /// While the link is fine the line says nothing (board PSockConn, variant D), unless the bot's
   /// status is old: then its age ("updated 41 s ago").
   @ViewBuilder private var idle: some View {
-    if model.response?.stale != true && model.status != nil {
+    // Nor while the bot is off by its schedule: the headline says until when.
+    if (model.response?.stale != true || model.restsBySchedule) && model.status != nil {
       EmptyView()
     } else if compact {
       // The text as of the latest status read: no ticking clock redraws the title bar.

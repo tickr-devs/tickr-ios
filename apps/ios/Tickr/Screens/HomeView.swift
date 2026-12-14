@@ -163,7 +163,7 @@ extension HomeView {
       : L10n.Activity.lastSession(DayText.day(written)))
     return DaySwitch(day: day, away: past != nil, steps: dayModel.arrows, days: dayModel.days,
       today: model.today, shown: dayModel.day, next: model.response?.nextSessionDay) { opens in
-        HeaderIcon(symbol: Self.calendarSymbol, tint: past != nil ? Palette.highlight : nil)
+        HeaderIcon(.calendar, tint: past != nil ? Palette.highlight : nil)
           .foregroundStyle(!opens ? Palette.textQuaternary : past != nil ? Palette.highlightText : Palette.textPrimary)
       } pick: { picked in
         step { dayModel.show(picked) }
@@ -171,9 +171,6 @@ extension HomeView {
       .accessibilityIdentifier(AccessibilityID.daySwitch)
       .tourTarget(.daySwitch)
   }
-
-  /// SF Symbol of the header's calendar button.
-  static let calendarSymbol = "calendar"
 
   /// An iPhone in landscape: Home lays out in two columns.
   fileprivate var compactHeight: Bool { verticalSizeClass == .compact }
@@ -326,8 +323,12 @@ private struct AgeLine: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
-    // Counts on between reads, and while they fail, rather than freezing at the last answer's age.
-    TimelineView(.periodic(from: .now, by: Self.tickSeconds)) { context in content(now: context.date) }
+    // While the bot is off by its schedule over a live link the headline says so ("Bot is off
+    // until Mon 04:00 ET"); an age of its last status ("updated 3 h ago") is no news then.
+    if !(model.restsBySchedule && model.fetchError == nil) {
+      // Counts on between reads, and while they fail, rather than freezing at the last answer's age.
+      TimelineView(.periodic(from: .now, by: Self.tickSeconds)) { context in content(now: context.date) }
+    }
   }
 
   private func content(now: Date) -> some View {
@@ -337,17 +338,17 @@ private struct AgeLine: View {
     let lastAnswer = Self.lastKnown(model.connectionState)
     let freshness = lastAnswer == nil
       ? ConnectionFreshness.color(response: model.response, fetchError: model.fetchError, rests: model.restsBySchedule)
-      : Palette.warning
+      : Palette.textQuaternary
     return HStack(spacing: Tokens.Space.xs) {
       PulseDot(freshness, size: Tokens.Size.dotSmall, pulsing: isToday && fresh, event: freshness)
-      // While the link is down the numbers above are the last answer's: "as of 12:23 · not
-      // live", never an age that sounds current (board ConnState).
+      // While the link is down the numbers above are the last answer's (`AppModel.pricesAt`):
+      // "prices as of 12:23", quiet, since the header already speaks (board PSockConn, variant D).
       Text(lastAnswer.map(ConnectionMessage.asOf) ?? line(isToday: isToday, now: now))
         .contentTransition(.numericText())
         .fixedSize(horizontal: false, vertical: true)
     }
     .font(Tokens.Typography.annotation)
-    .foregroundStyle(lastAnswer == nil ? Palette.textQuaternary : Palette.warningText)
+    .foregroundStyle(Palette.textQuaternary)
   }
 
   /// The time of the last answer while the screen shows it as the last known data.
@@ -545,7 +546,8 @@ private struct Summary: View {
             }
             // The strategy that trades, as the board's "Model l2 12-01a"; never the code version, a
             // commit hash (no developer text on Home).
-            Text(L10n.Home.strategy(StrategyName.title(status.strategy.name), status.strategy.version))
+            Text(L10n.Home.strategy(StrategyName.title(status.strategy.name),
+              StrategyName.version(status.strategy.name, status.strategy.version)))
               .font(Tokens.Typography.annotation)
               .foregroundStyle(Palette.highlightText)
             AgeLine()

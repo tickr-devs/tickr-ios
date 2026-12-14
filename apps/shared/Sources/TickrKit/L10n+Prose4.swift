@@ -3,21 +3,15 @@
 import Foundation
 
 extension L10n {
-  /// A cause the API writes itself (`<field>_codes`). stop_close_not_filled
-  static var proseReasonStopCloseNotFilled: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.stop_close_not_filled",
-      // swiftlint:disable:next line_length
-      defaultValue: "A closing order did not fill: it is still working at the broker and its shares are not under a stop; look in the Webull app", bundle: bundle)
-  }
   /// A cause the API writes itself (`<field>_codes`). stop_close_not_sent
   static var proseReasonStopCloseNotSent: LocalizedStringResource {
     LocalizedStringResource("kit.prose.stop_close_not_sent",
       defaultValue: "A close was due outside the regular session: nothing was sent and the stop stays", bundle: bundle)
   }
-  /// A cause the API writes itself (`<field>_codes`). stop_close_failed
+  /// A cause the API writes itself (`<field>_codes`). stop_close_failed (values: broker)
   static var proseReasonStopCloseFailed: LocalizedStringResource {
     LocalizedStringResource("kit.prose.stop_close_failed",
-      defaultValue: "A close is held until you look: look in the Webull app", bundle: bundle)
+      defaultValue: "A close is held until you look: look in the {broker} app", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). stop_close_kept
   static var proseReasonStopCloseKept: LocalizedStringResource {
@@ -46,21 +40,21 @@ extension L10n {
     LocalizedStringResource("kit.prose.no_working_entry",
       defaultValue: "No entry order working in {symbol}", bundle: bundle)
   }
-  /// A cause the API writes itself (`<field>_codes`). close_refused_before
+  /// A cause the API writes itself (`<field>_codes`). close_refused_before (values: broker)
   static var proseReasonCloseRefusedBefore: LocalizedStringResource {
     LocalizedStringResource("kit.prose.close_refused_before",
-      defaultValue: "The closing order was refused before: look in the Webull app, then clear the block", bundle: bundle)
+      defaultValue: "The closing order was refused before: look in the {broker} app, then clear the block", bundle: bundle)
   }
-  /// A cause the API writes itself (`<field>_codes`). close_held_outside_session
+  /// A cause the API writes itself (`<field>_codes`). close_held_outside_session (values: broker)
   static var proseReasonCloseHeldOutsideSession: LocalizedStringResource {
     LocalizedStringResource("kit.prose.close_held_outside_session",
       // swiftlint:disable:next line_length
-      defaultValue: "A close was due outside the regular session and was not sent; the stop stays. Close it in the Webull app, or clear the block in the regular session", bundle: bundle)
+      defaultValue: "A close was due outside the regular session and was not sent; the stop stays. Close it in the {broker} app, or clear the block in the regular session", bundle: bundle)
   }
-  /// A cause the API writes itself (`<field>_codes`). close_not_sent_now
+  /// A cause the API writes itself (`<field>_codes`). close_not_sent_now (values: broker)
   static var proseReasonCloseNotSentNow: LocalizedStringResource {
     LocalizedStringResource("kit.prose.close_not_sent_now",
-      defaultValue: "No closing order can be sent now; the stops stay. Close the position in the Webull app", bundle: bundle)
+      defaultValue: "No closing order can be sent now; the stops stay. Close the position in the {broker} app", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). nothing_open
   static var proseReasonNothingOpen: LocalizedStringResource {

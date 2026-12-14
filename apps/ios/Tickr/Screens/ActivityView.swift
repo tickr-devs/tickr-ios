@@ -44,10 +44,13 @@ struct ActivityView: View {
         let day = DayText.day(status.writtenAt.date)
         DayCard(label: String(localized: isToday ? L10n.Common.today(day) : L10n.Activity.lastSession(day)),
           live: isToday && model.response?.stale == false, figures: DayFigures(status, open: prices.openResults))
+          .linkDownDimmed()
           .rise(step: Order.day.rawValue)
         panes(status: status)
       }
     }
+    // The figures dim while the link is down, the pane picker does not: it still switches panes.
+    .dimsOwnContent()
     // Another pane or day replaces the one shown at once: a crossfade laid one pane's words over
     // the other's. A loaded day takes its skeleton's place at once, without fading or rising
     // (design-system "Loading").
@@ -158,12 +161,14 @@ struct ActivityView: View {
     let label = String(localized: resource ?? L10n.Activity.pastDay(DayText.day(selected.noonInNewYork)))
     if let day = activity.day {
       DayCard(label: label, live: false, figures: DayFigures(day))
+        .linkDownDimmed()
         .id(selected)
         .rise(step: Order.day.rawValue)
       panes(status: nil)
     } else {
       if let summary = activity.summary {
         DayCard(label: label, live: false, figures: DayFigures(summary))
+          .linkDownDimmed()
           .id(selected)
           .rise(step: Order.day.rawValue)
       }
@@ -232,6 +237,8 @@ struct ActivityView: View {
         }
       }
     }
+    // The pane's figures dim while the link is down; the picker above keeps its look.
+    .linkDownDimmed()
     .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
     .id(section)
   }

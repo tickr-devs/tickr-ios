@@ -309,7 +309,7 @@ extension L10n {
   }
   /// What the numbers carry while the link is down; argument: the last answer's time ("12:23").
   static func connectionAsOf(_ time: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.asOf", defaultValue: "as of \(time) · not live", bundle: bundle)
+    LocalizedStringResource("kit.connection.asOf", defaultValue: "prices as of \(time)", bundle: bundle)
   }
   /// Why a Try now failed: nothing answered in its time; argument: seconds.
   static func connectionTryTimeout(_ seconds: Int) -> LocalizedStringResource {
