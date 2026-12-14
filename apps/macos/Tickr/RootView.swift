@@ -780,48 +780,46 @@ struct ConnectionStatus: View {
     #endif
   }
 
-  /// The link's state: the capsule on the iPad, the dot and "Reconnecting · as of 12:23" on the
-  /// Mac (the dot alone in the narrowest window, its words in the tooltip).
+  /// The link's state: the dot and "Reconnecting…" or "No connection since 10:42" (the dot alone
+  /// in the narrowest window, its words in the tooltip).
   @ViewBuilder private func stateFace(_ message: ConnectionMessage) -> some View {
-    #if os(iOS)
-    ConnectionCapsule(message, wide: false)
-    #else
-    let words = Self.stateText(message)
+    // The same line on the Mac and the iPad (board PSockConn, variant D): "Reconnecting…",
+    // "No connection since 10:42"; a click opens the Connection popover with Try now.
+    let words = String(localized: message.statusLine)
     if compact {
       PulseDot(message.health.tint, size: Tokens.Size.dot)
         .tip(Text(verbatim: words))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: words))
-        .accessibilityIdentifier(ConnectionCapsule.id)
+        .accessibilityIdentifier(ConnectionTitle.id)
     } else {
       HStack(spacing: Self.dotGap) {
-        PulseDot(message.health.tint, size: Tokens.Size.dot)
+        PulseDot(message.health.tint, size: Tokens.Size.dot, pulsing: message.reconnectsItself)
         Text(verbatim: words)
           .font(Tokens.Typography.subheadlineMono)
           .foregroundStyle(message.health.text)
           .multilineTextAlignment(.trailing)
           .fixedSize(horizontal: false, vertical: true)
       }
+      #if os(macOS)
       .frame(width: Self.width, alignment: .trailing)
+      #else
+      .fixedSize()
+      #endif
       .contentShape(Rectangle())
       .linkPointer()
       .tip(Text(message.title))
       .accessibilityElement(children: .combine)
-      .accessibilityIdentifier(ConnectionCapsule.id)
+      .accessibilityIdentifier(ConnectionTitle.id)
     }
-    #endif
   }
 
-  /// "Reconnecting · as of 12:23": the state's word, and the time of the last answer the screens
-  /// show (none before the first answer).
-  static func stateText(_ message: ConnectionMessage) -> String {
-    let word = String(localized: message.word)
-    guard let last = message.lastAnswer else { return word }
-    return [word, String(localized: ConnectionMessage.asOfShort(last))].joined(separator: Format.itemSeparator)
-  }
-
+  /// While the link is fine the line says nothing (board PSockConn, variant D), unless the bot's
+  /// status is old: then its age ("updated 41 s ago").
   @ViewBuilder private var idle: some View {
-    if compact {
+    if model.response?.stale != true && model.status != nil {
+      EmptyView()
+    } else if compact {
       // The text as of the latest status read: no ticking clock redraws the title bar.
       dot
         .tip(Text(verbatim: text(now: model.botTime(.now))))

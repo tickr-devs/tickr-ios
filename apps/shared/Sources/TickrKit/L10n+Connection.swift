@@ -311,10 +311,6 @@ extension L10n {
   static func connectionAsOf(_ time: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.connection.asOf", defaultValue: "as of \(time) · not live", bundle: bundle)
   }
-  /// Beside the state's word in the Mac's status line; argument: the last answer's time ("12:23").
-  static func connectionAsOfShort(_ time: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.asOfShort", defaultValue: "as of \(time)", bundle: bundle)
-  }
   /// Why a Try now failed: nothing answered in its time; argument: seconds.
   static func connectionTryTimeout(_ seconds: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.connection.tryTimeout", defaultValue: "No answer in \(seconds) s", bundle: bundle)

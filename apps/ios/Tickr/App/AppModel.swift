@@ -483,6 +483,15 @@ final class AppModel {
     return answered || (asked == link && reads.inRow == 0 && response != nil)
   }
 
+  /// The device's network came back (`onNetworkReturn`): a link that is down is tried at once,
+  /// the socket included, rather than at its next scheduled try. Nothing while the link is fine
+  /// or the bot asked to wait.
+  func networkReturned() async {
+    guard connectionMessage?.action == .tryNow else { return }
+    await liveSocket?.refresh([LiveOwner.status])
+    _ = await tryNow()
+  }
+
   /// Pull to refresh: the status, and the settings read again, since the owner may have changed
   /// config/bot.toml and restarted the bot.
   func refreshAll() async {
@@ -766,20 +775,12 @@ final class AppModel {
     await liveSocket?.refresh(owners)
   }
 
-  /// The shown day's cards as pushed; a failed card says its next try is one beat away.
-  private func refreshLiveFlow() async {
-    await refreshFlow()
-    let next = Date.now.addingTimeInterval(Self.flowSeconds)
-    flowRead.nextRead = next
-    moversRead.nextRead = next
-  }
-
   /// Reads the shown day's flow until cancelled, every `flowSeconds` while the bot trades today,
   /// else every `restSeconds`; used while Home is on screen. A new shown day restarts it.
   func followFlow() async {
     if let socket = liveSocket {
       await socket.follow(LiveOwner.flow, { [weak self] in await self?.flowWatches() ?? [] }, read: { [weak self] in
-        await self?.refreshLiveFlow()
+        await self?.refreshFlow()
       })
       return
     }
@@ -792,9 +793,6 @@ final class AppModel {
         readAt = Date.now
         await refreshFlow()
       }
-      let next = calm ? readAt.map { $0.addingTimeInterval(Self.restSeconds) } : Date.now.addingTimeInterval(Self.flowSeconds)
-      flowRead.nextRead = next
-      moversRead.nextRead = next
       try? await Task.sleep(for: .seconds(Self.flowSeconds))
     }
   }

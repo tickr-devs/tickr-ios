@@ -266,7 +266,7 @@ struct AppModelTests {
     #expect(model.flow?.stages.count == FlowStage.allCases.count)
     let stale = try #require(model.flowStale)
     #expect(stale.shownAt != nil)
-    #expect(String(localized: stale.title) == "Couldn't update the funnel")
+    #expect(String(localized: stale.title) == "The bot could not build the funnel")
     #expect(model.watching != nil)
     #expect(model.watchingStale == nil)
     RouteProtocol.routes.withLock { $0.bodies["/flow"] = flow }

@@ -315,7 +315,8 @@ extension HomeView {
   }
 }
 
-/// The status's age under Home's summary with the quote stream ("updated 3 s ago · quotes fresh"),
+/// The quote stream under Home's summary ("quotes fresh"), with the status's age only when it is
+/// old ("updated 41 s ago · stale · quotes off"),
 /// after the connection's own health dot: green while fresh statuses arrive, amber when the status
 /// is stale, red with no status or a failed read. Only a fresh status of today pulses, and only when the health changes.
 private struct AgeLine: View {
@@ -355,14 +356,17 @@ private struct AgeLine: View {
     return lastSuccess
   }
 
-  /// "updated 3 s ago · quotes fresh": the quote stream only for a status of today (an old one
-  /// says nothing about the stream now). Off is the bot's normal state while flat; that no
-  /// position is open is the headline's to say, once.
+  /// "quotes fresh" while fresh statuses arrive over the live link: the link being fine says
+  /// nothing (board PSockConn, variant D). An old status keeps its age ("updated 41 s ago ·
+  /// stale"). The quote stream only for a status of today (an old one says nothing about the
+  /// stream now). Off is the bot's normal state while flat; that no position is open is the
+  /// headline's to say, once.
   private func line(isToday: Bool, now: Date) -> LocalizedStringResource {
     let age = Format.age(model.response, readAt: model.lastReadAt, now: now, stale: !model.restsBySchedule,
       failed: model.fetchError != nil)
     guard isToday, let stream = model.status?.freshness.stream else { return age }
     let quotes = L10n.Flow.quotes(String(localized: stream.title))
+    if model.response?.stale == false && model.fetchError == nil { return quotes }
     return L10n.Home.ageQuotes(String(localized: age), String(localized: quotes))
   }
 }
@@ -466,7 +470,7 @@ private struct Summary: View {
     let headline = model.headline
     // A recorded day says so with its date (the header's calendar has no caption), in the highlight
     // colour and without a pulse; the live headline is about today.
-    // While the link is down the banner above speaks; no headline about a bot we cannot hear.
+    // While the link is down the header speaks; no headline about a bot we cannot hear.
     let linkDown = past == nil && model.fetchError != nil
     let text = past.map { String(localized: L10n.Home.recordedDay(DayText.day($0.day.noonInNewYork))) } ?? headline.text
     let detail = past != nil ? String(localized: L10n.Home.recordedNote) : headline.detail
@@ -484,7 +488,7 @@ private struct Summary: View {
         // The environment's badge ends the headline's row (board PHomeHeader).
         if let badge = environmentBadge { banner.badge(badge) } else { banner }
       } else if let badge = environmentBadge {
-        // While the link is down the banner above speaks; the badge keeps its place at the end.
+        // While the link is down the header speaks; the badge keeps its place at the end.
         badge.frame(maxWidth: .infinity, alignment: .trailing)
       }
       RowStack(spacing: Tokens.Space.l) {

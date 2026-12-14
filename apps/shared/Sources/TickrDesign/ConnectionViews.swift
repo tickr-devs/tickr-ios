@@ -5,12 +5,6 @@ import TickrKit
 enum ConnectionLook {
   /// How often the countdowns and the times move on, in seconds.
   static let tickSeconds = 1.0
-  /// Side of the capsule's countdown ring and the width of its stroke, in points (the board's 18
-  /// and 2.5 px).
-  static let ringSide: CGFloat = 18
-  static let ringStroke: CGFloat = 2.5
-  /// Where the ring starts emptying: twelve o'clock.
-  static let ringStart = Angle.degrees(-90)
   /// Side and corner radius of the hero's icon tile, in points (the board's 46 and 14 px).
   static let heroSide: CGFloat = 46
   static let heroRadius: CGFloat = 14
@@ -22,15 +16,18 @@ enum ConnectionLook {
   static let badgeOutset: CGFloat = 5
   /// Width a chain node's value wraps at, in points (the board's 74 px column).
   static let nodeWidth: CGFloat = 74
-  /// Seconds "Connected" shows before the sheet closes and the capsule leaves.
+  /// Seconds "Connected" shows before the sheet closes and the state leaves.
   static let connectedSeconds = 1.0
   /// Fonts: the hero's title (the board's 16 px semibold) and line (13.5 px), a node's name
-  /// (11.5 px semibold) and value (10.5 px), the capsule's word (14 px semibold).
+  /// (11.5 px semibold) and value (10.5 px).
   static let heroTitle = Font.headline
   static let heroLine = Font.subheadline
   static let nodeName = Font.caption.weight(.semibold)
   static let nodeValue = Font.caption2
-  static let word = Font.subheadline.weight(.semibold)
+  /// The header's state (board PSockConn): its title as large as the wordmark's line allows and
+  /// its time under it.
+  static let headerTitle = Font.title3.weight(.bold)
+  static let headerLine = Font.footnote
   /// Symbols: the hero's per state, a badge's per health, the safe card's, Try now's,
   /// Connected's and Open Settings'.
   static let failingSymbol = "exclamationmark.icloud"
@@ -96,83 +93,54 @@ extension ConnectionMessage {
   }
 }
 
-/// The link's state as a capsule (board ConnState): under the iPhone's header, full width, and in
-/// the iPad's navigation bar. A pulsing dot in the state's tone, the state's word, a ring counting
-/// down to the next read with its time, and a chevron: the Connection sheet or popover is one tap
-/// away (`ConnectionPresenter`).
-public struct ConnectionCapsule: View {
-  /// Accessibility id of the capsule, and of the Mac's status line while it shows a state.
+/// The link's state as the header's title (board PSockConn, variant D): in the wordmark's place on
+/// the iPhone's Home, at the top of the other screens. A spinner while the app reconnects by
+/// itself, a still dot in the state's tone otherwise; "Connecting…" or "No connection" in the
+/// wordmark's size, the time the screens show under it ("showing 10:42", "since 10:42 · Try now
+/// ›"). While the link is live nothing shows (`ConnectionPresenter`): only a lost link speaks.
+public struct ConnectionTitle: View {
+  /// Accessibility id of the title, and of the Mac's and the iPad's status line while it shows a
+  /// state.
   public static let id = "connection-state"
   let message: ConnectionMessage
-  let wide: Bool
 
-  /// - Parameters:
-  ///   - message: the state to show.
-  ///   - wide: the capsule takes the width it is offered (under the iPhone's header).
-  public init(_ message: ConnectionMessage, wide: Bool = true) {
+  public init(_ message: ConnectionMessage) {
     self.message = message
-    self.wide = wide
   }
 
   public var body: some View {
-    TimelineView(.periodic(from: .now, by: ConnectionLook.tickSeconds)) { context in
-      HStack(spacing: Tokens.Space.s) {
-        PulseDot(message.health.tint, size: Tokens.Size.dot, pulsing: message.health != .unknown)
-        Text(message.word)
-          .font(ConnectionLook.word)
-          .fixedSize(horizontal: false, vertical: true)
-        if wide { Spacer(minLength: Tokens.Space.s) }
-        if message.countsDown, let until = message.nextTry, let left = message.secondsLeft(now: context.date) {
-          CountdownRing(until: until, now: context.date, tint: message.health.text)
-          Text(verbatim: ConnectionCountdown.text(seconds: left))
-            .font(Tokens.Typography.calloutMono)
-            .monospacedDigit()
-            .contentTransition(.numericText(countsDown: true))
-        }
-        Chevron()
+    HStack(spacing: Tokens.Space.s) {
+      if message.reconnectsItself {
+        ProgressView()
+          .controlSize(.small)
+          .tint(message.health.text)
+      } else {
+        Circle()
+          .fill(message.health.tint)
+          .frame(width: Tokens.Size.dot, height: Tokens.Size.dot)
       }
+      VStack(alignment: .leading, spacing: 0) {
+        Text(message.headerTitle)
+          .font(ConnectionLook.headerTitle)
+          .foregroundStyle(Palette.textPrimary)
+        if let line = message.headerLine {
+          Text(line)
+            .font(ConnectionLook.headerLine)
+            .monospacedDigit()
+            .foregroundStyle(Palette.textTertiary)
+        }
+      }
+      // Wraps rather than cuts at the top of a screen's content. In a bar item, which is offered
+      // almost no width, the caller fixes its size both ways (`ScreenBar`).
+      .fixedSize(horizontal: false, vertical: true)
     }
-    .foregroundStyle(message.health.text)
-    .padding(.vertical, Tokens.Space.s)
-    .padding(.leading, Tokens.Space.m)
-    .padding(.trailing, Tokens.Space.m)
-    .frame(maxWidth: wide ? .infinity : nil, alignment: .leading)
-    .background(message.health.tint.opacity(Tokens.Opacity.glow), in: Capsule())
-    .overlay(Capsule().strokeBorder(message.health.tint.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin))
-    .contentShape(Capsule())
+    .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(Self.id)
   }
 }
 
-/// A ring that empties as the next read comes near: full when its countdown starts, empty at its
-/// end, one step a second.
-struct CountdownRing: View {
-  let until: Date
-  let now: Date
-  let tint: Color
-  /// Seconds the countdown to `until` ran when it started.
-  @State private var span: TimeInterval = 0
-
-  var body: some View {
-    let left = max(0, until.timeIntervalSince(now))
-    let fraction = span > 0 ? min(1, left / span) : 0
-    ZStack {
-      Circle().stroke(tint.opacity(Tokens.Opacity.faint), lineWidth: ConnectionLook.ringStroke)
-      Circle()
-        .trim(from: 0, to: fraction)
-        .stroke(tint, style: StrokeStyle(lineWidth: ConnectionLook.ringStroke, lineCap: .round))
-        .rotationEffect(ConnectionLook.ringStart)
-    }
-    .frame(width: ConnectionLook.ringSide, height: ConnectionLook.ringSide)
-    .animation(.linear(duration: ConnectionLook.tickSeconds), value: fraction)
-    .onAppear { span = max(0, until.timeIntervalSince(now)) }
-    .onChange(of: until) { _, new in span = max(0, new.timeIntervalSince(now)) }
-    .accessibilityHidden(true)
-  }
-}
-
-/// What the link's state opens, and keeps open: the face (the capsule, the Mac's status line) as a
+/// What the link's state opens, and keeps open: the face (the header's title, the status line) as a
 /// button, and the Connection sheet on a phone-wide screen or its popover on the iPad and the Mac.
 /// When the link comes back while it is open, it shows "Connected" for a moment, then closes and
 /// the face leaves; until then the face keeps the last state, so nothing jumps under the finger.
@@ -217,9 +185,11 @@ public struct ConnectionPresenter<Face: View, Idle: View>: View {
   }
 
   public var body: some View {
+    // The state now; only an open sheet keeps the one it opened with (`shown`), so a face
+    // never waits on a change it missed while its screen was off (a tab not on screen).
     Group {
-      if let shown {
-        presented(shown)
+      if let face = open ? shown ?? message : message {
+        presented(face)
       } else {
         idle
       }
@@ -273,7 +243,7 @@ public struct ConnectionPresenter<Face: View, Idle: View>: View {
 }
 
 public extension ConnectionPresenter where Idle == EmptyView {
-  /// The same, showing nothing while the link is fine (the iPhone's capsule).
+  /// The same, showing nothing while the link is fine (the iPhone's title).
   init(
     _ message: ConnectionMessage?,
     popover: Bool,
