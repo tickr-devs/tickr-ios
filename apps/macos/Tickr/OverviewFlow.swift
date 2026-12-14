@@ -53,7 +53,7 @@ enum FlowStages {
 }
 
 /// The symbols the screeners returned today, scrolling across the top of the live flow as in the
-/// design: each a chip with the symbol over its screener and change, coloured by screener; one
+/// design: each a chip with the symbol over its screener (grey) and change (coloured by sign); one
 /// the universe left out is greyed and says it was skipped, with the cause on hover. Every other
 /// chip opens the Chart on its symbol, and the row stands still under the pointer. Still on a
 /// recorded day or with Reduce Motion (then it scrolls by hand).
@@ -85,10 +85,7 @@ private struct FlowChip: View {
       SymbolText(chip.symbol)
         .font(Tokens.Typography.chip)
         .foregroundStyle(Palette.textPrimary)
-      Text(verbatim: detail)
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(color)
-        .strikethrough(chip.excludedCause != nil, color: color)
+      line
     }
     .padding(.horizontal, Tokens.Space.m)
     .padding(.vertical, Tokens.Space.s)
@@ -105,27 +102,34 @@ private struct FlowChip: View {
     [chip.excludedCauseText, chip.changeCauseText].compactMap { $0 }.joined(separator: Format.lineSeparator)
   }
 
-  /// "gainers +21.3%"; "skipped" for a symbol the universe left out.
-  private var detail: String {
-    if chip.excludedCause != nil { return String(localized: L10n.Flow.chipSkipped) }
-    let source = chip.sources.first.map { String(localized: $0.chipTitle) } ?? Format.missing
-    // Without a change (its cause is on hover), the screener alone: never a bare "—%".
-    guard let change = chip.changePct else { return source }
-    return String(localized: L10n.Flow.chipChange(source, Money.signed(change.value, fractionDigits: FlowChip.changeDigits)))
+  /// The screener in grey, then its change coloured by sign ("gainers +21.3%" with the change
+  /// green, "gainers −2.4%" with it pink), so a gainer that turned down never reads green; a
+  /// symbol the universe left out says "skipped", greyed and struck through.
+  @ViewBuilder private var line: some View {
+    if chip.excludedCause != nil {
+      Text(L10n.Flow.chipSkipped)
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(Palette.textQuaternary)
+        .strikethrough(color: Palette.textQuaternary)
+    } else {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
+        Group {
+          if let source = chip.sources.first { Text(source.chipTitle) } else { Text(verbatim: Format.missing) }
+        }
+        .foregroundStyle(Palette.textTertiary)
+        // Without a change (its cause is on hover), the screener alone: never a bare "—%".
+        if let change = chip.changePct {
+          // Coloured by the value as written: a change that rounds to "0.0%" stays neutral.
+          Text(verbatim: Percent.signed(points: change.value, fractionDigits: FlowChip.changeDigits))
+            .foregroundStyle(Tone.result(change.value, fractionDigits: FlowChip.changeDigits).text)
+        }
+      }
+      .font(Tokens.Typography.annotation)
+    }
   }
 
   /// Decimals of the change, as the design writes it ("+6.4%").
   static let changeDigits = 1
-
-  private var color: Color {
-    if chip.excludedCause != nil { return Palette.textQuaternary }
-    switch chip.sources.first {
-    case .gainers: return Palette.profitText
-    case .losers: return Palette.seriesATRText
-    case .topActives: return Palette.infoText
-    case nil: return Palette.textTertiary
-    }
-  }
 }
 
 extension ScreenerSource {
