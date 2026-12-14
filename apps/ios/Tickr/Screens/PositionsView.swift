@@ -56,9 +56,12 @@ struct PositionsView: View {
               .id(position.symbol)
               .transition(.asymmetric(insertion: .moving(from: .trailing, reduceMotion: reduceMotion), removal: .opacity))
           }
-          PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
-            .tourTarget(.closePositions)
-            .rise(step: PositionDetail.Order.closeAll.rawValue)
+          // While the bot already sells every position, a second close of them all is left out.
+          if !positions.allSatisfy({ status.isClosing($0.symbol) }) {
+            PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
+              .tourTarget(.closePositions)
+              .rise(step: PositionDetail.Order.closeAll.rawValue)
+          }
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)

@@ -49,9 +49,25 @@ public enum CloseStepText {
     LocalizedStringResource("kit.close.heldLine",
       defaultValue: "The stop stays. Close it in the broker app.", bundle: L10n.bundle)
   }
-  /// The second step when it failed.
+  /// The second step when the broker refused the sale.
   public static var refusedStep: LocalizedStringResource {
     LocalizedStringResource("kit.close.refusedStep", defaultValue: "Refused", bundle: L10n.bundle)
+  }
+  /// The second step when the sale did not fill.
+  public static var notFilledStep: LocalizedStringResource {
+    LocalizedStringResource("kit.close.notFilledStep", defaultValue: "Not filled", bundle: L10n.bundle)
+  }
+  /// The second step when the close waits for the regular session.
+  public static var heldStep: LocalizedStringResource {
+    LocalizedStringResource("kit.close.heldStep", defaultValue: "Not sold", bundle: L10n.bundle)
+  }
+  /// The first step once a refused or unfilled sale put the broker stop back.
+  public static var stopBack: LocalizedStringResource {
+    LocalizedStringResource("kit.close.stopBack", defaultValue: "Stop back on", bundle: L10n.bundle)
+  }
+  /// The first step when the close waits for the regular session and the stop was never taken off.
+  public static var stopKept: LocalizedStringResource {
+    LocalizedStringResource("kit.close.stopKept", defaultValue: "Stop stays", bundle: L10n.bundle)
   }
   /// The notice once a close sold everything; arguments: symbol, the exit price, the result.
   public static func soldNotice(_ symbol: String, _ price: String, _ result: String) -> LocalizedStringResource {

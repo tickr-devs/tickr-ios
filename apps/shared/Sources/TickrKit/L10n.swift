@@ -159,6 +159,10 @@ enum L10n {
       defaultValue: "Bot status unavailable: \(cause). Entries are not possible.", bundle: bundle)
   }
   /// Headline start; arguments: symbol, stop state. The bot's summary follows the space.
+  /// The headline while the bot sells a position on a close (its stop is off on purpose).
+  static func headlineClosing(_ symbol: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.headline.closing", defaultValue: "Closing \(symbol)", bundle: bundle)
+  }
   static func headlineNoVerifiedStop(_ symbol: String, _ state: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.headline.noVerifiedStop",
       defaultValue: "Position \(symbol) has no verified stop (\(state)). ", bundle: bundle)

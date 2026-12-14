@@ -3543,6 +3543,23 @@
         }
       }
     },
+    "kit.close.heldStep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sold"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin vender"
+          }
+        }
+      }
+    },
     "kit.close.notFilled" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3573,6 +3590,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El stop protege lo que queda. Revísalo en la app del bróker."
+          }
+        }
+      }
+    },
+    "kit.close.notFilledStep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not filled"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin ejecutar"
           }
         }
       }
@@ -3692,6 +3726,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vendidas %1$@ de %2$@"
+          }
+        }
+      }
+    },
+    "kit.close.stopBack" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop back on"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop repuesto"
+          }
+        }
+      }
+    },
+    "kit.close.stopKept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop stays"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El stop sigue"
           }
         }
       }
@@ -9825,6 +9893,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entradas permitidas."
+          }
+        }
+      }
+    },
+    "kit.headline.closing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closing %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrando %@"
           }
         }
       }

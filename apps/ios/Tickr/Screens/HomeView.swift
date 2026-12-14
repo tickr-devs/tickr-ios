@@ -669,6 +669,10 @@ private struct PositionRow: View {
   let position: Position
   let marks: PositionMarks?
 
+  /// The bot is selling this position: its stop is off on purpose, so the row is amber, not red.
+  private var closing: Bool { model.status?.isClosing(position.symbol) ?? false }
+  private var covered: Bool { position.stop.state.isProtected || closing }
+
   var body: some View {
     Button {
       model.selectedSymbol = position.symbol
@@ -691,7 +695,7 @@ private struct PositionRow: View {
           }
           .labelStyle(ControlLabelStyle())
           .font(Tokens.Typography.annotation)
-          .foregroundStyle(position.stop.state.isProtected ? Palette.textQuaternary : Palette.lossText)
+          .foregroundStyle(covered ? Palette.textQuaternary : Palette.lossText)
           .fixedSize()
           .accessibilityLabel(Text(stopLine))
           // Long press names the stop, as on the shield beside the symbol, instead of opening the row.
@@ -777,7 +781,7 @@ private struct PositionRow: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, Tokens.Space.l)
       .padding(.vertical, Tokens.Space.m)
-      .tickrCard(tint: position.stop.state.isProtected ? nil : Palette.loss)
+      .tickrCard(tint: closing ? Palette.warning : covered ? nil : Palette.loss)
       .animation(Tokens.Motion.standard, value: marks == nil)
     }
     .buttonStyle(.plain)

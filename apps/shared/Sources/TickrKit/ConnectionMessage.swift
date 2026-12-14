@@ -57,7 +57,7 @@ public struct ConnectionMessage: Equatable, Sendable {
         return
       }
       let positions = status.positions
-      self = positions.allSatisfy { $0.stop.state.isProtected } ? .protected(positions: positions.count) : .unprotected
+      self = positions.allSatisfy { status.isCovered($0) } ? .protected(positions: positions.count) : .unprotected
     }
   }
 

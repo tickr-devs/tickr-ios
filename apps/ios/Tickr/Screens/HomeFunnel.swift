@@ -169,7 +169,8 @@ extension FunnelCard {
       }
     }
     let positions = recorded ? [] : status.positions
-    let verified = positions.filter { $0.stop.state.isProtected }.count
+    // A position the bot is selling counts as looked after: its stop is off on purpose.
+    let verified = positions.filter { status.isCovered($0) }.count
     let dayStops = flow?.stops ?? []
     let dayVerified = dayStops.filter { StopState($0.state).isProtected }.count
     // An open position waiting for its stop shows first; then the day's stops from the flow.
@@ -177,7 +178,7 @@ extension FunnelCard {
     let stops: String? = openFirst
       ? (positions.isEmpty ? nil : Self.stops(verified, of: positions.count))
       : Self.stops(dayVerified, of: dayStops.count)
-    let stopTone = StopState.stageTone(open: positions.map(\.stop.state), day: dayStops.map(\.state))
+    let stopTone = StopState.stageTone(open: positions.map(status.coverState), day: dayStops.map(\.state))
     // With a flow every count comes from it; the status's stand in only when /flow failed, and
     // never for a recorded day.
     let fromStatus = flow == nil && !recorded
@@ -231,7 +232,8 @@ extension FunnelCard {
   /// before any buy and while the status is not current.
   fileprivate var stopLine: FunnelStops? {
     guard current || recorded else { return nil }
-    let open = recorded ? [] : status.positions.map(\.stop.state)
+    // A position the bot is selling is left out: its stop is off on purpose.
+    let open = recorded ? [] : status.positions.filter { !status.isClosing($0.symbol) }.map(\.stop.state)
     if !StopState.allProtected(open) { return FunnelStops(open: open) }
     let day = (flow?.stops ?? []).map(\.state)
     return FunnelStops(stops: day, bought: bought) ?? FunnelStops(open: open)

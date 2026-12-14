@@ -72,12 +72,17 @@ public struct Headline: Equatable, Sendable {
       let text = summary(response)
       return Headline(text: text, severity: .alarm, pulse: response.stale ? .stale : .text(text))
     }
-    if let position = status.positions.first(where: { !$0.stop.state.isProtected }) {
+    if let position = status.positions.first(where: { !status.isCovered($0) }) {
       // The bot's block is usually this same fence ("A position has no verified stop"): said once.
       let start = String(localized: L10n.headlineNoVerifiedStop(position.symbol, Board.stopStateTitle(position.stop.state)))
       return Headline(
         text: blocksForThisFence(status) ? start.trimmingCharacters(in: .whitespaces) : start + summary(response),
         severity: .alarm, detail: detail(status), saysEntryBlock: status.entryBlock != nil)
+    }
+    // A position the bot is selling: its stop is off on purpose, so the close is said, amber.
+    if let position = status.positions.first(where: { status.isClosing($0.symbol) }) {
+      return Headline(text: String(localized: L10n.headlineClosing(position.symbol)), severity: .attention,
+        detail: detail(status))
     }
     // Below an alarm (mockup v109): a block that needs the operator, then held positions, then a
     // trading gate closed in config, then the calm rest. The closed gate is a setting, not a fault:
@@ -119,7 +124,7 @@ public struct Headline: Equatable, Sendable {
       case let count: return String(localized: L10n.headlineEntriesWorking(count))
       }
     }
-    let protected = positions.filter { $0.stop.state.isProtected }.count
+    let protected = positions.filter { status.isCovered($0) }.count
     let entries = status.workingEntries.count
     guard entries > 0 else { return String(localized: L10n.headlineProtectedPositions(positions.count, protected)) }
     // With entries working the positions' part is the board's short one while every stop is

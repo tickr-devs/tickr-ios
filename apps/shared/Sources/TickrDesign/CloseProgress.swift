@@ -5,7 +5,8 @@ import TickrKit
 /// protection is (mockup Proposals, "command progress", variant C): a heading with a spinner while
 /// the close works, then three steps with a bar each, "Stop off", "Selling N" ("Sold 4 of 10" once
 /// part has filled) and "Sold". A stuck close (refused, not filled, held outside the session) turns
-/// red or amber, says what happened and that the stop protects the position again.
+/// red or amber, says what happened and that the stop protects the position again: its first step
+/// then reads "Stop back on" (or "Stop stays" when the stop was never taken off), done.
 ///
 /// The steps only follow the bot's status: nothing here guesses a step from time passing.
 public struct CloseProgress: View {
@@ -34,8 +35,7 @@ public struct CloseProgress: View {
     switch step {
     case .cancellingStop: return [.current, .waiting, .waiting]
     case .selling: return [.done, .current, .waiting]
-    case .refused, .notFilled: return [.done, .failed, .waiting]
-    case .held: return [.failed, .waiting, .waiting]
+    case .refused, .notFilled, .held: return [.done, .failed, .waiting]
     }
   }
 
@@ -65,11 +65,24 @@ public struct CloseProgress: View {
     }
   }
 
+  /// The first step: the stop came off, or for a stuck close, that it protects again.
+  private var stopLabel: LocalizedStringResource {
+    switch close.step {
+    case .cancellingStop, .selling: return CloseStepText.stopOff
+    case .refused, .notFilled: return CloseStepText.stopBack
+    case .held: return CloseStepText.stopKept
+    }
+  }
+
   private var sellingLabel: LocalizedStringResource {
     let sold = close.soldQuantity.value
-    if close.step.stuck && close.step != .held && sold == 0 { return CloseStepText.refusedStep }
     if sold > 0 { return CloseStepText.soldOf(Shares.text(sold), Shares.text(quantity)) }
-    return CloseStepText.selling(Shares.text(quantity))
+    switch close.step {
+    case .cancellingStop, .selling: return CloseStepText.selling(Shares.text(quantity))
+    case .refused: return CloseStepText.refusedStep
+    case .notFilled: return CloseStepText.notFilledStep
+    case .held: return CloseStepText.heldStep
+    }
   }
 
   public var body: some View {
@@ -89,7 +102,7 @@ public struct CloseProgress: View {
         }
       }
       HStack(alignment: .top, spacing: Tokens.Space.s) {
-        step(Text(CloseStepText.stopOff), marks[0])
+        step(Text(stopLabel), marks[0])
         step(Text(sellingLabel), marks[1])
         step(Text(CloseStepText.sold), marks[2])
       }
