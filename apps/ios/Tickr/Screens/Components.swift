@@ -319,8 +319,9 @@ struct HeaderIcon: View {
   var glass = true
   var tint: Color?
 
-  init(_ glyph: DesignGlyph) {
+  init(_ glyph: DesignGlyph, tint: Color? = nil) {
     self.glyph = .design(glyph)
+    self.tint = tint
   }
 
   init(symbol: String, glass: Bool = true, tint: Color? = nil) {

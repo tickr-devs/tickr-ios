@@ -17,4 +17,11 @@ struct StrategyNameTests {
     #expect(StrategyName.title("l2-2026-12-01a") == "l2-2026-12-01a")
     #expect(StrategyName.title("momentum-vx") == "momentum-vx")
   }
+
+  @Test("The version read keeps the id's generation before the values' version")
+  func version() {
+    #expect(StrategyName.version("price-action-v3", "2") == "3.2")
+    #expect(StrategyName.version("price-action", "2") == "2")
+    #expect(StrategyName.version("momentum-vx", "4") == "4")
+  }
 }
