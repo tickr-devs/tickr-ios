@@ -1,7 +1,7 @@
 import Foundation
 import Testing
-import TickrKit
 @testable import TickrDesign
+import TickrKit
 
 @Suite struct LabChoicesTests {
   private func version(_ json: String) throws -> LabVersionV1 {
