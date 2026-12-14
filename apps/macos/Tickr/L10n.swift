@@ -536,10 +536,6 @@ enum L10n {
     static var chipSkipped: LocalizedStringResource {
       LocalizedStringResource("flow.chipSkipped", defaultValue: "skipped", bundle: L10n.bundle)
     }
-    /// A live-flow chip's screener and change from the previous close: "gainers +21.3%".
-    static func chipChange(_ source: String, _ change: String) -> LocalizedStringResource {
-      LocalizedStringResource("flow.chipChange", defaultValue: "\(source) \(change)%", bundle: L10n.bundle)
-    }
     static var notReported: LocalizedStringResource {
       LocalizedStringResource("flow.notReported",
         defaultValue: "Not reported by the bot's API yet.",

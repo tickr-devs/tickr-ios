@@ -4894,23 +4894,6 @@
         }
       }
     },
-    "flow.chipChange" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@%%"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@%%"
-          }
-        }
-      }
-    },
     "flow.chipGainers" : {
       "extractionState" : "manual",
       "localizations" : {
