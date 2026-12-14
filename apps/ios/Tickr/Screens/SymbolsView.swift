@@ -122,7 +122,7 @@ struct SymbolsView: View {
                 tab = item
                 order = nil
                 filter = .all
-                proxy.scrollTo(item.id, anchor: .center)
+                proxy.scrollTo(TabButton(tab: item), anchor: .center)
               }
             } label: {
               UnderlineTab(item.title, count: count(item), selected: item == tab,
@@ -130,7 +130,9 @@ struct SymbolsView: View {
                 .font(Tokens.Typography.body)
             }
             .buttonStyle(.plain)
-            .id(item.id)
+            // Its own id: the ForEach element's id (item.id) also covers the divider drawn
+            // before Fast movers, which scrollTo found first and centred instead of the tab.
+            .id(TabButton(tab: item))
             if case .stage(let stage) = item, stage != SymbolStage.allCases.last {
               Image(systemName: Symbols.next)
                 .font(Tokens.Typography.chevron)
@@ -143,10 +145,15 @@ struct SymbolsView: View {
       }
       .withoutScrollIndicators()
       .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
-      .onAppear { proxy.scrollTo(tab.id, anchor: .center) }
+      .onAppear { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text(L10n.Symbols.stages))
+  }
+
+  /// The scroll id of a tab's button in the strip.
+  private struct TabButton: Hashable {
+    let tab: SymbolsTab
   }
 
   private func count(_ item: SymbolsTab) -> String {
@@ -357,6 +364,7 @@ private struct SelectedSymbol: Identifiable, Hashable {
 /// Fast movers tab the bar's signals that fired. A chevron, as the row pushes the detail. Every text wraps; none is cut.
 private struct SymbolListRow: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   let line: SymbolsLine
   let fastMovers: Bool
 
@@ -386,15 +394,19 @@ private struct SymbolListRow: View {
           }
         }
         if let row {
-          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-            StageTrack(colors: row.trackColors, title: row.furthest.title,
-              titleColor: SymbolsOutcome(row).color)
-              .fixedSize()
-            if let why = SymbolsBoard.shortWhy(row) {
-              Text(verbatim: why)
-                .font(Tokens.Typography.annotation)
-                .foregroundStyle(Palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+          // From XXL the why stands under the track: beside it, it was left a column a letter
+          // wide ("watching for its setup" one letter per line).
+          if typeSize.stacksRows {
+            VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+              // Its stage's name wraps here: at its own width a Spanish name ran the row,
+              // chevron and all, past the card's edge.
+              track(row).fixedSize(horizontal: false, vertical: true)
+              why(row)
+            }
+          } else {
+            HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+              track(row).fixedSize()
+              why(row)
             }
           }
         }
@@ -415,6 +427,19 @@ private struct SymbolListRow: View {
     .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
+  }
+
+  private func track(_ row: SymbolRowV1) -> some View {
+    StageTrack(colors: row.trackColors, title: row.furthest.title, titleColor: SymbolsOutcome(row).color)
+  }
+
+  @ViewBuilder private func why(_ row: SymbolRowV1) -> some View {
+    if let why = SymbolsBoard.shortWhy(row) {
+      Text(verbatim: why)
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(Palette.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
   }
 
   /// The bar's time on the Fast movers tab, else when a screener first listed it.
@@ -523,24 +548,54 @@ private struct SymbolTagBadge: View {
 /// wrap, never cut; the three figures are on the Symbols screen's Fast movers tab. No badge: the
 /// row says why it moved, nothing more.
 struct FastMoverLine: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   let mover: FastMoverV1
   let rules: FastMoverRulesV1?
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      SymbolText(mover.symbol)
-        .font(Tokens.Typography.chip)
-        .foregroundStyle(Palette.textPrimary)
-      Text(verbatim: SymbolsBoard.mainReason(mover, rules: rules))
-        .font(Tokens.Typography.subheadline)
-        .foregroundStyle(Palette.warningText)
-        .fixedSize(horizontal: false, vertical: true)
-      Spacer(minLength: 0)
-      Text(verbatim: Format.time(mover.at.date))
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textQuaternary)
+    Group {
+      // From XXL the reason takes the whole width under the symbol and its time: as a middle
+      // column it left the time so narrow that the clock broke ("14:" over "38").
+      if typeSize.stacksRows {
+        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+            symbol
+            Spacer(minLength: 0)
+            time
+          }
+          reason
+        }
+      } else {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          symbol
+          reason
+          Spacer(minLength: 0)
+          time
+        }
+      }
     }
     .accessibilityElement(children: .combine)
+  }
+
+  private var symbol: some View {
+    SymbolText(mover.symbol)
+      .font(Tokens.Typography.chip)
+      .foregroundStyle(Palette.textPrimary)
+  }
+
+  private var reason: some View {
+    Text(verbatim: SymbolsBoard.mainReason(mover, rules: rules))
+      .font(Tokens.Typography.subheadline)
+      .foregroundStyle(Palette.warningText)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  /// When the bar moved; a clock never breaks inside itself.
+  private var time: some View {
+    Text(verbatim: Format.time(mover.at.date))
+      .font(Tokens.Typography.annotation)
+      .foregroundStyle(Palette.textQuaternary)
+      .fixedSize()
   }
 }
 

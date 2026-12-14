@@ -18,19 +18,26 @@ public struct MoverFigure: View {
   }
 
   public var body: some View {
+    // On one line while it fits: a narrow column broke "8.0×" into "8.0" over "×". Wider than
+    // the whole row (Spanish at the largest text sizes) it wraps between words, never cut.
+    ViewThatFits(in: .horizontal) {
+      words.fixedSize()
+      words.fixedSize(horizontal: false, vertical: true)
+    }
+    .padding(.horizontal, Tokens.Space.xs)
+    .background(fired ? Palette.warning.opacity(Tokens.Opacity.wash) : .clear, in: Capsule())
+    .overlay {
+      if fired {
+        Capsule().strokeBorder(Palette.warning.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin)
+      }
+    }
+  }
+
+  private var words: some View {
     Text(verbatim: text)
       .font(Tokens.Typography.captionMono)
       .fontWeight(fired ? .bold : .regular)
       .foregroundStyle(fired ? Palette.warningText : Palette.textQuaternary)
-      // On one line always: a narrow column broke "8.0×" into "8.0" over "×".
-      .fixedSize()
-      .padding(.horizontal, Tokens.Space.xs)
-      .background(fired ? Palette.warning.opacity(Tokens.Opacity.wash) : .clear, in: Capsule())
-      .overlay {
-        if fired {
-          Capsule().strokeBorder(Palette.warning.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin)
-        }
-      }
   }
 }
 

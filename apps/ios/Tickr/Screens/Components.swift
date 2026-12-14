@@ -98,12 +98,6 @@ enum Format {
   }
 }
 
-extension DynamicTypeSize {
-  /// Rows of several parts (a symbol, figures, a tag) stack their parts from XXL up, so words and
-  /// figures stay whole instead of breaking letter by letter (longer Spanish names need it from XXL).
-  var stacksRows: Bool { self >= .xxLarge }
-}
-
 /// A row at ordinary text sizes that becomes a leading-aligned column when the text size
 /// `stacksRows`; alignment and spacing as an `HStack`'s.
 struct RowStack<Content: View>: View {

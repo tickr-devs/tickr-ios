@@ -615,7 +615,13 @@ private struct ChartControls: View {
         }
         VStack(alignment: .leading, spacing: Tokens.Space.s) {
           timeframes
-          following
+          // At the largest text sizes zoom and LIVE ("EN VIVO") are wider than the phone: on a
+          // line of their own they wrap, LIVE under the zoom. Kept at its own width, the line
+          // widened the whole Chart column past both edges of the screen.
+          ChipFlow(spacing: Tokens.Space.s) {
+            zoomButtons
+            live
+          }
         }
       }
       // Candles or a line on a row of its own, as on the design.
@@ -668,31 +674,42 @@ private struct ChartControls: View {
   /// Zoom out, zoom in, and LIVE: the way back to the newest candle, today only.
   private var following: some View {
     HStack(spacing: Tokens.Space.s) {
-      Group {
-        // Dimmed at the zoom's limit: the explicit colour below kept them looking tappable.
-        Button { zoom(by: Tokens.Chart.zoomStep) } label: { HeaderIcon(symbol: "minus").dimmedWhenDisabled() }
-          .disabled(series.map { !viewport.canZoomOut($0) } ?? true)
-          .accessibilityLabel(Text(ChartText.zoomOut))
-        Button { zoom(by: 1 / Tokens.Chart.zoomStep) } label: { HeaderIcon(symbol: "plus").dimmedWhenDisabled() }
-          .disabled(series == nil || !viewport.canZoomIn)
-          .accessibilityLabel(Text(ChartText.zoomIn))
-      }
-      .foregroundStyle(Palette.textPrimary)
-      .buttonStyle(.glyph)
-      if chart.isToday {
-        let following = series.map { viewport.showsEnd($0) } ?? true
-        Button {
-          guard let series else { return }
-          withAnimation(Tokens.Motion.quick) { viewport.followEnd(series) }
-        } label: {
-          Text(ChartText.live).textCase(.uppercase)
-        }
-        .buttonStyle(.chip(selected: following, tone: .accent))
-        .disabled(series == nil)
-        .accessibilityHint(Text(ChartText.liveHint))
-      }
+      zoomButtons
+      live
     }
     .fixedSize()
+  }
+
+  /// Zoom out and in, side by side.
+  private var zoomButtons: some View {
+    HStack(spacing: Tokens.Space.s) {
+      // Dimmed at the zoom's limit: the explicit colour below kept them looking tappable.
+      Button { zoom(by: Tokens.Chart.zoomStep) } label: { HeaderIcon(symbol: "minus").dimmedWhenDisabled() }
+        .disabled(series.map { !viewport.canZoomOut($0) } ?? true)
+        .accessibilityLabel(Text(ChartText.zoomOut))
+      Button { zoom(by: 1 / Tokens.Chart.zoomStep) } label: { HeaderIcon(symbol: "plus").dimmedWhenDisabled() }
+        .disabled(series == nil || !viewport.canZoomIn)
+        .accessibilityLabel(Text(ChartText.zoomIn))
+    }
+    .foregroundStyle(Palette.textPrimary)
+    .buttonStyle(.glyph)
+    .fixedSize()
+  }
+
+  /// Back to the newest candle, on today's chart only.
+  @ViewBuilder private var live: some View {
+    if chart.isToday {
+      let following = series.map { viewport.showsEnd($0) } ?? true
+      Button {
+        guard let series else { return }
+        withAnimation(Tokens.Motion.quick) { viewport.followEnd(series) }
+      } label: {
+        Text(ChartText.live).textCase(.uppercase)
+      }
+      .buttonStyle(.chip(selected: following, tone: .accent))
+      .disabled(series == nil)
+      .accessibilityHint(Text(ChartText.liveHint))
+    }
   }
 
   /// Symbols of the indicators' chip ("ƒx ▾"), and how far its chevron turns while the row is
@@ -770,6 +787,7 @@ private struct ChartControls: View {
 /// ("Bought 15 @ 8.71 → sold 8.95", its result). The header leads to Activity, on the same day.
 private struct DayTrades: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.dynamicTypeSize) private var typeSize
   let symbol: String?
   let trades: [DayTrade]
   let position: Position?
@@ -821,19 +839,57 @@ private struct DayTrades: View {
   }
 
   /// One line of the list: the time, the words (wrapping, never cut) and the result at the end.
+  /// From XXL the words take the whole width and the time and result stand under them: beside
+  /// those two columns the words broke inside (Spanish Compra).
+  @ViewBuilder
   private func row<Result: View>(time: Date, what: AttributedString, @ViewBuilder result: () -> Result) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      Text(time, format: ChartFormat.time)
-        .font(Tokens.Typography.captionMono)
-        .foregroundStyle(Palette.textTertiary)
-      Text(what)
-        .font(Tokens.Typography.callout)
-        .fixedSize(horizontal: false, vertical: true)
-      Spacer(minLength: Tokens.Space.s)
-      result()
-        .font(Tokens.Typography.bodyMono.bold())
+    if typeSize.stacksRows {
+      VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+        words(what)
+        // The time and the result on one line while both fit whole, else the result under
+        // the time: beside it, an amount at AX5 broke inside its number.
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+            clock(time)
+            Spacer(minLength: Tokens.Space.s)
+            figure(result)
+          }
+          VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+            clock(time)
+            figure(result)
+          }
+        }
+      }
+      .accessibilityElement(children: .combine)
+    } else {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        clock(time)
+        words(what)
+        Spacer(minLength: Tokens.Space.s)
+        figure(result)
+      }
+      .accessibilityElement(children: .combine)
     }
-    .accessibilityElement(children: .combine)
+  }
+
+  private func clock(_ time: Date) -> some View {
+    Text(time, format: ChartFormat.time)
+      .font(Tokens.Typography.captionMono)
+      .foregroundStyle(Palette.textTertiary)
+      .fixedSize()
+  }
+
+  private func words(_ what: AttributedString) -> some View {
+    Text(what)
+      .font(Tokens.Typography.callout)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  /// The result, whole: an amount never breaks inside its number.
+  private func figure<Result: View>(_ result: () -> Result) -> some View {
+    result()
+      .font(Tokens.Typography.bodyMono.bold())
+      .fixedSize()
   }
 }
 

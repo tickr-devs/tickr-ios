@@ -61,6 +61,7 @@ struct DecisionsCard: View {
 /// bars in a row and since when, and, when opened, the checks of the newest one.
 private struct DecisionRow: View {
   let run: DecisionRun
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   private var decision: DecisionV1 { run.latest }
 
@@ -98,14 +99,26 @@ private struct DecisionRow: View {
               .font(Tokens.Typography.annotation)
               .foregroundStyle(Palette.textQuaternary)
           }
+          // At large text sizes the time stands under the words: a column of its own at the end
+          // left them so narrow that "ENTER" and the strategy's name broke inside words.
+          if typeSize.stacksRows { time }
         }
-        Spacer(minLength: Tokens.Space.s)
-        Text(decision.at.date, format: ChartFormat.time)
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textQuaternary)
-          .fixedSize()
+        if !typeSize.stacksRows {
+          Spacer(minLength: Tokens.Space.s)
+          time
+        }
       }
     }
+  }
+}
+
+extension DecisionRow {
+  /// When the bot decided.
+  fileprivate var time: some View {
+    Text(decision.at.date, format: ChartFormat.time)
+      .font(Tokens.Typography.annotation)
+      .foregroundStyle(Palette.textQuaternary)
+      .fixedSize()
   }
 }
 
