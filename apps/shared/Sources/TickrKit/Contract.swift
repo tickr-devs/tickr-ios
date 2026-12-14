@@ -210,6 +210,10 @@ public struct StatusV1: Codable, Hashable, Sendable {
   public let stopProgress: StopProgress?
   /// Every own entry working at the broker with nothing filled yet; empty from an older bot.
   public let workingEntries: [WorkingEntry]
+  /// Every position whose close is under way or stuck; empty while none is, and from an older bot.
+  /// Only the API's answer carries it, read from the bot's database; status.json has none.
+  public var closes: [PositionCloseV1] { closesShown ?? [] }
+  private let closesShown: [PositionCloseV1]?
   public let schemaVersion: Int
   /// Who decides this run's entries (docs/api.md, "Decider"); nil from an older API.
   public let decider: DeciderV1?
@@ -238,6 +242,7 @@ public struct StatusV1: Codable, Hashable, Sendable {
     case protectionInForce = "protection_in_force"
     case stopProgress = "stop_progress"
     case workingEntries = "working_entries"
+    case closes
     case schemaVersion = "schema_version"
   }
 
@@ -275,6 +280,7 @@ public struct StatusV1: Codable, Hashable, Sendable {
     protectionInForceShown = try c.decodeIfPresent([ProtectionValue].self, forKey: .protectionInForce)
     stopProgress = try c.decodeIfPresent(StopProgress.self, forKey: .stopProgress)
     workingEntries = try c.decodeIfPresent([WorkingEntry].self, forKey: .workingEntries) ?? []
+    closesShown = try c.decodeIfPresent([PositionCloseV1].self, forKey: .closes)
     decider = try c.decodeIfPresent(DeciderV1.self, forKey: .decider)
   }
 
@@ -313,6 +319,7 @@ public struct StatusV1: Codable, Hashable, Sendable {
     try c.encodeIfPresent(protectionInForceShown, forKey: .protectionInForce)
     try c.encodeNullable(stopProgress, forKey: .stopProgress)
     try c.encode(workingEntries, forKey: .workingEntries)
+    try c.encodeIfPresent(closesShown, forKey: .closes)
     // Only the API's answer carries `decider`; the bot's status file has none (docs/api.md, "Decider").
     try c.encodeIfPresent(decider, forKey: .decider)
   }
