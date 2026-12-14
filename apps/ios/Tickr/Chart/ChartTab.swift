@@ -42,7 +42,9 @@ struct ChartTab: View {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
         ConnectionPrompt()
         if let url = app.connection.url {
+          // Dimmed while the link is down, as every other tab's content; the day bar above stays.
           content(url)
+            .linkDownDimmed()
         }
       }
       // The design's gap between the top bar and the symbol chips: without it the chips sat
