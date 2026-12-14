@@ -41,4 +41,8 @@ public enum LabChoiceWords {
   public static var candidate: LocalizedStringResource {
     LocalizedStringResource("kit.labChoice.candidate", defaultValue: "Candidate", bundle: bundle)
   }
+  /// A version under its strategy's name: "v3.2" (`StrategyName.version`).
+  public static func version(_ version: String) -> String {
+    String(localized: LocalizedStringResource("kit.labChoice.version", defaultValue: "v\(version)", bundle: bundle))
+  }
 }
