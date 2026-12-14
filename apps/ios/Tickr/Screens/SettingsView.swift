@@ -136,9 +136,13 @@ struct SettingsView: View {
       }
       // The design's commands under the state (board PCalSettings): Pause new entries (or Resume)
       // and Stop bot, which opens bot control (its Stop card is held there), while it runs; Start
-      // the bot's held card (preflight first) when stopped.
-      if running && model.canCommand {
+      // the bot's held card (preflight first) when stopped. A pause card just pressed stays until
+      // it showed done.
+      if running && model.canCommand || model.phase(.entryStop(on: true)) != .ready
+        || model.phase(.entryStop(on: false)) != .ready {
         EntriesCard(status: status)
+      }
+      if running && model.canCommand {
         Button { showControl = true } label: {
           Label { Text(L10n.Control.stopBot) } icon: { Image(systemName: BotControl.stopSymbol) }
         }

@@ -67,9 +67,9 @@ public struct DaySwitch<Face: View>: View {
   }
 }
 
-/// The day button's capsule (the board's `.daycap`): the chip fill under a strong outline, the day
-/// in `Typography.button`, pressed in while held; `Size.dayButton` tall, a `touchTarget`. On a
-/// `Menu`, with `.menuStyle(.button)`.
+/// A day capsule button (the board's `.daycap`, the Chart tab's day): the chip fill under a strong
+/// outline, the label in `Typography.button`, pressed in while held; `Size.dayButton` tall, a
+/// `touchTarget`. On a `Menu`, with `.menuStyle(.button)`.
 public struct DayButtonStyle: ButtonStyle {
   public init() {}
 
