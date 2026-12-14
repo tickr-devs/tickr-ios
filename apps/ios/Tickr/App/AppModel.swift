@@ -201,6 +201,10 @@ final class AppModel {
   var status: StatusV1? { response?.status }
   /// This moment on the bot's clock.
   var botNow: Date { botTime(now()) }
+  /// The moment prices are judged at, on the bot's clock: now while the link is live; while it is
+  /// down, the last answer's, so the screens keep the figures as of then (board PSockConn,
+  /// variant D: "prices as of 10:42") instead of dropping them to "—" a few seconds into the cut.
+  var pricesAt: Date { connectionMessage?.lastAnswer.map(botTime) ?? botNow }
   /// A moment of this phone's clock (a TimelineView's tick) on the bot's clock.
   func botTime(_ local: Date) -> Date { local.addingTimeInterval(botClockOffset) }
   /// Whether `marks` are current on the bot's clock, within the status stale limit of its
@@ -208,7 +212,7 @@ final class AppModel {
   func isCurrent(_ marks: PositionMarks) -> Bool {
     guard let settings else { return false }
     let limit = NSDecimalNumber(decimal: settings.statusStaleSeconds.value).doubleValue
-    return marks.isFresh(now: botNow, staleSeconds: limit)
+    return marks.isFresh(now: pricesAt, staleSeconds: limit)
   }
   /// The bot's trading day: today in New York on the bot's clock.
   var today: WireDate { WireDate(newYorkDateOf: botNow) }
@@ -334,7 +338,7 @@ final class AppModel {
 
   /// The live price of `symbol` now, from the bot's quotes; nil when there is none (`LivePrice`).
   func livePrice(_ symbol: String) -> LivePrice? {
-    quotes.price(symbol, now: botNow, settings: settings)
+    quotes.price(symbol, now: pricesAt, settings: settings)
   }
 
   private func restart() {

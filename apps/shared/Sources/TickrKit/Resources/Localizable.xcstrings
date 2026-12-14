@@ -3668,13 +3668,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "as of %@ · not live"
+            "value" : "prices as of %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "a las %@ · no en vivo"
+            "value" : "precios de las %@"
           }
         }
       }

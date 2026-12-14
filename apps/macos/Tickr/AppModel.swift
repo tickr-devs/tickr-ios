@@ -458,6 +458,10 @@ public final class AppModel {
   }
   /// This moment on the bot's clock.
   public var botNow: Date { botTime(now()) }
+  /// The moment prices are judged at, on the bot's clock: now while the link is live; while it is
+  /// down, the last answer's, so the screens keep the figures as of then (board PSockConn,
+  /// variant D) instead of dropping them to "—" a few seconds into the cut.
+  public var pricesAt: Date { connectionMessage?.lastAnswer.map(botTime) ?? botNow }
   /// A moment of this Mac's clock (a TimelineView's tick) on the bot's clock.
   public func botTime(_ local: Date) -> Date { local.addingTimeInterval(botClockOffset) }
   /// The bot's trading day: today in New York on the bot's clock.
@@ -490,7 +494,7 @@ public final class AppModel {
       let read = barsBySymbol[position.symbol]?.bars ?? []
       let bars = read.filter { $0.start.date >= since }
       let last = read.last
-      let fresh = last.map { barIsFresh(start: $0.start.date, now: botNow) } ?? false
+      let fresh = last.map { barIsFresh(start: $0.start.date, now: pricesAt) } ?? false
       return PositionRow(position: position, lastBarClose: fresh ? last?.close.value : nil, lastBarAt: last?.start.date,
         closes: [position.entryPrice.value] + bars.map(\.close.value),
         closeTimes: [position.openedAt.date] + bars.map { $0.start.date.addingTimeInterval(Self.barSeconds) },
@@ -765,7 +769,7 @@ public final class AppModel {
 
   /// The live price of `symbol` now, from the bot's quotes; nil when there is none (`LivePrice`).
   public func livePrice(_ symbol: String) -> LivePrice? {
-    quotes.price(symbol, now: botNow, settings: settings)
+    quotes.price(symbol, now: pricesAt, settings: settings)
   }
 
   public func stop() {
@@ -1482,9 +1486,9 @@ public final class AppModel {
         // An answer the chart's budget left empty, or an older one, never replaces newer bars.
         if !Self.isOlder(fresh, than: barsBySymbol[symbol]) { barsBySymbol[symbol] = fresh }
       } catch {
+        // A failed read keeps the bars read before: the link going down shows the figures as of
+        // then (`pricesAt`); a position never read still shows its entry and stop, "last" empty.
         guard asked == link else { return }
-        // The position still shows its entry and stop; only "last" stays empty.
-        barsBySymbol[symbol] = nil
       }
     }
     // Bars of closed positions are not kept.
