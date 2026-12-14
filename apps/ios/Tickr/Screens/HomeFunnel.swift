@@ -110,7 +110,7 @@ struct FunnelCard: View {
         }
       }
       // decorative: funnel sheet dots (mockup v159)
-      .overlay { FunnelDrops(moving: moving && current) }
+      .funnelDrops(moving: moving && current)
       CardFooterLink(L10n.Flow.symbolsAtEachStage) { pick(.symbols(.stage(.screeners))) }
     }
   }
