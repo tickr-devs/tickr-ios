@@ -161,9 +161,10 @@ public enum Board {
         tone: .teal))
       events.append(Event(
         id: "\(positionID)\(position.symbol)\(stopID)", time: position.openedAt.date,
-        tag: stopTag(position.stop.state),
+        // While the bot sells the position its stop is off on purpose: the event says the close, amber.
+        tag: status.isClosing(position.symbol) ? String(localized: CloseStepText.closing) : stopTag(position.stop.state),
         text: "\(position.symbol) \(position.stop.price?.text ?? String(localized: L10n.noPrice))",
-        tone: position.stop.state.isProtected ? .green : .red))
+        tone: position.stop.state.isProtected ? .green : status.isClosing(position.symbol) ? .amber : .red))
     }
     for fence in status.fences {
       events.append(Event(

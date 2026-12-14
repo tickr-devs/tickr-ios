@@ -16,6 +16,10 @@ struct CloseCoverTests {
     let headline = Headline.make(response: response, readFailed: false)
     #expect(headline.severity == .attention)
     #expect(headline.text == String(localized: L10n.headlineClosing("ABCD")))
+    // The ticker's stop event says the close, amber, not a red missing stop.
+    let stop = try #require(Board.events(status).first { $0.text.hasPrefix("ABCD ") && $0.tag != String(localized: L10n.tagOpen) })
+    #expect(stop.tone == .amber)
+    #expect(stop.tag == String(localized: CloseStepText.closing))
   }
 
   @Test func aStuckCloseIsNotClosing() throws {

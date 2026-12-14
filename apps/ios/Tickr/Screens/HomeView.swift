@@ -682,7 +682,8 @@ private struct PositionRow: View {
       RowStack(spacing: Tokens.Space.m) {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
           HStack(spacing: Tokens.Space.s) {
-            StopGlyph(state: position.stop.state, symbol: position.symbol, price: position.stop.price)
+            StopGlyph(state: model.status?.coverState(position) ?? position.stop.state, symbol: position.symbol,
+              price: position.stop.price)
             SymbolText(position.symbol)
               .font(Tokens.Typography.headlineMono)
               .foregroundStyle(Palette.textPrimary)

@@ -124,7 +124,7 @@ public struct Headline: Equatable, Sendable {
       case let count: return String(localized: L10n.headlineEntriesWorking(count))
       }
     }
-    let protected = positions.filter { status.isCovered($0) }.count
+    let protected = positions.filter { $0.stop.state.isProtected }.count
     let entries = status.workingEntries.count
     guard entries > 0 else { return String(localized: L10n.headlineProtectedPositions(positions.count, protected)) }
     // With entries working the positions' part is the board's short one while every stop is

@@ -218,7 +218,8 @@ struct MenuPosition: View {
       // As designed: shield and Stop | Entry | Now, each word with its price.
       HStack {
         HStack(spacing: Tokens.Space.xs + Tokens.Space.xxs) {
-          StopGlyph(state: position.stop.state, symbol: position.symbol, price: position.stop.price)
+          StopGlyph(state: model.status?.coverState(position) ?? position.stop.state, symbol: position.symbol,
+            price: position.stop.price)
           if let stop = position.stop.price?.value {
             Text(L10n.MenuBar.stop(Format.price(stop)))
               .hint(L10n.Position.stopLevel(Format.price(stop)))

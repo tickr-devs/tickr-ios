@@ -528,8 +528,9 @@ private struct LiveFlowCard: View {
 
   /// Today's symbols, each at its furthest stage.
   private var marks: [FlowMark] {
-    FlowBoard.marks(flow: model.flow, skipped: model.skipped,
-      positions: model.isLive ? model.status?.positions ?? [] : [])
+    let status = model.isLive ? model.status : nil
+    return FlowBoard.marks(flow: model.flow, skipped: model.skipped, positions: status?.positions ?? [],
+      closing: Set((status?.positions ?? []).map(\.symbol).filter { status?.isClosing($0) ?? false }))
   }
 
   private func stages(_ marks: [FlowMark]) -> [Pipeline.Stage] {
