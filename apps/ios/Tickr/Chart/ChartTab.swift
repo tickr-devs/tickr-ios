@@ -787,6 +787,7 @@ private struct ChartControls: View {
 /// ("Bought 15 @ 8.71 → sold 8.95", its result). The header leads to Activity, on the same day.
 private struct DayTrades: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.dynamicTypeSize) private var typeSize
   let symbol: String?
   let trades: [DayTrade]
   let position: Position?
@@ -838,19 +839,46 @@ private struct DayTrades: View {
   }
 
   /// One line of the list: the time, the words (wrapping, never cut) and the result at the end.
+  /// From XXL the words take the whole width and the time and result stand under them: beside
+  /// those two columns the words broke inside (Spanish Compra).
+  @ViewBuilder
   private func row<Result: View>(time: Date, what: AttributedString, @ViewBuilder result: () -> Result) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      Text(time, format: ChartFormat.time)
-        .font(Tokens.Typography.captionMono)
-        .foregroundStyle(Palette.textTertiary)
-      Text(what)
-        .font(Tokens.Typography.callout)
-        .fixedSize(horizontal: false, vertical: true)
-      Spacer(minLength: Tokens.Space.s)
-      result()
-        .font(Tokens.Typography.bodyMono.bold())
+    if typeSize.stacksRows {
+      VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+        words(what)
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          clock(time)
+          Spacer(minLength: Tokens.Space.s)
+          figure(result)
+        }
+      }
+      .accessibilityElement(children: .combine)
+    } else {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        clock(time)
+        words(what)
+        Spacer(minLength: Tokens.Space.s)
+        figure(result)
+      }
+      .accessibilityElement(children: .combine)
     }
-    .accessibilityElement(children: .combine)
+  }
+
+  private func clock(_ time: Date) -> some View {
+    Text(time, format: ChartFormat.time)
+      .font(Tokens.Typography.captionMono)
+      .foregroundStyle(Palette.textTertiary)
+  }
+
+  private func words(_ what: AttributedString) -> some View {
+    Text(what)
+      .font(Tokens.Typography.callout)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private func figure<Result: View>(_ result: () -> Result) -> some View {
+    result()
+      .font(Tokens.Typography.bodyMono.bold())
   }
 }
 

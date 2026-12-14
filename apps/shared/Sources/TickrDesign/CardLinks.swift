@@ -230,6 +230,7 @@ struct CardFooterLinkStyle: ButtonStyle {
 /// header link), laid out by `CardHeaderLayout` so every card's title keeps the card's own inset
 /// from its top edge whatever control it carries.
 public struct CardTitleRow<Trailing: View>: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   let label: CardLabel
   let reach: CGFloat
   let trailing: Trailing
@@ -250,11 +251,26 @@ public struct CardTitleRow<Trailing: View>: View {
   }
 
   public var body: some View {
-    CardHeaderLayout(reach: reach) {
-      label
-      trailing
+    // From XXL the control stands under the title: beside it, the title's half of the row is
+    // too narrow at those sizes and long words (Spanish OPERACIONES) break inside.
+    if typeSize.stacksRows {
+      VStack(alignment: .leading, spacing: Tokens.Space.s) {
+        label
+        trailing
+      }
+    } else {
+      CardHeaderLayout(reach: reach) {
+        label
+        trailing
+      }
     }
   }
+}
+
+extension DynamicTypeSize {
+  /// Rows of several parts (a symbol, figures, a tag) stack their parts from XXL up, so words and
+  /// figures stay whole instead of breaking letter by letter (longer Spanish names need it from XXL).
+  public var stacksRows: Bool { self >= .xxLarge }
 }
 
 /// A card's header: a title (first subview) and at most one control (second), the control
