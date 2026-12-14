@@ -338,17 +338,17 @@ private struct AgeLine: View {
     let lastAnswer = Self.lastKnown(model.connectionState)
     let freshness = lastAnswer == nil
       ? ConnectionFreshness.color(response: model.response, fetchError: model.fetchError, rests: model.restsBySchedule)
-      : Palette.warning
+      : Palette.textQuaternary
     return HStack(spacing: Tokens.Space.xs) {
       PulseDot(freshness, size: Tokens.Size.dotSmall, pulsing: isToday && fresh, event: freshness)
-      // While the link is down the numbers above are the last answer's: "as of 12:23 · not
-      // live", never an age that sounds current (board ConnState).
+      // While the link is down the numbers above are the last answer's (`AppModel.pricesAt`):
+      // "prices as of 12:23", quiet, since the header already speaks (board PSockConn, variant D).
       Text(lastAnswer.map(ConnectionMessage.asOf) ?? line(isToday: isToday, now: now))
         .contentTransition(.numericText())
         .fixedSize(horizontal: false, vertical: true)
     }
     .font(Tokens.Typography.annotation)
-    .foregroundStyle(lastAnswer == nil ? Palette.textQuaternary : Palette.warningText)
+    .foregroundStyle(Palette.textQuaternary)
   }
 
   /// The time of the last answer while the screen shows it as the last known data.

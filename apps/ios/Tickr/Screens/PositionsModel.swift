@@ -60,6 +60,9 @@ final class PositionsModel {
     for position in status.positions {
       guard let bars = try? await DayBars.read(client(url), symbol: position.symbol, day: day, today: day,
         waiting: .capture) else {
+        // A failed read keeps the marks read before: the link going down shows the figures as
+        // of then (`AppModel.pricesAt`), never "waits for bars" over a position it had bars for.
+        read[position.symbol] = barMarks[position.symbol]
         continue
       }
       read[position.symbol] = PositionMarks(bars: bars.bars, entry: position.entryPrice.value,
