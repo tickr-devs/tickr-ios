@@ -39,7 +39,11 @@ struct PositionsView: View {
           ContentUnavailableView {
             Label { Text(L10n.Positions.none) } icon: { Image(systemName: EmptyState.nothingSymbol) }
           } description: {
-            if let block = status.entryBlock {
+            if model.restsBySchedule {
+              // Off by its schedule: the last run's block ("The bot is stopped.") is history and
+              // would contradict Home; say what Home's headline says ("Bot is off until …").
+              Text(verbatim: model.headline.text)
+            } else if let block = status.entryBlock {
               Text(verbatim: ApiText.entryBlock(block))
             } else {
               Text(L10n.Positions.watching)

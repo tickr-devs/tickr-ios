@@ -179,7 +179,8 @@ final class ChartModel {
         // The app's one shown day, as every tab.
         selectedDay = shown
       } else if selectedDay == nil || !days.contains(where: { $0.day == selectedDay }) {
-        selectedDay = days.first?.day
+        // Today unrecorded: the last session, never a weekend or holiday the bot happened to run on.
+        selectedDay = (days.lastSession ?? days.first)?.day
       }
       try await loadDay(url, preferring: preferred, request: request)
       if request == latestRequest { phase = .loaded }

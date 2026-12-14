@@ -73,3 +73,15 @@ public enum DaySession: String, Sendable {
   /// No session: a weekend or a market holiday.
   case closed = "none"
 }
+
+extension Array where Element == DaySummary {
+  /// The newest listed day the market traded, by the bot's calendar: a weekend or holiday the bot
+  /// happened to run on (`DaySession.closed`) is never "the last session". A day whose session is
+  /// unknown counts as a trading day (never guessed closed). Nil when every listed day is closed.
+  public var lastSession: DaySummary? { first { $0.session != .closed } }
+
+  /// Whether the bot's calendar marks `day` as closed (no session). False when `day` is not listed.
+  public func isClosed(_ day: WireDate) -> Bool {
+    first { $0.day == day }?.session == .closed
+  }
+}
