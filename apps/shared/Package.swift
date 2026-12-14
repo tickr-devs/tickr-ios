@@ -34,7 +34,9 @@ let package = Package(
     .testTarget(
       name: "TickrKitTests",
       dependencies: ["TickrKit", .product(name: "FactoryTesting", package: "Factory")]),
-    .testTarget(name: "TickrDesignTests", dependencies: ["TickrDesign", "TickrKit"]),
+    .testTarget(
+      name: "TickrDesignTests",
+      dependencies: ["TickrDesign", "TickrKit", .product(name: "FactoryTesting", package: "Factory")]),
   ],
   swiftLanguageModes: [.v6]
 )

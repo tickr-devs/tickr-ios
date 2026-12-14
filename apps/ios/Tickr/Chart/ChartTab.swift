@@ -584,38 +584,44 @@ private struct SymbolChips: View {
   }
 
   private var chips: some View {
-    ScrollView(.horizontal) {
-      HStack(spacing: Tokens.Space.s) {
+    // A day lists well over a thousand symbols with bars: only the chips in view are built (lazy),
+    // and the open and traded sets are made once per update, not searched per chip.
+    let open = Set(chart.openSymbols)
+    let traded = Set(chart.day?.trades.map(\.symbol) ?? [])
+    return ScrollView(.horizontal) {
+      LazyHStack(spacing: Tokens.Space.s) {
         ForEach(chart.symbols, id: \.self) { symbol in
-          let selected = symbol == chart.symbol
-          let open = chart.openSymbols.contains(symbol)
-          let traded = chart.day?.trades.contains { $0.symbol == symbol } ?? false
-          Button {
-            Task { await chart.show(symbol: symbol, from: url) }
-          } label: {
-            // As on the design, one dot after the symbol: teal for an open position (pulsing only
-            // while the status saying so is current), the chip's ink for a symbol the bot traded.
-            HStack(spacing: Tokens.Space.xs) {
-              Text(symbol)
-              if open {
-                // One pulse when the position changes at the broker: filled, stop placed or
-                // verified, quantity changed; still in between.
-                PulseDot(Palette.accent, size: Tokens.Size.dotSmall, pulsing: app.response?.stale == false,
-                  event: positionEvent(symbol))
-                  .accessibilityLabel(Text(ChartText.openPosition))
-              } else if traded {
-                Circle()
-                  .fill(selected ? Palette.infoText : Palette.textSecondary)
-                  .frame(width: Tokens.Size.dotSmall, height: Tokens.Size.dotSmall)
-                  .accessibilityLabel(Text(ChartText.traded))
-              }
-            }
-          }
-          .buttonStyle(.chip(selected: selected))
+          chip(symbol, open: open.contains(symbol), traded: traded.contains(symbol))
         }
       }
     }
     .withoutScrollIndicators()
+  }
+
+  private func chip(_ symbol: String, open: Bool, traded: Bool) -> some View {
+    let selected = symbol == chart.symbol
+    return Button {
+      Task { await chart.show(symbol: symbol, from: url) }
+    } label: {
+      // As on the design, one dot after the symbol: teal for an open position (pulsing only
+      // while the status saying so is current), the chip's ink for a symbol the bot traded.
+      HStack(spacing: Tokens.Space.xs) {
+        Text(symbol)
+        if open {
+          // One pulse when the position changes at the broker: filled, stop placed or
+          // verified, quantity changed; still in between.
+          PulseDot(Palette.accent, size: Tokens.Size.dotSmall, pulsing: app.response?.stale == false,
+            event: positionEvent(symbol))
+            .accessibilityLabel(Text(ChartText.openPosition))
+        } else if traded {
+          Circle()
+            .fill(selected ? Palette.infoText : Palette.textSecondary)
+            .frame(width: Tokens.Size.dotSmall, height: Tokens.Size.dotSmall)
+            .accessibilityLabel(Text(ChartText.traded))
+        }
+      }
+    }
+    .buttonStyle(.chip(selected: selected))
   }
 }
 

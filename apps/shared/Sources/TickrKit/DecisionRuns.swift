@@ -66,11 +66,11 @@ public struct DecisionList: Hashable, Sendable {
 /// The order of the chart's symbol chips: open positions first, then symbols traded that day
 /// (most recent first), then every other symbol with bars, each once and only if it has bars.
 public enum ChartSymbols {
+  /// Linear in the symbols: a day lists well over a thousand, and the chips read this on every
+  /// update of the screen.
   public static func ordered(_ symbols: [String], open: [String], traded: [String]) -> [String] {
-    var result: [String] = []
-    for symbol in open + traded.reversed() + symbols where symbols.contains(symbol) && !result.contains(symbol) {
-      result.append(symbol)
-    }
-    return result
+    let withBars = Set(symbols)
+    var seen = Set<String>()
+    return (open + traded.reversed() + symbols).filter { withBars.contains($0) && seen.insert($0).inserted }
   }
 }
