@@ -134,7 +134,7 @@ final class LaunchFlightView: UIView {
 
   init() {
     super.init(frame: .zero)
-    backdrop.backgroundColor = Palette.backgroundUIKit
+    backdrop.backgroundColor = Palette.uiKit(Palette.background)
     addSubview(backdrop)
     mark.view.backgroundColor = .clear
     mark.view.isHidden = true

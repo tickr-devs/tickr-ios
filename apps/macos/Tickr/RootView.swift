@@ -840,6 +840,7 @@ struct ConnectionStatus: View {
   }
 
   private var whole: some View {
+    #if os(macOS)
     TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
       HStack(spacing: Self.dotGap) {
         dot
@@ -849,17 +850,26 @@ struct ConnectionStatus: View {
           .multilineTextAlignment(.trailing)
           .fixedSize(horizontal: false, vertical: true)
       }
-      #if os(macOS)
       .frame(width: Self.width, alignment: .trailing)
-      #else
-      // The iPad's navigation bar lays its items out itself and draws iOS's larger type: the
-      // text keeps one line at its own width ("actualizado hace 1 s" wrapped in the Mac's width).
-      .fixedSize()
-      #endif
     }
     .tip(Text(verbatim: model.headline.text))
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(Self.id)
+    #else
+    // Any SwiftUI update inside the iPad's navigation bar items makes UIKit lay out the whole
+    // window again (UINavigationController recomputes its children's content insets): a text
+    // ticking in a TimelineView there kept the main thread busy 500-700 ms of every second on
+    // Overview. The age is a UIKit label that sets its own text each second instead, so
+    // SwiftUI updates the item only when the model changes. The label is the item's
+    // accessibility element (the dot is hidden), so VoiceOver reads the age as it is now.
+    HStack(spacing: Self.dotGap) {
+      dot
+      NavigationBarAge { [model] in Self.text(model, now: model.botTime(.now)) }
+        .fixedSize()
+        .accessibilityIdentifier(Self.id)
+    }
+    .tip(Text(verbatim: model.headline.text))
+    #endif
   }
 
   private var isFresh: Bool { model.response?.stale == false && model.fetchError == nil }
@@ -874,7 +884,10 @@ struct ConnectionStatus: View {
   }
 
   /// "updated 3 s ago" (mockup Main: no address); the bot's address until its first status.
-  private func text(now: Date) -> String {
+  private func text(now: Date) -> String { Self.text(model, now: now) }
+
+  /// The same for `model`, read where no view holds it (the iPad's ticking label).
+  private static func text(_ model: AppModel, now: Date) -> String {
     guard let written = model.status?.writtenAt.date else { return model.baseURL.host() ?? model.baseURL.absoluteString }
     return String(localized: L10n.Toolbar.updated(Format.age(since: written, now: now)))
   }
@@ -1013,3 +1026,80 @@ struct TitleBarDemoBadge: View {
     }
   }
 }
+
+#if os(iOS)
+/// The status's age in the iPad's navigation bar (`ConnectionStatus`): a UIKit label that asks
+/// `text` for its words every `Tokens.Motion.clockTickSeconds` and sets them itself, outside
+/// SwiftUI's updates. It is as wide as the words' shape (`FigureShapes`), so its width changes
+/// only when the age gains or loses a digit or a unit, not on every tick.
+private struct NavigationBarAge: UIViewRepresentable {
+  let text: @MainActor () -> String
+
+  func makeUIView(context: Context) -> NavigationBarAgeLabel {
+    NavigationBarAgeLabel(text: text)
+  }
+
+  func updateUIView(_ label: NavigationBarAgeLabel, context: Context) {
+    label.source = text
+    label.refresh()
+  }
+}
+
+/// The label of `NavigationBarAge`: the subheadline's monospaced type at the reader's text size,
+/// in the quaternary text colour.
+private final class NavigationBarAgeLabel: UILabel {
+  /// The words now.
+  var source: @MainActor () -> String
+  /// The words with every digit as one digit: what the label's width follows.
+  private var shape = ""
+  /// The loop that sets the words each tick, while the label is in a window.
+  private var ticking: Task<Void, Never>?
+
+  init(text: @escaping @MainActor () -> String) {
+    source = text
+    super.init(frame: .zero)
+    let base = UIFont.monospacedSystemFont(ofSize: TextMeasure.pointSize(.subheadline, at: .large), weight: .regular)
+    font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: base)
+    adjustsFontForContentSizeCategory = true
+    textColor = Palette.uiKit(Palette.textQuaternary)
+    textAlignment = .right
+    registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (label: Self, _) in
+      label.invalidateIntrinsicContentSize()
+    }
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { nil }
+
+  override var intrinsicContentSize: CGSize {
+    guard let font else { return .zero }
+    return CGSize(width: TextMeasure.width(shape, font: font), height: TextMeasure.lineHeight(font))
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    ticking?.cancel()
+    ticking = nil
+    guard window != nil else { return }
+    refresh()
+    ticking = Task { [weak self] in
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .seconds(Tokens.Motion.clockTickSeconds))
+        guard let self else { return }
+        self.refresh()
+      }
+    }
+  }
+
+  /// Sets the words now; a new shape sets a new width.
+  func refresh() {
+    let words = source()
+    guard words != text else { return }
+    text = words
+    let newShape = FigureShapes.shapes([words]).first ?? words
+    guard newShape != shape else { return }
+    shape = newShape
+    invalidateIntrinsicContentSize()
+  }
+}
+#endif
