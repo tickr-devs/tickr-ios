@@ -75,6 +75,12 @@ struct SheetFit: ViewModifier {
   func body(content: Content) -> some View {
     #if os(iOS)
     content
+      // A sheet has no tab bar: the bottom margin a tab's screen keeps for its bar (`tabRoot`)
+      // reaches a sheet opened from outside that screen's scroll view (the day switch in the
+      // navigation bar) through the environment. The scroll view's content then ran 16 pt past
+      // what the sheet was fitted to, the chevron showed over the last row with nothing below it,
+      // and the sheet was that much short.
+      .contentMargins(.bottom, 0, for: .scrollContent)
       // The sheet's area for a scroll view that is not inside a `NavigationStack` (`sheetFitArea()`).
       .sheetFitArea()
       .environment(fitting)
