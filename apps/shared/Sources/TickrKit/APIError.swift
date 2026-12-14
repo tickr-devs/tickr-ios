@@ -49,6 +49,22 @@ public enum ErrorText {
     error is CancellationError ? nil : text(error)
   }
 
+  /// Whether `error` is the link's, not the bot's answer: no network, the bot unreachable, or the
+  /// live socket down or reconnecting (the app back from the background). Such a read says
+  /// nothing about the document: the header's connection state speaks for the link, so a card
+  /// keeps what it shows and never says the bot "could not build" it.
+  public static func isLinkFailure(_ error: Error) -> Bool {
+    switch error {
+    case let api as APIError:
+      switch api {
+      case .unreachable, .offline: return true
+      default: return false
+      }
+    case is URLError, is UnsentRequest: return true
+    default: return false
+    }
+  }
+
   /// Always a sentence, for a failure the person must see even when it was cancelled (a
   /// command that may not have been sent).
   public static func text(_ error: Error) -> String {

@@ -50,6 +50,8 @@ final class WatchingModel {
       read.answered()
     } catch is CancellationError {
       return
+    } catch where ErrorText.isLinkFailure(error) {
+      return  // the link's: the header speaks for it, the card keeps its rows
     } catch {
       read.failed(ErrorText.text(error))
     }

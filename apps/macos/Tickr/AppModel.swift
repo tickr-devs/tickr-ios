@@ -1351,6 +1351,10 @@ public final class AppModel {
       }
       self[keyPath: card].answered(at: now())
       keep(day) { $0[keyPath: kept] = value }
+    case .failure(let error) where ErrorText.isLinkFailure(error):
+      // The link's failure (the socket reconnecting after sleep): the header speaks for it, and
+      // the card keeps what it shows.
+      break
     case .failure(let error):
       if !self[keyPath: card].keepsShown { self[keyPath: document] = nil }
       self[keyPath: card].failed(Self.describe(error))
