@@ -79,37 +79,6 @@ extension L10n {
     }
   }
   /// The state in a word: reads fail for less than a minute.
-  // MARK: The header's state (board PSockConn, variant D)
-
-  /// The header's title while the app reconnects by itself.
-  static var connectionHeaderConnecting: LocalizedStringResource {
-    LocalizedStringResource("kit.connection.header.connecting", defaultValue: "Connecting…", bundle: bundle)
-  }
-  /// The header's title once the bot stops answering.
-  static var connectionHeaderNone: LocalizedStringResource {
-    LocalizedStringResource("kit.connection.header.none", defaultValue: "No connection", bundle: bundle)
-  }
-  /// Under the header's title while it reconnects; argument: the last answer's time ("10:42").
-  static func connectionHeaderShowing(_ time: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.header.showing", defaultValue: "showing \(time)", bundle: bundle)
-  }
-  /// Under the header's title once the bot stops answering; argument: the last answer's time.
-  static func connectionHeaderSince(_ time: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.header.since", defaultValue: "since \(time) · Try now ›", bundle: bundle)
-  }
-  /// Under the header's title with no answer since the app opened.
-  static var connectionHeaderTryNow: LocalizedStringResource {
-    LocalizedStringResource("kit.connection.header.tryNow", defaultValue: "Try now ›", bundle: bundle)
-  }
-  /// The Mac's and the iPad's status line while the app reconnects by itself.
-  static var connectionStatusReconnecting: LocalizedStringResource {
-    LocalizedStringResource("kit.connection.status.reconnecting", defaultValue: "Reconnecting…", bundle: bundle)
-  }
-  /// The same once the bot stops answering; argument: the last answer's time.
-  static func connectionStatusNoneSince(_ time: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.status.noneSince", defaultValue: "No connection since \(time)", bundle: bundle)
-  }
-
   static var connectionWordReconnecting: LocalizedStringResource {
     LocalizedStringResource("kit.connection.word.reconnecting", defaultValue: "Reconnecting", bundle: bundle)
   }
