@@ -39,9 +39,9 @@ extension Tokens {
     public static let compact = Font.system(size: compactSize, weight: .semibold)
     /// The compact island's day result: the system font, narrower than a monospaced one, with
     /// tabular digits (`monospacedDigit` where it is drawn), so a change never shifts it.
-    public static let compactFigure = Font.system(size: compactSize, weight: .semibold)
+    public static let compactFigure = Font.system(size: compactSize, weight: .medium)
     /// The compact island's second line.
-    public static let compactCaption = Font.system(size: compactCaptionSize, weight: .medium)
+    public static let compactCaption = Font.system(size: compactCaptionSize, weight: .regular)
     /// The day result in the card's header.
     public static let headerFigure = Font.system(size: headerFigureSize, weight: .bold, design: .monospaced)
     /// "Updated 0:12" under the header's result, and the count chip.
