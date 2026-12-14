@@ -549,8 +549,8 @@ private struct AdvancedSettings: View {
 }
 
 /// The design's "Bot" card: the bot's state with a power glyph, Start (the API starts the bot
-/// job on its host, which runs the morning check first) and Stop (the stop-bot command, refused by
-/// the bot while a trade is open). Stop asks first, inside the card, as the design draws the
+/// job on its host, which runs the morning check first), Stop (the stop-bot command, refused by
+/// the bot while a trade is open) and, while it runs, Pause new entries. Stop asks first, inside the card, as the design draws the
 /// question; Start does not, as on the board.
 private struct BotServiceCard: View {
   @Environment(AppModel.self) private var model
@@ -560,6 +560,8 @@ private struct BotServiceCard: View {
   static let serviceSymbol = "power"
   /// Symbol of the Start button.
   static let startSymbol = "play.fill"
+  /// Accessibility id of the card's pause command, apart from the Safety card's.
+  static let pauseID = "settings-pause-entries"
 
   var body: some View {
     SettingsCard(L10n.Common.bot) {
@@ -590,6 +592,11 @@ private struct BotServiceCard: View {
       }
       if askingStop {
         stopQuestion
+      }
+      // Pause new entries (or Resume) beside the bot's Start and Stop (board PCalSettings), the
+      // same card as Overview's Safety card, while the bot runs.
+      if model.status?.botState == .running || model.phase(model.shownPauseAction) != .ready {
+        BotCommandCard(action: model.shownPauseAction, place: .window, identifier: Self.pauseID)
       }
       if let outcome = model.botStart {
         switch outcome {

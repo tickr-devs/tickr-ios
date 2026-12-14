@@ -319,8 +319,9 @@ enum L10n {
     static func clockET(_ time: String) -> LocalizedStringResource {
       LocalizedStringResource("home.clockET", defaultValue: "\(time) ET", bundle: L10n.bundle)
     }
-    static var recordedDay: LocalizedStringResource {
-      LocalizedStringResource("home.recordedDay", defaultValue: "Recorded day", bundle: L10n.bundle)
+    /// The headline's title on a recorded day: the day, so the header's calendar needs no caption.
+    static func recordedDay(_ day: String) -> LocalizedStringResource {
+      LocalizedStringResource("home.recordedDayOn", defaultValue: "\(day) · recorded day", bundle: L10n.bundle)
     }
     /// Clean-day badge: the journal, the broker and the bot's records agreed (as the Mac's).
     static var cleanBadge: LocalizedStringResource {

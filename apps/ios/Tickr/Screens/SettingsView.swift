@@ -130,13 +130,17 @@ struct SettingsView: View {
       } subtitle: {
         Text(status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count))
       }
-      // The design's command under the state: Stop bot, which opens bot control (its Stop card is
-      // held there), while it runs; Start the bot's held card (preflight first) when stopped.
+      // The design's commands under the state (board PCalSettings): Pause new entries (or Resume)
+      // and Stop bot, which opens bot control (its Stop card is held there), while it runs; Start
+      // the bot's held card (preflight first) when stopped.
       if running && model.canCommand {
+        EntriesCard(status: status)
         Button { showControl = true } label: {
           Label { Text(L10n.Control.stopBot) } icon: { Image(systemName: BotControl.stopSymbol) }
         }
         .buttonStyle(.command(.destructive))
+        .accessibilityIdentifier(AccessibilityID.botControl)
+        .tourTarget(.botControl)
         .fixedSize(horizontal: false, vertical: true)
         .inFlight(model.inFlight == .stopBot ? Text(OperatorCommand.stopBot.inFlightTitle) : nil)
       } else if model.startPhase != .ready

@@ -80,14 +80,7 @@ struct BotControl: ViewModifier {
       // positions lives on the Positions tab (Close, Close all). A card that was pressed stays
       // until it showed done, even once the status has turned.
       VStack(spacing: Tokens.Space.s) {
-        if pausing(status) {
-          card(.entryStop(on: true), title: CommandCardText.pauseTitle, done: CommandCardText.pauseDone,
-            line: CommandCardText.pauseLine, symbol: Symbols.pause, tone: .warning, press: .tap)
-        } else {
-          card(.entryStop(on: false), title: CommandCardText.resumeTitle, done: CommandCardText.resumeDone,
-            line: CommandCardText.resumeLine, symbol: Self.resumeSymbol, tone: .accent,
-            press: .hold(seconds: Tokens.Hold.startSeconds))
-        }
+        EntriesCard(status: status)
         if status.botState == .running || model.phase(.stopBot) != .ready {
           card(.stopBot, title: CommandCardText.stopTitle, done: CommandCardText.stopDone,
             line: CommandCardText.stopLine, symbol: Self.stopSymbol, tone: .loss,
@@ -102,13 +95,6 @@ struct BotControl: ViewModifier {
     }
     .buttonStyle(.action(.secondary, size: .large))
     .accessibilityIdentifier(AccessibilityID.botControlCancel)
-  }
-
-  /// Pause shows while entries run, Resume while they are paused; the one just pressed stays.
-  private func pausing(_ status: StatusV1) -> Bool {
-    if model.phase(.entryStop(on: true)) != .ready { return true }
-    if model.phase(.entryStop(on: false)) != .ready { return false }
-    return !status.entryStop
   }
 
   /// One command's action card across the sheet. Stop the bot with positions open asks what
@@ -207,5 +193,37 @@ struct BotControl: ViewModifier {
 extension View {
   func botControl(isPresented: Binding<Bool>) -> some View {
     modifier(BotControl(isPresented: isPresented))
+  }
+}
+
+/// Pause new entries (a tap) while entries run, or Resume entries (held 1 s) while they are paused,
+/// as the button library's action card: the one entries card of bot control and of Settings' Bot
+/// card (board PCalSettings). Resuming while the bot trades real money asks for Face ID after the
+/// hold (`BotControl.needsOwner`). The card just pressed stays until it showed done.
+struct EntriesCard: View {
+  @Environment(AppModel.self) private var model
+  let status: StatusV1
+
+  var body: some View {
+    let command = OperatorCommand.entryStop(on: pausing)
+    let phase = model.phase(command)
+    let asks = BotControl.needsOwner(command, live: model.tradesLive)
+    let line = pausing ? CommandCardText.pauseLine : CommandCardText.resumeLine
+    ActionCard(Text(pausing ? CommandCardText.pauseTitle : CommandCardText.resumeTitle),
+      done: Text(pausing ? CommandCardText.pauseDone : CommandCardText.resumeDone),
+      consequence: Text(asks ? CommandCardText.thenBiometry(String(localized: line), Biometrics.name) : line),
+      symbol: pausing ? Symbols.pause : BotControl.resumeSymbol, tone: pausing ? .warning : .accent,
+      press: pausing ? .tap : .hold(seconds: Tokens.Hold.startSeconds), phase: phase) {
+      Task { await BotControl.send(command, model: model) }
+    }
+    .disabled(phase == .ready && !model.canCommand)
+    .accessibilityIdentifier(AccessibilityID.entriesCard)
+  }
+
+  /// Pause shows while entries run, Resume while they are paused; the one just pressed stays.
+  private var pausing: Bool {
+    if model.phase(.entryStop(on: true)) != .ready { return true }
+    if model.phase(.entryStop(on: false)) != .ready { return false }
+    return !status.entryStop
   }
 }

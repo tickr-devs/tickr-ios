@@ -139,55 +139,52 @@ private struct SidebarOverScreen: ViewModifier {
 }
 
 /// The navigation bar's items on iPad, trailing: the DEMO badge on the demo day, how old the
-/// status is, the day, the bot's power button and the gear, each at least a touch target large.
+/// status is, the day's calendar and the gear, each at least a touch target large (board
+/// PCalIPad). Pausing entries and stopping the bot live in Settings.
 private struct RegularToolbar: ToolbarContent {
   let settings: () -> Void
+
+  /// SF Symbol of the gear that opens the iPad's settings.
+  static let settingsSymbol = "gearshape"
 
   var body: some ToolbarContent {
     ToolbarItem(placement: .topBarTrailing) { TitleBarDemoBadge() }
       .sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .topBarTrailing) { ConnectionStatus() }
       .sharedBackgroundVisibility(.hidden)
-    // The bar's glyphs in the title bar's colour (`TitleBarButtonStyle`), never the system's
-    // blue: iPadOS draws a toolbar item's symbols in the tint, not in a button style's colour.
-    ToolbarItem(placement: .topBarTrailing) { DayControls().tint(Palette.textTertiary) }
-      .sharedBackgroundVisibility(.hidden)
-    ToolbarItem(placement: .topBarTrailing) { PowerButton() }
+    ToolbarItem(placement: .topBarTrailing) { DayCalendarButton() }
     ToolbarItem(placement: .topBarTrailing) {
       Button(action: settings) {
-        Label { Text(L10n.Toolbar.settings) } icon: { Image(systemName: PowerButton.settingsSymbol) }
+        Label { Text(L10n.Toolbar.settings) } icon: { Image(systemName: Self.settingsSymbol) }
       }
       .tint(Palette.textTertiary)
     }
   }
 }
 
-/// Starts the bot when it is stopped, or asks to stop it while it runs (the same question as
-/// Overview's Stop bot); dimmed when neither can be done now, and while a start is on its way.
-private struct PowerButton: View {
+/// The shown day's calendar in the iPad's bar (board PCalIPad, variant A): it opens the trading
+/// days' popover. Its glyph is in the title bar's colour on the live day (never the system's blue:
+/// iPadOS draws a toolbar item's symbols in the tint), in the highlight colour while a recorded day
+/// is shown, and off on the demo day, which has no other day.
+private struct DayCalendarButton: View {
   @Environment(AppModel.self) private var model
+  @State private var open = false
 
-  /// SF Symbol of the power button.
-  static let powerSymbol = "power"
-  /// SF Symbol of the gear that opens the iPad's settings.
-  static let settingsSymbol = "gearshape"
+  /// SF Symbol of the calendar.
+  static let calendarSymbol = "calendar"
 
   var body: some View {
-    Button {
-      if model.canStopBot {
-        model.press(.stopBot, in: .window)
-      } else if model.canStartBot {
-        Task { await model.startBot() }
-      }
-    } label: {
-      Label {
-        Text(model.canStopBot ? L10n.Settings.stopBotAction : L10n.Settings.startBotAction)
-      } icon: {
-        Image(systemName: Self.powerSymbol)
-      }
+    Button { open = true } label: {
+      Label { Text(L10n.Toolbar.pickDayHelp) } icon: { Image(systemName: Self.calendarSymbol) }
     }
-    .tint(model.canStopBot ? Palette.profitText : Palette.textTertiary)
-    .disabled(!model.canStopBot && !model.canStartBot)
+    .tint(model.isLive ? Palette.textTertiary : Palette.highlightText)
+    .disabled(model.dayLocked)
+    .accessibilityValue(Text(verbatim: DayText.day(model.isLive ? model.today : model.shownDay)))
+    .popover(isPresented: $open, arrowEdge: .bottom) {
+      TradingDaysPopover { open = false }
+        .presentationCompactAdaptation(.popover)
+    }
+    .tourTarget(.daySwitch)
   }
 }
 #endif

@@ -5175,23 +5175,6 @@
         }
       }
     },
-    "kit.day.today" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoy"
-          }
-        }
-      }
-    },
     "kit.dayParts.closed" : {
       "extractionState" : "manual",
       "localizations" : {

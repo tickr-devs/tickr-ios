@@ -2,8 +2,10 @@
 /// tests can walk every screen in any language. Keep in step with
 /// `Tests/TickrUITests/ScreenTourUITests.swift`.
 enum AccessibilityID {
-  /// Home toolbar button that opens the bot-control sheet.
-  static let botControl = "home.botControl"
+  /// Settings' Stop bot, which opens the bot-control sheet.
+  static let botControl = "settings.botControl"
+  /// Pause new entries (or Resume entries) in the bot-control sheet and in Settings' Bot card.
+  static let entriesCard = "botControl.entries"
   /// Home toolbar link to Settings.
   static let settings = "home.settings"
   /// Header of the Home Live flow card, the link to Risk.
