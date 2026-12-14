@@ -733,7 +733,10 @@ struct NoticeOverlay: ViewModifier {
         .gesture(drag)
         .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
         .id(notice.id)
-        .task(id: touching) {
+        // Keyed by the notice too: this modifier stands outside the `id` above, so a notice that
+        // replaced one still on screen ("Stop bot: done" after "queued") kept the old timer,
+        // which woke to a newer notice, left it, and nothing ever took it away.
+        .task(id: NoticeTimer(notice: notice.id, touching: touching)) {
           guard notice.tone != .failure, !touching else { return }
           try? await Task.sleep(for: .seconds(Self.seconds))
           if !Task.isCancelled, model.notice?.id == notice.id { model.notice = nil }
@@ -773,6 +776,12 @@ struct NoticeOverlay: ViewModifier {
     case .failure: return Palette.lossText
     }
   }
+}
+
+/// What restarts a notice's timer: a new notice, or a finger put on or lifted off it.
+private struct NoticeTimer: Hashable {
+  let notice: UUID
+  let touching: Bool
 }
 
 /// A settings row's leading icon, as iOS settings draw them: a white symbol on a small solid tile
