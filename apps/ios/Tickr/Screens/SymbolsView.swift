@@ -391,12 +391,14 @@ private struct SymbolListRow: View {
           // wide ("watching for its setup" one letter per line).
           if typeSize.stacksRows {
             VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-              track(row)
+              // Its stage's name wraps here: at its own width a Spanish name ran the row,
+              // chevron and all, past the card's edge.
+              track(row).fixedSize(horizontal: false, vertical: true)
               why(row)
             }
           } else {
             HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-              track(row)
+              track(row).fixedSize()
               why(row)
             }
           }
@@ -422,7 +424,6 @@ private struct SymbolListRow: View {
 
   private func track(_ row: SymbolRowV1) -> some View {
     StageTrack(colors: row.trackColors, title: row.furthest.title, titleColor: SymbolsOutcome(row).color)
-      .fixedSize()
   }
 
   @ViewBuilder private func why(_ row: SymbolRowV1) -> some View {
