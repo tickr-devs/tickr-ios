@@ -615,7 +615,13 @@ private struct ChartControls: View {
         }
         VStack(alignment: .leading, spacing: Tokens.Space.s) {
           timeframes
-          following
+          // At the largest text sizes zoom and LIVE ("EN VIVO") are wider than the phone: on a
+          // line of their own they wrap, LIVE under the zoom. Kept at its own width, the line
+          // widened the whole Chart column past both edges of the screen.
+          ChipFlow(spacing: Tokens.Space.s) {
+            zoomButtons
+            live
+          }
         }
       }
       // Candles or a line on a row of its own, as on the design.
@@ -668,31 +674,42 @@ private struct ChartControls: View {
   /// Zoom out, zoom in, and LIVE: the way back to the newest candle, today only.
   private var following: some View {
     HStack(spacing: Tokens.Space.s) {
-      Group {
-        // Dimmed at the zoom's limit: the explicit colour below kept them looking tappable.
-        Button { zoom(by: Tokens.Chart.zoomStep) } label: { HeaderIcon(symbol: "minus").dimmedWhenDisabled() }
-          .disabled(series.map { !viewport.canZoomOut($0) } ?? true)
-          .accessibilityLabel(Text(ChartText.zoomOut))
-        Button { zoom(by: 1 / Tokens.Chart.zoomStep) } label: { HeaderIcon(symbol: "plus").dimmedWhenDisabled() }
-          .disabled(series == nil || !viewport.canZoomIn)
-          .accessibilityLabel(Text(ChartText.zoomIn))
-      }
-      .foregroundStyle(Palette.textPrimary)
-      .buttonStyle(.glyph)
-      if chart.isToday {
-        let following = series.map { viewport.showsEnd($0) } ?? true
-        Button {
-          guard let series else { return }
-          withAnimation(Tokens.Motion.quick) { viewport.followEnd(series) }
-        } label: {
-          Text(ChartText.live).textCase(.uppercase)
-        }
-        .buttonStyle(.chip(selected: following, tone: .accent))
-        .disabled(series == nil)
-        .accessibilityHint(Text(ChartText.liveHint))
-      }
+      zoomButtons
+      live
     }
     .fixedSize()
+  }
+
+  /// Zoom out and in, side by side.
+  private var zoomButtons: some View {
+    HStack(spacing: Tokens.Space.s) {
+      // Dimmed at the zoom's limit: the explicit colour below kept them looking tappable.
+      Button { zoom(by: Tokens.Chart.zoomStep) } label: { HeaderIcon(symbol: "minus").dimmedWhenDisabled() }
+        .disabled(series.map { !viewport.canZoomOut($0) } ?? true)
+        .accessibilityLabel(Text(ChartText.zoomOut))
+      Button { zoom(by: 1 / Tokens.Chart.zoomStep) } label: { HeaderIcon(symbol: "plus").dimmedWhenDisabled() }
+        .disabled(series == nil || !viewport.canZoomIn)
+        .accessibilityLabel(Text(ChartText.zoomIn))
+    }
+    .foregroundStyle(Palette.textPrimary)
+    .buttonStyle(.glyph)
+    .fixedSize()
+  }
+
+  /// Back to the newest candle, on today's chart only.
+  @ViewBuilder private var live: some View {
+    if chart.isToday {
+      let following = series.map { viewport.showsEnd($0) } ?? true
+      Button {
+        guard let series else { return }
+        withAnimation(Tokens.Motion.quick) { viewport.followEnd(series) }
+      } label: {
+        Text(ChartText.live).textCase(.uppercase)
+      }
+      .buttonStyle(.chip(selected: following, tone: .accent))
+      .disabled(series == nil)
+      .accessibilityHint(Text(ChartText.liveHint))
+    }
   }
 
   /// Symbols of the indicators' chip ("ƒx ▾"), and how far its chevron turns while the row is
