@@ -789,6 +789,8 @@ private struct PositionRow: View {
   }
 
   private var stopLine: LocalizedStringResource {
+    // While the bot sells the position its stop is off on purpose: the line says the close.
+    if closing { return CloseStepText.closing }
     switch position.stop.state {
     case .verified: return L10n.Home.stopVerified(position.stop.price.map { Money.price($0.value) } ?? Format.missing)
     case .pending: return L10n.Home.stopPending
