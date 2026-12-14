@@ -1488,7 +1488,8 @@ public final class AppModel {
       } catch {
         // A failed read keeps the bars read before: the link going down shows the figures as of
         // then (`pricesAt`); a position never read still shows its entry and stop, "last" empty.
-        continue
+        // A read for the link before stops here, so it never prunes the new link's bars.
+        guard asked == link else { return }
       }
     }
     // Bars of closed positions are not kept.
