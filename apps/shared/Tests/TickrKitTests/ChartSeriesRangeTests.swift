@@ -241,9 +241,11 @@ struct ChartSeriesRangeTests {
     #expect(drawn.candles.map(\.session) == [.regular, .after, .pre, .regular])
   }
 
-  @Test("A pending answer says how far it got and when to ask again")
+  @Test("An older API's pending answer says how far it got and when to ask again")
   func pendingDecodes() throws {
-    let chart = try Wire.decoder().decode(ChartV1.self, from: fixture("chart-v1.pending.json"))
+    var older = try #require(try JSONSerialization.jsonObject(with: fixture("chart-v1.json")) as? [String: Any])
+    older["pending"] = ["read": 4, "total": 5, "retry_after_seconds": "37.25"]
+    let chart = try Wire.decoder().decode(ChartV1.self, from: JSONSerialization.data(withJSONObject: older))
     #expect(chart.pending?.read == 4)
     #expect(chart.pending?.total == 5)
     #expect(chart.pending?.retryAfter == 37.25)

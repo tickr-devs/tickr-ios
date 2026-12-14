@@ -124,11 +124,6 @@ extension L10n {
     LocalizedStringResource("kit.prose.chart_client_failed",
       defaultValue: "Live charts could not start on the bot", bundle: bundle)
   }
-  /// A cause the API writes itself (`<field>_codes`). chart_read_budget
-  static var proseReasonChartReadBudget: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.chart_read_budget",
-      defaultValue: "Too many chart reads just now; try again in a moment", bundle: bundle)
-  }
   /// A cause the API writes itself (`<field>_codes`). chart_data_delayed (values: symbols, minutes)
   static var proseReasonChartDataDelayed: LocalizedStringResource {
     LocalizedStringResource("kit.prose.chart_data_delayed",
@@ -381,9 +376,15 @@ extension L10n {
     LocalizedStringResource("kit.prose.trades_left_open",
       defaultValue: "{count} trade(s) left open: nothing closes them; their broker stops are day orders", bundle: bundle)
   }
-  /// A cause the API writes itself (`<field>_codes`). stop_close_refused
+  /// A cause the API writes itself (`<field>_codes`). stop_close_refused (values: broker)
   static var proseReasonStopCloseRefused: LocalizedStringResource {
     LocalizedStringResource("kit.prose.stop_close_refused",
-      defaultValue: "A closing order was refused: the bot places the stop again; look in the Webull app", bundle: bundle)
+      defaultValue: "A closing order was refused: the bot places the stop again; look in the {broker} app", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_close_not_filled (values: broker)
+  static var proseReasonStopCloseNotFilled: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_close_not_filled",
+      // swiftlint:disable:next line_length
+      defaultValue: "A closing order did not fill: it is still working at the broker and its shares are not under a stop; look in the {broker} app", bundle: bundle)
   }
 }

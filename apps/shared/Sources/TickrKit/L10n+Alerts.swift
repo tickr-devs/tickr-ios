@@ -63,7 +63,7 @@ extension L10n {
   /// An alert the owner can receive: token-needs-confirmation
   static var alertTokenNeedsConfirmation: LocalizedStringResource {
     LocalizedStringResource("kit.alert.token-needs-confirmation",
-      defaultValue: "The Webull token waits for your confirmation", bundle: bundle)
+      defaultValue: "The broker's API token waits for your confirmation", bundle: bundle)
   }
   /// An alert the owner can receive: observers-stopped
   static var alertObserversStopped: LocalizedStringResource {

@@ -125,8 +125,8 @@ public struct ChartV1: Codable, Hashable, Sendable {
   /// The codes of `cause` (added after version 1 shipped: empty from an older API).
   public let causeCodes: [ReasonV1]
   public let bars: [ChartBarV1]
-  /// Nil when the answer is complete; else what is still to come (added after version 1 shipped:
-  /// nil from an older API).
+  /// What is still to come; read only from an older API. The current API reads a chart whole and
+  /// sends no `pending` key, so this is nil and is written back only when it was read.
   public let pending: ChartPendingV1?
   /// On a 1d range while its session runs, the after-hours candles the session before had in
   /// this interval: today's after-hours reserves as many slots (mockup v113). Nil otherwise
@@ -167,7 +167,7 @@ public struct ChartV1: Codable, Hashable, Sendable {
     try c.encodeNullable(cause, forKey: .cause)
     try c.encode(causeCodes, forKey: .causeCodes)
     try c.encode(bars, forKey: .bars)
-    try c.encodeNullable(pending, forKey: .pending)
+    try c.encodeIfPresent(pending, forKey: .pending)
     try c.encodeNullable(previousAfterCandles, forKey: .previousAfterCandles)
     try c.encode(apiVersion, forKey: .apiVersion)
   }

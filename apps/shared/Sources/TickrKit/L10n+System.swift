@@ -139,7 +139,7 @@ public enum SystemText {
     case .alertChannel:
       return LocalizedStringResource("kit.system.check.alertChannel", defaultValue: "Alert channel", bundle: bundle)
     case .tokenDir: return LocalizedStringResource("kit.system.check.tokenDir", defaultValue: "Token folder", bundle: bundle)
-    case .token: return LocalizedStringResource("kit.system.check.token", defaultValue: "Webull token", bundle: bundle)
+    case .token: return LocalizedStringResource("kit.system.check.token", defaultValue: "Broker token", bundle: bundle)
     case .strategy: return LocalizedStringResource("kit.system.check.strategy", defaultValue: "Strategy", bundle: bundle)
     case .stopMarker:
       return LocalizedStringResource("kit.system.check.stopMarker", defaultValue: "Stopped by you", bundle: bundle)
