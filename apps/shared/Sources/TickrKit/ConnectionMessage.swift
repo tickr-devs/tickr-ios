@@ -324,7 +324,7 @@ public struct ConnectionMessage: Equatable, Sendable {
   public static var detailsLabel: LocalizedStringResource { L10n.connectionDetails }
   /// A card's calm placeholder while the link is down.
   public static var waiting: LocalizedStringResource { L10n.connectionWaiting }
-  /// "as of 12:23 · not live": what the numbers carry while the link is down; argument: the time
+  /// "prices as of 12:23": what the numbers carry while the link is down; argument: the time
   /// of the last answer.
   public static func asOf(_ lastAnswer: Date) -> LocalizedStringResource {
     L10n.connectionAsOf(ClockText.minutes(lastAnswer))

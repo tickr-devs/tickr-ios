@@ -1,6 +1,6 @@
 import Foundation
 
-/// A strategy's name for a person: "Price action" for the bot's `price-action-v1`, never the raw
+/// A strategy's name for a person: "Price action" for the bot's `price-action-v3`, never the raw
 /// id on a screen (the board's "Model l2 12-01a"). An id this app does not
 /// know reads as the bot sent it.
 public enum StrategyName {
@@ -14,6 +14,18 @@ public enum StrategyName {
       .flatMap { Int(id[$0.upperBound...]) != nil ? String(id[..<$0.lowerBound]) : nil } ?? id
     return Known(rawValue: base).map { String(localized: $0.title) } ?? id
   }
+
+  /// The version a person reads: the id's generation and the status's own `version`, "3.2" for
+  /// `price-action-v3` at version 2 (its values' second revision), so the generation the title
+  /// leaves out is never lost; the version alone for an id without a generation.
+  public static func version(_ id: String, _ version: String) -> String {
+    guard let marker = id.range(of: generationMarker, options: .backwards),
+      let generation = Int(id[marker.upperBound...]) else { return version }
+    return "\(generation)\(versionSeparator)\(version)"
+  }
+
+  /// Between the generation and the values' version ("3.2").
+  static let versionSeparator = "."
 
   /// The strategies the apps can name.
   enum Known: String {

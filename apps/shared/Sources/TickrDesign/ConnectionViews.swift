@@ -28,6 +28,9 @@ enum ConnectionLook {
   /// its time under it.
   static let headerTitle = Font.title3.weight(.bold)
   static let headerLine = Font.footnote
+  /// Points from the title's baseline up to the middle of its lowercase letters at the default
+  /// text size (half the x-height of the 20 pt title), where the dot's centre sits.
+  static let indicatorLift: CGFloat = 5
   /// Symbols: the hero's per state, a badge's per health, the safe card's, Try now's,
   /// Connected's and Open Settings'.
   static let failingSymbol = "exclamationmark.icloud"
@@ -103,22 +106,30 @@ public struct ConnectionTitle: View {
   /// state.
   public static let id = "connection-state"
   let message: ConnectionMessage
+  /// How far above the title's first baseline the dot's or spinner's centre sits: the middle of
+  /// its lowercase letters, so the dot stays on the first line when the title wraps.
+  @ScaledMetric(relativeTo: .title3) private var lift = ConnectionLook.indicatorLift
 
   public init(_ message: ConnectionMessage) {
     self.message = message
   }
 
   public var body: some View {
-    HStack(spacing: Tokens.Space.s) {
-      if message.reconnectsItself {
-        ProgressView()
-          .controlSize(.small)
-          .tint(message.health.text)
-      } else {
-        Circle()
-          .fill(message.health.tint)
-          .frame(width: Tokens.Size.dot, height: Tokens.Size.dot)
+    // A value, not the main actor's property: the alignment guide's closure is Sendable.
+    let lift = self.lift
+    return HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      Group {
+        if message.reconnectsItself {
+          ProgressView()
+            .controlSize(.small)
+            .tint(message.health.text)
+        } else {
+          Circle()
+            .fill(message.health.tint)
+            .frame(width: Tokens.Size.dot, height: Tokens.Size.dot)
+        }
       }
+      .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + lift }
       VStack(alignment: .leading, spacing: 0) {
         Text(message.headerTitle)
           .font(ConnectionLook.headerTitle)
