@@ -523,24 +523,54 @@ private struct SymbolTagBadge: View {
 /// wrap, never cut; the three figures are on the Symbols screen's Fast movers tab. No badge: the
 /// row says why it moved, nothing more.
 struct FastMoverLine: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   let mover: FastMoverV1
   let rules: FastMoverRulesV1?
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      SymbolText(mover.symbol)
-        .font(Tokens.Typography.chip)
-        .foregroundStyle(Palette.textPrimary)
-      Text(verbatim: SymbolsBoard.mainReason(mover, rules: rules))
-        .font(Tokens.Typography.subheadline)
-        .foregroundStyle(Palette.warningText)
-        .fixedSize(horizontal: false, vertical: true)
-      Spacer(minLength: 0)
-      Text(verbatim: Format.time(mover.at.date))
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textQuaternary)
+    Group {
+      // From XXL the reason takes the whole width under the symbol and its time: as a middle
+      // column it left the time so narrow that the clock broke ("14:" over "38").
+      if typeSize.stacksRows {
+        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+            symbol
+            Spacer(minLength: 0)
+            time
+          }
+          reason
+        }
+      } else {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          symbol
+          reason
+          Spacer(minLength: 0)
+          time
+        }
+      }
     }
     .accessibilityElement(children: .combine)
+  }
+
+  private var symbol: some View {
+    SymbolText(mover.symbol)
+      .font(Tokens.Typography.chip)
+      .foregroundStyle(Palette.textPrimary)
+  }
+
+  private var reason: some View {
+    Text(verbatim: SymbolsBoard.mainReason(mover, rules: rules))
+      .font(Tokens.Typography.subheadline)
+      .foregroundStyle(Palette.warningText)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  /// When the bar moved; a clock never breaks inside itself.
+  private var time: some View {
+    Text(verbatim: Format.time(mover.at.date))
+      .font(Tokens.Typography.annotation)
+      .foregroundStyle(Palette.textQuaternary)
+      .fixedSize()
   }
 }
 

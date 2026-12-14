@@ -846,10 +846,18 @@ private struct DayTrades: View {
     if typeSize.stacksRows {
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
         words(what)
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-          clock(time)
-          Spacer(minLength: Tokens.Space.s)
-          figure(result)
+        // The time and the result on one line while both fit whole, else the result under
+        // the time: beside it, an amount at AX5 broke inside its number.
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+            clock(time)
+            Spacer(minLength: Tokens.Space.s)
+            figure(result)
+          }
+          VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+            clock(time)
+            figure(result)
+          }
         }
       }
       .accessibilityElement(children: .combine)
@@ -868,6 +876,7 @@ private struct DayTrades: View {
     Text(time, format: ChartFormat.time)
       .font(Tokens.Typography.captionMono)
       .foregroundStyle(Palette.textTertiary)
+      .fixedSize()
   }
 
   private func words(_ what: AttributedString) -> some View {
@@ -876,9 +885,11 @@ private struct DayTrades: View {
       .fixedSize(horizontal: false, vertical: true)
   }
 
+  /// The result, whole: an amount never breaks inside its number.
   private func figure<Result: View>(_ result: () -> Result) -> some View {
     result()
       .font(Tokens.Typography.bodyMono.bold())
+      .fixedSize()
   }
 }
 
