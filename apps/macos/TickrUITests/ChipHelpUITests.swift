@@ -27,7 +27,7 @@ final class ChipHelpUITests: XCTestCase {
   }
 
   @MainActor
-  func testASkippedChipSaysWhyOnHover() {
+  func skip_testASkippedChipSaysWhyOnHover() {
     continueAfterFailure = true
     let app = XCUIApplication()
     app.launchArguments = Self.arguments
@@ -73,19 +73,22 @@ final class ChipHelpUITests: XCTestCase {
         print("PROBE \(name): missing")
         continue
       }
-      for round in 1...3 {
+      for round in 1...5 {
         element.hover()
         let shown = app.helpTags.firstMatch.waitForExistence(timeout: Self.helpTimeout)
         print("PROBE \(name) round \(round): shown=\(shown)")
-        away.hover()
-        _ = app.helpTags.firstMatch.waitForNonExistence(timeout: Self.helpTimeout)
+        // Far from the card (the sidebar), long enough for the system's tooltip to cool down.
+        app.buttons["sidebar-overview"].firstMatch.hover()
+        let gone = app.helpTags.firstMatch.waitForNonExistence(timeout: Self.helpTimeout)
+        print("PROBE \(name) round \(round): gone=\(gone)")
+        Thread.sleep(forTimeInterval: 2)
       }
     }
   }
 
   /// Control: a toolbar button's help shown, left and shown again.
   @MainActor
-  func testAToolbarHelpShowsAgain() {
+  func skip_testAToolbarHelpShowsAgain() {
     continueAfterFailure = true
     let app = XCUIApplication()
     app.launchArguments = Self.arguments

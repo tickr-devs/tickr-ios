@@ -75,11 +75,7 @@ struct ChipsMarquee<Item: Hashable, Chip: View>: View {
                 LinkTile(hint(item)) { open(item) } label: { chip(item) }
                   .tip(help(item))
               } else {
-                // PROBE: as a button with no action, like a link tile, without its look.
-                Button {} label: { chip(item) }
-                  .buttonStyle(.plain)
-                  .accessibilityRemoveTraits(.isButton)
-                  .tip(help(item))
+                chip(item).tip(help(item))
               }
             }
           }
