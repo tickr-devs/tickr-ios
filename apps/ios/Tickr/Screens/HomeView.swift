@@ -470,7 +470,7 @@ private struct Summary: View {
     let headline = model.headline
     // A recorded day says so with its date (the header's calendar has no caption), in the highlight
     // colour and without a pulse; the live headline is about today.
-    // While the link is down the banner above speaks; no headline about a bot we cannot hear.
+    // While the link is down the header speaks; no headline about a bot we cannot hear.
     let linkDown = past == nil && model.fetchError != nil
     let text = past.map { String(localized: L10n.Home.recordedDay(DayText.day($0.day.noonInNewYork))) } ?? headline.text
     let detail = past != nil ? String(localized: L10n.Home.recordedNote) : headline.detail
@@ -488,7 +488,7 @@ private struct Summary: View {
         // The environment's badge ends the headline's row (board PHomeHeader).
         if let badge = environmentBadge { banner.badge(badge) } else { banner }
       } else if let badge = environmentBadge {
-        // While the link is down the banner above speaks; the badge keeps its place at the end.
+        // While the link is down the header speaks; the badge keeps its place at the end.
         badge.frame(maxWidth: .infinity, alignment: .trailing)
       }
       RowStack(spacing: Tokens.Space.l) {

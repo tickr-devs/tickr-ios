@@ -185,9 +185,11 @@ public struct ConnectionPresenter<Face: View, Idle: View>: View {
   }
 
   public var body: some View {
+    // The state now; only an open sheet keeps the one it opened with (`shown`), so a face
+    // never waits on a change it missed while its screen was off (a tab not on screen).
     Group {
-      if let shown {
-        presented(shown)
+      if let face = open ? shown ?? message : message {
+        presented(face)
       } else {
         idle
       }
