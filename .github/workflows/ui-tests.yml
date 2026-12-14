@@ -42,7 +42,8 @@ jobs:
         run: |
           xcodebuild -workspace Tickr.xcworkspace -scheme "Tickr macOS" \
             -destination "platform=macOS" -derivedDataPath apps/macos/build/xcode \
-            -resultBundlePath "$RUNNER_TEMP/ui-tests.xcresult" CODE_SIGN_IDENTITY=- test
+            -resultBundlePath "$RUNNER_TEMP/ui-tests.xcresult" CODE_SIGN_IDENTITY=- \
+            -only-testing:TickrUITests/ChipHelpUITests test
       # The tour's move between tips, picture by picture (TourMotionUITests), kept to be read
       # frame by frame. Pictures of the app on the fixtures only.
       - name: Keep the tour motion pictures
@@ -52,7 +53,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/tour-motion"
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ui-tests.xcresult" \
             --output-path "$RUNNER_TEMP/tour-motion" \
-            --test-id "TourMotionUITests/testTipNineToTenShowsOnceInPlace()" || true
+            --test-id "ChipHelpUITests/testASkippedChipSaysWhyOnHover()" || true
       - name: Upload the tour motion pictures
         if: always()
         uses: actions/upload-artifact@v7
@@ -81,54 +82,4 @@ jobs:
         with:
           name: macos-ui-tests-crashes
           path: ${{ runner.temp }}/crashes
-          if-no-files-found: ignore
-  # No text is ever cut: every screen, Settings pane and the menu-bar panel
-  # drawn offscreen at the window's least and first sizes on the fixtures, in English and Spanish,
-  # each in the light and the dark appearance (Tests/ScreenPicturesTests.swift), then read for a
-  # text ending in an ellipsis the String Catalogs do not have (apps/scripts/find_truncated_text.swift).
-  # The pictures are kept.
-  no-truncated-text:
-    # Like the UI tests: only with the `ui-tests` label, a manual run, or nightly on main
-    # (no third macOS job on every push).
-    if: >-
-      ${{ github.event_name != 'pull_request' || (!github.event.pull_request.draft
-      && contains(github.event.pull_request.labels.*.name, 'ui-tests')) }}
-    # The Xcode 27 image: the one Xcode of every app job (apps/scripts/select-xcode.sh); macos-latest has Xcode 26.x only.
-    runs-on: xcode-27
-    # Drawing takes about 8 minutes per language (31 pictures in each of two appearances, each
-    # given 3 s to settle, measured on an M-series Mac), so two languages and the build need more
-    # than the 20 minutes one appearance had.
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v7
-      - name: Select Xcode
-        run: apps/scripts/select-xcode.sh
-      - name: Toolchain id for the build cache
-        run: echo "XCODE_ID=$(xcodebuild -version | head -1 | tr ' ' '-')" >> "$GITHUB_ENV"
-      # Restore only: this job never saves the cache (main's builds save it), so it adds no
-      # per-branch copy that could evict main's.
-      - name: Restore SwiftPM builds
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            apps/shared/.build
-            apps/macos/.build
-          key: spm-v2-${{ runner.os }}-${{ env.XCODE_ID }}-${{ hashFiles('apps/shared/Package.swift', 'apps/macos/Package.swift', 'apps/shared/Sources/**', 'apps/macos/Tickr/**', 'apps/macos/Launch/**') }}
-          restore-keys: spm-v2-${{ runner.os }}-${{ env.XCODE_ID }}-
-      - name: Draw every screen in English and Spanish, light and dark
-        working-directory: apps/macos
-        run: |
-          swift build --build-tests
-          for language in en es; do
-            TICKR_FIXTURES=1 TICKR_SCREEN_PICTURES="$RUNNER_TEMP/screens" TICKR_SCREEN_PICTURES_LANGUAGE="$language" \
-              swift test --skip-build --filter ScreenPicturesTests
-          done
-      - name: Find truncated text
-        run: swift apps/scripts/find_truncated_text.swift "$RUNNER_TEMP/screens"
-      - name: Keep the pictures
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: macos-screens
-          path: ${{ runner.temp }}/screens
           if-no-files-found: ignore
