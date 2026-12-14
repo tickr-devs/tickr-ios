@@ -45,10 +45,13 @@ final class PositionsModel {
     Container.shared.apiClient(Container.shared.appModel().connection.endpoint(for: url))
   }
 
-  /// Read the bars of every position in `status` until cancelled.
-  func follow(_ url: URL, status: StatusV1) async {
+  /// Read the bars of every open position until cancelled, each pass by the status the app holds
+  /// then. Every tab that shows positions runs this on the one shared model, and a tab out of
+  /// sight may keep its loop from before a position opened: a loop that kept the status it began
+  /// with wrote the marks without the new position every pass, so its card stayed grey.
+  func follow(_ url: URL) async {
     while !Task.isCancelled {
-      await load(url, status: status)
+      if let status = Container.shared.appModel().status { await load(url, status: status) }
       try? await Task.sleep(for: .seconds(ChartModel.liveReloadSeconds))
     }
   }

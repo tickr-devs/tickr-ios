@@ -83,8 +83,8 @@ struct ActivityView: View {
       } while !Task.isCancelled
     }
     .task(id: followKey) {
-      guard let url = model.connection.url, let status = model.status, !status.positions.isEmpty else { return }
-      await prices.follow(url, status: status)
+      guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
+      await prices.follow(url)
     }
     .task(id: sessionKey) {
       guard let url = model.connection.url, let status = model.status else { return }
