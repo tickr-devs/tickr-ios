@@ -382,8 +382,7 @@ struct ChartView: View {
     HStack(spacing: Tokens.Space.xs) {
       zoomButtons
       decisionsToggle
-      // LIVE claims fresh bars: never while the link to the bot is down.
-      // Never "Live" while the link to the bot is down: the price then stands still.
+      // LIVE claims fresh bars: never while a read failed or the link to the bot is down.
       if model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil { livePill }
     }
     .fixedSize()
