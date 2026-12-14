@@ -197,6 +197,11 @@ public struct StatusV1: Codable, Hashable, Sendable {
   public let stopOutStreak: Int?
   /// The loss lock keys were in the decoded document (the API's answer; status.json has none).
   private let lossLocksShown: Bool
+  /// The broker this run trades with, as its texts name it; nil from an older bot or without the run facts.
+  /// Only the API's answer carries it, from the bot's run facts file.
+  public let brokerName: String?
+  /// `broker_name` was in the decoded document (the API's answer; status.json has none).
+  private let brokerNameShown: Bool
   /// Every live protection setting with the value new entries are admitted under now; empty from an older bot.
   /// Only the API's answer carries it, from the bot's run facts file; status.json has none (docs/api.md, "Run facts").
   public var protectionInForce: [ProtectionValue] { protectionInForceShown ?? [] }
@@ -229,6 +234,7 @@ public struct StatusV1: Codable, Hashable, Sendable {
     case resultTodayBrokerUsd = "result_today_broker_usd"
     case realizedLossWeekUsd = "realized_loss_week_usd"
     case stopOutStreak = "stop_out_streak"
+    case brokerName = "broker_name"
     case protectionInForce = "protection_in_force"
     case stopProgress = "stop_progress"
     case workingEntries = "working_entries"
@@ -264,6 +270,8 @@ public struct StatusV1: Codable, Hashable, Sendable {
     lossLocksShown = c.contains(.realizedLossWeekUsd)
     realizedLossWeekUsd = try c.decodeIfPresent(DecimalString.self, forKey: .realizedLossWeekUsd)
     stopOutStreak = try c.decodeIfPresent(Int.self, forKey: .stopOutStreak)
+    brokerNameShown = c.contains(.brokerName)
+    brokerName = try c.decodeIfPresent(String.self, forKey: .brokerName)
     protectionInForceShown = try c.decodeIfPresent([ProtectionValue].self, forKey: .protectionInForce)
     stopProgress = try c.decodeIfPresent(StopProgress.self, forKey: .stopProgress)
     workingEntries = try c.decodeIfPresent([WorkingEntry].self, forKey: .workingEntries) ?? []
@@ -298,6 +306,9 @@ public struct StatusV1: Codable, Hashable, Sendable {
     if lossLocksShown {
       try c.encodeNullable(realizedLossWeekUsd, forKey: .realizedLossWeekUsd)
       try c.encodeNullable(stopOutStreak, forKey: .stopOutStreak)
+    }
+    if brokerNameShown {
+      try c.encodeNullable(brokerName, forKey: .brokerName)
     }
     try c.encodeIfPresent(protectionInForceShown, forKey: .protectionInForce)
     try c.encodeNullable(stopProgress, forKey: .stopProgress)

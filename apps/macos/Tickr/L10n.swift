@@ -261,7 +261,7 @@ enum L10n {
     static func stoppedOpen(_ count: Int) -> LocalizedStringResource {
       LocalizedStringResource("bot.stoppedOpen",
         // swiftlint:disable:next line_length
-        defaultValue: "Open positions: \(count). Each stays under its broker stop, a DAY order: nothing closes it at the session's end. Close them in Webull, or start the bot to trade again, which clears the earlier Stop.",
+        defaultValue: "Open positions: \(count). Each stays under its broker stop, a DAY order: nothing closes it at the session's end. Close them in your broker's app, or start the bot to trade again, which clears the earlier Stop.",
         bundle: L10n.bundle)
     }
     static var unknownTitle: LocalizedStringResource {
@@ -271,7 +271,7 @@ enum L10n {
     static func unknownOpen(_ count: Int) -> LocalizedStringResource {
       LocalizedStringResource("bot.unknownOpen",
         // swiftlint:disable:next line_length
-        defaultValue: "Open positions: \(count). The bot reports a state this app does not know, so it may not be trading or watching stops. Check each stop in Webull, then update the app, check the bot on the server, or close the positions in Webull.",
+        defaultValue: "Open positions: \(count). The bot reports a state this app does not know, so it may not be trading or watching stops. Check each stop in your broker's app, then update the app, check the bot on the server, or close the positions there.",
         bundle: L10n.bundle)
     }
     static var silentTitle: LocalizedStringResource {
@@ -280,7 +280,7 @@ enum L10n {
     static func silentOpen(_ count: Int) -> LocalizedStringResource {
       LocalizedStringResource("bot.silentOpen",
         // swiftlint:disable:next line_length
-        defaultValue: "Open positions: \(count). The bot's status is stale: it may have stopped. Each position stays under its broker stop, a DAY order: nothing closes it at the session's end. Check the bot on the server or close the positions in Webull.",
+        defaultValue: "Open positions: \(count). The bot's status is stale: it may have stopped. Each position stays under its broker stop, a DAY order: nothing closes it at the session's end. Check the bot on the server or close the positions in your broker's app.",
         bundle: L10n.bundle)
     }
     static var ownerNotConfirmed: LocalizedStringResource {
