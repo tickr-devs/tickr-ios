@@ -29,17 +29,19 @@ public extension View {
   /// Dims a screen's content to `CardStaleLook.dimmed` while the link to the bot is down over last
   /// known data (board PSockConn, variant D): its figures are the last answer's ("prices as of
   /// 10:42"), and the header's state says why. Nothing dims before the first answer: the cards
-  /// then show their quiet outlines.
-  func linkDownDimmed() -> some View {
-    modifier(LinkDownDim())
+  /// then show their quiet outlines. `enabled` false leaves the content as it is, for a screen
+  /// that dims its own parts.
+  func linkDownDimmed(enabled: Bool = true) -> some View {
+    modifier(LinkDownDim(enabled: enabled))
   }
 }
 
 private struct LinkDownDim: ViewModifier {
+  let enabled: Bool
   @Environment(\.readFailureContext) private var context
 
   func body(content: Content) -> some View {
-    let on = context?.connectionDown == true && context?.noData != true
+    let on = enabled && context?.connectionDown == true && context?.noData != true
     content
       .opacity(on ? CardStaleLook.dimmed : 1)
       .animation(Tokens.Motion.quick, value: on)
