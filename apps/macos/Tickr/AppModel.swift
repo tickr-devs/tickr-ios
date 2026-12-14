@@ -665,7 +665,6 @@ public final class AppModel {
           self.flowReadAt = Date.now
           await self.refreshFlow()
         }
-        self.planCardReads(calm: calm)
         try? await Task.sleep(for: .seconds(Pace.flowSeconds))
       }
     })
@@ -733,7 +732,7 @@ public final class AppModel {
     })
     tasks.append(Task { [weak self] in
       await socket.follow(LiveOwner.flow, { [weak self] in await self?.flowWatches() ?? [] }, read: { [weak self] in
-        await self?.refreshLiveFlow()
+        await self?.refreshFlow()
       })
     })
     tasks.append(Task { [weak self] in
@@ -742,12 +741,6 @@ public final class AppModel {
     tasks.append(Task { [weak self] in
       await socket.follow(LiveOwner.quotes, { [client.quotesWatch] }, read: { [weak self] in await self?.refreshQuotes() })
     })
-  }
-
-  /// The shown day's cards as pushed; a failed card says its next try is one beat away.
-  private func refreshLiveFlow() async {
-    await refreshFlow()
-    planCardReads(calm: false)
   }
 
   private func refreshQuotes() async {
@@ -1226,16 +1219,7 @@ public final class AppModel {
     apply(read, of: day, \.performance, \.performanceError, kept: \.performance)
   }
 
-  /// When the cards with a strip are read next: in `Pace.flowSeconds` while live, else once
-  /// `Pace.restSeconds` after the last read.
-  private func planCardReads(calm: Bool) {
-    let next = calm ? flowReadAt.map { $0.addingTimeInterval(Pace.restSeconds) } : Date.now.addingTimeInterval(Pace.flowSeconds)
-    flowRead.nextRead = next
-    watchingRead.nextRead = next
-    moversRead.nextRead = next
-  }
-
-  /// Retry on a card's strip (board CardStale): reads the shown day's cards again, at most
+  /// Ask again on a card's strip (board CardStale): reads the shown day's cards again, at most
   /// `ReadFailures.tryLimitSeconds`. True when that card's read answered.
   public func retry(_ card: CardStale.Card) async -> Bool {
     await client.liveSocket?.refresh([LiveOwner.flow])

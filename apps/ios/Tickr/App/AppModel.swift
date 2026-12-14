@@ -766,20 +766,12 @@ final class AppModel {
     await liveSocket?.refresh(owners)
   }
 
-  /// The shown day's cards as pushed; a failed card says its next try is one beat away.
-  private func refreshLiveFlow() async {
-    await refreshFlow()
-    let next = Date.now.addingTimeInterval(Self.flowSeconds)
-    flowRead.nextRead = next
-    moversRead.nextRead = next
-  }
-
   /// Reads the shown day's flow until cancelled, every `flowSeconds` while the bot trades today,
   /// else every `restSeconds`; used while Home is on screen. A new shown day restarts it.
   func followFlow() async {
     if let socket = liveSocket {
       await socket.follow(LiveOwner.flow, { [weak self] in await self?.flowWatches() ?? [] }, read: { [weak self] in
-        await self?.refreshLiveFlow()
+        await self?.refreshFlow()
       })
       return
     }
@@ -792,9 +784,6 @@ final class AppModel {
         readAt = Date.now
         await refreshFlow()
       }
-      let next = calm ? readAt.map { $0.addingTimeInterval(Self.restSeconds) } : Date.now.addingTimeInterval(Self.flowSeconds)
-      flowRead.nextRead = next
-      moversRead.nextRead = next
       try? await Task.sleep(for: .seconds(Self.flowSeconds))
     }
   }

@@ -31,7 +31,6 @@ final class WatchingModel {
   func follow(_ url: URL, day: WireDate) async {
     while !Task.isCancelled {
       await load(url, day: day)
-      read.nextRead = Date.now.addingTimeInterval(ChartModel.liveReloadSeconds)
       try? await Task.sleep(for: .seconds(ChartModel.liveReloadSeconds))
     }
   }
