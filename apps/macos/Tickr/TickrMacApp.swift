@@ -239,6 +239,8 @@ private struct MacSignInGate: View {
     .task(id: SupportCheck(endpoint: model.endpoint, active: scenePhase == .active)) {
       if scenePhase == .active { await gate.check(model.endpoint) }
     }
+    // A link that is down tries at once when the network comes back.
+    .onNetworkReturn { await model.networkReturned() }
     // Back at the front: a push registration the bot refused goes again, and the App Store's
     // newest version is read again.
     .onChange(of: scenePhase) { _, phase in

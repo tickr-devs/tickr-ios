@@ -130,10 +130,10 @@ public struct ConnectionTitle: View {
             .foregroundStyle(Palette.textTertiary)
         }
       }
+      // Wraps rather than cuts at the top of a screen's content. In a bar item, which is offered
+      // almost no width, the caller fixes its size both ways (`ScreenBar`).
+      .fixedSize(horizontal: false, vertical: true)
     }
-    // Its own size in both directions: a bar item is offered almost no width, and words that
-    // wrapped there stood letter by letter up past the status bar.
-    .fixedSize()
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(Self.id)

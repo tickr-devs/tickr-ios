@@ -483,6 +483,15 @@ final class AppModel {
     return answered || (asked == link && reads.inRow == 0 && response != nil)
   }
 
+  /// The device's network came back (`onNetworkReturn`): a link that is down is tried at once,
+  /// the socket included, rather than at its next scheduled try. Nothing while the link is fine
+  /// or the bot asked to wait.
+  func networkReturned() async {
+    guard connectionMessage?.action == .tryNow else { return }
+    await liveSocket?.refresh([LiveOwner.status])
+    _ = await tryNow()
+  }
+
   /// Pull to refresh: the status, and the settings read again, since the owner may have changed
   /// config/bot.toml and restarted the bot.
   func refreshAll() async {

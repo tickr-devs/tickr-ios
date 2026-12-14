@@ -894,6 +894,14 @@ public final class AppModel {
 
   // MARK: reads
 
+  /// The device's network came back (`onNetworkReturn`): a link that is down is tried at once
+  /// rather than at its next scheduled try. Nothing while the link is fine or the bot asked to
+  /// wait.
+  public func networkReturned() async {
+    guard connectionMessage?.action == .tryNow else { return }
+    _ = await tryNow()
+  }
+
   /// Try now (board ConnState): reads /status at once, for at most `ReadFailures.tryLimitSeconds`.
   /// True when it answered. A read still on its way then is cancelled and counts as a try with no
   /// answer, so the popover says so instead of spinning on; the poll goes on at its own pace.

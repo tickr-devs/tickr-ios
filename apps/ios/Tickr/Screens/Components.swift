@@ -241,7 +241,11 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
           ToolbarItem(placement: .topBarLeading) {
             ConnectionPresenter(model.connectionMessage, popover: false, tryNow: { await model.tryNow() },
               signIn: { await model.signOut() }, openSettings: { ConnectionPrompt.openSettings(openURL) },
-              face: { ConnectionTitle($0) }, idle: { leading })
+              face: {
+                // Its own size both ways: a bar item is offered almost no width, and words that
+                // wrapped there stood letter by letter up past the status bar.
+                ConnectionTitle($0).fixedSize()
+              }, idle: { leading })
           }
             .sharedBackgroundVisibility(.hidden)
           ToolbarItem(placement: .principal) { NoBarTitle() }
