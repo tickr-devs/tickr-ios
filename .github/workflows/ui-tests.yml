@@ -43,7 +43,7 @@ jobs:
           xcodebuild -workspace Tickr.xcworkspace -scheme "Tickr macOS" \
             -destination "platform=macOS" -derivedDataPath apps/macos/build/xcode \
             -resultBundlePath "$RUNNER_TEMP/ui-tests.xcresult" CODE_SIGN_IDENTITY=- \
-            -only-testing:TickrUITests/ChipHelpUITests test
+            "-only-testing:Tickr macOS UITests/ChipHelpUITests" test
       # The tour's move between tips, picture by picture (TourMotionUITests), kept to be read
       # frame by frame. Pictures of the app on the fixtures only.
       - name: Keep the tour motion pictures
