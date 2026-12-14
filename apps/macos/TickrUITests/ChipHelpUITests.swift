@@ -39,7 +39,7 @@ final class ChipHelpUITests: XCTestCase {
     if back.isEnabled {
       back.click()
       // The pointer leaves the strip first, so the first day's help is gone before the hover.
-      back.hover()
+      app.staticTexts.matching(identifier: Self.liveFlow).firstMatch.hover()
       XCTAssertTrue(app.helpTags.firstMatch.waitForNonExistence(timeout: Self.helpTimeout), "help stayed")
       hoverSkipped(app, phase: "previous day")
     } else {
