@@ -2982,104 +2982,19 @@
         }
       }
     },
-    "kit.cardStale.load.funnel" : {
+    "kit.cardStale.askAgain" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't load the funnel"
+            "value" : "Ask again"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo cargar el embudo"
-          }
-        }
-      }
-    },
-    "kit.cardStale.load.model" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't load the watch list"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo cargar la lista de vigilancia"
-          }
-        }
-      }
-    },
-    "kit.cardStale.load.movers" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't load fast movers"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron cargar los movimientos rápidos"
-          }
-        }
-      }
-    },
-    "kit.cardStale.nextTryLabel" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next try"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Próximo intento"
-          }
-        }
-      }
-    },
-    "kit.cardStale.noData" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No data yet today"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún sin datos hoy"
-          }
-        }
-      }
-    },
-    "kit.cardStale.noDataNext" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No data yet today · next try in %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún sin datos hoy · próximo intento en %@"
+            "value" : "Pedir de nuevo"
           }
         }
       }
@@ -3101,23 +3016,6 @@
         }
       }
     },
-    "kit.cardStale.now" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "now"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ahora"
-          }
-        }
-      }
-    },
     "kit.cardStale.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3135,19 +3033,19 @@
         }
       }
     },
-    "kit.cardStale.retry" : {
+    "kit.cardStale.restLive" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retry"
+            "value" : "The rest of the screen is live"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reintentar"
+            "value" : "El resto de la pantalla está en vivo"
           }
         }
       }
@@ -3203,23 +3101,6 @@
         }
       }
     },
-    "kit.cardStale.showing" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Showing %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrando %@"
-          }
-        }
-      }
-    },
     "kit.cardStale.showingLabel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3237,19 +3118,19 @@
         }
       }
     },
-    "kit.cardStale.showingNext" : {
+    "kit.cardStale.showingLive" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Showing %1$@ · next try in %2$@"
+            "value" : "Showing %@ · the rest of the screen is live"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrando %1$@ · próximo intento en %2$@"
+            "value" : "Mostrando %@ · el resto de la pantalla está en vivo"
           }
         }
       }
@@ -3271,87 +3152,53 @@
         }
       }
     },
-    "kit.cardStale.stillFailingIn" : {
+    "kit.cardStale.title.funnel" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Still couldn't update it. Next automatic try in %@."
+            "value" : "The bot could not build the funnel"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sigue sin actualizarse. Próximo intento automático en %@."
+            "value" : "El bot no pudo armar el embudo"
           }
         }
       }
     },
-    "kit.cardStale.tryAgain" : {
+    "kit.cardStale.title.model" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Try again"
+            "value" : "The bot could not build the watch list"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intentar de nuevo"
+            "value" : "El bot no pudo armar la lista de vigilancia"
           }
         }
       }
     },
-    "kit.cardStale.update.funnel" : {
+    "kit.cardStale.title.movers" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't update the funnel"
+            "value" : "The bot could not build fast movers"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo actualizar el embudo"
-          }
-        }
-      }
-    },
-    "kit.cardStale.update.model" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't update the watch list"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo actualizar la lista de vigilancia"
-          }
-        }
-      }
-    },
-    "kit.cardStale.update.movers" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't update fast movers"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron actualizar los movimientos rápidos"
+            "value" : "El bot no pudo armar los movimientos rápidos"
           }
         }
       }
@@ -3832,23 +3679,6 @@
         }
       }
     },
-    "kit.connection.asOfShort" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "as of %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "a las %@"
-          }
-        }
-      }
-    },
     "kit.connection.backOnline" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4015,6 +3845,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intentos: %lld"
+          }
+        }
+      }
+    },
+    "kit.connection.header.connecting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando…"
+          }
+        }
+      }
+    },
+    "kit.connection.header.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión"
+          }
+        }
+      }
+    },
+    "kit.connection.header.showing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "showing %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mostrando %@"
+          }
+        }
+      }
+    },
+    "kit.connection.header.since" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "since %@ · Try now ›"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desde %@ · Reintentar ›"
+          }
+        }
+      }
+    },
+    "kit.connection.header.tryNow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try now ›"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar ›"
           }
         }
       }
@@ -4746,6 +4661,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El servidor de tu bot va lento"
+          }
+        }
+      }
+    },
+    "kit.connection.status.noneSince" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection since %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión desde %@"
+          }
+        }
+      }
+    },
+    "kit.connection.status.reconnecting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnecting…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconectando…"
           }
         }
       }

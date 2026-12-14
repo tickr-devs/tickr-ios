@@ -16,53 +16,34 @@ struct CardStaleTests {
     #expect(read.keepsShown)
   }
 
-  @Test("A failure over data this day's reads answered dates it and counts down to the next try")
+  @Test("A failure over data this day's reads answered dates it and says the rest is live")
   func staleOverData() throws {
     var read = CardRead()
     let shown = now.addingTimeInterval(-120)
     read.answered(at: shown)
     read.failed(detail)
-    read.nextRead = now.addingTimeInterval(30)
     let stale = try #require(read.stale(.funnel, hasData: true))
     #expect(stale.shownAt == shown)
-    #expect(String(localized: stale.title) == "Couldn't update the funnel")
-    #expect(String(localized: stale.line(now: now)) == "Showing \(ClockText.minutes(shown)) · next try in 30 s")
+    #expect(String(localized: stale.title) == "The bot could not build the funnel")
+    #expect(String(localized: stale.line) == "Showing \(ClockText.minutes(shown)) · the rest of the screen is live")
     #expect(String(localized: stale.sheetTitle) == "Funnel not updated")
     #expect(stale.shownText == ClockText.minutes(shown))
     #expect(stale.detail == detail)
   }
 
-  @Test("Without data the strip says it could not load, never a time")
+  @Test("Without data the strip names no time")
   func staleWithoutData() throws {
     var read = CardRead()
     read.failed(detail)
-    read.nextRead = now.addingTimeInterval(15)
     #expect(!read.keepsShown)
     let stale = try #require(read.stale(.movers, hasData: false))
     #expect(stale.shownAt == nil)
-    #expect(String(localized: stale.title) == "Couldn't load fast movers")
-    #expect(String(localized: stale.line(now: now)) == "No data yet today · next try in 15 s")
+    #expect(String(localized: stale.title) == "The bot could not build fast movers")
+    #expect(String(localized: stale.line) == "The rest of the screen is live")
     #expect(stale.shownText == "—")
     // Data kept from elsewhere carries no time of this read: no "Showing" line either.
     #expect(try #require(read.stale(.model, hasData: true)).shownAt == nil)
-  }
-
-  @Test("A due try says now; one that failed says when the next automatic try is")
-  func nextTry() throws {
-    var read = CardRead()
-    read.answered(at: now)
-    read.failed(detail)
-    read.nextRead = now.addingTimeInterval(-1)
-    let due = try #require(read.stale(.model, hasData: true))
-    #expect(due.nextTryText(now: now) == "now")
-    #expect(String(localized: due.title) == "Couldn't update the watch list")
-    read.nextRead = now.addingTimeInterval(14.2)
-    let later = try #require(read.stale(.model, hasData: true))
-    #expect(String(localized: later.stillFailing(now: now)) == "Still couldn't update it. Next automatic try in 15 s.")
-    read.nextRead = nil
-    let unplanned = try #require(read.stale(.model, hasData: true))
-    #expect(String(localized: unplanned.stillFailing(now: now)) == "Still couldn't update it.")
-    #expect(String(localized: unplanned.line(now: now)) == "Showing \(ClockText.minutes(now))")
+    #expect(String(localized: CardStale.askAgain) == "Ask again")
   }
 
   @Test("A cancelled read keeps the failure seen before; an answer clears it")

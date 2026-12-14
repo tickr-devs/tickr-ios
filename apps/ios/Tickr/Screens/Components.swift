@@ -166,10 +166,9 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
       // The reader inside the scroll view: the scroll modifiers below need the view itself.
       ScrollViewReader { reader in
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
-          // The link to the bot, said the same on every screen: a capsule over the last known
-          // data (never dimmed: its numbers say "as of"), or an empty state in the card area
-          // when nothing was read.
-          ConnectionPrompt()
+          // The link to the bot while it is not fine, the same on every screen (board PSockConn,
+          // variant D): on Home in the wordmark's place (`ScreenBar`), elsewhere at the top.
+          if titleShown { ConnectionPrompt() }
           content
         }
         // The gap from the bar to the first card: never less than under the old title row.
@@ -225,6 +224,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   let leading: Leading
   let actions: Actions
   @Environment(AppModel.self) private var model
+  @Environment(\.openURL) private var openURL
 
   func body(content: Content) -> some View {
     content
@@ -236,7 +236,13 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
             .sharedBackgroundVisibility(.hidden)
         }
         if brand {
-          ToolbarItem(placement: .topBarLeading) { leading }
+          // The wordmark, or the link's state in its place while the link is not fine (board
+          // PSockConn, variant D).
+          ToolbarItem(placement: .topBarLeading) {
+            ConnectionPresenter(model.connectionMessage, popover: false, tryNow: { await model.tryNow() },
+              signIn: { await model.signOut() }, openSettings: { ConnectionPrompt.openSettings(openURL) },
+              face: { ConnectionTitle($0) }, idle: { leading })
+          }
             .sharedBackgroundVisibility(.hidden)
           ToolbarItem(placement: .principal) { NoBarTitle() }
           .sharedBackgroundVisibility(.hidden)
@@ -627,21 +633,22 @@ struct TickrTabBar: View {
 }
 
 /// What every screen says about the link to the bot (TickrKit `ConnectionState`), at the top of
-/// its content (`Screen`, the Chart tab): the capsule under the header (board ConnState), over the
-/// last known data or the cards' quiet outlines when nothing was read, and the Connection sheet a
-/// tap away; nothing while the link is fine. Commands stay off while it shows (`canCommand`).
+/// its content (`Screen`, the Chart tab; Home has it in its bar): the state as a title
+/// ("Connecting…", "showing 10:42"; board PSockConn, variant D) over the last known data, and the
+/// Connection sheet a tap away; nothing while the link is fine. Commands stay off while it shows (`canCommand`).
 struct ConnectionPrompt: View {
   @Environment(AppModel.self) private var model
   @Environment(\.openURL) private var openURL
 
   var body: some View {
     ConnectionPresenter(model.connectionMessage, popover: false, tryNow: { await model.tryNow() },
-      signIn: { await model.signOut() }, openSettings: openSettings, face: { ConnectionCapsule($0) })
+      signIn: { await model.signOut() }, openSettings: { Self.openSettings(openURL) },
+      face: { ConnectionTitle($0) })
     .rise()
   }
 
   /// Opens this app's page in Settings, the way to Wi-Fi and mobile data.
-  private func openSettings() {
+  static func openSettings(_ openURL: OpenURLAction) {
     guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
     openURL(url)
   }

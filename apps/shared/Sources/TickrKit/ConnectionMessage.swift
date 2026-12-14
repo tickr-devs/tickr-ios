@@ -10,7 +10,7 @@ public enum ConnectionDevice: Sendable {
 }
 
 /// The words about the link to the bot (board ConnState, mockup v302): one state named in plain
-/// words, the same everywhere (the capsule under the iPhone's header, the iPad's and the Mac's
+/// words, the same everywhere (the iPhone's header title, the iPad's and the Mac's
 /// status line, the Connection sheet or popover), with an honest countdown to the next read (the
 /// app's own pace, or the wait the bot asked for), the chain from this device to the broker, and
 /// whether the trades are safe as the last answer told it. Never an API code: the raw failure
@@ -115,7 +115,7 @@ public struct ConnectionMessage: Equatable, Sendable {
     nextTry.map { max(0, Int($0.timeIntervalSince(now).rounded(.up))) }
   }
 
-  /// The state in a word or two: the capsule's and the Mac status line's.
+  /// The state in a word or two: the header title's and the status line's where no better words fit.
   public var word: LocalizedStringResource {
     switch kind {
     case .reconnecting: L10n.connectionWordReconnecting
@@ -129,20 +129,51 @@ public struct ConnectionMessage: Equatable, Sendable {
     }
   }
 
-  /// The tone of the state: its dot, its hero and its capsule.
+  /// The header's title (board PSockConn, variant D): "Connecting…" while the app reconnects by
+  /// itself, "No connection" once the bot stops answering, else the state's word.
+  public var headerTitle: LocalizedStringResource {
+    switch kind {
+    case .reconnecting, .slow: L10n.connectionHeaderConnecting
+    case .notAnswering: L10n.connectionHeaderNone
+    case .offline, .wait, .signedOut, .notConfigured, .noBotStatus: word
+    }
+  }
+
+  /// The line under the header's title: "showing 10:42" while it reconnects, "since 10:42 · Try
+  /// now ›" once the bot stops answering (or the device is offline); nil where the title says
+  /// all (a sign-in, a wait the bot asked for).
+  public var headerLine: LocalizedStringResource? {
+    switch kind {
+    case .reconnecting, .slow:
+      return lastAnswer.map { L10n.connectionHeaderShowing(ClockText.minutes($0)) }
+    case .notAnswering, .offline, .noBotStatus:
+      return lastAnswer.map { L10n.connectionHeaderSince(ClockText.minutes($0)) } ?? L10n.connectionHeaderTryNow
+    case .wait, .signedOut, .notConfigured:
+      return nil
+    }
+  }
+
+  /// Whether the app is at it by itself (a spinner) rather than waiting for the operator or a
+  /// time (a still dot).
+  public var reconnectsItself: Bool { kind == .reconnecting || kind == .slow }
+
+  /// The Mac's and the iPad's status line: "Reconnecting…", "No connection since 10:42", else
+  /// the state's word.
+  public var statusLine: LocalizedStringResource {
+    switch kind {
+    case .reconnecting, .slow: return L10n.connectionStatusReconnecting
+    case .notAnswering:
+      return lastAnswer.map { L10n.connectionStatusNoneSince(ClockText.minutes($0)) } ?? L10n.connectionHeaderNone
+    case .offline, .wait, .signedOut, .notConfigured, .noBotStatus: return word
+    }
+  }
+
+  /// The tone of the state: its dot, its hero and its title.
   public var health: Health {
     switch kind {
     case .reconnecting, .slow, .wait, .noBotStatus: .warning
     case .notAnswering: .failing
     case .offline, .signedOut, .notConfigured: .unknown
-    }
-  }
-
-  /// Whether the capsule counts down to the next read (a ring and its seconds).
-  public var countsDown: Bool {
-    switch kind {
-    case .reconnecting, .notAnswering, .wait: nextTry != nil
-    case .slow, .offline, .signedOut, .notConfigured, .noBotStatus: false
     }
   }
 
@@ -297,10 +328,6 @@ public struct ConnectionMessage: Equatable, Sendable {
   /// of the last answer.
   public static func asOf(_ lastAnswer: Date) -> LocalizedStringResource {
     L10n.connectionAsOf(ClockText.minutes(lastAnswer))
-  }
-  /// "as of 12:23": the same beside the state's word in the Mac's status line.
-  public static func asOfShort(_ lastAnswer: Date) -> LocalizedStringResource {
-    L10n.connectionAsOfShort(ClockText.minutes(lastAnswer))
   }
 }
 

@@ -1,15 +1,12 @@
 import Foundation
 
-/// When a data card's own read last answered, whether the latest one failed, and when the next is
-/// due (board CardStale). A model keeps one per card it reads on its own (the funnel, the fast
+/// When a data card's own read last answered and whether the latest one failed (board CardStale). A model keeps one per card it reads on its own (the funnel, the fast
 /// movers, the model's watched symbols), so the card can say how old what it shows is.
 public struct CardRead: Equatable, Sendable {
   /// When the data the card shows was read; nil before a read of the shown day answered.
   public private(set) var readAt: Date?
   /// The latest read's failure as the API client describes it; nil once one answers.
   public private(set) var failure: String?
-  /// When the next automatic read is due, as the model's poll plans it.
-  public var nextRead: Date?
 
   public init() {}
 
@@ -31,14 +28,15 @@ public struct CardRead: Equatable, Sendable {
   /// What the card's strip says, or nil while its reads answer. `hasData`: the card still shows
   /// something it read.
   public func stale(_ card: CardStale.Card, hasData: Bool) -> CardStale? {
-    failure.map { CardStale(card, shownAt: hasData ? readAt : nil, nextTry: nextRead, detail: $0) }
+    failure.map { CardStale(card, shownAt: hasData ? readAt : nil, detail: $0) }
   }
 }
 
 /// A data card whose own read failed while the link to the bot is up (board CardStale): one amber
-/// strip at the card's bottom says what could not be updated, how old the shown data is and when
-/// the next try is, and opens a sheet with the reason and Try again. While the link itself is
-/// down the connection capsule speaks for every card instead.
+/// strip at the card's bottom says which document the bot could not build, that the rest of the
+/// screen is live and how old the shown data is, with no countdown (the socket pushes the card
+/// the moment the bot builds it), and opens a sheet with the reason and Ask again. While the link
+/// itself is down the connection state in the header speaks for every card instead.
 public struct CardStale: Equatable, Sendable {
   /// The cards that read on their own (Today and Positions come with /status, whose failure is the
   /// link's).
@@ -49,28 +47,21 @@ public struct CardStale: Equatable, Sendable {
   public let card: Card
   /// When the data the card still shows was read; nil when it shows none.
   public let shownAt: Date?
-  /// When the next automatic read is due; nil when none is planned.
-  public let nextTry: Date?
   /// The failure as the API client describes it: only behind "Show technical details".
   public let detail: String
 
-  public init(_ card: Card, shownAt: Date?, nextTry: Date?, detail: String) {
+  public init(_ card: Card, shownAt: Date?, detail: String) {
     self.card = card
     self.shownAt = shownAt
-    self.nextTry = nextTry
     self.detail = detail
   }
 
-  /// The strip's title: "Couldn't update the funnel" over old data, "Couldn't load the funnel"
-  /// without any.
+  /// The strip's title: "The bot could not build the funnel".
   public var title: LocalizedStringResource {
-    switch (card, shownAt != nil) {
-    case (.funnel, true): L10n.cardStaleUpdateFunnel
-    case (.funnel, false): L10n.cardStaleLoadFunnel
-    case (.movers, true): L10n.cardStaleUpdateMovers
-    case (.movers, false): L10n.cardStaleLoadMovers
-    case (.model, true): L10n.cardStaleUpdateModel
-    case (.model, false): L10n.cardStaleLoadModel
+    switch card {
+    case .funnel: L10n.cardStaleTitleFunnel
+    case .movers: L10n.cardStaleTitleMovers
+    case .model: L10n.cardStaleTitleModel
     }
   }
 
@@ -83,50 +74,27 @@ public struct CardStale: Equatable, Sendable {
     }
   }
 
-  /// Whole seconds to the next try at `now`, never below zero; nil when none is planned.
-  public func secondsLeft(now: Date) -> Int? {
-    nextTry.map { max(0, Int($0.timeIntervalSince(now).rounded(.up))) }
+  /// The strip's line: "Showing 13:02 · the rest of the screen is live", or "The rest of the
+  /// screen is live" without data.
+  public var line: LocalizedStringResource {
+    shownAt.map { L10n.cardStaleShowingLive(ClockText.minutes($0)) } ?? L10n.cardStaleRestLive
   }
 
-  /// "30 s", or "now" once it is due; nil when no try is planned.
-  public func nextTryText(now: Date) -> String? {
-    secondsLeft(now: now).map { $0 > 0 ? ConnectionCountdown.text(seconds: $0) : String(localized: L10n.cardStaleNow) }
-  }
-
-  /// The strip's line: "Showing 13:02 · next try in 30 s", or "No data yet today · next try in
-  /// 30 s" without data.
-  public func line(now: Date) -> LocalizedStringResource {
-    let next = nextTryText(now: now)
-    switch (shownAt, next) {
-    case (let shown?, let next?): return L10n.cardStaleShowingNext(ClockText.minutes(shown), next)
-    case (let shown?, nil): return L10n.cardStaleShowing(ClockText.minutes(shown))
-    case (nil, let next?): return L10n.cardStaleNoDataNext(next)
-    case (nil, nil): return L10n.cardStaleNoData
-    }
-  }
-
-  /// The sheet's tiles: when the shown data is from ("13:02", "—" without any), and the next try
-  /// ("30 s").
+  /// The sheet's tile: when the shown data is from ("13:02", "—" without any).
   public var shownText: String { shownAt.map(ClockText.minutes) ?? String(localized: L10n.cardStaleNone) }
 
-  /// The line once a Try again got no answer: "Still couldn't update it. Next automatic try in
-  /// 30 s."
-  public func stillFailing(now: Date) -> LocalizedStringResource {
-    secondsLeft(now: now).map { L10n.cardStaleStillFailingIn(ConnectionCountdown.text(seconds: $0)) }
-      ?? L10n.cardStaleStillFailing
-  }
+  /// The line once an Ask again got no answer.
+  public static var stillFailing: LocalizedStringResource { L10n.cardStaleStillFailing }
 
   /// Labels the strip and its sheet show.
-  public static var retry: LocalizedStringResource { L10n.cardStaleRetry }
-  public static var tryAgain: LocalizedStringResource { L10n.cardStaleTryAgain }
+  public static var askAgain: LocalizedStringResource { L10n.cardStaleAskAgain }
   public static var updated: LocalizedStringResource { L10n.cardStaleUpdated }
   public static var updatedLine: LocalizedStringResource { L10n.cardStaleUpdatedLine }
   public static var reason: LocalizedStringResource { L10n.cardStaleReason }
   public static var showingLabel: LocalizedStringResource { L10n.cardStaleShowingLabel }
-  public static var nextTryLabel: LocalizedStringResource { L10n.cardStaleNextTryLabel }
 }
 
-/// A read started by a press (Try now, Retry), given at most `ReadFailures.tryLimitSeconds`: a
+/// A read started by a press (Try now, Ask again), given at most `ReadFailures.tryLimitSeconds`: a
 /// spinner never turns on and on.
 public enum ManualRead {
   /// Runs `read` for at most `ReadFailures.tryLimitSeconds`; true when it finished in time. One

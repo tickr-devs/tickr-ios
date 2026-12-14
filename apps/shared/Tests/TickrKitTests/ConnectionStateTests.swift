@@ -49,7 +49,7 @@ struct ConnectionStateTests {
     #expect(card.kind == .slow && card.health == .warning)
     #expect(String(localized: card.title) == "Your bot’s server is slow")
     #expect(String(localized: card.line(now: now)) == "It answered in 9.8 s. Data may lag a little.")
-    #expect(!card.countsDown && card.footer(now: now) == nil)
+    #expect(card.footer(now: now) == nil)
     #expect(card.chain(now: now).map(\.health) == [.ok, .warning, .ok, .unknown])
   }
 
@@ -61,13 +61,16 @@ struct ConnectionStateTests {
     #expect(state.isLastKnown)
     let card = try #require(message(state, nextRead: now.addingTimeInterval(4), tries: 2,
       since: now.addingTimeInterval(-10)))
-    #expect(card.kind == .reconnecting && card.countsDown)
+    #expect(card.kind == .reconnecting && card.reconnectsItself)
     #expect(String(localized: card.word) == "Reconnecting")
     #expect(String(localized: card.title) == "Reconnecting to your bot")
     #expect(String(localized: card.line(now: now)) == "Your iPhone lost the connection. Next try in 4 s.")
     #expect(String(localized: try #require(card.footer(now: now))) == "Tries since \(ClockText.minutes(last)): 2 · next in 4 s")
     #expect(card.action == .tryNow)
     #expect(card.lastAnswer == last)
+    #expect(String(localized: card.headerTitle) == "Connecting…")
+    #expect(String(localized: try #require(card.headerLine)) == "showing \(ClockText.minutes(last))")
+    #expect(String(localized: card.statusLine) == "Reconnecting…")
   }
 
   @Test("After a minute without an answer the server is not answering, and reads slow to one per 30 s")
@@ -89,6 +92,10 @@ struct ConnectionStateTests {
     #expect(chain.map(\.name) == ["This iPhone", host, "Bot", "Broker"])
     #expect(chain.map(\.health) == [.ok, .failing, .unknown, .unknown])
     #expect(chain[2].value == "Last seen \(ClockText.minutes(last))")
+    #expect(String(localized: card.headerTitle) == "No connection")
+    #expect(String(localized: try #require(card.headerLine)) == "since \(ClockText.minutes(last)) · Try now ›")
+    #expect(String(localized: card.statusLine) == "No connection since \(ClockText.minutes(last))")
+    #expect(!card.reconnectsItself)
   }
 
   @Test("A wait the bot asked for says when it ends, and Try now is hidden until then")

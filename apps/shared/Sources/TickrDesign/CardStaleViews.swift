@@ -3,14 +3,14 @@ import TickrKit
 
 /// Fixed parts of a card whose own read failed (board CardStale, mockup v303).
 enum CardStaleLook {
-  /// Height of the strip's Retry button, in points (the board's 34 px).
+  /// Height of the strip's Ask again button, in points (the board's 34 px).
   static let retryHeight: CGFloat = 34
   /// Side of the strip's "!" badge, in points (the board's 22 px).
   static let badgeSide: CGFloat = 22
   /// Opacity of a card's content while its own read failed and the rest of the screen is live
   /// (the board's "~45%").
   static let dimmed = 0.45
-  /// Symbols: the strip's badge and the Retry and Try again buttons'.
+  /// Symbols: the strip's badge and the Ask again buttons'.
   static let badgeSymbol = "exclamationmark"
   static let retrySymbol = "arrow.clockwise"
   static let updatedSymbol = "checkmark"
@@ -18,8 +18,8 @@ enum CardStaleLook {
 
 public extension View {
   /// Dims a card's content to `CardStaleLook.dimmed` while its own read failed over data it read
-  /// before and the link to the bot is up; while the link is down the connection capsule speaks
-  /// and nothing is dimmed.
+  /// before and the link to the bot is up; while the link is down the header's connection state
+  /// speaks and nothing is dimmed.
   func staleDimmed(_ stale: CardStale?) -> some View {
     modifier(StaleDim(dims: stale?.shownAt != nil))
   }
@@ -37,12 +37,13 @@ private struct StaleDim: ViewModifier {
   }
 }
 
-/// The amber strip at a card's bottom (board CardStale): a "!" badge, what could not be updated or
-/// loaded, how old the shown data is and when the next try is, and a filled Retry. A tap anywhere
-/// else on it opens the sheet (the popover on the iPad and the Mac) with the plain reason and Try
-/// again. Shows nothing while the card's reads answer, and nothing while the link to the bot is
-/// down: the connection capsule speaks then. While the sheet is open it keeps what it showed, so a
-/// Try again that answers says "Updated" before the sheet closes and the strip leaves.
+/// The amber strip at a card's bottom (board CardStale): a "!" badge, which document the bot could
+/// not build, that the rest of the screen is live (with the shown data's time), and a filled Ask
+/// again. A tap anywhere else on it opens the sheet (the popover on the iPad and the Mac) with the
+/// plain reason and Ask again. Shows nothing while the card's reads answer, and nothing while the
+/// link to the bot is down: the header's connection state speaks then. While the sheet is open it
+/// keeps what it showed, so an Ask again that answers says "Updated" before the sheet closes and
+/// the strip leaves.
 public struct CardStaleStrip: View {
   /// Accessibility id of the strip, for the UI tests.
   public static let id = "card-stale"
@@ -101,23 +102,21 @@ public struct CardStaleStrip: View {
   private func strip(_ stale: CardStale) -> some View {
     let shape = RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous)
     let still = reduceMotion
-    return TimelineView(.periodic(from: .now, by: ConnectionLook.tickSeconds)) { context in
-      HStack(spacing: Tokens.Space.s) {
-        Button {
-          open = true
-        } label: {
-          words(stale, now: context.date)
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        Button(action: press) {
-          Label { Text(CardStale.retry) } icon: { Image(systemName: CardStaleLook.retrySymbol) }
-            .frame(minHeight: CardStaleLook.retryHeight)
-        }
-        .buttonStyle(.action(.primary, size: .compact))
-        .inFlight(trying ? Text(CardStale.retry) : nil)
+    return HStack(spacing: Tokens.Space.s) {
+      Button {
+        open = true
+      } label: {
+        words(stale)
       }
+      .buttonStyle(.plain)
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.isButton)
+      Button(action: press) {
+        Label { Text(CardStale.askAgain) } icon: { Image(systemName: CardStaleLook.retrySymbol) }
+          .frame(minHeight: CardStaleLook.retryHeight)
+      }
+      .buttonStyle(.action(.primary, size: .compact))
+      .inFlight(trying ? Text(CardStale.askAgain) : nil)
     }
     .padding(.vertical, Tokens.Space.s)
     .padding(.leading, Tokens.Space.m)
@@ -143,7 +142,7 @@ public struct CardStaleStrip: View {
   }
 
   /// The badge, the title and the line: the part of the strip a tap opens the sheet from.
-  private func words(_ stale: CardStale, now: Date) -> some View {
+  private func words(_ stale: CardStale) -> some View {
     HStack(spacing: Tokens.Space.s) {
       Image(systemName: CardStaleLook.badgeSymbol)
         .font(Tokens.Typography.badgeSymbol)
@@ -155,11 +154,10 @@ public struct CardStaleStrip: View {
         Text(stale.title)
           .font(Tokens.Typography.footnoteStrong)
           .foregroundStyle(Palette.textPrimary)
-        Text(stale.line(now: now))
+        Text(stale.line)
           .font(Tokens.Typography.caption)
           .monospacedDigit()
           .foregroundStyle(Palette.warningText)
-          .contentTransition(.numericText(countsDown: true))
       }
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -173,7 +171,7 @@ public struct CardStaleStrip: View {
       rows: { CardStalePanel(stale: stale, retry: retry) { isOpen.wrappedValue = false } })
   }
 
-  /// Retry: the spinner while the card is read again; no answer shakes the strip once.
+  /// Ask again: the spinner while the card is read again; no answer shakes the strip once.
   private func press() {
     guard !trying else { return }
     trying = true
@@ -185,9 +183,9 @@ public struct CardStaleStrip: View {
   }
 }
 
-/// The sheet a card's strip opens (board CardStale): the plain reason, tiles for when the shown
-/// data is from and the next try, Try again with Try now's whole cycle, and the raw failure only
-/// behind "Show technical details".
+/// The sheet a card's strip opens (board CardStale): the plain reason, a tile for when the shown
+/// data is from, Ask again with Try now's whole cycle, and the raw failure only behind "Show
+/// technical details".
 struct CardStalePanel: View {
   let stale: CardStale
   let retry: @MainActor @Sendable () async -> Bool
@@ -201,20 +199,17 @@ struct CardStalePanel: View {
           .font(Tokens.Typography.subheadline)
           .foregroundStyle(Palette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-        HStack(spacing: Tokens.Space.s) {
-          tile(CardStale.showingLabel, stale.shownText)
-          tile(CardStale.nextTryLabel, stale.nextTryText(now: context.date) ?? stale.shownText)
-        }
-        TryNowButton(words: words(now: context.date), now: context.date, recovered: false,
+        tile(CardStale.showingLabel, stale.shownText)
+        TryNowButton(words: words, now: context.date, recovered: false,
           tryNow: retry, connected: close)
         technicalDetails
       }
     }
   }
 
-  private func words(now: Date) -> TryNowButton.Words {
-    TryNowButton.Words(label: CardStale.tryAgain, trying: CardStale.tryAgain, done: CardStale.updated,
-      doneLine: CardStale.updatedLine, failed: stale.stillFailing(now: now))
+  private var words: TryNowButton.Words {
+    TryNowButton.Words(label: CardStale.askAgain, trying: CardStale.askAgain, done: CardStale.updated,
+      doneLine: CardStale.updatedLine, failed: CardStale.stillFailing)
   }
 
   private func tile(_ label: LocalizedStringResource, _ value: String) -> some View {
@@ -227,7 +222,6 @@ struct CardStalePanel: View {
         .font(Tokens.Typography.calloutMono.weight(.bold))
         .monospacedDigit()
         .foregroundStyle(Palette.textPrimary)
-        .contentTransition(.numericText(countsDown: true))
     }
     .padding(Tokens.Space.s)
     .frame(maxWidth: .infinity, alignment: .leading)
