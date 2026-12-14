@@ -1490,19 +1490,27 @@ public final class AppModel {
     barsReadFor = symbols
     barsDay = today
     let asked = link
-    for symbol in symbols {
-      do {
-        let fresh = try await DayBars.read(client, symbol: symbol, day: today, today: today, waiting: .capture)
-        guard asked == link else { return }
-        // An answer the chart's budget left empty, or an older one, never replaces newer bars.
-        if !Self.isOlder(fresh, than: barsBySymbol[symbol]) { barsBySymbol[symbol] = fresh }
-      } catch {
+    let client = client
+    let day = today
+    // All at once, each symbol's bars kept as its own read answers: a slow read holds back only
+    // its own position, never a new one's.
+    await withTaskGroup(of: (String, DayBars?).self) { group in
+      for symbol in symbols {
+        group.addTask {
+          (symbol, try? await DayBars.read(client, symbol: symbol, day: day, today: day, waiting: .capture))
+        }
+      }
+      for await (symbol, fresh) in group {
         // A failed read keeps the bars read before: the link going down shows the figures as of
         // then (`pricesAt`); a position never read still shows its entry and stop, "last" empty.
-        // A read for the link before stops here, so it never prunes the new link's bars.
-        guard asked == link else { return }
+        // A read for the link before keeps nothing.
+        guard asked == link, let fresh else { continue }
+        // An answer the chart's budget left empty, or an older one, never replaces newer bars.
+        if !Self.isOlder(fresh, than: barsBySymbol[symbol]) { barsBySymbol[symbol] = fresh }
       }
     }
+    // A read for the link before stops here, so it never prunes the new link's bars.
+    guard asked == link else { return }
     // Bars of closed positions are not kept.
     barsBySymbol = barsBySymbol.filter { symbols.contains($0.key) }
   }

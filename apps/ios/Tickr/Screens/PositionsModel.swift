@@ -45,38 +45,50 @@ final class PositionsModel {
     Container.shared.apiClient(Container.shared.appModel().connection.endpoint(for: url))
   }
 
-  /// Read the bars of every position in `status` until cancelled.
-  func follow(_ url: URL, status: StatusV1) async {
+  /// Read the bars of every open position until cancelled, each pass by the status the app holds
+  /// then (a loop never works from the positions it began with).
+  func follow(_ url: URL) async {
     while !Task.isCancelled {
-      await load(url, status: status)
+      if let status = Container.shared.appModel().status { await load(url, status: status) }
       try? await Task.sleep(for: .seconds(ChartModel.liveReloadSeconds))
     }
   }
 
-  /// Read the bars of every position in `status` once.
+  /// Read the bars of every position in `status` once, all at the same time, each position's
+  /// marks showing as soon as its own read answers: a slow read holds back only its own line,
+  /// never a new position's. Closed positions' marks go at the end.
   func load(_ url: URL, status: StatusV1) async {
     let day = WireDate(newYorkDateOf: status.writtenAt.date)
-    var read: [String: PositionMarks] = [:]
-    for position in status.positions {
-      guard let bars = try? await DayBars.read(client(url), symbol: position.symbol, day: day, today: day,
-        waiting: .capture) else {
+    let client = client(url)
+    await withTaskGroup(of: (Position, DayBars?).self) { group in
+      for position in status.positions {
+        group.addTask {
+          (position, try? await DayBars.read(client, symbol: position.symbol, day: day, today: day, waiting: .capture))
+        }
+      }
+      for await (position, bars) in group {
         // A failed read keeps the marks read before: the link going down shows the figures as
         // of then (`AppModel.pricesAt`), never "waits for bars" over a position it had bars for.
-        read[position.symbol] = barMarks[position.symbol]
-        continue
+        guard let bars, !Task.isCancelled else { continue }
+        show(PositionMarks(bars: bars.bars, entry: position.entryPrice.value, stop: position.stop.price?.value,
+          quantity: position.quantity.value, openedAt: position.openedAt.date), for: position.symbol)
       }
-      read[position.symbol] = PositionMarks(bars: bars.bars, entry: position.entryPrice.value,
-        stop: position.stop.price?.value, quantity: position.quantity.value, openedAt: position.openedAt.date)
     }
     guard !Task.isCancelled else { return }
-    // A position whose bars arrive or go swaps its "waits for bars" note for the price line (or
-    // back), which changes its card's height: that glides with the cards below (`RowMotion`).
-    // New bars for the same positions show at once.
-    guard Set(read.keys) != Set(barMarks.keys) else {
-      barMarks = read
+    let open = Set(status.positions.map(\.symbol))
+    let kept = barMarks.filter { open.contains($0.key) }
+    if kept.count != barMarks.count { RowMotion.run { barMarks = kept } }
+  }
+
+  /// A position whose bars arrive or go swaps its "waits for bars" note for the price line (or
+  /// back), which changes its card's height: that glides with the cards below (`RowMotion`).
+  /// New bars for a position that had a line show at once.
+  private func show(_ marks: PositionMarks?, for symbol: String) {
+    guard (marks == nil) != (barMarks[symbol] == nil) else {
+      barMarks[symbol] = marks
       return
     }
-    RowMotion.run { barMarks = read }
+    RowMotion.run { barMarks[symbol] = marks }
   }
 }
 
