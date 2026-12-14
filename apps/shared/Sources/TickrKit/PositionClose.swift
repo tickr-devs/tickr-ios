@@ -1,0 +1,63 @@
+import Foundation
+
+// Swift mirror of `PositionCloseV1` and `CloseStep` in src/tickr/api/contract.py: where the close of
+// one open position is, as GET /status serves it (`StatusV1.closes`).
+
+/// Where the close of one open position is.
+public enum CloseStep: String, FallbackDecodable, Codable, Sendable, CaseIterable {
+  /// A close was asked; its broker stop is being cancelled before the sale.
+  case cancellingStop = "cancelling_stop"
+  /// A closing order works.
+  case selling
+  /// The broker refused the closing order: the stop is placed again and the close waits.
+  case refused
+  /// The closing order did not fill in time; the bot waits for a look.
+  case notFilled = "not_filled"
+  /// Asked outside the regular session: no closing order goes now and the stop stays.
+  case held
+
+  /// A value newer than the app reads as `notFilled`: a close that is stuck and wants a look.
+  public static let fallback = Self.notFilled
+
+  /// The close stopped on its way and waits for the owner; the stop protects the position again.
+  public var stuck: Bool { self == .refused || self == .notFilled || self == .held }
+}
+
+/// The close of one open position while it is under way or stuck. A close that filled completely
+/// removes the position; its trade is then in `StatusV1.tradesToday`.
+public struct PositionCloseV1: Codable, Hashable, Sendable {
+  public let symbol: String
+  public let step: CloseStep
+  /// Shares the trade's closing orders filled so far.
+  public let soldQuantity: DecimalString
+  /// When the stuck step began; nil while the close is under way.
+  public let since: WireTime?
+
+  enum CodingKeys: String, CodingKey {
+    case symbol, step, since
+    case soldQuantity = "sold_quantity"
+  }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    symbol = try c.decode(String.self, forKey: .symbol)
+    step = try c.decode(CloseStep.self, forKey: .step)
+    soldQuantity = try c.decode(DecimalString.self, forKey: .soldQuantity)
+    since = try c.decodeNullable(WireTime.self, forKey: .since)
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(symbol, forKey: .symbol)
+    try c.encode(step, forKey: .step)
+    try c.encode(soldQuantity, forKey: .soldQuantity)
+    try c.encodeNullable(since, forKey: .since)
+  }
+}
+
+extension StatusV1 {
+  /// The close of `symbol`'s position under way or stuck; nil while none is.
+  public func close(of symbol: String) -> PositionCloseV1? {
+    closes.first { $0.symbol == symbol }
+  }
+}
