@@ -429,6 +429,7 @@ final class AppModel {
     do {
       fresh = try await Container.shared.apiClient(connection.endpoint(for: url)).status().shown
       guard asked == link else { return false }
+      sayFinishedCloses(previous: status, fresh: fresh.status)
       RowMotion.show(fresh, over: response) { response = fresh }
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
@@ -1015,6 +1016,15 @@ final class AppModel {
   /// Signs this phone out (`DeviceSignOut`); the screens turn to the sign-in.
   func signOut() async {
     await DeviceSignOut.run()
+  }
+
+  /// A close that sold everything takes its position off the list; the notice says what it sold
+  /// at and made, once.
+  private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) {
+    for trade in PositionCloseV1.finished(previous: previous, fresh: fresh) {
+      notice = Notice(CloseStepText.soldNotice(trade.symbol, Money.price(trade.exitPrice.value),
+        Money.signedUSD(trade.resultGrossUsd.value)), tone: .success)
+    }
   }
 
   private func resolveAwaited(_ fresh: StatusResponseV1) {

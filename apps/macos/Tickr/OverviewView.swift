@@ -1075,10 +1075,17 @@ private struct EntryTab: View {
 /// and the entry, stop and now labels right of it, the size, the price now with its R and the most
 /// it can lose as three tiles, then "Close ABCD" and Close all in one row, each asking first.
 private struct PositionDetail: View {
+  @Environment(AppModel.self) private var model
   let row: PositionRow
 
   /// Accessibility id prefix of the position's close button.
   static let closePrefix = "position-close-"
+  /// The widest the close's steps grow beside the symbol, in points: as wide as three step labels
+  /// need, so the open result keeps its room.
+  static let closeWidth: CGFloat = 330
+
+  /// The close of this position under way or stuck.
+  private var closing: PositionCloseV1? { model.status?.close(of: row.position.symbol) }
 
   var body: some View {
     let symbol = row.position.symbol
@@ -1087,13 +1094,18 @@ private struct PositionDetail: View {
       chart
       tiles
       // Close this position, and Close all (the emergency: entries paused, the working entry
-      // orders cancelled, every position closed), as the library's held cards.
+      // orders cancelled, every position closed), as the library's held cards. While this
+      // position's close works or is stuck its steps stand in the title row and its own card goes,
+      // as a second close would only be refused.
       CommandColumns(columns: BotControls.columns) {
-        BotCommandCard(action: .flatten(symbol: symbol), place: .window, identifier: Self.closePrefix + symbol)
+        if closing == nil {
+          BotCommandCard(action: .flatten(symbol: symbol), place: .window, identifier: Self.closePrefix + symbol)
+        }
         BotCommandCard(action: .closeAll, place: .window)
           .tourTarget(.closePositions)
       }
     }
+    .animation(Tokens.Motion.standard, value: closing)
   }
 
   /// The symbol over the open result on the left; the stop's protection on the right.
@@ -1115,7 +1127,19 @@ private struct PositionDetail: View {
         .hint(L10n.Position.unrealized)
       }
       Spacer(minLength: Tokens.Space.s)
-      stop
+      if let closing {
+        // The close's steps stand where the stop's protection does: the close released it on purpose.
+        CloseProgress(closing, quantity: row.quantity)
+          .padding(.horizontal, Tokens.Space.m)
+          .padding(.vertical, Tokens.Space.s)
+          .frame(maxWidth: Self.closeWidth)
+          .background((closing.step == .refused || closing.step == .notFilled ? Palette.loss : Palette.warning)
+            .opacity(Tokens.Opacity.wash),
+            in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
+          .transition(.opacity)
+      } else {
+        stop
+      }
     }
   }
 
