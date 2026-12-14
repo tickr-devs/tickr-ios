@@ -296,7 +296,7 @@ extension HomeView {
   /// Changes when the address, the session or the open positions change, restarting the reads.
   fileprivate var followKey: FollowKey {
     FollowKey(url: model.connection.url, day: model.status.map { WireDate(newYorkDateOf: $0.writtenAt.date) },
-      positions: model.status?.positions ?? [])
+      positions: model.status?.positions.map(\.symbol) ?? [])
   }
 
   /// The recorded days are listed again for another bot and when a new day begins.
@@ -308,7 +308,9 @@ extension HomeView {
   fileprivate struct FollowKey: Hashable {
     let url: URL?
     let day: WireDate?
-    let positions: [Position]
+    /// The open positions' symbols: a position opening or closing restarts the reads, a status
+    /// that only updates a position (its stop, its entry) does not, or a slow read never finished.
+    let positions: [String]
   }
 }
 

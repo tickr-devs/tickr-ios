@@ -45,38 +45,34 @@ final class PositionsModel {
     Container.shared.apiClient(Container.shared.appModel().connection.endpoint(for: url))
   }
 
-  /// When the last pass began, so the screens' loops together start one pass per reload interval
-  /// (a pass that runs longer never blocks the next: a read that never answers holds only its own).
-  private var loadedAt: ContinuousClock.Instant?
-
   /// Read the bars of every open position until cancelled, each pass by the status the app holds
-  /// then. Every tab that shows positions (Home, Positions, Activity, Lab, all kept alive by the
-  /// tab bar) runs this on the one shared model: a loop skips its turn when another loop's pass
-  /// began within the reload interval, so the screens together read each position once per
-  /// interval instead of once per screen, which queued the reads behind each other on the bot's
-  /// socket.
+  /// then (a loop never works from the positions it began with).
   func follow(_ url: URL) async {
     while !Task.isCancelled {
-      let due = loadedAt.map { ContinuousClock.now - $0 >= .seconds(ChartModel.liveReloadSeconds) } ?? true
-      if due, let status = Container.shared.appModel().status { await load(url, status: status) }
+      if let status = Container.shared.appModel().status { await load(url, status: status) }
       try? await Task.sleep(for: .seconds(ChartModel.liveReloadSeconds))
     }
   }
 
-  /// Read the bars of every position in `status` once. Each position's marks show as soon as its
-  /// read answers, so a slow read of one never holds back the line of another (a new position
-  /// waited for every other position's read first); closed positions' marks go at the end.
+  /// Read the bars of every position in `status` once, all at the same time, each position's
+  /// marks showing as soon as its own read answers: a slow read holds back only its own line,
+  /// never a new position's. Closed positions' marks go at the end.
   func load(_ url: URL, status: StatusV1) async {
-    loadedAt = .now
     let day = WireDate(newYorkDateOf: status.writtenAt.date)
-    for position in status.positions {
-      // A failed read keeps the marks read before: the link going down shows the figures as of
-      // then (`AppModel.pricesAt`), never "waits for bars" over a position it had bars for.
-      guard let bars = try? await DayBars.read(client(url), symbol: position.symbol, day: day, today: day,
-        waiting: .capture) else { continue }
-      guard !Task.isCancelled else { return }
-      show(PositionMarks(bars: bars.bars, entry: position.entryPrice.value, stop: position.stop.price?.value,
-        quantity: position.quantity.value, openedAt: position.openedAt.date), for: position.symbol)
+    let client = client(url)
+    await withTaskGroup(of: (Position, DayBars?).self) { group in
+      for position in status.positions {
+        group.addTask {
+          (position, try? await DayBars.read(client, symbol: position.symbol, day: day, today: day, waiting: .capture))
+        }
+      }
+      for await (position, bars) in group {
+        // A failed read keeps the marks read before: the link going down shows the figures as
+        // of then (`AppModel.pricesAt`), never "waits for bars" over a position it had bars for.
+        guard let bars, !Task.isCancelled else { continue }
+        show(PositionMarks(bars: bars.bars, entry: position.entryPrice.value, stop: position.stop.price?.value,
+          quantity: position.quantity.value, openedAt: position.openedAt.date), for: position.symbol)
+      }
     }
     guard !Task.isCancelled else { return }
     let open = Set(status.positions.map(\.symbol))
