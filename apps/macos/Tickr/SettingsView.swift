@@ -652,7 +652,7 @@ private struct BotServiceCard: View {
   private var tone: Tone {
     if stale { return .warning }
     switch model.status?.botState {
-    case .running: return .accent
+    case .running: return model.status?.entryStop == true ? .warning : .accent
     case .starting: return .info
     case .stopping, .other: return .warning
     case .stopped, nil: return .neutral
@@ -662,6 +662,8 @@ private struct BotServiceCard: View {
   /// A stale status proves nothing about the bot now, so the card says so instead of the last state.
   private var title: Text {
     guard !stale, let state = model.status?.botState else { return Text(L10n.Settings.serviceNotReported) }
+    // Running with entries paused says so ("Running · new entries paused").
+    if state == .running, model.status?.entryStop == true { return Text(CommandCardText.pausedState(state.title)) }
     return Text(verbatim: state.title)
   }
 

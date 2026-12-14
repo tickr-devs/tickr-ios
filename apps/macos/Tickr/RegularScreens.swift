@@ -180,7 +180,9 @@ private struct DayCalendarButton: View {
     .tint(model.isLive ? Palette.textTertiary : Palette.highlightText)
     .disabled(model.dayLocked)
     .accessibilityValue(Text(verbatim: DayText.day(model.isLive ? model.today : model.shownDay)))
-    .popover(isPresented: $open, arrowEdge: .bottom) {
+    // The system places it under the bar item, its arrow on the button (a fixed edge laid it
+    // over the button with no arrow).
+    .popover(isPresented: $open) {
       TradingDaysPopover { open = false }
         .presentationCompactAdaptation(.popover)
     }

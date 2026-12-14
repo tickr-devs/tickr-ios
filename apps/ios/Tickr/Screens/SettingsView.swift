@@ -122,10 +122,13 @@ struct SettingsView: View {
   private func botCard(_ status: StatusV1) -> some View {
     SettingsCard(L10n.Settings.bot) {
       let running = status.botState == .running
-      // The state as a row's title, in sentence case ("Running").
-      SettingsRow(Text(verbatim: String(localized: status.botState.title).localizedCapitalized),
-        systemImage: Self.stateSymbol, tone: running ? .profit : .neutral) {
-        StatusPill(status.botState.title, tone: running ? .accent : .neutral,
+      let paused = running && status.entryStop
+      let state = String(localized: status.botState.title).localizedCapitalized
+      // The state as a row's title, in sentence case ("Running"), amber with entries paused
+      // ("Running · new entries paused", board PCalSettings).
+      SettingsRow(paused ? Text(CommandCardText.pausedState(state)) : Text(verbatim: state),
+        systemImage: Self.stateSymbol, tone: paused ? .warning : running ? .profit : .neutral) {
+        StatusPill(status.botState.title, tone: paused ? .warning : running ? .accent : .neutral,
           live: running && model.response?.stale == false, event: status.botState)
       } subtitle: {
         Text(status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count))
