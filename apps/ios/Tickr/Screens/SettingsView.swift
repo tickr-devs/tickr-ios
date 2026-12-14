@@ -122,21 +122,33 @@ struct SettingsView: View {
   private func botCard(_ status: StatusV1) -> some View {
     SettingsCard(L10n.Settings.bot) {
       let running = status.botState == .running
-      // The state as a row's title, in sentence case ("Running").
+      let paused = running && status.entryStop
+      // The state as a row's title, in sentence case ("Running"); amber with entries paused, which
+      // its line says ("1 open · new entries paused", board PCalSettings): a longer title stacked
+      // the row.
       SettingsRow(Text(verbatim: String(localized: status.botState.title).localizedCapitalized),
-        systemImage: Self.stateSymbol, tone: running ? .profit : .neutral) {
-        StatusPill(status.botState.title, tone: running ? .accent : .neutral,
+        systemImage: Self.stateSymbol, tone: paused ? .warning : running ? .profit : .neutral) {
+        StatusPill(status.botState.title, tone: paused ? .warning : running ? .accent : .neutral,
           live: running && model.response?.stale == false, event: status.botState)
       } subtitle: {
-        Text(status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count))
+        let holds = status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count)
+        Text(paused ? CommandCardText.pausedLine(String(localized: holds)) : holds)
       }
-      // The design's command under the state: Stop bot, which opens bot control (its Stop card is
-      // held there), while it runs; Start the bot's held card (preflight first) when stopped.
+      // The design's commands under the state (board PCalSettings): Pause new entries (or Resume)
+      // and Stop bot, which opens bot control (its Stop card is held there), while it runs; Start
+      // the bot's held card (preflight first) when stopped. A pause card just pressed stays until
+      // it showed done.
+      if running && model.canCommand || model.phase(.entryStop(on: true)) != .ready
+        || model.phase(.entryStop(on: false)) != .ready {
+        EntriesCard(status: status)
+      }
       if running && model.canCommand {
         Button { showControl = true } label: {
           Label { Text(L10n.Control.stopBot) } icon: { Image(systemName: BotControl.stopSymbol) }
         }
         .buttonStyle(.command(.destructive))
+        .accessibilityIdentifier(AccessibilityID.botControl)
+        .tourTarget(.botControl)
         .fixedSize(horizontal: false, vertical: true)
         .inFlight(model.inFlight == .stopBot ? Text(OperatorCommand.stopBot.inFlightTitle) : nil)
       } else if model.startPhase != .ready

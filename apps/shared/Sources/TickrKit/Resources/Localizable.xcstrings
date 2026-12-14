@@ -2727,6 +2727,23 @@
         }
       }
     },
+    "kit.card.pausedLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · new entries paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · nuevas entradas en pausa"
+          }
+        }
+      }
+    },
     "kit.card.pauseDone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5171,23 +5188,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Día de trading"
-          }
-        }
-      }
-    },
-    "kit.day.today" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoy"
           }
         }
       }

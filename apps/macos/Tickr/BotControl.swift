@@ -192,19 +192,11 @@ struct BotControls: View {
 
   var body: some View {
     CommandColumns(columns: Self.columns) {
-      BotCommandCard(action: shownPause, place: .window)
+      BotCommandCard(action: model.shownPauseAction, place: .window)
       if model.status?.botState == .running || model.phase(.stopBot) != .ready {
         BotCommandCard(action: .stopBot, place: .window)
       }
     }
-  }
-
-  /// Pause shows while entries run, Resume while they are paused; the one just pressed stays
-  /// until its card showed done.
-  private var shownPause: BotAction {
-    if model.phase(.pauseEntries) != .ready { return .pauseEntries }
-    if model.phase(.resumeEntries) != .ready { return .resumeEntries }
-    return model.pauseAction
   }
 
   /// A confirmation's message: what the command does, and that it goes to the bot. On the demo
@@ -371,6 +363,14 @@ extension AppModel {
   /// Pause entries, or Resume entries while the operator's pause is on: the one pause command
   /// of the Safety card and the menu bar.
   var pauseAction: BotAction { status?.entryStop == true ? .resumeEntries : .pauseEntries }
+
+  /// The pause card's command (Safety card, Settings' Bot card): Pause while entries run, Resume
+  /// while they are paused; the one just pressed stays until its card showed done.
+  var shownPauseAction: BotAction {
+    if phase(.pauseEntries) != .ready { return .pauseEntries }
+    if phase(.resumeEntries) != .ready { return .resumeEntries }
+    return pauseAction
+  }
 
   /// The bot's working entries on the live day, with where each one's cancel stands, and those
   /// just cancelled (`EntryCancelWatch`).

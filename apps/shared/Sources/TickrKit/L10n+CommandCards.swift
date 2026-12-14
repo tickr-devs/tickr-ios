@@ -8,6 +8,11 @@ public enum CommandCardText {
   public static var pauseTitle: LocalizedStringResource {
     LocalizedStringResource("kit.card.pauseTitle", defaultValue: "Pause new entries", bundle: L10n.bundle)
   }
+  /// Settings' Bot line while the operator's pause is on ("1 open · new entries paused");
+  /// argument: what the line says otherwise.
+  public static func pausedLine(_ state: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.pausedLine", defaultValue: "\(state) · new entries paused", bundle: L10n.bundle)
+  }
   public static var pauseDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.pauseDone", defaultValue: "Entries paused", bundle: L10n.bundle)
   }

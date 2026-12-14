@@ -1,15 +1,13 @@
 import SwiftUI
 import TickrKit
 
-/// The shown day on an iPhone screen, as on the IOS2 boards (mockup v155): a capsule with the day
-/// ("Today", or "Fri Nov 13") and a down chevron. A tap opens the trading day calendar in a sheet
-/// (`TradingDayPicker`, p-daypick); a pick closes it. A sideways swipe on the page still steps the
-/// day (`daySwipe`). With nowhere to go (the demo day, or today with no other recorded day) the day is plain text,
-/// never a button that does nothing. The app passes the day's texts and what each step does.
-public struct DaySwitch: View {
-  /// The capsule's caption: nil on today ("Today"), else the shown day ("Fri Nov 13": a recorded
-  /// day, or the last session on a day without one).
-  let caption: String?
+/// The shown day's control on an iPhone screen (board PCalHome): the header's calendar button, or
+/// any other face the app draws (`face`, told whether it opens). A tap opens the trading day
+/// calendar in a sheet (`TradingDayPicker`, p-daypick); a pick closes it. A sideways swipe on the
+/// page still steps the day (`daySwipe`). With nowhere to go (the demo day, or today with no other
+/// recorded day) the face is shown dimmed, never a button that does nothing. The app passes the
+/// day's texts and what each step does.
+public struct DaySwitch<Face: View>: View {
   /// The day in full, for VoiceOver ("Mon Nov 16 · today").
   let day: String
   /// Another day than the live one is shown: the way back to today leads somewhere.
@@ -21,14 +19,16 @@ public struct DaySwitch: View {
   let today: WireDate
   let shown: WireDate
   let next: WireDate?
+  /// The control's face; its argument says whether a tap opens the calendar.
+  let face: (Bool) -> Face
   let pick: @MainActor (WireDate?) -> Void
   @State private var open = false
 
   public init(
-    caption: String?, day: String, away: Bool, steps: DayArrows, days: [DaySummary], today: WireDate,
-    shown: WireDate, next: WireDate?, pick: @escaping @MainActor (WireDate?) -> Void
+    day: String, away: Bool, steps: DayArrows, days: [DaySummary], today: WireDate,
+    shown: WireDate, next: WireDate?, @ViewBuilder face: @escaping (_ opens: Bool) -> Face,
+    pick: @escaping @MainActor (WireDate?) -> Void
   ) {
-    self.caption = caption
     self.day = day
     self.away = away
     self.steps = steps
@@ -36,6 +36,7 @@ public struct DaySwitch: View {
     self.today = today
     self.shown = shown
     self.next = next
+    self.face = face
     self.pick = pick
   }
 
@@ -44,15 +45,15 @@ public struct DaySwitch: View {
 
   public var body: some View {
     if opens {
-      Button { open = true } label: { DayCapsule(caption: caption) }
-      .buttonStyle(DayButtonStyle())
+      Button { open = true } label: { face(true) }
+      .buttonStyle(.plain)
       .accessibilityLabel(Text(DayWords.label(day)))
       .sheet(isPresented: $open) {
         let shown = $open
         CardSheet(title: DayWords.title, subtitle: nil, close: { shown.wrappedValue = false }, rows: { picker })
       }
     } else {
-      DayCapsule(caption: caption, opens: false)
+      face(false)
         .accessibilityLabel(Text(DayWords.label(day)))
     }
   }
@@ -66,42 +67,9 @@ public struct DaySwitch: View {
   }
 }
 
-/// What the day capsule says: the day ("Today", or "Fri Nov 13") and the down chevron, the face of
-/// a `DaySwitch`, styled `DayButtonStyle`. With nowhere to go
-/// (`opens` false) the day alone, as plain text in the capsule's font.
-public struct DayCapsule: View {
-  /// nil on today ("Today"), else the shown day.
-  let caption: String?
-  let opens: Bool
-
-  public init(caption: String?, opens: Bool = true) {
-    self.caption = caption
-    self.opens = opens
-  }
-
-  public var body: some View {
-    // The day is one word to the eye ("Tue Nov 24"): it never wraps inside the capsule; a row
-    // that can't hold it moves the capsule, never breaks it.
-    let title = (caption.map { Text(verbatim: $0) } ?? Text(DayWords.today))
-      .fixedSize()
-    if opens {
-      HStack(spacing: Tokens.Space.xs + Tokens.Space.xxs) {
-        title
-        Image(systemName: Symbols.scrollMore)
-          .font(Tokens.Typography.annotationBold)
-          .foregroundStyle(Palette.textTertiary)
-      }
-    } else {
-      title
-        .font(Tokens.Typography.button)
-        .foregroundStyle(Palette.textPrimary)
-    }
-  }
-}
-
-/// The day button's capsule (the board's `.daycap`): the chip fill under a strong outline, the day
-/// in `Typography.button`, pressed in while held; `Size.dayButton` tall, a `touchTarget`. On a
-/// `Menu`, with `.menuStyle(.button)`.
+/// A day capsule button (the board's `.daycap`, the Chart tab's day): the chip fill under a strong
+/// outline, the label in `Typography.button`, pressed in while held; `Size.dayButton` tall, a
+/// `touchTarget`. On a `Menu`, with `.menuStyle(.button)`.
 public struct DayButtonStyle: ButtonStyle {
   public init() {}
 

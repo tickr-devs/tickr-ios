@@ -28,7 +28,7 @@ final class ScreenTourUITests: XCTestCase {
   /// Accessibility identifiers the tour taps, the same in every language (the app's
   /// `AccessibilityID`).
   private enum Identifier {
-    static let botControl = "home.botControl"
+    static let botControl = "settings.botControl"
     static let settings = "home.settings"
     static let risk = "home.risk"
     static let botControlCancel = "botControl.cancel"
@@ -130,7 +130,7 @@ final class ScreenTourUITests: XCTestCase {
     app.launch()
     let settings = app.buttons[Identifier.settings]
     XCTAssertTrue(settings.waitForExistence(timeout: Self.wait))
-    for element in [app.buttons[Identifier.botControl], settings] {
+    for element in [app.buttons[Identifier.daySwitch], settings] {
       XCTAssertGreaterThanOrEqual(element.frame.width, Self.touchTarget)
       XCTAssertGreaterThanOrEqual(element.frame.height, Self.touchTarget)
     }
@@ -145,11 +145,6 @@ final class ScreenTourUITests: XCTestCase {
   // MARK: - screens behind Home and Activity
 
   private func homeDetails() {
-    if tap(app.buttons[Identifier.botControl]) {
-      shot("tab0-bot-control")
-      guard dismiss() else { return }
-    }
-    stopChoices()
     if tap(app.buttons[Identifier.daySwitch]) {
       shot("tab0-day")
       closeSheet("the day sheet")
@@ -158,6 +153,11 @@ final class ScreenTourUITests: XCTestCase {
     funnelRisk()
     if tap(app.buttons[Identifier.settings]) {
       capture(screen: "tab0-settings")
+      // Pausing entries and stopping the bot live in Settings' Bot card (board PCalSettings).
+      if tap(app.buttons[Identifier.botControl]) {
+        shot("tab0-bot-control")
+        if dismiss() { stopChoices() }
+      }
       back()
     }
   }

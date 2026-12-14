@@ -3,17 +3,17 @@ import TickrDesign
 import TickrKit
 import TickrScreens
 
-/// The first screen (IOS2Home board, mockup v155; its top as board PHomeHeader): the shown day's
-/// button in the bar's centre, the one line that says what the bot is doing with the environment's
-/// badge at its end, the day's result, the day's events as a ticker, open positions, the
-/// funnel on one line and the fast movers. The power button opens bot control; a sideways swipe
-/// changes the day. In landscape (IOS2Landscape) the same in two columns.
+/// The first screen (IOS2Home board, mockup v155; its top as board PCalHome): the wordmark, the
+/// calendar and the gear in the bar, the one line that says what the bot is doing with the
+/// environment's badge at its end, the day's result, the day's events as a ticker, open positions,
+/// the funnel on one line and the fast movers. The calendar picks the shown day, a sideways swipe
+/// steps it; pausing entries and stopping the bot live in Settings. In landscape (IOS2Landscape)
+/// the same in two columns.
 struct HomeView: View {
   /// Order in which the blocks rise in (`rise(step:)`); open positions follow one step apart.
   private enum Order: Int { case day = 1, summary, ticker, positions, flow = 6, movers }
 
   @Environment(AppModel.self) private var model
-  @State private var showControl = false
   /// Settings is pushed: from the gear, or by the tour for its Settings tips.
   @State private var showSettings = false
   @State private var tour = Container.shared.tour()
@@ -27,7 +27,6 @@ struct HomeView: View {
   @State private var dayStepped = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.verticalSizeClass) private var verticalSizeClass
-  @Environment(\.dynamicTypeSize) private var typeSize
 
   /// Whether Home's looping ornaments (the brand mark's halo, the ticker's scroll) move: they read
   /// as "the bot is at work", so only on the live day with a fresh status while the bot runs.
@@ -58,16 +57,7 @@ struct HomeView: View {
           }
         }
     } actions: {
-      Button {
-        showControl = true
-      } label: {
-        HeaderIcon(.power)
-          .foregroundStyle(model.canCommand && model.isLive ? powerTint : Palette.textQuaternary)
-      }
-      .disabled(!model.canCommand || !model.isLive)
-      .accessibilityLabel(Text(L10n.Control.title))
-      .accessibilityIdentifier(AccessibilityID.botControl)
-      .tourTarget(.botControl)
+      daySwitch
       Button {
         showSettings = true
       } label: {
@@ -79,9 +69,6 @@ struct HomeView: View {
     } content: {
       // A newer App Store version (board IOSUpdates): nothing shows without one.
       UpdateAvailableCard()
-      // The largest text sizes leave the bar no room between the wordmark and the buttons: the
-      // day's button takes its own row under it (board PHomeHeader).
-      if !dayInBar { daySwitch.rise(step: Order.day.rawValue) }
       // Only the day's content follows a sideways swipe: the title row, the tab bar and the
       // background stay put (the whole screen, tab bar and all,
       // slid out and black showed behind it). A day after the first one lands in place, with no
@@ -91,8 +78,6 @@ struct HomeView: View {
         .daySwipe(dayModel.arrows, back: { step { dayModel.back() } }, forward: { step { dayModel.forward() } })
     }
     .brandTitle()
-    .centred(dayInBar ? AnyView(daySwitch) : nil)
-    .botControl(isPresented: $showControl)
     .navigationDestination(item: $symbolsTab) { SymbolsView(tab: $0).pushedScreen() }
     .navigationDestination(isPresented: $riskShown) { RiskView().pushedScreen() }
     .navigationDestination(isPresented: $showSettings) { SettingsView().pushedScreen() }
@@ -166,29 +151,32 @@ extension HomeView {
     change()
   }
 
-  /// The shown day as the board's "Today ▾": a recorded day, today, or the last session (a weekend,
-  /// a day off), which is never shown as live.
+  /// The shown day's calendar button in the bar (board PCalHome, variant A): the calendar glyph,
+  /// in the highlight colour while a recorded day is shown (the headline then names the day),
+  /// dimmed with nowhere to go. VoiceOver reads the day: a recorded day, today, or the last session
+  /// (a weekend, a day off), which is never shown as live.
   fileprivate var daySwitch: some View {
     let written = model.status?.writtenAt.date ?? model.botNow
     let isToday = WireDate(newYorkDateOf: written) == model.today
     let past = dayModel.shown.map { DayText.day($0.day.noonInNewYork) }
     let day = past ?? String(localized: isToday ? L10n.Common.today(DayText.day(written))
       : L10n.Activity.lastSession(DayText.day(written)))
-    return DaySwitch(caption: past ?? (isToday ? nil : DayText.day(written)), day: day, away: past != nil,
-      steps: dayModel.arrows, days: dayModel.days, today: model.today, shown: dayModel.day,
-      next: model.response?.nextSessionDay) { picked in
+    return DaySwitch(day: day, away: past != nil, steps: dayModel.arrows, days: dayModel.days,
+      today: model.today, shown: dayModel.day, next: model.response?.nextSessionDay) { opens in
+        HeaderIcon(symbol: Self.calendarSymbol, tint: past != nil ? Palette.highlight : nil)
+          .foregroundStyle(!opens ? Palette.textQuaternary : past != nil ? Palette.highlightText : Palette.textPrimary)
+      } pick: { picked in
         step { dayModel.show(picked) }
       }
       .accessibilityIdentifier(AccessibilityID.daySwitch)
       .tourTarget(.daySwitch)
   }
 
+  /// SF Symbol of the header's calendar button.
+  static let calendarSymbol = "calendar"
+
   /// An iPhone in landscape: Home lays out in two columns.
   fileprivate var compactHeight: Bool { verticalSizeClass == .compact }
-
-  /// The day's button stands in the bar's centre, between the wordmark and the buttons (board
-  /// PHomeHeader), except at the accessibility text sizes.
-  fileprivate var dayInBar: Bool { !typeSize.isAccessibilitySize }
 
   /// What Home shows under the summary.
   fileprivate enum Phase {
@@ -306,18 +294,6 @@ extension HomeView {
   static func dayResultLabel(stats: Board.DayStats?, result: Decimal?) -> LocalizedStringResource {
     guard let stats, let result else { return L10n.Home.dayResultUnavailable }
     return L10n.Home.dayResult(Money.signedUSD(result), stats.wins, stats.losses)
-  }
-
-  /// The power glyph in the bot's state, as on the design: green running, amber with entries paused
-  /// or while it starts or stops, red stopped.
-  fileprivate var powerTint: Color {
-    guard let status = model.status else { return Palette.textQuaternary }
-    switch status.botState {
-    case .running: return status.entryStop ? Palette.warningText : Palette.profitText
-    // A state newer than the app is never read as calm or running.
-    case .starting, .stopping, .other: return Palette.warningText
-    case .stopped: return Palette.lossText
-    }
   }
 
   /// Changes when the address, the session or the open positions change, restarting the reads.
@@ -488,10 +464,11 @@ private struct Summary: View {
     let parts = past.map { Board.DayParts(closed: $0.resultUsd.value, open: 0) }
       ?? model.status.flatMap { Board.todayParts($0, open: open) }
     let headline = model.headline
-    // A recorded day says so, in the highlight colour and without a pulse; the live headline is about today.
+    // A recorded day says so with its date (the header's calendar has no caption), in the highlight
+    // colour and without a pulse; the live headline is about today.
     // While the link is down the banner above speaks; no headline about a bot we cannot hear.
     let linkDown = past == nil && model.fetchError != nil
-    let text = past != nil ? String(localized: L10n.Home.recordedDay) : headline.text
+    let text = past.map { String(localized: L10n.Home.recordedDay(DayText.day($0.day.noonInNewYork))) } ?? headline.text
     let detail = past != nil ? String(localized: L10n.Home.recordedNote) : headline.detail
     let tone = past == nil ? headline.tone : Tone.highlight
     // A stale status's text counts its age; read again it is no new event.

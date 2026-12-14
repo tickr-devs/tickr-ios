@@ -5441,19 +5441,19 @@
         }
       }
     },
-    "home.recordedDay" : {
+    "home.recordedDayOn" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recorded day"
+            "value" : "%@ · recorded day"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Día registrado"
+            "value" : "%@ · día registrado"
           }
         }
       }

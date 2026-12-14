@@ -22,10 +22,6 @@ public extension PipelineStage {
 /// The words of the shown day's switch on the iPhone (`DaySwitch`): its caption on today, the
 /// calendar sheet's title and the button's VoiceOver label.
 public enum DayWords {
-  /// The day button's caption on today.
-  public static var today: LocalizedStringResource {
-    LocalizedStringResource("kit.day.today", defaultValue: "Today", bundle: L10n.bundle)
-  }
   /// The picker sheet's title.
   public static var title: LocalizedStringResource {
     LocalizedStringResource("kit.day.title", defaultValue: "Trading day", bundle: L10n.bundle)

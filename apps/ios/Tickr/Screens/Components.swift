@@ -140,8 +140,6 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   /// The bar shows the title; false where `leading` is the brand (Home's wordmark), and the title
   /// is only the screen's name for VoiceOver and the app switcher.
   private var titleShown = true
-  /// What stands in the bar's centre (Home's day button), where no title shows.
-  private var centre: AnyView?
   @Environment(AppModel.self) private var model
 
   init(
@@ -160,14 +158,6 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   func brandTitle() -> Self {
     var screen = self
     screen.titleShown = false
-    return screen
-  }
-
-  /// The same brand screen with `view` in the bar's centre (Home's day button, board PHomeHeader);
-  /// nil leaves the centre empty (`NoBarTitle`), never the screen's name.
-  func centred(_ view: AnyView?) -> Self {
-    var screen = self
-    screen.centre = view
     return screen
   }
 
@@ -197,7 +187,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
     .modifier(ScreenBar(brand: !titleShown, back: tab == nil ? back ?? L10n.Common.back : nil,
-      leading: leading, actions: actions, centre: centre))
+      leading: leading, actions: actions))
     if let tab {
       scroll.tabRoot(tab)
     } else {
@@ -234,8 +224,6 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   let back: LocalizedStringResource?
   let leading: Leading
   let actions: Actions
-  /// The bar's centre on a brand screen (Home's day button); nil leaves it empty.
-  var centre: AnyView?
   @Environment(AppModel.self) private var model
 
   func body(content: Content) -> some View {
@@ -250,9 +238,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
         if brand {
           ToolbarItem(placement: .topBarLeading) { leading }
             .sharedBackgroundVisibility(.hidden)
-          ToolbarItem(placement: .principal) {
-            if let centre { centre } else { NoBarTitle() }
-          }
+          ToolbarItem(placement: .principal) { NoBarTitle() }
           .sharedBackgroundVisibility(.hidden)
         }
         ToolbarItem(placement: .topBarTrailing) {
@@ -310,7 +296,8 @@ struct BackButton: View {
 /// a round glass button, 40 points across, with the glyph (the design's own or a symbol) at the
 /// size of the system's bar-button glyphs, both growing with the text size, inside a touch target
 /// of at least `Size.touchTarget` (Apple HIG). `glass: false` leaves the glyph bare (the calendar's
-/// month arrows, inside a card). Wrap it in a `Button` or a `NavigationLink`.
+/// month arrows, inside a card); a `tint` washes the glass in a colour and rings it (the calendar on
+/// a recorded day). Wrap it in a `Button` or a `NavigationLink`.
 struct HeaderIcon: View {
   /// What the button shows.
   enum Glyph {
@@ -326,14 +313,16 @@ struct HeaderIcon: View {
   @ScaledMetric(relativeTo: .title3) private var circle = HeaderIcon.glassSide
   let glyph: Glyph
   var glass = true
+  var tint: Color?
 
   init(_ glyph: DesignGlyph) {
     self.glyph = .design(glyph)
   }
 
-  init(symbol: String, glass: Bool = true) {
+  init(symbol: String, glass: Bool = true, tint: Color? = nil) {
     self.glyph = .symbol(symbol)
     self.glass = glass
+    self.tint = tint
   }
 
   var body: some View {
@@ -348,6 +337,10 @@ struct HeaderIcon: View {
       if glass {
         Circle().fill(.clear)
           .glassSurface(in: Circle())
+        if let tint {
+          Circle().fill(tint.opacity(Tokens.Opacity.wash))
+            .overlay(Circle().strokeBorder(tint.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin))
+        }
       }
     }
     .frame(minWidth: Tokens.Size.touchTarget, minHeight: Tokens.Size.touchTarget)
