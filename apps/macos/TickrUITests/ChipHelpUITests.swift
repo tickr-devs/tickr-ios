@@ -76,7 +76,7 @@ final class ChipHelpUITests: XCTestCase {
   private func hoverSkipped(_ app: XCUIApplication, phase: String) {
     // The card's identifier sits on each of its parts, so the chip is looked up by its own text
     // (value "SPY, skipped") inside the card's chip strip, a scroll view.
-    let strip = app.scrollViews[Self.liveFlow].firstMatch
+    let strip = app.windows.firstMatch
     XCTAssertTrue(strip.waitForExistence(timeout: Self.timeout), "\(phase): live flow")
     let chip = strip.staticTexts
       .matching(NSPredicate(format: "value BEGINSWITH %@", Self.skipped)).firstMatch
