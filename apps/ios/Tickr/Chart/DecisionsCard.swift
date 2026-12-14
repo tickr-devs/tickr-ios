@@ -90,7 +90,8 @@ private struct DecisionRow: View {
             Text(decision.action.title)
               .font(Tokens.Typography.footnoteStrong)
               .foregroundStyle(Palette.textPrimary)
-            Text(ChartText.strategy(decision.strategy.name, decision.strategy.version))
+            Text(ChartText.strategy(StrategyName.title(decision.strategy.name),
+              StrategyName.version(decision.strategy.name, decision.strategy.version)))
               .font(Tokens.Typography.footnote)
               .foregroundStyle(Palette.textSecondary)
           }

@@ -19,9 +19,9 @@ struct ActiveVersionCard: View {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
           HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(verbatim: name)
+            Text(verbatim: StrategyName.title(name))
             if let version = model.status?.strategy.version {
-              Text(L10n.Lab.versionSuffix(version))
+              Text(L10n.Lab.versionSuffix(StrategyName.version(name, version)))
             }
           }
           .font(Tokens.Typography.quote)
