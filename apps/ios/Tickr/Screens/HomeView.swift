@@ -178,7 +178,6 @@ extension HomeView {
   /// An iPhone in landscape: Home lays out in two columns.
   fileprivate var compactHeight: Bool { verticalSizeClass == .compact }
 
-
   /// What Home shows under the summary.
   fileprivate enum Phase {
     /// No status yet, with the link not known to be down.
