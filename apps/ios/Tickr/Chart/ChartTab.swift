@@ -110,6 +110,11 @@ struct ChartTab: View {
       guard let url = app.connection.url else { return }
       await chart.follow(url)
     }
+    // Back from a cut: what was chosen or failed while the link was down is read at once.
+    .onChange(of: app.connectionState.failure == nil) { _, up in
+      guard up, let url = app.connection.url else { return }
+      Task { await chart.recover(url) }
+    }
     .task(id: liveKey) { await followToday() }
     .task(id: rangeKey) { await followRange() }
   }
