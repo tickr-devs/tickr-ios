@@ -291,8 +291,8 @@ public extension Color {
 
 #if canImport(UIKit)
 public extension Palette {
-  /// `background` for a UIKit view (the iOS launch flight's backdrop).
-  static var backgroundUIKit: UIColor { UIColor(background) }
+  /// A role for a UIKit view (the iOS launch flight's backdrop, the iPad navigation bar's age).
+  static func uiKit(_ role: Color) -> UIColor { UIColor(role) }
 }
 
 extension UIColor {
