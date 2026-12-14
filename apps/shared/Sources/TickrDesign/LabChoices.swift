@@ -15,8 +15,11 @@ public enum LabChoices {
     if let none { groups.append(ChoiceGroup(nil, options: [none])) }
     for role in LabVersionRole.allCases {
       let options = versions.filter { $0.role == role }.map { version in
-        ChoiceOption<String?>(id: version.folder, name: version.strategy ?? version.folder,
-          detail: version.version, result: result(version), role: (title: title(role), tone: tone(role)))
+        // "Price action" over "v3.2", as Home names the strategy; a folder without a strategy id
+        // reads as the bot sent it.
+        ChoiceOption<String?>(id: version.folder, name: version.strategy.map(StrategyName.title) ?? version.folder,
+          detail: version.version.map { LabChoiceWords.version(StrategyName.version(version.strategy ?? version.folder, $0)) },
+          result: result(version), role: (title: title(role), tone: tone(role)))
       }
       if !options.isEmpty { groups.append(ChoiceGroup(heading(role), options: options)) }
     }

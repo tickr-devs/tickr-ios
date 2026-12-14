@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import Tickr
 import TickrKit
@@ -86,5 +87,107 @@ import TickrKit
     #expect(marked.total == Decimal(string: "14.43"))
     #expect(active.open == status.positions.count)
     #expect(active.name == status.strategy.name)
+  }
+}
+
+/// The test target takes no FactoryTesting (the app already carries FactoryKit through TickrKit):
+/// this is its `.container` trait, a fresh container and fresh singletons for each test.
+nonisolated struct FreshContainer: SuiteTrait, TestTrait, TestScoping {
+  let isRecursive = true
+
+  @concurrent func provideScope(
+    for test: Test, testCase: Test.Case?, performing function: @concurrent @Sendable () async throws -> Void
+  ) async throws {
+    try await Scope.$singleton.withValue(Scope.singleton.clone()) {
+      try await Container.$shared.withValue(Container()) {
+        try await function()
+      }
+    }
+  }
+}
+
+extension Trait where Self == FreshContainer {
+  static var container: FreshContainer { FreshContainer() }
+}
+
+/// Answers every request with the document the test sets (here GET /days).
+final class DaysStub: URLProtocol {
+  static let body = Mutex(Data())
+
+  static func session() -> URLSession {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.protocolClasses = [DaysStub.self]
+    return URLSession(configuration: configuration)
+  }
+
+  override static func canInit(with request: URLRequest) -> Bool { true }
+  override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+  override func startLoading() {
+    guard let url = request.url,
+      let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+        headerFields: ["Content-Type": "application/json"]) else { return }
+    client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+    client?.urlProtocol(self, didLoad: Self.body.withLock { $0 })
+    client?.urlProtocolDidFinishLoading(self)
+  }
+
+  override func stopLoading() {}
+}
+
+/// Activity over a weekend: a status of a day the bot's calendar marks closed gives way to the
+/// last recorded session; a status of a trading day, or of today, stands.
+@MainActor
+@Suite(.container, .serialized) struct LastSessionTests {
+  static let address = URL(string: "http://days.test")!
+
+  /// An ActivityModel that read Sunday 2026-12-13 (no session) and Friday 2026-12-11 (regular)
+  /// from GET /days, with the bot's clock at noon in New York on `today`.
+  func activity(today: String) async throws -> ActivityModel {
+    var document = try fixtureObject("days-v1.json")
+    let template = try #require((document["days"] as? [[String: Any]])?.first)
+    document["days"] = [("2026-12-13", "none"), ("2026-12-11", "regular")].map { day, session in
+      var row = template
+      row["day"] = day
+      row["session"] = session
+      return row
+    }
+    let body = try JSONSerialization.data(withJSONObject: document)
+    DaysStub.body.withLock { $0 = body }
+    Container.shared.urlSession.register { DaysStub.session() }
+    let noon = try WireDate(today).noonInNewYork
+    Container.shared.now.register { { noon } }
+    // The app host made its own AppModel on the real clock: this test's reads the pinned one.
+    Container.shared.appModel.register { AppModel() }
+    let activity = ActivityModel()
+    await activity.loadDays(Self.address)
+    #expect(activity.days.map(\.day.text) == ["2026-12-13", "2026-12-11"])
+    #expect(activity.today.text == today)
+    return activity
+  }
+
+  /// The status fixture as written at noon in New York (17:00 UTC in December) on `day`.
+  func status(writtenOn day: String) throws -> StatusV1 {
+    var object = try fixtureObject("status-v1.example.json")
+    object["written_at"] = "\(day)T17:00:00.000Z"
+    return try decode(StatusV1.self, object)
+  }
+
+  @Test("A Sunday status on Monday gives way to Friday's session")
+  func closedDayGivesWay() async throws {
+    let activity = try await activity(today: "2026-12-14")
+    #expect(activity.lastSession(insteadOf: try status(writtenOn: "2026-12-13"))?.text == "2026-12-11")
+  }
+
+  @Test("A status of a trading day stands")
+  func tradingDayStands() async throws {
+    let activity = try await activity(today: "2026-12-14")
+    #expect(activity.lastSession(insteadOf: try status(writtenOn: "2026-12-11")) == nil)
+  }
+
+  @Test("Today's status stands, even on a closed day")
+  func todayStands() async throws {
+    let activity = try await activity(today: "2026-12-13")
+    #expect(activity.lastSession(insteadOf: try status(writtenOn: "2026-12-13")) == nil)
   }
 }

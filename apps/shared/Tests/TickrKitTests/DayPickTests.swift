@@ -17,6 +17,19 @@ struct DayPickTests {
     return row
   }
 
+  @Test("The last session skips a closed day the bot ran on; an unknown session counts as trading")
+  func lastSession() throws {
+    let sunday = try summary("2026-12-13", result: "0", session: "none")
+    let friday = try summary("2026-12-11", result: "12.50")
+    let unknown = try summary("2026-12-10", result: "1", session: nil)
+    #expect([sunday, friday].lastSession == friday)
+    #expect([sunday, friday].isClosed(sunday.day))
+    #expect(![sunday, friday].isClosed(friday.day))
+    #expect(![friday].isClosed(sunday.day))
+    #expect([unknown].lastSession == unknown)
+    #expect([sunday].lastSession == nil)
+  }
+
   @Test("A recorded day, a half day, a closed day, today, the next session and an empty day")
   func kinds() throws {
     let today = try WireDate("2026-11-27")

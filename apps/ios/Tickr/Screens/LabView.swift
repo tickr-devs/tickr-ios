@@ -196,12 +196,12 @@ private struct ActiveCard: View {
   /// The strategy's name and its version, side by side on their baseline.
   private var name: some View {
     HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
-      Text(verbatim: active.name)
+      Text(verbatim: StrategyName.title(active.name))
         .font(Tokens.Typography.title3MonoBold)
         .foregroundStyle(Palette.textPrimary)
         .fixedSize(horizontal: false, vertical: true)
         .layoutPriority(1)
-      Text(verbatim: L10n.Lab.versionTag(active.version))
+      Text(verbatim: L10n.Lab.versionTag(StrategyName.version(active.name, active.version)))
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textQuaternary)
         .fixedSize()
