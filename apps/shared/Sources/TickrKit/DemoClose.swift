@@ -5,6 +5,7 @@ import Foundation
 /// demo's recording holds no close; this adds one to its status answers and, while the close
 /// works, takes the position's stop away as the bot's close does.
 enum DemoClose {
+  /// The launch argument's name; the step's raw value follows it.
   static let argument = "-tickr-demo-close"
 
   /// The step the launch asked for; nil on a device, in a release build and without the argument.
