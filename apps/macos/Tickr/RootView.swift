@@ -183,8 +183,10 @@ struct ScreenColumn: View {
       VStack(spacing: 0) {
         if section != .overview { EventStrip() }
         // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
-        // section keeps its last known data, never dimmed.
+        // section keeps its last known data, dimmed while the link is down (board PSockConn,
+        // variant D).
         detail
+          .linkDownDimmed()
           // One container element per screen.
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier(section.screenID)
