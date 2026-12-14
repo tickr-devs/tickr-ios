@@ -357,6 +357,7 @@ private struct SelectedSymbol: Identifiable, Hashable {
 /// Fast movers tab the bar's signals that fired. A chevron, as the row pushes the detail. Every text wraps; none is cut.
 private struct SymbolListRow: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   let line: SymbolsLine
   let fastMovers: Bool
 
@@ -386,15 +387,17 @@ private struct SymbolListRow: View {
           }
         }
         if let row {
-          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-            StageTrack(colors: row.trackColors, title: row.furthest.title,
-              titleColor: SymbolsOutcome(row).color)
-              .fixedSize()
-            if let why = SymbolsBoard.shortWhy(row) {
-              Text(verbatim: why)
-                .font(Tokens.Typography.annotation)
-                .foregroundStyle(Palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+          // From XXL the why stands under the track: beside it, it was left a column a letter
+          // wide ("watching for its setup" one letter per line).
+          if typeSize.stacksRows {
+            VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+              track(row)
+              why(row)
+            }
+          } else {
+            HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+              track(row)
+              why(row)
             }
           }
         }
@@ -415,6 +418,20 @@ private struct SymbolListRow: View {
     .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
+  }
+
+  private func track(_ row: SymbolRowV1) -> some View {
+    StageTrack(colors: row.trackColors, title: row.furthest.title, titleColor: SymbolsOutcome(row).color)
+      .fixedSize()
+  }
+
+  @ViewBuilder private func why(_ row: SymbolRowV1) -> some View {
+    if let why = SymbolsBoard.shortWhy(row) {
+      Text(verbatim: why)
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(Palette.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
   }
 
   /// The bar's time on the Fast movers tab, else when a screener first listed it.
