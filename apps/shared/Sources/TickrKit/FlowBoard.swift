@@ -46,8 +46,9 @@ public enum FlowBoard {
   /// board is stable between reads. `positions`, the status's open positions, are newer than
   /// the flow's stops: an open position's own stop state colours its mark. A position in `closing`
   /// (the bot sells it, its stop off on purpose) is amber, under way.
-  public static func marks(flow: FlowV1?, skipped: SkippedV1?, positions: [Position] = [],
-    closing: Set<String> = []) -> [FlowMark] {
+  public static func marks(
+    flow: FlowV1?, skipped: SkippedV1?, positions: [Position] = [], closing: Set<String> = []
+  ) -> [FlowMark] {
     guard let flow else { return [] }
     var furthest: [String: FlowStage] = [:]
     for chip in flow.chips { furthest[chip.symbol] = .screeners }

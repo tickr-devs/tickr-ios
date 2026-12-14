@@ -627,8 +627,9 @@ extension LiveFlowCard {
   /// before any buy.
   fileprivate var stopLine: FunnelStops? {
     // A position the bot is selling is left out: its stop is off on purpose.
-    let open = model.isLive ? (model.status.map { status in Board.positions(status).filter { !status.isClosing($0.symbol) } } ?? [])
-      .map(\.stop.state) : []
+    let status = model.isLive ? model.status : nil
+    let open = (status.map { status in Board.positions(status).filter { !status.isClosing($0.symbol) } } ?? [])
+      .map(\.stop.state)
     if !StopState.allProtected(open) { return FunnelStops(open: open) }
     let day = (model.flow?.stops ?? []).map(\.state)
     return FunnelStops(stops: day, bought: flowCount(.order)) ?? FunnelStops(open: open)
