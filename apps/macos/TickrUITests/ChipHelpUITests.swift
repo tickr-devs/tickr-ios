@@ -51,6 +51,38 @@ final class ChipHelpUITests: XCTestCase {
     }
   }
 
+  /// Which views in the flow card show their help again after the pointer leaves.
+  @MainActor
+  func testBReentryByTarget() {
+    continueAfterFailure = true
+    let app = XCUIApplication()
+    app.launchArguments = Self.arguments
+    app.launchEnvironment[Self.fixturesKey] = Self.fixturesOn
+    app.launch()
+    let away = app.staticTexts.matching(identifier: Self.liveFlow).firstMatch
+    XCTAssertTrue(away.waitForExistence(timeout: Self.timeout), "title")
+    let window = app.windows.firstMatch
+    let targets: [(String, XCUIElement)] = [
+      ("spy", window.staticTexts.matching(NSPredicate(format: "value BEGINSWITH %@", "SPY")).firstMatch),
+      ("abcd", window.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "ABCD")).firstMatch),
+      ("wxyz", window.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "WXYZ")).firstMatch),
+      ("toolbar", app.buttons["Previous Day"].firstMatch),
+    ]
+    for (name, element) in targets {
+      guard element.waitForExistence(timeout: Self.timeout) else {
+        print("PROBE \(name): missing")
+        continue
+      }
+      for round in 1...3 {
+        element.hover()
+        let shown = app.helpTags.firstMatch.waitForExistence(timeout: Self.helpTimeout)
+        print("PROBE \(name) round \(round): shown=\(shown)")
+        away.hover()
+        _ = app.helpTags.firstMatch.waitForNonExistence(timeout: Self.helpTimeout)
+      }
+    }
+  }
+
   /// Control: a toolbar button's help shown, left and shown again.
   @MainActor
   func testAToolbarHelpShowsAgain() {
