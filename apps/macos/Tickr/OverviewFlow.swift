@@ -119,8 +119,9 @@ private struct FlowChip: View {
         .foregroundStyle(Palette.textTertiary)
         // Without a change (its cause is on hover), the screener alone: never a bare "—%".
         if let change = chip.changePct {
+          // Coloured by the value as written: a change that rounds to "0.0%" stays neutral.
           Text(verbatim: Percent.signed(points: change.value, fractionDigits: FlowChip.changeDigits))
-            .foregroundStyle(Palette.result(change.value))
+            .foregroundStyle(Tone.result(change.value, fractionDigits: FlowChip.changeDigits).text)
         }
       }
       .font(Tokens.Typography.annotation)
