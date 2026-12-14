@@ -662,8 +662,6 @@ private struct BotServiceCard: View {
   /// A stale status proves nothing about the bot now, so the card says so instead of the last state.
   private var title: Text {
     guard !stale, let state = model.status?.botState else { return Text(L10n.Settings.serviceNotReported) }
-    // Running with entries paused says so ("Running · new entries paused").
-    if state == .running, model.status?.entryStop == true { return Text(CommandCardText.pausedState(state.title)) }
     return Text(verbatim: state.title)
   }
 
@@ -671,7 +669,9 @@ private struct BotServiceCard: View {
     guard !stale, let status = model.status else { return L10n.Settings.serviceStale }
     switch status.botState {
     case .running:
-      return status.positions.isEmpty ? L10n.Settings.serviceFlat : L10n.Settings.serviceHolds(status.positions.count)
+      let holds = status.positions.isEmpty ? L10n.Settings.serviceFlat : L10n.Settings.serviceHolds(status.positions.count)
+      // Entries paused by the operator say so on the line ("Flat · new entries paused").
+      return status.entryStop ? CommandCardText.pausedLine(String(localized: holds)) : holds
     case .starting: return L10n.Settings.serviceStarting
     case .stopping: return L10n.Settings.serviceStopping
     case .stopped: return L10n.Settings.serviceStopped

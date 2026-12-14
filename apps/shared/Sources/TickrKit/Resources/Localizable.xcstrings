@@ -2727,6 +2727,23 @@
         }
       }
     },
+    "kit.card.pausedLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · new entries paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · nuevas entradas en pausa"
+          }
+        }
+      }
+    },
     "kit.card.pauseDone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2740,23 +2757,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entradas en pausa"
-          }
-        }
-      }
-    },
-    "kit.card.pausedState" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · new entries paused"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · nuevas entradas en pausa"
           }
         }
       }

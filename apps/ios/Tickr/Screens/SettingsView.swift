@@ -123,15 +123,16 @@ struct SettingsView: View {
     SettingsCard(L10n.Settings.bot) {
       let running = status.botState == .running
       let paused = running && status.entryStop
-      let state = String(localized: status.botState.title).localizedCapitalized
-      // The state as a row's title, in sentence case ("Running"), amber with entries paused
-      // ("Running · new entries paused", board PCalSettings).
-      SettingsRow(paused ? Text(CommandCardText.pausedState(state)) : Text(verbatim: state),
+      // The state as a row's title, in sentence case ("Running"); amber with entries paused, which
+      // its line says ("1 open · new entries paused", board PCalSettings): a longer title stacked
+      // the row.
+      SettingsRow(Text(verbatim: String(localized: status.botState.title).localizedCapitalized),
         systemImage: Self.stateSymbol, tone: paused ? .warning : running ? .profit : .neutral) {
         StatusPill(status.botState.title, tone: paused ? .warning : running ? .accent : .neutral,
           live: running && model.response?.stale == false, event: status.botState)
       } subtitle: {
-        Text(status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count))
+        let holds = status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count)
+        Text(paused ? CommandCardText.pausedLine(String(localized: holds)) : holds)
       }
       // The design's commands under the state (board PCalSettings): Pause new entries (or Resume)
       // and Stop bot, which opens bot control (its Stop card is held there), while it runs; Start

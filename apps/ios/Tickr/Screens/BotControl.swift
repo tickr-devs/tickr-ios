@@ -218,6 +218,10 @@ struct EntriesCard: View {
     }
     .disabled(phase == .ready && !model.canCommand)
     .accessibilityIdentifier(AccessibilityID.entriesCard)
+    // Pause turns into Resume (and back) at once: a crossfade laid the two cards over each other
+    // while the row changed height.
+    .id(pausing)
+    .transition(.identity)
   }
 
   /// Pause shows while entries run, Resume while they are paused; the one just pressed stays.
