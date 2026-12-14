@@ -755,13 +755,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open positions: %lld. The bot reports a state this app does not know, so it may not be trading. Each position stays under its stop. Update the app, check the bot on the server, or close the positions in Webull."
+            "value" : "Open positions: %lld. The bot reports a state this app does not know, so it may not be trading or watching stops. Check each stop in Webull, then update the app, check the bot on the server, or close the positions in Webull."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posiciones abiertas: %lld. El bot informa un estado que esta app no conoce, así que puede que no esté operando. Cada posición sigue bajo su stop. Actualiza la app, revisa el bot en el servidor o cierra las posiciones en Webull."
+            "value" : "Posiciones abiertas: %lld. El bot informa un estado que esta app no conoce, así que puede que no esté operando ni vigilando stops. Revisa cada stop en Webull y luego actualiza la app, revisa el bot en el servidor o cierra las posiciones en Webull."
           }
         }
       }

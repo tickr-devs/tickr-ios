@@ -271,7 +271,7 @@ enum L10n {
     static func unknownOpen(_ count: Int) -> LocalizedStringResource {
       LocalizedStringResource("bot.unknownOpen",
         // swiftlint:disable:next line_length
-        defaultValue: "Open positions: \(count). The bot reports a state this app does not know, so it may not be trading. Each position stays under its stop. Update the app, check the bot on the server, or close the positions in Webull.",
+        defaultValue: "Open positions: \(count). The bot reports a state this app does not know, so it may not be trading or watching stops. Check each stop in Webull, then update the app, check the bot on the server, or close the positions in Webull.",
         bundle: L10n.bundle)
     }
     static var silentTitle: LocalizedStringResource {
