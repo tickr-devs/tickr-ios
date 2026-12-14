@@ -179,7 +179,8 @@ final class ChartModel {
         // The app's one shown day, as every tab.
         selectedDay = shown
       } else if selectedDay == nil || !days.contains(where: { $0.day == selectedDay }) {
-        selectedDay = days.first?.day
+        // Today unrecorded: the last session, never a weekend or holiday the bot happened to run on.
+        selectedDay = (days.lastSession ?? days.first)?.day
       }
       try await loadDay(url, preferring: preferred, request: request)
       if request == latestRequest { phase = .loaded }
@@ -274,6 +275,19 @@ final class ChartModel {
       guard symbol == self.symbol, asked == (range, timeframe) else { return nil }
       rangeFailure = ErrorText.cause(error)
       return nil
+    }
+  }
+
+  /// After the link to the bot comes back: reads at once what a cut left unread (a failed load, or
+  /// a day, symbol, range or interval chosen while the link was down), instead of waiting for the
+  /// next reload, which a recorded day or a daily range never has.
+  func recover(_ url: URL) async {
+    if case .failed = phase {
+      await load(url, preferring: symbol)
+    } else if range == .oneDay {
+      if series == nil { await reloadBars(url) }
+    } else if rangeChart == nil || rangeFailure != nil {
+      await loadRange(url)
     }
   }
 

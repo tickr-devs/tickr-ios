@@ -91,9 +91,9 @@ private struct VersionsCard: View {
   private func row(name: String, version: String?, tag: Badge) -> some View {
     HStack(spacing: Tokens.Space.s) {
       HStack(spacing: 0) {
-        Text(verbatim: name)
+        Text(verbatim: StrategyName.title(name))
         if let version {
-          Text(L10n.Lab.versionSuffix(version))
+          Text(L10n.Lab.versionSuffix(StrategyName.version(name, version)))
         }
       }
       .font(Tokens.Typography.calloutMono.bold())

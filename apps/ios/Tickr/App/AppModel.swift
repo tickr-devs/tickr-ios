@@ -670,6 +670,10 @@ final class AppModel {
     case .success(let document):
       RowMotion.show(document, over: flow) { flow = document }
       flowRead.answered(at: now())
+    case .failure(let error) where ErrorText.isLinkFailure(error):
+      // The link's failure (the socket reconnecting as the app comes back): the header speaks
+      // for it, and the funnel keeps what it shows.
+      break
     case .failure(let error):
       // Counts this day's reads answered stay, dated by the funnel's strip; any others prove
       // nothing about the day now.
@@ -709,6 +713,8 @@ final class AppModel {
     case .success(let document):
       RowMotion.show(document, over: movers) { movers = document }
       moversRead.answered(at: now())
+    case .failure(let error) where ErrorText.isLinkFailure(error):
+      break  // the link's, as for the funnel
     case .failure(let error):
       if !moversRead.keepsShown { movers = nil }
       moversRead.failed(Self.describe(error))

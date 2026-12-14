@@ -39,7 +39,11 @@ struct PositionsView: View {
           ContentUnavailableView {
             Label { Text(L10n.Positions.none) } icon: { Image(systemName: EmptyState.nothingSymbol) }
           } description: {
-            if let block = status.entryBlock {
+            if model.restsBySchedule {
+              // Off by its schedule: the last run's block ("The bot is stopped.") is history and
+              // would contradict Home; say what Home's headline says ("Bot is off until …").
+              Text(verbatim: model.headline.text)
+            } else if let block = status.entryBlock {
               Text(verbatim: ApiText.entryBlock(block))
             } else {
               Text(L10n.Positions.watching)
@@ -80,15 +84,15 @@ struct PositionsView: View {
       await watching.follow(url, day: model.shownDay)
     }
     .task(id: followKey) {
-      guard let url = model.connection.url, let status = model.status, !status.positions.isEmpty else { return }
-      await prices.follow(url, status: status)
+      guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
+      await prices.follow(url)
     }
   }
 
   /// Changes when the address, the session or the open positions change, restarting the reads.
   private var followKey: FollowKey {
     FollowKey(url: model.connection.url, day: model.status.map { WireDate(newYorkDateOf: $0.writtenAt.date) },
-      positions: model.status?.positions ?? [])
+      positions: model.status?.positions.map(\.symbol) ?? [])
   }
 
   private struct WatchKey: Hashable {
@@ -99,7 +103,9 @@ struct PositionsView: View {
   private struct FollowKey: Hashable {
     let url: URL?
     let day: WireDate?
-    let positions: [Position]
+    /// The open positions' symbols: a position opening or closing restarts the reads, a status
+    /// that only updates a position (its stop, its entry) does not, or a slow read never finished.
+    let positions: [String]
   }
 }
 

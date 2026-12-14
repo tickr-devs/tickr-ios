@@ -20,4 +20,15 @@ import Testing
       #expect(!text.contains("contract"))
     }
   }
+
+  @Test("A failure of the link is told from the bot's answer: only the bot's own refusal is the card's")
+  func linkFailure() {
+    #expect(ErrorText.isLinkFailure(APIError.unreachable("lost")))
+    #expect(ErrorText.isLinkFailure(APIError.offline("no network")))
+    #expect(ErrorText.isLinkFailure(URLError(.networkConnectionLost)))
+    #expect(ErrorText.isLinkFailure(UnsentRequest(URLError(.notConnectedToInternet))))
+    #expect(!ErrorText.isLinkFailure(APIError.refused(status: 503, error: "unavailable", cause: "busy")))
+    #expect(!ErrorText.isLinkFailure(APIError.unreadable("field")))
+    #expect(!ErrorText.isLinkFailure(CancellationError()))
+  }
 }

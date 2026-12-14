@@ -34,6 +34,9 @@ struct ActivityView: View {
     Screen(L10n.App.activity, tab: .activity) {
       if let selected = activity.selectedDay {
         pastDay(selected)
+      } else if let resting = restingDay {
+        // The status is of a closed day the bot ran on: the last session stands in its place.
+        pastDay(resting, label: L10n.Activity.lastSession(DayText.day(resting.noonInNewYork)))
       } else if let status = model.status {
         // "Today" only when the status is of today's New York session; over a weekend or after a
         // day off it is the last session, and nothing about it is live.
@@ -64,9 +67,9 @@ struct ActivityView: View {
       await activity.loadDays(url)
     }
     // The app's one shown day, picked on Home, shows here.
-    .task(id: ShownDayKey(url: model.connection.url, day: model.selectedDay)) {
+    .task(id: ShownDayKey(url: model.connection.url, day: model.selectedDay ?? restingDay)) {
       guard let url = model.connection.url else { return }
-      await activity.follow(from: url)
+      await activity.follow(from: url, resting: restingDay)
     }
     .task(id: skippedKey) {
       guard let url = model.connection.url, let day = skippedKey.day else { return }
@@ -80,8 +83,8 @@ struct ActivityView: View {
       } while !Task.isCancelled
     }
     .task(id: followKey) {
-      guard let url = model.connection.url, let status = model.status, !status.positions.isEmpty else { return }
-      await prices.follow(url, status: status)
+      guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
+      await prices.follow(url)
     }
     .task(id: sessionKey) {
       guard let url = model.connection.url, let status = model.status else { return }
@@ -92,7 +95,9 @@ struct ActivityView: View {
       await model.refresh()
       guard let url = model.connection.url else { return }
       await activity.loadDays(url)
-      if let selected = activity.selectedDay { await activity.show(selected, from: url) }
+      if let selected = activity.selectedDay ?? restingDay {
+        await activity.show(selected, from: url, resting: activity.selectedDay == nil)
+      }
       if let day = skippedKey.day {
         await activity.loadSkipped(url, day: day)
         await activity.loadJournal(url, day: day)
@@ -116,20 +121,22 @@ struct ActivityView: View {
   /// address and the shown trade count, so a refusal recorded meanwhile is read on the next trade.
   private var skippedKey: SkippedKey {
     SkippedKey(url: model.connection.url,
-      day: activity.selectedDay ?? model.status.map(activity.sessionDay(of:)),
+      day: activity.selectedDay ?? restingDay ?? model.status.map(activity.sessionDay(of:)),
       trades: model.status?.tradesToday.count ?? 0)
   }
 
   /// Changes when the address, the session or the open positions change, restarting the reads.
   private var followKey: FollowKey {
     FollowKey(url: model.connection.url, day: model.status.map { WireDate(newYorkDateOf: $0.writtenAt.date) },
-      positions: model.status?.positions ?? [])
+      positions: model.status?.positions.map(\.symbol) ?? [])
   }
 
   private struct FollowKey: Hashable {
     let url: URL?
     let day: WireDate?
-    let positions: [Position]
+    /// The open positions' symbols: a position opening or closing restarts the reads, a status
+    /// that only updates a position (its stop, its entry) does not, or a slow read never finished.
+    let positions: [String]
   }
 
   private struct SkippedKey: Hashable {
@@ -144,9 +151,16 @@ struct ActivityView: View {
     let trades: Int
   }
 
+  /// The last session shown in place of a closed day's status (`ActivityModel.lastSession(insteadOf:)`);
+  /// nil while a day is picked or the status's own day is shown.
+  private var restingDay: WireDate? {
+    guard activity.selectedDay == nil, let status = model.status else { return nil }
+    return activity.lastSession(insteadOf: status)
+  }
+
   @ViewBuilder
-  private func pastDay(_ selected: WireDate) -> some View {
-    let label = String(localized: L10n.Activity.pastDay(DayText.day(selected.noonInNewYork)))
+  private func pastDay(_ selected: WireDate, label resource: LocalizedStringResource? = nil) -> some View {
+    let label = String(localized: resource ?? L10n.Activity.pastDay(DayText.day(selected.noonInNewYork)))
     if let day = activity.day {
       DayCard(label: label, live: false, figures: DayFigures(day))
         .linkDownDimmed()
@@ -167,7 +181,7 @@ struct ActivityView: View {
             message: L10n.Activity.dayUnavailableDetail, cause: cause)
           Button {
             guard let url = model.connection.url else { return }
-            Task { await activity.show(selected, from: url) }
+            Task { await activity.show(selected, from: url, resting: activity.selectedDay == nil) }
           } label: {
             Text(L10n.Activity.retry)
           }
@@ -199,11 +213,13 @@ struct ActivityView: View {
           TradesList(activity: activity, url: model.connection.url, positions: status.positions,
             marks: prices.marks.filter { model.isCurrent($0.value) },
             trades: status.tradesToday.map { TradeLine($0, recorded: activity.session?.trades ?? []) },
-            empty: (L10n.Activity.noTrades, L10n.Activity.noTradesBody))
+            // "Yet today" only on today; the last session is named by its date.
+            empty: (statusIsToday(status) ? L10n.Activity.noTrades
+              : L10n.Activity.noTradesOn(DayText.day(status.writtenAt.date)), L10n.Activity.noTradesBody))
         } else {
           TradesList(activity: activity, url: model.connection.url, positions: [],
             trades: activity.day?.trades.map(TradeLine.init) ?? [],
-            empty: (L10n.Activity.noTradesOn(DayText.day(activity.selectedDay ?? activity.today)),
+            empty: (L10n.Activity.noTradesOn(DayText.day(activity.selectedDay ?? restingDay ?? activity.today)),
               L10n.Activity.noTradesThatDayBody))
         }
       case .skipped:
@@ -227,6 +243,11 @@ struct ActivityView: View {
     .linkDownDimmed()
     .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
     .id(section)
+  }
+
+  /// Whether `status` is of today's New York session.
+  private func statusIsToday(_ status: StatusV1) -> Bool {
+    activity.sessionDay(of: status) == activity.today
   }
 
   /// The line of today's journal a ticker tap asked for; none on a past day.

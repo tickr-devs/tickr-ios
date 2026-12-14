@@ -494,6 +494,13 @@ public final class AppModel {
     return rows(status)
   }
 
+  /// The symbols of `positions`, in their order, without building the rows (their bars and
+  /// marks): for readers that need only which symbols are open.
+  public var positionSymbols: [String] {
+    guard isLive, let status else { return [] }
+    return status.positions.map(\.symbol)
+  }
+
   /// The rows of the status's open positions, whatever day the window shows.
   private func rows(_ status: StatusV1) -> [PositionRow] {
     status.positions.map { position in
@@ -1359,6 +1366,10 @@ public final class AppModel {
       }
       self[keyPath: card].answered(at: now())
       keep(day) { $0[keyPath: kept] = value }
+    case .failure(let error) where ErrorText.isLinkFailure(error):
+      // The link's failure (the socket reconnecting after sleep): the header speaks for it, and
+      // the card keeps what it shows.
+      break
     case .failure(let error):
       if !self[keyPath: card].keepsShown { self[keyPath: document] = nil }
       self[keyPath: card].failed(Self.describe(error))
@@ -1487,19 +1498,27 @@ public final class AppModel {
     barsReadFor = symbols
     barsDay = today
     let asked = link
-    for symbol in symbols {
-      do {
-        let fresh = try await DayBars.read(client, symbol: symbol, day: today, today: today, waiting: .capture)
-        guard asked == link else { return }
-        // An answer the chart's budget left empty, or an older one, never replaces newer bars.
-        if !Self.isOlder(fresh, than: barsBySymbol[symbol]) { barsBySymbol[symbol] = fresh }
-      } catch {
+    let client = client
+    let day = today
+    // All at once, each symbol's bars kept as its own read answers: a slow read holds back only
+    // its own position, never a new one's.
+    await withTaskGroup(of: (String, DayBars?).self) { group in
+      for symbol in symbols {
+        group.addTask {
+          (symbol, try? await DayBars.read(client, symbol: symbol, day: day, today: day, waiting: .capture))
+        }
+      }
+      for await (symbol, fresh) in group {
         // A failed read keeps the bars read before: the link going down shows the figures as of
         // then (`pricesAt`); a position never read still shows its entry and stop, "last" empty.
-        // A read for the link before stops here, so it never prunes the new link's bars.
-        guard asked == link else { return }
+        // A read for the link before keeps nothing.
+        guard asked == link, let fresh else { continue }
+        // An answer the chart's budget left empty, or an older one, never replaces newer bars.
+        if !Self.isOlder(fresh, than: barsBySymbol[symbol]) { barsBySymbol[symbol] = fresh }
       }
     }
+    // A read for the link before stops here, so it never prunes the new link's bars.
+    guard asked == link else { return }
     // Bars of closed positions are not kept.
     barsBySymbol = barsBySymbol.filter { symbols.contains($0.key) }
   }

@@ -57,7 +57,10 @@ final class ActivityModel {
   /// Today in New York, on the bot's clock.
   var today: WireDate { Container.shared.appModel().today }
   /// The bot's summary of the chosen past day.
-  var summary: DaySummary? { days.first { $0.day == selectedDay } }
+  var summary: DaySummary? { days.first { $0.day == (selectedDay ?? restingDay) } }
+  /// The last session shown while today is not picked and the status is of a day the bot's
+  /// calendar marks closed (`lastSession(insteadOf:)`); nil otherwise.
+  private(set) var restingDay: WireDate?
 
   /// The API's error for a request it declines for now (GET /trades/whatif in the session).
   static let declinedForNow = "conflict"
@@ -122,6 +125,15 @@ final class ActivityModel {
     WireDate(newYorkDateOf: status.writtenAt.date)
   }
 
+  /// The last session to show in place of `status` when the status is not today's and the bot's
+  /// calendar marks its day closed: the bot ran on a weekend or holiday, which is no session, so the
+  /// tab shows the newest recorded trading day instead. Nil when the status's own day is shown.
+  func lastSession(insteadOf status: StatusV1) -> WireDate? {
+    let day = sessionDay(of: status)
+    guard day != today, days.isClosed(day), let last = days.lastSession?.day, last != day else { return nil }
+    return last
+  }
+
   /// Read the record of `status`'s session. A failed read leaves the rows without MAE and MFE; nothing
   /// else depends on it.
   func loadSession(_ url: URL, of status: StatusV1) async {
@@ -167,15 +179,17 @@ final class ActivityModel {
   }
 
   /// Show `day`: today goes back to the live view, any other recorded day loads its trades. With
-  /// the demo day on, only the demo day (today) is shown.
-  func show(_ day: WireDate, from url: URL) async {
+  /// the demo day on, only the demo day (today) is shown. A `resting` day (the last session in
+  /// place of a closed day's status) is shown here only, never made the app's shown day.
+  func show(_ day: WireDate, from url: URL, resting: Bool = false) async {
     guard day != today, DemoDay.day(day, demo: Container.shared.appModel().connection.showsDemo) != nil else {
       showToday()
       return
     }
     let request = begin()
     askedDay = day
-    Container.shared.appModel().selectedDay = day
+    restingDay = resting ? day : nil
+    if !resting { Container.shared.appModel().selectedDay = day }
     // A day read before shows at once; it is read again behind it.
     self.day = pastDays.parts(of: day)?.day
     phase = self.day == nil ? .loading : .loaded
@@ -202,16 +216,22 @@ final class ActivityModel {
   func showToday() {
     _ = begin()
     askedDay = nil
+    restingDay = nil
     Container.shared.appModel().selectedDay = nil
     day = nil
     phase = .idle
   }
 
-  /// Follows the app's shown day, picked on Home: reads that day's trades, or goes back to today.
-  func follow(from url: URL) async {
-    if let picked = selectedDay {
-      guard picked != askedDay else { return }  // read (or being read) here already
-      await show(picked, from: url)
+  /// Follows the app's shown day, picked on Home: reads that day's trades, else the `resting` last
+  /// session (`lastSession(insteadOf:)`), or goes back to today.
+  func follow(from url: URL, resting: WireDate? = nil) async {
+    if let picked = selectedDay ?? resting {
+      guard picked != askedDay else {
+        // Read (or being read) here already; picked on Home since, it is no longer resting.
+        if selectedDay != nil { restingDay = nil }
+        return
+      }
+      await show(picked, from: url, resting: selectedDay == nil)
     } else if phase != .idle {
       showToday()
     }

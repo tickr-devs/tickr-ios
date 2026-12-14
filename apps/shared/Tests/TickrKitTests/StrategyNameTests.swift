@@ -23,5 +23,7 @@ struct StrategyNameTests {
     #expect(StrategyName.version("price-action-v3", "2") == "3.2")
     #expect(StrategyName.version("price-action", "2") == "2")
     #expect(StrategyName.version("momentum-vx", "4") == "4")
+    // An unknown id is shown whole, so its generation is not said a second time.
+    #expect(StrategyName.version("ignition-v1", "1") == "1")
   }
 }

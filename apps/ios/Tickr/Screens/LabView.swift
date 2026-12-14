@@ -47,8 +47,8 @@ struct LabView: View {
     .loadsInPlace(model.isLive || lab.pastDay?.day == model.shownDay || lab.pastDayFailure != nil)
     .task(id: sessionKey) { await load() }
     .task(id: followKey) {
-      guard let url = model.connection.url, let status = model.status, !status.positions.isEmpty else { return }
-      await prices.follow(url, status: status)
+      guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
+      await prices.follow(url)
     }
     .refreshable {
       await model.pull(AppModel.LiveOwner.status)
@@ -65,12 +65,14 @@ struct LabView: View {
 
   /// Changes when the address or the open positions change, restarting the marks' reads.
   private var followKey: FollowKey {
-    FollowKey(url: model.connection.url, positions: model.status?.positions ?? [])
+    FollowKey(url: model.connection.url, positions: model.status?.positions.map(\.symbol) ?? [])
   }
 
   private struct FollowKey: Hashable {
     let url: URL?
-    let positions: [Position]
+    /// The open positions' symbols: a position opening or closing restarts the reads, a status
+    /// that only updates a position (its stop, its entry) does not, or a slow read never finished.
+    let positions: [String]
   }
 
   /// The day the Lab shows: the app's recorded day, else the status's session.
@@ -196,12 +198,12 @@ private struct ActiveCard: View {
   /// The strategy's name and its version, side by side on their baseline.
   private var name: some View {
     HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
-      Text(verbatim: active.name)
+      Text(verbatim: StrategyName.title(active.name))
         .font(Tokens.Typography.title3MonoBold)
         .foregroundStyle(Palette.textPrimary)
         .fixedSize(horizontal: false, vertical: true)
         .layoutPriority(1)
-      Text(verbatim: L10n.Lab.versionTag(active.version))
+      Text(verbatim: L10n.Lab.versionTag(StrategyName.version(active.name, active.version)))
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textQuaternary)
         .fixedSize()

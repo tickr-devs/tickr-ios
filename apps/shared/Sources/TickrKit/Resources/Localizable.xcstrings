@@ -10968,6 +10968,23 @@
         }
       }
     },
+    "kit.labChoice.version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "v%@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "v%@"
+          }
+        }
+      }
+    },
     "kit.list.allLatestFirst" : {
       "extractionState" : "manual",
       "localizations" : {

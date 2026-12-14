@@ -536,10 +536,6 @@ enum L10n {
     static var chipSkipped: LocalizedStringResource {
       LocalizedStringResource("flow.chipSkipped", defaultValue: "skipped", bundle: L10n.bundle)
     }
-    /// A live-flow chip's screener and change from the previous close: "gainers +21.3%".
-    static func chipChange(_ source: String, _ change: String) -> LocalizedStringResource {
-      LocalizedStringResource("flow.chipChange", defaultValue: "\(source) \(change)%", bundle: L10n.bundle)
-    }
     static var notReported: LocalizedStringResource {
       LocalizedStringResource("flow.notReported",
         defaultValue: "Not reported by the bot's API yet.",
@@ -2683,8 +2679,12 @@ enum L10n {
       LocalizedStringResource("lab.replayRunCompare", defaultValue: "Replay and Compare", bundle: L10n.bundle)
     }
     /// A strategy version: its name and version.
-    static func versionName(_ name: String, _ version: String) -> LocalizedStringResource {
-      LocalizedStringResource("lab.versionName", defaultValue: "\(name) v\(version)", bundle: L10n.bundle)
+    /// A strategy version as a person reads it: "Price action v3.2" for `price-action-v3` at
+    /// version 2 (`StrategyName`); `missing` stands for a version the bot did not send.
+    static func versionName(_ id: String, _ version: String) -> LocalizedStringResource {
+      let name = StrategyName.title(id)
+      let shown = version == ApiText.missing ? version : StrategyName.version(id, version)
+      return LocalizedStringResource("lab.versionName", defaultValue: "\(name) v\(shown)", bundle: L10n.bundle)
     }
     /// A strategy version in a picker, with its role.
     static func versionWithRole(_ name: String, _ role: String) -> LocalizedStringResource {
