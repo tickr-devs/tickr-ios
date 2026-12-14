@@ -45,41 +45,54 @@ final class PositionsModel {
     Container.shared.apiClient(Container.shared.appModel().connection.endpoint(for: url))
   }
 
+  /// When the last pass began, so the screens' loops together start one pass per reload interval
+  /// (a pass that runs longer never blocks the next: a read that never answers holds only its own).
+  private var loadedAt: ContinuousClock.Instant?
+
   /// Read the bars of every open position until cancelled, each pass by the status the app holds
-  /// then. Every tab that shows positions runs this on the one shared model, and a tab out of
-  /// sight may keep its loop from before a position opened: a loop that kept the status it began
-  /// with wrote the marks without the new position every pass, so its card stayed grey.
+  /// then. Every tab that shows positions (Home, Positions, Activity, Lab, all kept alive by the
+  /// tab bar) runs this on the one shared model: a loop skips its turn when another loop's pass
+  /// began within the reload interval, so the screens together read each position once per
+  /// interval instead of once per screen, which queued the reads behind each other on the bot's
+  /// socket.
   func follow(_ url: URL) async {
     while !Task.isCancelled {
-      if let status = Container.shared.appModel().status { await load(url, status: status) }
+      let due = loadedAt.map { ContinuousClock.now - $0 >= .seconds(ChartModel.liveReloadSeconds) } ?? true
+      if due, let status = Container.shared.appModel().status { await load(url, status: status) }
       try? await Task.sleep(for: .seconds(ChartModel.liveReloadSeconds))
     }
   }
 
-  /// Read the bars of every position in `status` once.
+  /// Read the bars of every position in `status` once. Each position's marks show as soon as its
+  /// read answers, so a slow read of one never holds back the line of another (a new position
+  /// waited for every other position's read first); closed positions' marks go at the end.
   func load(_ url: URL, status: StatusV1) async {
+    loadedAt = .now
     let day = WireDate(newYorkDateOf: status.writtenAt.date)
-    var read: [String: PositionMarks] = [:]
     for position in status.positions {
+      // A failed read keeps the marks read before: the link going down shows the figures as of
+      // then (`AppModel.pricesAt`), never "waits for bars" over a position it had bars for.
       guard let bars = try? await DayBars.read(client(url), symbol: position.symbol, day: day, today: day,
-        waiting: .capture) else {
-        // A failed read keeps the marks read before: the link going down shows the figures as
-        // of then (`AppModel.pricesAt`), never "waits for bars" over a position it had bars for.
-        read[position.symbol] = barMarks[position.symbol]
-        continue
-      }
-      read[position.symbol] = PositionMarks(bars: bars.bars, entry: position.entryPrice.value,
-        stop: position.stop.price?.value, quantity: position.quantity.value, openedAt: position.openedAt.date)
+        waiting: .capture) else { continue }
+      guard !Task.isCancelled else { return }
+      show(PositionMarks(bars: bars.bars, entry: position.entryPrice.value, stop: position.stop.price?.value,
+        quantity: position.quantity.value, openedAt: position.openedAt.date), for: position.symbol)
     }
     guard !Task.isCancelled else { return }
-    // A position whose bars arrive or go swaps its "waits for bars" note for the price line (or
-    // back), which changes its card's height: that glides with the cards below (`RowMotion`).
-    // New bars for the same positions show at once.
-    guard Set(read.keys) != Set(barMarks.keys) else {
-      barMarks = read
+    let open = Set(status.positions.map(\.symbol))
+    let kept = barMarks.filter { open.contains($0.key) }
+    if kept.count != barMarks.count { RowMotion.run { barMarks = kept } }
+  }
+
+  /// A position whose bars arrive or go swaps its "waits for bars" note for the price line (or
+  /// back), which changes its card's height: that glides with the cards below (`RowMotion`).
+  /// New bars for a position that had a line show at once.
+  private func show(_ marks: PositionMarks?, for symbol: String) {
+    guard (marks == nil) != (barMarks[symbol] == nil) else {
+      barMarks[symbol] = marks
       return
     }
-    RowMotion.run { barMarks = read }
+    RowMotion.run { barMarks[symbol] = marks }
   }
 }
 
