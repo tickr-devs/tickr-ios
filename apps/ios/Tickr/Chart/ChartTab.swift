@@ -382,7 +382,7 @@ private struct DayBar: View {
       HStack(alignment: .center, spacing: Tokens.Space.s) {
         heading
         Spacer(minLength: 0)
-        if !typeSize.stacksRows { dayStats }
+        if !typeSize.stacksRows, !symbolless { dayStats }
         controls
       }
       VStack(alignment: .leading, spacing: Tokens.Space.s) {
@@ -392,8 +392,25 @@ private struct DayBar: View {
     }
   }
 
-  /// The symbol over its quote, and "● Live" on today while the link is up.
+  /// The day is read and no symbol has bars on it: the bar names the day instead of standing as
+  /// skeleton forever.
+  private var symbolless: Bool { chart.phase == .loaded && chart.symbol == nil }
+
+  /// The symbol over its quote, and "● Live" on today while the link is up; the day alone on a
+  /// day without symbols.
+  @ViewBuilder
   private var heading: some View {
+    if symbolless, let day = chart.selectedDay {
+      Text(verbatim: DayText.day(day.noonInNewYork))
+        .font(Tokens.Typography.metric)
+        .foregroundStyle(Palette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
+    } else {
+      symbolHeading
+    }
+  }
+
+  private var symbolHeading: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       RowStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
         // While the day loads every piece stands as skeleton in its own size (sample values
