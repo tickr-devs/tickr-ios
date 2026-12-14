@@ -7,17 +7,18 @@ import SwiftUI
 extension Tokens {
   /// The Live Activity's type, marks, rows and buttons.
   public enum LiveActivity {
-    /// The compact island's count and day result, in points (14 pt, semibold, as the system's).
-    public static let compactSize: CGFloat = 14
+    /// The compact island's count and day result, in points: the size broker apps use in their
+    /// compact island (an 11 pt figure over an 8 pt line), which keeps the island narrow.
+    public static let compactSize: CGFloat = 11
     /// The compact island's second line (refresh mark and the update's age), in points.
-    public static let compactCaptionSize: CGFloat = 10
+    public static let compactCaptionSize: CGFloat = 8
     /// The width the compact island's counting age is held to, in points: room for "59:59" at
     /// `compactCaptionSize`. A timer text left free takes all the width it is offered, which
     /// stretches the island and wraps the line.
-    public static let compactTimerWidth: CGFloat = 32
+    public static let compactTimerWidth: CGFloat = 26
     /// The width the compact island's countdown to the bot's next push is held to, in points:
     /// room for "0:15" at `compactCaptionSize`, so the island is no wider than the countdown needs.
-    public static let compactCountdownWidth: CGFloat = 24
+    public static let compactCountdownWidth: CGFloat = 20
     /// The room the compact island's trailing side keeps at its edge, in points: a running timer
     /// draws its last digit 1 to 2 pt past the frame it measured, and the island's rounded corner
     /// cuts the second line's last glyph with less than this.
@@ -38,9 +39,9 @@ extension Tokens {
     public static let compact = Font.system(size: compactSize, weight: .semibold)
     /// The compact island's day result: the system font, narrower than a monospaced one, with
     /// tabular digits (`monospacedDigit` where it is drawn), so a change never shifts it.
-    public static let compactFigure = Font.system(size: compactSize, weight: .semibold)
+    public static let compactFigure = Font.system(size: compactSize, weight: .medium)
     /// The compact island's second line.
-    public static let compactCaption = Font.system(size: compactCaptionSize, weight: .medium)
+    public static let compactCaption = Font.system(size: compactCaptionSize, weight: .regular)
     /// The day result in the card's header.
     public static let headerFigure = Font.system(size: headerFigureSize, weight: .bold, design: .monospaced)
     /// "Updated 0:12" under the header's result, and the count chip.
