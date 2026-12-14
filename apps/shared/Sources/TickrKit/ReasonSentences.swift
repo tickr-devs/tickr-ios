@@ -47,10 +47,12 @@ extension FenceReason {
     case .sendOutcomeUnknown: [ReasonSentence(L10n.fenceReasonSendOutcomeUnknown, [])]
     case .crashedDuringSend: [ReasonSentence(L10n.fenceReasonCrashedDuringSend, [])]
     case .orderMissing: [ReasonSentence(L10n.fenceReasonOrderMissing, [])]
-    case .detailUnreadable: [ReasonSentence(L10n.fenceReasonDetailUnreadable, [.seconds])]
-    case .stopCancelUnconfirmed: [ReasonSentence(L10n.fenceReasonStopCancelUnconfirmed, [.seconds])]
+    case .detailUnreadable: [ReasonSentence(L10n.fenceReasonDetailUnreadable, [.seconds, .broker])]
+    case .stopCancelUnconfirmed: [ReasonSentence(L10n.fenceReasonStopCancelUnconfirmed, [.seconds, .broker])]
     case .statusUnmapped: [ReasonSentence(L10n.fenceReasonStatusUnmapped, [])]
-    case .brokerFillContradicts: [ReasonSentence(L10n.fenceReasonBrokerFillContradicts, [.filled, .quantity, .sent, .symbol])]
+    case .brokerFillContradicts: [
+      ReasonSentence(L10n.fenceReasonBrokerFillContradicts, [.filled, .quantity, .sent, .symbol, .broker]),
+    ]
     case .stopChangedAtBroker: [ReasonSentence(L10n.fenceReasonStopChangedAtBroker, [.quantity, .price, .sent, .sentPrice])]
     case .limitChangedAtBroker: [ReasonSentence(L10n.fenceReasonLimitChangedAtBroker, [.quantity, .price, .sent, .sentPrice])]
     case .quantityChangedAtBroker: [ReasonSentence(L10n.fenceReasonQuantityChangedAtBroker, [.quantity, .sent])]
@@ -58,11 +60,11 @@ extension FenceReason {
     case .closeSelling: [ReasonSentence(L10n.fenceReasonCloseSelling, [.selling, .expected])]
     case .stopCoversPart: [ReasonSentence(L10n.fenceReasonStopCoversPart, [.verified, .expected])]
     case .stopsOverPosition: [ReasonSentence(L10n.fenceReasonStopsOverPosition, [.covered, .held])]
-    case .unprotectedCloseByHand: [ReasonSentence(L10n.fenceReasonUnprotectedCloseByHand, [.seconds])]
+    case .unprotectedCloseByHand: [ReasonSentence(L10n.fenceReasonUnprotectedCloseByHand, [.seconds, .broker])]
     case .unprotectedExiting: [ReasonSentence(L10n.fenceReasonUnprotectedExiting, [.seconds])]
-    case .unprotectedStopUnreadable: [ReasonSentence(L10n.fenceReasonUnprotectedStopUnreadable, [.seconds])]
+    case .unprotectedStopUnreadable: [ReasonSentence(L10n.fenceReasonUnprotectedStopUnreadable, [.seconds, .broker])]
     case .stopRejectedExiting: [ReasonSentence(L10n.fenceReasonStopRejectedExiting, [])]
-    case .exitRefusedNoStop: [ReasonSentence(L10n.fenceReasonExitRefusedNoStop, [])]
+    case .exitRefusedNoStop: [ReasonSentence(L10n.fenceReasonExitRefusedNoStop, [.broker])]
     case .exitRefusedStopAgain: [ReasonSentence(L10n.fenceReasonExitRefusedStopAgain, [])]
     case .cancelOutcomeUnknown: [ReasonSentence(L10n.fenceReasonCancelOutcomeUnknown, [])]
     case .cancelCrashed: [ReasonSentence(L10n.fenceReasonCancelCrashed, [])]
@@ -77,11 +79,13 @@ extension FenceReason {
     case .operatorCommand: [ReasonSentence(L10n.fenceReasonOperatorCommand, [])]
     case .operatorEmergency: [ReasonSentence(L10n.fenceReasonOperatorEmergency, [])]
     case .replaceUnresolved: [ReasonSentence(L10n.fenceReasonReplaceUnresolved, [.stopPrice])]
-    case .heldAfterReplace: [ReasonSentence(L10n.fenceReasonHeldAfterReplace, [])]
-    case .heldUntrackedSell: [ReasonSentence(L10n.fenceReasonHeldUntrackedSell, [.orders, .symbol])]
-    case .exitNotFilled: [ReasonSentence(L10n.fenceReasonExitNotFilled, [.order, .quantity, .symbol, .seconds, .filled, .state])]
-    case .heldOutsideSessions: [ReasonSentence(L10n.fenceReasonHeldOutsideSessions, [.quantity, .symbol])]
-    case .extendedExitEnded: [ReasonSentence(L10n.fenceReasonExtendedExitEnded, [.quantity, .symbol, .seconds])]
+    case .heldAfterReplace: [ReasonSentence(L10n.fenceReasonHeldAfterReplace, [.broker])]
+    case .heldUntrackedSell: [ReasonSentence(L10n.fenceReasonHeldUntrackedSell, [.orders, .symbol, .broker])]
+    case .exitNotFilled: [
+      ReasonSentence(L10n.fenceReasonExitNotFilled, [.order, .quantity, .symbol, .seconds, .filled, .state, .broker]),
+    ]
+    case .heldOutsideSessions: [ReasonSentence(L10n.fenceReasonHeldOutsideSessions, [.quantity, .symbol, .broker])]
+    case .extendedExitEnded: [ReasonSentence(L10n.fenceReasonExtendedExitEnded, [.broker, .quantity, .symbol, .seconds])]
     case .extendedExitSlow: [ReasonSentence(L10n.fenceReasonExtendedExitSlow, [.quantity, .symbol, .attempts, .seconds])]
     case .watchBlind: [ReasonSentence(L10n.fenceReasonWatchBlind, [.symbol])]
     case .diskLow: [ReasonSentence(L10n.fenceReasonDiskLow, [.mb])]
@@ -91,7 +95,7 @@ extension FenceReason {
     case .watchdogRecordUnreadable: [ReasonSentence(L10n.fenceReasonWatchdogRecordUnreadable, [])]
     case .watchdogStartedUnprotected: [ReasonSentence(L10n.fenceReasonWatchdogStartedUnprotected, [.time])]
     case .watchdogExtendedRecordUnreadable: [ReasonSentence(L10n.fenceReasonWatchdogExtendedRecordUnreadable, [])]
-    case .closeNotSent: [ReasonSentence(L10n.fenceReasonCloseNotSent, [.quantity, .expected, .symbol])]
+    case .closeNotSent: [ReasonSentence(L10n.fenceReasonCloseNotSent, [.quantity, .expected, .symbol, .broker])]
     }
   }
 

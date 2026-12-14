@@ -128,28 +128,28 @@ extension L10n {
     LocalizedStringResource("kit.fenceReason.order_missing",
       defaultValue: "An accepted order is not found at the broker", bundle: bundle)
   }
-  /// A fence's cause (`Fence.code`). detail_unreadable (values: seconds)
+  /// A fence's cause (`Fence.code`). detail_unreadable (values: seconds, broker)
   static var fenceReasonDetailUnreadable: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.detail_unreadable",
       // swiftlint:disable:next line_length
-      defaultValue: "The order's detail has been unreadable for {seconds} s; its state is unknown: check it in the Webull app", bundle: bundle)
+      defaultValue: "The order's detail has been unreadable for {seconds} s; its state is unknown: check it in the {broker} app", bundle: bundle)
   }
-  /// A fence's cause (`Fence.code`). stop_cancel_unconfirmed (values: seconds)
+  /// A fence's cause (`Fence.code`). stop_cancel_unconfirmed (values: seconds, broker)
   static var fenceReasonStopCancelUnconfirmed: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.stop_cancel_unconfirmed",
       // swiftlint:disable:next line_length
-      defaultValue: "The stop's cancel was sent and its detail has been unreadable for {seconds} s: the stop may be gone and nothing is sold; check the position in the Webull app", bundle: bundle)
+      defaultValue: "The stop's cancel was sent and its detail has been unreadable for {seconds} s: the stop may be gone and nothing is sold; check the position in the {broker} app", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). status_unmapped
   static var fenceReasonStatusUnmapped: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.status_unmapped",
       defaultValue: "The broker reports an order status the bot does not know", bundle: bundle)
   }
-  /// A fence's cause (`Fence.code`). broker_fill_contradicts (values: filled, quantity, sent, symbol)
+  /// A fence's cause (`Fence.code`). broker_fill_contradicts (values: filled, quantity, sent, symbol, broker)
   static var fenceReasonBrokerFillContradicts: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.broker_fill_contradicts",
       // swiftlint:disable:next line_length
-      defaultValue: "The broker shows {filled} filled of {quantity} for an order of {sent} {symbol}: nothing recorded; shares may be held without a stop: check it in the Webull app", bundle: bundle)
+      defaultValue: "The broker shows {filled} filled of {quantity} for an order of {sent} {symbol}: nothing recorded; shares may be held without a stop: check it in the {broker} app", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). stop_changed_at_broker (values: quantity, price, sent, sent_price)
   static var fenceReasonStopChangedAtBroker: LocalizedStringResource {
@@ -190,32 +190,32 @@ extension L10n {
     LocalizedStringResource("kit.fenceReason.stops_over_position",
       defaultValue: "Stops cover {covered} shares, the broker holds {held}", bundle: bundle)
   }
-  /// A fence's cause (`Fence.code`). unprotected_close_by_hand (values: seconds)
+  /// A fence's cause (`Fence.code`). unprotected_close_by_hand (values: seconds, broker)
   static var fenceReasonUnprotectedCloseByHand: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.unprotected_close_by_hand",
       // swiftlint:disable:next line_length
-      defaultValue: "No verified stop for {seconds} s and the close was refused: close the position in the Webull app", bundle: bundle)
+      defaultValue: "No verified stop for {seconds} s and the close was refused: close the position in the {broker} app", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). unprotected_exiting (values: seconds)
   static var fenceReasonUnprotectedExiting: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.unprotected_exiting",
       defaultValue: "No verified stop for {seconds} s: closing the position", bundle: bundle)
   }
-  /// A fence's cause (`Fence.code`). unprotected_stop_unreadable (values: seconds)
+  /// A fence's cause (`Fence.code`). unprotected_stop_unreadable (values: seconds, broker)
   static var fenceReasonUnprotectedStopUnreadable: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.unprotected_stop_unreadable",
       // swiftlint:disable:next line_length
-      defaultValue: "No verified stop for {seconds} s and a stop's detail cannot be read: that stop is kept and nothing is sold; close the position in the Webull app", bundle: bundle)
+      defaultValue: "No verified stop for {seconds} s and a stop's detail cannot be read: that stop is kept and nothing is sold; close the position in the {broker} app", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). stop_rejected_exiting
   static var fenceReasonStopRejectedExiting: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.stop_rejected_exiting",
       defaultValue: "The protective stop was refused after retries: closing the position", bundle: bundle)
   }
-  /// A fence's cause (`Fence.code`). exit_refused_no_stop
+  /// A fence's cause (`Fence.code`). exit_refused_no_stop (values: broker)
   static var fenceReasonExitRefusedNoStop: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.exit_refused_no_stop",
-      defaultValue: "The close was refused and there is NO broker stop: close the position in the Webull app", bundle: bundle)
+      defaultValue: "The close was refused and there is NO broker stop: close the position in the {broker} app", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). exit_refused_stop_again
   static var fenceReasonExitRefusedStopAgain: LocalizedStringResource {
@@ -287,34 +287,34 @@ extension L10n {
     LocalizedStringResource("kit.fenceReason.replace_unresolved",
       defaultValue: "Stop move to {stop_price} not confirmed: please look", bundle: bundle)
   }
-  /// A fence's cause (`Fence.code`). held_after_replace
+  /// A fence's cause (`Fence.code`). held_after_replace (values: broker)
   static var fenceReasonHeldAfterReplace: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.held_after_replace",
-      defaultValue: "Stop and close on hold after an unconfirmed stop move: check the Webull app", bundle: bundle)
+      defaultValue: "Stop and close on hold after an unconfirmed stop move: check the {broker} app", bundle: bundle)
   }
-  /// A fence's cause (`Fence.code`). held_untracked_sell (values: orders, symbol)
+  /// A fence's cause (`Fence.code`). held_untracked_sell (values: orders, symbol, broker)
   static var fenceReasonHeldUntrackedSell: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.held_untracked_sell",
       // swiftlint:disable:next line_length
-      defaultValue: "Stop and close on hold: an untracked sell order {orders} rests in {symbol} after an unconfirmed stop move; resolve it in the Webull app", bundle: bundle)
+      defaultValue: "Stop and close on hold: an untracked sell order {orders} rests in {symbol} after an unconfirmed stop move; resolve it in the {broker} app", bundle: bundle)
   }
-  /// A fence's cause (`Fence.code`). exit_not_filled (values: order, quantity, symbol, seconds, filled, state)
+  /// A fence's cause (`Fence.code`). exit_not_filled (values: order, quantity, symbol, seconds, filled, state, broker)
   static var fenceReasonExitNotFilled: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.exit_not_filled",
       // swiftlint:disable:next line_length
-      defaultValue: "Closing order {order} for {quantity} {symbol} not filled in {seconds} s (filled {filled}, {state}); nothing more is sent: check the Webull app (trading halt? no buyers?)", bundle: bundle)
+      defaultValue: "Closing order {order} for {quantity} {symbol} not filled in {seconds} s (filled {filled}, {state}); nothing more is sent: check the {broker} app (trading halt? no buyers?)", bundle: bundle)
   }
-  /// A fence's cause (`Fence.code`). held_outside_sessions (values: quantity, symbol)
+  /// A fence's cause (`Fence.code`). held_outside_sessions (values: quantity, symbol, broker)
   static var fenceReasonHeldOutsideSessions: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.held_outside_sessions",
       // swiftlint:disable:next line_length
-      defaultValue: "{quantity} {symbol} is held while no session is open: Webull takes no order now, so it is sold when the next session opens", bundle: bundle)
+      defaultValue: "{quantity} {symbol} is held while no session is open: {broker} takes no order now, so it is sold when the next session opens", bundle: bundle)
   }
-  /// A fence's cause (`Fence.code`). extended_exit_ended (values: quantity, symbol, seconds)
+  /// A fence's cause (`Fence.code`). extended_exit_ended (values: broker, quantity, symbol, seconds)
   static var fenceReasonExtendedExitEnded: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.extended_exit_ended",
       // swiftlint:disable:next line_length
-      defaultValue: "Webull refused or ended the close of {quantity} {symbol} without a fill; it is offered again every {seconds} s until the position is closed", bundle: bundle)
+      defaultValue: "{broker} refused or ended the close of {quantity} {symbol} without a fill; it is offered again every {seconds} s until the position is closed", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). extended_exit_slow (values: quantity, symbol, attempts, seconds)
   static var fenceReasonExtendedExitSlow: LocalizedStringResource {
@@ -366,11 +366,11 @@ extension L10n {
       // swiftlint:disable:next line_length
       defaultValue: "The watchdog's extended-hours restart record is unreadable; no new entry until you clear this (tickr clear-fence watchdog-started)", bundle: bundle)
   }
-  /// A fence's cause (`Fence.code`). close_not_sent (values: quantity, expected, symbol)
+  /// A fence's cause (`Fence.code`). close_not_sent (values: quantity, expected, symbol, broker)
   static var fenceReasonCloseNotSent: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.close_not_sent",
       // swiftlint:disable:next line_length
-      defaultValue: "Close of {quantity} of {expected} {symbol} not sent outside the regular session; the stop stays. Close it in the Webull app, or clear this in the next regular session and the bot sends the close", bundle: bundle)
+      defaultValue: "Close of {quantity} of {expected} {symbol} not sent outside the regular session; the stop stays. Close it in the {broker} app, or clear this in the next regular session and the bot sends the close", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. CLOCK_INVALID (values: seconds)
   static var refusalReasonClockInvalid: LocalizedStringResource {

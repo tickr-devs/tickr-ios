@@ -169,17 +169,17 @@ GROUPS = [
             (
                 "detail_unreadable",
                 "The order's detail has been unreadable for {seconds} s; its state is unknown: "
-                "check it in the Webull app",
+                "check it in the {broker} app",
                 "El detalle de la orden lleva {seconds} s ilegible; su estado es desconocido: "
-                "revísala en la app de Webull",
+                "revísala en la app de {broker}",
             ),
             (
                 "stop_cancel_unconfirmed",
                 "The stop's cancel was sent and its detail has been unreadable for {seconds} s: "
-                "the stop may be gone and nothing is sold; check the position in the Webull app",
+                "the stop may be gone and nothing is sold; check the position in the {broker} app",
                 "Se envió la cancelación del stop y su detalle lleva {seconds} s ilegible: puede "
                 "que el stop ya no exista y no se vende nada; revisa la posición en la app de "
-                "Webull",
+                "{broker}",
             ),
             (
                 "status_unmapped",
@@ -189,10 +189,10 @@ GROUPS = [
             (
                 "broker_fill_contradicts",
                 "The broker shows {filled} filled of {quantity} for an order of {sent} {symbol}: "
-                "nothing recorded; shares may be held without a stop: check it in the Webull app",
+                "nothing recorded; shares may be held without a stop: check it in the {broker} app",
                 "El bróker muestra {filled} ejecutadas de {quantity} para una orden de {sent} "
                 "{symbol}: no se registra nada; puede haber acciones sin stop: revísala en la app "
-                "de Webull",
+                "de {broker}",
             ),
             (
                 "stop_changed_at_broker",
@@ -240,9 +240,9 @@ GROUPS = [
             (
                 "unprotected_close_by_hand",
                 "No verified stop for {seconds} s and the close was refused: "
-                "close the position in the Webull app",
+                "close the position in the {broker} app",
                 "Sin stop verificado durante {seconds} s y se rechazó el cierre: cierra la "
-                "posición en la app de Webull",
+                "posición en la app de {broker}",
             ),
             (
                 "unprotected_exiting",
@@ -252,10 +252,10 @@ GROUPS = [
             (
                 "unprotected_stop_unreadable",
                 "No verified stop for {seconds} s and a stop's detail cannot be read: that stop "
-                "is kept and nothing is sold; close the position in the Webull app",
+                "is kept and nothing is sold; close the position in the {broker} app",
                 "Sin stop verificado durante {seconds} s y no se puede leer el detalle de un "
                 "stop: ese stop se mantiene y no se vende nada; cierra la posición en la app de "
-                "Webull",
+                "{broker}",
             ),
             (
                 "stop_rejected_exiting",
@@ -265,9 +265,9 @@ GROUPS = [
             (
                 "exit_refused_no_stop",
                 "The close was refused and there is NO broker stop: "
-                "close the position in the Webull app",
+                "close the position in the {broker} app",
                 "Se rechazó el cierre y NO hay stop en el bróker: cierra la posición en la app de "
-                "Webull",
+                "{broker}",
             ),
             (
                 "exit_refused_stop_again",
@@ -341,38 +341,38 @@ GROUPS = [
             ),
             (
                 "held_after_replace",
-                "Stop and close on hold after an unconfirmed stop move: check the Webull app",
+                "Stop and close on hold after an unconfirmed stop move: check the {broker} app",
                 "Stop y cierre en espera tras un movimiento de stop sin confirmar: revisa la app "
-                "de Webull",
+                "de {broker}",
             ),
             (
                 "held_untracked_sell",
                 "Stop and close on hold: an untracked sell order {orders} rests in {symbol} "
-                "after an unconfirmed stop move; resolve it in the Webull app",
+                "after an unconfirmed stop move; resolve it in the {broker} app",
                 "Stop y cierre en espera: una orden de venta sin seguimiento {orders} queda en "
-                "{symbol} tras un movimiento de stop sin confirmar; resuélvela en la app de Webull",
+                "{symbol} tras un movimiento de stop sin confirmar; resuélvela en la app de {broker}",
             ),
             (
                 "exit_not_filled",
                 "Closing order {order} for {quantity} {symbol} not filled in {seconds} s "
-                "(filled {filled}, {state}); nothing more is sent: check the Webull app "
+                "(filled {filled}, {state}); nothing more is sent: check the {broker} app "
                 "(trading halt? no buyers?)",
                 "La orden de cierre {order} de {quantity} {symbol} no se ejecutó en {seconds} s "
-                "(ejecutadas {filled}, {state}); no se envía nada más: revisa la app de Webull "
+                "(ejecutadas {filled}, {state}); no se envía nada más: revisa la app de {broker} "
                 "(¿suspensión de cotización? ¿sin compradores?)",
             ),
             (
                 "held_outside_sessions",
-                "{quantity} {symbol} is held while no session is open: Webull takes no order now, "
+                "{quantity} {symbol} is held while no session is open: {broker} takes no order now, "
                 "so it is sold when the next session opens",
-                "{quantity} {symbol} se mantiene sin ninguna sesión abierta: Webull no acepta "
+                "{quantity} {symbol} se mantiene sin ninguna sesión abierta: {broker} no acepta "
                 "órdenes ahora, así que se vende al abrir la próxima sesión",
             ),
             (
                 "extended_exit_ended",
-                "Webull refused or ended the close of {quantity} {symbol} without a fill; it is "
+                "{broker} refused or ended the close of {quantity} {symbol} without a fill; it is "
                 "offered again every {seconds} s until the position is closed",
-                "Webull rechazó o terminó el cierre de {quantity} {symbol} sin ejecución; se "
+                "{broker} rechazó o terminó el cierre de {quantity} {symbol} sin ejecución; se "
                 "ofrece de nuevo cada {seconds} s hasta cerrar la posición",
             ),
             (
@@ -438,10 +438,10 @@ GROUPS = [
             (
                 "close_not_sent",
                 "Close of {quantity} of {expected} {symbol} not sent outside the regular "
-                "session; the stop stays. Close it in the Webull app, or clear this in the "
+                "session; the stop stays. Close it in the {broker} app, or clear this in the "
                 "next regular session and the bot sends the close",
                 "El cierre de {quantity} de {expected} {symbol} no se envió fuera de la sesión "
-                "regular; el stop se queda. Ciérrala en la app de Webull, o quita esto en la "
+                "regular; el stop se queda. Ciérrala en la app de {broker}, o quita esto en la "
                 "próxima sesión regular y el bot envía el cierre",
             ),
         ],
@@ -1504,11 +1504,6 @@ GROUPS = [
                 "Los gráficos en vivo no pudieron iniciar en el bot",
             ),
             (
-                "chart_read_budget",
-                "Too many chart reads just now; try again in a moment",
-                "Demasiadas lecturas de gráficos ahora mismo; inténtalo de nuevo en un momento",
-            ),
-            (
                 "chart_data_delayed",
                 "Market data for {symbols} is delayed by {minutes} min; the chart shows live data "
                 "only",
@@ -1776,17 +1771,17 @@ GROUPS = [
             ),
             (
                 "stop_close_refused",
-                "A closing order was refused: the bot places the stop again; look in the Webull "
+                "A closing order was refused: the bot places the stop again; look in the {broker} "
                 "app",
                 "Se rechazó una orden de cierre: el bot vuelve a poner el stop; revisa la app de "
-                "Webull",
+                "{broker}",
             ),
             (
                 "stop_close_not_filled",
                 "A closing order did not fill: it is still working at the broker and its shares "
-                "are not under a stop; look in the Webull app",
+                "are not under a stop; look in the {broker} app",
                 "Una orden de cierre no se ejecutó: sigue activa en el bróker y sus acciones no "
-                "tienen stop; revisa la app de Webull",
+                "tienen stop; revisa la app de {broker}",
             ),
             (
                 "stop_close_not_sent",
@@ -1795,8 +1790,8 @@ GROUPS = [
             ),
             (
                 "stop_close_failed",
-                "A close is held until you look: look in the Webull app",
-                "Un cierre queda detenido hasta que lo revises: revisa la app de Webull",
+                "A close is held until you look: look in the {broker} app",
+                "Un cierre queda detenido hasta que lo revises: revisa la app de {broker}",
             ),
             (
                 "stop_close_kept",
@@ -1829,24 +1824,24 @@ GROUPS = [
             ),
             (
                 "close_refused_before",
-                "The closing order was refused before: look in the Webull app, then clear the "
+                "The closing order was refused before: look in the {broker} app, then clear the "
                 "block",
-                "La orden de cierre se rechazó antes: revisa la app de Webull y luego quita el "
+                "La orden de cierre se rechazó antes: revisa la app de {broker} y luego quita el "
                 "bloqueo",
             ),
             (
                 "close_held_outside_session",
                 "A close was due outside the regular session and was not sent; the stop stays. "
-                "Close it in the Webull app, or clear the block in the regular session",
+                "Close it in the {broker} app, or clear the block in the regular session",
                 "Un cierre tocaba fuera de la sesión regular y no se envió; el stop se queda. "
-                "Ciérrala en la app de Webull, o quita el bloqueo en la sesión regular",
+                "Ciérrala en la app de {broker}, o quita el bloqueo en la sesión regular",
             ),
             (
                 "close_not_sent_now",
                 "No closing order can be sent now; the stops stay. Close the position in the "
-                "Webull app",
+                "{broker} app",
                 "No se puede enviar ninguna orden de cierre ahora; los stops se quedan. Cierra la "
-                "posición en la app de Webull",
+                "posición en la app de {broker}",
             ),
             (
                 "nothing_open",
