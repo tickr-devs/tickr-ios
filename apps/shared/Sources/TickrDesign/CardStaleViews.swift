@@ -8,7 +8,7 @@ enum CardStaleLook {
   /// Side of the strip's "!" badge, in points (the board's 22 px).
   static let badgeSide: CGFloat = 22
   /// Opacity of a card's content while its own read failed and the rest of the screen is live
-  /// (the board's "~45%").
+  /// (the board's "~45%"), and of a screen's content while the link to the bot is down.
   static let dimmed = 0.45
   /// Symbols: the strip's badge and the Ask again buttons'.
   static let badgeSymbol = "exclamationmark"
@@ -22,6 +22,27 @@ public extension View {
   /// speaks and nothing is dimmed.
   func staleDimmed(_ stale: CardStale?) -> some View {
     modifier(StaleDim(dims: stale?.shownAt != nil))
+  }
+}
+
+public extension View {
+  /// Dims a screen's content to `CardStaleLook.dimmed` while the link to the bot is down over last
+  /// known data (board PSockConn, variant D): its figures are the last answer's ("prices as of
+  /// 10:42"), and the header's state says why. Nothing dims before the first answer: the cards
+  /// then show their quiet outlines.
+  func linkDownDimmed() -> some View {
+    modifier(LinkDownDim())
+  }
+}
+
+private struct LinkDownDim: ViewModifier {
+  @Environment(\.readFailureContext) private var context
+
+  func body(content: Content) -> some View {
+    let on = context?.connectionDown == true && context?.noData != true
+    content
+      .opacity(on ? CardStaleLook.dimmed : 1)
+      .animation(Tokens.Motion.quick, value: on)
   }
 }
 

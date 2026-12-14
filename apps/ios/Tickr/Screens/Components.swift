@@ -164,6 +164,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
           // variant D): on Home in the wordmark's place (`ScreenBar`), elsewhere at the top.
           if titleShown { ConnectionPrompt() }
           content
+            .linkDownDimmed()
         }
         // The gap from the bar to the first card: never less than under the old title row.
         .padding(.top, ScreenBarMetrics.gapBelow)
