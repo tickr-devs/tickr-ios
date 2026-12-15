@@ -168,9 +168,12 @@ struct StudiesTests {
 
   @Test("Heikin Ashi averages prices and chains the open from the candle before")
   func heikinAshi() {
+    let start = Date(timeIntervalSince1970: 60)
     let candles = [
       candle(0, open: 10, high: 14, low: 8, close: 12),
-      candle(1, open: 12, high: 15, low: 11, close: 13),
+      Candle(
+        start: start, end: start.addingTimeInterval(60), open: 12, high: 15, low: 11, close: 13, volume: 250,
+        extended: true, session: .pre),
     ]
     let smoothed = Studies.heikinAshi(candles)
     #expect(near(smoothed[0].open, 11))
@@ -181,6 +184,9 @@ struct StudiesTests {
     #expect(near(smoothed[1].close, 12.75))
     #expect(near(smoothed[1].high, 15))
     #expect(near(smoothed[1].low, 11))
-    #expect(smoothed[1].start == candles[1].start && smoothed[1].volume == candles[1].volume)
+    #expect(zip(smoothed, candles).allSatisfy {
+      $0.start == $1.start && $0.end == $1.end && $0.volume == $1.volume && $0.extended == $1.extended
+        && $0.session == $1.session
+    })
   }
 }
