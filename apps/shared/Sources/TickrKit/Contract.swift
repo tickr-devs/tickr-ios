@@ -217,12 +217,15 @@ public struct StatusV1: Codable, Hashable, Sendable {
   /// Only the API's answer carries it, read from the bot's database; status.json has none.
   public var closes: [PositionCloseV1] { closesShown ?? [] }
   private let closesShown: [PositionCloseV1]?
+  /// Every position the broker disagrees on (API answer only, like `closes`); empty while none is.
+  public var mismatches: [PositionMismatchV1] { mismatchesShown ?? [] }
+  private let mismatchesShown: [PositionMismatchV1]?
   public let schemaVersion: Int
   /// Who decides this run's entries (docs/api.md, "Decider"); nil from an older API.
   public let decider: DeciderV1?
 
   enum CodingKeys: String, CodingKey {
-    case environment, strategy, fences, position, freshness, positions, decider
+    case environment, strategy, fences, position, freshness, positions, decider, closes, mismatches
     case codeVersion = "code_version"
     case writtenAt = "written_at"
     case botState = "bot_state"
@@ -245,7 +248,6 @@ public struct StatusV1: Codable, Hashable, Sendable {
     case protectionInForce = "protection_in_force"
     case stopProgress = "stop_progress"
     case workingEntries = "working_entries"
-    case closes
     case schemaVersion = "schema_version"
   }
 
@@ -284,6 +286,7 @@ public struct StatusV1: Codable, Hashable, Sendable {
     stopProgress = try c.decodeIfPresent(StopProgress.self, forKey: .stopProgress)
     workingEntries = try c.decodeIfPresent([WorkingEntry].self, forKey: .workingEntries) ?? []
     closesShown = try c.decodeIfPresent([PositionCloseV1].self, forKey: .closes)
+    mismatchesShown = try c.decodeIfPresent([PositionMismatchV1].self, forKey: .mismatches)
     decider = try c.decodeIfPresent(DeciderV1.self, forKey: .decider)
   }
 
@@ -323,6 +326,7 @@ public struct StatusV1: Codable, Hashable, Sendable {
     try c.encodeNullable(stopProgress, forKey: .stopProgress)
     try c.encode(workingEntries, forKey: .workingEntries)
     try c.encodeIfPresent(closesShown, forKey: .closes)
+    try c.encodeIfPresent(mismatchesShown, forKey: .mismatches)
     // Only the API's answer carries `decider`; the bot's status file has none (docs/api.md, "Decider").
     try c.encodeIfPresent(decider, forKey: .decider)
   }

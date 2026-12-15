@@ -244,6 +244,14 @@ private struct PositionDetail: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   let position: Position
   let marks: PositionMarks?
+  /// Symbols whose "Did you sell it by hand?" was answered "I did not sell it" (`HandSaleQuestion`).
+  @State private var kept: Set<String> = []
+
+  /// Whether this position's question was answered "I did not sell it".
+  private var keptOpen: Binding<Bool> {
+    let symbol = position.symbol
+    return Binding { kept.contains(symbol) } set: { if $0 { kept.insert(symbol) } else { kept.remove(symbol) } }
+  }
 
   var body: some View {
     let entry = position.entryPrice.value
@@ -302,13 +310,23 @@ private struct PositionDetail: View {
       .accessibilityHint(Text(L10n.Flow.openOnChart))
       .rise(step: Order.levels.rawValue)
       let closing = model.status?.close(of: position.symbol)
+      let soldElsewhere = model.status?.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
       ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,
-        reconciled: model.isFresh && model.account?.stale == false, closing: closing)
+        reconciled: model.isFresh && model.account?.stale == false, closing: closing,
+        soldElsewhere: soldElsewhere, kept: keptOpen)
         .rise(step: Order.protection.rawValue)
 
       // While a close works or is stuck its steps stand in the Protection card: the button goes,
-      // as a second close would only be refused.
-      if closing == nil {
+      // as a second close would only be refused. Once the broker holds none of the position there is
+      // nothing to sell: the held answer that closes the trade from the owner's own sale stands
+      // there instead, until the answer is "I did not sell it".
+      if closing == nil, soldElsewhere != nil {
+        if !keptOpen.wrappedValue {
+          handSaleCard
+            .rise(step: Order.close.rawValue)
+            .transition(.opacity)
+        }
+      } else if closing == nil {
         let close = OperatorCommand.flattenSymbol(position.symbol)
         let phase = model.phase(close)
         ActionCard(Text(CommandCardText.closeTitle(position.symbol)), done: Text(CommandCardText.closeDone(position.symbol)),
@@ -320,6 +338,24 @@ private struct PositionDetail: View {
         .rise(step: Order.close.rawValue)
         .transition(.opacity)
       }
+    }
+  }
+
+  /// "Did you sell it by hand?" over the held answer that closes the trade from the broker's fills.
+  private var handSaleCard: some View {
+    let command = OperatorCommand.soldByHand(position.symbol)
+    let phase = model.phase(command)
+    return VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      Text(HandSaleText.question)
+        .font(Tokens.Typography.subheadlineStrong)
+        .foregroundStyle(Palette.textPrimary)
+        .padding(.horizontal, Tokens.Space.xxs)
+      ActionCard(Text(HandSaleText.yes), done: Text(HandSaleText.yesDone), consequence: Text(HandSaleText.yesLine),
+        symbol: HandSaleQuestion.answerSymbol, tone: .warning, press: .hold(seconds: Tokens.Hold.closeSeconds),
+        phase: phase) {
+        Task { await BotControl.send(command, model: model) }
+      }
+      .disabled(phase == .ready && !model.canCommand)
     }
   }
 }
@@ -486,6 +522,10 @@ private struct ProtectionCard: View {
   let reconciled: Bool
   /// The close of this position under way or stuck; its steps stand in place of the stop's line.
   let closing: PositionCloseV1?
+  /// The broker holds none of the position: the question whether it was sold by hand stands in
+  /// place of the stop's line and figures (`HandSaleQuestion`).
+  let soldElsewhere: PositionMismatchV1?
+  @Binding var kept: Bool
 
   /// "−0.6 / +1.2 R", or in dollars while R is undefined; a dash without bars (a live bid alone
   /// cannot say how far the price went).
@@ -508,6 +548,9 @@ private struct ProtectionCard: View {
         // A close released the stop on purpose: its steps, never a red "missing".
         CloseProgress(closing, quantity: position.quantity.value)
           .transition(.opacity)
+      } else if let soldElsewhere {
+        HandSaleQuestion(soldElsewhere, kept: $kept)
+          .transition(.opacity)
       } else {
         Label {
           Text(state == .verified ? L10n.Positions.stopAtBroker(price)
@@ -519,14 +562,17 @@ private struct ProtectionCard: View {
         .font(Tokens.Typography.headline)
         .foregroundStyle(state == .verified ? Palette.textPrimary : state.tone.text)
       }
-      // Three figures in a row; one under another at large text sizes, so labels and figures stay whole.
-      RowStack(alignment: .top, spacing: Tokens.Space.s) {
-        figure(L10n.Positions.maxLoss,
-          Risk.plannedLoss(entry: entry, stop: stop, quantity: position.quantity.value).map(Money.usd) ?? Format.missing)
-        figure(L10n.Positions.toStop, stop.map {
-          Percent.signed(fraction: ($0 - entry) / entry, fractionDigits: Self.percentDigits)
-        } ?? Format.missing)
-        figure(L10n.Positions.excursion, excursion)
+      // Three figures in a row; one under another at large text sizes, so labels and figures stay
+      // whole. They measure the stop, so they go while the broker holds none of the position.
+      if soldElsewhere == nil {
+        RowStack(alignment: .top, spacing: Tokens.Space.s) {
+          figure(L10n.Positions.maxLoss,
+            Risk.plannedLoss(entry: entry, stop: stop, quantity: position.quantity.value).map(Money.usd) ?? Format.missing)
+          figure(L10n.Positions.toStop, stop.map {
+            Percent.signed(fraction: ($0 - entry) / entry, fractionDigits: Self.percentDigits)
+          } ?? Format.missing)
+          figure(L10n.Positions.excursion, excursion)
+        }
       }
       // When the bot last read the broker; amber while that read is not current.
       FooterDetail(L10n.Positions.howProtected,
@@ -541,11 +587,14 @@ private struct ProtectionCard: View {
     .padding(.vertical, Tokens.Space.m)
     .tickrCard(tint: tint)
     .animation(Tokens.Motion.standard, value: closing)
+    .animation(Tokens.Motion.standard, value: soldElsewhere)
   }
 
-  /// The card's tint: amber while a close works, red once it is stuck or the stop is not working.
+  /// The card's tint: amber while a close works or the broker holds none of the position, red once
+  /// a close is stuck or the stop is not working.
   private var tint: Color? {
     if let closing { return closing.step == .refused || closing.step == .notFilled ? Palette.loss : Palette.warning }
+    if soldElsewhere != nil { return Palette.warning }
     return position.stop.state.isProtected ? nil : Palette.loss
   }
 
