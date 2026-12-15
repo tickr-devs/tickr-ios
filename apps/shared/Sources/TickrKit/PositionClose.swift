@@ -1,7 +1,8 @@
 import Foundation
 
-// Swift mirror of `PositionCloseV1` and `CloseStep` in src/tickr/api/contract.py: where the close of
-// one open position is, as GET /status serves it (`StatusV1.closes`).
+// Swift mirror of `PositionCloseV1`, `CloseStep` and `PositionMismatchV1` in src/tickr/api/contract.py:
+// where the close of one open position is (`StatusV1.closes`), and the positions whose broker quantity
+// disagrees with the bot's records (`StatusV1.mismatches`), as GET /status serves them.
 
 /// Where the close of one open position is.
 public enum CloseStep: String, FallbackDecodable, Codable, Sendable, CaseIterable {
@@ -61,7 +62,7 @@ public struct PositionMismatchV1: Codable, Hashable, Sendable {
   public let symbol: String
   /// Shares the bot's records hold.
   public let quantity: DecimalString
-  /// Shares the broker holds; 0 means none, and the apps ask whether it was sold by hand.
+  /// Shares the broker holds; 0 means it holds none (`brokerHoldsNone`).
   public let brokerQuantity: DecimalString
 
   enum CodingKeys: String, CodingKey {
@@ -69,7 +70,7 @@ public struct PositionMismatchV1: Codable, Hashable, Sendable {
     case brokerQuantity = "broker_quantity"
   }
 
-  /// The broker holds none of the position: it was sold outside the bot, most likely by hand.
+  /// The broker holds none of the position.
   public var brokerHoldsNone: Bool { brokerQuantity.value == 0 }
 }
 
