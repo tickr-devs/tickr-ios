@@ -152,4 +152,41 @@ struct StudiesTests {
     #expect(near(studies.rsi.last ?? nil, 100))
     #expect(studies.macd.last != nil)
   }
+
+  @Test("OBV adds the volume of an up close, takes off a down one, keeps a flat one")
+  func onBalanceVolume() {
+    let closes = [10.0, 11, 11, 9, 12]
+    let candles = closes.enumerated().map { index, close in
+      Candle(
+        start: Date(timeIntervalSince1970: TimeInterval(index * 60)),
+        end: Date(timeIntervalSince1970: TimeInterval(index * 60 + 60)), open: close, high: close, low: close,
+        close: close, volume: Double(100 * (index + 1)))
+    }
+    #expect(Studies.obv(candles) == [0, 200, 200, -200, 300])
+    #expect(Studies.obv([]).isEmpty)
+  }
+
+  @Test("Heikin Ashi averages prices and chains the open from the candle before")
+  func heikinAshi() {
+    let start = Date(timeIntervalSince1970: 60)
+    let candles = [
+      candle(0, open: 10, high: 14, low: 8, close: 12),
+      Candle(
+        start: start, end: start.addingTimeInterval(60), open: 12, high: 15, low: 11, close: 13, volume: 250,
+        extended: true, session: .pre),
+    ]
+    let smoothed = Studies.heikinAshi(candles)
+    #expect(near(smoothed[0].open, 11))
+    #expect(near(smoothed[0].close, 11))
+    #expect(near(smoothed[0].high, 14))
+    #expect(near(smoothed[0].low, 8))
+    #expect(near(smoothed[1].open, 11))
+    #expect(near(smoothed[1].close, 12.75))
+    #expect(near(smoothed[1].high, 15))
+    #expect(near(smoothed[1].low, 11))
+    #expect(zip(smoothed, candles).allSatisfy {
+      $0.start == $1.start && $0.end == $1.end && $0.volume == $1.volume && $0.extended == $1.extended
+        && $0.session == $1.session
+    })
+  }
 }
