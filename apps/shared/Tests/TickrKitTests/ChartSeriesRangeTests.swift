@@ -282,10 +282,13 @@ struct ChartSeriesRangeTests {
       for chosen in Timeframe.allCases { #expect(range.intervals.contains(range.interval(keeping: chosen))) }
     }
   }
+}
 
+@Suite("Chart history pages: quarterly candles and the five-year range")
+struct ChartHistoryPageTests {
   @Test("Quarterly candles over five years decode, with the page's dates, and are not in the range picker")
   func quartersOverFiveYears() throws {
-    let quarters = try chart("3mo", "5y", [("2026-10-01T04:00:00.000Z", "12.5", "900")])
+    let quarters = try ChartSeriesRangeTests().chart("3mo", "5y", [("2026-10-01T04:00:00.000Z", "12.5", "900")])
     #expect(quarters.interval == .q1 && quarters.range == .fiveYears)
     #expect(quarters.before == nil && quarters.nextBefore == nil)
     let json = """
