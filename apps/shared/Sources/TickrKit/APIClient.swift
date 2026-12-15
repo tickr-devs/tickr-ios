@@ -21,6 +21,9 @@ public enum OperatorCommand: Hashable, Sendable {
   case stopBotMode(StopMode)
   /// Entry stop on, cancel own orders, flatten everything.
   case emergency
+  /// The position in one symbol was sold by hand in the broker's app: the bot closes its trade
+  /// from the broker's fills. Refused when the fills do not prove the sale.
+  case soldByHand(String)
 
   /// API paths of the commands (docs/api.md).
   static let entryStopPath = "/commands/entry-stop"
@@ -28,7 +31,8 @@ public enum OperatorCommand: Hashable, Sendable {
   static let flattenPath = "/commands/flatten"
   static let stopBotPath = "/commands/stop-bot"
   static let emergencyPath = "/commands/emergency"
-  /// The flatten and cancel-own-orders bodies' key for one symbol.
+  static let soldByHandPath = "/commands/sold-by-hand"
+  /// The flatten, cancel-own-orders and sold-by-hand bodies' key for one symbol.
   static let symbolKey = "symbol"
   /// The stop-bot body's key for its mode.
   static let modeKey = "mode"
@@ -44,6 +48,7 @@ public enum OperatorCommand: Hashable, Sendable {
     case .flatten, .flattenSymbol: return Self.flattenPath
     case .stopBot, .stopBotMode: return Self.stopBotPath
     case .emergency: return Self.emergencyPath
+    case .soldByHand: return Self.soldByHandPath
     }
   }
 
@@ -51,7 +56,8 @@ public enum OperatorCommand: Hashable, Sendable {
   public var body: [String: String] {
     switch self {
     case .entryStop(let on): return [Self.stateKey: on ? Self.on : Self.off]
-    case .flattenSymbol(let symbol), .cancelEntry(let symbol): return [Self.symbolKey: symbol]
+    case .flattenSymbol(let symbol), .cancelEntry(let symbol), .soldByHand(let symbol):
+      return [Self.symbolKey: symbol]
     case .stopBotMode(let mode): return [Self.modeKey: mode.rawValue]
     case .cancelOwnOrders, .flatten, .stopBot, .emergency: return [:]
     }
@@ -64,6 +70,7 @@ public enum OperatorCommand: Hashable, Sendable {
     case .flatten, .flattenSymbol: return .flatten
     case .stopBot, .stopBotMode: return .stopBot
     case .emergency: return .emergency
+    case .soldByHand: return .soldByHand
     }
   }
 }

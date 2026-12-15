@@ -120,6 +120,10 @@ enum L10n {
   static var commandLiveOff: LocalizedStringResource {
     LocalizedStringResource("kit.command.liveOff", defaultValue: "Turn off live trading", bundle: bundle)
   }
+  /// Operator command: a position was sold by hand in the broker's app; the bot closes its trade.
+  static var commandSoldByHand: LocalizedStringResource {
+    LocalizedStringResource("kit.command.soldByHand", defaultValue: "Sold by hand", bundle: bundle)
+  }
   /// A command of a kind this app does not know (from a newer bot).
   static var commandOther: LocalizedStringResource {
     LocalizedStringResource("kit.command.other", defaultValue: "Other command", bundle: bundle)

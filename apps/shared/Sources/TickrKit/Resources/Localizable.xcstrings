@@ -3917,6 +3917,23 @@
         }
       }
     },
+    "kit.command.soldByHand" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sold by hand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vendido a mano"
+          }
+        }
+      }
+    },
     "kit.command.stopBot" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10420,6 +10437,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reanudando entradas"
+          }
+        }
+      }
+    },
+    "kit.inFlight.soldByHand" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closing %@ from the broker's sale"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrando %@ con la venta del bróker"
           }
         }
       }
