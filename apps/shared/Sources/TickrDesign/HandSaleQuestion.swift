@@ -12,7 +12,7 @@ import TickrKit
 /// brings the question back. The question only follows the bot's status: it goes once the bot
 /// no longer reports the disagreement.
 public struct HandSaleQuestion: View {
-  /// Side of the heading's glyph, in points.
+  /// Side of the heading's glyph at the default text size, in points; it grows with the text.
   static let glyphSide: CGFloat = 18
   /// The heading's SF Symbol.
   static let symbol = "exclamationmark.circle.fill"
@@ -22,6 +22,8 @@ public struct HandSaleQuestion: View {
   /// SF Symbol at the end of the answer row.
   static let chevron = "chevron.right"
 
+  @ScaledMetric(relativeTo: .subheadline) private var glyphSide = Self.glyphSide
+  @Environment(\.dynamicTypeSize) private var typeSize
   let mismatch: PositionMismatchV1
   @Binding var kept: Bool
   /// The held answer "I sold it" is on its way or done: "I did not sell it" then answers nothing.
@@ -38,16 +40,23 @@ public struct HandSaleQuestion: View {
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      HStack(spacing: Tokens.Space.s) {
+      // The glyph stays by the heading's first line however many lines it wraps to.
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
         Image(systemName: Self.symbol)
+          .font(Tokens.Typography.subheadlineStrong)
           .foregroundStyle(Palette.warningText)
-          .frame(width: Self.glyphSide, height: Self.glyphSide)
+          .frame(width: glyphSide, height: glyphSide)
         Text(kept ? HandSaleText.kept : HandSaleText.headline(mismatch.symbol))
           .font(Tokens.Typography.subheadlineStrong)
           .foregroundStyle(kept ? Palette.textPrimary : Palette.warningText)
           .fixedSize(horizontal: false, vertical: true)
       }
-      HStack(alignment: .top, spacing: Tokens.Space.s) {
+      // Side by side; one under the other at accessibility text sizes, so a name never breaks
+      // inside a word.
+      let figures = typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.s))
+        : AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Space.s))
+      figures {
         figure(HandSaleText.records, Shares.text(mismatch.quantity.value), color: Palette.textPrimary)
         figure(HandSaleText.atBroker, Shares.text(mismatch.brokerQuantity.value), color: Palette.warningText)
       }
@@ -109,6 +118,7 @@ public struct HandSaleQuestion: View {
       Text(label)
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textTertiary)
+        .fixedSize(horizontal: false, vertical: true)
       Text(verbatim: value)
         .font(Tokens.Typography.subheadlineMonoBold)
         .foregroundStyle(color)

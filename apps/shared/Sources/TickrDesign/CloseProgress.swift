@@ -12,13 +12,14 @@ import TickrKit
 public struct CloseProgress: View {
   /// Height of a step's bar, in points.
   static let barHeight: CGFloat = 4
-  /// Side of the heading's glyph, in points.
+  /// Side of the heading's glyph at the default text size, in points; it grows with the text.
   static let glyphSide: CGFloat = 18
   /// The heading's SF Symbol once the broker refused the sale or it did not fill.
   static let failedSymbol = "xmark.circle.fill"
   /// The heading's SF Symbol once the close waits for the regular session.
   static let heldSymbol = "pause.circle.fill"
 
+  @ScaledMetric(relativeTo: .subheadline) private var glyphSide = Self.glyphSide
   let close: PositionCloseV1
   /// The shares the close sells (the position's quantity).
   let quantity: Decimal
@@ -88,7 +89,8 @@ public struct CloseProgress: View {
   public var body: some View {
     let marks = Self.marks(close.step)
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      HStack(spacing: Tokens.Space.s) {
+      // The glyph stays by the heading's first line however many lines it wraps to.
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
         glyph
         Text(heading)
           .font(Tokens.Typography.subheadlineStrong)
@@ -121,11 +123,19 @@ public struct CloseProgress: View {
   private var glyph: some View {
     if close.step.stuck {
       Image(systemName: close.step == .held ? Self.heldSymbol : Self.failedSymbol)
+        .font(Tokens.Typography.subheadlineStrong)
         .foregroundStyle(tone.text)
-        .frame(width: Self.glyphSide, height: Self.glyphSide)
+        .frame(width: glyphSide, height: glyphSide)
     } else {
-      Spinner(color: Palette.warningText)
-        .frame(width: Self.glyphSide, height: Self.glyphSide)
+      // A spinner has no text baseline: it sits over a hidden symbol of the same font, so the row
+      // aligns it to the heading's first line exactly as the stuck glyph is.
+      ZStack {
+        Image(systemName: Self.failedSymbol)
+          .font(Tokens.Typography.subheadlineStrong)
+          .hidden()
+        Spinner(color: Palette.warningText)
+      }
+      .frame(width: glyphSide, height: glyphSide)
     }
   }
 
