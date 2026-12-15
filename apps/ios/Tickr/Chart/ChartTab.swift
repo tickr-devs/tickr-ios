@@ -351,7 +351,7 @@ struct ChartTab: View {
   }
 
   /// While today's chart is on screen, reload it so the last candle stays current: market data
-  /// at its own pace (or when the bot says while its budget fills it), the capture at the bars'.
+  /// at its own pace, the capture at the bars'.
   private func followToday() async {
     if chart.isToday, chart.needsTodayRead, let url = app.connection.url { await chart.reloadBars(url) }
     while chart.isToday, !Task.isCancelled {

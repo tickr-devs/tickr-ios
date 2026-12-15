@@ -249,8 +249,8 @@ struct ChartView: View {
       }
       await chart.loadDecisions(endpoint: endpoint, symbol: symbol, day: day)
       guard live else { return }
-      // Market data is read at the chart's own pace (its request budget); the capture's at the
-      // bars' pace.
+      // Market data is read at the chart's own pace (the bot keeps it a while); the capture's at
+      // the bars' pace.
       try? await Task.sleep(for: .seconds(chart.dayChart != nil ? Pace.chartSeconds : Pace.barsSeconds))
     } while !Task.isCancelled
   }

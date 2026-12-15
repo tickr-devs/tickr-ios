@@ -21,7 +21,7 @@ final class ChartModel {
   /// last candle current.
   static let liveReloadSeconds = 15.0
   /// Seconds between reads of market data (GET /chart: today's session and five sessions): the
-  /// bot keeps them a while and the chart has its own small request budget.
+  /// bot keeps them a while.
   static let rangeReloadSeconds = 60.0
 
   private(set) var phase = Phase.idle
