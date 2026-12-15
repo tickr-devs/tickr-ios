@@ -61,9 +61,9 @@ public struct HandSaleQuestion: View {
           HStack(spacing: Tokens.Space.s) {
             ViewThatFits(in: .horizontal) {
               HStack(spacing: Tokens.Space.s) {
-                noTitle
+                noTitle.fixedSize()
                 Spacer(minLength: Tokens.Space.s)
-                noTail
+                noTail.fixedSize()
               }
               VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
                 noTitle
