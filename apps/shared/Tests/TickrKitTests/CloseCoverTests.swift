@@ -23,6 +23,20 @@ struct CloseCoverTests {
     #expect(stop.tag == String(localized: CloseStepText.closing))
   }
 
+  @Test func aFenceThatMayHoldTheCloseKeepsTheAlarm() throws {
+    // The sample's foreign-position fence is the operator's own: the close still counts.
+    // A cancel the broker never confirmed may hold the close: then it does not.
+    let data = try fixture("status-response-v1.close-selling.json")
+    var json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    var status = try #require(json["status"] as? [String: Any])
+    var fences = try #require(status["fences"] as? [[String: Any]])
+    fences[0]["kind"] = "cancel-unknown:ABCD-s1"
+    status["fences"] = fences
+    json["status"] = status
+    let held = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: json))
+    #expect(held.status?.isClosing("ABCD") == false)
+  }
+
   @Test func aStuckCloseIsNotClosing() throws {
     let response = try Wire.decoder().decode(StatusResponseV1.self,
       from: fixture("status-response-v1.close-refused.json"))
