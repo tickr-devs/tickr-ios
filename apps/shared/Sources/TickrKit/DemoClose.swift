@@ -54,15 +54,15 @@ enum DemoClose {
 
 /// The launch argument that shows the demo day's first position as one the broker holds none of,
 /// for screenshots of the question whether it was sold by hand (`-tickr-demo-sold-by-hand`): debug
-/// builds on a Simulator only. The demo's recording holds no such position; this adds the
+/// builds on a Simulator or a Mac only (it changes only the demo day's answers). The demo's recording holds no such position; this adds the
 /// disagreement to its status answers.
 enum DemoHandSale {
   /// The launch argument's name.
   static let argument = "-tickr-demo-sold-by-hand"
 
-  /// Whether the launch asked for it; false on a device and in a release build.
+  /// Whether the launch asked for it; false on an iPhone or iPad and in a release build.
   static let asked: Bool = {
-    #if DEBUG && targetEnvironment(simulator)
+    #if DEBUG && (targetEnvironment(simulator) || os(macOS))
     return ProcessInfo.processInfo.arguments.contains(argument)
     #else
     return false
