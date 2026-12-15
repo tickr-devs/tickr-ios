@@ -118,7 +118,7 @@ struct ChartTab: View {
     .task(id: liveKey) { await followToday() }
     .task(id: rangeKey) { await followRange() }
     .task(id: liveMinutesKey) {
-      if let url = app.connection.url { await chart.followLiveMinutes(url) }
+      if let url = app.connection.url { await chart.followLiveMinutes(url) } else { chart.forgetLiveMinutes() }
     }
   }
 

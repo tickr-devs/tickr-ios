@@ -172,18 +172,17 @@ final class ChartModel {
   }
 
   /// Follows `symbol`'s newest minutes on the live socket until cancelled; without a socket (the
-  /// demo day) there are none. Minutes of another symbol are forgotten when it starts; a read
+  /// demo day) there are none. The minutes read before it are forgotten when it starts; a read
   /// that ends after its follower was cancelled, or that belongs to an older follower, changes
   /// nothing. A failed read (the bot has none for the symbol) draws the chart without them.
   func followLiveMinutes(endpoint: APIClient.Endpoint, symbol: String) async {
     let client = Container.shared.apiClient(endpoint)
     liveFollower += 1
     let follower = liveFollower
-    guard let socket = client.liveSocket else {
-      took(nil, follower: follower)
-      return
-    }
-    if liveMinutes?.symbol != symbol { took(nil, follower: follower) }
+    // Minutes read before this follower (another symbol, address or visit) are never drawn over
+    // a fresh /chart answer: the follower's first read brings them back.
+    took(nil, follower: follower)
+    guard let socket = client.liveSocket else { return }
     await socket.follow(Self.liveOwner, { [client] in [client.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
       let read: ChartLiveResponseV1?
       do {

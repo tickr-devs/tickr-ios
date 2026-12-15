@@ -288,18 +288,17 @@ final class ChartModel {
   var takesLiveMinutes: Bool { isToday && symbol != nil && (range != .oneDay || dayChart != nil) }
 
   /// Follows the chosen symbol's newest minutes on the live socket while `takesLiveMinutes`,
-  /// until cancelled; without a socket (the demo day) there are none. Minutes of another symbol
-  /// are forgotten when it starts; a read that ends after its follower was cancelled, or that
+  /// until cancelled; without a socket (the demo day) there are none. The minutes read before
+  /// it are forgotten when it starts; a read that ends after its follower was cancelled, or that
   /// belongs to an older follower, changes nothing.
   func followLiveMinutes(_ url: URL) async {
     let api = client(url)
     liveFollower += 1
     let follower = liveFollower
-    guard takesLiveMinutes, let symbol, let socket = api.liveSocket else {
-      took(nil, follower: follower)
-      return
-    }
-    if liveMinutes?.symbol != symbol { took(nil, follower: follower) }
+    // Minutes read before this follower (another symbol, address or visit) are never drawn over
+    // a fresh /chart answer: the follower's first read brings them back.
+    took(nil, follower: follower)
+    guard takesLiveMinutes, let symbol, let socket = api.liveSocket else { return }
     await socket.follow(Self.liveOwner, { [api] in [api.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
       let read: ChartLiveResponseV1?
       do {
@@ -311,6 +310,12 @@ final class ChartModel {
       guard !Task.isCancelled else { return }
       await self?.took(read, follower: follower)
     })
+  }
+
+  /// Forgets the newest minutes when there is no bot to follow them from (no address).
+  func forgetLiveMinutes() {
+    liveFollower += 1
+    took(nil, follower: liveFollower)
   }
 
   /// The live socket's name for the chart's follower.
