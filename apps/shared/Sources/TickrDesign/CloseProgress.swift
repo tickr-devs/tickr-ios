@@ -20,6 +20,7 @@ public struct CloseProgress: View {
   static let heldSymbol = "pause.circle.fill"
 
   @ScaledMetric(relativeTo: .subheadline) private var glyphSide = Self.glyphSide
+  @Environment(\.dynamicTypeSize) private var typeSize
   let close: PositionCloseV1
   /// The shares the close sells (the position's quantity).
   let quantity: Decimal
@@ -103,7 +104,12 @@ public struct CloseProgress: View {
             .foregroundStyle(Palette.textTertiary)
         }
       }
-      HStack(alignment: .top, spacing: Tokens.Space.s) {
+      // At accessibility sizes a third of the card is too narrow for "Selling 310": the steps
+      // stack, each with the card's width.
+      let steps = typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.s))
+        : AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Space.s))
+      steps {
         step(Text(stopLabel), marks[0])
         step(Text(sellingLabel), marks[1])
         step(Text(CloseStepText.sold), marks[2])
@@ -127,15 +133,14 @@ public struct CloseProgress: View {
         .foregroundStyle(tone.text)
         .frame(width: glyphSide, height: glyphSide)
     } else {
-      // A spinner has no text baseline: it sits over a hidden symbol of the same font, so the row
-      // aligns it to the heading's first line exactly as the stuck glyph is.
-      ZStack {
-        Image(systemName: Self.failedSymbol)
-          .font(Tokens.Typography.subheadlineStrong)
-          .hidden()
-        Spinner(color: Palette.warningText)
-      }
-      .frame(width: glyphSide, height: glyphSide)
+      // A spinner has no text baseline: it is an overlay of a hidden symbol framed as the stuck
+      // glyph is, and an overlay keeps its base's alignment guides, so the row aligns it to the
+      // heading's first line exactly as the stuck glyph.
+      Image(systemName: Self.failedSymbol)
+        .font(Tokens.Typography.subheadlineStrong)
+        .hidden()
+        .frame(width: glyphSide, height: glyphSide)
+        .overlay { Spinner(color: Palette.warningText) }
     }
   }
 
