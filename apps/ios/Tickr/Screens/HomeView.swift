@@ -671,6 +671,10 @@ private struct PositionRow: View {
   let position: Position
   let marks: PositionMarks?
 
+  /// The bot is selling this position: its stop is off on purpose, so the row is amber, not red.
+  private var closing: Bool { model.status?.isClosing(position.symbol) ?? false }
+  private var covered: Bool { position.stop.state.isProtected || closing }
+
   var body: some View {
     Button {
       model.selectedSymbol = position.symbol
@@ -680,7 +684,8 @@ private struct PositionRow: View {
       RowStack(spacing: Tokens.Space.m) {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
           HStack(spacing: Tokens.Space.s) {
-            StopGlyph(state: position.stop.state, symbol: position.symbol, price: position.stop.price)
+            StopGlyph(state: model.status?.coverState(position) ?? position.stop.state, symbol: position.symbol,
+              price: position.stop.price)
             SymbolText(position.symbol)
               .font(Tokens.Typography.headlineMono)
               .foregroundStyle(Palette.textPrimary)
@@ -693,7 +698,7 @@ private struct PositionRow: View {
           }
           .labelStyle(ControlLabelStyle())
           .font(Tokens.Typography.annotation)
-          .foregroundStyle(position.stop.state.isProtected ? Palette.textQuaternary : Palette.lossText)
+          .foregroundStyle(covered ? Palette.textQuaternary : Palette.lossText)
           .fixedSize()
           .accessibilityLabel(Text(stopLine))
           // Long press names the stop, as on the shield beside the symbol, instead of opening the row.
@@ -779,13 +784,15 @@ private struct PositionRow: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, Tokens.Space.l)
       .padding(.vertical, Tokens.Space.m)
-      .tickrCard(tint: position.stop.state.isProtected ? nil : Palette.loss)
+      .tickrCard(tint: closing ? Palette.warning : covered ? nil : Palette.loss)
       .animation(Tokens.Motion.standard, value: marks == nil)
     }
     .buttonStyle(.plain)
   }
 
   private var stopLine: LocalizedStringResource {
+    // While the bot sells the position its stop is off on purpose: the line says the close.
+    if closing { return CloseStepText.closing }
     switch position.stop.state {
     case .verified: return L10n.Home.stopVerified(position.stop.price.map { Money.price($0.value) } ?? Format.missing)
     case .pending: return L10n.Home.stopPending

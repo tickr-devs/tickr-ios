@@ -76,7 +76,8 @@ enum BotChecks {
       BotCheck(id: .stops, label: L10n.Safety.brokerStops,
         value: positions.isEmpty
           ? String(localized: L10n.Common.noPosition) : String(localized: L10n.Safety.verified(verified, positions.count)),
-        tone: StopState.combinedTone(positions.map(\.stop.state)), stops: positions.map(\.stop.state)),
+        // A position the bot is selling is amber (under way), not red: its stop is off on purpose.
+        tone: StopState.combinedTone(positions.map(status.coverState)), stops: positions.map(status.coverState)),
       BotCheck(id: .entries, label: L10n.EntrySent.safetyRow,
         value: sent?.text ?? String(localized: L10n.Common.none), tone: sent?.tone ?? .neutral),
       BotCheck(id: .stream, label: L10n.Safety.quoteStream, value: stream.title,

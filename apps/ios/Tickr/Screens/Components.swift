@@ -667,13 +667,11 @@ struct ConnectionPrompt: View {
 /// The command notice floating at the bottom centre of the screen, above the design's tab bar when
 /// one shows and above the home indicator on a pushed screen, with haptics: where the app's other
 /// toasts are (the Mac and iPad command toast, the tour's), clear of the navigation bar, its back
-/// button and the title; VoiceOver reads it out. A success or an info leaves by itself after a few seconds; a failure stays
-/// until it is dismissed. A swipe down dismisses it, following the finger (and resisting a push
+/// button and the title; VoiceOver reads it out. Every notice leaves by itself after
+/// `Tokens.Hold.noticeSeconds`. A swipe down dismisses it, following the finger (and resisting a push
 /// up); a touch holds it while the finger is on it; a tap dismisses it too.
 struct NoticeOverlay: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  /// Seconds a success or an info stays on screen once nobody touches it.
-  static let seconds = 2.6
   /// Points of downward travel that dismiss the notice when the finger lifts.
   static let dismissDistance: CGFloat = 24
   /// Downward speed, in points per second, that dismisses it even after a short swipe (a flick).
@@ -747,8 +745,8 @@ struct NoticeOverlay: ViewModifier {
         // replaced one still on screen ("Stop bot: done" after "queued") kept the old timer,
         // which woke to a newer notice, left it, and nothing ever took it away.
         .task(id: NoticeTimer(notice: notice.id, touching: touching)) {
-          guard notice.tone != .failure, !touching else { return }
-          try? await Task.sleep(for: .seconds(Self.seconds))
+          guard !touching else { return }
+          try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
           if !Task.isCancelled, model.notice?.id == notice.id { model.notice = nil }
         }
         .accessibilityAddTraits(.isButton)

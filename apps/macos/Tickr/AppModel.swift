@@ -26,8 +26,6 @@ enum Pace {
   /// The Lab's replay (GET /lab/replay) while the Lab is open: idle or done, and while it runs.
   static let labReplaySeconds: Double = 30
   static let labReplayRunningSeconds: Double = 3
-  /// How long a command toast stays on screen.
-  static let toastSeconds: Double = 6
 }
 
 /// What the API answered to Start.
@@ -48,6 +46,12 @@ public struct SentCommand: Identifiable, Equatable, Sendable {
   public var warning: String?
   /// The send's answer was lost: whether it was queued is not known yet (`AppModel.settleLost`).
   public var unknown = false
+}
+
+/// A close that sold everything, said once (`AppModel.soldNotice`).
+public struct SoldNotice: Identifiable, Equatable, Sendable {
+  public let id = UUID()
+  public let text: String
 }
 
 /// One open position as the app shows it, one row per position in the bot's status.
@@ -365,6 +369,9 @@ public final class AppModel {
   @ObservationIgnored private var doneClear: Task<Void, Never>?
   public private(set) var sent: [SentCommand] = []
   public private(set) var toast: SentCommand?
+  /// What a close that sold everything sold at and made ("ABCD sold at 12.55 · +$2.10"), shown
+  /// for `Tokens.Hold.noticeSeconds` once its position left the list.
+  public private(set) var soldNotice: SoldNotice?
   /// The bot command waiting for the operator's yes, and where it was asked (`BotControls`).
   /// Held here, not in the view that asked: SwiftUI drops a view's own state whenever it rebuilds
   /// the view (Overview's cards change columns at a width breakpoint), and the question went with it.
@@ -954,6 +961,7 @@ public final class AppModel {
       guard asked == link else { return false }
       current = !fresh.stale && fresh.status != nil
       let dayBefore = today
+      sayFinishedCloses(previous: status, fresh: fresh.status)
       RowMotion.show(fresh, over: response) { response = fresh }
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
@@ -1840,11 +1848,23 @@ public final class AppModel {
     }
   }
 
+  private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) {
+    for trade in PositionCloseV1.finished(previous: previous, fresh: fresh) {
+      let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
+        Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value))))
+      soldNotice = notice
+      Task {
+        try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
+        if soldNotice?.id == notice.id { soldNotice = nil }
+      }
+    }
+  }
+
   private func show(_ command: SentCommand) {
     toast = command
     let id = command.id
     Task {
-      try? await Task.sleep(for: .seconds(Pace.toastSeconds))
+      try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
       if toast?.id == id && toast?.outcome == command.outcome { toast = nil }
     }
   }

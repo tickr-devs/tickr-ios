@@ -528,8 +528,9 @@ private struct LiveFlowCard: View {
 
   /// Today's symbols, each at its furthest stage.
   private var marks: [FlowMark] {
-    FlowBoard.marks(flow: model.flow, skipped: model.skipped,
-      positions: model.isLive ? model.status?.positions ?? [] : [])
+    let status = model.isLive ? model.status : nil
+    return FlowBoard.marks(flow: model.flow, skipped: model.skipped, positions: status?.positions ?? [],
+      closing: Set((status?.positions ?? []).map(\.symbol).filter { status?.isClosing($0) ?? false }))
   }
 
   private func stages(_ marks: [FlowMark]) -> [Pipeline.Stage] {
@@ -541,10 +542,12 @@ private struct LiveFlowCard: View {
     let refused = marks.filter { $0.stage == .risk && $0.refused }.count
     let positions = status.map(Board.positions) ?? []
     // An open position whose stop is not verified outranks the day's count of verified stops.
-    let unprotected = positions.first { !$0.stop.state.isProtected }
+    // A position the bot is selling is no alarm: its stop is off on purpose.
+    let unprotected = positions.first { position in !(status?.isCovered(position) ?? position.stop.state.isProtected) }
     // The one stage rule of both apps (`StopState.stageTone`): green with no position, else the
     // worst of the open and the day's stops.
-    let stopTone = StopState.stageTone(open: positions.map(\.stop.state), day: (model.flow?.stops ?? []).map(\.state))
+    let stopTone = StopState.stageTone(open: positions.map { status?.coverState($0) ?? $0.stop.state },
+      day: (model.flow?.stops ?? []).map(\.state))
     // Checked lime only while the broker agrees; red on a mismatch or a fence; quiet while nothing
     // has been compared yet (never a healthy colour for an unknown state), as on iOS.
     let reconcileFill: Color = switch reconcile.agrees {
@@ -623,7 +626,10 @@ extension LiveFlowCard {
   /// is newer than the flow), else the day's stops, one per trade, against the trades bought; nil
   /// before any buy.
   fileprivate var stopLine: FunnelStops? {
-    let open = model.isLive ? (model.status.map(Board.positions) ?? []).map(\.stop.state) : []
+    // A position the bot is selling is left out: its stop is off on purpose.
+    let status = model.isLive ? model.status : nil
+    let open = (status.map { status in Board.positions(status).filter { !status.isClosing($0.symbol) } } ?? [])
+      .map(\.stop.state)
     if !StopState.allProtected(open) { return FunnelStops(open: open) }
     let day = (model.flow?.stops ?? []).map(\.state)
     return FunnelStops(stops: day, bought: flowCount(.order)) ?? FunnelStops(open: open)
@@ -1075,10 +1081,17 @@ private struct EntryTab: View {
 /// and the entry, stop and now labels right of it, the size, the price now with its R and the most
 /// it can lose as three tiles, then "Close ABCD" and Close all in one row, each asking first.
 private struct PositionDetail: View {
+  @Environment(AppModel.self) private var model
   let row: PositionRow
 
   /// Accessibility id prefix of the position's close button.
   static let closePrefix = "position-close-"
+  /// The widest the close's steps grow beside the symbol, in points: as wide as three step labels
+  /// need, so the open result keeps its room.
+  static let closeWidth: CGFloat = 330
+
+  /// The close of this position under way or stuck.
+  private var closing: PositionCloseV1? { model.status?.close(of: row.position.symbol) }
 
   var body: some View {
     let symbol = row.position.symbol
@@ -1087,18 +1100,24 @@ private struct PositionDetail: View {
       chart
       tiles
       // Close this position, and Close all (the emergency: entries paused, the working entry
-      // orders cancelled, every position closed), as the library's held cards.
+      // orders cancelled, every position closed), as the library's held cards. While this
+      // position's close works or is stuck its steps stand in the title row and its own card goes,
+      // as a second close would only be refused.
       CommandColumns(columns: BotControls.columns) {
-        BotCommandCard(action: .flatten(symbol: symbol), place: .window, identifier: Self.closePrefix + symbol)
+        if closing == nil {
+          BotCommandCard(action: .flatten(symbol: symbol), place: .window, identifier: Self.closePrefix + symbol)
+        }
         BotCommandCard(action: .closeAll, place: .window)
           .tourTarget(.closePositions)
       }
     }
+    .animation(Tokens.Motion.standard, value: closing)
   }
 
   /// The symbol over the open result on the left; the stop's protection on the right.
   private var titleRow: some View {
-    HStack(alignment: .bottom, spacing: Tokens.Space.m) {
+    // The close's steps are taller than the stop's pill: the symbol then stays at the top.
+    HStack(alignment: closing == nil ? .bottom : .top, spacing: Tokens.Space.m) {
       VStack(alignment: .leading, spacing: 0) {
         SymbolText(row.position.symbol)
           .font(Tokens.PositionChart.symbolFont)
@@ -1115,7 +1134,19 @@ private struct PositionDetail: View {
         .hint(L10n.Position.unrealized)
       }
       Spacer(minLength: Tokens.Space.s)
-      stop
+      if let closing {
+        // The close's steps stand where the stop's protection does: the close released it on purpose.
+        CloseProgress(closing, quantity: row.quantity)
+          .padding(.horizontal, Tokens.Space.m)
+          .padding(.vertical, Tokens.Space.s)
+          .frame(maxWidth: Self.closeWidth)
+          .background((closing.step == .refused || closing.step == .notFilled ? Palette.loss : Palette.warning)
+            .opacity(Tokens.Opacity.wash),
+            in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
+          .transition(.opacity)
+      } else {
+        stop
+      }
     }
   }
 

@@ -60,9 +60,12 @@ struct PositionsView: View {
               .id(position.symbol)
               .transition(.asymmetric(insertion: .moving(from: .trailing, reduceMotion: reduceMotion), removal: .opacity))
           }
-          PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
-            .tourTarget(.closePositions)
-            .rise(step: PositionDetail.Order.closeAll.rawValue)
+          // While the bot already sells every position, a second close of them all is left out.
+          if !positions.allSatisfy({ status.isClosing($0.symbol) }) {
+            PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
+              .tourTarget(.closePositions)
+              .rise(step: PositionDetail.Order.closeAll.rawValue)
+          }
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)
@@ -298,19 +301,25 @@ private struct PositionDetail: View {
       .buttonStyle(.plain)
       .accessibilityHint(Text(L10n.Flow.openOnChart))
       .rise(step: Order.levels.rawValue)
+      let closing = model.status?.close(of: position.symbol)
       ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,
-        reconciled: model.isFresh && model.account?.stale == false)
+        reconciled: model.isFresh && model.account?.stale == false, closing: closing)
         .rise(step: Order.protection.rawValue)
 
-      let close = OperatorCommand.flattenSymbol(position.symbol)
-      let phase = model.phase(close)
-      ActionCard(Text(CommandCardText.closeTitle(position.symbol)), done: Text(CommandCardText.closeDone(position.symbol)),
-        consequence: Text(CommandCardText.closeLine(position.quantity.text)), symbol: BotControl.flattenSymbol,
-        tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase) {
-        Task { await BotControl.send(close, model: model) }
+      // While a close works or is stuck its steps stand in the Protection card: the button goes,
+      // as a second close would only be refused.
+      if closing == nil {
+        let close = OperatorCommand.flattenSymbol(position.symbol)
+        let phase = model.phase(close)
+        ActionCard(Text(CommandCardText.closeTitle(position.symbol)), done: Text(CommandCardText.closeDone(position.symbol)),
+          consequence: Text(CommandCardText.closeLine(position.quantity.text)), symbol: BotControl.flattenSymbol,
+          tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase) {
+          Task { await BotControl.send(close, model: model) }
+        }
+        .disabled(phase == .ready && !model.canCommand)
+        .rise(step: Order.close.rawValue)
+        .transition(.opacity)
       }
-      .disabled(phase == .ready && !model.canCommand)
-      .rise(step: Order.close.rawValue)
     }
   }
 }
@@ -475,6 +484,8 @@ private struct ProtectionCard: View {
   /// When the bot last read the broker, and whether that read is current (`ProtectionSteps`).
   let brokerReadAt: Date?
   let reconciled: Bool
+  /// The close of this position under way or stuck; its steps stand in place of the stop's line.
+  let closing: PositionCloseV1?
 
   /// "−0.6 / +1.2 R", or in dollars while R is undefined; a dash without bars (a live bid alone
   /// cannot say how far the price went).
@@ -493,15 +504,21 @@ private struct ProtectionCard: View {
     let price = stop.map { Money.price($0) } ?? Format.missing
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       CardLabel(L10n.Positions.protection)
-      Label {
-        Text(state == .verified ? L10n.Positions.stopAtBroker(price)
-          : L10n.Positions.stopState(price, Board.stopStateTitle(state)))
-          .fixedSize(horizontal: false, vertical: true)
-      } icon: {
-        Image(systemName: state.symbol).foregroundStyle(state.tone.text)
+      if let closing {
+        // A close released the stop on purpose: its steps, never a red "missing".
+        CloseProgress(closing, quantity: position.quantity.value)
+          .transition(.opacity)
+      } else {
+        Label {
+          Text(state == .verified ? L10n.Positions.stopAtBroker(price)
+            : L10n.Positions.stopState(price, Board.stopStateTitle(state)))
+            .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+          Image(systemName: state.symbol).foregroundStyle(state.tone.text)
+        }
+        .font(Tokens.Typography.headline)
+        .foregroundStyle(state == .verified ? Palette.textPrimary : state.tone.text)
       }
-      .font(Tokens.Typography.headline)
-      .foregroundStyle(state == .verified ? Palette.textPrimary : state.tone.text)
       // Three figures in a row; one under another at large text sizes, so labels and figures stay whole.
       RowStack(alignment: .top, spacing: Tokens.Space.s) {
         figure(L10n.Positions.maxLoss,
@@ -522,7 +539,14 @@ private struct ProtectionCard: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
-    .tickrCard(tint: state.isProtected ? nil : Palette.loss)
+    .tickrCard(tint: tint)
+    .animation(Tokens.Motion.standard, value: closing)
+  }
+
+  /// The card's tint: amber while a close works, red once it is stuck or the stop is not working.
+  private var tint: Color? {
+    if let closing { return closing.step == .refused || closing.step == .notFilled ? Palette.loss : Palette.warning }
+    return position.stop.state.isProtected ? nil : Palette.loss
   }
 
   /// One of the three figures: its name over a bold mono value, as on the board.

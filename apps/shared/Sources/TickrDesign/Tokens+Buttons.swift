@@ -31,6 +31,9 @@ public extension Tokens {
     public static let refuseSeconds = 0.45
     public static let refuseShake: [CGFloat] = [-6, 5, -3, 2, 0]
     public static let refuseNoticeSeconds = 4.0
+    /// How long a command's notice (the iPhone's capsule, the Mac and iPad toast) stays once
+    /// nobody touches it, in seconds: every notice leaves by itself, a failure too.
+    public static let noticeSeconds = 4.0
   }
 
   /// Primary, secondary and link buttons (`ActionButtonStyle`).

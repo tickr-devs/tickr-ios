@@ -43,3 +43,24 @@ struct ContractPositionCloseTests {
     #expect(again.status?.closes == response.status?.closes)
   }
 }
+
+@Suite("A close that sold everything is said once")
+struct PositionCloseFinishedTests {
+  @Test func aPositionGoneAfterItsCloseNamesItsTrade() throws {
+    let selling = try #require(try Wire.decoder().decode(StatusResponseV1.self,
+      from: fixture("status-response-v1.close-selling.json")).status)
+    var sold = try #require(try Wire.decoder().decode(StatusResponseV1.self,
+      from: fixture("status-response-v1.json")).status)
+    sold.positions = []
+    sold.position = nil
+    // The sample's trade of the day is WXYZ, not the closed ABCD: nothing to say for ABCD.
+    #expect(PositionCloseV1.finished(previous: selling, fresh: sold).isEmpty)
+    #expect(PositionCloseV1.finished(previous: nil, fresh: sold).isEmpty)
+  }
+
+  @Test func aPositionStillListedIsNotFinished() throws {
+    let selling = try #require(try Wire.decoder().decode(StatusResponseV1.self,
+      from: fixture("status-response-v1.close-selling.json")).status)
+    #expect(PositionCloseV1.finished(previous: selling, fresh: selling).isEmpty)
+  }
+}

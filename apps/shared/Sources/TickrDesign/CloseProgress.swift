@@ -1,0 +1,162 @@
+import SwiftUI
+import TickrKit
+
+/// The close of one position as the bot reports it (`PositionCloseV1`), drawn where the position's
+/// protection is (mockup Proposals, "command progress", variant C): a heading with a spinner while
+/// the close works, then three steps with a bar each, "Stop off", "Selling N" ("Sold 4 of 10" once
+/// part has filled) and "Sold". A stuck close (refused, not filled, held outside the session) turns
+/// red or amber, says what happened and that the stop protects the position again: its first step
+/// then reads "Stop back on" (or "Stop stays" when the stop was never taken off), done.
+///
+/// The steps only follow the bot's status: nothing here guesses a step from time passing.
+public struct CloseProgress: View {
+  /// Height of a step's bar, in points.
+  static let barHeight: CGFloat = 4
+  /// Side of the heading's glyph, in points.
+  static let glyphSide: CGFloat = 18
+  /// The heading's SF Symbol once the broker refused the sale or it did not fill.
+  static let failedSymbol = "xmark.circle.fill"
+  /// The heading's SF Symbol once the close waits for the regular session.
+  static let heldSymbol = "pause.circle.fill"
+
+  let close: PositionCloseV1
+  /// The shares the close sells (the position's quantity).
+  let quantity: Decimal
+
+  public init(_ close: PositionCloseV1, quantity: Decimal) {
+    self.close = close
+    self.quantity = quantity
+  }
+
+  /// Where each of the three steps stands.
+  enum Mark: Equatable { case waiting, current, done, failed }
+
+  static func marks(_ step: CloseStep) -> [Mark] {
+    switch step {
+    case .cancellingStop: return [.current, .waiting, .waiting]
+    case .selling: return [.done, .current, .waiting]
+    case .refused, .notFilled, .held: return [.done, .failed, .waiting]
+    }
+  }
+
+  private var tone: Tone {
+    switch close.step {
+    case .cancellingStop, .selling: return .warning
+    case .refused, .notFilled: return .loss
+    case .held: return .warning
+    }
+  }
+
+  private var heading: LocalizedStringResource {
+    switch close.step {
+    case .cancellingStop, .selling: return CloseStepText.closing
+    case .refused: return CloseStepText.refused
+    case .notFilled: return CloseStepText.notFilled
+    case .held: return CloseStepText.held
+    }
+  }
+
+  private var line: LocalizedStringResource? {
+    switch close.step {
+    case .cancellingStop, .selling: return nil
+    case .refused: return CloseStepText.refusedLine
+    case .notFilled: return CloseStepText.notFilledLine
+    case .held: return CloseStepText.heldLine
+    }
+  }
+
+  /// The first step: the stop came off, or for a stuck close, that it protects again.
+  private var stopLabel: LocalizedStringResource {
+    switch close.step {
+    case .cancellingStop, .selling: return CloseStepText.stopOff
+    case .refused, .notFilled: return CloseStepText.stopBack
+    case .held: return CloseStepText.stopKept
+    }
+  }
+
+  private var sellingLabel: LocalizedStringResource {
+    let sold = close.soldQuantity.value
+    if sold > 0 { return CloseStepText.soldOf(Shares.text(sold), Shares.text(quantity)) }
+    switch close.step {
+    case .cancellingStop, .selling: return CloseStepText.selling(Shares.text(quantity))
+    case .refused: return CloseStepText.refusedStep
+    case .notFilled: return CloseStepText.notFilledStep
+    case .held: return CloseStepText.heldStep
+    }
+  }
+
+  public var body: some View {
+    let marks = Self.marks(close.step)
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      HStack(spacing: Tokens.Space.s) {
+        glyph
+        Text(heading)
+          .font(Tokens.Typography.subheadlineStrong)
+          .foregroundStyle(close.step.stuck ? tone.text : Palette.textPrimary)
+          .fixedSize(horizontal: false, vertical: true)
+        Spacer(minLength: 0)
+        if let since = close.since?.date {
+          Text(verbatim: ClockText.minutes(since))
+            .font(Tokens.Typography.captionMono)
+            .foregroundStyle(Palette.textTertiary)
+        }
+      }
+      HStack(alignment: .top, spacing: Tokens.Space.s) {
+        step(Text(stopLabel), marks[0])
+        step(Text(sellingLabel), marks[1])
+        step(Text(CloseStepText.sold), marks[2])
+      }
+      if let line {
+        Text(line)
+          .font(Tokens.Typography.caption)
+          .foregroundStyle(Palette.textTertiary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .animation(Tokens.Motion.standard, value: close)
+    .accessibilityElement(children: .combine)
+  }
+
+  @ViewBuilder
+  private var glyph: some View {
+    if close.step.stuck {
+      Image(systemName: close.step == .held ? Self.heldSymbol : Self.failedSymbol)
+        .foregroundStyle(tone.text)
+        .frame(width: Self.glyphSide, height: Self.glyphSide)
+    } else {
+      Spinner(color: Palette.warningText)
+        .frame(width: Self.glyphSide, height: Self.glyphSide)
+    }
+  }
+
+  private func step(_ label: Text, _ mark: Mark) -> some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      Capsule()
+        .fill(color(mark))
+        .frame(height: Self.barHeight)
+      label
+        .font(Tokens.Typography.caption.weight(mark == .current ? .semibold : .regular))
+        .foregroundStyle(textColor(mark))
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func color(_ mark: Mark) -> Color {
+    switch mark {
+    case .waiting: return Palette.separator
+    case .current: return Palette.warning
+    case .done: return Palette.profit
+    case .failed: return tone.fill
+    }
+  }
+
+  private func textColor(_ mark: Mark) -> Color {
+    switch mark {
+    case .waiting: return Palette.textQuaternary
+    case .current: return Palette.warningText
+    case .done: return Palette.profitText
+    case .failed: return tone.text
+    }
+  }
+}

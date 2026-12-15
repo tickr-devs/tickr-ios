@@ -229,6 +229,7 @@ public struct DemoSource: APITransport {
     static let status = "status"
     static let recentCommands = "recent_commands"
     static let positions = "positions"
+    static let position = "position"
     static let stop = "stop"
     static let state = "state"
   }
@@ -327,7 +328,9 @@ public struct DemoSource: APITransport {
       answer = recorded.map { command($0, at: recording.answer(route: Self.statusRoute, frame: frame)?.body) }
     } else {
       answer = recording.answer(route: route, frame: frame).map { found in
-        route == Self.statusRoute ? (found.status, withSentCommands(found.body)) : found
+        guard route == Self.statusRoute else { return found }
+        let body = withSentCommands(found.body)
+        return (found.status, DemoClose.asked.map { DemoClose.inject($0, into: body) } ?? body)
       }
     }
     let (status, body) = answer ?? (Self.notFound, Self.notRecorded(url))

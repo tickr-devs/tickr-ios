@@ -220,6 +220,10 @@ struct ScreenColumn: View {
           CommandToast(command: toast)
             .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
         }
+        if let sold = model.soldNotice {
+          SoldToast(notice: sold)
+            .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
+        }
       }
       .padding(.bottom, Tokens.Space.xl)
     }
@@ -231,6 +235,7 @@ struct ScreenColumn: View {
     .tourBarRoom()
     #endif
     .animation(Tokens.Motion.standard, value: model.toast)
+    .animation(Tokens.Motion.standard, value: model.soldNotice)
     .animation(Tokens.Motion.standard, value: model.unattendedPositions)
     .animation(Tokens.Motion.standard, value: model.connectionState)
     #if os(macOS)
@@ -941,6 +946,23 @@ struct UnattendedBanner: View {
 }
 
 /// The result of a command the operator sent, shown at the bottom of the window.
+/// A close that sold everything: what it sold at and made, in the command toast's capsule.
+struct SoldToast: View {
+  let notice: SoldNotice
+
+  var body: some View {
+    HStack(spacing: Tokens.Space.m) {
+      Image(systemName: Symbols.passed).foregroundStyle(Palette.profitText)
+      Text(verbatim: notice.text).font(Tokens.Typography.callout.weight(.semibold))
+    }
+    .padding(.horizontal, Tokens.Space.l)
+    .padding(.vertical, Tokens.Space.m)
+    .glassEffect(.regular, in: Capsule())
+    .overlay(Capsule().strokeBorder(Palette.profit.opacity(Tokens.Opacity.border)))
+    .accessibilityElement(children: .combine)
+  }
+}
+
 struct CommandToast: View {
   let command: SentCommand
 
