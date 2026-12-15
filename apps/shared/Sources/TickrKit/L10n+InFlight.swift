@@ -17,6 +17,10 @@ extension L10n {
   static func inFlightFlattenSymbol(_ symbol: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.inFlight.flattenSymbol", defaultValue: "Closing \(symbol) position", bundle: bundle)
   }
+  /// Closing a trade sold by hand in the broker's app; argument: its symbol.
+  static func inFlightSoldByHand(_ symbol: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.inFlight.soldByHand", defaultValue: "Closing \(symbol) from the broker's sale", bundle: bundle)
+  }
   /// Cancelling one working entry order; same words as the entry's own "Cancelling…" line.
   static var inFlightCancelEntry: LocalizedStringResource {
     LocalizedStringResource("kit.inFlight.cancelEntry", defaultValue: "Cancelling…", bundle: bundle)
@@ -47,6 +51,7 @@ extension OperatorCommand {
     case .stopBot, .stopBotMode(.leaveOpen): L10n.inFlightStopBot
     case .stopBotMode(.closeAndStop): L10n.inFlightCloseAndStop
     case .emergency: L10n.inFlightEmergency
+    case .soldByHand(let symbol): L10n.inFlightSoldByHand(symbol)
     }
   }
 }

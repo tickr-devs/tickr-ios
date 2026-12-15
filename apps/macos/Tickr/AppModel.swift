@@ -1647,12 +1647,14 @@ public final class AppModel {
 
   /// Whether `command` (nil: starting the bot) needs the owner's check after its hold on the Mac:
   /// only what lets the bot trade real money again, resuming entries or starting it, while it
-  /// trades live. Stopping, closing and cancelling lower the risk, and their hold confirms them.
+  /// trades live. Stopping, closing (also closing a trade sold by hand) and cancelling lower the risk,
+  /// and their hold confirms them.
   static func needsOwner(_ command: OperatorCommand?, live: Bool) -> Bool {
     guard let command else { return live }
     switch command {
     case .entryStop(let on): return !on && live
-    case .cancelOwnOrders, .cancelEntry, .flatten, .flattenSymbol, .stopBot, .stopBotMode, .emergency: return false
+    case .cancelOwnOrders, .cancelEntry, .flatten, .flattenSymbol, .stopBot, .stopBotMode, .emergency, .soldByHand:
+      return false
     }
   }
 

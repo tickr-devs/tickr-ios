@@ -39,6 +39,9 @@ public enum CommandKind: String, Codable, Sendable, CaseIterable {
   /// Live trading turned on (by Face ID or Touch ID) or off for the real-money broker key.
   case liveOn = "live-on"
   case liveOff = "live-off"
+  /// The owner sold a position by hand in the broker's app; the bot closes its trade from the
+  /// broker's fills, or refuses and says why.
+  case soldByHand = "sold-by-hand"
   /// A kind this app does not know.
   case other
 
