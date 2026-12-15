@@ -149,7 +149,7 @@ struct BotStatusLine: View {
         label: Text(verbatim: head))
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
         Text(verbatim: head)
-          .font(Tokens.Typography.figure)
+          .font(Tokens.Typography.statusHead)
           .foregroundStyle(silent || worst != nil ? tone.text : Palette.textPrimary)
           .fixedSize(horizontal: false, vertical: true)
         Text(sub)
@@ -173,7 +173,7 @@ struct BotStatusLine: View {
   private func plain(_ text: LocalizedStringResource) -> some View {
     HStack(spacing: Tokens.Space.m) {
       StateGlyph(BotCheck.statusSymbol, tone: .neutral, label: text)
-      Text(text).font(Tokens.Typography.figure).foregroundStyle(Palette.textTertiary)
+      Text(text).font(Tokens.Typography.statusHead).foregroundStyle(Palette.textTertiary)
       Spacer(minLength: 0)
     }
     .padding(Tokens.Space.m)

@@ -181,6 +181,7 @@ in rows uses the platform text styles so Dynamic Type applies.
 | `heading` | 22 pt bold | A screen's heading in its content ("Today · Mon Nov 16" on Trades) |
 | `quote` | 20 pt semibold mono | A price beside a symbol heading (the Chart's last price) |
 | `figure` | 18 pt bold mono | Figures in compact tiles and stat rows (Trades' day figures, performance) |
+| `statusHead` | 14 pt bold | A card's one status line in words (the Mac Bot card's "All checks pass" and its other states); never `figure` |
 | `body` / `bodyMono` | `.body` | Values in rows |
 | `callout` / `calloutMono` | `.callout` | Labels, explanations |
 | `caption` / `captionMono` | `.caption` | Secondary notes |
@@ -205,7 +206,7 @@ in rows uses the platform text styles so Dynamic Type applies.
 
 Sizes above are the Mac's (macOS has no Dynamic Type). On iOS every role follows a text style, so
 Dynamic Type scales it: `label`, `badge`, `annotation` → `.caption2`; `metric` → `.title2`; `hero`
-and `display` → `.largeTitle`; `heading` → `.title2`; `quote` → `.title3`; `figure` → `.headline`; `title` and `subtitle` → `.title`; `symbol` → `.subheadline`;
+and `display` → `.largeTitle`; `heading` → `.title2`; `quote` → `.title3`; `figure` → `.headline`; `statusHead` → `.callout` bold; `title` and `subtitle` → `.title`; `symbol` → `.subheadline`;
 `panelFigure` → `.largeTitle`; `symbolCompact` → `.footnote`; `link` → `.footnote`; `footerLink` and `backTitle` → `.subheadline`; `backChevron` → `.body`. At the default text size these match the design within a point or two.
 
 ## Lines (`Tokens.Stroke`)
