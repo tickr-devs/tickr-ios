@@ -56,14 +56,21 @@ public struct HandSaleQuestion: View {
           .font(Tokens.Typography.caption.weight(.semibold))
       } else {
         Button { kept = true } label: {
+          // The answer with what stays so beside it; in a narrow column the second line goes under
+          // it, so neither is ever cut.
           HStack(spacing: Tokens.Space.s) {
-            Text(HandSaleText.no)
-              .font(Tokens.Typography.subheadlineStrong)
-              .foregroundStyle(Palette.textPrimary)
-            Spacer(minLength: Tokens.Space.s)
-            Text(HandSaleText.noTail)
-              .font(Tokens.Typography.caption)
-              .foregroundStyle(Palette.textTertiary)
+            ViewThatFits(in: .horizontal) {
+              HStack(spacing: Tokens.Space.s) {
+                noTitle
+                Spacer(minLength: Tokens.Space.s)
+                noTail
+              }
+              VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+                noTitle
+                noTail
+              }
+            }
+            Spacer(minLength: 0)
             Image(systemName: Self.chevron)
               .font(Tokens.Typography.caption.weight(.semibold))
               .foregroundStyle(Palette.textTertiary)
@@ -74,6 +81,20 @@ public struct HandSaleQuestion: View {
       }
     }
     .animation(Tokens.Motion.standard, value: kept)
+  }
+
+  private var noTitle: some View {
+    Text(HandSaleText.no)
+      .font(Tokens.Typography.subheadlineStrong)
+      .foregroundStyle(Palette.textPrimary)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private var noTail: some View {
+    Text(HandSaleText.noTail)
+      .font(Tokens.Typography.caption)
+      .foregroundStyle(Palette.textTertiary)
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   /// One figure: its name over a bold mono value.
