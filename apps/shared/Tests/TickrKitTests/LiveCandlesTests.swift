@@ -126,4 +126,33 @@ struct LiveCandlesTests {
     #expect(candles.first?.volume == 50)
     #expect(ChartSeries(chart: try chart("1d", []), live: live).candles.isEmpty)
   }
+
+  @Test("A warmed chart takes the minutes on today's chart, never through a recorded day")
+  func warmChart() throws {
+    let chart = try chart("5m", [bar("2026-12-15T15:00:00.000Z", ["10", "10.5", "9.8", "10.2", "500"])])
+    let live = try live(closed: [], forming: bar("2026-12-15T15:03:00.000Z", ["10.2", "11", "10.2", "10.9", "5"]))
+    #expect(WarmChart(chart: chart, warmup: nil, live: live).series.candles.last?.close == 10.9)
+    let recorded = WarmChart(chart: chart, warmup: nil, through: try WireDate("2026-12-15"), live: live)
+    #expect(recorded.series.candles.last?.close == 10.2)
+    let older = try self.chart("5m", [bar("2026-12-12T15:00:00.000Z", ["10", "10.5", "9.8", "10.2", "500"])],
+      before: "2026-12-15")
+    #expect(WarmChart(chart: older, warmup: nil, live: live).series.candles.map(\.close) == [10.2])
+    let other = try self.chart("5m", [bar("2026-12-15T15:00:00.000Z", ["10", "10.5", "9.8", "10.2", "500"])],
+      symbol: "WXYZ")
+    #expect(WarmChart(chart: other, warmup: nil, live: live).series.candles.last?.close == 10.2)
+  }
+
+  @Test("A warm-up and the live minutes together: the warm-up is cut off, the minutes stay")
+  func warmupAndLive() throws {
+    let warmup = try chart("5m", [
+      bar("2026-12-12T20:55:00.000Z", ["9", "9.5", "8.8", "9.2", "100"]),
+      bar("2026-12-15T15:00:00.000Z", ["10", "10.5", "9.8", "10.2", "500"]),
+    ])
+    let chart = try chart("5m", [bar("2026-12-15T15:00:00.000Z", ["10", "10.5", "9.8", "10.2", "500"])])
+    let live = try live(closed: [], forming: bar("2026-12-15T15:06:00.000Z", ["10.2", "10.3", "10.2", "10.3", "5"]))
+    let warm = WarmChart(chart: chart, warmup: warmup, live: live)
+    #expect(warm.warmupCount == 1)
+    #expect(warm.series.candles.map(\.close) == [10.2, 10.3])
+    #expect(warm.atr.count == 2)
+  }
 }
