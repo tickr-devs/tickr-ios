@@ -43,7 +43,6 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
 enum LiveActivityTokens {
   /// Reports every such token to `registrar` while the app runs.
   static func watch(_ registrar: PushRegistrar) {
-    keepOne()
     current(registrar)
     Task {
       for await token in Activity<TickrActivityAttributes>.pushToStartTokenUpdates {
@@ -53,12 +52,19 @@ enum LiveActivityTokens {
     Task {
       // `activityUpdates` may also yield an activity that was already there at launch: only one
       // not seen before is new and ends the others, so an older card never ends a fresh one.
-      // Only a live card's update token goes to the bot, which keeps one per phone: an ended
-      // card's token registered after the live one's would take the live card's pushes.
+      // Only the card `keepOne` keeps is followed, so its update token is the only one that goes
+      // to the bot, which keeps one per phone: a token of a card that `keepOne` ends, sent after
+      // the kept card's, would take the kept card's pushes. With no live card, an ended one listed
+      // (ended while the app was not running) clears the kept content.
       var seen = Set<String>()
+      let kept = keeperID()
       for activity in Activity<TickrActivityAttributes>.activities {
         seen.insert(activity.id)
-        if live(activity) { follow(activity, registrar) }
+        if activity.id == kept {
+          follow(activity, registrar)
+        } else if kept == nil, activity.activityState == .ended {
+          UserDefaults.standard.removeObject(forKey: keptKey)
+        }
       }
       for await activity in Activity<TickrActivityAttributes>.activityUpdates {
         guard seen.insert(activity.id).inserted else { continue }
@@ -88,16 +94,20 @@ enum LiveActivityTokens {
   /// phone missed, would otherwise stand frozen beside the live one. Nothing goes while none is
   /// live.
   static func keepOne() {
+    guard let kept = keeperID() else { return }
+    // Ids, not activities: an activity is not Sendable, so the end looks each one up again.
+    let others = Activity<TickrActivityAttributes>.activities.map(\.id).filter { $0 != kept }
+    guard !others.isEmpty else { return }
+    Task { await end(others) }
+  }
+
+  /// The id of the card `keepOne` keeps (`ContentState.keeper`); nil when none is live.
+  private static func keeperID() -> String? {
     let listed = Activity<TickrActivityAttributes>.activities
     let keeper = TickrActivityAttributes.ContentState.keeper(of: listed.map {
       (ended: !live($0), content: $0.content.state)
     })
-    guard let keeper else { return }
-    let kept = listed[keeper].id
-    // Ids, not activities: an activity is not Sendable, so the end looks each one up again.
-    let others = listed.map(\.id).filter { $0 != kept }
-    guard !others.isEmpty else { return }
-    Task { await end(others) }
+    return keeper.map { listed[$0].id }
   }
 
   /// Ends the activities with `ids` at once.
@@ -226,9 +236,10 @@ enum LiveActivityTokens {
       for await content in activity.contentUpdates where live(activity) { keep(content.state) }
     }
     // An end by the bot or the app passes through `.ended`; a swipe goes straight to
-    // `.dismissed`, so only a swiped card's copy stays for `restore`.
+    // `.dismissed`, so only a swiped card's copy stays for `restore`. The app ending an extra card
+    // (`keepOne`, a new card) leaves another live: that card's copy stays.
     Task {
-      for await state in activity.activityStateUpdates where state == .ended {
+      for await state in activity.activityStateUpdates where state == .ended && !showing {
         UserDefaults.standard.removeObject(forKey: keptKey)
       }
     }
