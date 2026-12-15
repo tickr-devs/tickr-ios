@@ -169,7 +169,8 @@ struct BotControl: ViewModifier {
 
   /// Whether `command` needs the owner's Face ID or passcode after its hold: only resuming
   /// entries while the bot trades real money (`live`), which lets it open live trades again.
-  /// Stopping, closing and cancelling lower the risk, and their hold already confirms them.
+  /// Stopping, closing (also closing a trade sold by hand) and cancelling lower the risk, and
+  /// their hold already confirms them.
   static func needsOwner(_ command: OperatorCommand, live: Bool) -> Bool {
     switch command {
     case .entryStop(let on): return !on && live
