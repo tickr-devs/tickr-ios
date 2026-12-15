@@ -6724,13 +6724,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld d"
+            "value" : "%lld d"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld d"
+            "value" : "%lld d"
           }
         }
       }
@@ -6741,13 +6741,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld h"
+            "value" : "%lld h"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld h"
+            "value" : "%lld h"
           }
         }
       }
@@ -6758,13 +6758,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld min"
+            "value" : "%lld min"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld min"
+            "value" : "%lld min"
           }
         }
       }
@@ -6775,13 +6775,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld s"
+            "value" : "%lld s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld s"
+            "value" : "%lld s"
           }
         }
       }

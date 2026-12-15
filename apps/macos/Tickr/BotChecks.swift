@@ -237,8 +237,9 @@ struct BotPill: View {
       } else {
         let running = status.botState == .running
         let isCurrent = model.isLive && model.fetchError == nil && model.response?.stale == false
+        // A recorded day's state is history: grey, never the live green or amber.
         StatusPill(verbatim: status.entryStop ? String(localized: L10n.Common.entriesPaused) : status.botState.title,
-          tone: status.entryStop ? .warning : running ? .accent : .neutral,
+          tone: !model.isLive ? .neutral : status.entryStop ? .warning : running ? .accent : .neutral,
           live: running && isCurrent, event: [AnyHashable(status.botState), AnyHashable(status.entryStop)])
       }
     }

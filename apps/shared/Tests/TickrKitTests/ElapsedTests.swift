@@ -15,6 +15,13 @@ struct ElapsedTests {
     #expect(Elapsed.text(seconds: 179_318) == String(localized: L10n.elapsedDays(2)))
   }
 
+  @Test("The number and its unit never wrap apart: they are joined by a no-break space")
+  func noBreak() {
+    for seconds in [35, Elapsed.secondsShownUpTo, 3 * 3_600, 179_318] {
+      #expect(!Elapsed.text(seconds: seconds).contains(" "))
+    }
+  }
+
   @Test("A clock behind the status reads 0 s, never a negative age")
   func negative() {
     #expect(Elapsed.text(seconds: -5) == String(localized: L10n.elapsedSeconds(0)))
