@@ -49,3 +49,11 @@ public struct ChartLiveResponseV1: Codable, Hashable, Sendable {
     try c.encode(apiVersion, forKey: .apiVersion)
   }
 }
+
+extension APIClient {
+  /// The bot's newest minutes of `symbol` (GET /chart/live); asking for them keeps the bot
+  /// following the symbol.
+  public func chartLive(symbol: String) async throws -> ChartLiveResponseV1 {
+    try await perform(request(path: Self.chartLivePath, query: [(Self.symbolQuery, symbol)], body: nil), expect: Self.ok)
+  }
+}

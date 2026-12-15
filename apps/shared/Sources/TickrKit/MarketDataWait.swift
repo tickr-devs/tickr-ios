@@ -71,13 +71,18 @@ extension APIClient {
   /// Candles of any US stock from market data, `interval` long over `range`, oldest first. While
   /// the bot's market data refuses (503, 429), the refusal is given again without a request until
   /// its wait ends (`MarketDataWait`).
-  public func chart(symbol: String, interval: Timeframe, range: ChartRange) async throws -> ChartV1 {
+  /// With `before`, the page of `range` that ends before that New York date (chart-v1's
+  /// `next_before` of the newer page).
+  public func chart(
+    symbol: String, interval: Timeframe, range: ChartRange, before: WireDate? = nil
+  ) async throws -> ChartV1 {
     let wait = Container.shared.marketDataWait()
     let now = Container.shared.now()
     if let held = wait.held(baseURL, now: now()) { throw held }
+    var query = [(Self.symbolQuery, symbol), (Self.intervalQuery, interval.rawValue), (Self.rangeQuery, range.rawValue)]
+    if let before { query.append((Self.beforeQuery, before.text)) }
     do {
-      let chart: ChartV1 = try await perform(request(path: Self.chartPath, query: [(Self.symbolQuery, symbol),
-        (Self.intervalQuery, interval.rawValue), (Self.rangeQuery, range.rawValue)], body: nil), expect: Self.ok)
+      let chart: ChartV1 = try await perform(request(path: Self.chartPath, query: query, body: nil), expect: Self.ok)
       wait.answered(baseURL)
       return chart
     } catch let refusal as APIError {
