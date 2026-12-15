@@ -67,12 +67,12 @@ extension L10n {
   static var proseReasonStartTimeoutCleared: LocalizedStringResource {
     LocalizedStringResource("kit.prose.start_timeout_cleared",
       // swiftlint:disable:next line_length
-      defaultValue: "The start command did not answer within {seconds} s (the operator stop was cleared, so the next scheduled start runs)", bundle: bundle)
+      defaultValue: "The start command did not answer within {seconds}\u{00A0}s (the operator stop was cleared, so the next scheduled start runs)", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). start_timeout (values: seconds)
   static var proseReasonStartTimeout: LocalizedStringResource {
     LocalizedStringResource("kit.prose.start_timeout",
-      defaultValue: "The start command did not answer within {seconds} s", bundle: bundle)
+      defaultValue: "The start command did not answer within {seconds}\u{00A0}s", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). start_failed_cleared (values: error)
   static var proseReasonStartFailedCleared: LocalizedStringResource {

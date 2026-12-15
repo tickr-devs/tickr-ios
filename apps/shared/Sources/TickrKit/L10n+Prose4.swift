@@ -141,12 +141,12 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). command_from_future (values: seconds)
   static var proseReasonCommandFromFuture: LocalizedStringResource {
     LocalizedStringResource("kit.prose.command_from_future",
-      defaultValue: "Requested {seconds} s in the future", bundle: bundle)
+      defaultValue: "Requested {seconds}\u{00A0}s in the future", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). command_expired (values: seconds, limit)
   static var proseReasonCommandExpired: LocalizedStringResource {
     LocalizedStringResource("kit.prose.command_expired",
-      defaultValue: "Expired: requested {seconds} s ago (limit {limit} s)", bundle: bundle)
+      defaultValue: "Expired: requested {seconds}\u{00A0}s ago (limit {limit}\u{00A0}s)", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). not_for_bot (values: kind)
   static var proseReasonNotForBot: LocalizedStringResource {

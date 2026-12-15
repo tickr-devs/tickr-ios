@@ -5325,13 +5325,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ s"
+            "value" : "%@ s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ s"
+            "value" : "%@ s"
           }
         }
       }
@@ -8834,13 +8834,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld min before close"
+            "value" : "%lld min before close"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld min antes del cierre"
+            "value" : "%lld min antes del cierre"
           }
         }
       }
@@ -9259,13 +9259,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ s"
+            "value" : "%@ s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ s"
+            "value" : "%@ s"
           }
         }
       }
@@ -10109,13 +10109,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld min before close"
+            "value" : "%lld min before close"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld min antes del cierre"
+            "value" : "%lld min antes del cierre"
           }
         }
       }
@@ -14043,13 +14043,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld min %2$@"
+            "value" : "%1$lld min %2$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld min %2$@"
+            "value" : "%1$lld min %2$@"
           }
         }
       }

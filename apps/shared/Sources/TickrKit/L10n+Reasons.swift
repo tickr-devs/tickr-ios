@@ -132,13 +132,13 @@ extension L10n {
   static var fenceReasonDetailUnreadable: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.detail_unreadable",
       // swiftlint:disable:next line_length
-      defaultValue: "The order's detail has been unreadable for {seconds} s; its state is unknown: check it in the {broker} app", bundle: bundle)
+      defaultValue: "The order's detail has been unreadable for {seconds}\u{00A0}s; its state is unknown: check it in the {broker} app", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). stop_cancel_unconfirmed (values: seconds, broker)
   static var fenceReasonStopCancelUnconfirmed: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.stop_cancel_unconfirmed",
       // swiftlint:disable:next line_length
-      defaultValue: "The stop's cancel was sent and its detail has been unreadable for {seconds} s: the stop may be gone and nothing is sold; check the position in the {broker} app", bundle: bundle)
+      defaultValue: "The stop's cancel was sent and its detail has been unreadable for {seconds}\u{00A0}s: the stop may be gone and nothing is sold; check the position in the {broker} app", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). status_unmapped
   static var fenceReasonStatusUnmapped: LocalizedStringResource {
@@ -194,18 +194,18 @@ extension L10n {
   static var fenceReasonUnprotectedCloseByHand: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.unprotected_close_by_hand",
       // swiftlint:disable:next line_length
-      defaultValue: "No verified stop for {seconds} s and the close was refused: close the position in the {broker} app", bundle: bundle)
+      defaultValue: "No verified stop for {seconds}\u{00A0}s and the close was refused: close the position in the {broker} app", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). unprotected_exiting (values: seconds)
   static var fenceReasonUnprotectedExiting: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.unprotected_exiting",
-      defaultValue: "No verified stop for {seconds} s: closing the position", bundle: bundle)
+      defaultValue: "No verified stop for {seconds}\u{00A0}s: closing the position", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). unprotected_stop_unreadable (values: seconds, broker)
   static var fenceReasonUnprotectedStopUnreadable: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.unprotected_stop_unreadable",
       // swiftlint:disable:next line_length
-      defaultValue: "No verified stop for {seconds} s and a stop's detail cannot be read: that stop is kept and nothing is sold; close the position in the {broker} app", bundle: bundle)
+      defaultValue: "No verified stop for {seconds}\u{00A0}s and a stop's detail cannot be read: that stop is kept and nothing is sold; close the position in the {broker} app", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). stop_rejected_exiting
   static var fenceReasonStopRejectedExiting: LocalizedStringResource {
@@ -240,7 +240,7 @@ extension L10n {
   /// A fence's cause (`Fence.code`). cancel_not_sent (values: seconds)
   static var fenceReasonCancelNotSent: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.cancel_not_sent",
-      defaultValue: "No cancel could be sent for {seconds} s (request budget)", bundle: bundle)
+      defaultValue: "No cancel could be sent for {seconds}\u{00A0}s (request budget)", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). given_up_order_filled
   static var fenceReasonGivenUpOrderFilled: LocalizedStringResource {
@@ -302,7 +302,7 @@ extension L10n {
   static var fenceReasonExitNotFilled: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.exit_not_filled",
       // swiftlint:disable:next line_length
-      defaultValue: "Closing order {order} for {quantity} {symbol} not filled in {seconds} s (filled {filled}, {state}); nothing more is sent: check the {broker} app (trading halt? no buyers?)", bundle: bundle)
+      defaultValue: "Closing order {order} for {quantity} {symbol} not filled in {seconds}\u{00A0}s (filled {filled}, {state}); nothing more is sent: check the {broker} app (trading halt? no buyers?)", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). held_outside_sessions (values: quantity, symbol, broker)
   static var fenceReasonHeldOutsideSessions: LocalizedStringResource {
@@ -314,13 +314,13 @@ extension L10n {
   static var fenceReasonExtendedExitEnded: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.extended_exit_ended",
       // swiftlint:disable:next line_length
-      defaultValue: "{broker} refused or ended the close of {quantity} {symbol} without a fill; it is offered again every {seconds} s until the position is closed", bundle: bundle)
+      defaultValue: "{broker} refused or ended the close of {quantity} {symbol} without a fill; it is offered again every {seconds}\u{00A0}s until the position is closed", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). extended_exit_slow (values: quantity, symbol, attempts, seconds)
   static var fenceReasonExtendedExitSlow: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.extended_exit_slow",
       // swiftlint:disable:next line_length
-      defaultValue: "The close of {quantity} {symbol} is not filled after {attempts} attempts; it is offered again every {seconds} s until the position is closed", bundle: bundle)
+      defaultValue: "The close of {quantity} {symbol} is not filled after {attempts} attempts; it is offered again every {seconds}\u{00A0}s until the position is closed", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). watch_blind (values: symbol)
   static var fenceReasonWatchBlind: LocalizedStringResource {
@@ -375,12 +375,12 @@ extension L10n {
   /// A refused entry's detail (`refusal.params`), after the rule's title. CLOCK_INVALID (values: seconds)
   static var refusalReasonClockInvalid: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.CLOCK_INVALID",
-      defaultValue: "The last broker read is {seconds} s in the future", bundle: bundle)
+      defaultValue: "The last broker read is {seconds}\u{00A0}s in the future", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. BROKER_READ_STALE (values: age, limit)
   static var refusalReasonBrokerReadStale: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.BROKER_READ_STALE",
-      defaultValue: "Last broker read {age} s ago, limit {limit} s", bundle: bundle)
+      defaultValue: "Last broker read {age}\u{00A0}s ago, limit {limit}\u{00A0}s", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. CALENDAR_DAY_MISMATCH (values: calendar_day, today)
   static var refusalReasonCalendarDayMismatch: LocalizedStringResource {

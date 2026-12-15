@@ -124,7 +124,7 @@ enum L10n {
       LocalizedStringResource("format.ago", defaultValue: "\(age) ago", bundle: L10n.bundle)
     }
     static func seconds(_ value: String) -> LocalizedStringResource {
-      LocalizedStringResource("format.seconds", defaultValue: "\(value) s", bundle: L10n.bundle)
+      LocalizedStringResource("format.seconds", defaultValue: "\(value)\u{00A0}s", bundle: L10n.bundle)
     }
   }
 
@@ -885,7 +885,7 @@ enum L10n {
         bundle: L10n.bundle)
     }
     static func beforeClose(_ minutes: Int) -> LocalizedStringResource {
-      LocalizedStringResource("settings.beforeClose", defaultValue: "\(minutes) min before close", bundle: L10n.bundle)
+      LocalizedStringResource("settings.beforeClose", defaultValue: "\(minutes)\u{00A0}min before close", bundle: L10n.bundle)
     }
     static var jobs: LocalizedStringResource {
       LocalizedStringResource("settings.jobs", defaultValue: "Scheduled jobs", bundle: L10n.bundle)
@@ -1883,7 +1883,7 @@ enum L10n {
     }
     /// One point of the price after: minutes and the change per share.
     static func afterMinutes(_ minutes: Int, _ change: String) -> LocalizedStringResource {
-      LocalizedStringResource("trades.afterMinutes", defaultValue: "\(minutes) min \(change)", bundle: L10n.bundle)
+      LocalizedStringResource("trades.afterMinutes", defaultValue: "\(minutes)\u{00A0}min \(change)", bundle: L10n.bundle)
     }
     /// What if card: label before the replays' sum in R and USD.
     static var whatIfSummary: LocalizedStringResource {
@@ -2272,7 +2272,7 @@ enum L10n {
     }
     /// A duration in seconds.
     static func seconds(_ value: String) -> LocalizedStringResource {
-      LocalizedStringResource("risk.seconds", defaultValue: "\(value) s", bundle: L10n.bundle)
+      LocalizedStringResource("risk.seconds", defaultValue: "\(value)\u{00A0}s", bundle: L10n.bundle)
     }
     /// Settings read failed.
     static var settingsUnavailable: LocalizedStringResource {
@@ -2297,7 +2297,7 @@ enum L10n {
     }
     /// Minutes before the close.
     static func minutesBeforeClose(_ minutes: Int) -> LocalizedStringResource {
-      LocalizedStringResource("risk.minutesBeforeClose", defaultValue: "\(minutes) min before close", bundle: L10n.bundle)
+      LocalizedStringResource("risk.minutesBeforeClose", defaultValue: "\(minutes)\u{00A0}min before close", bundle: L10n.bundle)
     }
     /// Card title: broker account.
     static var account: LocalizedStringResource {

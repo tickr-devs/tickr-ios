@@ -305,7 +305,7 @@ extension L10n {
   }
   /// An answer's time; argument: seconds to a tenth ("9.8").
   static func connectionAnswerSeconds(_ seconds: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.answerSeconds", defaultValue: "\(seconds) s", bundle: bundle)
+    LocalizedStringResource("kit.connection.answerSeconds", defaultValue: "\(seconds)\u{00A0}s", bundle: bundle)
   }
   /// What the numbers carry while the link is down; argument: the last answer's time ("12:23").
   static func connectionAsOf(_ time: String) -> LocalizedStringResource {
@@ -313,7 +313,7 @@ extension L10n {
   }
   /// Why a Try now failed: nothing answered in its time; argument: seconds.
   static func connectionTryTimeout(_ seconds: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.tryTimeout", defaultValue: "No answer in \(seconds) s", bundle: bundle)
+    LocalizedStringResource("kit.connection.tryTimeout", defaultValue: "No answer in \(seconds)\u{00A0}s", bundle: bundle)
   }
   /// The line when the API answers but the bot has written no status.
   static var connectionNoBotStatusBody: LocalizedStringResource {
@@ -322,15 +322,17 @@ extension L10n {
   }
   /// A countdown under a minute; argument: seconds.
   static func connectionCountdownSeconds(_ seconds: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.countdownSeconds", defaultValue: "\(seconds) s", bundle: bundle)
+    LocalizedStringResource("kit.connection.countdownSeconds", defaultValue: "\(seconds)\u{00A0}s", bundle: bundle)
   }
   /// A countdown under an hour; arguments: minutes, seconds.
   static func connectionCountdownMinutes(_ minutes: Int, _ seconds: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.countdownMinutes", defaultValue: "\(minutes) min \(seconds) s", bundle: bundle)
+    LocalizedStringResource("kit.connection.countdownMinutes",
+      defaultValue: "\(minutes)\u{00A0}min \(seconds)\u{00A0}s", bundle: bundle)
   }
   /// A countdown of an hour or more; arguments: hours, minutes.
   static func connectionCountdownHours(_ hours: Int, _ minutes: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.countdownHours", defaultValue: "\(hours) h \(minutes) min", bundle: bundle)
+    LocalizedStringResource("kit.connection.countdownHours",
+      defaultValue: "\(hours)\u{00A0}h \(minutes)\u{00A0}min", bundle: bundle)
   }
   /// Why a read failed: this device's sign-in with the bot ended.
   static var sessionSignInAgain: LocalizedStringResource {

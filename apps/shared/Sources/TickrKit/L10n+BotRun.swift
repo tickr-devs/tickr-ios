@@ -16,7 +16,7 @@ extension L10n {
   }
   /// The start less than a quarter of an hour away; argument: whole minutes (at least 1).
   static func botStartsIn(_ minutes: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.botRun.startsIn", defaultValue: "Bot starts in \(minutes) min", bundle: bundle)
+    LocalizedStringResource("kit.botRun.startsIn", defaultValue: "Bot starts in \(minutes)\u{00A0}min", bundle: bundle)
   }
   /// The run has started and its first status is on its way.
   static var botStarting: LocalizedStringResource {

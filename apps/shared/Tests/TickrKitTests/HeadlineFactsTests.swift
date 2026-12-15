@@ -21,7 +21,7 @@ import Testing
       boundary: try boundary("opens", "2026-11-17T09:00:00.000Z"), now: try at("2026-11-17T04:55:00Z")))
     #expect((countdown.kind, countdown.minutes) == (.opens, 245))
     #expect(countdown.label == "Trading starts in")
-    #expect(countdown.value() == "4 h 5 m")
+    #expect(countdown.value() == "4\u{00A0}h 5\u{00A0}m")
   }
 
   @Test("Inside the bot's day it counts to its end; under an hour in minutes only")
@@ -31,7 +31,7 @@ import Testing
       boundary: try boundary("closes", "2026-11-17T01:00:00.000Z"), now: try at("2026-11-17T00:18:00Z")))
     #expect((countdown.kind, countdown.minutes) == (.closes, 42))
     #expect(countdown.label == "Trading ends in")
-    #expect(countdown.value() == "42 m")
+    #expect(countdown.value() == "42\u{00A0}m")
   }
 
   @Test("Part of a minute counts as a whole one, so it never shows 0 m before the moment")
@@ -39,7 +39,7 @@ import Testing
     let countdown = SessionCountdown.make(
       boundary: try boundary("opens", "2026-11-16T09:00:00.000Z"), now: try at("2026-11-16T08:59:30Z"))
     #expect(countdown?.minutes == 1)
-    #expect(SessionCountdown(kind: .closes, minutes: 60, at: Date()).value() == "1 h 0 m")
+    #expect(SessionCountdown(kind: .closes, minutes: 60, at: Date()).value() == "1\u{00A0}h 0\u{00A0}m")
   }
 
   @Test("A start a day or more away (Friday evening to Monday) names the weekday and time")
@@ -84,9 +84,9 @@ import Testing
       }
     }
     #expect(try spanish("kit.countdown.opensIn") + " " + filled(try spanish("kit.countdown.hoursMinutes"), 9, 25)
-      == "Empieza en 9 h 25 m")
+      == "Empieza en 9\u{00A0}h 25\u{00A0}m")
     #expect(try spanish("kit.countdown.closesIn") + " " + filled(try spanish("kit.countdown.minutes"), 42)
-      == "Termina en 42 m")
+      == "Termina en 42\u{00A0}m")
     #expect(try spanish("kit.countdown.opensOn") == "Empieza")
     // Beside a closed gate's badge, as the English "Holding 2 positions · stops verified".
     #expect(filled(try spanish("kit.headline.holding"), 2) + " · " + (try spanish("kit.headline.stopsVerified"))
