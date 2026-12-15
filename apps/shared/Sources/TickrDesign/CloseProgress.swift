@@ -91,18 +91,19 @@ public struct CloseProgress: View {
     let marks = Self.marks(close.step)
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       // The glyph stays by the heading's first line however many lines it wraps to.
+      // At accessibility sizes the time goes under the heading: beside it, it squeezes the
+      // heading until a word breaks ("re-fused") and itself breaks ("14:4 1").
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
         glyph
-        Text(heading)
-          .font(Tokens.Typography.subheadlineStrong)
-          .foregroundStyle(close.step.stuck ? tone.text : Palette.textPrimary)
-          .fixedSize(horizontal: false, vertical: true)
-        Spacer(minLength: 0)
-        if let since = close.since?.date {
-          Text(verbatim: ClockText.minutes(since))
-            .font(Tokens.Typography.captionMono)
-            .foregroundStyle(Palette.textTertiary)
+        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          Text(heading)
+            .font(Tokens.Typography.subheadlineStrong)
+            .foregroundStyle(close.step.stuck ? tone.text : Palette.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+          if typeSize.isAccessibilitySize { startedAt }
         }
+        Spacer(minLength: 0)
+        if !typeSize.isAccessibilitySize { startedAt }
       }
       // At accessibility sizes a third of the card is too narrow for "Selling 310": the steps
       // stack, each with the card's width.
@@ -123,6 +124,17 @@ public struct CloseProgress: View {
     }
     .animation(Tokens.Motion.standard, value: close)
     .accessibilityElement(children: .combine)
+  }
+
+  /// When the close began, one line that never breaks.
+  @ViewBuilder
+  private var startedAt: some View {
+    if let since = close.since?.date {
+      Text(verbatim: ClockText.minutes(since))
+        .font(Tokens.Typography.captionMono)
+        .foregroundStyle(Palette.textTertiary)
+        .fixedSize()
+    }
   }
 
   @ViewBuilder
