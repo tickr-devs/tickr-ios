@@ -1652,7 +1652,8 @@ public final class AppModel {
     guard let command else { return live }
     switch command {
     case .entryStop(let on): return !on && live
-    case .cancelOwnOrders, .cancelEntry, .flatten, .flattenSymbol, .stopBot, .stopBotMode, .emergency: return false
+    case .cancelOwnOrders, .cancelEntry, .flatten, .flattenSymbol, .stopBot, .stopBotMode, .emergency, .soldByHand:
+      return false
     }
   }
 
