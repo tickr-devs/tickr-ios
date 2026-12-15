@@ -61,6 +61,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case need
   case new
   case notional
+  case oldest
   case open
   case `operator`
   case order
@@ -93,6 +94,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case strategy
   case symbol
   case symbols
+  case text
   case time
   case today
   case total
@@ -105,6 +107,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case verified
   case version
   case working
+  case years
 }
 
 /// The trading gate's cause (`Gate.code`). An unknown code has no case; show the bot's own text then.

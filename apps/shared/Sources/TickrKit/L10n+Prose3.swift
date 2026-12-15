@@ -195,10 +195,51 @@ extension L10n {
     LocalizedStringResource("kit.prose.chart_daily_out_of_order",
       defaultValue: "Market data sent {symbol} daily candles out of order at {day}", bundle: bundle)
   }
-  /// A cause the API writes itself (`<field>_codes`). chart_year_too_many_bars (values: count)
-  static var proseReasonChartYearTooManyBars: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.chart_year_too_many_bars",
-      defaultValue: "A year of daily candles needs up to {count} candles, more than one market data read gives", bundle: bundle)
+  /// A cause the API writes itself (`<field>_codes`). chart_daily_too_many_bars (values: years, count)
+  static var proseReasonChartDailyTooManyBars: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.chart_daily_too_many_bars",
+      // swiftlint:disable:next line_length
+      defaultValue: "{years} years of daily candles need up to {count} candles, more than one market data read gives", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). chart_before_invalid (values: text)
+  static var proseReasonChartBeforeInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.chart_before_invalid",
+      defaultValue: "The chart was asked for history before a date it cannot read: {text}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). chart_before_future (values: day)
+  static var proseReasonChartBeforeFuture: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.chart_before_future",
+      defaultValue: "The chart cannot show history before {day}: that day is still to come", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). chart_before_too_old (values: day, oldest)
+  static var proseReasonChartBeforeTooOld: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.chart_before_too_old",
+      defaultValue: "The chart cannot show history before {day}: it reaches back to {oldest}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). chart_live_full (values: count)
+  static var proseReasonChartLiveFull: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.chart_live_full",
+      defaultValue: "{count} charts already follow live candles; this one starts when one of them closes", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). chart_live_wants_unwritten
+  static var proseReasonChartLiveWantsUnwritten: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.chart_live_wants_unwritten",
+      defaultValue: "The bot could not note which charts follow live candles", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). chart_live_none
+  static var proseReasonChartLiveNone: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.chart_live_none",
+      defaultValue: "The bot has not sent live candles yet", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). chart_live_invalid
+  static var proseReasonChartLiveInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.chart_live_invalid",
+      defaultValue: "The bot's live candles could not be read", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). chart_live_stale
+  static var proseReasonChartLiveStale: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.chart_live_stale",
+      defaultValue: "The bot's live candles are not current: it is not running or cannot write them", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). query_malformed
   static var proseReasonQueryMalformed: LocalizedStringResource {
@@ -344,47 +385,5 @@ extension L10n {
   static var proseReasonNoStrategyNamed: LocalizedStringResource {
     LocalizedStringResource("kit.prose.no_strategy_named",
       defaultValue: "No strategy folder named {strategy}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). advisor_refused (values: detail)
-  static var proseReasonAdvisorRefused: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.advisor_refused",
-      defaultValue: "The advisor's answer failed the checks: {detail}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). command_after_stop
-  static var proseReasonCommandAfterStop: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.command_after_stop",
-      defaultValue: "Read after the bot was told to stop: the bot is stopping", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). close_in_progress
-  static var proseReasonCloseInProgress: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.close_in_progress",
-      defaultValue: "A close is in progress; stop the bot again after it completes", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). trades_still_open (values: count)
-  static var proseReasonTradesStillOpen: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.trades_still_open",
-      // swiftlint:disable:next line_length
-      defaultValue: "{count} trade(s) open or entering: close them first (or send the emergency command), then stop the bot", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). stop_already_running
-  static var proseReasonStopAlreadyRunning: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.stop_already_running",
-      defaultValue: "A close-and-stop is already running", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). trades_left_open (values: count)
-  static var proseReasonTradesLeftOpen: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.trades_left_open",
-      defaultValue: "{count} trade(s) left open: nothing closes them; their broker stops are day orders", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). stop_close_refused (values: broker)
-  static var proseReasonStopCloseRefused: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.stop_close_refused",
-      defaultValue: "A closing order was refused: the bot places the stop again; look in the {broker} app", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). stop_close_not_filled (values: broker)
-  static var proseReasonStopCloseNotFilled: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.stop_close_not_filled",
-      // swiftlint:disable:next line_length
-      defaultValue: "A closing order did not fill: it is still working at the broker and its shares are not under a stop; look in the {broker} app", bundle: bundle)
   }
 }

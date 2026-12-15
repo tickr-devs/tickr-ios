@@ -2670,6 +2670,23 @@
         }
       }
     },
+    "chart.intervalQuarter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Q"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T"
+          }
+        }
+      }
+    },
     "chart.intervalWeek" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3414,6 +3431,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "5D"
+          }
+        }
+      }
+    },
+    "chart.range.fiveYears" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5Y"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5A"
           }
         }
       }

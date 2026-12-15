@@ -23,7 +23,8 @@ public enum ChartAxis {
     switch range {
     case .oneDay, .fiveDays: [.day]
     case .oneMonth: [.week, .day]
-    case .threeMonths, .oneYear: timeframe == .mo1 ? [.quarter, .month] : [.month, .week, .day]
+    case .threeMonths, .oneYear, .fiveYears:
+      timeframe == .mo1 || timeframe == .q1 ? [.quarter, .month] : [.month, .week, .day]
     }
   }
 

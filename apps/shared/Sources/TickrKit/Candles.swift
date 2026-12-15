@@ -18,6 +18,8 @@ public enum Timeframe: String, Codable, CaseIterable, Identifiable, Sendable {
   case d1 = "1d"
   case w1 = "1w"
   case mo1 = "1mo"
+  /// A calendar quarter (from January), served for the daily ranges.
+  case q1 = "3mo"
 
   public var id: String { rawValue }
 
@@ -39,6 +41,9 @@ public enum Timeframe: String, Codable, CaseIterable, Identifiable, Sendable {
   static let daysPerWeek = 7
   static let nominalDaysPerMonth = 30
 
+  /// Months in one quarterly candle (calendar quarters).
+  static let monthsPerQuarter = 3
+
   /// Minutes in one candle inside a session; nil for a daily, weekly or monthly candle.
   public var minutes: Int? {
     switch self {
@@ -46,7 +51,7 @@ public enum Timeframe: String, Codable, CaseIterable, Identifiable, Sendable {
     case .m5: Self.fiveMinutes
     case .m30: Self.thirtyMinutes
     case .h1: Self.minutesPerHour
-    case .d1, .w1, .mo1: nil
+    case .d1, .w1, .mo1, .q1: nil
     }
   }
 
@@ -66,6 +71,7 @@ public enum Timeframe: String, Codable, CaseIterable, Identifiable, Sendable {
       case .d1: Self.minutesPerDay
       case .w1: Self.minutesPerDay * Self.daysPerWeek
       case .mo1: Self.minutesPerDay * Self.nominalDaysPerMonth
+      case .q1: Self.minutesPerDay * Self.nominalDaysPerMonth * Self.monthsPerQuarter
       default: self.minutes ?? Self.minutesPerDay
       }
     return TimeInterval(minutes * Self.secondsPerMinute)
@@ -243,6 +249,9 @@ public enum Candles {
       component = .day
       count = Timeframe.daysPerWeek
     case .mo1: component = .month
+    case .q1:
+      component = .month
+      count = Timeframe.monthsPerQuarter
     default: return candleSpan(start, length: timeframe.seconds).end
     }
     return WireDate.newYork.date(byAdding: component, value: count, to: start) ?? start.addingTimeInterval(timeframe.seconds)

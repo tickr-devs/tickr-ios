@@ -17,8 +17,8 @@ func fixture(_ name: String) throws -> Data {
 
 /// Schemas the apps never read, so they keep no Swift model of them: the shadow strategies' day and the AI
 /// advisor's runs (endpoints the apps no longer call, re-scoped to the trained model, docs/backlog.md), and the
-/// bot's run facts file, which only the API reads (GET /status serves its facts inside `status`).
-let unmirroredSchemas: Set<String> = ["observers-v1", "advisor-runs-v1", "run-facts-v1"]
+/// files only the API reads: the bot's run facts (served inside `status`) and its chart minutes (GET /chart/live).
+let unmirroredSchemas: Set<String> = ["observers-v1", "advisor-runs-v1", "run-facts-v1", "chart-live-v1", "chart-wants-v1"]
 
 /// Decode with the Swift model, encode again, and compare as JSON values.
 /// Equality proves every key and value of the fixture is modelled, including nulls.
@@ -59,7 +59,7 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "movers-v1": { try roundTrip(MoversV1.self, $0) },
   "account-v1": { try roundTrip(AccountV1.self, $0) },
   "account-response-v1": { try roundTrip(AccountResponseV1.self, $0) },
-  "chart-v1": { try roundTrip(ChartV1.self, $0) },
+  "chart-v1": { try roundTrip(ChartV1.self, $0) }, "chart-live-response-v1": { try roundTrip(ChartLiveResponseV1.self, $0) },
   "jobs-v1": { try roundTrip(JobsV1.self, $0) },
   "journal-v1": { try roundTrip(JournalV1.self, $0) },
   "system-v1": { try roundTrip(SystemV1.self, $0) },
@@ -105,8 +105,8 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       "command-accepted-v1", "command-receipt-v1", "paired-v1", "pending-commands-v1", "error-v1",
       "days-v1", "day-v1", "bars-v1", "settings-v1", "explain-v1", "decisions-v1", "skipped-v1", "performance-v1",
       "flow-v1", "watching-v1", "symbols-v1", "movers-v1", "account-v1", "account-response-v1",
-      "chart-v1", "jobs-v1", "journal-v1", "lab-replay-v1", "bot-start-v1", "config-v1", "trade-whatif-v1",
-      "quotes-v1", "quotes-response-v1", "day-events-v1", "system-v1",
+      "chart-v1", "chart-live-response-v1", "jobs-v1", "journal-v1", "lab-replay-v1", "bot-start-v1", "config-v1",
+      "trade-whatif-v1", "quotes-v1", "quotes-response-v1", "day-events-v1", "system-v1",
       "settings-schema-v1", "settings-values-v1", "settings-draft-v1", "settings-history-v1",
       "settings-applied-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1",
       "broker-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",

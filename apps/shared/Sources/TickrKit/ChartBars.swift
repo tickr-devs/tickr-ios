@@ -10,6 +10,11 @@ public enum ChartRange: String, Codable, Sendable, CaseIterable {
   case oneMonth = "1m"
   case threeMonths = "3m"
   case oneYear = "1y"
+  /// Five years, served for paging back through history; not offered in the range picker yet.
+  case fiveYears = "5y"
+
+  /// The ranges the range picker offers, shortest first.
+  public static let offered: [ChartRange] = [.oneDay, .fiveDays, .oneMonth, .threeMonths, .oneYear]
 
   /// Candle lengths the apps offer for this range, shortest first (the Chart boards of the
   /// design): pairs GET /chart serves, without those that give only a few candles (1M in
@@ -21,6 +26,7 @@ public enum ChartRange: String, Codable, Sendable, CaseIterable {
     case .oneMonth: [.d1]
     case .threeMonths: [.d1, .w1]
     case .oneYear: [.d1, .w1, .mo1]
+    case .fiveYears: [.w1, .mo1, .q1]
     }
   }
 
@@ -31,7 +37,7 @@ public enum ChartRange: String, Codable, Sendable, CaseIterable {
     switch self {
     case .oneDay: .m5
     case .fiveDays: .m30
-    case .oneMonth, .threeMonths, .oneYear: intervals.first ?? .d1
+    case .oneMonth, .threeMonths, .oneYear, .fiveYears: intervals.first ?? .d1
     }
   }
 
@@ -47,7 +53,7 @@ public enum ChartRange: String, Codable, Sendable, CaseIterable {
   public func warmup(for interval: Timeframe) -> ChartRange? {
     switch self {
     case .oneMonth, .threeMonths: interval.isIntraday ? nil : .oneYear
-    case .oneDay, .fiveDays, .oneYear: nil
+    case .oneDay, .fiveDays, .oneYear, .fiveYears: nil
     }
   }
 }
@@ -132,14 +138,21 @@ public struct ChartV1: Codable, Hashable, Sendable {
   /// this interval: today's after-hours reserves as many slots (mockup v113). Nil otherwise
   /// (added after version 1 shipped).
   public let previousAfterCandles: Int?
+  /// The New York date this page ends before (its candles are of earlier days); nil for the
+  /// latest page (added after version 1 shipped).
+  public let before: WireDate?
+  /// The `before` of the page just older than this one; nil when nothing older is served: the
+  /// apps stop paging back (added after version 1 shipped).
+  public let nextBefore: WireDate?
   public let apiVersion: Int
 
   enum CodingKeys: String, CodingKey {
-    case symbol, interval, range, source, cause, bars, pending
+    case symbol, interval, range, source, cause, bars, pending, before
     case cachedAt = "cached_at"
     case apiVersion = "api_version"
     case causeCodes = "cause_codes"
     case previousAfterCandles = "previous_after_candles"
+    case nextBefore = "next_before"
   }
 
   public init(from decoder: Decoder) throws {
@@ -155,6 +168,8 @@ public struct ChartV1: Codable, Hashable, Sendable {
     bars = try c.decode([ChartBarV1].self, forKey: .bars)
     pending = try c.decodeIfPresent(ChartPendingV1.self, forKey: .pending)
     previousAfterCandles = try c.decodeIfPresent(Int.self, forKey: .previousAfterCandles)
+    before = try c.decodeIfPresent(WireDate.self, forKey: .before)
+    nextBefore = try c.decodeIfPresent(WireDate.self, forKey: .nextBefore)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -169,6 +184,8 @@ public struct ChartV1: Codable, Hashable, Sendable {
     try c.encode(bars, forKey: .bars)
     try c.encodeIfPresent(pending, forKey: .pending)
     try c.encodeNullable(previousAfterCandles, forKey: .previousAfterCandles)
+    try c.encodeNullable(before, forKey: .before)
+    try c.encodeNullable(nextBefore, forKey: .nextBefore)
     try c.encode(apiVersion, forKey: .apiVersion)
   }
 

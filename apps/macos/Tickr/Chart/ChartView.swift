@@ -416,7 +416,7 @@ struct ChartView: View {
 
   /// The range as the apps' segmented switch (`.u-seg.mac.fit` on the Chart board).
   private var rangeChips: some View {
-    SegmentSwitch(options: ChartRange.allCases.map { ($0, Text(Self.title($0))) }, selection: $range, fit: true)
+    SegmentSwitch(options: ChartRange.offered.map { ($0, Text(Self.title($0))) }, selection: $range, fit: true)
       .tip(Text(L10n.Chart.rangeHelp))
       .accessibilityElement(children: .contain)
       .accessibilityLabel(Text(L10n.Chart.rangeLabel))
@@ -430,6 +430,7 @@ struct ChartView: View {
     case .oneMonth: L10n.Chart.rangeOneMonth
     case .threeMonths: L10n.Chart.rangeThreeMonths
     case .oneYear: L10n.Chart.rangeOneYear
+    case .fiveYears: L10n.Chart.rangeFiveYears
     }
   }
 
@@ -453,6 +454,7 @@ struct ChartView: View {
     case .d1: L10n.Chart.intervalDay
     case .w1: L10n.Chart.intervalWeek
     case .mo1: L10n.Chart.intervalMonth
+    case .q1: L10n.Chart.intervalQuarter
     default: timeframe.hours.map(L10n.Chart.intervalHours) ?? L10n.Chart.intervalMinutes(timeframe.minutes ?? 1)
     }
   }

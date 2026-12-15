@@ -933,7 +933,7 @@ private struct RangePicker: View {
   let chart: ChartModel
 
   var body: some View {
-    SegmentSwitch(options: ChartRange.allCases.map { ($0, Text(Self.title($0))) },
+    SegmentSwitch(options: ChartRange.offered.map { ($0, Text(Self.title($0))) },
       selection: Binding(get: { chart.range }, set: { chart.choose(range: $0) }))
       .accessibilityElement(children: .contain)
       .accessibilityLabel(Text(ChartText.range))
@@ -947,6 +947,7 @@ private struct RangePicker: View {
     case .oneMonth: ChartText.rangeOneMonth
     case .threeMonths: ChartText.rangeThreeMonths
     case .oneYear: ChartText.rangeOneYear
+    case .fiveYears: ChartText.rangeFiveYears
     }
   }
 }
