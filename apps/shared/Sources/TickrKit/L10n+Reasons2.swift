@@ -96,12 +96,12 @@ extension L10n {
   /// A refused entry's detail (`refusal.params`), after the rule's title. QUOTE_TIME_INVALID (values: seconds, limit)
   static var refusalReasonQuoteTimeInvalid: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.QUOTE_TIME_INVALID",
-      defaultValue: "Quote time {seconds} s ahead of the clock, limit {limit} s", bundle: bundle)
+      defaultValue: "Quote time {seconds}\u{00A0}s ahead of the clock, limit {limit}\u{00A0}s", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. QUOTE_STALE (values: age, limit)
   static var refusalReasonQuoteStale: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.QUOTE_STALE",
-      defaultValue: "Quote {age} s old, limit {limit} s", bundle: bundle)
+      defaultValue: "Quote {age}\u{00A0}s old, limit {limit}\u{00A0}s", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. PRICE_OUTSIDE_WINDOW (values: ask, entry_low, limit)
   static var refusalReasonPriceOutsideWindow: LocalizedStringResource {
@@ -160,7 +160,7 @@ extension L10n {
   /// A refused entry's detail (`refusal.params`), after the rule's title. EQUITY_UNKNOWN age (values: age, limit)
   static var refusalReasonEquityUnknownAge: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.EQUITY_UNKNOWN.age",
-      defaultValue: "Equity read {age} s ago, limit {limit} s", bundle: bundle)
+      defaultValue: "Equity read {age}\u{00A0}s ago, limit {limit}\u{00A0}s", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. EQUITY_UNKNOWN value (values: value)
   static var refusalReasonEquityUnknownValue: LocalizedStringResource {
@@ -175,7 +175,7 @@ extension L10n {
   /// A refused entry's detail (`refusal.params`), after the rule's title. BUYING_POWER_UNKNOWN age (values: age, limit)
   static var refusalReasonBuyingPowerUnknownAge: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.BUYING_POWER_UNKNOWN.age",
-      defaultValue: "Balance read {age} s ago, limit {limit} s", bundle: bundle)
+      defaultValue: "Balance read {age}\u{00A0}s ago, limit {limit}\u{00A0}s", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. BUYING_POWER_SHORT (values: value, free, buying_power, committed)
   static var refusalReasonBuyingPowerShort: LocalizedStringResource {

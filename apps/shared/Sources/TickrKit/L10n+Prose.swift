@@ -213,7 +213,7 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). reconcile_gap (values: since, until, seconds, max_gap)
   static var proseReasonReconcileGap: LocalizedStringResource {
     LocalizedStringResource("kit.prose.reconcile_gap",
-      defaultValue: "No reconciliation from {since} to {until} ({seconds} s, limit {max_gap} s)", bundle: bundle)
+      defaultValue: "No reconciliation from {since} to {until} ({seconds}\u{00A0}s, limit {max_gap}\u{00A0}s)", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). reconcile_mismatch (values: detail)
   static var proseReasonReconcileMismatch: LocalizedStringResource {

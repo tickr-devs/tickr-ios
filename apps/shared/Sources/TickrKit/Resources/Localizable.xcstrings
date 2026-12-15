@@ -2277,13 +2277,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot starts in %lld min"
+            "value" : "Bot starts in %lld min"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bot arranca en %lld min"
+            "value" : "El bot arranca en %lld min"
           }
         }
       }
@@ -3957,13 +3957,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ s"
+            "value" : "%@ s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ s"
+            "value" : "%@ s"
           }
         }
       }
@@ -5096,13 +5096,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No answer in %lld s"
+            "value" : "No answer in %lld s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin respuesta en %lld s"
+            "value" : "Sin respuesta en %lld s"
           }
         }
       }
@@ -6877,13 +6877,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cancel not picked up by the bot within %@ s"
+            "value" : "Cancel not picked up by the bot within %@ s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bot no recogió la cancelación en %@ s"
+            "value" : "El bot no recogió la cancelación en %@ s"
           }
         }
       }
@@ -8359,13 +8359,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No cancel could be sent for {seconds} s (request budget)"
+            "value" : "No cancel could be sent for {seconds} s (request budget)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo enviar ninguna cancelación durante {seconds} s (cupo de solicitudes)"
+            "value" : "No se pudo enviar ninguna cancelación durante {seconds} s (cupo de solicitudes)"
           }
         }
       }
@@ -8467,13 +8467,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The order's detail has been unreadable for {seconds} s; its state is unknown: check it in the {broker} app"
+            "value" : "The order's detail has been unreadable for {seconds} s; its state is unknown: check it in the {broker} app"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El detalle de la orden lleva {seconds} s ilegible; su estado es desconocido: revísala en la app de {broker}"
+            "value" : "El detalle de la orden lleva {seconds} s ilegible; su estado es desconocido: revísala en la app de {broker}"
           }
         }
       }
@@ -8521,13 +8521,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Closing order {order} for {quantity} {symbol} not filled in {seconds} s (filled {filled}, {state}); nothing more is sent: check the {broker} app (trading halt? no buyers?)"
+            "value" : "Closing order {order} for {quantity} {symbol} not filled in {seconds} s (filled {filled}, {state}); nothing more is sent: check the {broker} app (trading halt? no buyers?)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La orden de cierre {order} de {quantity} {symbol} no se ejecutó en {seconds} s (ejecutadas {filled}, {state}); no se envía nada más: revisa la app de {broker} (¿suspensión de cotización? ¿sin compradores?)"
+            "value" : "La orden de cierre {order} de {quantity} {symbol} no se ejecutó en {seconds} s (ejecutadas {filled}, {state}); no se envía nada más: revisa la app de {broker} (¿suspensión de cotización? ¿sin compradores?)"
           }
         }
       }
@@ -8575,13 +8575,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{broker} refused or ended the close of {quantity} {symbol} without a fill; it is offered again every {seconds} s until the position is closed"
+            "value" : "{broker} refused or ended the close of {quantity} {symbol} without a fill; it is offered again every {seconds} s until the position is closed"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{broker} rechazó o terminó el cierre de {quantity} {symbol} sin ejecución; se ofrece de nuevo cada {seconds} s hasta cerrar la posición"
+            "value" : "{broker} rechazó o terminó el cierre de {quantity} {symbol} sin ejecución; se ofrece de nuevo cada {seconds} s hasta cerrar la posición"
           }
         }
       }
@@ -8593,13 +8593,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The close of {quantity} {symbol} is not filled after {attempts} attempts; it is offered again every {seconds} s until the position is closed"
+            "value" : "The close of {quantity} {symbol} is not filled after {attempts} attempts; it is offered again every {seconds} s until the position is closed"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} intentos; se ofrece de nuevo cada {seconds} s hasta cerrar la posición"
+            "value" : "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} intentos; se ofrece de nuevo cada {seconds} s hasta cerrar la posición"
           }
         }
       }
@@ -8989,13 +8989,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The stop's cancel was sent and its detail has been unreadable for {seconds} s: the stop may be gone and nothing is sold; check the position in the {broker} app"
+            "value" : "The stop's cancel was sent and its detail has been unreadable for {seconds} s: the stop may be gone and nothing is sold; check the position in the {broker} app"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se envió la cancelación del stop y su detalle lleva {seconds} s ilegible: puede que el stop ya no exista y no se vende nada; revisa la posición en la app de {broker}"
+            "value" : "Se envió la cancelación del stop y su detalle lleva {seconds} s ilegible: puede que el stop ya no exista y no se vende nada; revisa la posición en la app de {broker}"
           }
         }
       }
@@ -9079,13 +9079,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No verified stop for {seconds} s and the close was refused: close the position in the {broker} app"
+            "value" : "No verified stop for {seconds} s and the close was refused: close the position in the {broker} app"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin stop verificado durante {seconds} s y se rechazó el cierre: cierra la posición en la app de {broker}"
+            "value" : "Sin stop verificado durante {seconds} s y se rechazó el cierre: cierra la posición en la app de {broker}"
           }
         }
       }
@@ -9097,13 +9097,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No verified stop for {seconds} s: closing the position"
+            "value" : "No verified stop for {seconds} s: closing the position"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin stop verificado durante {seconds} s: cerrando la posición"
+            "value" : "Sin stop verificado durante {seconds} s: cerrando la posición"
           }
         }
       }
@@ -9115,13 +9115,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No verified stop for {seconds} s and a stop's detail cannot be read: that stop is kept and nothing is sold; close the position in the {broker} app"
+            "value" : "No verified stop for {seconds} s and a stop's detail cannot be read: that stop is kept and nothing is sold; close the position in the {broker} app"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin stop verificado durante {seconds} s y no se puede leer el detalle de un stop: ese stop se mantiene y no se vende nada; cierra la posición en la app de {broker}"
+            "value" : "Sin stop verificado durante {seconds} s y no se puede leer el detalle de un stop: ese stop se mantiene y no se vende nada; cierra la posición en la app de {broker}"
           }
         }
       }
@@ -12787,13 +12787,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Market data for {symbols} is delayed by {minutes} min; the chart shows live data only"
+            "value" : "Market data for {symbols} is delayed by {minutes} min; the chart shows live data only"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los datos de mercado de {symbols} tienen un retraso de {minutes} min; el gráfico muestra solo datos en vivo"
+            "value" : "Los datos de mercado de {symbols} tienen un retraso de {minutes} min; el gráfico muestra solo datos en vivo"
           }
         }
       }
@@ -13219,13 +13219,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Expired: requested {seconds} s ago (limit {limit} s)"
+            "value" : "Expired: requested {seconds} s ago (limit {limit} s)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vencido: solicitado hace {seconds} s (límite {limit} s)"
+            "value" : "Vencido: solicitado hace {seconds} s (límite {limit} s)"
           }
         }
       }
@@ -13273,13 +13273,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requested {seconds} s in the future"
+            "value" : "Requested {seconds} s in the future"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solicitado {seconds} s en el futuro"
+            "value" : "Solicitado {seconds} s en el futuro"
           }
         }
       }
@@ -15307,13 +15307,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No reconciliation from {since} to {until} ({seconds} s, limit {max_gap} s)"
+            "value" : "No reconciliation from {since} to {until} ({seconds} s, limit {max_gap} s)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin conciliación desde {since} hasta {until} ({seconds} s, límite {max_gap} s)"
+            "value" : "Sin conciliación desde {since} hasta {until} ({seconds} s, límite {max_gap} s)"
           }
         }
       }
@@ -15973,13 +15973,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The start command did not answer within {seconds} s"
+            "value" : "The start command did not answer within {seconds} s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El comando de inicio no respondió en {seconds} s"
+            "value" : "El comando de inicio no respondió en {seconds} s"
           }
         }
       }
@@ -15991,13 +15991,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The start command did not answer within {seconds} s (the operator stop was cleared, so the next scheduled start runs)"
+            "value" : "The start command did not answer within {seconds} s (the operator stop was cleared, so the next scheduled start runs)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El comando de inicio no respondió en {seconds} s (se quitó la parada del operador, así que el próximo inicio programado se ejecuta)"
+            "value" : "El comando de inicio no respondió en {seconds} s (se quitó la parada del operador, así que el próximo inicio programado se ejecuta)"
           }
         }
       }
@@ -16782,13 +16782,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last broker read {age} s ago, limit {limit} s"
+            "value" : "Last broker read {age} s ago, limit {limit} s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Última lectura del bróker hace {age} s, límite {limit} s"
+            "value" : "Última lectura del bróker hace {age} s, límite {limit} s"
           }
         }
       }
@@ -16836,13 +16836,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Balance read {age} s ago, limit {limit} s"
+            "value" : "Balance read {age} s ago, limit {limit} s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saldo leído hace {age} s, límite {limit} s"
+            "value" : "Saldo leído hace {age} s, límite {limit} s"
           }
         }
       }
@@ -16872,13 +16872,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The last broker read is {seconds} s in the future"
+            "value" : "The last broker read is {seconds} s in the future"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La última lectura del bróker está {seconds} s en el futuro"
+            "value" : "La última lectura del bróker está {seconds} s en el futuro"
           }
         }
       }
@@ -17034,13 +17034,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Equity read {age} s ago, limit {limit} s"
+            "value" : "Equity read {age} s ago, limit {limit} s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Capital leído hace {age} s, límite {limit} s"
+            "value" : "Capital leído hace {age} s, límite {limit} s"
           }
         }
       }
@@ -17322,13 +17322,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quote {age} s old, limit {limit} s"
+            "value" : "Quote {age} s old, limit {limit} s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cotización de hace {age} s, límite {limit} s"
+            "value" : "Cotización de hace {age} s, límite {limit} s"
           }
         }
       }
@@ -17358,13 +17358,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quote time {seconds} s ahead of the clock, limit {limit} s"
+            "value" : "Quote time {seconds} s ahead of the clock, limit {limit} s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hora de cotización {seconds} s adelantada al reloj, límite {limit} s"
+            "value" : "Hora de cotización {seconds} s adelantada al reloj, límite {limit} s"
           }
         }
       }
@@ -19061,13 +19061,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "confirmed in %@ s"
+            "value" : "confirmed in %@ s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "confirmado en %@ s"
+            "value" : "confirmado en %@ s"
           }
         }
       }
@@ -21863,13 +21863,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld h ago"
+            "value" : "%lld h ago"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hace %lld h"
+            "value" : "hace %lld h"
           }
         }
       }
@@ -21948,13 +21948,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New entries blocked: needs a broker read under %@ s"
+            "value" : "New entries blocked: needs a broker read under %@ s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entradas nuevas bloqueadas: hace falta una lectura del bróker de menos de %@ s"
+            "value" : "Entradas nuevas bloqueadas: hace falta una lectura del bróker de menos de %@ s"
           }
         }
       }
@@ -21965,13 +21965,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New entries need a broker read under %@ s"
+            "value" : "New entries need a broker read under %@ s"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las entradas nuevas necesitan una lectura del bróker de menos de %@ s"
+            "value" : "Las entradas nuevas necesitan una lectura del bróker de menos de %@ s"
           }
         }
       }
@@ -21999,13 +21999,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld min ago"
+            "value" : "%lld min ago"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hace %lld min"
+            "value" : "hace %lld min"
           }
         }
       }
@@ -22288,13 +22288,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld s ago"
+            "value" : "%lld s ago"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hace %lld s"
+            "value" : "hace %lld s"
           }
         }
       }

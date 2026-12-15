@@ -48,7 +48,7 @@ struct ConnectionStateTests {
     let card = try #require(message(.connected, nextRead: now.addingTimeInterval(3), answered: 9.8))
     #expect(card.kind == .slow && card.health == .warning)
     #expect(String(localized: card.title) == "Your bot’s server is slow")
-    #expect(String(localized: card.line(now: now)) == "It answered in 9.8 s. Data may lag a little.")
+    #expect(String(localized: card.line(now: now)) == "It answered in 9.8\u{00A0}s. Data may lag a little.")
     #expect(card.footer(now: now) == nil)
     #expect(card.chain(now: now).map(\.health) == [.ok, .warning, .ok, .unknown])
   }
@@ -172,7 +172,7 @@ struct ConnectionStateTests {
   func tryTimeout() {
     let failure = ReadFailure.tryTimedOut
     #expect(failure.cause == .noAnswer)
-    #expect(failure.detail == "No answer in 10 s")
+    #expect(failure.detail == "No answer in 10\u{00A0}s")
     var reads = ReadFailures()
     reads.failed(failure, hadAnswer: true, at: now)
     #expect(reads.inRow == 1 && reads.failingSince == now)

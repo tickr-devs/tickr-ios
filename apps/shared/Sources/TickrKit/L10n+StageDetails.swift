@@ -160,7 +160,7 @@ extension L10n {
   }
   /// Seconds to the stop's confirmation.
   static func stageConfirmedAfter(_ seconds: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.stage.confirmedAfter", defaultValue: "confirmed in \(seconds) s", bundle: bundle)
+    LocalizedStringResource("kit.stage.confirmedAfter", defaultValue: "confirmed in \(seconds)\u{00A0}s", bundle: bundle)
   }
   /// Whether the bot's records agree with the broker.
   static var stageRecords: LocalizedStringResource {

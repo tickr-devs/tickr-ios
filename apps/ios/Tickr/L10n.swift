@@ -667,7 +667,7 @@ enum L10n {
         defaultValue: "The bot's broker read is not available.", bundle: L10n.bundle)
     }
     static func seconds(_ value: String) -> LocalizedStringResource {
-      LocalizedStringResource("risk.seconds", defaultValue: "\(value) s", bundle: L10n.bundle)
+      LocalizedStringResource("risk.seconds", defaultValue: "\(value)\u{00A0}s", bundle: L10n.bundle)
     }
     static var settingsFailed: LocalizedStringResource {
       LocalizedStringResource("risk.settingsFailed", defaultValue: "Couldn't read the bot's settings", bundle: L10n.bundle)
@@ -679,7 +679,7 @@ enum L10n {
       LocalizedStringResource("risk.flatten", defaultValue: "Close all", bundle: L10n.bundle)
     }
     static func beforeClose(_ minutes: Int) -> LocalizedStringResource {
-      LocalizedStringResource("risk.beforeClose", defaultValue: "\(minutes) min before close", bundle: L10n.bundle)
+      LocalizedStringResource("risk.beforeClose", defaultValue: "\(minutes)\u{00A0}min before close", bundle: L10n.bundle)
     }
   }
 

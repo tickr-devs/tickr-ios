@@ -305,7 +305,7 @@ extension L10n {
   }
   /// An answer's time; argument: seconds to a tenth ("9.8").
   static func connectionAnswerSeconds(_ seconds: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.answerSeconds", defaultValue: "\(seconds) s", bundle: bundle)
+    LocalizedStringResource("kit.connection.answerSeconds", defaultValue: "\(seconds)\u{00A0}s", bundle: bundle)
   }
   /// What the numbers carry while the link is down; argument: the last answer's time ("12:23").
   static func connectionAsOf(_ time: String) -> LocalizedStringResource {
@@ -313,7 +313,7 @@ extension L10n {
   }
   /// Why a Try now failed: nothing answered in its time; argument: seconds.
   static func connectionTryTimeout(_ seconds: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.tryTimeout", defaultValue: "No answer in \(seconds) s", bundle: bundle)
+    LocalizedStringResource("kit.connection.tryTimeout", defaultValue: "No answer in \(seconds)\u{00A0}s", bundle: bundle)
   }
   /// The line when the API answers but the bot has written no status.
   static var connectionNoBotStatusBody: LocalizedStringResource {

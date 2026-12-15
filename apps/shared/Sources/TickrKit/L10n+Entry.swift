@@ -47,7 +47,7 @@ public enum EntryText {
   /// within 120 s". The entry still works.
   public static func cancelLapsed(_ seconds: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.entry.cancelLapsed",
-      defaultValue: "Cancel not picked up by the bot within \(seconds) s", bundle: L10n.bundle)
+      defaultValue: "Cancel not picked up by the bot within \(seconds)\u{00A0}s", bundle: L10n.bundle)
   }
   /// Under a cancelled entry.
   public static var noPosition: LocalizedStringResource {

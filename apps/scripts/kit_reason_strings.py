@@ -168,16 +168,16 @@ GROUPS = [
             ),
             (
                 "detail_unreadable",
-                "The order's detail has been unreadable for {seconds} s; its state is unknown: "
+                "The order's detail has been unreadable for {seconds}\u00a0s; its state is unknown: "
                 "check it in the {broker} app",
-                "El detalle de la orden lleva {seconds} s ilegible; su estado es desconocido: "
+                "El detalle de la orden lleva {seconds}\u00a0s ilegible; su estado es desconocido: "
                 "revísala en la app de {broker}",
             ),
             (
                 "stop_cancel_unconfirmed",
-                "The stop's cancel was sent and its detail has been unreadable for {seconds} s: "
+                "The stop's cancel was sent and its detail has been unreadable for {seconds}\u00a0s: "
                 "the stop may be gone and nothing is sold; check the position in the {broker} app",
-                "Se envió la cancelación del stop y su detalle lleva {seconds} s ilegible: puede "
+                "Se envió la cancelación del stop y su detalle lleva {seconds}\u00a0s ilegible: puede "
                 "que el stop ya no exista y no se vende nada; revisa la posición en la app de "
                 "{broker}",
             ),
@@ -239,21 +239,21 @@ GROUPS = [
             ),
             (
                 "unprotected_close_by_hand",
-                "No verified stop for {seconds} s and the close was refused: "
+                "No verified stop for {seconds}\u00a0s and the close was refused: "
                 "close the position in the {broker} app",
-                "Sin stop verificado durante {seconds} s y se rechazó el cierre: cierra la "
+                "Sin stop verificado durante {seconds}\u00a0s y se rechazó el cierre: cierra la "
                 "posición en la app de {broker}",
             ),
             (
                 "unprotected_exiting",
-                "No verified stop for {seconds} s: closing the position",
-                "Sin stop verificado durante {seconds} s: cerrando la posición",
+                "No verified stop for {seconds}\u00a0s: closing the position",
+                "Sin stop verificado durante {seconds}\u00a0s: cerrando la posición",
             ),
             (
                 "unprotected_stop_unreadable",
-                "No verified stop for {seconds} s and a stop's detail cannot be read: that stop "
+                "No verified stop for {seconds}\u00a0s and a stop's detail cannot be read: that stop "
                 "is kept and nothing is sold; close the position in the {broker} app",
-                "Sin stop verificado durante {seconds} s y no se puede leer el detalle de un "
+                "Sin stop verificado durante {seconds}\u00a0s y no se puede leer el detalle de un "
                 "stop: ese stop se mantiene y no se vende nada; cierra la posición en la app de "
                 "{broker}",
             ),
@@ -291,8 +291,8 @@ GROUPS = [
             ),
             (
                 "cancel_not_sent",
-                "No cancel could be sent for {seconds} s (request budget)",
-                "No se pudo enviar ninguna cancelación durante {seconds} s (cupo de solicitudes)",
+                "No cancel could be sent for {seconds}\u00a0s (request budget)",
+                "No se pudo enviar ninguna cancelación durante {seconds}\u00a0s (cupo de solicitudes)",
             ),
             (
                 "given_up_order_filled",
@@ -354,10 +354,10 @@ GROUPS = [
             ),
             (
                 "exit_not_filled",
-                "Closing order {order} for {quantity} {symbol} not filled in {seconds} s "
+                "Closing order {order} for {quantity} {symbol} not filled in {seconds}\u00a0s "
                 "(filled {filled}, {state}); nothing more is sent: check the {broker} app "
                 "(trading halt? no buyers?)",
-                "La orden de cierre {order} de {quantity} {symbol} no se ejecutó en {seconds} s "
+                "La orden de cierre {order} de {quantity} {symbol} no se ejecutó en {seconds}\u00a0s "
                 "(ejecutadas {filled}, {state}); no se envía nada más: revisa la app de {broker} "
                 "(¿suspensión de cotización? ¿sin compradores?)",
             ),
@@ -371,16 +371,16 @@ GROUPS = [
             (
                 "extended_exit_ended",
                 "{broker} refused or ended the close of {quantity} {symbol} without a fill; it is "
-                "offered again every {seconds} s until the position is closed",
+                "offered again every {seconds}\u00a0s until the position is closed",
                 "{broker} rechazó o terminó el cierre de {quantity} {symbol} sin ejecución; se "
-                "ofrece de nuevo cada {seconds} s hasta cerrar la posición",
+                "ofrece de nuevo cada {seconds}\u00a0s hasta cerrar la posición",
             ),
             (
                 "extended_exit_slow",
                 "The close of {quantity} {symbol} is not filled after {attempts} attempts; it is "
-                "offered again every {seconds} s until the position is closed",
+                "offered again every {seconds}\u00a0s until the position is closed",
                 "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} intentos; se "
-                "ofrece de nuevo cada {seconds} s hasta cerrar la posición",
+                "ofrece de nuevo cada {seconds}\u00a0s hasta cerrar la posición",
             ),
             (
                 "watch_blind",
@@ -454,13 +454,13 @@ GROUPS = [
         [
             (
                 "CLOCK_INVALID",
-                "The last broker read is {seconds} s in the future",
-                "La última lectura del bróker está {seconds} s en el futuro",
+                "The last broker read is {seconds}\u00a0s in the future",
+                "La última lectura del bróker está {seconds}\u00a0s en el futuro",
             ),
             (
                 "BROKER_READ_STALE",
-                "Last broker read {age} s ago, limit {limit} s",
-                "Última lectura del bróker hace {age} s, límite {limit} s",
+                "Last broker read {age}\u00a0s ago, limit {limit}\u00a0s",
+                "Última lectura del bróker hace {age}\u00a0s, límite {limit}\u00a0s",
             ),
             (
                 "CALENDAR_DAY_MISMATCH",
@@ -549,13 +549,13 @@ GROUPS = [
             ),
             (
                 "QUOTE_TIME_INVALID",
-                "Quote time {seconds} s ahead of the clock, limit {limit} s",
-                "Hora de cotización {seconds} s adelantada al reloj, límite {limit} s",
+                "Quote time {seconds}\u00a0s ahead of the clock, limit {limit}\u00a0s",
+                "Hora de cotización {seconds}\u00a0s adelantada al reloj, límite {limit}\u00a0s",
             ),
             (
                 "QUOTE_STALE",
-                "Quote {age} s old, limit {limit} s",
-                "Cotización de hace {age} s, límite {limit} s",
+                "Quote {age}\u00a0s old, limit {limit}\u00a0s",
+                "Cotización de hace {age}\u00a0s, límite {limit}\u00a0s",
             ),
             (
                 "PRICE_OUTSIDE_WINDOW",
@@ -620,8 +620,8 @@ GROUPS = [
             ),
             (
                 "EQUITY_UNKNOWN",
-                "Equity read {age} s ago, limit {limit} s",
-                "Capital leído hace {age} s, límite {limit} s",
+                "Equity read {age}\u00a0s ago, limit {limit}\u00a0s",
+                "Capital leído hace {age}\u00a0s, límite {limit}\u00a0s",
                 "age",
             ),
             (
@@ -637,8 +637,8 @@ GROUPS = [
             ),
             (
                 "BUYING_POWER_UNKNOWN",
-                "Balance read {age} s ago, limit {limit} s",
-                "Saldo leído hace {age} s, límite {limit} s",
+                "Balance read {age}\u00a0s ago, limit {limit}\u00a0s",
+                "Saldo leído hace {age}\u00a0s, límite {limit}\u00a0s",
                 "age",
             ),
             (
@@ -833,8 +833,8 @@ GROUPS = [
             ("calendar_error", "Calendar: {detail}", "Calendario: {detail}"),
             (
                 "reconcile_gap",
-                "No reconciliation from {since} to {until} ({seconds} s, limit {max_gap} s)",
-                "Sin conciliación desde {since} hasta {until} ({seconds} s, límite {max_gap} s)",
+                "No reconciliation from {since} to {until} ({seconds}\u00a0s, limit {max_gap}\u00a0s)",
+                "Sin conciliación desde {since} hasta {until} ({seconds}\u00a0s, límite {max_gap}\u00a0s)",
             ),
             ("reconcile_mismatch", "Reconciliation: {detail}", "Conciliación: {detail}"),
             (
@@ -1053,15 +1053,15 @@ GROUPS = [
             ),
             (
                 "start_timeout_cleared",
-                "The start command did not answer within {seconds} s (the operator stop was "
+                "The start command did not answer within {seconds}\u00a0s (the operator stop was "
                 "cleared, so the next scheduled start runs)",
-                "El comando de inicio no respondió en {seconds} s (se quitó la parada del "
+                "El comando de inicio no respondió en {seconds}\u00a0s (se quitó la parada del "
                 "operador, así que el próximo inicio programado se ejecuta)",
             ),
             (
                 "start_timeout",
-                "The start command did not answer within {seconds} s",
-                "El comando de inicio no respondió en {seconds} s",
+                "The start command did not answer within {seconds}\u00a0s",
+                "El comando de inicio no respondió en {seconds}\u00a0s",
             ),
             (
                 "start_failed_cleared",
@@ -1505,9 +1505,9 @@ GROUPS = [
             ),
             (
                 "chart_data_delayed",
-                "Market data for {symbols} is delayed by {minutes} min; the chart shows live data "
+                "Market data for {symbols} is delayed by {minutes}\u00a0min; the chart shows live data "
                 "only",
-                "Los datos de mercado de {symbols} tienen un retraso de {minutes} min; el gráfico "
+                "Los datos de mercado de {symbols} tienen un retraso de {minutes}\u00a0min; el gráfico "
                 "muestra solo datos en vivo",
             ),
             (
@@ -1924,13 +1924,13 @@ GROUPS = [
             ),
             (
                 "command_from_future",
-                "Requested {seconds} s in the future",
-                "Solicitado {seconds} s en el futuro",
+                "Requested {seconds}\u00a0s in the future",
+                "Solicitado {seconds}\u00a0s en el futuro",
             ),
             (
                 "command_expired",
-                "Expired: requested {seconds} s ago (limit {limit} s)",
-                "Vencido: solicitado hace {seconds} s (límite {limit} s)",
+                "Expired: requested {seconds}\u00a0s ago (limit {limit}\u00a0s)",
+                "Vencido: solicitado hace {seconds}\u00a0s (límite {limit}\u00a0s)",
             ),
             (
                 "not_for_bot",
@@ -2037,6 +2037,11 @@ def swift_names(names):
     return ", ".join(f".{param_case(n)}" for n in names)
 
 
+def swift_text(text):
+    """A sentence as a Swift string literal's body: a no-break space is written as its escape."""
+    return text.replace("\u00a0", "\\u{00A0}")
+
+
 def l10n_name(enum, code, variant=""):
     return f"{enum[:1].lower()}{enum[1:]}{pascal(code)}{pascal(variant)}"
 
@@ -2061,7 +2066,7 @@ def l10n_files(part):
             f"  /// {doc}" + (f" (values: {', '.join(names)})" if names else ""),
             f"  static var {l10n_name(enum, code, variant)}: LocalizedStringResource {{",
             f'    LocalizedStringResource("{key}",',
-            *line_length_exemption(f'      defaultValue: "{en}", bundle: bundle)'),
+            *line_length_exemption(f'      defaultValue: "{swift_text(en)}", bundle: bundle)'),
             "  }",
         ]
         if len(out) + len(entry) + 1 > FILE_LINES:

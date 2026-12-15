@@ -31,13 +31,13 @@ public enum SystemText {
   // MARK: ages
 
   public static func secondsAgo(_ value: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.system.secondsAgo", defaultValue: "\(value) s ago", bundle: bundle)
+    LocalizedStringResource("kit.system.secondsAgo", defaultValue: "\(value)\u{00A0}s ago", bundle: bundle)
   }
   public static func minutesAgo(_ value: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.system.minutesAgo", defaultValue: "\(value) min ago", bundle: bundle)
+    LocalizedStringResource("kit.system.minutesAgo", defaultValue: "\(value)\u{00A0}min ago", bundle: bundle)
   }
   public static func hoursAgo(_ value: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.system.hoursAgo", defaultValue: "\(value) h ago", bundle: bundle)
+    LocalizedStringResource("kit.system.hoursAgo", defaultValue: "\(value)\u{00A0}h ago", bundle: bundle)
   }
   public static func ago(_ age: SystemCard.Age) -> LocalizedStringResource {
     switch age {
@@ -55,12 +55,12 @@ public enum SystemText {
   /// Under an aging link: the read age new entries need.
   public static func linkNote(_ seconds: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.system.linkNote",
-      defaultValue: "New entries need a broker read under \(seconds) s", bundle: bundle)
+      defaultValue: "New entries need a broker read under \(seconds)\u{00A0}s", bundle: bundle)
   }
   /// Under a stale link: new entries are blocked until a read is that young again.
   public static func linkBlocked(_ seconds: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.system.linkBlocked",
-      defaultValue: "New entries blocked: needs a broker read under \(seconds) s", bundle: bundle)
+      defaultValue: "New entries blocked: needs a broker read under \(seconds)\u{00A0}s", bundle: bundle)
   }
   public static var streamFresh: LocalizedStringResource {
     LocalizedStringResource("kit.system.streamFresh", defaultValue: "Quotes live", bundle: bundle)

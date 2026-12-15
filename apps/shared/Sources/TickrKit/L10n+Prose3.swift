@@ -127,7 +127,8 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). chart_data_delayed (values: symbols, minutes)
   static var proseReasonChartDataDelayed: LocalizedStringResource {
     LocalizedStringResource("kit.prose.chart_data_delayed",
-      defaultValue: "Market data for {symbols} is delayed by {minutes} min; the chart shows live data only", bundle: bundle)
+      // swiftlint:disable:next line_length
+      defaultValue: "Market data for {symbols} is delayed by {minutes}\u{00A0}min; the chart shows live data only", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). chart_data_delayed plain
   static var proseReasonChartDataDelayedPlain: LocalizedStringResource {

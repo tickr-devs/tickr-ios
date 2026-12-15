@@ -24,7 +24,7 @@ import Testing
       {"error": "unavailable", "cause": "market data is delayed: data delayed by 15 min for ABCD",
        "api_version": 1, "cause_codes": [{"code": "chart_data_delayed", "params": {"minutes": "15", "symbols": "ABCD"}}]}
       """)
-    #expect(delayed.causeText == "Market data for ABCD is delayed by 15 min; the chart shows live data only")
+    #expect(delayed.causeText == "Market data for ABCD is delayed by 15\u{00A0}min; the chart shows live data only")
     #expect(ProseReason.chartDataDelayed.text(["detail": "x"]) == "Market data is delayed; the chart shows live data only")
   }
 
