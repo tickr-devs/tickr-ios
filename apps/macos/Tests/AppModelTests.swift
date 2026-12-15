@@ -705,11 +705,13 @@ struct AppModelTests {
     #expect(BotAction.stopBot.command == .stopBot)
     #expect(BotAction.pauseEntries.command == .entryStop(on: true))
     #expect(BotAction.resumeEntries.command == .entryStop(on: false))
+    #expect(BotAction.soldByHand(symbol: "ABCD").command == .soldByHand("ABCD"))
+    #expect(BotAction.soldByHand(symbol: "ABCD").press == .hold(seconds: Tokens.Hold.closeSeconds))
   }
 
   @Test("Every command that closes or stops asks first; pausing and resuming act at once")
   func closingAndStoppingAsk() {
-    for action in [BotAction.flatten(symbol: "ABCD"), .closeAll, .stopBot] {
+    for action in [BotAction.flatten(symbol: "ABCD"), .closeAll, .stopBot, .soldByHand(symbol: "ABCD")] {
       #expect(action.needsConfirmation && action.isDestructive)
     }
     #expect(!BotAction.pauseEntries.needsConfirmation && !BotAction.resumeEntries.needsConfirmation)
@@ -744,6 +746,8 @@ struct AppModelTests {
   func actionsHaveTheirTiers() {
     #expect(BotAction.pauseEntries.tier == .secondary(.warning))
     #expect(BotAction.resumeEntries.tier == .secondary(.accent))
+    #expect(BotAction.soldByHand(symbol: "ABCD").tier == .secondary(.warning))
+    #expect(BotAction.soldByHand(symbol: "ABCD").tone == .warning)
     for action in [BotAction.flatten(symbol: "ABCD"), .closeAll, .stopBot] {
       #expect(action.tier == .destructive)
     }

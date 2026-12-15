@@ -44,7 +44,11 @@ final class AppModel {
       restart()
     }
   }
-  private(set) var response: StatusResponseV1?
+  private(set) var response: StatusResponseV1? {
+    didSet { handSale.follow(response?.status) }
+  }
+  /// The positions whose "Did you sell it by hand?" was answered "I did not sell it".
+  var handSale = HandSaleAnswers()
   /// The /status reads that failed in a row since the last answer (`ReadFailures`).
   private(set) var reads = ReadFailures()
   /// Why /status can't be read, once that is more than one passing failure; nil after an answer.

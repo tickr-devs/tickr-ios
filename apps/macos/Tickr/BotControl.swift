@@ -7,6 +7,9 @@ enum BotAction: Identifiable, Equatable {
   case pauseEntries, resumeEntries, flatten(symbol: String), closeAll, stopBot
   /// Cancel one working entry order (mockup v160): the row it was pressed on.
   case cancelEntry(EntryRow)
+  /// The broker holds none of the position: it was sold by hand, and the bot closes its trade
+  /// from the broker's fills (`HandSaleQuestion`).
+  case soldByHand(symbol: String)
 
   /// Ids of the actions (SwiftUI identity only); a flatten action's id ends with its symbol.
   static let pauseID = "pause"
@@ -15,6 +18,7 @@ enum BotAction: Identifiable, Equatable {
   static let closeAllID = "close-all"
   static let stopID = "stop"
   static let cancelEntryPrefix = "cancel-entry-"
+  static let soldByHandPrefix = "sold-by-hand-"
 
   var id: String {
     switch self {
@@ -24,6 +28,7 @@ enum BotAction: Identifiable, Equatable {
     case .closeAll: return Self.closeAllID
     case .stopBot: return Self.stopID
     case .cancelEntry(let row): return Self.cancelEntryPrefix + row.symbol
+    case .soldByHand(let symbol): return Self.soldByHandPrefix + symbol
     }
   }
 
@@ -37,6 +42,7 @@ enum BotAction: Identifiable, Equatable {
     case .closeAll: return .emergency
     case .stopBot: return .stopBot
     case .cancelEntry(let row): return .cancelEntry(row.symbol)
+    case .soldByHand(let symbol): return .soldByHand(symbol)
     }
   }
 
@@ -49,6 +55,7 @@ enum BotAction: Identifiable, Equatable {
     case .closeAll: return L10n.Bot.flattenAll
     case .stopBot: return L10n.Bot.stopBot
     case .cancelEntry: return EntryText.cancel
+    case .soldByHand: return HandSaleText.yes
     }
   }
 
@@ -80,22 +87,25 @@ enum BotAction: Identifiable, Equatable {
     case .flatten, .closeAll: return Self.flattenSymbol
     case .stopBot: return Self.stopSymbol
     case .cancelEntry: return EntryLook.cancelSymbol
+    case .soldByHand: return HandSaleQuestion.answerSymbol
     }
   }
 
   /// The action's look among the commands: pausing and resuming are secondary, their glyph in the
-  /// action's tone (amber pause, teal resume); the rest close or stop and are destructive.
+  /// action's tone (amber pause, teal resume); so is the answer "I sold it" (amber), as it sells
+  /// nothing: the bot only records the owner's own sale at the broker. The rest close or stop and
+  /// are destructive.
   var tier: CommandButtonStyle.Tier {
     switch self {
     case .resumeEntries: return .secondary(.accent)
-    case .pauseEntries: return .secondary(.warning)
+    case .pauseEntries, .soldByHand: return .secondary(.warning)
     case .flatten, .closeAll, .stopBot, .cancelEntry: return .destructive
     }
   }
 
   var isDestructive: Bool {
     switch self {
-    case .flatten, .closeAll, .stopBot, .cancelEntry: return true
+    case .flatten, .closeAll, .stopBot, .cancelEntry, .soldByHand: return true
     case .pauseEntries, .resumeEntries: return false
     }
   }
@@ -111,15 +121,16 @@ enum BotAction: Identifiable, Equatable {
     case .pauseEntries, .cancelEntry: return .tap
     case .resumeEntries: return .hold(seconds: Tokens.Hold.startSeconds)
     case .stopBot: return .hold(seconds: Tokens.Hold.stopSeconds)
-    case .flatten: return .hold(seconds: Tokens.Hold.closeSeconds)
+    case .flatten, .soldByHand: return .hold(seconds: Tokens.Hold.closeSeconds)
     case .closeAll: return .hold(seconds: Tokens.Hold.closeAllSeconds)
     }
   }
 
-  /// The card's tone: amber pauses, teal resumes, red cannot be undone.
+  /// The card's tone: amber pauses, teal resumes, red cannot be undone. The answer "I sold it" is
+  /// amber: it cannot be undone either, but it sells nothing, it records a sale already made.
   var tone: Tone {
     switch self {
-    case .pauseEntries: return .warning
+    case .pauseEntries, .soldByHand: return .warning
     case .resumeEntries: return .accent
     case .flatten, .closeAll, .stopBot, .cancelEntry: return .loss
     }
@@ -133,6 +144,7 @@ enum BotAction: Identifiable, Equatable {
     case .closeAll: return String(localized: L10n.Bot.flattenAllQuestion)
     case .stopBot: return String(localized: L10n.Bot.stopQuestion)
     case .cancelEntry(let row): return String(localized: EntryText.question(row.symbol))
+    case .soldByHand: return String(localized: HandSaleText.question)
     }
   }
 
@@ -150,6 +162,8 @@ enum BotAction: Identifiable, Equatable {
       return String(localized: L10n.Bot.stopExplanation)
     case .cancelEntry(let row):
       return String(localized: EntryText.explanation(Shares.text(row.quantity), Money.price(row.limitPrice)))
+    case .soldByHand:
+      return String(localized: HandSaleText.yesLine)
     }
   }
 
@@ -258,6 +272,8 @@ struct BotCommandCard: View {
         CommandCardText.closeAllLine(Money.usd(Self.worth(rows))))
     case .cancelEntry(let row):
       return (CommandCardText.cancelTitle(row.symbol), CommandCardText.cancelDone, CommandCardText.cancelLine)
+    case .soldByHand:
+      return (HandSaleText.yes, HandSaleText.yesDone, HandSaleText.yesLine)
     }
   }
 
