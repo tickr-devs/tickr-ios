@@ -25,9 +25,12 @@ struct ElapsedTests {
   @Test("Countdowns keep each number with its unit: \"2 min 14 s\" never wraps inside a pair")
   func countdownsNoBreak() {
     let joined = "\u{00A0}"
-    for text in [ConnectionCountdown.text(seconds: 45), ConnectionCountdown.text(seconds: 134),
-                 ConnectionCountdown.text(seconds: 3_900), String(localized: L10n.countdownHoursMinutes(4, 5)),
-                 String(localized: L10n.countdownMinutes(42))] {
+    let texts = [
+      ConnectionCountdown.text(seconds: 45), ConnectionCountdown.text(seconds: 134),
+      ConnectionCountdown.text(seconds: 3_900), String(localized: L10n.countdownHoursMinutes(4, 5)),
+      String(localized: L10n.countdownMinutes(42)),
+    ]
+    for text in texts {
       let pairs = text.split(separator: " ")
       #expect(pairs.allSatisfy { $0.contains(joined) }, "\(text)")
     }
