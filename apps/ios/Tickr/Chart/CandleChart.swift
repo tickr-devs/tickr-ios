@@ -1593,6 +1593,7 @@ enum ChartFormat {
     case .d1: ChartText.d1
     case .w1: ChartText.w1
     case .mo1: ChartText.mo1
+    case .q1: ChartText.q1
     }
   }
 }

@@ -10,6 +10,11 @@ public enum ChartRange: String, Codable, Sendable, CaseIterable {
   case oneMonth = "1m"
   case threeMonths = "3m"
   case oneYear = "1y"
+  /// Five years, served for paging back through history; not offered in the range picker yet.
+  case fiveYears = "5y"
+
+  /// The ranges the range picker offers, shortest first.
+  public static let offered: [ChartRange] = [.oneDay, .fiveDays, .oneMonth, .threeMonths, .oneYear]
 
   /// Candle lengths the apps offer for this range, shortest first (the Chart boards of the
   /// design): pairs GET /chart serves, without those that give only a few candles (1M in
@@ -21,6 +26,7 @@ public enum ChartRange: String, Codable, Sendable, CaseIterable {
     case .oneMonth: [.d1]
     case .threeMonths: [.d1, .w1]
     case .oneYear: [.d1, .w1, .mo1]
+    case .fiveYears: [.w1, .mo1, .q1]
     }
   }
 
@@ -31,7 +37,7 @@ public enum ChartRange: String, Codable, Sendable, CaseIterable {
     switch self {
     case .oneDay: .m5
     case .fiveDays: .m30
-    case .oneMonth, .threeMonths, .oneYear: intervals.first ?? .d1
+    case .oneMonth, .threeMonths, .oneYear, .fiveYears: intervals.first ?? .d1
     }
   }
 
@@ -47,7 +53,7 @@ public enum ChartRange: String, Codable, Sendable, CaseIterable {
   public func warmup(for interval: Timeframe) -> ChartRange? {
     switch self {
     case .oneMonth, .threeMonths: interval.isIntraday ? nil : .oneYear
-    case .oneDay, .fiveDays, .oneYear: nil
+    case .oneDay, .fiveDays, .oneYear, .fiveYears: nil
     }
   }
 }

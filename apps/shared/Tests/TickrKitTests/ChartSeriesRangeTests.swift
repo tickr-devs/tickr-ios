@@ -282,4 +282,19 @@ struct ChartSeriesRangeTests {
       for chosen in Timeframe.allCases { #expect(range.intervals.contains(range.interval(keeping: chosen))) }
     }
   }
+
+  @Test("Quarterly candles over five years decode, with the page's dates, and are not in the range picker")
+  func quartersOverFiveYears() throws {
+    let quarters = try chart("3mo", "5y", [("2026-10-01T04:00:00.000Z", "12.5", "900")])
+    #expect(quarters.interval == .q1 && quarters.range == .fiveYears)
+    #expect(quarters.before == nil && quarters.nextBefore == nil)
+    let json = """
+      {"symbol": "ABCD", "interval": "3mo", "range": "5y", "source": "massive", "cached_at": null, "cause": null,
+       "bars": [], "previous_after_candles": null, "before": "2025-10-01", "next_before": "2020-10-01", "api_version": 1}
+      """
+    let page = try Wire.decoder().decode(ChartV1.self, from: Data(json.utf8))
+    #expect(try page.before == WireDate("2025-10-01") && page.nextBefore == WireDate("2020-10-01"))
+    #expect(!ChartRange.offered.contains(.fiveYears) && ChartRange.fiveYears.intervals.contains(.q1))
+    #expect(Timeframe.q1.minutes == nil && !Timeframe.q1.isIntraday)
+  }
 }

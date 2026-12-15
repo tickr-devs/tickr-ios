@@ -514,7 +514,7 @@ struct ChartTimes: Equatable {
     switch timeframe {
     case .d1: return start.formatted(ChartFormat.day)
     case .w1: return start.formatted(ChartFormat.monthDay)
-    case .mo1: return start.formatted(ChartFormat.monthYear)
+    case .mo1, .q1: return start.formatted(ChartFormat.monthYear)
     default:
       let time = start.formatted(ChartFormat.time)
       let text = range == .oneDay ? time : [start.formatted(ChartFormat.sessionDay), time].joined(separator: ChartFormat.space)

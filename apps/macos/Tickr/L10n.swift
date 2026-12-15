@@ -1105,6 +1105,9 @@ enum L10n {
     static var intervalMonth: LocalizedStringResource {
       LocalizedStringResource("chart.intervalMonth", defaultValue: "M", bundle: L10n.bundle)
     }
+    static var intervalQuarter: LocalizedStringResource {
+      LocalizedStringResource("chart.intervalQuarter", defaultValue: "Q", bundle: L10n.bundle)
+    }
     /// Label of the range picker (how far back the chart reaches).
     static var rangeLabel: LocalizedStringResource {
       LocalizedStringResource("chart.rangeLabel", defaultValue: "Range", bundle: L10n.bundle)
@@ -1130,6 +1133,9 @@ enum L10n {
     }
     static var rangeOneYear: LocalizedStringResource {
       LocalizedStringResource("chart.range.oneYear", defaultValue: "1Y", bundle: L10n.bundle)
+    }
+    static var rangeFiveYears: LocalizedStringResource {
+      LocalizedStringResource("chart.range.fiveYears", defaultValue: "5Y", bundle: L10n.bundle)
     }
     /// Market data (GET /chart) could not be read for a range beyond one day.
     static var candlesUnavailableDetail: LocalizedStringResource {

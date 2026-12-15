@@ -15,8 +15,8 @@ public struct ChartLiveResponseV1: Codable, Hashable, Sendable {
   public let closed: [ChartBarV1]
   /// The minute in progress; nil before its first trade.
   public let forming: ChartBarV1?
-  /// When the forming minute closes; nil without one.
-  public let formingEndsAt: WireTime?
+  /// When the current minute closes, sent whether or not `forming` has a trade yet.
+  public let formingEndsAt: WireTime
   public let apiVersion: Int
 
   enum CodingKeys: String, CodingKey {
@@ -35,7 +35,7 @@ public struct ChartLiveResponseV1: Codable, Hashable, Sendable {
     writtenAt = try c.decode(WireTime.self, forKey: .writtenAt)
     closed = try c.decode([ChartBarV1].self, forKey: .closed)
     forming = try c.decodeNullable(ChartBarV1.self, forKey: .forming)
-    formingEndsAt = try c.decodeNullable(WireTime.self, forKey: .formingEndsAt)
+    formingEndsAt = try c.decode(WireTime.self, forKey: .formingEndsAt)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -45,7 +45,7 @@ public struct ChartLiveResponseV1: Codable, Hashable, Sendable {
     try c.encode(writtenAt, forKey: .writtenAt)
     try c.encode(closed, forKey: .closed)
     try c.encodeNullable(forming, forKey: .forming)
-    try c.encodeNullable(formingEndsAt, forKey: .formingEndsAt)
+    try c.encode(formingEndsAt, forKey: .formingEndsAt)
     try c.encode(apiVersion, forKey: .apiVersion)
   }
 }

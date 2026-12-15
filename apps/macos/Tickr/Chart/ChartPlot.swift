@@ -151,7 +151,7 @@ struct ChartPlot: Sendable {
     switch timeframe {
     case .d1: return Format.chartDay(start)
     case .w1: return Format.chartMonthDay(start)
-    case .mo1: return Format.chartMonthYear(start)
+    case .mo1, .q1: return Format.chartMonthYear(start)
     default:
       let time = range == .oneDay ? Format.marketMinute(start) : Format.chartSessionMinute(start)
       // "19:50 · after-hours" (mockup v113).

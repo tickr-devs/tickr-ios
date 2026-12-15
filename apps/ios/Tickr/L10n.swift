@@ -1822,6 +1822,7 @@ enum ChartText {
   static let rangeOneMonth = LocalizedStringResource("chart.range.oneMonth", defaultValue: "1M")
   static let rangeThreeMonths = LocalizedStringResource("chart.range.threeMonths", defaultValue: "3M")
   static let rangeOneYear = LocalizedStringResource("chart.range.oneYear", defaultValue: "1Y")
+  static let rangeFiveYears = LocalizedStringResource("chart.range.fiveYears", defaultValue: "5Y")
   /// Title of the chart that could not be read for a range beyond one day (GET /chart).
   static var barsUnavailable: LocalizedStringResource {
     LocalizedStringResource("chart.barsUnavailable", defaultValue: "Bars Unavailable")
@@ -1844,6 +1845,7 @@ enum ChartText {
   static let d1 = LocalizedStringResource("chart.timeframe.d1", defaultValue: "D")
   static let w1 = LocalizedStringResource("chart.timeframe.w1", defaultValue: "W")
   static let mo1 = LocalizedStringResource("chart.timeframe.mo1", defaultValue: "M")
+  static let q1 = LocalizedStringResource("chart.timeframe.q1", defaultValue: "Q")
   static let vwap = LocalizedStringResource("chart.indicator.vwap", defaultValue: "VWAP")
   static let volume = LocalizedStringResource("chart.indicator.volume",
     defaultValue: "Volume")
