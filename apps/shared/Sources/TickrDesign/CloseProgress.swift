@@ -20,6 +20,7 @@ public struct CloseProgress: View {
   static let heldSymbol = "pause.circle.fill"
 
   @ScaledMetric(relativeTo: .subheadline) private var glyphSide = Self.glyphSide
+  @Environment(\.dynamicTypeSize) private var typeSize
   let close: PositionCloseV1
   /// The shares the close sells (the position's quantity).
   let quantity: Decimal
@@ -90,20 +91,26 @@ public struct CloseProgress: View {
     let marks = Self.marks(close.step)
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       // The glyph stays by the heading's first line however many lines it wraps to.
+      // At accessibility sizes the time goes under the heading: beside it, it squeezes the
+      // heading until a word breaks ("re-fused") and itself breaks ("14:4 1").
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
         glyph
-        Text(heading)
-          .font(Tokens.Typography.subheadlineStrong)
-          .foregroundStyle(close.step.stuck ? tone.text : Palette.textPrimary)
-          .fixedSize(horizontal: false, vertical: true)
-        Spacer(minLength: 0)
-        if let since = close.since?.date {
-          Text(verbatim: ClockText.minutes(since))
-            .font(Tokens.Typography.captionMono)
-            .foregroundStyle(Palette.textTertiary)
+        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          Text(heading)
+            .font(Tokens.Typography.subheadlineStrong)
+            .foregroundStyle(close.step.stuck ? tone.text : Palette.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+          if typeSize.isAccessibilitySize { startedAt }
         }
+        Spacer(minLength: 0)
+        if !typeSize.isAccessibilitySize { startedAt }
       }
-      HStack(alignment: .top, spacing: Tokens.Space.s) {
+      // At accessibility sizes a third of the card is too narrow for "Selling 310": the steps
+      // stack, each with the card's width.
+      let steps = typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.s))
+        : AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Space.s))
+      steps {
         step(Text(stopLabel), marks[0])
         step(Text(sellingLabel), marks[1])
         step(Text(CloseStepText.sold), marks[2])
@@ -119,6 +126,17 @@ public struct CloseProgress: View {
     .accessibilityElement(children: .combine)
   }
 
+  /// When the close began, one line that never breaks.
+  @ViewBuilder
+  private var startedAt: some View {
+    if let since = close.since?.date {
+      Text(verbatim: ClockText.minutes(since))
+        .font(Tokens.Typography.captionMono)
+        .foregroundStyle(Palette.textTertiary)
+        .fixedSize()
+    }
+  }
+
   @ViewBuilder
   private var glyph: some View {
     if close.step.stuck {
@@ -127,15 +145,14 @@ public struct CloseProgress: View {
         .foregroundStyle(tone.text)
         .frame(width: glyphSide, height: glyphSide)
     } else {
-      // A spinner has no text baseline: it sits over a hidden symbol of the same font, so the row
-      // aligns it to the heading's first line exactly as the stuck glyph is.
-      ZStack {
-        Image(systemName: Self.failedSymbol)
-          .font(Tokens.Typography.subheadlineStrong)
-          .hidden()
-        Spinner(color: Palette.warningText)
-      }
-      .frame(width: glyphSide, height: glyphSide)
+      // A spinner has no text baseline: it is an overlay of a hidden symbol framed as the stuck
+      // glyph is, and an overlay keeps its base's alignment guides, so the row aligns it to the
+      // heading's first line exactly as the stuck glyph.
+      Image(systemName: Self.failedSymbol)
+        .font(Tokens.Typography.subheadlineStrong)
+        .hidden()
+        .frame(width: glyphSide, height: glyphSide)
+        .overlay { Spinner(color: Palette.warningText) }
     }
   }
 
