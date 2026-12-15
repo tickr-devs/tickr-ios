@@ -217,7 +217,7 @@ struct ChartSeriesRangeTests {
     }
     let json = """
       {"symbol": "ABCD", "interval": "\(interval)", "range": "\(range)", "source": "webull", "cached_at": null,
-       "cause": null, "api_version": 1, "pending": null, "bars": [\(items.joined(separator: ","))]}
+       "cause": null, "api_version": 1, "bars": [\(items.joined(separator: ","))]}
       """
     return try Wire.decoder().decode(ChartV1.self, from: Data(json.utf8))
   }
@@ -241,17 +241,9 @@ struct ChartSeriesRangeTests {
     #expect(drawn.candles.map(\.session) == [.regular, .after, .pre, .regular])
   }
 
-  @Test("An older API's pending answer says how far it got and when to ask again")
-  func pendingDecodes() throws {
-    var older = try #require(try JSONSerialization.jsonObject(with: fixture("chart-v1.json")) as? [String: Any])
-    older["pending"] = ["read": 4, "total": 5, "retry_after_seconds": "37.25"]
-    let chart = try Wire.decoder().decode(ChartV1.self, from: JSONSerialization.data(withJSONObject: older))
-    #expect(chart.pending?.read == 4)
-    #expect(chart.pending?.total == 5)
-    #expect(chart.pending?.retryAfter == 37.25)
-    #expect(chart.pending?.fraction == 0.8)
+  @Test("A chart answer decodes with its candles' sessions")
+  func answerDecodes() throws {
     let done = try Wire.decoder().decode(ChartV1.self, from: fixture("chart-v1.json"))
-    #expect(done.pending == nil)
     #expect(done.bars.map(\.session) == [.pre, .pre, .regular])
   }
 

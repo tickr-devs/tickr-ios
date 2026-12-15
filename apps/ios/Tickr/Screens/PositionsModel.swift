@@ -63,7 +63,7 @@ final class PositionsModel {
     await withTaskGroup(of: (Position, DayBars?).self) { group in
       for position in status.positions {
         group.addTask {
-          (position, try? await DayBars.read(client, symbol: position.symbol, day: day, today: day, waiting: .capture))
+          (position, try? await DayBars.read(client, symbol: position.symbol, day: day, today: day))
         }
       }
       for await (position, bars) in group {

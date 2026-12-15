@@ -499,8 +499,7 @@ recorded day from the bot's capture (regular session only). Every screen that sh
 bars or last price of a day (the Chart, the Overview's and the Positions tab's position cards, the
 Symbols detail's line) reads them through `DayBars` (TickrKit), so they never show two prices
 for one moment (one source of truth per value). Choosing Day opens the whole session in
-5-minute candles, 5D in 30-minute ones. A cold 5D the chart's request budget fills shows how far
-it got (`ProgressLine`, "Loading 3 of 5 days") and asks again when the bot says (`pending`).
+5-minute candles, 5D in 30-minute ones.
 
 Statistics on the Lab and performance cards use `StatDigits` (`Formatting.swift`): mean R and
 profit factor with 2 decimals, win rate and confidence in whole percents.

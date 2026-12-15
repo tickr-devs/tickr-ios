@@ -112,14 +112,9 @@ final class ChartModel {
     return ChartEvent.make(decisions.decisions, candles: times.realCandles, drawn: series.candles)
   }
 
-  /// What the shown chart still waits for while the chart's request budget fills it: nil when
-  /// it is complete.
-  var pending: ChartPendingV1? { range == .oneDay ? dayChart?.pending : rangeChart?.pending }
-
-  /// Seconds until today's chart is read again: when the bot says while its budget fills it, at
-  /// the market data's pace, else at the capture's.
+  /// Seconds until today's chart is read again: at the market data's pace, else at the capture's.
   var todayReloadSeconds: TimeInterval {
-    dayChart?.pending?.retryAfter ?? (dayChart != nil ? Self.rangeReloadSeconds : Self.liveReloadSeconds)
+    dayChart != nil ? Self.rangeReloadSeconds : Self.liveReloadSeconds
   }
 
   /// Today's session from the calendar (GET /jobs) on today's chart: the Day chart keeps the rest
@@ -247,34 +242,28 @@ final class ChartModel {
 
   /// Read the chosen symbol's candles over the chosen range beyond one day (GET /chart). An
   /// answer for a symbol, range or interval no longer chosen is dropped.
-  /// Returns how long to wait before asking again while the answer is `pending` (the chart's
-  /// budget fills a cold 5D one session per request).
-  @discardableResult
-  func loadRange(_ url: URL) async -> TimeInterval? {
-    guard range != .oneDay, let symbol else { return nil }
+  func loadRange(_ url: URL) async {
+    guard range != .oneDay, let symbol else { return }
     let asked = (range, timeframe)
     do {
       let loaded = try await client(url).chart(symbol: symbol, interval: asked.1, range: asked.0)
-      // The warm-up only shapes the lines' first values: without it the chart still shows. Not
-      // asked while the range itself still fills: the budget goes to its missing days first.
+      // The warm-up only shapes the lines' first values: without it the chart still shows.
       var warmup: ChartV1?
-      if loaded.pending == nil, let longer = asked.0.warmup(for: asked.1) {
+      if let longer = asked.0.warmup(for: asked.1) {
         warmup = try? await client(url).chart(symbol: symbol, interval: asked.1, range: longer)
       }
-      guard symbol == self.symbol, asked == (range, timeframe) else { return nil }
+      guard symbol == self.symbol, asked == (range, timeframe) else { return }
       if loaded != rangeChart || warmup != rangeWarmup {
         rangeChart = loaded
         rangeWarmup = warmup
         rebuild()
       }
       rangeFailure = nil
-      return loaded.pending?.retryAfter
     } catch is CancellationError {
-      return nil
+      return
     } catch {
-      guard symbol == self.symbol, asked == (range, timeframe) else { return nil }
+      guard symbol == self.symbol, asked == (range, timeframe) else { return }
       rangeFailure = ErrorText.cause(error)
-      return nil
     }
   }
 

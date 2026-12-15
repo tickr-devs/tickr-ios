@@ -129,39 +129,19 @@ final class DayRoutes: URLProtocol {
     }
   }
 
-  /// Today's 1d answer while the chart's budget has read nothing yet: no candle, `pending` 0 of 1.
-  func waitingChart() throws -> Data {
-    var chart = try #require(try JSONSerialization.jsonObject(with: fixture("chart-v1.json")) as? [String: Any])
-    chart["bars"] = [Any]()
-    chart["pending"] = ["read": 0, "total": 1, "retry_after_seconds": "12.000"]
-    return try JSONSerialization.data(withJSONObject: chart)
-  }
-
-  @Test("While market data has no candle yet, the Chart gets the wait and a position card the capture")
-  func waitingAnswer() async throws {
+  @Test("A market-data answer with no candle of the day yet: every reader gets the capture")
+  func emptyAnswer() async throws {
     let day = try #require(day)
-    let waiting = try waitingChart()
-    DayRoutes.state.withLock { $0.answers["/chart"] = (200, waiting) }
-    guard case .marketData(let chart) = try await DayBars.read(client, symbol: "ABCD", day: day, today: day) else {
-      Issue.record("the Chart did not get the pending answer")
-      return
-    }
-    #expect(chart.pending != nil)
-    DayRoutes.state.withLock { $0.asked = [] }
-    let card = try await DayBars.read(client, symbol: "ABCD", day: day, today: day, waiting: .capture)
-    guard case .capture(let captured) = card else {
-      Issue.record("a position card got no price while market data waits")
+    var empty = try #require(try JSONSerialization.jsonObject(with: fixture("chart-v1.json")) as? [String: Any])
+    empty["bars"] = [Any]()
+    let data = try JSONSerialization.data(withJSONObject: empty)
+    DayRoutes.state.withLock { $0.answers["/chart"] = (200, data) }
+    guard case .capture(let captured) = try await DayBars.read(client, symbol: "ABCD", day: day, today: day) else {
+      Issue.record("an empty market-data answer was shown instead of the capture")
       return
     }
     #expect(!captured.bars.isEmpty)
     #expect(DayRoutes.state.withLock { $0.asked } == ["/chart", "/bars"])
-    // An answer with candles is market data for every reader.
-    let candles = try fixture("chart-v1.json")
-    DayRoutes.state.withLock { $0.answers["/chart"] = (200, candles) }
-    guard case .marketData = try await DayBars.read(client, symbol: "ABCD", day: day, today: day, waiting: .capture) else {
-      Issue.record("a card skipped market data that had candles")
-      return
-    }
   }
 
   @Test("After a 503 every screen reads the capture without asking market data again until the wait ends")
