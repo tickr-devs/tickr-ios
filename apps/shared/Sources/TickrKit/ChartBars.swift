@@ -132,14 +132,21 @@ public struct ChartV1: Codable, Hashable, Sendable {
   /// this interval: today's after-hours reserves as many slots (mockup v113). Nil otherwise
   /// (added after version 1 shipped).
   public let previousAfterCandles: Int?
+  /// The New York date this page ends before (its candles are of earlier days); nil for the
+  /// latest page (added after version 1 shipped).
+  public let before: WireDate?
+  /// The `before` of the page just older than this one; nil when nothing older is served: the
+  /// apps stop paging back (added after version 1 shipped).
+  public let nextBefore: WireDate?
   public let apiVersion: Int
 
   enum CodingKeys: String, CodingKey {
-    case symbol, interval, range, source, cause, bars, pending
+    case symbol, interval, range, source, cause, bars, pending, before
     case cachedAt = "cached_at"
     case apiVersion = "api_version"
     case causeCodes = "cause_codes"
     case previousAfterCandles = "previous_after_candles"
+    case nextBefore = "next_before"
   }
 
   public init(from decoder: Decoder) throws {
@@ -155,6 +162,8 @@ public struct ChartV1: Codable, Hashable, Sendable {
     bars = try c.decode([ChartBarV1].self, forKey: .bars)
     pending = try c.decodeIfPresent(ChartPendingV1.self, forKey: .pending)
     previousAfterCandles = try c.decodeIfPresent(Int.self, forKey: .previousAfterCandles)
+    before = try c.decodeIfPresent(WireDate.self, forKey: .before)
+    nextBefore = try c.decodeIfPresent(WireDate.self, forKey: .nextBefore)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -169,6 +178,8 @@ public struct ChartV1: Codable, Hashable, Sendable {
     try c.encode(bars, forKey: .bars)
     try c.encodeIfPresent(pending, forKey: .pending)
     try c.encodeNullable(previousAfterCandles, forKey: .previousAfterCandles)
+    try c.encodeNullable(before, forKey: .before)
+    try c.encodeNullable(nextBefore, forKey: .nextBefore)
     try c.encode(apiVersion, forKey: .apiVersion)
   }
 

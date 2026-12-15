@@ -1581,11 +1581,54 @@ GROUPS = [
                 "Los datos de mercado enviaron velas diarias de {symbol} fuera de orden en {day}",
             ),
             (
-                "chart_year_too_many_bars",
-                "A year of daily candles needs up to {count} candles, more than one market data "
-                "read gives",
-                "Un año de velas diarias necesita hasta {count} velas, más de las que da una "
-                "lectura de datos de mercado",
+                "chart_daily_too_many_bars",
+                "{years} years of daily candles need up to {count} candles, more than one market "
+                "data read gives",
+                "{years} años de velas diarias necesitan hasta {count} velas, más de las que da "
+                "una lectura de datos de mercado",
+            ),
+            (
+                "chart_before_invalid",
+                "The chart was asked for history before a date it cannot read: {text}",
+                "Se pidió al gráfico historial antes de una fecha que no puede leer: {text}",
+            ),
+            (
+                "chart_before_future",
+                "The chart cannot show history before {day}: that day is still to come",
+                "El gráfico no puede mostrar historial antes del {day}: ese día aún no llega",
+            ),
+            (
+                "chart_before_too_old",
+                "The chart cannot show history before {day}: it reaches back to {oldest}",
+                "El gráfico no puede mostrar historial antes del {day}: llega hasta el {oldest}",
+            ),
+            (
+                "chart_live_full",
+                "{count} charts already follow live candles; this one starts when one of them "
+                "closes",
+                "{count} gráficos ya siguen velas en vivo; este empieza cuando se cierre uno de "
+                "ellos",
+            ),
+            (
+                "chart_live_wants_unwritten",
+                "The bot could not note which charts follow live candles",
+                "El bot no pudo anotar qué gráficos siguen velas en vivo",
+            ),
+            (
+                "chart_live_none",
+                "The bot has not sent live candles yet",
+                "El bot aún no ha enviado velas en vivo",
+            ),
+            (
+                "chart_live_invalid",
+                "The bot's live candles could not be read",
+                "No se pudieron leer las velas en vivo del bot",
+            ),
+            (
+                "chart_live_stale",
+                "The bot's live candles are not current: it is not running or cannot write them",
+                "Las velas en vivo del bot no están al día: no está en marcha o no puede "
+                "escribirlas",
             ),
             (
                 "query_malformed",

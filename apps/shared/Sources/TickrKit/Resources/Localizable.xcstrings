@@ -12672,6 +12672,60 @@
         }
       }
     },
+    "kit.prose.chart_before_future" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). chart_before_future",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chart cannot show history before {day}: that day is still to come"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El gráfico no puede mostrar historial antes del {day}: ese día aún no llega"
+          }
+        }
+      }
+    },
+    "kit.prose.chart_before_invalid" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). chart_before_invalid",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chart was asked for history before a date it cannot read: {text}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se pidió al gráfico historial antes de una fecha que no puede leer: {text}"
+          }
+        }
+      }
+    },
+    "kit.prose.chart_before_too_old" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). chart_before_too_old",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chart cannot show history before {day}: it reaches back to {oldest}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El gráfico no puede mostrar historial antes del {day}: llega hasta el {oldest}"
+          }
+        }
+      }
+    },
     "kit.prose.chart_client_failed" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). chart_client_failed",
       "extractionState" : "manual",
@@ -12704,6 +12758,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los datos de mercado enviaron velas diarias de {symbol} fuera de orden en {day}"
+          }
+        }
+      }
+    },
+    "kit.prose.chart_daily_too_many_bars" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). chart_daily_too_many_bars",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{years} years of daily candles need up to {count} candles, more than one market data read gives"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{years} años de velas diarias necesitan hasta {count} velas, más de las que da una lectura de datos de mercado"
           }
         }
       }
@@ -12758,6 +12830,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El gráfico no ofrece este tamaño de vela"
+          }
+        }
+      }
+    },
+    "kit.prose.chart_live_full" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). chart_live_full",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} charts already follow live candles; this one starts when one of them closes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} gráficos ya siguen velas en vivo; este empieza cuando se cierre uno de ellos"
+          }
+        }
+      }
+    },
+    "kit.prose.chart_live_invalid" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). chart_live_invalid",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot's live candles could not be read"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer las velas en vivo del bot"
+          }
+        }
+      }
+    },
+    "kit.prose.chart_live_none" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). chart_live_none",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot has not sent live candles yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot aún no ha enviado velas en vivo"
+          }
+        }
+      }
+    },
+    "kit.prose.chart_live_stale" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). chart_live_stale",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot's live candles are not current: it is not running or cannot write them"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las velas en vivo del bot no están al día: no está en marcha o no puede escribirlas"
+          }
+        }
+      }
+    },
+    "kit.prose.chart_live_wants_unwritten" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). chart_live_wants_unwritten",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot could not note which charts follow live candles"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot no pudo anotar qué gráficos siguen velas en vivo"
           }
         }
       }
@@ -12938,24 +13100,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Menos de {count} días de trading en los {days} días antes del {day}"
-          }
-        }
-      }
-    },
-    "kit.prose.chart_year_too_many_bars" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). chart_year_too_many_bars",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A year of daily candles needs up to {count} candles, more than one market data read gives"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un año de velas diarias necesita hasta {count} velas, más de las que da una lectura de datos de mercado"
           }
         }
       }

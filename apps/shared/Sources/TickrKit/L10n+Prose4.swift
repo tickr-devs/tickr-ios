@@ -3,6 +3,48 @@
 import Foundation
 
 extension L10n {
+  /// A cause the API writes itself (`<field>_codes`). advisor_refused (values: detail)
+  static var proseReasonAdvisorRefused: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.advisor_refused",
+      defaultValue: "The advisor's answer failed the checks: {detail}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). command_after_stop
+  static var proseReasonCommandAfterStop: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.command_after_stop",
+      defaultValue: "Read after the bot was told to stop: the bot is stopping", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). close_in_progress
+  static var proseReasonCloseInProgress: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.close_in_progress",
+      defaultValue: "A close is in progress; stop the bot again after it completes", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). trades_still_open (values: count)
+  static var proseReasonTradesStillOpen: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.trades_still_open",
+      // swiftlint:disable:next line_length
+      defaultValue: "{count} trade(s) open or entering: close them first (or send the emergency command), then stop the bot", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_already_running
+  static var proseReasonStopAlreadyRunning: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_already_running",
+      defaultValue: "A close-and-stop is already running", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). trades_left_open (values: count)
+  static var proseReasonTradesLeftOpen: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.trades_left_open",
+      defaultValue: "{count} trade(s) left open: nothing closes them; their broker stops are day orders", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_close_refused (values: broker)
+  static var proseReasonStopCloseRefused: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_close_refused",
+      defaultValue: "A closing order was refused: the bot places the stop again; look in the {broker} app", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). stop_close_not_filled (values: broker)
+  static var proseReasonStopCloseNotFilled: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.stop_close_not_filled",
+      // swiftlint:disable:next line_length
+      defaultValue: "A closing order did not fill: it is still working at the broker and its shares are not under a stop; look in the {broker} app", bundle: bundle)
+  }
   /// A cause the API writes itself (`<field>_codes`). stop_close_not_sent
   static var proseReasonStopCloseNotSent: LocalizedStringResource {
     LocalizedStringResource("kit.prose.stop_close_not_sent",
