@@ -1,7 +1,7 @@
 import Foundation
 
 // Chart studies drawn on the candles of the shown timeframe: moving averages, Bollinger bands,
-// MACD, RSI and the slow stochastic. Unlike VWAP, the EMAs and ATR (Candles.swift, ATR.swift),
+// MACD, RSI, the slow stochastic, on-balance volume and Heikin Ashi candles. Unlike VWAP, the EMAs and ATR (Candles.swift, ATR.swift),
 // which follow the bot's M1 definitions, these are the usual charting studies: they read the
 // candles on screen, so a 5-minute chart shows a 5-minute RSI. No strategy reads them; they are
 // only drawn. Values are nil where a study has too few candles to be defined.
@@ -50,6 +50,12 @@ public enum Studies {
   public static let stochasticLow = 20.0
   /// Top of the RSI and stochastic scales (they run from 0 to 100).
   public static let oscillatorScale = 100.0
+  /// Periods of the trend EMA overlays, in candles (`ema`, SMA-seeded).
+  public static let trendEMAPeriods = [50, 100, 200]
+  /// Prices averaged into a Heikin Ashi close (open, high, low and close).
+  static let heikinAshiPrices = 4.0
+  /// Halves an open-plus-close sum into the Heikin Ashi open.
+  static let half = 2.0
 
   /// Simple moving average: the mean of the last `period` values, from the `period`-th value on.
   public static func sma(_ values: [Double], period: Int) -> [Double?] {
@@ -163,6 +169,37 @@ public enum Studies {
     return candles.indices.map { index in
       guard let kValue = k[index], let dValue = d[index] else { return nil }
       return StochasticPoint(k: kValue, d: dValue)
+    }
+  }
+}
+
+public extension Studies {
+  /// On-balance volume: 0 at the first candle, then each candle's volume added when its close is
+  /// above the close before it, taken off when below, nothing when equal.
+  static func obv(_ candles: [Candle]) -> [Double] {
+    var total = 0.0
+    return candles.indices.map { index in
+      if index > candles.startIndex {
+        let change = candles[index].close - candles[index - 1].close
+        if change > 0 { total += candles[index].volume } else if change < 0 { total -= candles[index].volume }
+      }
+      return total
+    }
+  }
+
+  /// Heikin Ashi candles of `candles`: close = mean of open, high, low and close; open = mean of
+  /// the previous Heikin Ashi open and close (of the candle's own open and close for the first);
+  /// high and low take in the new open and close. Times, volume and session stay the candle's.
+  static func heikinAshi(_ candles: [Candle]) -> [Candle] {
+    var previous: (open: Double, close: Double)?
+    return candles.map { candle in
+      let close = (candle.open + candle.high + candle.low + candle.close) / heikinAshiPrices
+      let open = previous.map { ($0.open + $0.close) / half } ?? (candle.open + candle.close) / half
+      previous = (open, close)
+      return Candle(
+        start: candle.start, end: candle.end, open: open, high: max(candle.high, open, close),
+        low: min(candle.low, open, close), close: close, volume: candle.volume, extended: candle.extended,
+        session: candle.session)
     }
   }
 }
