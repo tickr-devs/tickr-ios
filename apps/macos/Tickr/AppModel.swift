@@ -192,7 +192,11 @@ public final class AppModel {
   @ObservationIgnored private var botClock = BotClock()
 
   // Live state.
-  public private(set) var response: StatusResponseV1?
+  public private(set) var response: StatusResponseV1? {
+    didSet { handSale.follow(response?.status) }
+  }
+  /// The positions whose "Did you sell it by hand?" was answered "I did not sell it".
+  public var handSale = HandSaleAnswers()
   /// The /status reads that failed in a row since the last answer (`ReadFailures`).
   public private(set) var reads = ReadFailures()
   /// Why /status can't be read, once that is more than one passing failure; nil after an answer.

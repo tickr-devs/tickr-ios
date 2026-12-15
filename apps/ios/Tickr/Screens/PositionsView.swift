@@ -244,13 +244,11 @@ private struct PositionDetail: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   let position: Position
   let marks: PositionMarks?
-  /// Symbols whose "Did you sell it by hand?" was answered "I did not sell it" (`HandSaleQuestion`).
-  @State private var kept: Set<String> = []
-
-  /// Whether this position's question was answered "I did not sell it".
+  /// Whether this position's question was answered "I did not sell it" (kept by the model, so it
+  /// outlives this detail; `HandSaleAnswers`).
   private var keptOpen: Binding<Bool> {
     let symbol = position.symbol
-    return Binding { kept.contains(symbol) } set: { if $0 { kept.insert(symbol) } else { kept.remove(symbol) } }
+    return Binding { model.handSale.isKept(symbol) } set: { model.handSale.set(symbol, kept: $0) }
   }
 
   var body: some View {
@@ -311,9 +309,10 @@ private struct PositionDetail: View {
       .rise(step: Order.levels.rawValue)
       let closing = model.status?.close(of: position.symbol)
       let soldElsewhere = model.status?.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
+      let answering = model.phase(.soldByHand(position.symbol)) != .ready
       ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,
         reconciled: model.isFresh && model.account?.stale == false, closing: closing,
-        soldElsewhere: soldElsewhere, kept: keptOpen)
+        soldElsewhere: soldElsewhere, kept: keptOpen, answering: answering)
         .rise(step: Order.protection.rawValue)
 
       // While a close works or is stuck its steps stand in the Protection card: the button goes,
@@ -321,7 +320,8 @@ private struct PositionDetail: View {
       // nothing to sell: the held answer that closes the trade from the owner's own sale stands
       // there instead, until the answer is "I did not sell it".
       if closing == nil, soldElsewhere != nil {
-        if !keptOpen.wrappedValue {
+        // Once sent, the held answer stays with its progress whatever is tapped above it.
+        if !keptOpen.wrappedValue || answering {
           handSaleCard
             .rise(step: Order.close.rawValue)
             .transition(.opacity)
@@ -339,6 +339,8 @@ private struct PositionDetail: View {
         .transition(.opacity)
       }
     }
+    // The held answer comes and goes with "I did not sell it" and "Ask again"; Close all moves with it.
+    .animation(Tokens.Motion.standard, value: keptOpen.wrappedValue)
   }
 
   /// "Did you sell it by hand?" over the held answer that closes the trade from the broker's fills.
@@ -526,6 +528,8 @@ private struct ProtectionCard: View {
   /// place of the stop's line and figures (`HandSaleQuestion`).
   let soldElsewhere: PositionMismatchV1?
   @Binding var kept: Bool
+  /// The held answer "I sold it" is on its way or done (`HandSaleQuestion`).
+  let answering: Bool
 
   /// "−0.6 / +1.2 R", or in dollars while R is undefined; a dash without bars (a live bid alone
   /// cannot say how far the price went).
@@ -549,7 +553,7 @@ private struct ProtectionCard: View {
         CloseProgress(closing, quantity: position.quantity.value)
           .transition(.opacity)
       } else if let soldElsewhere {
-        HandSaleQuestion(soldElsewhere, kept: $kept)
+        HandSaleQuestion(soldElsewhere, kept: $kept, answering: answering)
           .transition(.opacity)
       } else {
         Label {

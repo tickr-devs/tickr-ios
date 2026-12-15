@@ -23,12 +23,16 @@ public struct HandSaleQuestion: View {
 
   let mismatch: PositionMismatchV1
   @Binding var kept: Bool
+  /// The held answer "I sold it" is on its way or done: "I did not sell it" then answers nothing.
+  let answering: Bool
 
   /// - Parameters:
-  ///   - kept: whether "I did not sell it" was answered (kept by the screen, per symbol).
-  public init(_ mismatch: PositionMismatchV1, kept: Binding<Bool>) {
+  ///   - kept: whether "I did not sell it" was answered (kept by the app model, per symbol).
+  ///   - answering: whether the held answer "I sold it" is on its way or done.
+  public init(_ mismatch: PositionMismatchV1, kept: Binding<Bool>, answering: Bool) {
     self.mismatch = mismatch
     _kept = kept
+    self.answering = answering
   }
 
   public var body: some View {
@@ -78,6 +82,7 @@ public struct HandSaleQuestion: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(answering)
       }
     }
     .animation(Tokens.Motion.standard, value: kept)

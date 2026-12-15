@@ -92,7 +92,9 @@ enum BotAction: Identifiable, Equatable {
   }
 
   /// The action's look among the commands: pausing and resuming are secondary, their glyph in the
-  /// action's tone (amber pause, teal resume); the rest close or stop and are destructive.
+  /// action's tone (amber pause, teal resume); so is the answer "I sold it" (amber), as it sells
+  /// nothing: the bot only records the owner's own sale at the broker. The rest close or stop and
+  /// are destructive.
   var tier: CommandButtonStyle.Tier {
     switch self {
     case .resumeEntries: return .secondary(.accent)
@@ -124,7 +126,8 @@ enum BotAction: Identifiable, Equatable {
     }
   }
 
-  /// The card's tone: amber pauses, teal resumes, red cannot be undone.
+  /// The card's tone: amber pauses, teal resumes, red cannot be undone. The answer "I sold it" is
+  /// amber: it cannot be undone either, but it sells nothing, it records a sale already made.
   var tone: Tone {
     switch self {
     case .pauseEntries, .soldByHand: return .warning

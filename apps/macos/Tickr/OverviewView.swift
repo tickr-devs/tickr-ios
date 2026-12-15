@@ -1096,13 +1096,14 @@ private struct PositionDetail: View {
   private var soldElsewhere: PositionMismatchV1? {
     model.status?.mismatch(of: row.position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
   }
-  /// Symbols whose question was answered "I did not sell it" (`HandSaleQuestion`).
-  @State private var kept: Set<String> = []
+  /// The held answer "I sold it" for this position is on its way or done.
+  private var answering: Bool { model.phase(.soldByHand(symbol: row.position.symbol)) != .ready }
 
-  /// Whether this position's question was answered "I did not sell it".
+  /// Whether this position's question was answered "I did not sell it" (kept by the model, so it
+  /// outlives this detail; `HandSaleAnswers`).
   private var keptOpen: Binding<Bool> {
     let symbol = row.position.symbol
-    return Binding { kept.contains(symbol) } set: { if $0 { kept.insert(symbol) } else { kept.remove(symbol) } }
+    return Binding { model.handSale.isKept(symbol) } set: { model.handSale.set(symbol, kept: $0) }
   }
 
   var body: some View {
@@ -1119,7 +1120,8 @@ private struct PositionDetail: View {
       // instead, until the answer is "I did not sell it".
       CommandColumns(columns: BotControls.columns) {
         if closing == nil, soldElsewhere != nil {
-          if !keptOpen.wrappedValue {
+          // Once sent, the held answer stays with its progress whatever is clicked above it.
+          if !keptOpen.wrappedValue || answering {
             BotCommandCard(action: .soldByHand(symbol: symbol), place: .window)
           }
         } else if closing == nil {
@@ -1131,6 +1133,8 @@ private struct PositionDetail: View {
     }
     .animation(Tokens.Motion.standard, value: closing)
     .animation(Tokens.Motion.standard, value: soldElsewhere)
+    // The held answer comes and goes with "I did not sell it" and "Ask again"; Close all moves with it.
+    .animation(Tokens.Motion.standard, value: keptOpen.wrappedValue)
   }
 
   /// The symbol over the open result on the left; the stop's protection on the right.
@@ -1166,7 +1170,7 @@ private struct PositionDetail: View {
       } else if let soldElsewhere {
         // The broker holds none of it: whether it was sold by hand stands where the stop's
         // protection does.
-        HandSaleQuestion(soldElsewhere, kept: keptOpen)
+        HandSaleQuestion(soldElsewhere, kept: keptOpen, answering: answering)
           .padding(.horizontal, Tokens.Space.m)
           .padding(.vertical, Tokens.Space.s)
           .frame(maxWidth: Self.closeWidth)
