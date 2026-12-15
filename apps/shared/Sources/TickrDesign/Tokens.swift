@@ -75,6 +75,9 @@ public enum Tokens {
     public static let quoteSize: CGFloat = 20
     /// Figures in compact tiles and stat rows (Trades' day figures, performance figures).
     public static let figureSize: CGFloat = 18
+    /// A card's one status line in words (the Mac Bot card's "All checks pass" and every other
+    /// state of it): the board's 14 px bold, the text face, not the figures' mono.
+    public static let statusHeadSize: CGFloat = 14
     /// Tab names under the tab glyphs in the iPhone tab bar: the system tab bar's 10 pt (Apple HIG,
     /// and the IOSHome board's `.tab`), so the longest name ("Posiciones" in Spanish) fits its tab
     /// on one line.
@@ -98,6 +101,7 @@ public enum Tokens {
     public static let heading = Font.system(.title2, weight: .bold)
     public static let quote = Font.system(.title3, design: .monospaced, weight: .semibold)
     public static let figure = Font.system(.headline, design: .monospaced, weight: .bold)
+    public static let statusHead = Font.system(.callout, weight: .bold)
     /// SF Symbols inside a round icon well.
     public static let symbol = Font.system(.subheadline, weight: .semibold)
     public static let panelFigure = Font.system(.largeTitle, design: .monospaced, weight: .bold)
@@ -120,6 +124,7 @@ public enum Tokens {
     public static let heading = Font.system(size: headingSize, weight: .bold)
     public static let quote = Font.system(size: quoteSize, weight: .semibold, design: .monospaced)
     public static let figure = Font.system(size: figureSize, weight: .bold, design: .monospaced)
+    public static let statusHead = Font.system(size: statusHeadSize, weight: .bold)
     /// SF Symbols inside a round icon well.
     public static let symbol = Font.system(size: Size.iconWellSymbol, weight: .semibold)
     /// The day result in the macOS menu-bar panel.
