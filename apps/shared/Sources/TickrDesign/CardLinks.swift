@@ -96,6 +96,7 @@ public extension ButtonStyle where Self == HeaderLinkStyle {
 /// card's edges. It always opens something else (a popover or a sheet, `FooterDetail`,
 /// `CappedList`), never grows the card in place.
 public struct CardFooterLink: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   let title: Text
   let count: Int?
   let hint: Text?
@@ -128,33 +129,58 @@ public struct CardFooterLink: View {
   public var body: some View {
     Button(action: action) {
       HStack(spacing: Tokens.Space.s) {
-        title
-          .font(Tokens.Typography.footerLink)
-          .foregroundStyle(Palette.textPrimary)
-          .multilineTextAlignment(.leading)
-          .fixedSize(horizontal: false, vertical: true)
-        if let count {
-          Text(count, format: .number)
-            .font(Tokens.Typography.annotationBold)
-            .foregroundStyle(Palette.textTertiary)
-            .padding(.horizontal, Tokens.Space.s - Tokens.Space.xxs / 2)
-            .padding(.vertical, Tokens.Space.xxs)
-            .background(Palette.surfaceSunken, in: Capsule())
-            .overlay(Capsule().strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
-            .fixedSize()
-        }
-        Spacer(minLength: Tokens.Space.s)
-        if let hint {
-          hint
-            .font(Tokens.Typography.annotation)
-            .foregroundStyle(hintColor)
-            .multilineTextAlignment(.trailing)
-            .fixedSize(horizontal: false, vertical: true)
+        // At accessibility text sizes the summary goes under the title, so neither is squeezed to
+        // a column that breaks inside words.
+        if typeSize.isAccessibilitySize {
+          VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+            HStack(spacing: Tokens.Space.s) {
+              titleText
+              countChip
+            }
+            hintText(.leading)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+          titleText
+          countChip
+          Spacer(minLength: Tokens.Space.s)
+          hintText(.trailing)
         }
         FooterChevronChip()
       }
     }
     .buttonStyle(CardFooterLinkStyle())
+  }
+
+  private var titleText: some View {
+    title
+      .font(Tokens.Typography.footerLink)
+      .foregroundStyle(Palette.textPrimary)
+      .multilineTextAlignment(.leading)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  @ViewBuilder private var countChip: some View {
+    if let count {
+      Text(count, format: .number)
+        .font(Tokens.Typography.annotationBold)
+        .foregroundStyle(Palette.textTertiary)
+        .padding(.horizontal, Tokens.Space.s - Tokens.Space.xxs / 2)
+        .padding(.vertical, Tokens.Space.xxs)
+        .background(Palette.surfaceSunken, in: Capsule())
+        .overlay(Capsule().strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
+        .fixedSize()
+    }
+  }
+
+  @ViewBuilder private func hintText(_ alignment: TextAlignment) -> some View {
+    if let hint {
+      hint
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(hintColor)
+        .multilineTextAlignment(alignment)
+        .fixedSize(horizontal: false, vertical: true)
+    }
   }
 
   /// The row's least height on this platform (`Size.footerLink`).

@@ -245,6 +245,7 @@ private struct ActionCardHold: View {
 private struct ActionCardFace: View {
   @Environment(\.isEnabled) private var enabled
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
   @ScaledMetric(relativeTo: .body) private var tileSide = Tokens.ActionCard.tile
   @State private var hovered = false
   let content: ActionCardContent
@@ -257,22 +258,25 @@ private struct ActionCardFace: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: Tokens.ActionCard.radius, style: .continuous)
     let tone = content.tone
-    HStack(spacing: Tokens.ActionCard.gap) {
-      tile
-      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        title.fixedSize(horizontal: false, vertical: true)
-        (phase == .loading ? Text(ButtonText.sentOnce) : content.consequence)
-          .font(Tokens.ActionCard.consequence)
-          .foregroundStyle(Palette.textSecondary)
-          .fixedSize(horizontal: false, vertical: true)
-          .contentTransition(.opacity)
+    // At accessibility text sizes the tile and the tag take a row of their own above the words,
+    // so the title and the line get the card's whole width and break only between words.
+    Group {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: Tokens.ActionCard.gap) {
+          HStack(spacing: Tokens.ActionCard.gap) {
+            tile
+            Spacer(minLength: Tokens.ActionCard.gap)
+            tag
+          }
+          words
+        }
+      } else {
+        HStack(spacing: Tokens.ActionCard.gap) {
+          tile
+          words
+          tag
+        }
       }
-      .multilineTextAlignment(.leading)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      Text(content.held ? ButtonText.hold : ButtonText.tap)
-        .font(Tokens.Typography.badge)
-        .foregroundStyle(content.held ? tone.text : Palette.textTertiary)
-        .fixedSize()
     }
     .padding(.leading, Tokens.ActionCard.leading)
     .padding(.trailing, Tokens.ActionCard.trailing)
@@ -297,6 +301,28 @@ private struct ActionCardFace: View {
     .animation(Tokens.Motion.quick, value: hovered)
     .animation(Tokens.Motion.quick, value: phase)
     .onHover { hovered = $0 }
+  }
+
+  /// The title over the line on what the command does.
+  private var words: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      title.fixedSize(horizontal: false, vertical: true)
+      (phase == .loading ? Text(ButtonText.sentOnce) : content.consequence)
+        .font(Tokens.ActionCard.consequence)
+        .foregroundStyle(Palette.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .contentTransition(.opacity)
+    }
+    .multilineTextAlignment(.leading)
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// HOLD or TAP at the trailing end.
+  private var tag: some View {
+    Text(content.held ? ButtonText.hold : ButtonText.tap)
+      .font(Tokens.Typography.badge)
+      .foregroundStyle(content.held ? content.tone.text : Palette.textTertiary)
+      .fixedSize()
   }
 
   private var title: some View {
