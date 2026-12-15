@@ -18,9 +18,13 @@ public struct HandSaleAnswers: Hashable, Sendable {
   }
 
   /// Forgets every answer whose position `status` no longer reports as held by none at the broker.
-  /// A status that could not be read (nil) changes nothing.
+  /// No status (the models drop it when the address changes or goes, or the bot wrote none) forgets
+  /// them all: an answer belongs to the bot it was given to.
   public mutating func follow(_ status: StatusV1?) {
-    guard let status else { return }
+    guard let status else {
+      kept = []
+      return
+    }
     kept = kept.filter { status.mismatch(of: $0)?.brokerHoldsNone == true }
   }
 }

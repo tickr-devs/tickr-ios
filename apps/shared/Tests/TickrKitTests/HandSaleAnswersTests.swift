@@ -13,8 +13,13 @@ struct HandSaleAnswersTests {
     answers.set("ABCD", kept: true)
     answers.follow(try status("status-response-v1.sold-by-hand.json"))
     #expect(answers.isKept("ABCD"))
+  }
+
+  @Test func anotherAddressForgetsEveryAnswer() {
+    var answers = HandSaleAnswers()
+    answers.set("ABCD", kept: true)
     answers.follow(nil)
-    #expect(answers.isKept("ABCD"))
+    #expect(!answers.isKept("ABCD"))
   }
 
   @Test func anAnswerIsForgottenOnceTheDisagreementGoes() throws {
