@@ -32,7 +32,8 @@ extension AppModelTests {
     #expect(!AppModel.needsOwner(.entryStop(on: false), live: false))
     #expect(!AppModel.needsOwner(nil, live: false))
     let lowering: [OperatorCommand] = [.entryStop(on: true), .cancelOwnOrders, .cancelEntry("ABCD"), .flatten,
-      .flattenSymbol("ABCD"), .stopBot, .stopBotMode(.closeAndStop), .stopBotMode(.leaveOpen), .emergency]
+      .flattenSymbol("ABCD"), .stopBot, .stopBotMode(.closeAndStop), .stopBotMode(.leaveOpen), .emergency,
+      .soldByHand("ABCD")]
     for command in lowering {
       #expect(!AppModel.needsOwner(command, live: true), "\(command) lowers the risk; its hold confirms it")
       #expect(!AppModel.becameLive(command, before: false, now: true))
