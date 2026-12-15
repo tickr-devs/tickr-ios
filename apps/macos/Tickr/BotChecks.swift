@@ -224,6 +224,13 @@ private struct BotChecksPopover: View {
 struct BotPill: View {
   @Environment(AppModel.self) private var model
 
+  /// The pill's tone: amber while new entries are paused, green while running, grey otherwise. A
+  /// recorded day's state is history, so it is grey whatever it was.
+  static func tone(running: Bool, entryStop: Bool, live: Bool) -> Tone {
+    guard live else { return .neutral }
+    return entryStop ? .warning : running ? .accent : .neutral
+  }
+
   var body: some View {
     if let status = model.status {
       if model.isLive, let calm = model.botRun?.shortText {
@@ -238,7 +245,7 @@ struct BotPill: View {
         let running = status.botState == .running
         let isCurrent = model.isLive && model.fetchError == nil && model.response?.stale == false
         StatusPill(verbatim: status.entryStop ? String(localized: L10n.Common.entriesPaused) : status.botState.title,
-          tone: status.entryStop ? .warning : running ? .accent : .neutral,
+          tone: Self.tone(running: running, entryStop: status.entryStop, live: model.isLive),
           live: running && isCurrent, event: [AnyHashable(status.botState), AnyHashable(status.entryStop)])
       }
     }
