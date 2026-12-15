@@ -146,9 +146,14 @@ public struct ChartSeries: Hashable, Sendable {
   }
 
   /// Candles and lines of a chart-v1 answer with the bot's newest minutes drawn over its last
-  /// candles (`LiveCandles.merge`): GET /chart trails the market by a minute or two.
+  /// candles (`LiveCandles.merge`): GET /chart trails the market by a minute or two. Only the
+  /// newest page (no `before`) of the same symbol takes them; any other answer is drawn alone.
   public init(chart: ChartV1, live: ChartLiveResponseV1) {
     let candles = Candles.chart(chart.bars, interval: chart.interval)
+    guard chart.before == nil, live.symbol == chart.symbol else {
+      self.init(candles: candles, interval: chart.interval)
+      return
+    }
     self.init(candles: LiveCandles.merge(candles, live: live, interval: chart.interval), interval: chart.interval)
   }
 

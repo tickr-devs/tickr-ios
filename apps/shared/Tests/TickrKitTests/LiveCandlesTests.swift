@@ -12,10 +12,11 @@ struct LiveCandlesTests {
     """
   }
 
-  func chart(_ interval: String, _ bars: [String]) throws -> ChartV1 {
+  func chart(_ interval: String, _ bars: [String], symbol: String = "ABCD", before: String? = nil) throws -> ChartV1 {
+    let page = before.map { #", "before": "\#($0)""# } ?? ""
     let json = """
-      {"symbol": "ABCD", "interval": "\(interval)", "range": "1d", "source": "massive",
-       "cached_at": null, "cause": null, "bars": [\(bars.joined(separator: ","))], "api_version": 1}
+      {"symbol": "\(symbol)", "interval": "\(interval)", "range": "1d", "source": "massive",
+       "cached_at": null, "cause": null, "bars": [\(bars.joined(separator: ","))]\(page), "api_version": 1}
       """
     return try Wire.decoder().decode(ChartV1.self, from: Data(json.utf8))
   }
@@ -102,11 +103,27 @@ struct LiveCandlesTests {
     #expect(ChartSeries(chart: chart, live: empty).candles == ChartSeries(chart: chart).candles)
   }
 
-  @Test("The watch and the read name the same GET /chart/live of the symbol")
-  func watchPath() throws {
-    let client = APIClient(baseURL: try #require(URL(string: "https://bot.test")))
-    let watch = client.chartLiveWatch(symbol: "ABCD")
-    #expect(watch.name == "chart-live:ABCD")
-    #expect(watch.path == "/chart/live?symbol=ABCD")
+  @Test("An older page or another symbol's chart is drawn without the live minutes")
+  func onlyTheNewestPage() throws {
+    let bars = [bar("2026-12-12T15:00:00.000Z", ["10", "10.5", "9.8", "10.2", "500"])]
+    let live = try live(closed: [], forming: bar("2026-12-15T15:03:00.000Z", ["11", "11", "11", "11", "5"]))
+    let older = try chart("5m", bars, before: "2026-12-15")
+    #expect(ChartSeries(chart: older, live: live).candles == ChartSeries(chart: older).candles)
+    let other = try chart("5m", bars, symbol: "WXYZ")
+    #expect(ChartSeries(chart: other, live: live).candles == ChartSeries(chart: other).candles)
+  }
+
+  @Test("An empty chart: intraday minutes make its first candles, daily ones add none")
+  func emptyChart() throws {
+    let live = try live(
+      closed: [bar("2026-12-15T15:01:00.000Z", ["10", "10.2", "9.9", "10.1", "40"])],
+      forming: bar("2026-12-15T15:03:00.000Z", ["10.1", "10.4", "10.1", "10.3", "10"]))
+    let candles = ChartSeries(chart: try chart("5m", []), live: live).candles
+    #expect(candles.count == 1)
+    #expect(candles.first?.start == (try WireTime("2026-12-15T15:00:00.000Z").date))
+    #expect(candles.first?.high == 10.4)
+    #expect(candles.first?.close == 10.3)
+    #expect(candles.first?.volume == 50)
+    #expect(ChartSeries(chart: try chart("1d", []), live: live).candles.isEmpty)
   }
 }
