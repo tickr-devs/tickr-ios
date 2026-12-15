@@ -127,8 +127,15 @@ public struct CloseProgress: View {
         .foregroundStyle(tone.text)
         .frame(width: glyphSide, height: glyphSide)
     } else {
-      Spinner(color: Palette.warningText)
-        .frame(width: glyphSide, height: glyphSide)
+      // A spinner has no text baseline: it sits over a hidden symbol of the same font, so the row
+      // aligns it to the heading's first line exactly as the stuck glyph is.
+      ZStack {
+        Image(systemName: Self.failedSymbol)
+          .font(Tokens.Typography.subheadlineStrong)
+          .hidden()
+        Spinner(color: Palette.warningText)
+      }
+      .frame(width: glyphSide, height: glyphSide)
     }
   }
 
