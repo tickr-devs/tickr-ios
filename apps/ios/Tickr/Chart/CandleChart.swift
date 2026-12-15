@@ -136,9 +136,6 @@ struct CandleChart: View {
   /// The trading strategy's watch and entry marks.
   let events: [ChartEvent]
   let lines: Lines
-  /// What the chart still waits for while the chart's request budget fills it (a cold 5D):
-  /// a progress line over the chart (mockup v102); nil when it is complete.
-  var pending: ChartPendingV1?
   /// The live bid of the symbol (GET /quotes) while today is shown: the price tag sits at it instead
   /// of the last closed candle's close, as the price above the chart does.
   var livePrice: Double?
@@ -190,18 +187,9 @@ struct CandleChart: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-      // Days still to come while the chart's budget fills a cold 5D (mockup v102's progress) say
-      // so on the readout's own line, and the progress runs along the card's top edge: the chart
-      // keeps its height as the days arrive, the loading chart's height (`LoadingChart`).
-      Group {
-        if let pending, selected == nil {
-          Text(PendingText.caption(pending))
-        } else {
-          readout
-        }
-      }
-      .font(Tokens.Typography.captionMono)
-      .foregroundStyle(selected == nil ? Palette.textQuaternary : Palette.textSecondary)
+      readout
+        .font(Tokens.Typography.captionMono)
+        .foregroundStyle(selected == nil ? Palette.textQuaternary : Palette.textSecondary)
       legend(priceLegend)
       // The panes' heights are fixed, so their width is read where they are laid out.
       GeometryReader { proxy in
@@ -214,11 +202,6 @@ struct CandleChart: View {
     }
     .padding(Tokens.Space.l)
     .tickrCard()
-    .overlay(alignment: .top) {
-      if let pending {
-        ProgressLine(fraction: pending.fraction, label: PendingText.caption(pending))
-      }
-    }
     .animation(Tokens.Motion.standard, value: lines)
     .onAppear {
       place()

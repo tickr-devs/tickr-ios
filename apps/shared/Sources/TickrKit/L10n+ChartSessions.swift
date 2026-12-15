@@ -33,13 +33,4 @@ public enum ChartSessionWords {
   public static var afterShort: LocalizedStringResource {
     LocalizedStringResource("kit.chart.afterShort", defaultValue: "after", bundle: L10n.bundle)
   }
-  /// A 5D chart filling while the chart's request budget allows: "Loading 3 of 5 days".
-  public static func loadingDays(_ read: Int, _ total: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.chart.loadingDays", defaultValue: "Loading \(read) of \(total) days", bundle: L10n.bundle)
-  }
-  /// A chart waiting for the chart's request budget before its first read.
-  public static var waitingForBudget: LocalizedStringResource {
-    LocalizedStringResource("kit.chart.waitingForBudget", defaultValue: "Loading · market data in a moment",
-      bundle: L10n.bundle)
-  }
 }

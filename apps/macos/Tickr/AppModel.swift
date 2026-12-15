@@ -1509,7 +1509,7 @@ public final class AppModel {
     await withTaskGroup(of: (String, DayBars?).self) { group in
       for symbol in symbols {
         group.addTask {
-          (symbol, try? await DayBars.read(client, symbol: symbol, day: day, today: day, waiting: .capture))
+          (symbol, try? await DayBars.read(client, symbol: symbol, day: day, today: day))
         }
       }
       for await (symbol, fresh) in group {

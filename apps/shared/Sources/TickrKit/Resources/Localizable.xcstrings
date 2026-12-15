@@ -3305,23 +3305,6 @@
         }
       }
     },
-    "kit.chart.loadingDays" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading %1$lld of %2$lld days"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cargando %1$lld de %2$lld días"
-          }
-        }
-      }
-    },
     "kit.chart.preAt" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3386,23 +3369,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "pre"
-          }
-        }
-      }
-    },
-    "kit.chart.waitingForBudget" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading · market data in a moment"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cargando · datos de mercado en un momento"
           }
         }
       }

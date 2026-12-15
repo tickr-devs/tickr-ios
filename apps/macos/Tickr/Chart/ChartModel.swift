@@ -64,10 +64,6 @@ final class ChartModel {
     return plot
   }
 
-  /// What the shown chart still waits for while the chart's request budget fills it (a cold 5D
-  /// reads one session per request): nil when it is complete.
-  var pending: ChartPendingV1? { dayChart?.pending ?? rangeChart?.pending }
-
   /// Start of the newest candle read for the shown day: a change is a new candle, the one event
   /// the LIVE pill's dot pulses for (not each read, which brings the same candle most of the time).
   var newestBar: WireTime? { dayChart?.bars.last?.start ?? bars?.bars.last?.start }
@@ -83,48 +79,41 @@ final class ChartModel {
   var rangeCause: String? { rangeChart?.causeText }
 
   /// Reads the candles of `symbol` in `interval` over `range` (GET /chart). A cancelled read
-  /// changes nothing; a refusal (503 while market data is off) shows its cause. Returns how long
-  /// to wait before asking again while the answer is `pending` (the chart's budget fills it).
-  @discardableResult
-  func loadRange(endpoint: APIClient.Endpoint, symbol: String, interval: Timeframe, range: ChartRange) async -> TimeInterval? {
+  /// changes nothing; a refusal (503 while market data is off) shows its cause.
+  func loadRange(endpoint: APIClient.Endpoint, symbol: String, interval: Timeframe, range: ChartRange) async {
     let client = Container.shared.apiClient(endpoint)
     loading = true
     defer { loading = false }
     do {
       let fresh = try await client.chart(symbol: symbol, interval: interval, range: range)
-      // The warm-up only shapes the lines' first values: without it the chart still shows. Not
-      // asked while the range itself still fills: the budget goes to its missing days first.
+      // The warm-up only shapes the lines' first values: without it the chart still shows.
       var warmup: ChartV1?
-      if fresh.pending == nil, let longer = range.warmup(for: interval) {
+      if let longer = range.warmup(for: interval) {
         warmup = try? await client.chart(symbol: symbol, interval: interval, range: longer)
       }
-      guard !Task.isCancelled else { return nil }
+      guard !Task.isCancelled else { return }
       if fresh != rangeChart || warmup != rangeWarmup {
         rangeChart = fresh
         rangeWarmup = warmup
         revision += 1
       }
       error = nil
-      return fresh.pending?.retryAfter
     } catch {
-      guard !Task.isCancelled, !(error is CancellationError) else { return nil }
+      guard !Task.isCancelled, !(error is CancellationError) else { return }
       self.error = ErrorText.cause(error)
-      return nil
     }
   }
 
   /// Reads today's session of `symbol` in `interval` where every screen reads it (`DayBars`):
   /// market data (GET /chart, 1d, every session), or the bot's capture while market data is
-  /// unavailable or the latest session is not `day` yet. Returns how long to wait before asking
-  /// again while the answer is `pending`.
-  @discardableResult
-  func loadToday(endpoint: APIClient.Endpoint, symbol: String, interval: Timeframe, day: WireDate) async -> TimeInterval? {
+  /// unavailable or the latest session is not `day` yet.
+  func loadToday(endpoint: APIClient.Endpoint, symbol: String, interval: Timeframe, day: WireDate) async {
     let client = Container.shared.apiClient(endpoint)
     loading = true
     defer { loading = false }
     do {
       let fresh = try await DayBars.read(client, symbol: symbol, day: day, today: day, interval: interval)
-      guard !Task.isCancelled else { return nil }
+      guard !Task.isCancelled else { return }
       let (chart, captured): (ChartV1?, BarsV1?) =
         switch fresh {
         case .marketData(let chart): (chart, nil)
@@ -136,11 +125,9 @@ final class ChartModel {
         revision += 1
       }
       error = nil
-      return fresh.pending?.retryAfter
     } catch {
-      guard !Task.isCancelled, !(error is CancellationError) else { return nil }
+      guard !Task.isCancelled, !(error is CancellationError) else { return }
       self.error = ErrorText.cause(error)
-      return nil
     }
   }
 

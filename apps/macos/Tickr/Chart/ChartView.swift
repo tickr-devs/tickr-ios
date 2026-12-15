@@ -231,29 +231,27 @@ struct ChartView: View {
       let shownRange = range
       let shownInterval = interval
       // Market data over several sessions or months: it reaches today whatever day is shown, and
-      // only intraday candles (five sessions) still change during the day. A cold 5D fills as
-      // the chart's budget allows: asked again when the bot says (`pending`).
+      // only intraday candles (five sessions) still change during the day.
       repeat {
-        let wait = await chart.loadRange(endpoint: endpoint, symbol: symbol, interval: shownInterval, range: shownRange)
-        guard wait != nil || shownInterval.isIntraday else { return }
-        try? await Task.sleep(for: .seconds(wait ?? Pace.chartSeconds))
+        await chart.loadRange(endpoint: endpoint, symbol: symbol, interval: shownInterval, range: shownRange)
+        guard shownInterval.isIntraday else { return }
+        try? await Task.sleep(for: .seconds(Pace.chartSeconds))
       } while !Task.isCancelled
       return
     }
     let shownInterval = interval
     repeat {
       // Today's session from market data, every session of it; a recorded day from the capture.
-      var wait: TimeInterval?
       if live {
-        wait = await chart.loadToday(endpoint: endpoint, symbol: symbol, interval: shownInterval, day: day)
+        await chart.loadToday(endpoint: endpoint, symbol: symbol, interval: shownInterval, day: day)
       } else {
         await chart.load(endpoint: endpoint, symbol: symbol, day: day)
       }
       await chart.loadDecisions(endpoint: endpoint, symbol: symbol, day: day)
       guard live else { return }
-      // Market data is read at the chart's own pace (its request budget); the capture's at the
-      // bars' pace.
-      try? await Task.sleep(for: .seconds(wait ?? (chart.dayChart != nil ? Pace.chartSeconds : Pace.barsSeconds)))
+      // Market data is read at the chart's own pace (the bot keeps it a while); the capture's at
+      // the bars' pace.
+      try? await Task.sleep(for: .seconds(chart.dayChart != nil ? Pace.chartSeconds : Pace.barsSeconds))
     } while !Task.isCancelled
   }
 
@@ -643,12 +641,6 @@ struct ChartView: View {
         .equatable()
         .id(ChartID(symbol: symbol, day: model.shownDay, timeframe: interval, range: range))
         .tourTarget(.chart)
-        // Days still to come while the chart's budget fills a cold 5D (mockup v102's progress).
-        .overlay(alignment: .top) {
-          if let pending = chart.pending {
-            PendingLine(pending: pending)
-          }
-        }
     } else if symbol == nil && model.connectionState.isNeverConnected {
       // Nothing was ever read: not "nothing to chart", which says the day is empty.
       inSlot { OfflineOutline(Tokens.Loading.manyLines).frame(maxHeight: .infinity, alignment: .top) }
@@ -667,9 +659,6 @@ struct ChartView: View {
           caption: L10n.Chart.loadingBars(symbol, interval: String(localized: Self.title(interval))),
           studies: studyCount)
       }
-    } else if let pending = chart.pending {
-      // The chart's request budget is spent for now: the skeleton, and how far the read got.
-      LoadingChart(caption: Self.pendingCaption(pending), studies: studyCount, pending: pending)
     } else if !showsDay, let cause = chart.rangeCause {
       inSlot { empty(L10n.Chart.noBars, detail: L10n.Chart.noCandlesDetail(cause), symbol: "chart.bar.xaxis") }
     } else {
@@ -690,11 +679,6 @@ struct ChartView: View {
       .overlay { state() }
   }
 
-  /// "Loading 3 of 5 days" while sessions are still to come; the waiting note for a read of one.
-  static func pendingCaption(_ pending: ChartPendingV1) -> LocalizedStringResource {
-    pending.total > 1 ? ChartSessionWords.loadingDays(pending.read, pending.total) : ChartSessionWords.waitingForBudget
-  }
-
   private func empty(_ title: LocalizedStringResource, detail: LocalizedStringResource, symbol: String) -> some View {
     ContentUnavailableView {
       Label { Text(title) } icon: { Image(systemName: symbol) }
@@ -712,8 +696,6 @@ private struct LoadingChart: View {
   let caption: LocalizedStringResource
   /// Study panes enabled (volume, MACD, RSI, stochastic, ATR).
   let studies: Int
-  /// How far a read the chart's budget holds back has got, shown as a progress line.
-  var pending: ChartPendingV1?
 
   /// The silhouette's candles and the price pane's grid lines across and down, as the board's.
   static let candles = 60
@@ -746,31 +728,9 @@ private struct LoadingChart: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(Tokens.Space.s)
     }
-    .overlay(alignment: .top) {
-      if let pending {
-        ProgressLine(fraction: pending.fraction, label: ChartView.pendingCaption(pending))
-      }
-    }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(caption))
     .accessibilityAddTraits(.updatesFrequently)
-  }
-}
-
-/// The progress of a chart the request budget fills (a cold 5D): the line along the card's top
-/// edge and "Loading 3 of 5 days" under it (mockup v102, an operation of known length).
-private struct PendingLine: View {
-  let pending: ChartPendingV1
-
-  var body: some View {
-    VStack(alignment: .trailing, spacing: Tokens.Space.xs) {
-      ProgressLine(fraction: pending.fraction, label: ChartView.pendingCaption(pending))
-      Text(ChartView.pendingCaption(pending))
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textQuaternary)
-        .padding(.horizontal, Tokens.Space.s)
-    }
-    .allowsHitTesting(false)
   }
 }
 

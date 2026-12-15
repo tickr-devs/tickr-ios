@@ -183,11 +183,11 @@ struct ChartTab: View {
     let oneDay = chart.range == .oneDay
     let times = chart.times, studies = chart.studies, readoutShapes = chart.readoutShapes, atr = chart.atr
     let trades = oneDay ? chart.trades : [], position = oneDay ? chart.openPosition : nil
-    let events = oneDay ? chart.events : [], pending = chart.pending, livePrice = oneDay ? chart.livePrice : nil
+    let events = oneDay ? chart.events : [], livePrice = oneDay ? chart.livePrice : nil
     return LoadingSlot(drawn) { series in
       CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
         atr: atr, trades: trades, position: position, events: events, lines: lines,
-        pending: pending, livePrice: livePrice, viewport: $viewport, plotHeight: priceHeight)
+        livePrice: livePrice, viewport: $viewport, plotHeight: priceHeight)
         // Its panes have a fixed height: past this size the scale's tags and legends would
         // cover each other and the candles.
         .dynamicTypeSize(...CandleChart.largestText)
@@ -249,9 +249,7 @@ struct ChartTab: View {
     if chart.range != .oneDay, let failure = chart.rangeFailure {
       inSlot { UnavailableState(ChartText.barsUnavailable, message: ChartText.candlesUnavailable, cause: failure) }
     } else if chart.range != .oneDay, let answer = chart.rangeChart, answer.symbol == chart.symbol,
-      answer.range == chart.range, answer.interval == chart.timeframe, answer.pending == nil {
-      // Only a finished answer can say there are no candles: a pending one (the chart's budget
-      // still filling the range) shows loading, never an empty state.
+      answer.range == chart.range, answer.interval == chart.timeframe {
       inSlot {
         ContentUnavailableView {
           Label { Text(ChartText.noBarsTitle) } icon: { Image(systemName: "chart.bar.xaxis") }
@@ -284,13 +282,13 @@ struct ChartTab: View {
       .overlay { state() }
   }
 
-  /// One day's bars are still on their way: the days or the day are being read, the chart's
-  /// budget fills today, or today was read in another interval.
+  /// One day's bars are still on their way: the days or the day are being read, or today was read
+  /// in another interval.
   private var barsAwaited: Bool {
     switch chart.phase {
     case .idle, .loading: true
     case .failed: false
-    case .loaded: chart.pending != nil || chart.needsTodayRead
+    case .loaded: chart.needsTodayRead
     }
   }
 
@@ -310,10 +308,10 @@ struct ChartTab: View {
   /// "Loading ABCD · 1 min bars" on the readout's line. Nothing real until the bars are read.
   private var loadingView: some View {
     LoadingChart(
-      caption: chart.pending.map(PendingText.caption) ?? chart.symbol.map {
+      caption: chart.symbol.map {
         ChartText.loadingBars($0, interval: String(localized: ChartFormat.title(chart.timeframe)))
       } ?? L10n.Common.loading,
-      lines: lines, timeframe: chart.timeframe, pending: chart.pending, plotHeight: priceHeight)
+      lines: lines, timeframe: chart.timeframe, plotHeight: priceHeight)
   }
 
   /// Changes whenever a different chart is on screen, restarting the reload loop.
@@ -334,14 +332,13 @@ struct ChartTab: View {
   }
 
   /// Read the candles of a range beyond one day; while they are intraday (five sessions), read
-  /// them again now and then so today's last candle stays current. A cold 5D fills as the chart's
-  /// budget allows: asked again when the bot says (`pending`).
+  /// them again now and then so today's last candle stays current.
   private func followRange() async {
     guard chart.range != .oneDay, let url = app.connection.url else { return }
     repeat {
-      let wait = await chart.loadRange(url)
-      guard wait != nil || chart.timeframe.isIntraday else { return }
-      try? await Task.sleep(for: .seconds(wait ?? ChartModel.rangeReloadSeconds))
+      await chart.loadRange(url)
+      guard chart.timeframe.isIntraday else { return }
+      try? await Task.sleep(for: .seconds(ChartModel.rangeReloadSeconds))
     } while !Task.isCancelled
   }
 
@@ -354,7 +351,7 @@ struct ChartTab: View {
   }
 
   /// While today's chart is on screen, reload it so the last candle stays current: market data
-  /// at its own pace (or when the bot says while its budget fills it), the capture at the bars'.
+  /// at its own pace, the capture at the bars'.
   private func followToday() async {
     if chart.isToday, chart.needsTodayRead, let url = app.connection.url { await chart.reloadBars(url) }
     while chart.isToday, !Task.isCancelled {
@@ -961,8 +958,6 @@ private struct LoadingChart: View {
   let lines: CandleChart.Lines
   /// The chosen interval, which the legend's lines depend on.
   let timeframe: Timeframe
-  /// How far a read the chart's request budget holds back has got, shown as a progress line.
-  var pending: ChartPendingV1?
   /// Height of the price pane, the chart's own (`CandleChart.plotHeight`).
   var plotHeight = CandleChart.priceHeight
 
@@ -1002,23 +997,10 @@ private struct LoadingChart: View {
     }
     .padding(Tokens.Space.l)
     .tickrCard()
-    .overlay(alignment: .top) {
-      if let pending {
-        ProgressLine(fraction: pending.fraction, label: PendingText.caption(pending))
-      }
-    }
     .dynamicTypeSize(...CandleChart.largestText)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(caption))
     .accessibilityAddTraits(.updatesFrequently)
-  }
-}
-
-/// What a chart the request budget fills says (a cold 5D): "Loading 3 of 5 days"; the waiting
-/// note for a read of one.
-enum PendingText {
-  static func caption(_ pending: ChartPendingV1) -> LocalizedStringResource {
-    pending.total > 1 ? ChartSessionWords.loadingDays(pending.read, pending.total) : ChartSessionWords.waitingForBudget
   }
 }
 
