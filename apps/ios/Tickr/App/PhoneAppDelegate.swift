@@ -37,11 +37,13 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
 /// it itself the moment it comes to the front, with the content the phone last had, corrected by
 /// the bot's answer (`restore`), so it shows as soon as the app goes away; its update token then
 /// takes the bot's next pushes. The push-to-start token also goes again, so the bot starts it if
-/// the app could not. It keeps one activity: a new one ends any other.
+/// the app could not. It keeps one activity: a new one ends any other, and at launch and each
+/// time the app comes to the front every card but the newest live one goes (`keepOne`).
 @MainActor
 enum LiveActivityTokens {
   /// Reports every such token to `registrar` while the app runs.
   static func watch(_ registrar: PushRegistrar) {
+    keepOne()
     current(registrar)
     Task {
       for await token in Activity<TickrActivityAttributes>.pushToStartTokenUpdates {
@@ -51,15 +53,17 @@ enum LiveActivityTokens {
     Task {
       // `activityUpdates` may also yield an activity that was already there at launch: only one
       // not seen before is new and ends the others, so an older card never ends a fresh one.
+      // Only a live card's update token goes to the bot, which keeps one per phone: an ended
+      // card's token registered after the live one's would take the live card's pushes.
       var seen = Set<String>()
       for activity in Activity<TickrActivityAttributes>.activities {
         seen.insert(activity.id)
-        follow(activity, registrar)
+        if live(activity) { follow(activity, registrar) }
       }
       for await activity in Activity<TickrActivityAttributes>.activityUpdates {
         guard seen.insert(activity.id).inserted else { continue }
         follow(activity, registrar)
-        for other in Activity<TickrActivityAttributes>.activities where other.id != activity.id && live(other) {
+        for other in Activity<TickrActivityAttributes>.activities where other.id != activity.id {
           await other.end(nil, dismissalPolicy: .immediate)
         }
       }
@@ -72,9 +76,35 @@ enum LiveActivityTokens {
   /// activity shows on the phone: then it goes again, so the bot sees it registered after its
   /// last start and starts the day's activity again.
   static func current(_ registrar: PushRegistrar) {
+    keepOne()
     guard let token = Activity<TickrActivityAttributes>.pushToStartToken else { return }
     if !showing { registrar.forget(.activityStart) }
     registrar.received(token, kind: .activityStart)
+  }
+
+  /// Leaves one Tickr card on the phone when it shows more than one: the newest live one
+  /// (`ContentState.keeper`). The others go at once, an ended one too, since iOS keeps an ended
+  /// card on the Lock Screen for hours: a card iOS ended at its 8-hour limit, or one whose end the
+  /// phone missed, would otherwise stand frozen beside the live one. Nothing goes while none is
+  /// live.
+  static func keepOne() {
+    let listed = Activity<TickrActivityAttributes>.activities
+    let keeper = TickrActivityAttributes.ContentState.keeper(of: listed.map {
+      (ended: !live($0), content: $0.content.state)
+    })
+    guard let keeper else { return }
+    let kept = listed[keeper].id
+    // Ids, not activities: an activity is not Sendable, so the end looks each one up again.
+    let others = listed.map(\.id).filter { $0 != kept }
+    guard !others.isEmpty else { return }
+    Task { await end(others) }
+  }
+
+  /// Ends the activities with `ids` at once.
+  private nonisolated static func end(_ ids: [String]) async {
+    for activity in Activity<TickrActivityAttributes>.activities where ids.contains(activity.id) {
+      await activity.end(nil, dismissalPolicy: .immediate)
+    }
   }
 
   /// Starts the bot's live activity on this phone when none shows here, the moment the app comes
