@@ -1,7 +1,8 @@
 import Foundation
 
-// Swift mirror of `PositionCloseV1` and `CloseStep` in src/tickr/api/contract.py: where the close of
-// one open position is, as GET /status serves it (`StatusV1.closes`).
+// Swift mirror of `PositionCloseV1`, `CloseStep` and `PositionMismatchV1` in src/tickr/api/contract.py:
+// where the close of one open position is (`StatusV1.closes`), and the positions whose broker quantity
+// disagrees with the bot's records (`StatusV1.mismatches`), as GET /status serves them.
 
 /// Where the close of one open position is.
 public enum CloseStep: String, FallbackDecodable, Codable, Sendable, CaseIterable {
@@ -55,7 +56,30 @@ public struct PositionCloseV1: Codable, Hashable, Sendable {
   }
 }
 
+/// An open position whose quantity at the broker disagrees with the bot's records (`StatusV1.mismatches`,
+/// Swift mirror of `PositionMismatchV1`): its trade's quantity-mismatch fence is on.
+public struct PositionMismatchV1: Codable, Hashable, Sendable {
+  public let symbol: String
+  /// Shares the bot's records hold.
+  public let quantity: DecimalString
+  /// Shares the broker holds; 0 means it holds none (`brokerHoldsNone`).
+  public let brokerQuantity: DecimalString
+
+  enum CodingKeys: String, CodingKey {
+    case symbol, quantity
+    case brokerQuantity = "broker_quantity"
+  }
+
+  /// The broker holds none of the position.
+  public var brokerHoldsNone: Bool { brokerQuantity.value == 0 }
+}
+
 extension StatusV1 {
+  /// The disagreement on `symbol`'s position; nil while the broker agrees with the bot's records.
+  public func mismatch(of symbol: String) -> PositionMismatchV1? {
+    mismatches.first { $0.symbol == symbol }
+  }
+
   /// The close of `symbol`'s position under way or stuck; nil while none is.
   public func close(of symbol: String) -> PositionCloseV1? {
     closes.first { $0.symbol == symbol }
