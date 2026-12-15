@@ -288,29 +288,39 @@ final class ChartModel {
   var takesLiveMinutes: Bool { isToday && symbol != nil && (range != .oneDay || dayChart != nil) }
 
   /// Follows the chosen symbol's newest minutes on the live socket while `takesLiveMinutes`,
-  /// until cancelled; without a socket (the demo day) there are none.
+  /// until cancelled; without a socket (the demo day) there are none. Minutes of another symbol
+  /// are forgotten when it starts; a read that ends after its follower was cancelled, or that
+  /// belongs to an older follower, changes nothing.
   func followLiveMinutes(_ url: URL) async {
     let api = client(url)
+    liveFollower += 1
+    let follower = liveFollower
     guard takesLiveMinutes, let symbol, let socket = api.liveSocket else {
-      if liveMinutes != nil {
-        liveMinutes = nil
-        rebuild()
-      }
+      took(nil, follower: follower)
       return
     }
+    if liveMinutes?.symbol != symbol { took(nil, follower: follower) }
     await socket.follow(Self.liveOwner, { [api] in [api.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
-      let read = try? await api.chartLive(symbol: symbol)
-      await self?.took(read, symbol: symbol)
+      let read: ChartLiveResponseV1?
+      do {
+        read = try await api.chartLive(symbol: symbol)
+      } catch {
+        // A failed read (the bot has none for the symbol) draws the chart without them.
+        read = nil
+      }
+      guard !Task.isCancelled else { return }
+      await self?.took(read, follower: follower)
     })
   }
 
   /// The live socket's name for the chart's follower.
   static let liveOwner = "ios.chart-live"
+  /// Counts the followers started; only the newest one's reads are kept.
+  @ObservationIgnored private var liveFollower = 0
 
-  /// A read of the newest minutes: a failed one (the bot has none for the symbol) shows the chart
-  /// without them; one for a symbol no longer chosen is dropped.
-  private func took(_ read: ChartLiveResponseV1?, symbol: String) {
-    guard symbol == self.symbol, read != liveMinutes else { return }
+  /// A read of the newest minutes by `follower`; nil when there are none.
+  private func took(_ read: ChartLiveResponseV1?, follower: Int) {
+    guard follower == liveFollower, read != liveMinutes else { return }
     liveMinutes = read
     rebuild()
   }

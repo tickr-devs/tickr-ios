@@ -172,28 +172,50 @@ final class ChartModel {
   }
 
   /// Follows `symbol`'s newest minutes on the live socket until cancelled; without a socket (the
-  /// demo day) there are none. A failed read (the bot has none for the symbol) draws the chart
-  /// without them.
+  /// demo day) there are none. Minutes of another symbol are forgotten when it starts; a read
+  /// that ends after its follower was cancelled, or that belongs to an older follower, changes
+  /// nothing. A failed read (the bot has none for the symbol) draws the chart without them.
   func followLiveMinutes(endpoint: APIClient.Endpoint, symbol: String) async {
     let client = Container.shared.apiClient(endpoint)
-    guard let socket = client.liveSocket else { return }
+    liveFollower += 1
+    let follower = liveFollower
+    guard let socket = client.liveSocket else {
+      took(nil, follower: follower)
+      return
+    }
+    if liveMinutes?.symbol != symbol { took(nil, follower: follower) }
     await socket.follow(Self.liveOwner, { [client] in [client.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
-      let read = try? await client.chartLive(symbol: symbol)
-      await self?.took(read, symbol: symbol)
+      let read: ChartLiveResponseV1?
+      do {
+        read = try await client.chartLive(symbol: symbol)
+      } catch {
+        read = nil
+      }
+      guard !Task.isCancelled else { return }
+      await self?.took(read, follower: follower)
     })
+  }
+
+  /// Forgets the newest minutes when the chart stops following them (it left the live day): a
+  /// later return must not draw old minutes over a fresh read.
+  func forgetLiveMinutes() {
+    liveFollower += 1
+    took(nil, follower: liveFollower)
   }
 
   /// The live socket's name for the chart's follower.
   static let liveOwner = "mac.chart-live"
+  /// Counts the followers started; only the newest one's reads are kept.
+  @ObservationIgnored private var liveFollower = 0
 
-  private func took(_ read: ChartLiveResponseV1?, symbol: String) {
-    guard read?.symbol ?? symbol == symbol, read != liveMinutes else { return }
+  private func took(_ read: ChartLiveResponseV1?, follower: Int) {
+    guard follower == liveFollower, read != liveMinutes else { return }
     liveMinutes = read
     revision += 1
   }
 
   /// Forgets the shown bars, candles and decisions when the symbol, day or range changes. The
-  /// newest minutes stay: they follow their own symbol, and a chart of another one ignores them.
+  /// newest minutes are the follower's (`followLiveMinutes`, `forgetLiveMinutes`).
   func clear() {
     bars = nil
     dayChart = nil

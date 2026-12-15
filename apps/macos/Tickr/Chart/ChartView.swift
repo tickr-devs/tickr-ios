@@ -178,7 +178,10 @@ struct ChartView: View {
     }
     // The bot's newest minutes over the live day's market data (every range reaches today).
     .task(id: LiveMinutesKey(endpoint: model.endpoint, symbol: symbol, live: model.isLive)) {
-      guard model.isLive, let symbol else { return }
+      guard model.isLive, let symbol else {
+        chart.forgetLiveMinutes()
+        return
+      }
       await chart.followLiveMinutes(endpoint: model.endpoint, symbol: symbol)
     }
   }
