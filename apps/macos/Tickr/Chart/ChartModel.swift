@@ -18,6 +18,9 @@ final class ChartModel {
   /// A longer read in the same candles whose earlier candles warm the lines and studies up
   /// (`ChartRange.warmup`); nil when the range has none or that read failed.
   private(set) var rangeWarmup: ChartV1?
+  /// The bot's newest minutes of the shown symbol (GET /chart/live) while the live day is shown,
+  /// drawn over the last candles of market data; nil otherwise or while the bot has none to give.
+  private(set) var liveMinutes: ChartLiveResponseV1?
   /// Why the last read failed, if it did: a refusal's cause alone, in the person's language.
   private(set) var error: String?
   /// A read is in flight.
@@ -49,7 +52,7 @@ final class ChartModel {
     let plot: ChartPlot
     if range == .oneDay, let dayChart {
       guard dayChart.interval == timeframe, !dayChart.bars.isEmpty else { return nil }
-      plot = ChartPlot(chart: dayChart, today: today, revision: revision)
+      plot = ChartPlot(chart: dayChart, today: today, live: liveMinutes, revision: revision)
     } else if range == .oneDay {
       guard let bars, !bars.bars.isEmpty else { return nil }
       plot = ChartPlot(bars: bars.bars, timeframe: timeframe, revision: revision)
@@ -57,7 +60,7 @@ final class ChartModel {
       guard let rangeChart, rangeChart.range == range, rangeChart.interval == timeframe, !rangeChart.bars.isEmpty else {
         return nil
       }
-      plot = ChartPlot(chart: rangeChart, warmup: rangeWarmup, through: through, revision: revision)
+      plot = ChartPlot(chart: rangeChart, warmup: rangeWarmup, through: through, live: liveMinutes, revision: revision)
     }
     cachedPlot = plot
     cachedThrough = through
@@ -168,7 +171,29 @@ final class ChartModel {
     }
   }
 
-  /// Forgets the shown bars, candles and decisions when the symbol, day or range changes.
+  /// Follows `symbol`'s newest minutes on the live socket until cancelled; without a socket (the
+  /// demo day) there are none. A failed read (the bot has none for the symbol) draws the chart
+  /// without them.
+  func followLiveMinutes(endpoint: APIClient.Endpoint, symbol: String) async {
+    let client = Container.shared.apiClient(endpoint)
+    guard let socket = client.liveSocket else { return }
+    await socket.follow(Self.liveOwner, { [client] in [client.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
+      let read = try? await client.chartLive(symbol: symbol)
+      await self?.took(read, symbol: symbol)
+    })
+  }
+
+  /// The live socket's name for the chart's follower.
+  static let liveOwner = "mac.chart-live"
+
+  private func took(_ read: ChartLiveResponseV1?, symbol: String) {
+    guard read?.symbol ?? symbol == symbol, read != liveMinutes else { return }
+    liveMinutes = read
+    revision += 1
+  }
+
+  /// Forgets the shown bars, candles and decisions when the symbol, day or range changes. The
+  /// newest minutes stay: they follow their own symbol, and a chart of another one ignores them.
   func clear() {
     bars = nil
     dayChart = nil

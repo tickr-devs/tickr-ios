@@ -117,6 +117,9 @@ struct ChartTab: View {
     }
     .task(id: liveKey) { await followToday() }
     .task(id: rangeKey) { await followRange() }
+    .task(id: liveMinutesKey) {
+      if let url = app.connection.url { await chart.followLiveMinutes(url) }
+    }
   }
 
   /// One layout from the first read on (no jerky loaders): the bar, the symbol
@@ -317,6 +320,17 @@ struct ChartTab: View {
   /// Changes whenever a different chart is on screen, restarting the reload loop.
   private var liveKey: LiveKey {
     LiveKey(day: chart.selectedDay, symbol: chart.symbol, isToday: chart.isToday, timeframe: chart.timeframe)
+  }
+
+  /// Changes whenever the chart starts or stops taking the newest minutes, or of another symbol.
+  private var liveMinutesKey: LiveMinutesKey {
+    LiveMinutesKey(url: app.connection.url, symbol: chart.symbol, takes: chart.takesLiveMinutes)
+  }
+
+  private struct LiveMinutesKey: Hashable {
+    let url: URL?
+    let symbol: String?
+    let takes: Bool
   }
 
   /// Changes whenever another symbol, range or interval beyond one day is chosen.

@@ -126,4 +126,13 @@ struct LiveCandlesTests {
     #expect(candles.first?.volume == 50)
     #expect(ChartSeries(chart: try chart("1d", []), live: live).candles.isEmpty)
   }
+
+  @Test("A warmed chart takes the minutes on today's chart, never through a recorded day")
+  func warmChart() throws {
+    let chart = try chart("5m", [bar("2026-12-15T15:00:00.000Z", ["10", "10.5", "9.8", "10.2", "500"])])
+    let live = try live(closed: [], forming: bar("2026-12-15T15:03:00.000Z", ["10.2", "11", "10.2", "10.9", "5"]))
+    #expect(WarmChart(chart: chart, warmup: nil, live: live).series.candles.last?.close == 10.9)
+    let recorded = WarmChart(chart: chart, warmup: nil, through: try WireDate("2026-12-15"), live: live)
+    #expect(recorded.series.candles.last?.close == 10.2)
+  }
 }
