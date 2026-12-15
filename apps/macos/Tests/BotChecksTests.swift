@@ -51,4 +51,16 @@ struct BotChecksTests {
     #expect(BotChecks.silence(since: written, now: written.addingTimeInterval(47)) == Elapsed.text(seconds: 47))
     #expect(BotChecks.silence(since: written, now: written.addingTimeInterval(-5)) == Elapsed.text(seconds: 0))
   }
+
+  @Test("The Bot pill is grey on a recorded day, whatever the state; live it says running or paused in colour")
+  func recordedDayPillIsGrey() {
+    for running in [true, false] {
+      for entryStop in [true, false] {
+        #expect(BotPill.tone(running: running, entryStop: entryStop, live: false) == .neutral)
+      }
+    }
+    #expect(BotPill.tone(running: true, entryStop: false, live: true) == .accent)
+    #expect(BotPill.tone(running: true, entryStop: true, live: true) == .warning)
+    #expect(BotPill.tone(running: false, entryStop: false, live: true) == .neutral)
+  }
 }
