@@ -1883,7 +1883,7 @@ enum L10n {
     }
     /// One point of the price after: minutes and the change per share.
     static func afterMinutes(_ minutes: Int, _ change: String) -> LocalizedStringResource {
-      LocalizedStringResource("trades.afterMinutes", defaultValue: "\(minutes) min \(change)", bundle: L10n.bundle)
+      LocalizedStringResource("trades.afterMinutes", defaultValue: "\(minutes)\u{00A0}min \(change)", bundle: L10n.bundle)
     }
     /// What if card: label before the replays' sum in R and USD.
     static var whatIfSummary: LocalizedStringResource {

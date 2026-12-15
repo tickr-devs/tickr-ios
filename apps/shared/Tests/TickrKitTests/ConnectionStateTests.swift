@@ -64,8 +64,9 @@ struct ConnectionStateTests {
     #expect(card.kind == .reconnecting && card.reconnectsItself)
     #expect(String(localized: card.word) == "Reconnecting")
     #expect(String(localized: card.title) == "Reconnecting to your bot")
-    #expect(String(localized: card.line(now: now)) == "Your iPhone lost the connection. Next try in 4 s.")
-    #expect(String(localized: try #require(card.footer(now: now))) == "Tries since \(ClockText.minutes(last)): 2 · next in 4 s")
+    #expect(String(localized: card.line(now: now)) == "Your iPhone lost the connection. Next try in 4\u{00A0}s.")
+    #expect(String(localized: try #require(card.footer(now: now)))
+      == "Tries since \(ClockText.minutes(last)): 2 · next in 4\u{00A0}s")
     #expect(card.action == .tryNow)
     #expect(card.lastAnswer == last)
     #expect(String(localized: card.headerTitle) == "Connecting…")
@@ -87,7 +88,8 @@ struct ConnectionStateTests {
       .message(facts, response: try response("status-response-v1.json"), now: now))
     #expect(card.kind == .notAnswering && card.health == .failing)
     #expect(String(localized: card.title) == "Your bot’s server isn’t answering")
-    #expect(String(localized: card.line(now: now)) == "Since \(ClockText.minutes(last)) · 40 min. Trying every 30 s.")
+    #expect(String(localized: card.line(now: now))
+      == "Since \(ClockText.minutes(last)) · 40\u{00A0}min. Trying every 30\u{00A0}s.")
     let chain = card.chain(now: now)
     #expect(chain.map(\.name) == ["This iPhone", host, "Bot", "Broker"])
     #expect(chain.map(\.health) == [.ok, .failing, .unknown, .unknown])
@@ -163,7 +165,7 @@ struct ConnectionStateTests {
     let words = [card.title, card.line(now: now), try #require(card.footer(now: now))].map { String(localized: $0) }
       + card.chain(now: now).map(\.value)
     #expect(!words.contains { $0.contains("503") || $0.contains("unavailable") })
-    #expect(String(localized: try #require(card.footer(now: now))) == "Tries: 1 · next in 3 s")
+    #expect(String(localized: try #require(card.footer(now: now))) == "Tries: 1 · next in 3\u{00A0}s")
   }
 
   @Test("A Try now that got no answer in its time is a failed try, with words and no code")
@@ -178,9 +180,9 @@ struct ConnectionStateTests {
 
   @Test("Countdowns read short at any length")
   func countdownText() {
-    #expect(ConnectionCountdown.text(seconds: 45) == "45 s")
-    #expect(ConnectionCountdown.text(seconds: 134) == "2 min 14 s")
-    #expect(ConnectionCountdown.text(seconds: 3_900) == "1 h 5 min")
+    #expect(ConnectionCountdown.text(seconds: 45) == "45\u{00A0}s")
+    #expect(ConnectionCountdown.text(seconds: 134) == "2\u{00A0}min 14\u{00A0}s")
+    #expect(ConnectionCountdown.text(seconds: 3_900) == "1\u{00A0}h 5\u{00A0}min")
   }
 
   @Test("Only a link that never answered and is failing is never connected")

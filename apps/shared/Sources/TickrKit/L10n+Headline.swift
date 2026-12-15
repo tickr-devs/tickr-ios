@@ -82,11 +82,11 @@ extension L10n {
   /// The time left, an hour or more; arguments: whole hours, then minutes. Abbreviated units take
   /// no plural forms in either language ("h", "m"), so any count reads right.
   static func countdownHoursMinutes(_ hours: Int, _ minutes: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.countdown.hoursMinutes", defaultValue: "\(hours) h \(minutes) m", bundle: bundle)
+    LocalizedStringResource("kit.countdown.hoursMinutes", defaultValue: "\(hours)\u{00A0}h \(minutes)\u{00A0}m", bundle: bundle)
   }
   /// The time left under an hour; argument: whole minutes (an abbreviated unit, no plural forms).
   static func countdownMinutes(_ minutes: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.countdown.minutes", defaultValue: "\(minutes) m", bundle: bundle)
+    LocalizedStringResource("kit.countdown.minutes", defaultValue: "\(minutes)\u{00A0}m", bundle: bundle)
   }
 
   // MARK: Entry gate badge

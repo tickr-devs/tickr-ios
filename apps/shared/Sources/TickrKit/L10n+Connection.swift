@@ -322,15 +322,17 @@ extension L10n {
   }
   /// A countdown under a minute; argument: seconds.
   static func connectionCountdownSeconds(_ seconds: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.countdownSeconds", defaultValue: "\(seconds) s", bundle: bundle)
+    LocalizedStringResource("kit.connection.countdownSeconds", defaultValue: "\(seconds)\u{00A0}s", bundle: bundle)
   }
   /// A countdown under an hour; arguments: minutes, seconds.
   static func connectionCountdownMinutes(_ minutes: Int, _ seconds: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.countdownMinutes", defaultValue: "\(minutes) min \(seconds) s", bundle: bundle)
+    LocalizedStringResource("kit.connection.countdownMinutes",
+      defaultValue: "\(minutes)\u{00A0}min \(seconds)\u{00A0}s", bundle: bundle)
   }
   /// A countdown of an hour or more; arguments: hours, minutes.
   static func connectionCountdownHours(_ hours: Int, _ minutes: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.connection.countdownHours", defaultValue: "\(hours) h \(minutes) min", bundle: bundle)
+    LocalizedStringResource("kit.connection.countdownHours",
+      defaultValue: "\(hours)\u{00A0}h \(minutes)\u{00A0}min", bundle: bundle)
   }
   /// Why a read failed: this device's sign-in with the bot ended.
   static var sessionSignInAgain: LocalizedStringResource {
