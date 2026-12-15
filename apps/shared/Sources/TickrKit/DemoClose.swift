@@ -51,3 +51,40 @@ enum DemoClose {
     return (try? JSONSerialization.data(withJSONObject: document)) ?? body
   }
 }
+
+/// The launch argument that shows the demo day's first position as one the broker holds none of,
+/// for screenshots of the question whether it was sold by hand (`-tickr-demo-sold-by-hand`): debug
+/// builds on a Simulator or a Mac only (it changes only the demo day's answers). The demo's recording holds no such position; this adds the
+/// disagreement to its status answers.
+enum DemoHandSale {
+  /// The launch argument's name.
+  static let argument = "-tickr-demo-sold-by-hand"
+
+  /// Whether the launch asked for it; false on an iPhone or iPad and in a release build.
+  static let asked: Bool = {
+    #if DEBUG && (targetEnvironment(simulator) || os(macOS))
+    return ProcessInfo.processInfo.arguments.contains(argument)
+    #else
+    return false
+    #endif
+  }()
+
+  enum Key {
+    /// Wire keys and values (docs/api.md), protocol constants.
+    static let mismatches = "mismatches"
+    static let quantity = "quantity"
+    static let brokerQuantity = "broker_quantity"
+    static let none = "0"
+  }
+
+  /// `body`, a status answer, with the broker holding none of its first position.
+  static func inject(into body: Data) -> Data {
+    guard var document = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any],
+      var status = document[DemoSource.Key.status] as? [String: Any],
+      let first = (status[DemoSource.Key.positions] as? [[String: Any]])?.first,
+      let symbol = first[DemoClose.Key.symbol] as? String, let quantity = first[Key.quantity] as? String else { return body }
+    status[Key.mismatches] = [[DemoClose.Key.symbol: symbol, Key.quantity: quantity, Key.brokerQuantity: Key.none]]
+    document[DemoSource.Key.status] = status
+    return (try? JSONSerialization.data(withJSONObject: document)) ?? body
+  }
+}

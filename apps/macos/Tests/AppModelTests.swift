@@ -705,6 +705,8 @@ struct AppModelTests {
     #expect(BotAction.stopBot.command == .stopBot)
     #expect(BotAction.pauseEntries.command == .entryStop(on: true))
     #expect(BotAction.resumeEntries.command == .entryStop(on: false))
+    #expect(BotAction.soldByHand(symbol: "ABCD").command == .soldByHand("ABCD"))
+    #expect(BotAction.soldByHand(symbol: "ABCD").press == .hold(seconds: Tokens.Hold.closeSeconds))
   }
 
   @Test("Every command that closes or stops asks first; pausing and resuming act at once")

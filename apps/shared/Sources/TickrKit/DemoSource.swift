@@ -329,8 +329,9 @@ public struct DemoSource: APITransport {
     } else {
       answer = recording.answer(route: route, frame: frame).map { found in
         guard route == Self.statusRoute else { return found }
-        let body = withSentCommands(found.body)
-        return (found.status, DemoClose.asked.map { DemoClose.inject($0, into: body) } ?? body)
+        let sent = withSentCommands(found.body)
+        let body = DemoClose.asked.map { DemoClose.inject($0, into: sent) } ?? sent
+        return (found.status, DemoHandSale.asked ? DemoHandSale.inject(into: body) : body)
       }
     }
     let (status, body) = answer ?? (Self.notFound, Self.notRecorded(url))

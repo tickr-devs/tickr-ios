@@ -1092,6 +1092,18 @@ private struct PositionDetail: View {
 
   /// The close of this position under way or stuck.
   private var closing: PositionCloseV1? { model.status?.close(of: row.position.symbol) }
+  /// The broker holds none of this position: it asks whether it was sold by hand.
+  private var soldElsewhere: PositionMismatchV1? {
+    model.status?.mismatch(of: row.position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
+  }
+  /// Symbols whose question was answered "I did not sell it" (`HandSaleQuestion`).
+  @State private var kept: Set<String> = []
+
+  /// Whether this position's question was answered "I did not sell it".
+  private var keptOpen: Binding<Bool> {
+    let symbol = row.position.symbol
+    return Binding { kept.contains(symbol) } set: { if $0 { kept.insert(symbol) } else { kept.remove(symbol) } }
+  }
 
   var body: some View {
     let symbol = row.position.symbol
@@ -1102,9 +1114,15 @@ private struct PositionDetail: View {
       // Close this position, and Close all (the emergency: entries paused, the working entry
       // orders cancelled, every position closed), as the library's held cards. While this
       // position's close works or is stuck its steps stand in the title row and its own card goes,
-      // as a second close would only be refused.
+      // as a second close would only be refused. Once the broker holds none of the position there is
+      // nothing to sell: the held answer that closes the trade from the owner's own sale stands there
+      // instead, until the answer is "I did not sell it".
       CommandColumns(columns: BotControls.columns) {
-        if closing == nil {
+        if closing == nil, soldElsewhere != nil {
+          if !keptOpen.wrappedValue {
+            BotCommandCard(action: .soldByHand(symbol: symbol), place: .window)
+          }
+        } else if closing == nil {
           BotCommandCard(action: .flatten(symbol: symbol), place: .window, identifier: Self.closePrefix + symbol)
         }
         BotCommandCard(action: .closeAll, place: .window)
@@ -1112,12 +1130,13 @@ private struct PositionDetail: View {
       }
     }
     .animation(Tokens.Motion.standard, value: closing)
+    .animation(Tokens.Motion.standard, value: soldElsewhere)
   }
 
   /// The symbol over the open result on the left; the stop's protection on the right.
   private var titleRow: some View {
     // The close's steps are taller than the stop's pill: the symbol then stays at the top.
-    HStack(alignment: closing == nil ? .bottom : .top, spacing: Tokens.Space.m) {
+    HStack(alignment: closing == nil && soldElsewhere == nil ? .bottom : .top, spacing: Tokens.Space.m) {
       VStack(alignment: .leading, spacing: 0) {
         SymbolText(row.position.symbol)
           .font(Tokens.PositionChart.symbolFont)
@@ -1142,6 +1161,16 @@ private struct PositionDetail: View {
           .frame(maxWidth: Self.closeWidth)
           .background((closing.step == .refused || closing.step == .notFilled ? Palette.loss : Palette.warning)
             .opacity(Tokens.Opacity.wash),
+            in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
+          .transition(.opacity)
+      } else if let soldElsewhere {
+        // The broker holds none of it: whether it was sold by hand stands where the stop's
+        // protection does.
+        HandSaleQuestion(soldElsewhere, kept: keptOpen)
+          .padding(.horizontal, Tokens.Space.m)
+          .padding(.vertical, Tokens.Space.s)
+          .frame(maxWidth: Self.closeWidth)
+          .background(Palette.warning.opacity(Tokens.Opacity.wash),
             in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
           .transition(.opacity)
       } else {
