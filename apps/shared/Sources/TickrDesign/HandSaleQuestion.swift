@@ -16,8 +16,9 @@ public struct HandSaleQuestion: View {
   static let glyphSide: CGFloat = 18
   /// The heading's SF Symbol.
   static let symbol = "exclamationmark.circle.fill"
-  /// SF Symbol of the held answer that closes the trade.
-  public static let answerSymbol = "checkmark"
+  /// SF Symbol of the held answer that closes the trade; nonisolated so the Mac command list (not
+  /// on the main actor) can name it.
+  nonisolated public static let answerSymbol = "checkmark"
   /// SF Symbol at the end of the answer row.
   static let chevron = "chevron.right"
 
