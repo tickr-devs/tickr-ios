@@ -84,6 +84,14 @@ struct ApiTextTests {
     #expect(ReasonParam.fill("{symbol} is {state}", names: names, params: ["symbol": "AB"]) == nil)
   }
 
+  @Test("A counted value picks the word form that agrees with it: 1 share, 2 shares")
+  func fillForms() {
+    let template = "{held} {held:share|shares}, {held:la|las} {held}"
+    #expect(ReasonParam.fill(template, names: [.held], params: ["held": "1"]) == "1 share, la 1")
+    #expect(ReasonParam.fill(template, names: [.held], params: ["held": "2"]) == "2 shares, las 2")
+    #expect(ReasonParam.fill(template, names: [.held], params: ["held": "0"]) == "0 shares, las 0")
+  }
+
   @Test("A date the bot names reads as the apps write a day, never as the wire's 2026-11-28")
   func dateValues() throws {
     let day = try WireDate("2026-11-28")

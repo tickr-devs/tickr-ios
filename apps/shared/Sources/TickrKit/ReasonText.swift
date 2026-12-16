@@ -5,8 +5,15 @@ extension ReasonParam {
   static let tokenStart: Character = "{"
   static let tokenEnd: Character = "}"
 
+  /// Between a counted value's name and its word forms: {name:one|other}.
+  static let formsStart: Character = ":"
+  static let formsSeparator: Character = "|"
+  /// The value that takes the `one` form.
+  static let one = "1"
+
   /// `template` with each {name} of `names` replaced by its value, in one pass, so a value that
-  /// itself holds braces stays as sent. Nil when the bot did not send one of the values; a brace
+  /// itself holds braces stays as sent, and each {name:one|other} by the form that agrees with
+  /// the value ("1 share", "2 shares"). Nil when the bot did not send one of the values; a brace
   /// pair that is not one of `names` stays as written.
   static func fill(_ template: String, names: [ReasonParam], params: [String: String]) -> String? {
     guard names.allSatisfy({ params[$0.rawValue] != nil }) else { return nil }
@@ -15,15 +22,22 @@ extension ReasonParam {
     var rest = template[...]
     while let start = rest.firstIndex(of: tokenStart), let end = rest[start...].firstIndex(of: tokenEnd) {
       result += rest[..<start]
-      let name = String(rest[rest.index(after: start)..<end])
+      let token = rest[rest.index(after: start)..<end]
+      let name = String(token.prefix { $0 != formsStart })
       if wanted.contains(name), let value = params[name] {
-        result += value
+        result += token.count == name.count ? value : form(of: token.dropFirst(name.count + 1), for: value)
       } else {
         result += rest[start...end]
       }
       rest = rest[rest.index(after: end)...]
     }
     return result + rest
+  }
+
+  /// The `one` form of "one|other" for the value 1, else the `other` form.
+  private static func form(of forms: Substring, for value: String) -> Substring {
+    let both = forms.split(separator: formsSeparator, maxSplits: 1, omittingEmptySubsequences: false)
+    return value == one || both.count < 2 ? both[0] : both[1]
   }
 }
 
