@@ -968,13 +968,9 @@ struct SettingsRow<Value: View, Subtitle: View>: View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       label
         .fixedSize(horizontal: whole, vertical: true)
-      // The line wraps under the label and never decides whether the value fits beside it: a
-      // long line (a translation) would otherwise move the icon over the label.
       subtitle
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textQuaternary)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
     }
   }
 }

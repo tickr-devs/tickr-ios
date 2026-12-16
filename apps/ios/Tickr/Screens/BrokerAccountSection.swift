@@ -74,16 +74,27 @@ struct BrokerAccountSection: View {
   /// choice can be made now, so a choosable row is a button; while one is refused no row is.
   @ViewBuilder
   private func row(_ account: BrokerAccountV1, picked: Bool, open: Bool) -> some View {
-    let face = SettingsRow(Text(verbatim: account.label + " " + BrokerAccountCard.masked(account.numberLast4)),
-      systemImage: Self.accountSymbol, tone: account.tradable ? .accent : .neutral) {
+    // A row of its own, not SettingsRow: the line under the name wraps there at any length (a
+    // translation), and the icon stays beside the name.
+    let face = HStack(spacing: Tokens.Space.s) {
+      SettingsIcon(Self.accountSymbol, tone: account.tradable ? .accent : .neutral)
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        Text(verbatim: account.label + " " + BrokerAccountCard.masked(account.numberLast4))
+        if !account.tradable {
+          Text(BrokerAccountText.marginOnly)
+            .font(Tokens.Typography.annotation)
+            .foregroundStyle(Palette.textQuaternary)
+        }
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      Spacer(minLength: Tokens.Space.s)
       if let badge = BrokerAccountCard.badge(account) {
         Badge(badge, tone: .accent)
       } else if picked {
         Image(systemName: Self.pickedSymbol).foregroundStyle(Palette.accent)
       }
-    } subtitle: {
-      if !account.tradable { Text(BrokerAccountText.marginOnly) }
     }
+    .contentShape(Rectangle())
     if open, BrokerAccountCard.choosable(account) {
       Button { self.picked = account.handle } label: { face }
         .foregroundStyle(Palette.textPrimary)
