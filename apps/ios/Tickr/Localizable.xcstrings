@@ -217,29 +217,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entradas: %#@a1@ · %2$lld fuera de la ventana · %3$lld demasiado tarde · %4$lld durante una operación"
-          },
-          "substitutions" : {
-            "a1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg ejecutada"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg ejecutadas"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "Entradas: %1$lld ejecutadas · %2$lld fuera de la ventana · %3$lld demasiado tarde · %4$lld durante una operación"
           }
         }
       }
@@ -307,29 +285,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@a1@"
-          },
-          "substitutions" : {
-            "a1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg abierta"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg abiertas"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "%lld abiertas"
           }
         }
       }
@@ -363,49 +319,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@a1@ · %2$lld G · %3$lld P · %#@a4@"
-          },
-          "substitutions" : {
-            "a1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cerrada"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cerradas"
-                    }
-                  }
-                }
-              }
-            },
-            "a4" : {
-              "argNum" : 4,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg abierta"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg abiertas"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "%lld cerradas · %lld G · %lld P · %lld abiertas"
           }
         }
       }
@@ -881,29 +795,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@a1@"
-          },
-          "substitutions" : {
-            "a1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg no tomada"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg no tomadas"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "%lld no tomadas"
           }
         }
       }
@@ -1039,29 +931,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@a1@ · %2$lld G · %3$lld P"
-          },
-          "substitutions" : {
-            "a1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cerrada"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cerradas"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "%lld cerradas · %lld G · %lld P"
           }
         }
       }
@@ -3084,29 +2954,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@a1@ desde %2$@"
-          },
-          "substitutions" : {
-            "a1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "×%arg seguida"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "×%arg seguidas"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "×%lld seguidas desde %@"
           }
         }
       }
@@ -5742,57 +5590,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld of %#@a2@"
-          },
-          "substitutions" : {
-            "a2" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg slot free"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg slots free"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "%1$lld of %2$lld slots free"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld de %#@a2@"
-          },
-          "substitutions" : {
-            "a2" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg espacio libre"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg espacios libres"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "%1$lld de %2$lld espacios libres"
           }
         }
       }
@@ -5996,89 +5800,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoy · %#@a1@, %#@a2@, %#@a3@ · %#@a4@"
-          },
-          "substitutions" : {
-            "a1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cerrada"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cerradas"
-                    }
-                  }
-                }
-              }
-            },
-            "a2" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg ganada"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg ganadas"
-                    }
-                  }
-                }
-              }
-            },
-            "a3" : {
-              "argNum" : 3,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg perdida"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg perdidas"
-                    }
-                  }
-                }
-              }
-            },
-            "a4" : {
-              "argNum" : 4,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg abierta"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg abiertas"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "Hoy · %1$lld cerradas, %2$lld ganadas, %3$lld perdidas · %4$lld abiertas"
           }
         }
       }
@@ -6129,69 +5851,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %#@a2@, %#@a3@, %#@a4@"
-          },
-          "substitutions" : {
-            "a2" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cerrada"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cerradas"
-                    }
-                  }
-                }
-              }
-            },
-            "a3" : {
-              "argNum" : 3,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg ganada"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg ganadas"
-                    }
-                  }
-                }
-              }
-            },
-            "a4" : {
-              "argNum" : 4,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg perdida"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg perdidas"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "%1$@ · %2$lld cerradas, %3$lld ganadas, %4$lld perdidas"
           }
         }
       }
@@ -6321,57 +5981,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With the bot's limits: %#@a1@"
-          },
-          "substitutions" : {
-            "a1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg trade"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg trades"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "With the bot's limits: %lld trades"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con los límites del bot: %#@a1@"
-          },
-          "substitutions" : {
-            "a1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg operación"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg operaciones"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "Con los límites del bot: %lld operaciones"
           }
         }
       }
@@ -6433,57 +6049,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Data %1$@ – %2$@, %#@a3@ · ends %4$@"
-          },
-          "substitutions" : {
-            "a3" : {
-              "argNum" : 3,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg session"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg sessions"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "Data %@ – %@, %lld sessions · ends %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Datos %1$@ – %2$@, %#@a3@ · termina %4$@"
-          },
-          "substitutions" : {
-            "a3" : {
-              "argNum" : 3,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg sesión"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg sesiones"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "Datos %@ – %@, %lld sesiones · termina %@"
           }
         }
       }
@@ -6933,57 +6505,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@a1@"
-          },
-          "substitutions" : {
-            "a1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg trade"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg trades"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "%lld trades"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@a1@"
-          },
-          "substitutions" : {
-            "a1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg operación"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg operaciones"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "%lld operaciones"
           }
         }
       }
@@ -7936,57 +7464,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld of %#@a2@"
-          },
-          "substitutions" : {
-            "a2" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg slot"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg slots"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "%lld of %lld slots"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld de %#@a2@"
-          },
-          "substitutions" : {
-            "a2" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cupo"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cupos"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "%lld de %lld cupos"
           }
         }
       }
@@ -9397,29 +8881,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@a1@"
-          },
-          "substitutions" : {
-            "a1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg abierta"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg abiertas"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "%lld abiertas"
           }
         }
       }
@@ -9861,29 +9323,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld de %#@a2@"
-          },
-          "substitutions" : {
-            "a2" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg verificado"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg verificados"
-                    }
-                  }
-                }
-              }
-            }
+            "value" : "%lld de %lld verificados"
           }
         }
       }

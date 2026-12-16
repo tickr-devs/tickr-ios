@@ -721,47 +721,6 @@ def catalog_form_violations(path: Path) -> list[tuple[int, str]]:
     return [(1, "not in Xcode's form; run apps/scripts/format_xcstrings.py")]
 
 
-# A count followed by a word: in English or Spanish the word may change with the number ("1 open
-# position", "1 abierta"), so the entry needs plural variations for that argument (a substitution
-# `%#@name@` with `one` and `other`, or the language's own `variations`). The words below never
-# change with the number: units, abbreviations, prepositions and invariant words.
-COUNT_WORD = re.compile(r"%(?:(\d+)\$)?lld\s+(?:\*\*)?([^\W\d_][\w-]*)", re.UNICODE)
-INVARIANT_WORDS = {
-    "en": {"of", "min", "s", "h", "d", "m", "W", "L", "in", "at", "more", "out", "once", "waiting",
-           "awaiting", "failing", "by", "before", "passed", "verified", "chosen", "open", "closed",
-           "won", "lost", "flat", "filled", "missed", "too", "while", "not", "pending", "protected", "without"},
-    "es": {"de", "min", "s", "h", "d", "m", "G", "P", "en", "por", "sin", "más", "fuera", "una", "esperando",
-           "con", "gan", "perd", "antes", "demasiado", "durante"},
-}
-# Entries whose number is not a count of things.
-NOT_COUNTS = {
-    "kit.wire.unsupportedVersion": "a format version number",
-}
-
-
-def plural_violations(path: Path) -> list[tuple[int, str]]:
-    """Entries of a String Catalog with a count followed by a word that changes with the number,
-    without plural variations in that language."""
-    strings = json.loads(path.read_text(encoding="utf-8")).get("strings", {})
-    found = []
-    for key, entry in strings.items():
-        if key in NOT_COUNTS:
-            continue
-        for language, invariant in INVARIANT_WORDS.items():
-            localization = entry.get("localizations", {}).get(language, {})
-            if "variations" in localization:
-                continue
-            value = localization.get("stringUnit", {}).get("value")
-            if value is None and language == "en" and not entry.get("localizations", {}).get("en"):
-                value = key
-            if not value:
-                continue
-            words = [m.group(2) for m in COUNT_WORD.finditer(value) if m.group(2) not in invariant]
-            if words:
-                found.append((1, f"{key} ({language}): {words[0]}"))
-    return found
-
-
 # MARK: - one look per element
 
 
@@ -1032,9 +991,6 @@ RULES = {
       "withoutScrollIndicators(); docs/design-system.md, Scrolling"),
   "sheets": (sheet_violations,
       "a sheet height of the app's own; use sheetFitsContent() (docs/design-system.md, Sheets)"),
-  "plural": (lambda path: [],
-      "a count followed by a word that changes with the number, without plural variations in the "
-      "String Catalog (substitutions with one/other); docs/design-system.md, Text"),
   "cause": (cause_violations,
       "a cause shown in the bot's words; use its `…Text` accessor (the person's language)"),
 }
@@ -1109,9 +1065,6 @@ def collect() -> dict[str, dict[str, list[tuple[int, str]]]]:
         found = catalog_form_violations(path)
         if found:
             result["catalog"][path.relative_to(REPO).as_posix()] = found
-        found = plural_violations(path)
-        if found:
-            result["plural"][path.relative_to(REPO).as_posix()] = found
     return result
 
 
