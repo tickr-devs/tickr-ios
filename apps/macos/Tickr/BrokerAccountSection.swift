@@ -99,7 +99,8 @@ struct BrokerAccountSection: View {
             .foregroundStyle(Palette.textQuaternary)
         }
       }
-      Spacer(minLength: Tokens.Space.s)
+      // The name and its line take the row's width, so a long line (a translation) wraps at its end.
+      .frame(maxWidth: .infinity, alignment: .leading)
       if let badge = BrokerAccountCard.badge(account) {
         Badge(badge, tone: .accent)
       } else if picked {

@@ -19,6 +19,7 @@ struct BrokerAccountSection: View {
 
   let accounts: BrokerAccountsV1
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   /// The handle of the account the operator tapped; nil until one is.
   @State private var picked: String?
 
@@ -75,24 +76,22 @@ struct BrokerAccountSection: View {
   @ViewBuilder
   private func row(_ account: BrokerAccountV1, picked: Bool, open: Bool) -> some View {
     // A row of its own, not SettingsRow: the line under the name wraps there at any length (a
-    // translation), and the icon stays beside the name.
+    // translation). The icon stands as SettingsRow's does (a Label); at accessibility text sizes
+    // the mark goes under the name, so the name keeps the row's width and no word is split.
+    let words = VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      Text(verbatim: account.label + " " + BrokerAccountCard.masked(account.numberLast4))
+      if !account.tradable {
+        Text(BrokerAccountText.marginOnly)
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.textQuaternary)
+      }
+      if typeSize.isAccessibilitySize { mark(account, picked: picked) }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(maxWidth: .infinity, alignment: .leading)
     let face = HStack(spacing: Tokens.Space.s) {
-      SettingsIcon(Self.accountSymbol, tone: account.tradable ? .accent : .neutral)
-      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(verbatim: account.label + " " + BrokerAccountCard.masked(account.numberLast4))
-        if !account.tradable {
-          Text(BrokerAccountText.marginOnly)
-            .font(Tokens.Typography.annotation)
-            .foregroundStyle(Palette.textQuaternary)
-        }
-      }
-      .fixedSize(horizontal: false, vertical: true)
-      Spacer(minLength: Tokens.Space.s)
-      if let badge = BrokerAccountCard.badge(account) {
-        Badge(badge, tone: .accent)
-      } else if picked {
-        Image(systemName: Self.pickedSymbol).foregroundStyle(Palette.accent)
-      }
+      Label { words } icon: { SettingsIcon(Self.accountSymbol, tone: account.tradable ? .accent : .neutral) }
+      if !typeSize.isAccessibilitySize { mark(account, picked: picked) }
     }
     .contentShape(Rectangle())
     if open, BrokerAccountCard.choosable(account) {
@@ -101,6 +100,16 @@ struct BrokerAccountSection: View {
         .accessibilityAddTraits(picked ? .isSelected : [])
     } else {
       face.foregroundStyle(account.tradable ? Palette.textPrimary : Palette.textQuaternary)
+    }
+  }
+
+  /// The row's mark: its badge (in use, chosen), or a check on the picked row.
+  @ViewBuilder
+  private func mark(_ account: BrokerAccountV1, picked: Bool) -> some View {
+    if let badge = BrokerAccountCard.badge(account) {
+      Badge(badge, tone: .accent)
+    } else if picked {
+      Image(systemName: Self.pickedSymbol).foregroundStyle(Palette.accent)
     }
   }
 
