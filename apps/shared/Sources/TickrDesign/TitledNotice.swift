@@ -8,6 +8,7 @@ public struct TitledNotice: View {
   let line: LocalizedStringResource
   let systemImage: String
   let tone: Tone
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   public init(_ title: LocalizedStringResource, line: LocalizedStringResource, systemImage: String, tone: Tone) {
     self.title = title
@@ -17,23 +18,37 @@ public struct TitledNotice: View {
   }
 
   public var body: some View {
-    // The symbol beside the title and the line under the title's words, at every text size: a
-    // stack, not a Label, which a list lays out its own way at accessibility sizes.
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
-      Image(systemName: systemImage)
-        .font(Tokens.Typography.callout.weight(.semibold))
-        .foregroundStyle(tone.text)
-      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(title)
-          .font(Tokens.Typography.callout.weight(.semibold))
-          .foregroundStyle(tone.text)
-        Text(line)
-          .font(Tokens.Typography.footnote)
-          .foregroundStyle(Palette.textSecondary)
+    // A Label, so in a list the title starts where its rows' names do; at accessibility sizes,
+    // where a list lays a Label out its own way, a stack keeps the symbol beside the title and
+    // the line under the title's words.
+    Group {
+      if typeSize.isAccessibilitySize {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
+          symbol
+          words.frame(maxWidth: .infinity, alignment: .leading)
+        }
+      } else {
+        Label { words } icon: { symbol }
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .fixedSize(horizontal: false, vertical: true)
     .accessibilityElement(children: .combine)
+  }
+
+  private var symbol: some View {
+    Image(systemName: systemImage)
+      .font(Tokens.Typography.callout.weight(.semibold))
+      .foregroundStyle(tone.text)
+  }
+
+  private var words: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      Text(title)
+        .font(Tokens.Typography.callout.weight(.semibold))
+        .foregroundStyle(tone.text)
+      Text(line)
+        .font(Tokens.Typography.footnote)
+        .foregroundStyle(Palette.textSecondary)
+    }
   }
 }
