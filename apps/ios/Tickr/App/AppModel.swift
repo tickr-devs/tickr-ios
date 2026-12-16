@@ -69,6 +69,11 @@ final class AppModel {
   private(set) var account: AccountResponseV1?
   /// Why the broker read could not be fetched, if it could not.
   private(set) var accountError: String?
+  /// The broker key's accounts and the one the bot trades (GET /broker-accounts), read while
+  /// Settings is on screen.
+  private(set) var brokerAccounts: BrokerAccountsV1?
+  /// Why the accounts could not be read, if they could not.
+  private(set) var brokerAccountsError: String?
   /// What runs on its own on the Mac (GET /jobs), read while Settings is on screen.
   private(set) var jobs: JobsV1?
   /// Why the jobs could not be read, if they could not.
@@ -362,6 +367,8 @@ final class AppModel {
     quotes.clear()
     account = nil
     accountError = nil
+    brokerAccounts = nil
+    brokerAccountsError = nil
     jobs = nil
     jobsError = nil
     jobsReadDay = nil
@@ -539,6 +546,42 @@ final class AppModel {
     }
     while !Task.isCancelled {
       await refreshAccount()
+      let seconds = response.map { NSDecimalNumber(decimal: $0.pollSeconds.value).doubleValue }
+        ?? Self.initialPollSeconds
+      try? await Task.sleep(for: .seconds(max(seconds, Self.minimumPollSeconds)))
+    }
+  }
+
+  /// Reads the broker key's accounts; the answer is dropped when the address changed meanwhile.
+  func refreshBrokerAccounts() async {
+    guard let url = connection.url else { return }
+    do {
+      let read = try await Container.shared.apiClient(connection.endpoint(for: url)).brokerAccounts()
+      guard connection.url == url else { return }
+      brokerAccounts = read
+      brokerAccountsError = nil
+    } catch is CancellationError {
+      return
+    } catch {
+      // An old list cannot say which account the bot trades now.
+      if connection.url == url {
+        brokerAccounts = nil
+        brokerAccountsError = Self.describe(error) ?? brokerAccountsError
+      }
+    }
+  }
+
+  /// Reads the broker key's accounts whenever the bot writes them, until cancelled; used while
+  /// Settings is on screen.
+  func followBrokerAccounts() async {
+    if let socket = liveSocket {
+      await socket.follow(LiveOwner.brokerAccounts, { [client] in [client.brokerAccountsWatch] }, read: { [weak self] in
+        await self?.refreshBrokerAccounts()
+      })
+      return
+    }
+    while !Task.isCancelled {
+      await refreshBrokerAccounts()
       let seconds = response.map { NSDecimalNumber(decimal: $0.pollSeconds.value).doubleValue }
         ?? Self.initialPollSeconds
       try? await Task.sleep(for: .seconds(max(seconds, Self.minimumPollSeconds)))
@@ -763,6 +806,8 @@ final class AppModel {
     static let quotes = "ios.quotes"
     /// The broker account while a screen shows it.
     static let account = "ios.account"
+    /// The broker key's accounts while Settings is open.
+    static let brokerAccounts = "ios.brokerAccounts"
     /// The jobs and the System card while Settings is open.
     static let settings = "ios.settings"
     /// The shown day's cards while Home is on screen.

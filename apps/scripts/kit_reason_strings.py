@@ -346,6 +346,19 @@ GROUPS = [
                 "de {broker}",
             ),
             (
+                "account_chosen_missing",
+                "The chosen {broker} account is not listed for this key: no new entry until you "
+                "choose an account in Settings",
+                "La cuenta de {broker} elegida no aparece para esta clave: sin nuevas entradas "
+                "hasta que elijas una cuenta en Ajustes",
+            ),
+            (
+                "account_change_pending",
+                "The {broker} account changes when the bot restarts: no new entry until then",
+                "La cuenta de {broker} cambia cuando el bot se reinicie: sin nuevas entradas "
+                "hasta entonces",
+            ),
+            (
                 "held_untracked_sell",
                 "Stop and close on hold: an untracked sell order {orders} rests in {symbol} "
                 "after an unconfirmed stop move; resolve it in the {broker} app",
@@ -1878,6 +1891,60 @@ GROUPS = [
                 "Close it in the {broker} app, or clear the block in the regular session",
                 "Un cierre tocaba fuera de la sesión regular y no se envió; el stop se queda. "
                 "Ciérrala en la app de {broker}, o quita el bloqueo en la sesión regular",
+            ),
+            (
+                "account_authorized_environment",
+                "This environment trades under the owner's authorization, which names its key and "
+                "account: the account changes with the key",
+                "Este entorno opera con la autorización del titular, que fija su clave y su cuenta: "
+                "la cuenta cambia con la clave",
+            ),
+            (
+                "account_list_not_read",
+                "The broker's account list has not been read yet",
+                "Aún no se ha leído la lista de cuentas del bróker",
+            ),
+            ("bot_stopping", "The bot is stopping", "El bot se está deteniendo"),
+            (
+                "account_trades_open",
+                "The bot has {trades} open trades and {orders} live orders: choose another account "
+                "once it is flat",
+                "El bot tiene {trades} operaciones abiertas y {orders} órdenes activas: elige otra "
+                "cuenta cuando no tenga posiciones",
+            ),
+            (
+                "account_not_listed",
+                "The account is not in the latest read of the broker's account list",
+                "La cuenta no está en la última lectura de la lista de cuentas del bróker",
+            ),
+            (
+                "account_not_tradable",
+                "The bot does not trade this kind of account ({label})",
+                "El bot no opera este tipo de cuenta ({label})",
+            ),
+            (
+                "account_choice_not_written",
+                "The choice could not be recorded ({error})",
+                "No se pudo guardar la elección ({error})",
+            ),
+            (
+                "account_restart_not_asked",
+                "The restart that applies the choice could not be asked for ({cause})",
+                "No se pudo pedir el reinicio que aplica la elección ({cause})",
+            ),
+            (
+                "account_choice_kept",
+                "The old choice could not be put back ({error}): the new one applies at the next "
+                "start, and no new entry goes out until then",
+                "No se pudo restaurar la elección anterior ({error}): la nueva se aplica en el "
+                "próximo inicio y hasta entonces no sale ninguna entrada nueva",
+            ),
+            (
+                "close_outside_window",
+                "No closing order is sent now for {trades} outside their trading window. Close "
+                "the position in the {broker} app",
+                "No se envía ninguna orden de cierre ahora para {trades} fuera de su horario de "
+                "operación. Cierra la posición en la app de {broker}",
             ),
             (
                 "close_not_sent_now",

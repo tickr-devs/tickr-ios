@@ -187,6 +187,8 @@ for code, en, es in [
     ),
     ("disk_low", "The data disk is nearly full", "El disco de datos está casi lleno"),
     ("market_feed_down", "The market data feed is down", "El flujo de datos del mercado está caído"),
+    ("broker_account", "The chosen broker account is missing", "Falta la cuenta del bróker elegida"),
+    ("account_changing", "The broker account is changing", "La cuenta del bróker está cambiando"),
 ]:
     add("fence_" + code, "kit.fence." + code, en, es, F + code)
 

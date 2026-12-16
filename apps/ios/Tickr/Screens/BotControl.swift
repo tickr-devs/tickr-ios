@@ -174,7 +174,8 @@ struct BotControl: ViewModifier {
   static func needsOwner(_ command: OperatorCommand, live: Bool) -> Bool {
     switch command {
     case .entryStop(let on): return !on && live
-    case .cancelOwnOrders, .cancelEntry, .flatten, .flattenSymbol, .stopBot, .stopBotMode, .emergency, .soldByHand:
+    case .cancelOwnOrders, .cancelEntry, .flatten, .flattenSymbol, .stopBot, .stopBotMode, .emergency, .soldByHand,
+      .chooseAccount:
       return false
     }
   }

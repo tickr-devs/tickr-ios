@@ -3,6 +3,21 @@
 import Foundation
 
 extension L10n {
+  /// A refused entry's detail (`refusal.params`), after the rule's title. CLOCK_INVALID (values: seconds)
+  static var refusalReasonClockInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.CLOCK_INVALID",
+      defaultValue: "The last broker read is {seconds}\u{00A0}s in the future", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. BROKER_READ_STALE (values: age, limit)
+  static var refusalReasonBrokerReadStale: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.BROKER_READ_STALE",
+      defaultValue: "Last broker read {age}\u{00A0}s ago, limit {limit}\u{00A0}s", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. CALENDAR_DAY_MISMATCH (values: calendar_day, today)
+  static var refusalReasonCalendarDayMismatch: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.CALENDAR_DAY_MISMATCH",
+      defaultValue: "The calendar's day {calendar_day} is not today ({today})", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. HALF_DAY (values: day)
   static var refusalReasonHalfDay: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.HALF_DAY",
