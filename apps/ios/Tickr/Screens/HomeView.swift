@@ -489,7 +489,14 @@ private struct Summary: View {
           arrangement: .stacked, facts: past == nil ? facts : nil)
           .tourMarked()
         // The environment's badge ends the headline's row (board PHomeHeader).
-        if let badge = environmentBadge { banner.badge(badge) } else { banner }
+        let full = environmentBadge.map { banner.badge($0) } ?? banner
+        // A missing broker account: the headline opens Settings, where the account is chosen.
+        if past == nil && headline.choosesAccount {
+          Button { showSettings = true } label: { full }
+            .buttonStyle(.plain)
+        } else {
+          full
+        }
       } else if let badge = environmentBadge {
         // While the link is down the header speaks; the badge keeps its place at the end.
         badge.frame(maxWidth: .infinity, alignment: .trailing)

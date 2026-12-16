@@ -10581,6 +10581,23 @@
         }
       }
     },
+    "kit.headline.chooseAccount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose one in Settings ›"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una en Ajustes ›"
+          }
+        }
+      }
+    },
     "kit.headline.closing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10747,6 +10764,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Posiciones: 1"
+          }
+        }
+      }
+    },
+    "kit.headline.noBrokerAccount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No broker account · entries stopped"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin cuenta del bróker · entradas detenidas"
           }
         }
       }

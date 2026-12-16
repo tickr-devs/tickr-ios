@@ -275,7 +275,12 @@ struct ScreenColumn: View {
       if model.symbolsTab != nil {
         SymbolsView()
       } else {
+        #if os(macOS)
         OverviewView()
+          .environment(\.openAppSettings, { openSettings() })
+        #else
+        OverviewView()
+        #endif
       }
     case .chart: ChartView()
     case .trades: TradesView()

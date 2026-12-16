@@ -76,6 +76,7 @@ public struct RegularScreens: View {
         .navigationTitle(Text(model.section.title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { RegularToolbar(settings: settings) }
+        .environment(\.openAppSettings, settings)
     }
     .modifier(SidebarOverScreen(over: !roomy))
     // The Mac screens are laid out for the Mac's type sizes (their least widths are measured in
