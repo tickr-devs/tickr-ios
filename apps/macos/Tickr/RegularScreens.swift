@@ -41,7 +41,7 @@ public struct RegularScreens: View {
   /// Where the Overview's wordmark stands on screen, for the opening to land on.
   let markMoved: (CGPoint) -> Void
   let ownerCheck: @MainActor (OperatorCommand?, String) async -> Bool
-  let settings: () -> Void
+  let settings: @MainActor () -> Void
 
   /// - Parameters:
   ///   - endpoint: the iPad's connection: where to read and send, with its token.
@@ -55,7 +55,7 @@ public struct RegularScreens: View {
     endpoint: APIClient.Endpoint, section: Binding<AppSection>, active: Bool,
     opening: (flying: Bool, landed: Bool), markMoved: @escaping (CGPoint) -> Void,
     ownerCheck: @escaping @MainActor (OperatorCommand?, String) async -> Bool,
-    settings: @escaping () -> Void
+    settings: @escaping @MainActor () -> Void
   ) {
     self.endpoint = endpoint
     _section = section
@@ -143,7 +143,7 @@ private struct SidebarOverScreen: ViewModifier {
 /// status is, the day's calendar and the gear, each at least a touch target large (board
 /// PCalIPad). Pausing entries and stopping the bot live in Settings.
 private struct RegularToolbar: ToolbarContent {
-  let settings: () -> Void
+  let settings: @MainActor () -> Void
 
   /// SF Symbol of the gear that opens the iPad's settings.
   static let settingsSymbol = "gearshape"
