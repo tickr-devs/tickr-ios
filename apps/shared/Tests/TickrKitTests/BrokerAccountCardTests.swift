@@ -52,6 +52,17 @@ import Testing
     #expect(card.preselected?.numberLast4 == Self.other)
   }
 
+  @Test func aRefusedChoiceDropsTheNoteAndAnUnreadListItsReadTime() throws {
+    let accounts = [Self.account(Self.margin, inUse: true, chosen: true), Self.account(Self.other)]
+    let open = BrokerAccountCard(try Self.document(accounts))
+    #expect(open.noteText == BrokerAccountText.tradingNote)
+    #expect(open.headerReadAt == open.readAt)
+    #expect(BrokerAccountCard(try Self.document(accounts, blocked: "trades_open")).noteText == nil)
+    let unread = BrokerAccountCard(try Self.document(accounts, blocked: "list_not_read"))
+    #expect(unread.headerReadAt == nil)
+    #expect(unread.noteText == nil)
+  }
+
   @Test func eachBlockHasItsOwnWordsAndANewOneReadsAsOther() throws {
     let accounts = [Self.account(Self.margin, inUse: true), Self.account(Self.other)]
     #expect(BrokerAccountCard(try Self.document(accounts, blocked: "trades_open")).blockedText?.title

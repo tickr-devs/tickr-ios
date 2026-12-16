@@ -321,7 +321,8 @@ private struct ActionCardFace: View {
   private var tag: some View {
     Text(content.held ? ButtonText.hold : ButtonText.tap)
       .font(Tokens.Typography.badge)
-      .foregroundStyle(content.held ? content.tone.text : Palette.textTertiary)
+      // A disabled card's tag is as quiet as TAP: a bright HOLD would invite a press that does nothing.
+      .foregroundStyle(content.held && enabled ? content.tone.text : Palette.textTertiary)
       .fixedSize()
   }
 

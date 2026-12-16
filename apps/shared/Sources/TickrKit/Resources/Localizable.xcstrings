@@ -12484,6 +12484,60 @@
         }
       }
     },
+    "kit.prose.account_authorized_environment" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). account_authorized_environment",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This environment trades under the owner's authorization, which names its key and account: the account changes with the key"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este entorno opera con la autorización del titular, que fija su clave y su cuenta: la cuenta cambia con la clave"
+          }
+        }
+      }
+    },
+    "kit.prose.account_choice_kept" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). account_choice_kept",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The old choice could not be put back ({error}): the new one applies at the next start, and no new entry goes out until then"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo restaurar la elección anterior ({error}): la nueva se aplica en el próximo inicio y hasta entonces no sale ninguna entrada nueva"
+          }
+        }
+      }
+    },
+    "kit.prose.account_choice_not_written" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). account_choice_not_written",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The choice could not be recorded ({error})"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar la elección ({error})"
+          }
+        }
+      }
+    },
     "kit.prose.account_file_invalid" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). account_file_invalid",
       "extractionState" : "manual",
@@ -12498,6 +12552,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El archivo de cuenta del bot no es válido: {detail}"
+          }
+        }
+      }
+    },
+    "kit.prose.account_list_not_read" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). account_list_not_read",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker's account list has not been read yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no se ha leído la lista de cuentas del bróker"
+          }
+        }
+      }
+    },
+    "kit.prose.account_not_listed" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). account_not_listed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The account is not in the latest read of the broker's account list"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta no está en la última lectura de la lista de cuentas del bróker"
+          }
+        }
+      }
+    },
+    "kit.prose.account_not_tradable" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). account_not_tradable",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot does not trade this kind of account ({label})"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot no opera este tipo de cuenta ({label})"
+          }
+        }
+      }
+    },
+    "kit.prose.account_restart_not_asked" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). account_restart_not_asked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The restart that applies the choice could not be asked for"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo pedir el reinicio que aplica la elección"
+          }
+        }
+      }
+    },
+    "kit.prose.account_trades_open" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). account_trades_open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot has {trades} open trades and {orders} live orders: choose another account once it is flat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot tiene {trades} operaciones abiertas y {orders} órdenes activas: elige otra cuenta cuando no tenga posiciones"
           }
         }
       }
@@ -12714,6 +12858,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El bot está {state}: nada que iniciar"
+          }
+        }
+      }
+    },
+    "kit.prose.bot_stopping" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). bot_stopping",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot is stopping"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot se está deteniendo"
           }
         }
       }

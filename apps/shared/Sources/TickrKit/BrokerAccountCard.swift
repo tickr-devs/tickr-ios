@@ -22,6 +22,9 @@ public struct BrokerAccountCard: Hashable, Sendable {
   /// When the list was read; nil until a read succeeded.
   public let readAt: Date?
 
+  /// The read time beside the title: none while the list is not read, whose notice says it.
+  public var headerReadAt: Date? { blocked == .listNotRead ? nil : readAt }
+
   public init(_ document: BrokerAccountsV1) {
     accounts = document.accounts
     blocked = document.switchBlocked
@@ -63,8 +66,9 @@ public struct BrokerAccountCard: Hashable, Sendable {
     last4.map { BrokerAccountText.mask + $0 } ?? ""
   }
 
-  /// The line under the accounts.
+  /// The line under the accounts; none while a choice is refused, whose notice says what matters.
   public var noteText: LocalizedStringResource? {
+    guard blocked == nil else { return nil }
     switch note {
     case .trading: return accounts.contains(where: \.inUse) ? BrokerAccountText.tradingNote : nil
     case .notChosen(let last4): return BrokerAccountText.notChosenNote(Self.masked(last4))

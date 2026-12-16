@@ -41,7 +41,9 @@ struct BrokerAccountSection: View {
           TitledNotice(BrokerAccountText.missing, line: BrokerAccountText.missingLine, systemImage: Symbols.failure,
             tone: .loss)
         }
-        ForEach(card.accounts) { account in row(account, picked: target(card)?.handle == account.handle) }
+        ForEach(card.accounts) { account in
+          row(account, picked: target(card)?.handle == account.handle, open: card.blocked == nil)
+        }
         if case .switching(let last4) = card.note {
           TitledNotice(BrokerAccountText.switching(BrokerAccountCard.masked(last4)),
             line: BrokerAccountText.switchingLine, systemImage: Self.chooseSymbol, tone: .accent)
@@ -59,7 +61,7 @@ struct BrokerAccountSection: View {
         }
       }
     } trailing: {
-      if let readAt = card.readAt {
+      if let readAt = card.headerReadAt {
         Text(BrokerAccountText.read(ClockText.minutes(readAt)))
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
@@ -77,9 +79,10 @@ struct BrokerAccountSection: View {
     return card.preselected
   }
 
-  /// One account: its name and last four, its badge, and why the bot cannot trade it.
+  /// One account: its name and last four, its badge, and why the bot cannot trade it. `open`: a
+  /// choice can be made now, so a choosable row is a button; while one is refused no row is.
   @ViewBuilder
-  private func row(_ account: BrokerAccountV1, picked: Bool) -> some View {
+  private func row(_ account: BrokerAccountV1, picked: Bool, open: Bool) -> some View {
     let face = HStack(spacing: Tokens.Space.s) {
       Image(systemName: Self.accountSymbol)
         .foregroundStyle(account.tradable ? Palette.accentText : Palette.textQuaternary)
@@ -105,7 +108,7 @@ struct BrokerAccountSection: View {
     }
     .fixedSize(horizontal: false, vertical: true)
     .contentShape(Rectangle())
-    if BrokerAccountCard.choosable(account) {
+    if open, BrokerAccountCard.choosable(account) {
       Button { self.picked = account.handle } label: { face }
         .buttonStyle(.plain)
         .accessibilityAddTraits(picked ? .isSelected : [])

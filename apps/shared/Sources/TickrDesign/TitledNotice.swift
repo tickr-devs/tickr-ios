@@ -17,13 +17,20 @@ public struct TitledNotice: View {
   }
 
   public var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-      Label { Text(title) } icon: { Image(systemName: systemImage) }
+    // The line stands under the title's words, not under the symbol, in the reading font.
+    Label {
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        Text(title)
+          .font(Tokens.Typography.callout.weight(.semibold))
+          .foregroundStyle(tone.text)
+        Text(line)
+          .font(Tokens.Typography.footnote)
+          .foregroundStyle(Palette.textSecondary)
+      }
+    } icon: {
+      Image(systemName: systemImage)
         .font(Tokens.Typography.callout.weight(.semibold))
         .foregroundStyle(tone.text)
-      Text(line)
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textSecondary)
     }
     .fixedSize(horizontal: false, vertical: true)
     .accessibilityElement(children: .combine)

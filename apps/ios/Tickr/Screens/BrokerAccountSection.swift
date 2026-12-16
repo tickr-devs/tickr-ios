@@ -25,7 +25,7 @@ struct BrokerAccountSection: View {
   var body: some View {
     let card = BrokerAccountCard(accounts)
     SettingsCard(BrokerAccountText.title, note: card.noteText) {
-      if let readAt = card.readAt {
+      if let readAt = card.headerReadAt {
         Text(BrokerAccountText.read(ClockText.minutes(readAt)))
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
@@ -35,7 +35,9 @@ struct BrokerAccountSection: View {
         TitledNotice(BrokerAccountText.missing, line: BrokerAccountText.missingLine, systemImage: Symbols.failure,
           tone: .loss)
       }
-      ForEach(card.accounts) { account in row(account, picked: target(card)?.handle == account.handle) }
+      ForEach(card.accounts) { account in
+        row(account, picked: target(card)?.handle == account.handle, open: card.blocked == nil)
+      }
       if case .switching(let last4) = card.note {
         TitledNotice(BrokerAccountText.switching(BrokerAccountCard.masked(last4)), line: BrokerAccountText.switchingLine,
           systemImage: Self.chooseSymbol, tone: .accent)
@@ -68,9 +70,10 @@ struct BrokerAccountSection: View {
     return card.preselected
   }
 
-  /// One account: its name and last four, its badge, and why the bot cannot trade it.
+  /// One account: its name and last four, its badge, and why the bot cannot trade it. `open`: a
+  /// choice can be made now, so a choosable row is a button; while one is refused no row is.
   @ViewBuilder
-  private func row(_ account: BrokerAccountV1, picked: Bool) -> some View {
+  private func row(_ account: BrokerAccountV1, picked: Bool, open: Bool) -> some View {
     let face = SettingsRow(Text(verbatim: account.label + " " + BrokerAccountCard.masked(account.numberLast4)),
       systemImage: Self.accountSymbol, tone: account.tradable ? .accent : .neutral) {
       if let badge = BrokerAccountCard.badge(account) {
@@ -81,7 +84,7 @@ struct BrokerAccountSection: View {
     } subtitle: {
       if !account.tradable { Text(BrokerAccountText.marginOnly) }
     }
-    if BrokerAccountCard.choosable(account) {
+    if open, BrokerAccountCard.choosable(account) {
       Button { self.picked = account.handle } label: { face }
         .foregroundStyle(Palette.textPrimary)
         .accessibilityAddTraits(picked ? .isSelected : [])
@@ -101,5 +104,7 @@ struct BrokerAccountSection: View {
     }
     .disabled(blocked || !model.canCommand && model.phase(command) == .ready)
     .accessibilityIdentifier(Self.holdID)
+    // The card ends its group: no separator under it.
+    .listRowSeparator(.hidden, edges: .bottom)
   }
 }

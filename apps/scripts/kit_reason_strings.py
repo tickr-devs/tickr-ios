@@ -1893,6 +1893,53 @@ GROUPS = [
                 "Ciérrala en la app de {broker}, o quita el bloqueo en la sesión regular",
             ),
             (
+                "account_authorized_environment",
+                "This environment trades under the owner's authorization, which names its key and "
+                "account: the account changes with the key",
+                "Este entorno opera con la autorización del titular, que fija su clave y su cuenta: "
+                "la cuenta cambia con la clave",
+            ),
+            (
+                "account_list_not_read",
+                "The broker's account list has not been read yet",
+                "Aún no se ha leído la lista de cuentas del bróker",
+            ),
+            ("bot_stopping", "The bot is stopping", "El bot se está deteniendo"),
+            (
+                "account_trades_open",
+                "The bot has {trades} open trades and {orders} live orders: choose another account "
+                "once it is flat",
+                "El bot tiene {trades} operaciones abiertas y {orders} órdenes activas: elige otra "
+                "cuenta cuando no tenga posiciones",
+            ),
+            (
+                "account_not_listed",
+                "The account is not in the latest read of the broker's account list",
+                "La cuenta no está en la última lectura de la lista de cuentas del bróker",
+            ),
+            (
+                "account_not_tradable",
+                "The bot does not trade this kind of account ({label})",
+                "El bot no opera este tipo de cuenta ({label})",
+            ),
+            (
+                "account_choice_not_written",
+                "The choice could not be recorded ({error})",
+                "No se pudo guardar la elección ({error})",
+            ),
+            (
+                "account_restart_not_asked",
+                "The restart that applies the choice could not be asked for",
+                "No se pudo pedir el reinicio que aplica la elección",
+            ),
+            (
+                "account_choice_kept",
+                "The old choice could not be put back ({error}): the new one applies at the next "
+                "start, and no new entry goes out until then",
+                "No se pudo restaurar la elección anterior ({error}): la nueva se aplica en el "
+                "próximo inicio y hasta entonces no sale ninguna entrada nueva",
+            ),
+            (
                 "close_outside_window",
                 "No closing order is sent now for {trades} outside their trading window. Close "
                 "the position in the {broker} app",

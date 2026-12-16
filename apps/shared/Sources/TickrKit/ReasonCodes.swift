@@ -46,6 +46,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case key
   case keys
   case kind
+  case label
   case limit
   case max
   case maxGap = "max_gap"
