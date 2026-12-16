@@ -45,13 +45,8 @@ struct UpdateCheckSheet: View {
       Spinner()
     } else {
       let tone = check == .failed ? Palette.loss : Palette.info
-      Image(systemName: UpdateLook.symbol)
-        .font(Tokens.Typography.symbol)
-        .foregroundStyle(tone)
-        .frame(width: UpdateLook.chip, height: UpdateLook.chip)
-        .background(tone.opacity(Tokens.Opacity.glow),
-          in: RoundedRectangle(cornerRadius: UpdateLook.chipRadius, style: .continuous))
-        .accessibilityHidden(true)
+      SymbolTile(UpdateLook.symbol, font: Tokens.Typography.symbol, ink: tone,
+        fill: tone.opacity(Tokens.Opacity.glow), radius: UpdateLook.chipRadius)
     }
   }
 
