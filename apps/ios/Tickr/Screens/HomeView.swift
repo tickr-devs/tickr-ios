@@ -119,7 +119,8 @@ extension HomeView {
   /// building them again.
   fileprivate var dayContent: some View {
     BoardColumns(twoColumns: compactHeight, spacing: Tokens.Space.m) {
-      Summary(past: dayModel.shown, open: prices.openResults, showsRing: !compactHeight)
+      Summary(past: dayModel.shown, open: prices.openResults, showsRing: !compactHeight,
+        openSettings: { showSettings = true })
         .rise(step: Order.summary.rawValue)
       switch phase {
       case .unread: EmptyView()
@@ -456,6 +457,8 @@ private struct Summary: View {
   let open: [String: Decimal]
   /// Whether the result stands in its ring (false: a figure on the facts' first line).
   var showsRing = true
+  /// Opens Settings: a missing broker account's headline does (`Headline.choosesAccount`).
+  var openSettings: () -> Void = {}
 
   /// The legend's lines while today's result waits for prices (`Board.todayPartsWaiting`).
   private var waitingParts: Board.DayParts? {
@@ -492,7 +495,7 @@ private struct Summary: View {
         let full = environmentBadge.map { banner.badge($0) } ?? banner
         // A missing broker account: the headline opens Settings, where the account is chosen.
         if past == nil && headline.choosesAccount {
-          Button { showSettings = true } label: { full }
+          Button(action: openSettings) { full }
             .buttonStyle(.plain)
         } else {
           full
