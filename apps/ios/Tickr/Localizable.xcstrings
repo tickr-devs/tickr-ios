@@ -10285,13 +10285,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Showing all %lld"
+            "value" : "%#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Showing %arg"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Showing all %arg"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrando los %lld"
+            "value" : "%#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Mostrando %arg"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Mostrando los %arg"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -10393,7 +10437,29 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "los %1$lld más cercanos de %2$lld"
+            "value" : "%#@a1@ de %2$lld"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "el %arg más cercano"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "los %arg más cercanos"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
