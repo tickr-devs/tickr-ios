@@ -42,6 +42,9 @@ final class ChartModel {
   /// A longer read in the same candles whose earlier candles warm the lines up
   /// (`ChartRange.warmup`); nil when the range has none or that read failed.
   private(set) var rangeWarmup: ChartV1?
+  /// The bot's newest minutes of the chosen symbol (GET /chart/live) while today's market data
+  /// is shown, drawn over the last candles; nil otherwise or while the bot has none to give.
+  private(set) var liveMinutes: ChartLiveResponseV1?
   /// Why the last GET /chart read failed, if it did (a 503 while market data is off): the
   /// refusal's cause alone, in the person's language.
   private(set) var rangeFailure: String?
@@ -280,6 +283,53 @@ final class ChartModel {
     }
   }
 
+  /// Whether the chart takes the bot's newest minutes: today, read from market data (a range, or
+  /// the day's market data), never the capture of a recorded day.
+  var takesLiveMinutes: Bool { isToday && symbol != nil && (range != .oneDay || dayChart != nil) }
+
+  /// Follows the chosen symbol's newest minutes on the live socket while `takesLiveMinutes`,
+  /// until cancelled; without a socket (the demo day) there are none. The minutes read before
+  /// it are forgotten when it starts; a read that ends after its follower was cancelled, or that
+  /// belongs to an older follower, changes nothing.
+  func followLiveMinutes(_ url: URL) async {
+    let api = client(url)
+    liveFollower += 1
+    let follower = liveFollower
+    // Minutes read before this follower (another symbol, address or visit) are never drawn over
+    // a fresh /chart answer: the follower's first read brings them back.
+    took(nil, follower: follower)
+    guard takesLiveMinutes, let symbol, let socket = api.liveSocket else { return }
+    await socket.follow(Self.liveOwner, { [api] in [api.chartLiveWatch(symbol: symbol)] }, read: { [weak self] in
+      let read: ChartLiveResponseV1?
+      do {
+        read = try await api.chartLive(symbol: symbol)
+      } catch {
+        // A failed read (the bot has none for the symbol) draws the chart without them.
+        read = nil
+      }
+      guard !Task.isCancelled else { return }
+      await self?.took(read, follower: follower)
+    })
+  }
+
+  /// Forgets the newest minutes when there is no bot to follow them from (no address).
+  func forgetLiveMinutes() {
+    liveFollower += 1
+    took(nil, follower: liveFollower)
+  }
+
+  /// The live socket's name for the chart's follower.
+  static let liveOwner = "ios.chart-live"
+  /// Counts the followers started; only the newest one's reads are kept.
+  @ObservationIgnored private var liveFollower = 0
+
+  /// A read of the newest minutes by `follower`; nil when there are none.
+  private func took(_ read: ChartLiveResponseV1?, follower: Int) {
+    guard follower == liveFollower, read != liveMinutes else { return }
+    liveMinutes = read
+    rebuild()
+  }
+
   /// Reload the chosen symbol's bars; used while today's chart is on screen. A failed reload
   /// keeps the candles already shown.
   func reloadBars(_ url: URL) async {
@@ -376,7 +426,7 @@ final class ChartModel {
       let real: ChartSeries?
       var warm: WarmChart?
       if let dayChart {
-        warm = dayChart.interval == timeframe ? WarmChart(chart: dayChart, warmup: nil) : nil
+        warm = dayChart.interval == timeframe ? WarmChart(chart: dayChart, warmup: nil, live: liveMinutes) : nil
         real = warm?.series
       } else {
         real = bars.map { ChartSeries(bars: $0.bars, timeframe: timeframe) }
@@ -393,7 +443,8 @@ final class ChartModel {
         afterSlots: dayChart?.previousAfterCandles)
     } else if let rangeChart, rangeChart.symbol == symbol, rangeChart.range == range, rangeChart.interval == timeframe {
       // On a recorded day the range ends on that day, not today.
-      let warm = WarmChart(chart: rangeChart, warmup: rangeWarmup, through: isToday ? nil : selectedDay)
+      let warm = WarmChart(
+        chart: rangeChart, warmup: rangeWarmup, through: isToday ? nil : selectedDay, live: isToday ? liveMinutes : nil)
       let drawn = warm.series.gapless()
       series = drawn
       atr = warm.atr

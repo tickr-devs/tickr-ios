@@ -145,16 +145,25 @@ public struct ChartSeries: Hashable, Sendable {
     self.init(chartBars: chart.bars, interval: chart.interval)
   }
 
+  /// Candles and lines of a chart-v1 answer with the bot's newest minutes drawn over its last
+  /// candles (`LiveCandles.merge`): GET /chart trails the market by a minute or two. Only the
+  /// newest page (no `before`) of the same symbol takes them; any other answer is drawn alone.
+  public init(chart: ChartV1, live: ChartLiveResponseV1) {
+    let candles = Candles.chart(chart.bars, interval: chart.interval)
+    guard chart.before == nil, live.symbol == chart.symbol else {
+      self.init(candles: candles, interval: chart.interval)
+      return
+    }
+    self.init(candles: LiveCandles.merge(candles, live: live, interval: chart.interval), interval: chart.interval)
+  }
+
   /// Candles and lines of chart-v1 bars in `interval` (see `init(chart:)`).
   init(chartBars: [ChartBarV1], interval: Timeframe) {
-    let candles = chartBars.map { bar in
-      let start = bar.start.date
-      return Candle(
-        start: start, end: Candles.end(of: start, timeframe: interval), open: Candles.double(bar.open),
-        high: Candles.double(bar.high), low: Candles.double(bar.low), close: Candles.double(bar.close),
-        volume: Candles.double(bar.volume), extended: bar.extended,
-        session: bar.session ?? (interval.isIntraday && !bar.extended ? .regular : nil))
-    }
+    self.init(candles: Candles.chart(chartBars, interval: interval), interval: interval)
+  }
+
+  /// Lines over chart-v1 candles in `interval` (see `init(chart:)`).
+  init(candles: [Candle], interval: Timeframe) {
     let closes = candles.map(\.close)
     timeframe = interval
     self.candles = candles
@@ -270,6 +279,19 @@ public enum Candles {
     let next = starts.first { $0 > date } ?? calendar.date(byAdding: .day, value: 1, to: day) ?? date
     let start = anchor.addingTimeInterval((date.timeIntervalSince(anchor) / length).rounded(.down) * length)
     return (start, min(start.addingTimeInterval(length), next))
+  }
+
+  /// One candle per chart-v1 bar in `interval`; an intraday bar without a session is regular
+  /// unless extended.
+  static func chart(_ bars: [ChartBarV1], interval: Timeframe) -> [Candle] {
+    bars.map { bar in
+      let start = bar.start.date
+      return Candle(
+        start: start, end: end(of: start, timeframe: interval), open: double(bar.open),
+        high: double(bar.high), low: double(bar.low), close: double(bar.close),
+        volume: double(bar.volume), extended: bar.extended,
+        session: bar.session ?? (interval.isIntraday && !bar.extended ? .regular : nil))
+    }
   }
 
   static func double(_ value: DecimalString) -> Double {

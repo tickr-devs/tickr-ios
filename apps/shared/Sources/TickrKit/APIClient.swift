@@ -57,6 +57,8 @@ public struct APIClient: Sendable {
   static let flowPath = "/flow"
   static let watchingPath = "/watching"
   static let chartPath = "/chart"
+  /// The bot's newest minutes of a charted symbol, drawn over /chart's last candles.
+  static let chartLivePath = "/chart/live"
   /// Query item names of the bars read.
   static let symbolQuery = "symbol"
   static let dateQuery = "date"
@@ -65,6 +67,8 @@ public struct APIClient: Sendable {
   /// Query item names of the chart read.
   static let intervalQuery = "interval"
   static let rangeQuery = "range"
+  /// The New York date an older page of the chart ends before (chart-v1's `next_before`).
+  static let beforeQuery = "before"
   /// HTTP methods, header names and the media type the API speaks.
   static let get = "GET"
   static let post = "POST"

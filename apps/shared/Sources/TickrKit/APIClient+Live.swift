@@ -23,6 +23,7 @@ extension APIClient {
   static let configWatch = "config"
   static let labReplayWatch = "lab-replay"
   static let barsPrefix = "bars:"
+  static let chartLivePrefix = "chart-live:"
 
   /// A watch named `name` of the GET this client sends for `path` and `query`.
   func watch(_ name: String, _ path: String, query: [(String, String)] = []) -> LiveSocket.Watch {
@@ -84,6 +85,11 @@ extension APIClient {
   /// GET /bars of `symbol` on `day`.
   public func barsWatch(symbol: String, day: WireDate) -> LiveSocket.Watch {
     watch(Self.barsPrefix + symbol, Self.barsPath, query: [(Self.symbolQuery, symbol), (Self.dateQuery, day.text)])
+  }
+
+  /// GET /chart/live of `symbol`.
+  public func chartLiveWatch(symbol: String) -> LiveSocket.Watch {
+    watch(Self.chartLivePrefix + symbol, Self.chartLivePath, query: [(Self.symbolQuery, symbol)])
   }
 
   /// The live socket this client sends over, when it does (a signed-in client).
