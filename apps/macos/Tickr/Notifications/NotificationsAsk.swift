@@ -163,13 +163,8 @@ struct NotificationsReason: View {
 
   var body: some View {
     HStack(alignment: .top, spacing: Tokens.Space.m) {
-      Image(systemName: symbol)
-        .font(Tokens.Typography.symbolCompact)
-        .foregroundStyle(tone.text)
-        .frame(width: Tokens.Size.iconButtonCompact, height: Tokens.Size.iconButtonCompact)
-        .background(tone.fill.opacity(Tokens.Opacity.glow),
-          in: RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous))
-        .accessibilityHidden(true)
+      SymbolTile(symbol, font: Tokens.Typography.symbolCompact, ink: tone.text,
+        fill: tone.fill.opacity(Tokens.Opacity.glow))
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
         Text(title)
           .font(Tokens.Typography.symbol)
