@@ -124,6 +124,10 @@ enum L10n {
   static var commandSoldByHand: LocalizedStringResource {
     LocalizedStringResource("kit.command.soldByHand", defaultValue: "Sold by hand", bundle: bundle)
   }
+  /// Operator command: trade on another broker account (the bot restarts on it).
+  static var commandChooseAccount: LocalizedStringResource {
+    LocalizedStringResource("kit.command.chooseAccount", defaultValue: "Change broker account", bundle: bundle)
+  }
   /// A command of a kind this app does not know (from a newer bot).
   static var commandOther: LocalizedStringResource {
     LocalizedStringResource("kit.command.other", defaultValue: "Other command", bundle: bundle)

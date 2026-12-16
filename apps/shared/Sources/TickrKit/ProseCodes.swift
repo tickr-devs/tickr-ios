@@ -248,6 +248,7 @@ public enum ProseReason: String, CaseIterable, Sendable { // swiftlint:disable:t
   case noWorkingEntry = "no_working_entry"
   case closeRefusedBefore = "close_refused_before"
   case closeHeldOutsideSession = "close_held_outside_session"
+  case closeOutsideWindow = "close_outside_window"
   case closeNotSentNow = "close_not_sent_now"
   case nothingOpen = "nothing_open"
   case entryCancelsRequested = "entry_cancels_requested"

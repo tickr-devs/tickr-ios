@@ -254,6 +254,7 @@ extension ProseReason {
     case .noWorkingEntry: [ReasonSentence(L10n.proseReasonNoWorkingEntry, [.symbol])]
     case .closeRefusedBefore: [ReasonSentence(L10n.proseReasonCloseRefusedBefore, [.broker])]
     case .closeHeldOutsideSession: [ReasonSentence(L10n.proseReasonCloseHeldOutsideSession, [.broker])]
+    case .closeOutsideWindow: [ReasonSentence(L10n.proseReasonCloseOutsideWindow, [.trades, .broker])]
     case .closeNotSentNow: [ReasonSentence(L10n.proseReasonCloseNotSentNow, [.broker])]
     case .nothingOpen: [ReasonSentence(L10n.proseReasonNothingOpen, [])]
     case .entryCancelsRequested: [ReasonSentence(L10n.proseReasonEntryCancelsRequested, [.count])]

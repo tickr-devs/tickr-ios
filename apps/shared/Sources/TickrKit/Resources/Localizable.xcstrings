@@ -3764,6 +3764,23 @@
         }
       }
     },
+    "kit.command.chooseAccount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change broker account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar la cuenta del bróker"
+          }
+        }
+      }
+    },
     "kit.command.emergency" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7653,6 +7670,42 @@
         }
       }
     },
+    "kit.fence.account_changing" : {
+      "comment" : "A fence (a block on new entries): account_changing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker account is changing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta del bróker está cambiando"
+          }
+        }
+      }
+    },
+    "kit.fence.broker_account" : {
+      "comment" : "A fence (a block on new entries): broker_account",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chosen broker account is missing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta la cuenta del bróker elegida"
+          }
+        }
+      }
+    },
     "kit.fence.broker_read_failed" : {
       "comment" : "A fence (a block on new entries): broker_read_failed",
       "extractionState" : "manual",
@@ -8260,6 +8313,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otro bloqueo"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.account_change_pending" : {
+      "comment" : "A fence's cause (`Fence.code`). account_change_pending",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The {broker} account changes when the bot restarts: no new entry until then"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta de {broker} cambia cuando el bot se reinicie: sin nuevas entradas hasta entonces"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.account_chosen_missing" : {
+      "comment" : "A fence's cause (`Fence.code`). account_chosen_missing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chosen {broker} account is not listed for this key: no new entry until you choose an account in Settings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta de {broker} elegida no aparece para esta clave: sin nuevas entradas hasta que elijas una cuenta en Ajustes"
           }
         }
       }
@@ -10471,6 +10560,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelando las órdenes del bot"
+          }
+        }
+      }
+    },
+    "kit.inFlight.chooseAccount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switching the account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiando la cuenta"
           }
         }
       }
@@ -13138,6 +13244,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se puede enviar ninguna orden de cierre ahora; los stops se quedan. Cierra la posición en la app de {broker}"
+          }
+        }
+      }
+    },
+    "kit.prose.close_outside_window" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). close_outside_window",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No closing order is sent now for {trades} outside their trading window. Close the position in the {broker} app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se envía ninguna orden de cierre ahora para {trades} fuera de su horario de operación. Cierra la posición en la app de {broker}"
           }
         }
       }

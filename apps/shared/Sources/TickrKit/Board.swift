@@ -332,6 +332,7 @@ public enum Board {
     case .liveOn: return String(localized: L10n.commandLiveOn)
     case .liveOff: return String(localized: L10n.commandLiveOff)
     case .soldByHand: return String(localized: L10n.commandSoldByHand)
+    case .chooseAccount: return String(localized: L10n.commandChooseAccount)
     case .other: return String(localized: L10n.commandOther)
     }
   }

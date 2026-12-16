@@ -240,6 +240,16 @@ extension L10n {
   static var fenceMarketFeedDown: LocalizedStringResource {
     LocalizedStringResource("kit.fence.market_feed_down", defaultValue: "The market data feed is down", bundle: bundle)
   }
+  /// A fence (a block on new entries): broker_account
+  static var fenceBrokerAccount: LocalizedStringResource {
+    LocalizedStringResource("kit.fence.broker_account",
+      defaultValue: "The chosen broker account is missing", bundle: bundle)
+  }
+  /// A fence (a block on new entries): account_changing
+  static var fenceAccountChanging: LocalizedStringResource {
+    LocalizedStringResource("kit.fence.account_changing",
+      defaultValue: "The broker account is changing", bundle: bundle)
+  }
   /// Order side buy
   static var orderSideBuy: LocalizedStringResource {
     LocalizedStringResource("kit.order.side_BUY", defaultValue: "Buy", bundle: bundle)

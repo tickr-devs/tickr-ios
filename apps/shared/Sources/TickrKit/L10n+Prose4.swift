@@ -93,6 +93,12 @@ extension L10n {
       // swiftlint:disable:next line_length
       defaultValue: "A close was due outside the regular session and was not sent; the stop stays. Close it in the {broker} app, or clear the block in the regular session", bundle: bundle)
   }
+  /// A cause the API writes itself (`<field>_codes`). close_outside_window (values: trades, broker)
+  static var proseReasonCloseOutsideWindow: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.close_outside_window",
+      // swiftlint:disable:next line_length
+      defaultValue: "No closing order is sent now for {trades} outside their trading window. Close the position in the {broker} app", bundle: bundle)
+  }
   /// A cause the API writes itself (`<field>_codes`). close_not_sent_now (values: broker)
   static var proseReasonCloseNotSentNow: LocalizedStringResource {
     LocalizedStringResource("kit.prose.close_not_sent_now",

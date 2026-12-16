@@ -99,6 +99,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case today
   case total
   case trade
+  case trades
   case trigger
   case until
   case value
@@ -172,6 +173,8 @@ public enum FenceReason: String, CaseIterable, Sendable {
   case operatorEmergency = "operator_emergency"
   case replaceUnresolved = "replace_unresolved"
   case heldAfterReplace = "held_after_replace"
+  case accountChosenMissing = "account_chosen_missing"
+  case accountChangePending = "account_change_pending"
   case heldUntrackedSell = "held_untracked_sell"
   case exitNotFilled = "exit_not_filled"
   case heldOutsideSessions = "held_outside_sessions"

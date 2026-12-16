@@ -346,6 +346,19 @@ GROUPS = [
                 "de {broker}",
             ),
             (
+                "account_chosen_missing",
+                "The chosen {broker} account is not listed for this key: no new entry until you "
+                "choose an account in Settings",
+                "La cuenta de {broker} elegida no aparece para esta clave: sin nuevas entradas "
+                "hasta que elijas una cuenta en Ajustes",
+            ),
+            (
+                "account_change_pending",
+                "The {broker} account changes when the bot restarts: no new entry until then",
+                "La cuenta de {broker} cambia cuando el bot se reinicie: sin nuevas entradas "
+                "hasta entonces",
+            ),
+            (
                 "held_untracked_sell",
                 "Stop and close on hold: an untracked sell order {orders} rests in {symbol} "
                 "after an unconfirmed stop move; resolve it in the {broker} app",
@@ -1878,6 +1891,13 @@ GROUPS = [
                 "Close it in the {broker} app, or clear the block in the regular session",
                 "Un cierre tocaba fuera de la sesión regular y no se envió; el stop se queda. "
                 "Ciérrala en la app de {broker}, o quita el bloqueo en la sesión regular",
+            ),
+            (
+                "close_outside_window",
+                "No closing order is sent now for {trades} outside their trading window. Close "
+                "the position in the {broker} app",
+                "No se envía ninguna orden de cierre ahora para {trades} fuera de su horario de "
+                "operación. Cierra la posición en la app de {broker}",
             ),
             (
                 "close_not_sent_now",
