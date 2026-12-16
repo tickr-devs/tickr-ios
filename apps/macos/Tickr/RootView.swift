@@ -277,7 +277,7 @@ struct ScreenColumn: View {
       } else {
         #if os(macOS)
         OverviewView()
-          .environment(\.openAppSettings, { openSettings() })
+          .environment(\.openAppSettings, OpenAppSettingsAction { openSettings() })
         #else
         OverviewView()
         #endif

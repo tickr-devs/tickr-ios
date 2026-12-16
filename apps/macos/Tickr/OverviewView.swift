@@ -302,7 +302,7 @@ private struct Header: View {
       .modifier(AlarmPulse(active: content.alarm))
     // A missing broker account: the headline opens Settings, where the account is chosen.
     if content.choosesAccount, let openAppSettings {
-      Button(action: openAppSettings) { banner }
+      Button { openAppSettings() } label: { banner }
         .buttonStyle(.plain)
     } else {
       banner.textSelection(.enabled)
@@ -333,10 +333,17 @@ private struct Header: View {
   }
 }
 
+/// Opens the app's Settings (the Mac's Settings window, the iPad's settings sheet). A struct, not
+/// a bare closure, so the environment entry does not invalidate its readers on every update.
+struct OpenAppSettingsAction {
+  let run: @MainActor () -> Void
+
+  @MainActor func callAsFunction() { run() }
+}
+
 extension EnvironmentValues {
-  /// Opens the app's Settings (the Mac's Settings window, the iPad's settings sheet); nil where
-  /// the screen has none.
-  @Entry var openAppSettings: (@MainActor () -> Void)?
+  /// The screen's way to open Settings; nil where the screen has none.
+  @Entry var openAppSettings: OpenAppSettingsAction?
 }
 
 /// A steady red glow around something that needs attention now. It fades in when the alarm
