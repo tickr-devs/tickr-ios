@@ -17,6 +17,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case buyingPower = "buying_power"
   case calendarDay = "calendar_day"
   case cap
+  case cause
   case ceiling
   case change
   case close

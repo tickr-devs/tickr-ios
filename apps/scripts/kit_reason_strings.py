@@ -1929,8 +1929,8 @@ GROUPS = [
             ),
             (
                 "account_restart_not_asked",
-                "The restart that applies the choice could not be asked for",
-                "No se pudo pedir el reinicio que aplica la elección",
+                "The restart that applies the choice could not be asked for ({cause})",
+                "No se pudo pedir el reinicio que aplica la elección ({cause})",
             ),
             (
                 "account_choice_kept",

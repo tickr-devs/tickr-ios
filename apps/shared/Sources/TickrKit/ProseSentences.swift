@@ -261,7 +261,7 @@ extension ProseReason {
     case .accountNotListed: [ReasonSentence(L10n.proseReasonAccountNotListed, [])]
     case .accountNotTradable: [ReasonSentence(L10n.proseReasonAccountNotTradable, [.label])]
     case .accountChoiceNotWritten: [ReasonSentence(L10n.proseReasonAccountChoiceNotWritten, [.error])]
-    case .accountRestartNotAsked: [ReasonSentence(L10n.proseReasonAccountRestartNotAsked, [])]
+    case .accountRestartNotAsked: [ReasonSentence(L10n.proseReasonAccountRestartNotAsked, [.cause])]
     case .accountChoiceKept: [ReasonSentence(L10n.proseReasonAccountChoiceKept, [.error])]
     case .closeOutsideWindow: [ReasonSentence(L10n.proseReasonCloseOutsideWindow, [.trades, .broker])]
     case .closeNotSentNow: [ReasonSentence(L10n.proseReasonCloseNotSentNow, [.broker])]

@@ -12617,13 +12617,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The restart that applies the choice could not be asked for"
+            "value" : "The restart that applies the choice could not be asked for ({cause})"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo pedir el reinicio que aplica la elección"
+            "value" : "No se pudo pedir el reinicio que aplica la elección ({cause})"
           }
         }
       }

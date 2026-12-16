@@ -130,10 +130,10 @@ extension L10n {
     LocalizedStringResource("kit.prose.account_choice_not_written",
       defaultValue: "The choice could not be recorded ({error})", bundle: bundle)
   }
-  /// A cause the API writes itself (`<field>_codes`). account_restart_not_asked
+  /// A cause the API writes itself (`<field>_codes`). account_restart_not_asked (values: cause)
   static var proseReasonAccountRestartNotAsked: LocalizedStringResource {
     LocalizedStringResource("kit.prose.account_restart_not_asked",
-      defaultValue: "The restart that applies the choice could not be asked for", bundle: bundle)
+      defaultValue: "The restart that applies the choice could not be asked for ({cause})", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). account_choice_kept (values: error)
   static var proseReasonAccountChoiceKept: LocalizedStringResource {
