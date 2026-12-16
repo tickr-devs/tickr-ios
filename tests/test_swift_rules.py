@@ -876,3 +876,49 @@ def test_breath_rule_rejects_a_shimmer_anywhere(tmp_path):
     )
     found = load().breath_violations(write(tmp_path, source))
     assert [line for line, _ in found] == [1, 2]
+
+
+def test_plural_rule_flags_a_count_before_a_word_that_agrees(tmp_path):
+    rules = load()
+    plain = {"localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "%lld open positions"}},
+        "es": {"stringUnit": {"state": "translated", "value": "%lld abiertas"}},
+    }}
+    found = rules.plural_violations(write(tmp_path, json.dumps({"strings": {"a.open": plain}}),
+                                          "Localizable.xcstrings"))
+    assert [message for _, message in found] == ["a.open (en): positions", "a.open (es): abiertas"]
+
+
+def test_plural_rule_flags_a_determiner_before_a_count(tmp_path):
+    rules = load()
+    plain = {"localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "All %lld once"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Las %lld una vez"}},
+    }}
+    found = rules.plural_violations(write(tmp_path, json.dumps({"strings": {"a.all": plain}}),
+                                          "Localizable.xcstrings"))
+    assert [message for _, message in found] == ["a.all (en): All", "a.all (es): Las"]
+
+
+def test_plural_rule_needs_the_english_text_of_a_counted_entry(tmp_path):
+    rules = load()
+    spanish_only = {"localizations": {
+        "es": {"stringUnit": {"state": "translated", "value": "%lld de %lld"}},
+    }}
+    found = rules.plural_violations(write(tmp_path, json.dumps({"strings": {"a.of": spanish_only}}),
+                                          "Localizable.xcstrings"))
+    assert [message for _, message in found] == ["a.of (en): no English text in the catalog"]
+
+
+def test_plural_rule_passes_variations_units_and_invariant_words(tmp_path):
+    rules = load()
+    counted = {"localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "%lld min · %lld of %lld · %lld open"}},
+        "es": {"stringUnit": {"state": "translated", "value": "%#@a1@"},
+               "substitutions": {"a1": {"argNum": 1, "formatSpecifier": "lld", "variations": {
+                   "plural": {"one": {"stringUnit": {"state": "translated", "value": "%arg abierta"}},
+                              "other": {"stringUnit": {"state": "translated",
+                                                       "value": "%arg abiertas"}}}}}}},
+    }}
+    path = write(tmp_path, json.dumps({"strings": {"a.ok": counted}}), "Localizable.xcstrings")
+    assert rules.plural_violations(path) == []

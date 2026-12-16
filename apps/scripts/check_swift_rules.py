@@ -721,6 +721,75 @@ def catalog_form_violations(path: Path) -> list[tuple[int, str]]:
     return [(1, "not in Xcode's form; run apps/scripts/format_xcstrings.py")]
 
 
+# A count with a word that agrees with it: in English or Spanish the word changes with the number
+# ("1 open position", "1 abierta", "La 1 pasó"), so the entry needs plural variations for that
+# argument (a substitution `%#@name@` with `one` and `other`, or the language's own `variations`).
+# Read are the word after the count and, past an adjective that never changes ("open", "más"),
+# the word after that; and the determiner just before the count ("las", "all"). The word sets
+# below never change with the number: units, abbreviations, prepositions and invariant words.
+COUNT = r"%(?:\d+\$)?lld"
+WORD = r"(?:\*\*)?([^\W\d_][\w-]*)"
+COUNT_WORDS = re.compile(COUNT + r"\s+" + WORD + r"(?:\s+" + WORD + r")?", re.UNICODE)
+WORD_COUNT = re.compile(r"(?<![\w%])([^\W\d_]+)\s+" + COUNT, re.UNICODE)
+INVARIANT_WORDS = {
+    "en": {"of", "min", "s", "h", "d", "m", "W", "L", "in", "at", "out", "once", "by", "before",
+           "too", "while", "without", "the", "to", "or", "and", "not"},
+    "es": {"de", "min", "s", "h", "d", "m", "G", "P", "en", "por", "sin", "fuera", "una",
+           "esperando", "con", "gan", "perd", "antes", "demasiado", "durante"},
+}
+# Adjectives that never change themselves: the noun after them still agrees ("3 open positions").
+INVARIANT_ADJECTIVES = {
+    "en": {"more", "open", "closed", "won", "lost", "flat", "filled", "missed", "passed",
+           "verified", "chosen", "pending", "protected", "waiting", "awaiting", "failing"},
+    "es": {"más"},
+}
+# Determiners that agree with the count after them ("Las 1" for "La 1").
+DETERMINERS = {
+    "en": {"all", "these", "those", "both"},
+    "es": {"el", "la", "los", "las", "estos", "estas", "esos", "esas", "todos", "todas", "otros",
+           "otras", "unos", "unas", "últimos", "últimas", "primeros", "primeras"},
+}
+# Entries whose number is not a count of things.
+NOT_COUNTS = {
+    "kit.wire.unsupportedVersion": "a format version number",
+}
+
+
+def agreeing_words(value: str, language: str) -> list[str]:
+    """The words of `value` that agree with one of its counts, in `language`."""
+    words = []
+    for match in COUNT_WORDS.finditer(value):
+        first, second = match.group(1), match.group(2)
+        if first in INVARIANT_ADJECTIVES[language]:
+            if second and second not in INVARIANT_WORDS[language]:
+                words.append(second)
+        elif first not in INVARIANT_WORDS[language]:
+            words.append(first)
+    words += [m.group(1) for m in WORD_COUNT.finditer(value) if m.group(1).lower() in DETERMINERS[language]]
+    return words
+
+
+def plural_violations(path: Path) -> list[tuple[int, str]]:
+    """Entries of a String Catalog with a count and a word that agrees with it but no plural
+    variations in that language, and counted entries without their English text."""
+    strings = json.loads(path.read_text(encoding="utf-8")).get("strings", {})
+    found = []
+    for key, entry in strings.items():
+        if key in NOT_COUNTS:
+            continue
+        localizations = entry.get("localizations", {})
+        if "en" not in localizations and re.search(COUNT, json.dumps(localizations)):
+            found.append((1, f"{key} (en): no English text in the catalog"))
+        for language in INVARIANT_WORDS:
+            localization = localizations.get(language, {})
+            if "variations" in localization:
+                continue
+            words = agreeing_words(localization.get("stringUnit", {}).get("value", ""), language)
+            if words:
+                found.append((1, f"{key} ({language}): {words[0]}"))
+    return found
+
+
 # MARK: - one look per element
 
 
@@ -991,6 +1060,9 @@ RULES = {
       "withoutScrollIndicators(); docs/design-system.md, Scrolling"),
   "sheets": (sheet_violations,
       "a sheet height of the app's own; use sheetFitsContent() (docs/design-system.md, Sheets)"),
+  "plural": (lambda path: [],
+      "a count followed by a word that changes with the number, without plural variations in the "
+      "String Catalog (substitutions with one/other); docs/design-system.md, Text"),
   "cause": (cause_violations,
       "a cause shown in the bot's words; use its `…Text` accessor (the person's language)"),
 }
@@ -1065,6 +1137,9 @@ def collect() -> dict[str, dict[str, list[tuple[int, str]]]]:
         found = catalog_form_violations(path)
         if found:
             result["catalog"][path.relative_to(REPO).as_posix()] = found
+        found = plural_violations(path)
+        if found:
+            result["plural"][path.relative_to(REPO).as_posix()] = found
     return result
 
 
