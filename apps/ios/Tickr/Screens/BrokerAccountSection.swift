@@ -76,8 +76,10 @@ struct BrokerAccountSection: View {
   @ViewBuilder
   private func row(_ account: BrokerAccountV1, picked: Bool, open: Bool) -> some View {
     // A row of its own, not SettingsRow: the line under the name wraps there at any length (a
-    // translation). The icon stands as SettingsRow's does (a Label); at accessibility text sizes
-    // the mark goes under the name, so the name keeps the row's width and no word is split.
+    // translation). The icon stands as SettingsRow's does: beside the name, and at accessibility
+    // text sizes over it with the mark under it, so the name keeps the row's width and no word
+    // is split.
+    let icon = SettingsIcon(Self.accountSymbol, tone: account.tradable ? .accent : .neutral)
     let words = VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       Text(verbatim: account.label + " " + BrokerAccountCard.masked(account.numberLast4))
       if !account.tradable {
@@ -85,13 +87,22 @@ struct BrokerAccountSection: View {
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
       }
-      if typeSize.isAccessibilitySize { mark(account, picked: picked) }
     }
     .fixedSize(horizontal: false, vertical: true)
     .frame(maxWidth: .infinity, alignment: .leading)
-    let face = HStack(spacing: Tokens.Space.s) {
-      Label { words } icon: { SettingsIcon(Self.accountSymbol, tone: account.tradable ? .accent : .neutral) }
-      if !typeSize.isAccessibilitySize { mark(account, picked: picked) }
+    let face = Group {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          icon
+          words
+          mark(account, picked: picked)
+        }
+      } else {
+        HStack(spacing: Tokens.Space.s) {
+          Label { words } icon: { icon }
+          mark(account, picked: picked)
+        }
+      }
     }
     .contentShape(Rectangle())
     if open, BrokerAccountCard.choosable(account) {
