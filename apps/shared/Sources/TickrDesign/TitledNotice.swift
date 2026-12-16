@@ -17,8 +17,12 @@ public struct TitledNotice: View {
   }
 
   public var body: some View {
-    // The line stands under the title's words, not under the symbol, in the reading font.
-    Label {
+    // The symbol beside the title and the line under the title's words, at every text size: a
+    // stack, not a Label, which a list lays out its own way at accessibility sizes.
+    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
+      Image(systemName: systemImage)
+        .font(Tokens.Typography.callout.weight(.semibold))
+        .foregroundStyle(tone.text)
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
         Text(title)
           .font(Tokens.Typography.callout.weight(.semibold))
@@ -27,10 +31,7 @@ public struct TitledNotice: View {
           .font(Tokens.Typography.footnote)
           .foregroundStyle(Palette.textSecondary)
       }
-    } icon: {
-      Image(systemName: systemImage)
-        .font(Tokens.Typography.callout.weight(.semibold))
-        .foregroundStyle(tone.text)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .fixedSize(horizontal: false, vertical: true)
     .accessibilityElement(children: .combine)
