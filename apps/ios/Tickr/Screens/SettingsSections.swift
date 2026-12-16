@@ -301,25 +301,45 @@ struct NotificationsSection: View {
   static let openID = "settings.notifications"
 }
 
-/// Places each label under its share (0 to 1) of the width: centred there, moved in so it stays
-/// inside the width, and after the label before it so two never overlap.
+/// Places each label under its share (0 to 1) of the width: centred there and moved in so it
+/// stays inside the width. A label that would touch the one before it on its line goes down to
+/// the first line where it fits, so at large text sizes the times stand in two lines instead of
+/// running into each other ("04:0009:30").
 private struct AxisMarks: Layout {
   let shares: [Double]
+  /// The least room between two labels on one line, and between the lines.
+  static let gap = Tokens.Space.xs
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-    let width = proposal.width ?? sizes.reduce(0) { $0 + $1.width }
-    return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
+    let width = proposal.width ?? sizes.reduce(0) { $0 + $1.width + Self.gap }
+    let lines = (placements(width: width, sizes: sizes).map(\.line).max() ?? -1) + 1
+    let height = sizes.map(\.height).max() ?? 0
+    return CGSize(width: width, height: CGFloat(lines) * height + CGFloat(max(lines - 1, 0)) * Self.gap)
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    var next = bounds.minX
-    for (index, subview) in subviews.enumerated() where index < shares.count {
-      let size = subview.sizeThatFits(.unspecified)
-      let centre = bounds.minX + CGFloat(shares[index]) * bounds.width
-      let x = min(max(centre - size.width / 2, next), bounds.maxX - size.width)
-      subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(size))
-      next = x + size.width
+    let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+    let height = sizes.map(\.height).max() ?? 0
+    for (index, place) in placements(width: bounds.width, sizes: sizes).enumerated() {
+      let y = bounds.minY + CGFloat(place.line) * (height + Self.gap)
+      subviews[index].place(at: CGPoint(x: bounds.minX + place.x, y: y), proposal: ProposedViewSize(sizes[index]))
+    }
+  }
+
+  /// Each label's left edge and line: under its share, kept inside the width, on the first line
+  /// whose last label ends at least `gap` before it.
+  private func placements(width: CGFloat, sizes: [CGSize]) -> [(x: CGFloat, line: Int)] {
+    var lineEnds: [CGFloat] = []
+    return sizes.enumerated().map { index, size in
+      let share = index < shares.count ? CGFloat(shares[index]) : 1
+      let x = min(max(share * width - size.width / 2, 0), max(width - size.width, 0))
+      if let line = lineEnds.firstIndex(where: { $0 + Self.gap <= x }) {
+        lineEnds[line] = x + size.width
+        return (x, line)
+      }
+      lineEnds.append(x + size.width)
+      return (x, lineEnds.count - 1)
     }
   }
 }

@@ -38,6 +38,7 @@ struct NotificationCard<Accessory: View, Content: View>: View {
   let content: Content
   var lead: AnyView?
   var side: AnyView?
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   init(
     title: LocalizedStringResource, count: Int, symbol: String, gradient: (top: Color, bottom: Color),
@@ -76,21 +77,38 @@ struct NotificationCard<Accessory: View, Content: View>: View {
     .modifier(CardSurface(shape: shape, glow: gradient.top))
   }
 
-  private var header: some View {
-    HStack(spacing: Tokens.Space.m) {
-      NotificationTile(symbol: symbol, gradient: gradient)
-      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(title)
-          .font(Tokens.Notifications.titleFont)
-          .foregroundStyle(Palette.textPrimary)
-          .fixedSize(horizontal: false, vertical: true)
-          .accessibilityAddTraits(.isHeader)
-        Text(AlertText.count(count))
-          .font(Tokens.Notifications.countFont)
-          .foregroundStyle(Palette.textTertiary)
+  /// The tile, the title with its count, and the accessory in one line; at accessibility sizes
+  /// the title goes under the tile and the accessory, which otherwise left it no width at all.
+  @ViewBuilder private var header: some View {
+    if typeSize.isAccessibilitySize {
+      VStack(alignment: .leading, spacing: Tokens.Space.s) {
+        HStack(spacing: Tokens.Space.m) {
+          NotificationTile(symbol: symbol, gradient: gradient)
+          Spacer(minLength: Tokens.Space.s)
+          accessory
+        }
+        titles
       }
-      Spacer(minLength: Tokens.Space.s)
-      accessory
+    } else {
+      HStack(spacing: Tokens.Space.m) {
+        NotificationTile(symbol: symbol, gradient: gradient)
+        titles
+        Spacer(minLength: Tokens.Space.s)
+        accessory
+      }
+    }
+  }
+
+  private var titles: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      Text(title)
+        .font(Tokens.Notifications.titleFont)
+        .foregroundStyle(Palette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityAddTraits(.isHeader)
+      Text(AlertText.count(count))
+        .font(Tokens.Notifications.countFont)
+        .foregroundStyle(Palette.textTertiary)
     }
   }
 }

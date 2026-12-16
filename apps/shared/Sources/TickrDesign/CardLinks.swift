@@ -306,7 +306,9 @@ extension DynamicTypeSize {
 /// the card's spacing under the row (`reach`, the stack's own spacing), and what it reaches past
 /// that counts in the row's height, so the content never sits under its touch target.
 /// The control takes its ideal width up to half the row, and wraps within it; the title takes
-/// the rest and wraps too, never cut.
+/// the rest and wraps too, never cut. A control wider than half the row (a long state, a long
+/// Spanish tag) goes under the title instead, at the leading edge: squeezed beside it, both broke
+/// their words letter by letter ("PASSE D", "EN-TORN O").
 public struct CardHeaderLayout: Layout {
   let spacing: CGFloat
   let beside: Bool
@@ -323,6 +325,8 @@ public struct CardHeaderLayout: Layout {
     var control: CGSize
     var titleWidth: CGFloat?
     var controlWidth: CGFloat?
+    /// The control stands under the title rather than beside it.
+    var under = false
   }
 
   private func sizes(_ width: CGFloat?, _ subviews: Subviews) -> Sizes {
@@ -331,6 +335,11 @@ public struct CardHeaderLayout: Layout {
         control: .zero, titleWidth: width, controlWidth: nil)
     }
     let ideal = subviews[1].sizeThatFits(.unspecified)
+    if let width, ideal.width > width / 2 {
+      let control = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil))
+      let title = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
+      return Sizes(title: title, control: control, titleWidth: width, controlWidth: width, under: true)
+    }
     let controlWidth = width.map { min(ideal.width, $0 / 2) } ?? ideal.width
     let control = subviews[1].sizeThatFits(ProposedViewSize(width: controlWidth, height: nil))
     let titleWidth = width.map { max($0 - control.width - spacing, 0) }
@@ -340,6 +349,10 @@ public struct CardHeaderLayout: Layout {
 
   public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let s = sizes(proposal.width, subviews)
+    if s.under {
+      return CGSize(width: proposal.width ?? max(s.title.width, s.control.width),
+        height: s.title.height + spacing + s.control.height)
+    }
     let below = (s.title.height + s.control.height) / 2
     let gap = s.control.width > 0 ? spacing : 0
     return CGSize(width: proposal.width ?? s.title.width + gap + s.control.width,
@@ -350,6 +363,11 @@ public struct CardHeaderLayout: Layout {
     let s = sizes(bounds.width, subviews)
     subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: s.titleWidth, height: nil))
     guard subviews.count > 1 else { return }
+    if s.under {
+      subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.minY + s.title.height + spacing),
+        proposal: ProposedViewSize(width: s.controlWidth, height: nil))
+      return
+    }
     let x = beside ? bounds.minX + s.title.width + spacing : bounds.maxX - s.control.width
     let y = bounds.minY + (s.title.height - s.control.height) / 2
     subviews[1].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: s.controlWidth, height: nil))
