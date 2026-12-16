@@ -322,19 +322,13 @@ public enum Board {
   }
 
   public static func commandTitle(_ kind: CommandKind) -> String {
-    switch kind {
-    case .entryStopOn: return String(localized: L10n.commandPauseEntries)
-    case .entryStopOff: return String(localized: L10n.commandResumeEntries)
-    case .cancelOwnOrders: return String(localized: L10n.commandCancelOwnOrders)
-    case .flatten: return String(localized: L10n.commandFlatten)
-    case .stopBot: return String(localized: L10n.commandStopBot)
-    case .emergency: return String(localized: L10n.commandEmergency)
-    case .liveOn: return String(localized: L10n.commandLiveOn)
-    case .liveOff: return String(localized: L10n.commandLiveOff)
-    case .soldByHand: return String(localized: L10n.commandSoldByHand)
-    case .chooseAccount: return String(localized: L10n.commandChooseAccount)
-    case .other: return String(localized: L10n.commandOther)
-    }
+    let titles: [CommandKind: LocalizedStringResource] = [
+      .entryStopOn: L10n.commandPauseEntries, .entryStopOff: L10n.commandResumeEntries,
+      .cancelOwnOrders: L10n.commandCancelOwnOrders, .flatten: L10n.commandFlatten, .stopBot: L10n.commandStopBot,
+      .emergency: L10n.commandEmergency, .liveOn: L10n.commandLiveOn, .liveOff: L10n.commandLiveOff,
+      .soldByHand: L10n.commandSoldByHand, .chooseAccount: L10n.commandChooseAccount,
+    ]
+    return String(localized: titles[kind] ?? L10n.commandOther)
   }
 
   static func signed(_ value: DecimalString) -> String {

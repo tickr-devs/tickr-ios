@@ -114,6 +114,7 @@ private struct GeneralSettings: View {
   var body: some View {
     Group {
       connection
+      BrokerAccountSection()
       HStack(alignment: .top, spacing: Tokens.Space.s) {
         SettingsCard(L10n.Settings.menuBar) {
           SwitchRow(L10n.Settings.showInMenuBar, isOn: $showMenuBarExtra)
