@@ -174,6 +174,7 @@ private struct SessionBar: View {
 /// Each one pops in as it passes; unknown is never shown as passed.
 struct PreflightSection: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     let results = Preflight.run(status: model.response, readFailed: model.fetchError != nil, account: model.account)
@@ -182,18 +183,9 @@ struct PreflightSection: View {
         .contentTransition(.opacity)
     } content: {
       ForEach(results) { result in
-        HStack(spacing: Tokens.Space.m) {
-          icon(result.outcome)
-            .transition(.scale(scale: Tokens.Motion.enterScale).combined(with: .opacity))
-          Text(title(result.check))
-          Spacer()
-          Text(detail(result.check))
-            .font(Tokens.Typography.captionMono)
-            .foregroundStyle(Palette.textTertiary)
-            .multilineTextAlignment(.trailing)
-        }
-        .animation(Tokens.Motion.standard, value: result.outcome)
-        .accessibilityElement(children: .combine)
+        check(result)
+          .animation(Tokens.Motion.standard, value: result.outcome)
+          .accessibilityElement(children: .combine)
       }
       if let mismatch = model.account?.account.mismatch {
         Text(verbatim: mismatch)
@@ -201,6 +193,34 @@ struct PreflightSection: View {
           .foregroundStyle(Palette.lossText)
       } else if let failure = model.accountError {
         ReadFailureNote(L10n.Settings.accountFailed, detail: failure)
+      }
+    }
+  }
+
+  /// A check's mark, name and detail in one line; from `stacksRows` the detail goes under the
+  /// name, where beside it a narrow column broke its words letter by letter ("run nin g").
+  @ViewBuilder
+  private func check(_ result: Preflight.Result) -> some View {
+    let mark = icon(result.outcome)
+      .transition(.scale(scale: Tokens.Motion.enterScale).combined(with: .opacity))
+    let words = Text(detail(result.check))
+      .font(Tokens.Typography.captionMono)
+      .foregroundStyle(Palette.textTertiary)
+    if typeSize.stacksRows {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.m) {
+        mark
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          Text(title(result.check))
+          words
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+    } else {
+      HStack(spacing: Tokens.Space.m) {
+        mark
+        Text(title(result.check))
+        Spacer()
+        words.multilineTextAlignment(.trailing)
       }
     }
   }

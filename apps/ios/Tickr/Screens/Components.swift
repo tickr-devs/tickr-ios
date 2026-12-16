@@ -680,6 +680,8 @@ struct NoticeOverlay: ViewModifier {
   static let stretchLimit: CGFloat = 40
   /// Points a touch may move and still count as a tap.
   static let tapSlop: CGFloat = 4
+  /// Largest text size of the notice.
+  static let largestText = DynamicTypeSize.accessibility1
 
   /// Top edge of the tab bar of each tab, in global coordinates, while that bar is on screen
   /// (`TickrTabBar` reports it; a pushed screen has none).
@@ -733,6 +735,9 @@ struct NoticeOverlay: ViewModifier {
         .font(Tokens.Typography.subheadlineStrong)
         .foregroundStyle(color(notice.tone))
         .multilineTextAlignment(.center)
+        // A notice floats over the screen for a few seconds, and VoiceOver reads it out: past
+        // `largestText` it grew to a band of three lines over the list it covers.
+        .dynamicTypeSize(...Self.largestText)
         .padding(.horizontal, Tokens.Space.l)
         .padding(.vertical, Tokens.Space.m)
         .glassEffect(.regular, in: Capsule())

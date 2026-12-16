@@ -911,11 +911,8 @@ struct JobsSection: View {
       when: Text(L10n.Settings.every(Format.seconds(job.intervalSeconds.value))),
       state: Text(L10n.Settings.whileBotRuns)) {
       if let next = job.nextAt?.date, next > model.botNow {
-        HStack(spacing: Tokens.Space.xs) {
-          Text(L10n.Settings.nextIn)
-          Text(timerInterval: Date.now...Date.now.addingTimeInterval(next.timeIntervalSince(model.botNow)))
-            .monospacedDigit()
-        }
+        TimerPhrase(L10n.Settings.nextIn,
+          timerInterval: Date.now...Date.now.addingTimeInterval(next.timeIntervalSince(model.botNow)))
       } else if let last = job.lastAt {
         Text(L10n.Settings.lastShort(Format.marketMinute(last.date)))
       } else {
