@@ -2203,6 +2203,9 @@ def agreement_problems():
     problems = []
     for _enum, key, _code, _variant, _names, en, es, _doc in entries():
         for language, text in (("en", en), ("es", es)):
+            if re.search(r"\{\w+[^\w#}][^{}]*\}", text):
+                problems.append(f"{key} ({language}): a value token is neither {{name}} nor {{name#one|other}}")
+                continue
             # A count with its forms up to two words after it ("{count} entry {count#order|orders}")
             # is written; other forms read as a word that never changes, a count as the
             # catalog's count, and any other value as no word at all.

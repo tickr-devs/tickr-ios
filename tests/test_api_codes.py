@@ -97,9 +97,13 @@ def test_a_word_agreeing_with_a_count_needs_its_forms(monkeypatch):
     monkeypatch.setattr(module, "GROUPS", plain)
     assert [p.split(":")[0] for p in module.agreement_problems()] == ["kit.refusal.X (es)"]
     forms = [("RefusalReason", "kit.refusal.", "doc",
-              [("X", "{open} open", "{open} {open:abierta|abiertas}")], "Reasons")]
+              [("X", "{open} open", "{open} {open#abierta|abiertas}")], "Reasons")]
     monkeypatch.setattr(module, "GROUPS", forms)
     assert module.agreement_problems() == []
+    stale = [("RefusalReason", "kit.refusal.", "doc",
+              [("X", "{open} open", "{open} {open:abierta|abiertas}")], "Reasons")]
+    monkeypatch.setattr(module, "GROUPS", stale)
+    assert [p.split(":")[0] for p in module.agreement_problems()] == ["kit.refusal.X (es)"]
 
 
 def test_every_gate_and_fence_shape_has_a_sentence_naming_only_values_the_bot_sends():
