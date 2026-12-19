@@ -1264,14 +1264,16 @@ struct CandleChart: View {
       .onEnded { _ in pinchStart = nil }
   }
 
-  /// The touched candle's open, high, low, close, volume and change, or the chart's caption: always
-  /// one line at one height (the line broke in two and back while scrubbing,
+  /// The touched candle's open, high, low, close, volume and change, the newest candle's while
+  /// nothing is touched (as a broker's chart reads it), or the chart's caption while there are no
+  /// candles: always one line at one height (the line broke in two and back while scrubbing,
   /// as the volume grew a digit, and the chart jumped). Each figure keeps the width of the widest
   /// of its column on the whole chart (`SteadyFigure`), so the line's width holds while the
   /// finger moves; where it does not fit across, its gaps tighten, then its text steps down a size.
   @ViewBuilder
   private var readout: some View {
-    if let candle = selectedCandle, let index = legendIndex {
+    if let index = legendIndex {
+      let candle = series.candles[index]
       let shapes = readoutShapes
       OneLineFit(font: Tokens.Typography.captionMono, compactFont: Tokens.Typography.annotation,
         spacing: Tokens.Space.s, tightSpacing: Tokens.Space.xs) { spacing in
