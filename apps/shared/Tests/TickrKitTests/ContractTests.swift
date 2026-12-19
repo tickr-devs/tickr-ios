@@ -60,7 +60,7 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "account-v1": { try roundTrip(AccountV1.self, $0) },
   "account-response-v1": { try roundTrip(AccountResponseV1.self, $0) },
   "chart-v1": { try roundTrip(ChartV1.self, $0) }, "chart-live-response-v1": { try roundTrip(ChartLiveResponseV1.self, $0) },
-  "jobs-v1": { try roundTrip(JobsV1.self, $0) },
+  "jobs-v1": { try roundTrip(JobsV1.self, $0) }, "broker-accounts-v1": { try roundTrip(BrokerAccountsV1.self, $0) },
   "journal-v1": { try roundTrip(JournalV1.self, $0) },
   "system-v1": { try roundTrip(SystemV1.self, $0) },
   "readiness-v1": { try roundTrip(ReadinessV1.self, $0) },
@@ -109,7 +109,7 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       "trade-whatif-v1", "quotes-v1", "quotes-response-v1", "day-events-v1", "system-v1",
       "settings-schema-v1", "settings-values-v1", "settings-draft-v1", "settings-history-v1",
       "settings-applied-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1",
-      "broker-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
+      "broker-v1", "broker-accounts-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
       "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-beat-v1", "live-request-v1", "live-watch-v1"])
   }
 

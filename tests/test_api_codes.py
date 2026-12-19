@@ -90,6 +90,22 @@ def test_reason_sentences_match_the_generator():
     assert load_reasons().check() == []
 
 
+def test_a_word_agreeing_with_a_count_needs_its_forms(monkeypatch):
+    module = load_reasons()
+    assert module.agreement_problems() == []
+    plain = [("RefusalReason", "kit.refusal.", "doc", [("X", "{open} open", "{open} abiertas")], "Reasons")]
+    monkeypatch.setattr(module, "GROUPS", plain)
+    assert [p.split(":")[0] for p in module.agreement_problems()] == ["kit.refusal.X (es)"]
+    forms = [("RefusalReason", "kit.refusal.", "doc",
+              [("X", "{open} open", "{open} {open#abierta|abiertas}")], "Reasons")]
+    monkeypatch.setattr(module, "GROUPS", forms)
+    assert module.agreement_problems() == []
+    stale = [("RefusalReason", "kit.refusal.", "doc",
+              [("X", "{open} open", "{open} {open:abierta|abiertas}")], "Reasons")]
+    monkeypatch.setattr(module, "GROUPS", stale)
+    assert [p.split(":")[0] for p in module.agreement_problems()] == ["kit.refusal.X (es)"]
+
+
 def test_every_gate_and_fence_shape_has_a_sentence_naming_only_values_the_bot_sends():
     module = load_reasons()
     assert_sentences_fit_shapes(shapes("gate_reasons"), module.codes("GateReason"))
@@ -108,7 +124,7 @@ def test_every_prose_shape_has_a_sentence_naming_only_values_the_bot_sends():
 
 def test_every_translation_names_the_same_values_as_the_english():
     strings = json.loads(KIT_CATALOG.read_text(encoding="utf-8"))["strings"]
-    token = re.compile(r"\{\w+\}")
+    token = re.compile(r"\{(\w+)(?:#[^{}]*)?\}")
     for key, entry in strings.items():
         if not key.startswith(("kit.gate.", "kit.fenceReason.", "kit.refusal.", "kit.prose.")):
             continue

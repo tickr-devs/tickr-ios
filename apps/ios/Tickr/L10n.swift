@@ -1886,6 +1886,14 @@ enum ChartText {
   static func buyMark(_ quantity: String, _ price: String) -> LocalizedStringResource {
     LocalizedStringResource("chart.buyMark", defaultValue: "Buy \(quantity) @ \(price)")
   }
+  /// The open position's entry line's label: "POS 370 @ 0.5203".
+  static func positionLine(_ quantity: String, _ price: String) -> LocalizedStringResource {
+    LocalizedStringResource("chart.positionLine", defaultValue: "POS \(quantity) @ \(price)")
+  }
+  /// The open position's stop line's label: "STOP 370 @ 0.3955".
+  static func stopLine(_ quantity: String, _ price: String) -> LocalizedStringResource {
+    LocalizedStringResource("chart.stopLine", defaultValue: "STOP \(quantity) @ \(price)")
+  }
   /// A trade's exit mark's label on the chart: "Exit +$4.20" (as on the Mac).
   static func exitMark(_ result: String) -> LocalizedStringResource {
     LocalizedStringResource("chart.exitMark", defaultValue: "Exit \(result)")

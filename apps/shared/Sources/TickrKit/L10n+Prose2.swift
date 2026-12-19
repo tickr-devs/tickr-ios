@@ -204,7 +204,7 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). history_too_short (values: folder, need, bot)
   static var proseReasonHistoryTooShort: LocalizedStringResource {
     LocalizedStringResource("kit.prose.history_too_short",
-      defaultValue: "{folder}: needs {need} prior sessions, the bot keeps {bot}", bundle: bundle)
+      defaultValue: "{folder}: needs {need} prior {need#session|sessions}, the bot keeps {bot}", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). no_fast_mover_rules
   static var proseReasonNoFastMoverRules: LocalizedStringResource {
@@ -229,7 +229,7 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). no_bot_run (values: days, day)
   static var proseReasonNoBotRun: LocalizedStringResource {
     LocalizedStringResource("kit.prose.no_bot_run",
-      defaultValue: "No bot run within {days} days of {day}", bundle: bundle)
+      defaultValue: "No bot run within {days} {days#day|days} of {day}", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). operator_stopped
   static var proseReasonOperatorStopped: LocalizedStringResource {
@@ -259,7 +259,7 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). no_next_session (values: days, day)
   static var proseReasonNoNextSession: LocalizedStringResource {
     LocalizedStringResource("kit.prose.no_next_session",
-      defaultValue: "The session calendar has no regular session within {days} days after {day}", bundle: bundle)
+      defaultValue: "The session calendar has no regular session within {days} {days#day|days} after {day}", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). no_database
   static var proseReasonNoDatabase: LocalizedStringResource {
@@ -370,12 +370,12 @@ extension L10n {
   static var proseReasonNightlyTooManyMissing: LocalizedStringResource {
     LocalizedStringResource("kit.prose.nightly_too_many_missing",
       // swiftlint:disable:next line_length
-      defaultValue: "{count} sessions are missing after {day}, more than the refresh adds ({max}): fetch all data again", bundle: bundle)
+      defaultValue: "{count} {count#session is|sessions are} missing after {day}, more than the refresh adds ({max}): fetch all data again", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). nightly_no_session_ahead (values: days, day)
   static var proseReasonNightlyNoSessionAhead: LocalizedStringResource {
     LocalizedStringResource("kit.prose.nightly_no_session_ahead",
-      defaultValue: "No session within {days} days after {day}", bundle: bundle)
+      defaultValue: "No session within {days} {days#day|days} after {day}", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). nightly_stopped_before_open
   static var proseReasonNightlyStoppedBeforeOpen: LocalizedStringResource {

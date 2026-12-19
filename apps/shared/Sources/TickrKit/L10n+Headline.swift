@@ -5,6 +5,16 @@ import Foundation
 extension L10n {
   // MARK: Headline detail
 
+  /// The headline while the chosen broker account is missing (board PBrokerAccount).
+  static var headlineNoBrokerAccount: LocalizedStringResource {
+    LocalizedStringResource("kit.headline.noBrokerAccount", defaultValue: "No broker account · entries stopped",
+      bundle: bundle)
+  }
+  /// Its detail: a press opens Settings at the broker account card.
+  static var headlineChooseAccount: LocalizedStringResource {
+    LocalizedStringResource("kit.headline.chooseAccount", defaultValue: "Choose one in Settings ›", bundle: bundle)
+  }
+
   /// The headline's detail when no position is open.
   static var headlineNoOpenPosition: LocalizedStringResource {
     LocalizedStringResource("kit.headline.noOpenPosition", defaultValue: "No open position", bundle: bundle)
