@@ -307,8 +307,9 @@ extension DynamicTypeSize {
 /// that counts in the row's height, so the content never sits under its touch target.
 /// The control takes its ideal width up to half the row, and wraps within it; the title takes
 /// the rest and wraps too, never cut. A control wider than half the row (a long state, a long
-/// Spanish tag) goes under the title instead, at the leading edge: squeezed beside it, both broke
-/// their words letter by letter ("PASSE D", "EN-TORN O").
+/// Spanish tag) that does not fit whole beside the whole title goes under the title instead, at
+/// the leading edge: squeezed beside it, both broke their words letter by letter ("PASSE D",
+/// "EN-TORN O").
 public struct CardHeaderLayout: Layout {
   let spacing: CGFloat
   let beside: Bool
@@ -335,7 +336,8 @@ public struct CardHeaderLayout: Layout {
         control: .zero, titleWidth: width, controlWidth: nil)
     }
     let ideal = subviews[1].sizeThatFits(.unspecified)
-    if let width, ideal.width > width / 2 {
+    let titleIdeal = subviews[0].sizeThatFits(.unspecified).width
+    if let width, ideal.width > width / 2, titleIdeal + spacing + ideal.width > width {
       let control = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil))
       let title = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
       return Sizes(title: title, control: control, titleWidth: width, controlWidth: width, under: true)
