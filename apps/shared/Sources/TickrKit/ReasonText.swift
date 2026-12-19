@@ -25,7 +25,9 @@ extension ReasonParam {
       let token = rest[rest.index(after: start)..<end]
       let name = String(token.prefix { $0 != formsStart })
       if wanted.contains(name), let value = params[name] {
-        result += token.count == name.count ? value : form(of: token.dropFirst(name.count + 1), for: value)
+        let forms = token.drop { $0 != formsStart }.dropFirst()
+        let filled: String = forms.isEmpty && token.count == name.count ? value : form(of: forms, for: value)
+        result += filled
       } else {
         result += rest[start...end]
       }
@@ -35,10 +37,10 @@ extension ReasonParam {
   }
 
   /// The `one` form of "one|other" for the value 1, else the `other` form.
-  private static func form(of forms: Substring, for value: String) -> Substring {
+  private static func form(of forms: Substring, for value: String) -> String {
     let both = forms.split(separator: formsSeparator, maxSplits: 1, omittingEmptySubsequences: false)
-    guard value != one, let other = both.dropFirst().first else { return both[0] }
-    return other
+    guard value != one, let other = both.dropFirst().first else { return String(both[0]) }
+    return String(other)
   }
 }
 
