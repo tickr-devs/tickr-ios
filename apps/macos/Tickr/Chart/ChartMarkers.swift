@@ -50,12 +50,14 @@ struct ChartLevel: Identifiable {
   let kind: Kind
   let price: Double
   let since: Date
+  /// The position's quantity, which the label shows.
+  let quantity: Decimal
   let label: LocalizedStringResource
 
   var id: Kind { kind }
 
   /// What a redraw compares (the label follows from these).
-  var key: [AnyHashable] { [kind, price, since, String(localized: label)] }
+  var key: [AnyHashable] { [kind, price, since, quantity] }
 
   var color: Color {
     switch kind {
@@ -123,20 +125,21 @@ enum ChartMarkers {
   static func levels(position row: PositionRow?, place: (Date) -> Date?) -> [ChartLevel] {
     guard let row else { return [] }
     let since = place(row.position.openedAt.date) ?? .distantPast
-    let quantity = Format.quantity(row.position.quantity.value)
+    let quantity = row.position.quantity.value
+    let shown = Format.quantity(quantity)
     var levels = [
       ChartLevel(
-        kind: .entry, price: double(row.entry), since: since,
-        label: L10n.Chart.positionLine(quantity, Format.price(row.entry)))
+        kind: .entry, price: double(row.entry), since: since, quantity: quantity,
+        label: L10n.Chart.positionLine(shown, Format.price(row.entry)))
     ]
     if let stop = row.stop {
       let verified = row.position.stop.state.isProtected
       levels.append(
         ChartLevel(
-          kind: verified ? .stop : .stopUnverified, price: double(stop), since: since,
+          kind: verified ? .stop : .stopUnverified, price: double(stop), since: since, quantity: quantity,
           label: verified
-            ? L10n.Chart.stopLine(quantity, Format.price(stop))
-            : L10n.Chart.stopLineUnverified(quantity, Format.price(stop))))
+            ? L10n.Chart.stopLine(shown, Format.price(stop))
+            : L10n.Chart.stopLineUnverified(shown, Format.price(stop))))
     }
     return levels
   }
