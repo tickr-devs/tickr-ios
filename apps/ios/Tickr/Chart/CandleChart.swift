@@ -1266,31 +1266,54 @@ struct CandleChart: View {
 
   /// The touched candle's open, high, low, close, volume and change, the newest candle's while
   /// nothing is touched (as a broker's chart reads it), or the chart's caption while there are no
-  /// candles: always one line at one height (the line broke in two and back while scrubbing,
-  /// as the volume grew a digit, and the chart jumped). Each figure keeps the width of the widest
+  /// candles: one line at one height while scrubbing (the line broke in two and back as the
+  /// volume grew a digit, and the chart jumped). Each figure keeps the width of the widest
   /// of its column on the whole chart (`SteadyFigure`), so the line's width holds while the
-  /// finger moves; where it does not fit across, its gaps tighten, then its text steps down a size.
+  /// finger moves; where it does not fit across, its gaps tighten, then its text steps down a size,
+  /// and at the largest text sizes the volume and change take a second line.
   @ViewBuilder
   private var readout: some View {
     if let index = legendIndex {
       let candle = series.candles[index]
-      let shapes = readoutShapes
-      OneLineFit(font: Tokens.Typography.captionMono, compactFont: Tokens.Typography.annotation,
-        spacing: Tokens.Space.s, tightSpacing: Tokens.Space.xs) { spacing in
-        HStack(spacing: spacing) {
-          readoutFigure(ChartText.readoutOpen, Money.price(candle.open), shapes.price)
-          readoutFigure(ChartText.readoutHigh, Money.price(candle.high), shapes.price)
-          readoutFigure(ChartText.readoutLow, Money.price(candle.low), shapes.price)
-          readoutFigure(ChartText.readoutClose, Money.price(candle.close), shapes.price)
-          readoutFigure(ChartText.readoutVolume, Volume.compact(candle.volume), shapes.volume)
-          if let change = series.candles.change(at: index) {
-            SteadyFigure(Percent.signed(fraction: change.fraction), shapes: shapes.change)
-              .foregroundStyle(Palette.result(Money.decimal(change.amount)))
-          }
-        }
+      let wide = Tokens.Space.s, tight = Tokens.Space.xs
+      // One line while it fits across, its gaps tightening, then its text a size down; at the
+      // largest text sizes the volume and change go to a second line rather than past the edge.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: wide) { readoutPrices(candle, wide); readoutRest(index, wide) }
+          .font(Tokens.Typography.captionMono).fixedSize()
+        HStack(spacing: tight) { readoutPrices(candle, tight); readoutRest(index, tight) }
+          .font(Tokens.Typography.captionMono).fixedSize()
+        HStack(spacing: tight) { readoutPrices(candle, tight); readoutRest(index, tight) }
+          .font(Tokens.Typography.annotation).fixedSize()
+        VStack(alignment: .leading, spacing: .zero) { readoutPrices(candle, tight); readoutRest(index, tight) }
+          .font(Tokens.Typography.annotation).fixedSize()
       }
+      .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     } else {
       Self.caption
+    }
+  }
+
+  /// The readout's open, high, low and close, `spacing` apart.
+  private func readoutPrices(_ candle: Candle, _ spacing: CGFloat) -> some View {
+    let shapes = readoutShapes
+    return HStack(spacing: spacing) {
+      readoutFigure(ChartText.readoutOpen, Money.price(candle.open), shapes.price)
+      readoutFigure(ChartText.readoutHigh, Money.price(candle.high), shapes.price)
+      readoutFigure(ChartText.readoutLow, Money.price(candle.low), shapes.price)
+      readoutFigure(ChartText.readoutClose, Money.price(candle.close), shapes.price)
+    }
+  }
+
+  /// The readout's volume and change of the candle at `index`, `spacing` apart.
+  private func readoutRest(_ index: Int, _ spacing: CGFloat) -> some View {
+    let shapes = readoutShapes
+    return HStack(spacing: spacing) {
+      readoutFigure(ChartText.readoutVolume, Volume.compact(series.candles[index].volume), shapes.volume)
+      if let change = series.candles.change(at: index) {
+        SteadyFigure(Percent.signed(fraction: change.fraction), shapes: shapes.change)
+          .foregroundStyle(Palette.result(Money.decimal(change.amount)))
+      }
     }
   }
 
