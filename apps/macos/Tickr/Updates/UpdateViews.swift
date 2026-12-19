@@ -8,10 +8,9 @@ enum UpdateLook {
   static let symbol = "arrow.down.app"
   /// The card's close button.
   static let closeSymbol = "xmark"
-  /// The hard block's symbol well and the card's glyph chip.
+  /// The hard block's symbol well and the card's glyph chip corner.
   static let well: CGFloat = 76
   static let wellRadius: CGFloat = 22
-  static let chip = Tokens.Size.iconButtonCompact
   static let chipRadius: CGFloat = 9
   /// The widest the hard block's line and buttons get.
   static let blockWidth: CGFloat = 300
@@ -91,13 +90,8 @@ public struct UpdateAvailableCard: View {
     if updates.showsCard, let release = updates.available {
       VStack(spacing: .zero) {
         HStack(alignment: .top, spacing: Tokens.Space.m) {
-          Image(systemName: UpdateLook.symbol)
-            .font(Tokens.Typography.symbol)
-            .foregroundStyle(Palette.info)
-            .frame(width: UpdateLook.chip, height: UpdateLook.chip)
-            .background(Palette.info.opacity(Tokens.Opacity.glow),
-              in: RoundedRectangle(cornerRadius: UpdateLook.chipRadius, style: .continuous))
-            .accessibilityHidden(true)
+          SymbolTile(UpdateLook.symbol, font: Tokens.Typography.symbol, ink: Palette.info,
+            fill: Palette.info.opacity(Tokens.Opacity.glow), radius: UpdateLook.chipRadius)
           VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
             Text(L10n.Updates.available(release.version))
               .font(Tokens.Typography.button)

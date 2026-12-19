@@ -220,12 +220,8 @@ struct SignInField<Content: View>: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous)
     HStack(spacing: Tokens.Space.m) {
-      Image(systemName: symbol)
-        .font(Tokens.Typography.symbol)
-        .foregroundStyle(tone.text)
-        .frame(width: Tokens.Size.iconButtonCompact, height: Tokens.Size.iconButtonCompact)
-        .background(tone.fill.opacity(Tokens.Opacity.glow), in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
-        .accessibilityHidden(true)
+      SymbolTile(symbol, font: Tokens.Typography.symbol, ink: tone.text,
+        fill: tone.fill.opacity(Tokens.Opacity.glow))
       content
         .textFieldStyle(.plain)
         .font(Tokens.Typography.body)
