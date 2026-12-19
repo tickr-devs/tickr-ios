@@ -61,7 +61,6 @@ public struct BrokerAccountCard: Hashable, Sendable {
     return account.chosen ? BrokerAccountText.chosen : nil
   }
 
-  /// "···4821": an account's last four as the card writes them; the label alone without a number.
   /// An account as a sentence names it: "···4821", or its label when the broker lists no number,
   /// so a sentence never names an empty account.
   public static func name(_ account: BrokerAccountV1) -> String {
@@ -75,6 +74,7 @@ public struct BrokerAccountCard: Hashable, Sendable {
     return false
   }
 
+  /// "···4821": an account's last four as the card writes them; the label alone without a number.
   public static func masked(_ last4: String?) -> String {
     last4.map { BrokerAccountText.mask + $0 } ?? ""
   }

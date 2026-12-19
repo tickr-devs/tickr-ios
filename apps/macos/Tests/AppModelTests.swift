@@ -231,8 +231,12 @@ struct AppModelTests {
     await model.refreshBrokerAccounts()
     #expect(model.brokerAccounts == nil, "a failed read never shows the older list as current")
     #expect(model.brokerAccountsError != nil, "the card says the read failed")
+    var notFound = try #require(try JSONSerialization.jsonObject(with:
+      Data(contentsOf: fixturesDir.appendingPathComponent("error-v1.json"))) as? [String: Any])
+    notFound["error"] = "not_found"
+    let refusal = try JSONSerialization.data(withJSONObject: notFound)
     RouteProtocol.routes.withLock {
-      $0.bodies[path] = Data(#"{"error": "not_found", "cause": "no route"}"#.utf8)
+      $0.bodies[path] = refusal
       $0.statuses[path] = Self.notFound
     }
     await model.refreshBrokerAccounts()
