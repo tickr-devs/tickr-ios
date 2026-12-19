@@ -197,28 +197,28 @@ GROUPS = [
             (
                 "stop_changed_at_broker",
                 "The stop was changed at the broker to {quantity} {quantity:share|shares} at {price} "
-                "(sent 
+                "(sent "
                 "{sent} at {sent_price}): it does not count as protection until it matches",
                 "El stop se cambió en el bróker a {quantity} {quantity:acción|acciones} a {price} "
-                "(enviado 
+                "(enviado "
                 "{sent} a {sent_price}): no cuenta como protección hasta que coincida",
             ),
             (
                 "limit_changed_at_broker",
                 "The order was changed at the broker to {quantity} {quantity:share|shares} at limit "
-                "{price} 
+                "{price} "
                 "(sent {sent} at {sent_price}): it does not count until it matches",
                 "La orden se cambió en el bróker a {quantity} {quantity:acción|acciones} con límite "
-                "{price} 
+                "{price} "
                 "(enviada {sent} a {sent_price}): no cuenta hasta que coincida",
             ),
             (
                 "quantity_changed_at_broker",
                 "The order was changed at the broker to {quantity} {quantity:share|shares} (sent "
-                "{sent}): it 
+                "{sent}): it "
                 "does not count until it matches",
                 "La orden se cambió en el bróker a {quantity} {quantity:acción|acciones} (enviada "
-                "{sent}): no 
+                "{sent}): no "
                 "cuenta hasta que coincida",
             ),
             (
@@ -384,10 +384,10 @@ GROUPS = [
             (
                 "extended_exit_slow",
                 "The close of {quantity} {symbol} is not filled after {attempts} {attempts:attempt|attempts}; "
-                "it is 
+                "it is "
                 "offered again every {seconds}\u00a0s until the position is closed",
                 "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} {attempts:intento|intentos}; "
-                "se 
+                "se "
                 "ofrece de nuevo cada {seconds}\u00a0s hasta cerrar la posición",
             ),
             (
@@ -1991,7 +1991,14 @@ PARTS = {
     "Reasons": ("ReasonCodes.swift", "ReasonSentences.swift", "L10n+Reasons.swift"),
     "Prose": ("ProseCodes.swift", "ProseSentences.swift", "L10n+Prose.swift"),
 }
-PARAM = re.compile(r"\{(\w+)\}")
+PARAM = re.compile(r"\{(\w+)(?::[^{}|]*\|[^{}]*)?\}")
+# A counted value's word forms, {name:one|other}: ReasonParam.fill picks the one that agrees.
+FORMS = re.compile(r"\{\w+:[^{}|]*\|[^{}]*\}")
+# Values that are counts: a word after one, or a determiner before one, agrees with it.
+COUNTS = {
+    "attempts", "bot", "count", "covered", "days", "expected", "filled", "held", "limit", "max",
+    "need", "open", "quantity", "selling", "sent", "verified", "working", "years",
+}
 # Longest line SwiftLint allows (it warns above this, and CI runs it strict).
 LINE = 130
 # Longest type body SwiftLint allows, in lines (`type_body_length`).
@@ -2178,9 +2185,38 @@ def codes(enum):
     return found
 
 
+# Words after a value that is a count in some sentences and an amount in others ("Quantity
+# {quantity} is under 1", "{quantity} for an order", "{limit} USD"): they never agree with it.
+VALUE_WORDS = {
+    "en": {"for", "is", "outside", "USD", "allowed"},
+    "es": {"para", "a", "está", "no", "es", "USD"},
+}
+
+
+def agreement_problems():
+    """Sentences with a count and a word that agrees with it, written without word forms."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from check_swift_rules import agreeing_words  # noqa: E402 (the rules' own word lists)
+
+    problems = []
+    for _enum, key, _code, _variant, _names, en, es, _doc in entries():
+        for language, text in (("en", en), ("es", es)):
+            # A count with its forms up to two words after it ("{count} entry {count:order|orders}")
+            # is written; other forms read as a word that never changes, a count as the
+            # catalog's count, and any other value as no word at all.
+            plain = re.sub(r"\{(\w+)\}(?:\s+[\w-]+){0,2}\s+\{\1:[^{}]*\}", "·", text)
+            plain = FORMS.sub("of" if language == "en" else "de", plain)
+            plain = re.sub(r"\{(\w+)\}", lambda m: "%lld" if m.group(1) in COUNTS else "·", plain)
+            words = [w for w in agreeing_words(plain, language) if w not in VALUE_WORDS[language]]
+            if words:
+                problems.append(f"{key} ({language}): \"{words[0]}\" agrees with a count; "
+                                "write its forms as {name:one|other}")
+    return problems
+
+
 def check():
     """Differences between the committed files and this list; empty when they agree."""
-    problems = []
+    problems = agreement_problems()
     for part, (codes_file, sentences_file, l10n_file) in PARTS.items():
         codes_text, sentences_text = reason_swift(part)
         generated = [(codes_file, codes_text), (sentences_file, sentences_text), *l10n_files(part)]

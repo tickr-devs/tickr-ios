@@ -37,7 +37,8 @@ extension ReasonParam {
   /// The `one` form of "one|other" for the value 1, else the `other` form.
   private static func form(of forms: Substring, for value: String) -> Substring {
     let both = forms.split(separator: formsSeparator, maxSplits: 1, omittingEmptySubsequences: false)
-    return value == one || both.count < 2 ? both[0] : both[1]
+    guard value != one, let other = both.dropFirst().first else { return both[0] }
+    return other
   }
 }
 
