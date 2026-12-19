@@ -30,6 +30,29 @@ struct LiveCandlesTests {
     return try Wire.decoder().decode(ChartLiveResponseV1.self, from: Data(json.utf8))
   }
 
+  @Test("The forming candle closes at the newest candle's end while a live minute forms inside it")
+  func formingClose() throws {
+    let chart = try chart("5m", [bar("2026-12-15T15:00:00.000Z", ["10", "10.5", "9.8", "10.2", "500"])])
+    let candles = ChartSeries(chart: chart).candles
+    let end = try #require(candles.last?.end)
+    #expect(end == Date(timeIntervalSince1970: 1_797_347_100))
+    let forming = try live(closed: [], forming: bar("2026-12-15T15:03:00.000Z", ["10.2", "10.3", "10.1", "10.2", "5"]))
+    #expect(LiveCandles.formingClose(live: forming, interval: .m5, candles: candles) == end)
+    #expect(LiveCandles.formingClose(live: nil, interval: .m5, candles: candles) == nil)
+    #expect(LiveCandles.formingClose(live: forming, interval: .d1, candles: candles) == nil)
+    #expect(LiveCandles.formingClose(live: forming, interval: .m5, candles: []) == nil)
+  }
+
+  @Test("No countdown without a minute in progress, or when it lies past the newest candle")
+  func nothingForming() throws {
+    let chart = try chart("5m", [bar("2026-12-15T15:00:00.000Z", ["10", "10.5", "9.8", "10.2", "500"])])
+    let candles = ChartSeries(chart: chart).candles
+    let quiet = try live(closed: [bar("2026-12-15T15:02:00.000Z", ["10.2", "10.7", "10.1", "10.6", "40"])], forming: nil)
+    #expect(LiveCandles.formingClose(live: quiet, interval: .m5, candles: candles) == nil)
+    let later = try live(closed: [], forming: bar("2026-12-15T15:07:00.000Z", ["10.2", "10.3", "10.1", "10.2", "5"]))
+    #expect(LiveCandles.formingClose(live: later, interval: .m5, candles: candles) == nil)
+  }
+
   @Test("1m: a live minute replaces the candle with its start, newer minutes and the forming one follow")
   func minutes() throws {
     let chart = try chart("1m", [

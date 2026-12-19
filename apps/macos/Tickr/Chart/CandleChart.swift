@@ -19,6 +19,11 @@ struct CandleChart: View {
   /// The live bid of the symbol (GET /quotes) while the live day is shown: the price tag sits at it
   /// instead of the last closed candle's close, as the price above the chart does.
   var livePrice: Double?
+  /// When the forming candle closes, counted down under the last price; nil when no candle forms.
+  var closesAt: Date?
+  /// How far the bot's clock is ahead of this Mac's (`AppModel.botClockOffset`): `closesAt` is
+  /// on the bot's clock.
+  var botClockOffset: TimeInterval = 0
   @Binding var viewport: Viewport
   /// The candle under the pointer, shared with the screen's header readout and the explain card.
   let pointer: ChartPointer
@@ -233,10 +238,16 @@ struct CandleChart: View {
     let range = span.upperBound - span.lowerBound
     guard priceHeight > 0, range > 0 else { return tags.map(\.value) }
     let perPoint = range / Double(priceHeight)
-    let placed = AxisLabels.placed(
-      tags.map { AxisLabels.Tag(y: (span.upperBound - $0.value) / perPoint, plain: $0.plain) },
-      spacing: Double(Self.tagSpacing))
-    return placed.compactMap { $0.map { span.upperBound - $0 * perPoint } }
+    let spacing = Double(Self.tagSpacing)
+    let axis = tags.map { tag in
+      let y = (span.upperBound - tag.value) / perPoint
+      let tall = tag.closesAt != nil && AxisLabels.countdownFits(under: y, spacing: spacing, height: Double(priceHeight))
+      return AxisLabels.Tag(y: y, plain: tag.plain, tall: tall)
+    }
+    let placed = AxisLabels.placed(axis, spacing: spacing)
+    // A countdown under the last price hides the scale's label there too.
+    let countdowns = zip(axis, placed).compactMap { tag, y in tag.tall ? y.map { $0 + spacing } : nil }
+    return (placed.compactMap { $0 } + countdowns).map { span.upperBound - $0 * perPoint }
   }
 
   /// The close as a line with a fill fading down to the bottom of the pane, coloured by whether
@@ -267,7 +278,7 @@ struct CandleChart: View {
     var tags = levels.map { AxisTag(value: $0.price, text: Money.price($0.price), color: $0.color) }
     if let last = candles.last {
       let price = livePrice ?? last.close
-      tags.append(AxisTag(value: price, text: Money.price(price), color: color(last)))
+      tags.append(AxisTag(value: price, text: Money.price(price), color: color(last), closesAt: closesAt))
     }
     // A high or low next to a plate (the last price at the day's high) would sit under it.
     let span = priceScale
@@ -981,6 +992,8 @@ struct AxisTag: Identifiable {
   let color: Color
   /// Plain text after a short leader (the high and low on screen), not a coloured plate.
   var plain = false
+  /// When the forming candle closes: the last price's tag counts down to it on a plate under it.
+  var closesAt: Date?
 
   var id: String { "\(value) \(text)" }
 }
@@ -1022,7 +1035,7 @@ private struct SharedAxis: ViewModifier {
       .chartOverlay { proxy in
         ZStack {
           if pane == .price { chart.markPlates(proxy) }
-          AxisTags(tags: tags, proxy: proxy)
+          AxisTags(tags: tags, proxy: proxy, botClockOffset: chart.botClockOffset)
           Crosshair(pointer: pointer, plot: chart.plot, pane: pane, showsTime: showsTime, proxy: proxy,
             marks: { chart.pointedMarks(pane, $0) })
         }
@@ -1115,6 +1128,8 @@ private struct TagPlate: View {
 private struct AxisTags: View {
   let tags: [AxisTag]
   let proxy: ChartProxy
+  /// How far the bot's clock is ahead of this Mac's, for the forming candle's countdown.
+  let botClockOffset: TimeInterval
 
   var body: some View {
     GeometryReader { geometry in
@@ -1122,7 +1137,9 @@ private struct AxisTags: View {
         let plot = geometry[plotFrame]
         let frame = plot.intersection(CGRect(origin: .zero, size: geometry.size))
         if !frame.isNull {
-          ForEach(Self.placed(tags, proxy: proxy, height: plot.height), id: \.tag.id) { item in
+          let placed = Self.placed(tags, proxy: proxy, height: plot.height)
+          let x = frame.maxX + CandleChart.axisLabelWidth / 2 + Tokens.Space.xs
+          ForEach(placed, id: \.tag.id) { item in
             Group {
               if item.tag.plain {
                 ExtremeLabel(text: item.tag.text, color: item.tag.color)
@@ -1131,7 +1148,17 @@ private struct AxisTags: View {
               }
             }
             .fixedSize()
-            .position(x: frame.maxX + CandleChart.axisLabelWidth / 2 + Tokens.Space.xs, y: plot.minY + item.y)
+            .position(x: x, y: plot.minY + item.y)
+          }
+          // The forming candle's time left, a plate under the last price, kept off the pane
+          // below: where it would not fit inside the plot it is left out.
+          ForEach(placed.filter { $0.countdown != nil }, id: \.tag.id) { item in
+            if let closesAt = item.tag.closesAt, let y = item.countdown {
+              CandleCountdown(closesAt: closesAt, botClockOffset: botClockOffset, fill: item.tag.color,
+                width: CandleChart.axisLabelWidth)
+                .fixedSize()
+                .position(x: x, y: plot.minY + y)
+            }
           }
         }
       }
@@ -1142,15 +1169,21 @@ private struct AxisTags: View {
   /// The tags inside the plot with where each sits, moved apart top to bottom so no two are
   /// closer than `CandleChart.tagSpacing`; a coloured plate (last price, entry, stop) keeps its
   /// place and a plain high or low moves out of its way.
-  static func placed(_ tags: [AxisTag], proxy: ChartProxy, height: CGFloat) -> [(tag: AxisTag, y: CGFloat)] {
-    let inside: [(tag: AxisTag, y: CGFloat)] = tags.compactMap { tag in
+  /// With each, where the forming candle's countdown under it sits (one `tagSpacing` lower), for
+  /// a tag with `closesAt` whose countdown fits inside the plot (`AxisLabels.countdownFits`); the
+  /// room under it is kept only then.
+  static func placed(_ tags: [AxisTag], proxy: ChartProxy, height: CGFloat) -> [(tag: AxisTag, y: CGFloat, countdown: CGFloat?)] {
+    let spacing = Double(CandleChart.tagSpacing)
+    let inside: [(tag: AxisTag, axis: AxisLabels.Tag)] = tags.compactMap { tag in
       guard let y = proxy.position(forY: tag.value), y >= 0, y <= height else { return nil }
-      return (tag: tag, y: y)
+      let tall = tag.closesAt != nil && AxisLabels.countdownFits(under: Double(y), spacing: spacing, height: Double(height))
+      return (tag: tag, axis: AxisLabels.Tag(y: Double(y), plain: tag.plain, tall: tall))
     }
     // The axis's own labels give way to the very places drawn here (`AxisLabels`).
-    let shown = AxisLabels.placed(inside.map { AxisLabels.Tag(y: Double($0.y), plain: $0.tag.plain) },
-      spacing: Double(CandleChart.tagSpacing))
-    return zip(inside, shown).compactMap { item, y in y.map { (tag: item.tag, y: CGFloat($0)) } }
+    let shown = AxisLabels.placed(inside.map(\.axis), spacing: spacing)
+    return zip(inside, shown).compactMap { item, y in
+      y.map { (tag: item.tag, y: CGFloat($0), countdown: item.axis.tall ? CGFloat($0 + spacing) : nil) }
+    }
   }
 }
 
@@ -1474,7 +1507,7 @@ extension CandleChart: @MainActor Equatable {
   static func == (lhs: CandleChart, rhs: CandleChart) -> Bool {
     lhs.plot.revision == rhs.plot.revision && lhs.plot.range == rhs.plot.range
       && lhs.plot.starts == rhs.plot.starts && lhs.lines == rhs.lines && lhs.live == rhs.live
-      && lhs.viewport == rhs.viewport
+      && lhs.viewport == rhs.viewport && lhs.closesAt == rhs.closesAt && lhs.botClockOffset == rhs.botClockOffset
       && lhs.marks.map(\.key) == rhs.marks.map(\.key)
       && lhs.levels.map(\.key) == rhs.levels.map(\.key)
       && lhs.decisions.map(\.key) == rhs.decisions.map(\.key)

@@ -18,31 +18,45 @@ public enum AxisLabels {
     return (labelHeight + tagHeight) / 2 * span / height
   }
 
+  /// Whether a countdown plate under a plate at `y` (points from the axis's top) fits whole
+  /// inside an axis `height` points tall, one `spacing` below it. Decided once, before placing,
+  /// so the room is kept only for a countdown that is drawn.
+  public static func countdownFits(under y: Double, spacing: Double, height: Double) -> Bool {
+    y + spacing + spacing / 2 <= height
+  }
+
   /// A tag on the axis, at `y` points from the axis's top: a coloured plate (the last price, an
   /// entry, a stop) or plain words (the high and low on screen).
   public struct Tag: Equatable, Sendable {
     public let y: Double
     public let plain: Bool
+    /// A plate with a second one hanging under it (the last price with the forming candle's
+    /// countdown): the tags below keep clear of both.
+    public let tall: Bool
 
-    public init(y: Double, plain: Bool) {
+    public init(y: Double, plain: Bool, tall: Bool = false) {
       self.y = y
       self.plain = plain
+      self.tall = tall
     }
   }
 
   /// Where each tag is drawn, in the same order, `nil` for one left out: the plates top to
   /// bottom, each at least `spacing` points under the one above (one that would cover another
   /// moves down); a plain tag within `spacing` of a plate is left out, the plate already saying
-  /// where the price is.
+  /// where the price is. A tall plate's second plate sits `spacing` under it and counts as a
+  /// plate of its own.
   public static func placed(_ tags: [Tag], spacing: Double) -> [Double?] {
     var shown = [Double?](repeating: nil, count: tags.count)
-    var last: Double?
+    var plates: [Double] = []
+    var next: Double?
     for index in tags.indices.filter({ !tags[$0].plain }).sorted(by: { tags[$0].y < tags[$1].y }) {
-      let y = last.map { max(tags[index].y, $0 + spacing) } ?? tags[index].y
+      let y = next.map { max(tags[index].y, $0) } ?? tags[index].y
       shown[index] = y
-      last = y
+      plates.append(y)
+      if tags[index].tall { plates.append(y + spacing) }
+      next = (plates.last ?? y) + spacing
     }
-    let plates = shown.compactMap { $0 }
     for index in tags.indices where tags[index].plain && !plates.contains(where: { abs($0 - tags[index].y) < spacing }) {
       shown[index] = tags[index].y
     }
