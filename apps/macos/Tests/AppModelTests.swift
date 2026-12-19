@@ -216,6 +216,64 @@ struct AppModelTests {
     #expect(model.accountError != nil)
   }
 
+  @Test("A failed broker-account read clears the list and says why; a bot without the route says nothing")
+  func brokerAccountsFailure() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    let path = Self.brokerAccountsPath
+    RouteProtocol.routes.withLock { $0.bodies[path] = try? Data(contentsOf:
+      fixturesDir.appendingPathComponent("broker-accounts-v1.json")) }
+    await model.refreshBrokerAccounts()
+    #expect(model.brokerAccounts != nil && model.brokerAccountsError == nil)
+    RouteProtocol.routes.withLock {
+      $0.bodies[path] = try? Data(contentsOf: fixturesDir.appendingPathComponent("error-v1.json"))
+      $0.statuses[path] = Self.forbidden
+    }
+    await model.refreshBrokerAccounts()
+    #expect(model.brokerAccounts == nil, "a failed read never shows the older list as current")
+    #expect(model.brokerAccountsError != nil, "the card says the read failed")
+    RouteProtocol.routes.withLock {
+      $0.bodies[path] = Data(#"{"error": "not_found", "cause": "no route"}"#.utf8)
+      $0.statuses[path] = Self.notFound
+    }
+    await model.refreshBrokerAccounts()
+    #expect(model.brokerAccounts == nil && model.brokerAccountsError == nil, "an older bot has no card at all")
+  }
+
+  /// The broker-account read's path (docs/api.md) and the HTTP statuses of its refusals.
+  static let brokerAccountsPath = "/broker-accounts"
+  static let forbidden = 403
+  static let notFound = 404
+
+  @Test("A late broker-account list from the server before a switch never shows as the new server's")
+  func lateBrokerAccountsAreDropped() async throws {
+    let list = try Data(contentsOf: fixturesDir.appendingPathComponent("broker-accounts-v1.json"))
+    RouteProtocol.routes.withLock { $0.byHost[Self.slowHost] = [Self.brokerAccountsPath: list] }
+    Container.shared.apiClient.register { endpoint in
+      APIClient(baseURL: endpoint.baseURL, token: endpoint.token,
+        transport: SlowHost(host: Self.slowHost, seconds: Self.slowAnswerSeconds, session: RouteProtocol.session()))
+    }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    let late = Task { await model.refreshBrokerAccounts() }
+    try await Task.sleep(for: .seconds(Self.slowAnswerSeconds / 2))
+    model.connect(to: try #require(URL(string: "http://localhost:8766")))
+    await late.value
+    #expect(model.brokerAccounts == nil, "the old server's list replaced the new one's")
+  }
+
+  @Test("The broker account's hold card is ready, then done once its choice is queued; another account's stays ready")
+  func chooseAccountPhase() async throws {
+    RouteProtocol.routes.withLock { $0.bodies["/commands/choose-account"] = try? Data(contentsOf:
+      fixturesDir.appendingPathComponent("command-accepted-v1.json")) }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let chosen = OperatorCommand.chooseAccount("handle-a")
+    #expect(model.phase(of: chosen) == .ready)
+    await model.send(chosen, title: "Choose")
+    #expect(Self.sentCount() == 1)
+    #expect(model.phase(of: chosen) == .done)
+    #expect(model.phase(of: .chooseAccount("handle-b")) == .ready)
+  }
+
   @Test("Today and ages follow the bot's clock (served_at), not this Mac's")
   func botClock() async throws {
     // The Mac says Sunday Nov 15; the bot (the fixture) serves Monday Nov 16, 10:00:02 New York.

@@ -45,6 +45,12 @@ struct SettingsView: View {
       .scrollBounceBehavior(.basedOnSize)
       .frame(height: Self.paneHeight)
       .onChange(of: tab) { _, _ in scroll.scrollTo(edge: .top) }
+      // A press elsewhere asked for a tab (the headline's "Choose one in Settings ›"): show it.
+      .onChange(of: model.settingsTabRequest, initial: true) { _, request in
+        guard let request else { return }
+        tab = request
+        model.settingsTabRequest = nil
+      }
     }
     .frame(width: Self.width)
     .background(Palette.background)

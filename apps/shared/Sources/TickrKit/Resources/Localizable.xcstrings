@@ -2594,6 +2594,23 @@
         }
       }
     },
+    "kit.brokerAccount.readFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read the broker accounts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer las cuentas del bróker"
+          }
+        }
+      }
+    },
     "kit.brokerAccount.stopping" : {
       "extractionState" : "manual",
       "localizations" : {

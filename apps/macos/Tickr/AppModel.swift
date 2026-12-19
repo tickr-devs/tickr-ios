@@ -218,6 +218,9 @@ public final class AppModel {
   /// Settings is open.
   public private(set) var brokerAccounts: BrokerAccountsV1?
   public private(set) var brokerAccountsError: String?
+  /// The Settings tab a press elsewhere asked the Settings window to show (the headline's "Choose
+  /// one in Settings ›" asks for General, where the broker account card is); nil once shown.
+  var settingsTabRequest: SettingsTab?
   /// The Lab's simulated replay of the active strategy (GET /lab/replay), read while the Lab is open.
   public private(set) var labReplay: LabReplayV1?
   /// Why it could not be read, if it could not.
@@ -1244,10 +1247,14 @@ public final class AppModel {
       guard asked == link else { return }
       brokerAccounts = read
       brokerAccountsError = nil
+    } catch is CancellationError {
+      return
     } catch {
       guard asked == link else { return }
+      // A bot without the route (an older bot, the demo day) has no card at all; any other
+      // failure is said on the card.
       brokerAccounts = nil
-      brokerAccountsError = Self.describe(error) ?? brokerAccountsError
+      brokerAccountsError = BrokerAccountCard.notServed(error) ? nil : Self.describe(error) ?? brokerAccountsError
     }
   }
 

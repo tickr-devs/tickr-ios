@@ -7,10 +7,10 @@ public struct BrokerAccountCard: Hashable, Sendable {
   public enum Note: Hashable, Sendable {
     /// The bot trades the one account it can: nothing to choose.
     case trading
-    /// No account chosen yet: the bot trades the one in use (its last four) until one is.
-    case notChosen(String?)
-    /// The chosen account (its last four) differs from the one in use: the bot is restarting on it.
-    case switching(String?)
+    /// No account chosen yet: the bot trades the one in use (its `name`) until one is.
+    case notChosen(String)
+    /// The chosen account (its `name`) differs from the one in use: the bot is restarting on it.
+    case switching(String)
     /// The chosen account is not listed: entries are stopped until another one is chosen.
     case missing
   }
@@ -34,9 +34,9 @@ public struct BrokerAccountCard: Hashable, Sendable {
     if document.chosenMissing {
       note = .missing
     } else if let chosen, !chosen.inUse {
-      note = .switching(chosen.numberLast4)
+      note = .switching(Self.name(chosen))
     } else if chosen == nil, let inUse, document.accounts.contains(where: { Self.choosable($0) }) {
-      note = .notChosen(inUse.numberLast4)
+      note = .notChosen(Self.name(inUse))
     } else {
       note = .trading
     }
@@ -62,6 +62,19 @@ public struct BrokerAccountCard: Hashable, Sendable {
   }
 
   /// "···4821": an account's last four as the card writes them; the label alone without a number.
+  /// An account as a sentence names it: "···4821", or its label when the broker lists no number,
+  /// so a sentence never names an empty account.
+  public static func name(_ account: BrokerAccountV1) -> String {
+    account.numberLast4 == nil ? account.label : masked(account.numberLast4)
+  }
+
+  /// Whether a failed read of the list says the bot has no such route (an older bot, the demo
+  /// day): no card then, rather than a failure.
+  public static func notServed(_ error: Error) -> Bool {
+    if case .notServed = error as? APIError { return true }
+    return false
+  }
+
   public static func masked(_ last4: String?) -> String {
     last4.map { BrokerAccountText.mask + $0 } ?? ""
   }
@@ -71,7 +84,7 @@ public struct BrokerAccountCard: Hashable, Sendable {
     guard blocked == nil else { return nil }
     switch note {
     case .trading: return accounts.contains(where: \.inUse) ? BrokerAccountText.tradingNote : nil
-    case .notChosen(let last4): return BrokerAccountText.notChosenNote(Self.masked(last4))
+    case .notChosen(let name): return BrokerAccountText.notChosenNote(name)
     case .switching: return nil
     case .missing: return nil
     }

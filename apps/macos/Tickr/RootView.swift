@@ -277,7 +277,11 @@ struct ScreenColumn: View {
       } else {
         #if os(macOS)
         OverviewView()
-          .environment(\.openAppSettings, OpenAppSettingsAction { openSettings() })
+          .environment(\.openAppSettings, OpenAppSettingsAction {
+            // The headline's press asks for the card it names: General, whatever tab was shown.
+            model.settingsTabRequest = .general
+            openSettings()
+          })
         #else
         OverviewView()
         #endif

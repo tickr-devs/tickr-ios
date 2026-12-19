@@ -40,10 +40,15 @@ struct SettingsView: View {
       Form {
         // As on the design: where the bot is, then the bot itself.
         connectionCard.cardRise(step: Order.connection.rawValue)
-        // The broker account under the connection (board PBrokerAccount); a bot that writes no
-        // account list (an older one) shows none.
+        // The broker account under the connection (board PBrokerAccount); a bot without the list
+        // (an older one) shows none, a failed read says so on the card.
         if let accounts = model.brokerAccounts {
           BrokerAccountSection(accounts: accounts).cardRise(step: Order.brokerAccount.rawValue)
+        } else if let error = model.brokerAccountsError {
+          SettingsCard(BrokerAccountText.title) {
+            ReadFailureNote(BrokerAccountText.readFailed, detail: error)
+          }
+          .cardRise(step: Order.brokerAccount.rawValue)
         }
         if let status = model.status { botCard(status).cardRise(step: Order.bot.rawValue) }
 

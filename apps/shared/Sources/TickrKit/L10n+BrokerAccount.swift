@@ -13,6 +13,11 @@ public enum BrokerAccountText {
   public static func read(_ time: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.brokerAccount.read", defaultValue: "read \(time)", bundle: L10n.bundle)
   }
+  /// The card when the bot's list of accounts could not be read.
+  public static var readFailed: LocalizedStringResource {
+    LocalizedStringResource("kit.brokerAccount.readFailed", defaultValue: "Couldn't read the broker accounts",
+      bundle: L10n.bundle)
+  }
   public static var inUse: LocalizedStringResource {
     LocalizedStringResource("kit.brokerAccount.inUse", defaultValue: "In use", bundle: L10n.bundle)
   }

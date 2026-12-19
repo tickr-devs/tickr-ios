@@ -12,6 +12,13 @@ import Testing
     #expect(command.body == ["account": Self.handle])
   }
 
+  @Test func everyCommandKindHasItsOwnTitle() {
+    let other = Board.commandTitle(.other)
+    for kind in CommandKind.allCases where kind != .other {
+      #expect(Board.commandTitle(kind) != other, "\(kind) reads as Other command")
+    }
+  }
+
   @Test func theBotsKindReadsAsChooseAccount() throws {
     let raw = Data(#""choose-account""#.utf8)
     #expect(try JSONDecoder().decode(CommandKind.self, from: raw) == .chooseAccount)

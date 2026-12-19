@@ -32,7 +32,7 @@ import Testing
 
   @Test func withoutAChoiceTheCardNamesTheAccountInUse() throws {
     let card = BrokerAccountCard(try Self.document([Self.account(Self.margin, inUse: true), Self.account(Self.other)]))
-    #expect(card.note == .notChosen(Self.margin))
+    #expect(card.note == .notChosen("···" + Self.margin))
     #expect(card.accounts.filter(BrokerAccountCard.choosable).map(\.numberLast4) == [Self.other])
     #expect(card.preselected == nil)
   }
@@ -40,7 +40,7 @@ import Testing
   @Test func aChosenAccountNotYetInUseIsTheSwitch() throws {
     let card = BrokerAccountCard(try Self.document([Self.account(Self.margin, inUse: true),
       Self.account(Self.other, chosen: true)]))
-    #expect(card.note == .switching(Self.other))
+    #expect(card.note == .switching("···" + Self.other))
     #expect(BrokerAccountCard.badge(card.accounts[1]) == BrokerAccountText.chosen)
     #expect(card.accounts.filter(BrokerAccountCard.choosable).isEmpty)
   }
@@ -77,8 +77,13 @@ import Testing
       == BrokerAccountText.blockedOther)
   }
 
-  @Test func anAccountIsMaskedToItsLastFour() {
+  @Test func anAccountIsMaskedToItsLastFourOrNamedByItsLabel() throws {
     #expect(BrokerAccountCard.masked(Self.margin) == "···4821")
     #expect(BrokerAccountCard.masked(nil).isEmpty)
+    let unnumbered = BrokerAccountV1(handle: String(repeating: "e", count: 64), label: "Individual Margin",
+      numberLast4: nil, tradable: true, inUse: false, chosen: true)
+    #expect(BrokerAccountCard.name(unnumbered) == "Individual Margin")
+    let card = BrokerAccountCard(try Self.document([Self.account(Self.margin, inUse: true), unnumbered]))
+    #expect(card.note == .switching("Individual Margin"))
   }
 }

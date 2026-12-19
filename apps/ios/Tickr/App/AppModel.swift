@@ -563,10 +563,11 @@ final class AppModel {
     } catch is CancellationError {
       return
     } catch {
-      // An old list cannot say which account the bot trades now.
+      // An old list cannot say which account the bot trades now. A bot without the route (an
+      // older bot, the demo day) has no card at all; any other failure is said on the card.
       if connection.url == url {
         brokerAccounts = nil
-        brokerAccountsError = Self.describe(error) ?? brokerAccountsError
+        brokerAccountsError = BrokerAccountCard.notServed(error) ? nil : Self.describe(error) ?? brokerAccountsError
       }
     }
   }

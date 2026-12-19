@@ -39,8 +39,8 @@ struct BrokerAccountSection: View {
       ForEach(card.accounts) { account in
         row(account, picked: target(card)?.handle == account.handle, open: card.blocked == nil)
       }
-      if case .switching(let last4) = card.note {
-        TitledNotice(BrokerAccountText.switching(BrokerAccountCard.masked(last4)), line: BrokerAccountText.switchingLine,
+      if case .switching(let name) = card.note {
+        TitledNotice(BrokerAccountText.switching(name), line: BrokerAccountText.switchingLine,
           systemImage: Self.chooseSymbol, tone: .accent)
       }
       if let account = target(card) {
@@ -127,8 +127,8 @@ struct BrokerAccountSection: View {
   /// Hold to trade on the picked account; greyed while the bot refuses a choice.
   private func holdCard(_ account: BrokerAccountV1, blocked: Bool) -> some View {
     let command = OperatorCommand.chooseAccount(account.handle)
-    let masked = BrokerAccountCard.masked(account.numberLast4)
-    return ActionCard(Text(BrokerAccountText.holdTitle(masked)), done: Text(BrokerAccountText.switching(masked)),
+    let name = BrokerAccountCard.name(account)
+    return ActionCard(Text(BrokerAccountText.holdTitle(name)), done: Text(BrokerAccountText.switching(name)),
       consequence: Text(BrokerAccountText.holdLine), symbol: Self.chooseSymbol, tone: .accent,
       press: .hold(seconds: Tokens.Hold.closeSeconds), phase: model.phase(command)) {
       Task { await model.send(command) }
