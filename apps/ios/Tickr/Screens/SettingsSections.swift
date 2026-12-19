@@ -96,6 +96,7 @@ private struct SessionBar: View {
   let moving: Bool
   @Environment(AppModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   /// Height of the bar, in points.
   static let height: CGFloat = 18
@@ -106,12 +107,18 @@ private struct SessionBar: View {
       let now = model.botTime(context.date)
       let minute = SessionSpan.minute(now)
       VStack(alignment: .leading, spacing: Tokens.Space.s) {
-        HStack {
+        // The clock is one word that never breaks; from `stacksRows` the part of the day goes
+        // under it, so the two never squeeze the time into pieces.
+        let layout = typeSize.stacksRows
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
+          : AnyLayout(HStackLayout())
+        layout {
           Text(verbatim: Format.clock(now))
             .font(Tokens.Typography.bodyMono.bold())
             .monospacedDigit()
             .contentTransition(.numericText())
-          Spacer()
+            .fixedSize()
+          if !typeSize.stacksRows { Spacer() }
           Text(Self.partName(span.part(at: now)))
             .font(Tokens.Typography.captionMono)
             .foregroundStyle(Palette.textTertiary)
