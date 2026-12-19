@@ -219,6 +219,7 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). chart_live_full (values: count)
   static var proseReasonChartLiveFull: LocalizedStringResource {
     LocalizedStringResource("kit.prose.chart_live_full",
+      // swiftlint:disable:next line_length
       defaultValue: "{count} {count:chart already follows|charts already follow} live candles; this one starts when {count:it|one of them} closes", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). chart_live_wants_unwritten
