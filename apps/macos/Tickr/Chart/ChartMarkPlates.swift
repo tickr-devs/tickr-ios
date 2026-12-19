@@ -4,33 +4,80 @@ import TickrDesign
 
 /// The price pane's trade and decision plates, drawn over the chart where `MarkPlateLayout` puts
 /// them (none covers another), instead of each mark's own annotation, which Swift Charts places
-/// without regard for its neighbours.
-struct ChartMarkPlates: View {
-  struct Plate {
+/// without regard for its neighbours. The Mac and iPad chart and the iPhone chart draw them.
+public struct ChartMarkPlates: View {
+  public struct Plate {
     let time: Date
     let price: Double
     let label: LocalizedStringResource
     let color: Color
     let textColor: Color
     let side: MarkPlateLayout.Side
+    /// How far its mark's glyph is drawn above its price, in points (a mark moved clear of
+    /// another, `ChartMarkerLayout`): the plate goes around the glyph where it is drawn.
+    let lift: CGFloat
+
+    public init(
+      time: Date, price: Double, label: LocalizedStringResource, color: Color, textColor: Color,
+      side: MarkPlateLayout.Side, lift: CGFloat = 0
+    ) {
+      self.time = time
+      self.price = price
+      self.label = label
+      self.color = color
+      self.textColor = textColor
+      self.side = side
+      self.lift = lift
+    }
+  }
+
+  /// A mark's glyph: at its time and price, drawn `lift` points above that price.
+  public struct Glyph {
+    let time: Date
+    let price: Double
+    let lift: CGFloat
+
+    public init(time: Date, price: Double, lift: CGFloat = 0) {
+      self.time = time
+      self.price = price
+      self.lift = lift
+    }
   }
 
   /// A candle's reach on the chart, wick to wick, across its body.
-  struct Column {
+  public struct Column {
     let start: Date
     let end: Date
     let low: Double
     let high: Double
+
+    public init(start: Date, end: Date, low: Double, high: Double) {
+      self.start = start
+      self.end = end
+      self.low = low
+      self.high = high
+    }
   }
 
   /// In priority order: the first keeps its place when two would meet.
   let plates: [Plate]
   /// What the plates keep clear of where they can: the candles drawn, and every mark's glyph.
   let columns: [Column]
-  let glyphs: [(time: Date, price: Double)]
+  let glyphs: [Glyph]
   let proxy: ChartProxy
+  /// A mark glyph's side, in points; nil for the glyph drawn at the plate's text size (the Mac
+  /// chart's marks).
+  let glyphSide: CGFloat?
 
-  var body: some View {
+  public init(plates: [Plate], columns: [Column], glyphs: [Glyph], proxy: ChartProxy, glyphSide: CGFloat? = nil) {
+    self.plates = plates
+    self.columns = columns
+    self.glyphs = glyphs
+    self.proxy = proxy
+    self.glyphSide = glyphSide
+  }
+
+  public var body: some View {
     GeometryReader { geometry in
       if let plotFrame = proxy.plotFrame {
         let plot = geometry[plotFrame]
@@ -40,7 +87,7 @@ struct ChartMarkPlates: View {
           let centres = MarkPlateLayout.place(
             items(origin: plot.origin),
             avoiding: .init(candles: candleRects(origin: plot.origin), glyphs: glyphRects(origin: plot.origin)),
-            in: frame, offset: Self.markOffset, gap: Tokens.Space.xxs)
+            in: frame, offset: markOffset, gap: Tokens.Space.xxs)
           ForEach(plates.indices, id: \.self) { index in
             if let centre = centres[index] {
               let plate = plates[index]
@@ -59,7 +106,7 @@ struct ChartMarkPlates: View {
       let plate = plates[index]
       guard let point = proxy.position(for: (x: plate.time, y: plate.price)) else { return nil }
       return MarkPlateLayout.Item(
-        id: index, anchor: CGPoint(x: origin.x + point.x, y: origin.y + point.y),
+        id: index, anchor: CGPoint(x: origin.x + point.x, y: origin.y + point.y - plate.lift),
         size: Self.size(plate.label), side: plate.side)
     }
   }
@@ -74,10 +121,11 @@ struct ChartMarkPlates: View {
   }
 
   private func glyphRects(origin: CGPoint) -> [CGRect] {
-    let side = TextMeasure.lineHeight(Self.font)
+    let side = glyphSide ?? TextMeasure.lineHeight(Self.font)
     return glyphs.compactMap { glyph -> CGRect? in
       guard let point = proxy.position(for: (x: glyph.time, y: glyph.price)) else { return nil }
-      return CGRect(x: origin.x + point.x - side / 2, y: origin.y + point.y - side / 2, width: side, height: side)
+      let y = origin.y + point.y - glyph.lift
+      return CGRect(x: origin.x + point.x - side / 2, y: y - side / 2, width: side, height: side)
     }
   }
 
@@ -87,9 +135,9 @@ struct ChartMarkPlates: View {
       ofSize: TextMeasure.pointSize(mac: Tokens.Typography.annotationSize, ios: .caption2), weight: .bold)
   }
 
-  /// From a mark's centre to its plate: half the mark's glyph (drawn at the annotation size) and
-  /// the space Swift Charts left between a mark and its annotation.
-  private static var markOffset: CGFloat { TextMeasure.lineHeight(font) / 2 + Tokens.Space.xxs }
+  /// From a mark's centre to its plate: half the mark's glyph and the space Swift Charts left
+  /// between a mark and its annotation.
+  private var markOffset: CGFloat { (glyphSide ?? TextMeasure.lineHeight(Self.font)) / 2 + Tokens.Space.xxs }
 
   /// A `ChartMarkPlate`'s size: its upper-case text in the plate's font, and its padding.
   private static func size(_ label: LocalizedStringResource) -> CGSize {

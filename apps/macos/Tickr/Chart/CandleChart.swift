@@ -414,7 +414,8 @@ struct CandleChart: View {
     let columns = candles[drawn].map { candle in
       ChartMarkPlates.Column(start: bodyStart(candle), end: bodyEnd(candle), low: candle.low, high: candle.high)
     }
-    let glyphs = marks.map { (time: $0.time, price: $0.price) } + decisions.map { (time: $0.time, price: $0.price) }
+    let glyphs = marks.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
+      + decisions.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
     return ChartMarkPlates(plates: trades + verdicts, columns: columns, glyphs: glyphs, proxy: proxy)
   }
 

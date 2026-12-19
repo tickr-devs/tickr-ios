@@ -13,9 +13,9 @@ import Foundation
 /// from its edges. Duo retests, 2026-11-26: a decision's label sat under an exit's plate, a fill's
 /// plate under the stop-out's, plates covered the candles (the owner's old complaint about
 /// BUY/EXIT plates), and plates sent to the far edge no longer read as their mark's.
-enum MarkPlateLayout {
+public enum MarkPlateLayout {
   /// Which side of its mark a plate looks at first.
-  enum Side {
+  public enum Side: Sendable {
     case above, below
   }
 
