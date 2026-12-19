@@ -309,6 +309,8 @@ extension DynamicTypeSize {
 /// never cut. A control wider than half the row (a long state, a long Spanish tag) that does not
 /// fit whole beside the whole title goes under the title instead, at the leading edge: squeezed
 /// beside it, both broke their words letter by letter ("PASSE D", "EN-TORN O").
+/// A control marked `cardControlYields()` (a line of facts, not a button) goes under the title
+/// whenever it does not fit whole beside it, so it never squeezes the title.
 public struct CardHeaderLayout: Layout {
   let spacing: CGFloat
   let beside: Bool
@@ -330,12 +332,12 @@ public struct CardHeaderLayout: Layout {
   }
 
   /// Whether a control of ideal width `controlIdeal` goes under a title of ideal width
-  /// `titleIdeal` in a row `width` wide: when it is wider than half the row and the two do not fit
-  /// whole side by side.
+  /// `titleIdeal` in a row `width` wide: when the two do not fit whole side by side and the
+  /// control is wider than half the row or `yields` (`cardControlYields()`).
   public static func controlGoesUnder(
-    width: CGFloat, titleIdeal: CGFloat, controlIdeal: CGFloat, spacing: CGFloat
+    width: CGFloat, titleIdeal: CGFloat, controlIdeal: CGFloat, spacing: CGFloat, yields: Bool = false
   ) -> Bool {
-    controlIdeal > width / 2 && titleIdeal + spacing + controlIdeal > width
+    (yields || controlIdeal > width / 2) && titleIdeal + spacing + controlIdeal > width
   }
 
   private func sizes(_ width: CGFloat?, _ subviews: Subviews) -> Sizes {
@@ -345,7 +347,9 @@ public struct CardHeaderLayout: Layout {
     }
     let ideal = subviews[1].sizeThatFits(.unspecified)
     let titleIdeal = subviews[0].sizeThatFits(.unspecified).width
-    if let width, Self.controlGoesUnder(width: width, titleIdeal: titleIdeal, controlIdeal: ideal.width, spacing: spacing) {
+    if let width, Self.controlGoesUnder(
+      width: width, titleIdeal: titleIdeal, controlIdeal: ideal.width, spacing: spacing,
+      yields: subviews[1][CardControlYields.self]) {
       let control = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil))
       let title = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
       return Sizes(title: title, control: control, titleWidth: width, controlWidth: width, under: true)

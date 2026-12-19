@@ -30,4 +30,12 @@ import Testing
     #expect(under(title: 120, control: 190))
     #expect(under(title: 40, control: 300))
   }
+
+  @Test("A control that yields goes under whenever it does not fit beside, even under half the row")
+  func yieldingControl() {
+    #expect(CardHeaderLayout.controlGoesUnder(
+      width: width, titleIdeal: 280, controlIdeal: 120, spacing: spacing, yields: true))
+    #expect(!CardHeaderLayout.controlGoesUnder(
+      width: width, titleIdeal: 100, controlIdeal: 120, spacing: spacing, yields: true))
+  }
 }
