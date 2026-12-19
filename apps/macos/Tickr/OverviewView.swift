@@ -482,18 +482,12 @@ private struct LiveFlowCard: View {
 
   var body: some View {
     Card(model.isLive ? L10n.Flow.title : L10n.Flow.titleRecorded) {
-      // Live: a green dot and the New York time of the bot's last status write, as in the design.
-      if model.isLive, let written = model.status?.writtenAt.date {
-        HStack(spacing: Tokens.Space.xs) {
-          PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: model.status?.botState)
-          Text(L10n.Risk.clock(Format.marketTime(written)))
-        }
-        .font(Tokens.Typography.captionMono)
-        .foregroundStyle(Palette.textQuaternary)
+      // The day's buys and their stops in the title row, before the time (board PFlowStopTitle,
+      // variant C); in a narrow card the whole line goes under the title.
+      if !model.dayPending && !model.flowPending, let stops = stopLine {
+        FunnelStopTitleLine(stops) { time }
       } else {
-        Text(L10n.Flow.recorded)
-          .font(Tokens.Typography.captionMono)
-          .foregroundStyle(Palette.textQuaternary)
+        time
       }
     } content: {
       // The screeners' chips scrolling across the top, then the stages (mockup Main: no separate
@@ -507,12 +501,6 @@ private struct LiveFlowCard: View {
           if let chips = model.flow?.chips, !chips.isEmpty {
             FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
           }
-          // The day's buys and their stops (board PFunnelStops, variant A), as on the iPhone.
-          if let stops = stopLine {
-            let found = flowCount(.screeners).map(Self.number) ?? Format.missing
-            FunnelStopLine(stops,
-              footnote: Text(model.isLive ? FunnelStopText.fromFoundToday(found) : FunnelStopText.fromFound(found)))
-          }
         }
         let marks = self.marks
         Pipeline(stages: stages(marks), marks: marks, moving: model.isLive,
@@ -524,6 +512,23 @@ private struct LiveFlowCard: View {
       CardStaleStrip(stale, popover: true) { [model] in await model.retry(.funnel) }
     }
     .accessibilityIdentifier(Self.id)
+  }
+
+  /// Live: a green dot and the New York time of the bot's last status write, as in the design; a
+  /// recorded day says so.
+  @ViewBuilder private var time: some View {
+    if model.isLive, let written = model.status?.writtenAt.date {
+      HStack(spacing: Tokens.Space.xs) {
+        PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: model.status?.botState)
+        Text(L10n.Risk.clock(Format.marketTime(written)))
+      }
+      .font(Tokens.Typography.captionMono)
+      .foregroundStyle(Palette.textQuaternary)
+    } else {
+      Text(L10n.Flow.recorded)
+        .font(Tokens.Typography.captionMono)
+        .foregroundStyle(Palette.textQuaternary)
+    }
   }
 
   /// Today's symbols, each at its furthest stage.

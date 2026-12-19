@@ -55,19 +55,9 @@ public struct FunnelStopLine: View {
   }
 
   public var body: some View {
-    let problem = stops.problem
-    let tone = problem?.kind.tone ?? .profit
     // A row's gap between the headline and the chips: the chips read as their own row.
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      Label {
-        Text(stops.headline)
-          .foregroundStyle(problem == nil ? Palette.textPrimary : tone.text)
-      } icon: {
-        Image(systemName: problem?.kind.symbol ?? StopState.verifiedSymbol)
-          .foregroundStyle(tone.text)
-      }
-      .font(Tokens.Typography.subheadline.weight(.semibold))
-      .fixedSize(horizontal: false, vertical: true)
+      FunnelStopHeadline(stops)
       ChipFlow(spacing: Tokens.Space.xs) {
         ForEach(stops.chips) { chip in
           FunnelStopChip(chip)
@@ -78,6 +68,55 @@ public struct FunnelStopLine: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       .skeleton(pending)
+    }
+    .accessibilityElement(children: .combine)
+  }
+}
+
+/// The stop line's headline: the worst problem's symbol and words in its colour, or the shield
+/// and "9 bought · all protected".
+struct FunnelStopHeadline: View {
+  let stops: FunnelStops
+
+  init(_ stops: FunnelStops) {
+    self.stops = stops
+  }
+
+  var body: some View {
+    let problem = stops.problem
+    let tone = problem?.kind.tone ?? .profit
+    Label {
+      Text(stops.headline)
+        .foregroundStyle(problem == nil ? Palette.textPrimary : tone.text)
+    } icon: {
+      Image(systemName: problem?.kind.symbol ?? StopState.verifiedSymbol)
+        .foregroundStyle(tone.text)
+    }
+    .font(Tokens.Typography.subheadline.weight(.semibold))
+    .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+/// The stop line in one line for a card's title row (board PFlowStopTitle, variant C): the
+/// headline, then a chip per kind of stop, a problem's first, then `trailing` (the card's time).
+/// In a narrow card the whole line wraps under the title (`CardHeaderLayout`) and its parts wrap
+/// across rows; no text is cut.
+public struct FunnelStopTitleLine<Trailing: View>: View {
+  let stops: FunnelStops
+  let trailing: Trailing
+
+  public init(_ stops: FunnelStops, @ViewBuilder trailing: () -> Trailing) {
+    self.stops = stops
+    self.trailing = trailing()
+  }
+
+  public var body: some View {
+    ChipFlow(spacing: Tokens.Space.s) {
+      FunnelStopHeadline(stops)
+      ForEach(stops.chips) { chip in
+        FunnelStopChip(chip)
+      }
+      trailing
     }
     .accessibilityElement(children: .combine)
   }
