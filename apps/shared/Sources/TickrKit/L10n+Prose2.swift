@@ -369,7 +369,6 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). nightly_too_many_missing (values: count, day, max)
   static var proseReasonNightlyTooManyMissing: LocalizedStringResource {
     LocalizedStringResource("kit.prose.nightly_too_many_missing",
-      // swiftlint:disable:next line_length
       defaultValue: "{count} {count:session is|sessions are} missing after {day}, more than the refresh adds ({max}): fetch all data again", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). nightly_no_session_ahead (values: days, day)

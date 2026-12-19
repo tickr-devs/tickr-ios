@@ -2021,8 +2021,11 @@ def params(text):
 
 
 def line_length_exemption(line):
-    """The line, after a one-line SwiftLint exemption when it is longer than SwiftLint allows."""
-    return ["      // swiftlint:disable:next line_length", line] if len(line) > LINE else [line]
+    """The line, after a one-line SwiftLint exemption when it is longer than SwiftLint allows.
+    SwiftLint does not count what reads as a URL (`ignores_urls`), and a word form token reads as
+    one ("count:candle|candles}"), so the length is measured without them."""
+    measured = len(FORMS.sub("", line))
+    return ["      // swiftlint:disable:next line_length", line] if measured > LINE else [line]
 
 
 def wrapped_sentence(part):
