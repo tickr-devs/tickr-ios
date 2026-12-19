@@ -181,4 +181,13 @@ struct CandleCountdownTests {
     #expect(CandleCountdown.text(closesAt: closes, now: now, botClockOffset: 5) == "0:37")
     #expect(CandleCountdown.text(closesAt: closes, now: now, botClockOffset: -5) == "0:47")
   }
+
+  @Test("Ticks start a whole number of seconds before the close on this device's clock, never after now")
+  func tickStart() {
+    let closes = Date(timeIntervalSince1970: 1_000)
+    let start = CandleCountdown.tickStart(closesAt: closes, botClockOffset: 5, now: Date(timeIntervalSince1970: 952.3))
+    #expect(start == Date(timeIntervalSince1970: 952))
+    let past = CandleCountdown.tickStart(closesAt: closes, botClockOffset: 0, now: Date(timeIntervalSince1970: 1_010))
+    #expect(past == closes)
+  }
 }

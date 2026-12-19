@@ -20,7 +20,8 @@ public struct CandleCountdown: View {
   }
 
   public var body: some View {
-    TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
+    let ticks = Self.tickStart(closesAt: closesAt, botClockOffset: botClockOffset, now: .now)
+    TimelineView(.periodic(from: ticks, by: Tokens.Motion.clockTickSeconds)) { context in
       Text(verbatim: Self.text(closesAt: closesAt, now: context.date, botClockOffset: botClockOffset))
         .font(Tokens.Typography.annotation)
         .monospacedDigit()
@@ -29,6 +30,15 @@ public struct CandleCountdown: View {
         .frame(width: width, alignment: .leading)
         .background(fill.opacity(Tokens.Opacity.overlay), in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
     }
+  }
+
+  /// Where the ticks start on this device's clock: a whole number of seconds before the close
+  /// (moved off the bot's clock), at or before `now`, so every tick lands where the shown second
+  /// changes and the plate never lags; a schedule starting in the future would not tick before.
+  public static func tickStart(closesAt: Date, botClockOffset: TimeInterval, now: Date) -> Date {
+    let close = closesAt.addingTimeInterval(-botClockOffset)
+    let lead = max(close.timeIntervalSince(now), .zero).rounded(.up)
+    return close.addingTimeInterval(-lead)
   }
 
   /// "m:ss" left from the device's `now`, moved to the bot's clock, until `closesAt`.

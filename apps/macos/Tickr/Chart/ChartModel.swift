@@ -70,7 +70,7 @@ final class ChartModel {
   /// When the newest candle of `plot` closes while the bot's newest minutes draw it (an intraday
   /// interval): the chart counts down to it under the last price. Nil otherwise.
   func formingClosesAt(_ plot: ChartPlot) -> Date? {
-    LiveCandles.formingClose(live: liveMinutes != nil, interval: plot.timeframe, candles: plot.real)
+    LiveCandles.formingClose(live: liveMinutes, interval: plot.timeframe, candles: plot.real)
   }
 
   /// Start of the newest candle read for the shown day: a change is a new candle, the one event

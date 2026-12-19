@@ -18,6 +18,13 @@ public enum AxisLabels {
     return (labelHeight + tagHeight) / 2 * span / height
   }
 
+  /// Whether a countdown plate under a plate at `y` (points from the axis's top) fits whole
+  /// inside an axis `height` points tall, one `spacing` below it. Decided once, before placing,
+  /// so the room is kept only for a countdown that is drawn.
+  public static func countdownFits(under y: Double, spacing: Double, height: Double) -> Bool {
+    y + spacing + spacing / 2 <= height
+  }
+
   /// A tag on the axis, at `y` points from the axis's top: a coloured plate (the last price, an
   /// entry, a stop) or plain words (the high and low on screen).
   public struct Tag: Equatable, Sendable {

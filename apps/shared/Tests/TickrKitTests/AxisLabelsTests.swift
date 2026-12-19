@@ -43,4 +43,12 @@ struct AxisLabelsTests {
     ]
     #expect(AxisLabels.placed(tags, spacing: 18) == [100, 136, nil, 300])
   }
+
+  @Test("A countdown fits under a plate only where its whole plate stays above the axis's bottom")
+  func countdownFits() {
+    #expect(AxisLabels.countdownFits(under: 100, spacing: 18, height: 200))
+    #expect(AxisLabels.countdownFits(under: 173, spacing: 18, height: 200))
+    #expect(!AxisLabels.countdownFits(under: 174, spacing: 18, height: 200))
+    #expect(!AxisLabels.countdownFits(under: 195, spacing: 18, height: 200))
+  }
 }

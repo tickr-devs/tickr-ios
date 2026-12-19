@@ -244,11 +244,14 @@ struct CandleChart: View {
     guard priceHeight > 0, range > 0 else { return tags.map(\.value) }
     let perPoint = range / Double(priceHeight)
     let spacing = Double(Self.tagSpacing)
-    let placed = AxisLabels.placed(
-      tags.map { AxisLabels.Tag(y: (span.upperBound - $0.value) / perPoint, plain: $0.plain, tall: $0.closesAt != nil) },
-      spacing: spacing)
+    let axis = tags.map { tag in
+      let y = (span.upperBound - tag.value) / perPoint
+      let tall = tag.closesAt != nil && AxisLabels.countdownFits(under: y, spacing: spacing, height: Double(priceHeight))
+      return AxisLabels.Tag(y: y, plain: tag.plain, tall: tall)
+    }
+    let placed = AxisLabels.placed(axis, spacing: spacing)
     // A countdown under the last price hides the scale's label there too.
-    let countdowns = zip(tags, placed).compactMap { tag, y in tag.closesAt == nil ? nil : y.map { $0 + spacing } }
+    let countdowns = zip(axis, placed).compactMap { tag, y in tag.tall ? y.map { $0 + spacing } : nil }
     return (placed.compactMap { $0 } + countdowns).map { span.upperBound - $0 * perPoint }
   }
 
@@ -1154,12 +1157,12 @@ private struct AxisTags: View {
           }
           // The forming candle's time left, a plate under the last price, kept off the pane
           // below: where it would not fit inside the plot it is left out.
-          ForEach(Self.countdowns(placed, height: plot.height), id: \.tag.id) { item in
-            if let closesAt = item.tag.closesAt {
+          ForEach(placed.filter { $0.countdown != nil }, id: \.tag.id) { item in
+            if let closesAt = item.tag.closesAt, let y = item.countdown {
               CandleCountdown(closesAt: closesAt, botClockOffset: botClockOffset, fill: item.tag.color,
                 width: CandleChart.axisLabelWidth)
                 .fixedSize()
-                .position(x: x, y: plot.minY + item.y)
+                .position(x: x, y: plot.minY + y)
             }
           }
         }
@@ -1171,25 +1174,20 @@ private struct AxisTags: View {
   /// The tags inside the plot with where each sits, moved apart top to bottom so no two are
   /// closer than `CandleChart.tagSpacing`; a coloured plate (last price, entry, stop) keeps its
   /// place and a plain high or low moves out of its way.
-  static func placed(_ tags: [AxisTag], proxy: ChartProxy, height: CGFloat) -> [(tag: AxisTag, y: CGFloat)] {
-    let inside: [(tag: AxisTag, y: CGFloat)] = tags.compactMap { tag in
+  /// With each, where the forming candle's countdown under it sits (one `tagSpacing` lower), for
+  /// a tag with `closesAt` whose countdown fits inside the plot (`AxisLabels.countdownFits`); the
+  /// room under it is kept only then.
+  static func placed(_ tags: [AxisTag], proxy: ChartProxy, height: CGFloat) -> [(tag: AxisTag, y: CGFloat, countdown: CGFloat?)] {
+    let spacing = Double(CandleChart.tagSpacing)
+    let inside: [(tag: AxisTag, axis: AxisLabels.Tag)] = tags.compactMap { tag in
       guard let y = proxy.position(forY: tag.value), y >= 0, y <= height else { return nil }
-      return (tag: tag, y: y)
+      let tall = tag.closesAt != nil && AxisLabels.countdownFits(under: Double(y), spacing: spacing, height: Double(height))
+      return (tag: tag, axis: AxisLabels.Tag(y: Double(y), plain: tag.plain, tall: tall))
     }
     // The axis's own labels give way to the very places drawn here (`AxisLabels`).
-    let shown = AxisLabels.placed(
-      inside.map { AxisLabels.Tag(y: Double($0.y), plain: $0.tag.plain, tall: $0.tag.closesAt != nil) },
-      spacing: Double(CandleChart.tagSpacing))
-    return zip(inside, shown).compactMap { item, y in y.map { (tag: item.tag, y: CGFloat($0)) } }
-  }
-
-  /// Where the countdown under a placed tag with `closesAt` sits: one `tagSpacing` below it,
-  /// only where its whole plate stays inside the plot's `height`.
-  static func countdowns(_ placed: [(tag: AxisTag, y: CGFloat)], height: CGFloat) -> [(tag: AxisTag, y: CGFloat)] {
-    placed.compactMap { item in
-      let y = item.y + CandleChart.tagSpacing
-      guard item.tag.closesAt != nil, y + CandleChart.tagSpacing / 2 <= height else { return nil }
-      return (tag: item.tag, y: y)
+    let shown = AxisLabels.placed(inside.map(\.axis), spacing: spacing)
+    return zip(inside, shown).compactMap { item, y in
+      y.map { (tag: item.tag, y: CGFloat($0), countdown: item.axis.tall ? CGFloat($0 + spacing) : nil) }
     }
   }
 }
