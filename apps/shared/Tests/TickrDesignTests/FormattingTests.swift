@@ -162,3 +162,32 @@ func d(_ text: String) -> Decimal { Decimal(string: text, locale: Locale(identif
     #expect(shown.contains(Money.joiner))
   }
 }
+
+@Suite("The forming candle's countdown")
+struct CandleCountdownTests {
+  @Test("Minutes and seconds left, rounded up, never below 0:00")
+  func text() {
+    #expect(CandleCountdown.text(42) == "0:42")
+    #expect(CandleCountdown.text(245) == "4:05")
+    #expect(CandleCountdown.text(0.2) == "0:01")
+    #expect(CandleCountdown.text(-3) == "0:00")
+  }
+
+  @Test("Counted on the bot's clock: a device 5 s behind the bot sees 5 s less")
+  func botClock() {
+    let closes = Date(timeIntervalSince1970: 1_000)
+    let now = Date(timeIntervalSince1970: 958)
+    #expect(CandleCountdown.text(closesAt: closes, now: now, botClockOffset: 0) == "0:42")
+    #expect(CandleCountdown.text(closesAt: closes, now: now, botClockOffset: 5) == "0:37")
+    #expect(CandleCountdown.text(closesAt: closes, now: now, botClockOffset: -5) == "0:47")
+  }
+
+  @Test("Ticks start a whole number of seconds before the close on this device's clock, never after now")
+  func tickStart() {
+    let closes = Date(timeIntervalSince1970: 1_000)
+    let start = CandleCountdown.tickStart(closesAt: closes, botClockOffset: 5, now: Date(timeIntervalSince1970: 952.3))
+    #expect(start == Date(timeIntervalSince1970: 952))
+    let past = CandleCountdown.tickStart(closesAt: closes, botClockOffset: 0, now: Date(timeIntervalSince1970: 1_010))
+    #expect(past == closes)
+  }
+}
