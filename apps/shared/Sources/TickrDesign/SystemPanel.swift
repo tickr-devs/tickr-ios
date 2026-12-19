@@ -322,13 +322,8 @@ struct SystemRow<Value: View>: View {
 
   var body: some View {
     HStack(alignment: .top, spacing: Tokens.Space.m) {
-      Image(systemName: symbol)
-        .font(Tokens.Typography.caption.weight(.semibold))
-        .foregroundStyle(tone == .neutral ? Palette.textTertiary : tone.text)
-        .frame(width: Tokens.Size.iconButtonCompact, height: Tokens.Size.iconButtonCompact)
-        .background(tone.fill.opacity(Tokens.Opacity.wash),
-          in: RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous))
-        .accessibilityHidden(true)
+      SymbolTile(symbol, ink: tone == .neutral ? Palette.textTertiary : tone.text,
+        fill: tone.fill.opacity(Tokens.Opacity.wash))
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
         Text(title).font(Tokens.Typography.body).foregroundStyle(Palette.textSecondary)
         if let note {

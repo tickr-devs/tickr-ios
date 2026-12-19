@@ -804,12 +804,7 @@ struct SettingsIcon: View {
   }
 
   var body: some View {
-    Image(systemName: systemImage)
-      .font(Tokens.Typography.caption.weight(.semibold))
-      .foregroundStyle(Palette.sheen)
-      .frame(width: Tokens.Size.iconButtonCompact, height: Tokens.Size.iconButtonCompact)
-      .background(tone.fill, in: RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous))
-      .accessibilityHidden(true)
+    SymbolTile(systemImage, ink: Palette.sheen, fill: tone.fill)
   }
 }
 
