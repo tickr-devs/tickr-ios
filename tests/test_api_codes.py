@@ -120,7 +120,7 @@ def test_every_prose_shape_has_a_sentence_naming_only_values_the_bot_sends():
 
 def test_every_translation_names_the_same_values_as_the_english():
     strings = json.loads(KIT_CATALOG.read_text(encoding="utf-8"))["strings"]
-    token = re.compile(r"\{(\w+)(?::[^{}]*)?\}")
+    token = re.compile(r"\{(\w+)(?:#[^{}]*)?\}")
     for key, entry in strings.items():
         if not key.startswith(("kit.gate.", "kit.fenceReason.", "kit.refusal.", "kit.prose.")):
             continue

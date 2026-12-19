@@ -41,12 +41,12 @@ extension L10n {
   /// A refused entry's detail (`refusal.params`), after the rule's title. WORKING_ENTRY_LIMIT_REACHED (values: working, limit)
   static var refusalReasonWorkingEntryLimitReached: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.WORKING_ENTRY_LIMIT_REACHED",
-      defaultValue: "{working} {working:entry|entries} working, limit {limit}", bundle: bundle)
+      defaultValue: "{working} {working#entry|entries} working, limit {limit}", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. STOP_OUT_STREAK (values: count, limit)
   static var refusalReasonStopOutStreak: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.STOP_OUT_STREAK",
-      defaultValue: "{count} {count:stop-out|stop-outs} in a row today, limit {limit}; no new entries today", bundle: bundle)
+      defaultValue: "{count} {count#stop-out|stop-outs} in a row today, limit {limit}; no new entries today", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. SYMBOL_COOLDOWN (values: symbol, until)
   static var refusalReasonSymbolCooldown: LocalizedStringResource {

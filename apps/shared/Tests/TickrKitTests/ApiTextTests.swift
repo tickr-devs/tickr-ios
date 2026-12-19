@@ -84,7 +84,7 @@ struct ApiTextTests {
 
   @Test("A counted value picks the word form that agrees with it: 1 share, 2 shares")
   func fillForms() {
-    let template = "{held} {held:share|shares}, {held:la|las} {held}"
+    let template = "{held} {held#share|shares}, {held#la|las} {held}"
     #expect(ReasonParam.fill(template, names: [.held], params: ["held": "1"]) == "1 share, la 1")
     #expect(ReasonParam.fill(template, names: [.held], params: ["held": "2"]) == "2 shares, las 2")
     #expect(ReasonParam.fill(template, names: [.held], params: ["held": "0"]) == "0 shares, las 0")

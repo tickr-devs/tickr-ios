@@ -900,6 +900,23 @@ def test_plural_rule_flags_a_determiner_before_a_count(tmp_path):
     assert [message for _, message in found] == ["a.all (en): All", "a.all (es): Las"]
 
 
+def test_plural_rule_checks_the_words_outside_a_plural_substitution(tmp_path):
+    rules = load()
+    forms = {"a1": {"argNum": 1, "formatSpecifier": "lld", "variations": {"plural": {
+        "one": {"stringUnit": {"state": "translated", "value": "%arg fast mover"}},
+        "other": {"stringUnit": {"state": "translated", "value": "%arg fast movers"}},
+    }}}}
+    half = {"localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Showing all %#@a1@"}, "substitutions": forms},
+    }}
+    whole = {"localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Showing %#@a1@ of %lld"}, "substitutions": forms},
+    }}
+    found = rules.plural_violations(write(
+        tmp_path, json.dumps({"strings": {"a.half": half, "a.whole": whole}}), "Localizable.xcstrings"))
+    assert [message for _, message in found] == ["a.half (en): all"]
+
+
 def test_plural_rule_needs_the_english_text_of_a_counted_entry(tmp_path):
     rules = load()
     spanish_only = {"localizations": {

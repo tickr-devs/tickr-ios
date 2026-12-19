@@ -14343,7 +14343,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Showing all %#@a1@, plus %2$lld open or waiting on top"
+            "value" : "Showing %#@a1@, plus %2$lld open or waiting on top"
           },
           "substitutions" : {
             "a1" : {
@@ -14360,7 +14360,7 @@
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg fast movers"
+                      "value" : "all %arg fast movers"
                     }
                   }
                 }

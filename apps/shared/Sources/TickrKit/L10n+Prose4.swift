@@ -27,7 +27,7 @@ extension L10n {
   static var proseReasonTradesStillOpen: LocalizedStringResource {
     LocalizedStringResource("kit.prose.trades_still_open",
       // swiftlint:disable:next line_length
-      defaultValue: "{count} {count:trade open or entering: close it|trades open or entering: close them} first (or send the emergency command), then stop the bot", bundle: bundle)
+      defaultValue: "{count} {count#trade open or entering: close it|trades open or entering: close them} first (or send the emergency command), then stop the bot", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). stop_already_running
   static var proseReasonStopAlreadyRunning: LocalizedStringResource {
@@ -38,7 +38,7 @@ extension L10n {
   static var proseReasonTradesLeftOpen: LocalizedStringResource {
     LocalizedStringResource("kit.prose.trades_left_open",
       // swiftlint:disable:next line_length
-      defaultValue: "{count} {count:trade left open: nothing closes it; its broker stop is a day order|trades left open: nothing closes them; their broker stops are day orders}", bundle: bundle)
+      defaultValue: "{count} {count#trade left open: nothing closes it; its broker stop is a day order|trades left open: nothing closes them; their broker stops are day orders}", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). stop_close_refused (values: broker)
   static var proseReasonStopCloseRefused: LocalizedStringResource {
@@ -112,7 +112,7 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). entry_cancels_requested (values: count)
   static var proseReasonEntryCancelsRequested: LocalizedStringResource {
     LocalizedStringResource("kit.prose.entry_cancels_requested",
-      defaultValue: "{count} entry {count:cancel|cancels} requested", bundle: bundle)
+      defaultValue: "{count} entry {count#cancel|cancels} requested", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). step_done
   static var proseReasonStepDone: LocalizedStringResource {

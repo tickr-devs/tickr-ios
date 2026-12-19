@@ -5,14 +5,14 @@ extension ReasonParam {
   static let tokenStart: Character = "{"
   static let tokenEnd: Character = "}"
 
-  /// Between a counted value's name and its word forms: {name:one|other}.
-  static let formsStart: Character = ":"
+  /// Between a counted value's name and its word forms: {name#one|other}.
+  static let formsStart: Character = "#"
   static let formsSeparator: Character = "|"
   /// The value that takes the `one` form.
   static let one = "1"
 
   /// `template` with each {name} of `names` replaced by its value, in one pass, so a value that
-  /// itself holds braces stays as sent, and each {name:one|other} by the form that agrees with
+  /// itself holds braces stays as sent, and each {name#one|other} by the form that agrees with
   /// the value ("1 share", "2 shares"). Nil when the bot did not send one of the values; a brace
   /// pair that is not one of `names` stays as written.
   static func fill(_ template: String, names: [ReasonParam], params: [String: String]) -> String? {

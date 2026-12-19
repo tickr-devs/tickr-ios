@@ -8365,7 +8365,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bróker muestra {filled} {filled:ejecutada|ejecutadas} de {quantity} para una orden de {sent} {symbol}: no se registra nada; puede haber acciones sin stop: revísala en la app de {broker}"
+            "value" : "El bróker muestra {filled} {filled#ejecutada|ejecutadas} de {quantity} para una orden de {sent} {symbol}: no se registra nada; puede haber acciones sin stop: revísala en la app de {broker}"
           }
         }
       }
@@ -8467,13 +8467,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A close is selling {selling} of {expected} {expected:share|shares}"
+            "value" : "A close is selling {selling} of {expected} {expected#share|shares}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un cierre está vendiendo {selling} de {expected} {expected:acción|acciones}"
+            "value" : "Un cierre está vendiendo {selling} de {expected} {expected#acción|acciones}"
           }
         }
       }
@@ -8647,13 +8647,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The close of {quantity} {symbol} is not filled after {attempts} {attempts:attempt|attempts}; it is offered again every {seconds} s until the position is closed"
+            "value" : "The close of {quantity} {symbol} is not filled after {attempts} {attempts#attempt|attempts}; it is offered again every {seconds} s until the position is closed"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} {attempts:intento|intentos}; se ofrece de nuevo cada {seconds} s hasta cerrar la posición"
+            "value" : "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} {attempts#intento|intentos}; se ofrece de nuevo cada {seconds} s hasta cerrar la posición"
           }
         }
       }
@@ -8773,13 +8773,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The order was changed at the broker to {quantity} {quantity:share|shares} at limit {price} (sent {sent} at {sent_price}): it does not count until it matches"
+            "value" : "The order was changed at the broker to {quantity} {quantity#share|shares} at limit {price} (sent {sent} at {sent_price}): it does not count until it matches"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La orden se cambió en el bróker a {quantity} {quantity:acción|acciones} con límite {price} (enviada {sent} a {sent_price}): no cuenta hasta que coincida"
+            "value" : "La orden se cambió en el bróker a {quantity} {quantity#acción|acciones} con límite {price} (enviada {sent} a {sent_price}): no cuenta hasta que coincida"
           }
         }
       }
@@ -8917,13 +8917,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The order was changed at the broker to {quantity} {quantity:share|shares} (sent {sent}): it does not count until it matches"
+            "value" : "The order was changed at the broker to {quantity} {quantity#share|shares} (sent {sent}): it does not count until it matches"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La orden se cambió en el bróker a {quantity} {quantity:acción|acciones} (enviada {sent}): no cuenta hasta que coincida"
+            "value" : "La orden se cambió en el bróker a {quantity} {quantity#acción|acciones} (enviada {sent}): no cuenta hasta que coincida"
           }
         }
       }
@@ -8935,13 +8935,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The broker holds {held} {held:share|shares}, the order detail says {expected}"
+            "value" : "The broker holds {held} {held#share|shares}, the order detail says {expected}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bróker tiene {held} {held:acción|acciones}, el detalle de la orden dice {expected}"
+            "value" : "El bróker tiene {held} {held#acción|acciones}, el detalle de la orden dice {expected}"
           }
         }
       }
@@ -9061,13 +9061,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The stop was changed at the broker to {quantity} {quantity:share|shares} at {price} (sent {sent} at {sent_price}): it does not count as protection until it matches"
+            "value" : "The stop was changed at the broker to {quantity} {quantity#share|shares} at {price} (sent {sent} at {sent_price}): it does not count as protection until it matches"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El stop se cambió en el bróker a {quantity} {quantity:acción|acciones} a {price} (enviado {sent} a {sent_price}): no cuenta como protección hasta que coincida"
+            "value" : "El stop se cambió en el bróker a {quantity} {quantity#acción|acciones} a {price} (enviado {sent} a {sent_price}): no cuenta como protección hasta que coincida"
           }
         }
       }
@@ -9079,13 +9079,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The verified stop covers {verified} of {expected} {expected:share|shares}"
+            "value" : "The verified stop covers {verified} of {expected} {expected#share|shares}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El stop verificado cubre {verified} de {expected} {expected:acción|acciones}"
+            "value" : "El stop verificado cubre {verified} de {expected} {expected#acción|acciones}"
           }
         }
       }
@@ -9115,13 +9115,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stops cover {covered} {covered:share|shares}, the broker holds {held}"
+            "value" : "Stops cover {covered} {covered#share|shares}, the broker holds {held}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los stops cubren {covered} {covered:acción|acciones}, el bróker tiene {held}"
+            "value" : "Los stops cubren {covered} {covered#acción|acciones}, el bróker tiene {held}"
           }
         }
       }
@@ -13239,13 +13239,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{years} {years:year|years} of daily candles need up to {count} {count:candle|candles}, more than one market data read gives"
+            "value" : "{years} {years#year|years} of daily candles need up to {count} {count#candle|candles}, more than one market data read gives"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{years} {years:año|años} de velas diarias {years:necesita|necesitan} hasta {count} {count:vela|velas}, más de las que da una lectura de datos de mercado"
+            "value" : "{years} {years#año|años} de velas diarias {years#necesita|necesitan} hasta {count} {count#vela|velas}, más de las que da una lectura de datos de mercado"
           }
         }
       }
@@ -13311,13 +13311,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} {count:chart already follows|charts already follow} live candles; this one starts when {count:it|one of them} closes"
+            "value" : "{count} {count#chart already follows|charts already follow} live candles; this one starts when {count#it|one of them} closes"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} {count:gráfico ya sigue|gráficos ya siguen} velas en vivo; este empieza cuando se cierre {count:ese|uno de ellos}"
+            "value" : "{count} {count#gráfico ya sigue|gráficos ya siguen} velas en vivo; este empieza cuando se cierre {count#ese|uno de ellos}"
           }
         }
       }
@@ -13491,13 +13491,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One market data read of {count} minute {count:candle|candles} did not reach the start of {day}"
+            "value" : "One market data read of {count} minute {count#candle|candles} did not reach the start of {day}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una lectura de datos de mercado de {count} {count:vela|velas} de un minuto no llegó al inicio del {day}"
+            "value" : "Una lectura de datos de mercado de {count} {count#vela|velas} de un minuto no llegó al inicio del {day}"
           }
         }
       }
@@ -13563,13 +13563,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fewer than {count} trading {count:day|days} in the {days} {days:day|days} before {day}"
+            "value" : "Fewer than {count} trading {count#day|days} in the {days} {days#day|days} before {day}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menos de {count} {count:día|días} de trading en {days} {days:día|días} antes del {day}"
+            "value" : "Menos de {count} {count#día|días} de trading en {days} {days#día|días} antes del {day}"
           }
         }
       }
@@ -13887,13 +13887,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} entry {count:cancel|cancels} requested"
+            "value" : "{count} entry {count#cancel|cancels} requested"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} {count:cancelación|cancelaciones} de entrada {count:solicitada|solicitadas}"
+            "value" : "{count} {count#cancelación|cancelaciones} de entrada {count#solicitada|solicitadas}"
           }
         }
       }
@@ -13905,13 +13905,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trade has {count} entry {count:order|orders}, expected 1"
+            "value" : "Trade has {count} entry {count#order|orders}, expected 1"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La operación tiene {count} {count:orden|órdenes} de entrada, se esperaba 1"
+            "value" : "La operación tiene {count} {count#orden|órdenes} de entrada, se esperaba 1"
           }
         }
       }
@@ -14013,13 +14013,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{folder}: needs {need} prior {need:session|sessions}, the bot keeps {bot}"
+            "value" : "{folder}: needs {need} prior {need#session|sessions}, the bot keeps {bot}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{folder}: necesita {need} {need:sesión anterior|sesiones anteriores}, el bot guarda {bot}"
+            "value" : "{folder}: necesita {need} {need#sesión anterior|sesiones anteriores}, el bot guarda {bot}"
           }
         }
       }
@@ -14427,13 +14427,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No session within {days} {days:day|days} after {day}"
+            "value" : "No session within {days} {days#day|days} after {day}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin sesión en {days} {days:día|días} después del {day}"
+            "value" : "Sin sesión en {days} {days#día|días} después del {day}"
           }
         }
       }
@@ -14499,13 +14499,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} {count:session is|sessions are} missing after {day}, more than the refresh adds ({max}): fetch all data again"
+            "value" : "{count} {count#session is|sessions are} missing after {day}, more than the refresh adds ({max}): fetch all data again"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count:Falta|Faltan} {count} {count:sesión|sesiones} después del {day}, más de las que agrega la actualización ({max}): vuelve a descargar todos los datos"
+            "value" : "{count#Falta|Faltan} {count} {count#sesión|sesiones} después del {day}, más de las que agrega la actualización ({max}): vuelve a descargar todos los datos"
           }
         }
       }
@@ -14661,13 +14661,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No bot run within {days} {days:day|days} of {day}"
+            "value" : "No bot run within {days} {days#day|days} of {day}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ninguna ejecución del bot en {days} {days:día cercano|días cercanos} a {day}"
+            "value" : "Ninguna ejecución del bot en {days} {days#día cercano|días cercanos} a {day}"
           }
         }
       }
@@ -15003,13 +15003,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The session calendar has no regular session within {days} {days:day|days} after {day}"
+            "value" : "The session calendar has no regular session within {days} {days#day|days} after {day}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El calendario de sesiones no tiene sesión regular en {days} {days:día|días} después del {day}"
+            "value" : "El calendario de sesiones no tiene sesión regular en {days} {days#día|días} después del {day}"
           }
         }
       }
@@ -16929,13 +16929,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} {count:change|changes} proposed, at most {max} allowed"
+            "value" : "{count} {count#change|changes} proposed, at most {max} allowed"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se {count:propuso|propusieron} {count} {count:cambio|cambios}, se permiten como máximo {max}"
+            "value" : "Se {count#propuso|propusieron} {count} {count#cambio|cambios}, se permiten como máximo {max}"
           }
         }
       }
@@ -16947,13 +16947,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} {count:trade left open: nothing closes it; its broker stop is a day order|trades left open: nothing closes them; their broker stops are day orders}"
+            "value" : "{count} {count#trade left open: nothing closes it; its broker stop is a day order|trades left open: nothing closes them; their broker stops are day orders}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} {count:operación queda abierta: nada la cierra; su stop en el bróker es una orden del día|operaciones quedan abiertas: nada las cierra; sus stops en el bróker son órdenes del día}"
+            "value" : "{count} {count#operación queda abierta: nada la cierra; su stop en el bróker es una orden del día|operaciones quedan abiertas: nada las cierra; sus stops en el bróker son órdenes del día}"
           }
         }
       }
@@ -16965,13 +16965,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} {count:trade open or entering: close it|trades open or entering: close them} first (or send the emergency command), then stop the bot"
+            "value" : "{count} {count#trade open or entering: close it|trades open or entering: close them} first (or send the emergency command), then stop the bot"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} {count:operación abierta o entrando: ciérrala|operaciones abiertas o entrando: ciérralas} primero (o envía el comando de emergencia) y luego detén el bot"
+            "value" : "{count} {count#operación abierta o entrando: ciérrala|operaciones abiertas o entrando: ciérralas} primero (o envía el comando de emergencia) y luego detén el bot"
           }
         }
       }
@@ -17690,7 +17690,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{open} {open:abierta|abiertas}, límite {limit}"
+            "value" : "{open} {open#abierta|abiertas}, límite {limit}"
           }
         }
       }
@@ -17846,13 +17846,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} {count:stop-out|stop-outs} in a row today, limit {limit}; no new entries today"
+            "value" : "{count} {count#stop-out|stop-outs} in a row today, limit {limit}; no new entries today"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} {count:stop ejecutado|stops ejecutados seguidos} hoy, límite {limit}; sin nuevas entradas hoy"
+            "value" : "{count} {count#stop ejecutado|stops ejecutados seguidos} hoy, límite {limit}; sin nuevas entradas hoy"
           }
         }
       }
@@ -17900,13 +17900,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{working} {working:entry|entries} working, limit {limit}"
+            "value" : "{working} {working#entry|entries} working, limit {limit}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{working} {working:entrada activa|entradas activas}, límite {limit}"
+            "value" : "{working} {working#entrada activa|entradas activas}, límite {limit}"
           }
         }
       }

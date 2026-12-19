@@ -727,7 +727,9 @@ def catalog_form_violations(path: Path) -> list[tuple[int, str]]:
 # Read are the word after the count and, past an adjective that never changes ("open", "más"),
 # the word after that; and the determiner just before the count ("las", "all"). The word sets
 # below never change with the number: units, abbreviations, prepositions and invariant words.
-COUNT = r"%(?:\d+\$)?lld"
+# A count: a number placeholder, or a plural substitution's (`%#@name@`), whose forms hold the
+# count and the words that agree with it; a word just outside one is checked like any other.
+COUNT = r"(?:%(?:\d+\$)?lld|%#@\w+@)"
 WORD = r"(?:\*\*)?([^\W\d_][\w-]*)"
 COUNT_WORDS = re.compile(COUNT + r"\s+" + WORD + r"(?:\s+" + WORD + r")?", re.UNICODE)
 WORD_COUNT = re.compile(r"(?<![\w%])([^\W\d_]+)\s+" + COUNT, re.UNICODE)
@@ -735,7 +737,7 @@ INVARIANT_WORDS = {
     "en": {"of", "min", "s", "h", "d", "m", "W", "L", "in", "at", "out", "once", "by", "before",
            "too", "while", "without", "the", "to", "or", "and", "not"},
     "es": {"de", "min", "s", "h", "d", "m", "G", "P", "en", "por", "sin", "fuera", "una",
-           "esperando", "con", "gan", "perd", "antes", "demasiado", "durante"},
+           "esperando", "con", "gan", "perd", "antes", "demasiado", "durante", "desde", "o"},
 }
 # Adjectives that never change themselves: the noun after them still agrees ("3 open positions").
 INVARIANT_ADJECTIVES = {
