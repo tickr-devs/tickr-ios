@@ -3775,6 +3775,23 @@
         }
       }
     },
+    "chart.positionLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "POS %1$@ @ %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "POS %1$@ @ %2$@"
+          }
+        }
+      }
+    },
     "chart.range" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4009,6 +4026,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop"
+          }
+        }
+      }
+    },
+    "chart.stopLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STOP %1$@ @ %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STOP %1$@ @ %2$@"
           }
         }
       }
