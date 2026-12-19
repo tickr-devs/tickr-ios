@@ -55,7 +55,7 @@ struct ChartLevel: Identifiable {
   var id: Kind { kind }
 
   /// What a redraw compares (the label follows from these).
-  var key: [AnyHashable] { [kind, price, since] }
+  var key: [AnyHashable] { [kind, price, since, String(localized: label)] }
 
   var color: Color {
     switch kind {
@@ -123,17 +123,20 @@ enum ChartMarkers {
   static func levels(position row: PositionRow?, place: (Date) -> Date?) -> [ChartLevel] {
     guard let row else { return [] }
     let since = place(row.position.openedAt.date) ?? .distantPast
+    let quantity = Format.quantity(row.position.quantity.value)
     var levels = [
       ChartLevel(
         kind: .entry, price: double(row.entry), since: since,
-        label: L10n.Chart.entryLevel(Format.price(row.entry)))
+        label: L10n.Chart.positionLine(quantity, Format.price(row.entry)))
     ]
     if let stop = row.stop {
       let verified = row.position.stop.state.isProtected
       levels.append(
         ChartLevel(
           kind: verified ? .stop : .stopUnverified, price: double(stop), since: since,
-          label: verified ? L10n.Chart.stopLevel(Format.price(stop)) : L10n.Chart.stopUnverified(Format.price(stop))))
+          label: verified
+            ? L10n.Chart.stopLine(quantity, Format.price(stop))
+            : L10n.Chart.stopLineUnverified(quantity, Format.price(stop))))
     }
     return levels
   }

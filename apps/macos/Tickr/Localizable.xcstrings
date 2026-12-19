@@ -2415,23 +2415,6 @@
         }
       }
     },
-    "chart.entryLevel" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entry %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrada %@"
-          }
-        }
-      }
-    },
     "chart.entryStop" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3163,6 +3146,23 @@
         }
       }
     },
+    "chart.positionLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "POS %1$@ @ %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "POS %1$@ @ %2$@"
+          }
+        }
+      }
+    },
     "chart.positionNoStop" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3758,36 +3758,36 @@
         }
       }
     },
-    "chart.stopLevel" : {
+    "chart.stopLine" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop %@ ✓"
+            "value" : "STOP %1$@ @ %2$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop %@ ✓"
+            "value" : "STOP %1$@ @ %2$@"
           }
         }
       }
     },
-    "chart.stopUnverified" : {
+    "chart.stopLineUnverified" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop %@ unverified"
+            "value" : "STOP %1$@ @ %2$@ unverified"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop %@ sin verificar"
+            "value" : "STOP %1$@ @ %2$@ sin verificar"
           }
         }
       }

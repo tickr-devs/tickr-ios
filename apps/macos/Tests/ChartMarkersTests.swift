@@ -44,6 +44,10 @@ struct ChartMarkersTests {
     #expect(levels.map(\.kind) == [.entry, position.stop.state == .verified ? .stop : .stopUnverified])
     #expect(levels[0].price == ChartMarkers.double(position.entryPrice.value))
     #expect(levels[0].since == position.openedAt.date)
+    let quantity = Format.quantity(position.quantity.value)
+    #expect(
+      String(localized: levels[0].label)
+        == String(localized: L10n.Chart.positionLine(quantity, Format.price(position.entryPrice.value))))
   }
 
   /// The decisions fixture with its first decision (a WATCH at 15:00, no price) turned into an EXIT.
