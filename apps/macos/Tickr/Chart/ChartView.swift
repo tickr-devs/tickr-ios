@@ -649,6 +649,7 @@ struct ChartView: View {
         // Only the shown live day and intraday ranges reaching today still change.
         live: model.isLive && (showsDay || interval.isIntraday),
         livePrice: livePrice,
+        closesAt: chart.formingClosesAt(plot), botClockOffset: model.botClockOffset,
         viewport: $viewport, pointer: pointer)
         // The bot's status arrives every few seconds and redraws this screen; the chart itself
         // only when what it draws changed.

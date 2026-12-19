@@ -3,6 +3,14 @@ import Foundation
 /// The bot's newest minutes (GET /chart/live) drawn over GET /chart's candles, whose last minute
 /// or two trail the market.
 public enum LiveCandles {
+  /// When the forming candle closes: the end of the newest of `candles` (at their real times)
+  /// while the bot's newest minutes draw it (`live`) in an intraday `interval`; nil otherwise
+  /// (a daily or longer candle, or no live minutes, as on a recorded day).
+  public static func formingClose(live: Bool, interval: Timeframe, candles: [Candle]) -> Date? {
+    guard live, interval.isIntraday else { return nil }
+    return candles.last?.end
+  }
+
   /// `candles` (one interval, oldest first) with `live`'s closed minutes and the minute in
   /// progress over their end:
   /// - 1m: a live minute replaces the candle with the same start, and a newer one is added.

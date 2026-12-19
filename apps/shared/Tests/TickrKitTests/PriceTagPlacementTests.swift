@@ -91,4 +91,43 @@ struct PriceTagPlacementTests {
       }
     }
   }
+
+  @Test("A tall first tag keeps a stop just under the last price clear of its countdown")
+  func tallClearOfStop() {
+    let shown = PriceTagPlacement.positions(of: [44, 43.6], in: Self.prices, halfHeight: Self.half, tallFirst: true)
+    #expect(cents(shown) == [44, 45])
+  }
+
+  @Test("A tall first tag pinned to the bottom keeps its countdown inside the area")
+  func tallPinned() {
+    let shown = PriceTagPlacement.positions(of: [38.85], in: Self.prices, halfHeight: Self.half, tallFirst: true)
+    #expect(cents(shown) == [41.5])
+  }
+
+  @Test("A tall first tag counts as two tags; in room for one it is an ordinary tag")
+  func tallRoom() {
+    let many = PriceTagPlacement.positions(of: [44, 44.1, 44.2, 44.3, 44.4, 44.5, 44.6, 44.7, 44.8],
+      in: Self.prices, halfHeight: Self.half, tallFirst: true)
+    #expect(cents(many) == [41.5, 42.5, 43.5, 44.5, 45.5, 46.5, 47.5, nil, nil])
+    #expect(!PriceTagPlacement.tallFits(in: 40.0...41.5, halfHeight: Self.half))
+    let short = PriceTagPlacement.positions(of: [44, 41], in: 40.0...41.5, halfHeight: Self.half, tallFirst: true)
+    #expect(cents(short) == [41, nil])
+  }
+
+  @Test("With a tall first tag, placed tags and the countdown never overlap, however short the area")
+  func tallNeverOverlaps() {
+    let prices = [44.0, 44.0, 41.82, 42.26, 38.85, 52]
+    for tenths in 0...100 {
+      let area = 40.0...(40.0 + Double(tenths) / 10)
+      let tall = PriceTagPlacement.tallFits(in: area, halfHeight: Self.half)
+      let placed = PriceTagPlacement.positions(of: prices, in: area, halfHeight: Self.half, tallFirst: true)
+      let spans = placed.enumerated().compactMap { index, place in
+        place.map { ($0 - Self.half - (tall && index == 0 ? 2 * Self.half : 0), $0 + Self.half) }
+      }.sorted { $0.0 < $1.0 }
+      #expect(!spans.isEmpty)
+      for (low, high) in zip(spans, spans.dropFirst()) {
+        #expect(high.0 >= low.1 - 1e-9)
+      }
+    }
+  }
 }

@@ -30,6 +30,18 @@ struct LiveCandlesTests {
     return try Wire.decoder().decode(ChartLiveResponseV1.self, from: Data(json.utf8))
   }
 
+  @Test("The forming candle closes at the newest candle's end, only in an intraday interval with live minutes")
+  func formingClose() throws {
+    let chart = try chart("5m", [bar("2026-12-15T15:00:00.000Z", ["10", "10.5", "9.8", "10.2", "500"])])
+    let candles = ChartSeries(chart: chart).candles
+    let end = try #require(candles.last?.end)
+    #expect(end == Date(timeIntervalSince1970: 1_797_347_100))
+    #expect(LiveCandles.formingClose(live: true, interval: .m5, candles: candles) == end)
+    #expect(LiveCandles.formingClose(live: false, interval: .m5, candles: candles) == nil)
+    #expect(LiveCandles.formingClose(live: true, interval: .d1, candles: candles) == nil)
+    #expect(LiveCandles.formingClose(live: true, interval: .m5, candles: []) == nil)
+  }
+
   @Test("1m: a live minute replaces the candle with its start, newer minutes and the forming one follow")
   func minutes() throws {
     let chart = try chart("1m", [

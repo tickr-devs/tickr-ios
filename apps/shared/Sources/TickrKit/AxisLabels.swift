@@ -23,26 +23,33 @@ public enum AxisLabels {
   public struct Tag: Equatable, Sendable {
     public let y: Double
     public let plain: Bool
+    /// A plate with a second one hanging under it (the last price with the forming candle's
+    /// countdown): the tags below keep clear of both.
+    public let tall: Bool
 
-    public init(y: Double, plain: Bool) {
+    public init(y: Double, plain: Bool, tall: Bool = false) {
       self.y = y
       self.plain = plain
+      self.tall = tall
     }
   }
 
   /// Where each tag is drawn, in the same order, `nil` for one left out: the plates top to
   /// bottom, each at least `spacing` points under the one above (one that would cover another
   /// moves down); a plain tag within `spacing` of a plate is left out, the plate already saying
-  /// where the price is.
+  /// where the price is. A tall plate's second plate sits `spacing` under it and counts as a
+  /// plate of its own.
   public static func placed(_ tags: [Tag], spacing: Double) -> [Double?] {
     var shown = [Double?](repeating: nil, count: tags.count)
-    var last: Double?
+    var plates: [Double] = []
+    var next: Double?
     for index in tags.indices.filter({ !tags[$0].plain }).sorted(by: { tags[$0].y < tags[$1].y }) {
-      let y = last.map { max(tags[index].y, $0 + spacing) } ?? tags[index].y
+      let y = next.map { max(tags[index].y, $0) } ?? tags[index].y
       shown[index] = y
-      last = y
+      plates.append(y)
+      if tags[index].tall { plates.append(y + spacing) }
+      next = (plates.last ?? y) + spacing
     }
-    let plates = shown.compactMap { $0 }
     for index in tags.indices where tags[index].plain && !plates.contains(where: { abs($0 - tags[index].y) < spacing }) {
       shown[index] = tags[index].y
     }
