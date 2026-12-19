@@ -60,14 +60,7 @@ public struct NotificationSettingsView: View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
       ForEach(alerts.channels, id: \.channel) { channel in
         HStack(alignment: .top, spacing: Tokens.Space.m) {
-          Image(systemName: channel.channel.symbol)
-            .font(Tokens.Typography.caption.weight(.semibold))
-            .foregroundStyle(Palette.onTile)
-            .frame(width: Tokens.Size.iconButtonCompact, height: Tokens.Size.iconButtonCompact)
-            .background {
-              RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous).fill(channel.channel.tint)
-            }
-            .accessibilityHidden(true)
+          SymbolTile(channel.channel.symbol, ink: Palette.onTile, fill: channel.channel.tint)
           VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
             Text(channel.channel.title)
               .font(Tokens.Typography.body.weight(.semibold))

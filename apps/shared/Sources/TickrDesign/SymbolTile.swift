@@ -1,0 +1,67 @@
+import SwiftUI
+
+/// A symbol on a small rounded tile: a settings row's icon, a channel's or a check's mark beside its
+/// words. Decorative: the words beside it carry the meaning.
+///
+/// The glyph is drawn in a text style, so it grows with the person's text size; the tile grows with
+/// it in the same proportion (`@ScaledMetric`), so the glyph always sits inside its tile. A fixed
+/// tile let an accessibility-size glyph spill past it, and a white glyph on a light card then read
+/// as a fragment without its colour. Both stop growing at `largestText`: past it the tile, about
+/// 100 pt at the largest size, would crowd the words of a phone's row.
+public struct SymbolTile<Ink: ShapeStyle, Fill: ShapeStyle>: View {
+  /// Largest text size the tile and its glyph follow.
+  public static var largestText: DynamicTypeSize { .accessibility1 }
+
+  private let symbol: String
+  private let font: Font
+  private let ink: Ink
+  private let fill: Fill
+  private let radius: CGFloat
+
+  /// - Parameters:
+  ///   - font: the glyph's text style; a caption-sized one fits the tile at every text size.
+  ///   - radius: the tile's corner at the default text size; it scales with the tile.
+  public init(
+    _ symbol: String, font: Font = Tokens.Typography.caption.weight(.semibold), ink: Ink, fill: Fill,
+    radius: CGFloat = Tokens.Radius.small
+  ) {
+    self.symbol = symbol
+    self.font = font
+    self.ink = ink
+    self.fill = fill
+    self.radius = radius
+  }
+
+  public var body: some View {
+    SymbolTileFace(symbol: symbol, font: font, ink: ink, fill: fill, baseRadius: radius)
+      .dynamicTypeSize(...Self.largestText)
+      .accessibilityHidden(true)
+  }
+}
+
+/// The tile itself, inside the size cap so its scaled metrics read the capped text size.
+private struct SymbolTileFace<Ink: ShapeStyle, Fill: ShapeStyle>: View {
+  let symbol: String
+  let font: Font
+  let ink: Ink
+  let fill: Fill
+  @ScaledMetric(relativeTo: .caption) private var side = Tokens.Size.iconButtonCompact
+  @ScaledMetric(relativeTo: .caption) private var scale: CGFloat = 1
+  private let baseRadius: CGFloat
+
+  init(symbol: String, font: Font, ink: Ink, fill: Fill, baseRadius: CGFloat) {
+    self.symbol = symbol
+    self.font = font
+    self.ink = ink
+    self.fill = fill
+    self.baseRadius = baseRadius
+  }
+
+  var body: some View {
+    Image(systemName: symbol)
+      .font(font)
+      .foregroundStyle(ink)
+      .frame(width: side, height: side)
+      .background(fill, in: RoundedRectangle(cornerRadius: baseRadius * scale, style: .continuous))
+  }
+}
