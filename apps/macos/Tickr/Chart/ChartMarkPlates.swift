@@ -68,6 +68,9 @@ public struct ChartMarkPlates: View {
   /// A mark glyph's side, in points; nil for the glyph drawn at the plate's text size (the Mac
   /// chart's marks).
   let glyphSide: CGFloat?
+  /// The text size the plates are drawn at: a chart caps it below the system's setting, and the
+  /// plates are measured at the size they are drawn at.
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   public init(plates: [Plate], columns: [Column], glyphs: [Glyph], proxy: ChartProxy, glyphSide: CGFloat? = nil) {
     self.plates = plates
@@ -107,7 +110,7 @@ public struct ChartMarkPlates: View {
       guard let point = proxy.position(for: (x: plate.time, y: plate.price)) else { return nil }
       return MarkPlateLayout.Item(
         id: index, anchor: CGPoint(x: origin.x + point.x, y: origin.y + point.y - plate.lift),
-        size: Self.size(plate.label), side: plate.side)
+        size: size(plate.label), side: plate.side)
     }
   }
 
@@ -121,7 +124,7 @@ public struct ChartMarkPlates: View {
   }
 
   private func glyphRects(origin: CGPoint) -> [CGRect] {
-    let side = glyphSide ?? TextMeasure.lineHeight(Self.font)
+    let side = glyphSide ?? TextMeasure.lineHeight(font)
     return glyphs.compactMap { glyph -> CGRect? in
       guard let point = proxy.position(for: (x: glyph.time, y: glyph.price)) else { return nil }
       let y = origin.y + point.y - glyph.lift
@@ -129,18 +132,22 @@ public struct ChartMarkPlates: View {
     }
   }
 
-  /// The plate's font, as `ChartMarkPlate` draws it.
-  private static var font: PlatformFont {
-    PlatformFont.monospacedSystemFont(
-      ofSize: TextMeasure.pointSize(mac: Tokens.Typography.annotationSize, ios: .caption2), weight: .bold)
+  /// The plate's font, as `ChartMarkPlate` draws it under this view's text size.
+  private var font: PlatformFont {
+    #if canImport(AppKit)
+    let points = TextMeasure.pointSize(mac: Tokens.Typography.annotationSize, ios: .caption2)
+    #else
+    let points = TextMeasure.pointSize(.caption2, at: typeSize)
+    #endif
+    return PlatformFont.monospacedSystemFont(ofSize: points, weight: .bold)
   }
 
   /// From a mark's centre to its plate: half the mark's glyph and the space Swift Charts left
   /// between a mark and its annotation.
-  private var markOffset: CGFloat { (glyphSide ?? TextMeasure.lineHeight(Self.font)) / 2 + Tokens.Space.xxs }
+  private var markOffset: CGFloat { (glyphSide ?? TextMeasure.lineHeight(font)) / 2 + Tokens.Space.xxs }
 
   /// A `ChartMarkPlate`'s size: its upper-case text in the plate's font, and its padding.
-  private static func size(_ label: LocalizedStringResource) -> CGSize {
+  private func size(_ label: LocalizedStringResource) -> CGSize {
     let text = String(localized: label).uppercased()
     return CGSize(
       width: TextMeasure.width(text, font: font) + Tokens.Space.xs + Tokens.Space.xs,
