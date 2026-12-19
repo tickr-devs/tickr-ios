@@ -187,11 +187,10 @@ struct ChartTab: View {
     let times = chart.times, studies = chart.studies, readoutShapes = chart.readoutShapes, atr = chart.atr
     let trades = oneDay ? chart.trades : [], position = oneDay ? chart.openPosition : nil
     let events = oneDay ? chart.events : [], livePrice = oneDay ? chart.livePrice : nil
-    let closesAt = chart.formingClosesAt
     return LoadingSlot(drawn) { series in
       CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
         atr: atr, trades: trades, position: position, events: events, lines: lines,
-        livePrice: livePrice, viewport: $viewport, closesAt: closesAt, plotHeight: priceHeight)
+        livePrice: livePrice, viewport: $viewport, plotHeight: priceHeight)
         // Its panes have a fixed height: past this size the scale's tags and legends would
         // cover each other and the candles.
         .dynamicTypeSize(...CandleChart.largestText)

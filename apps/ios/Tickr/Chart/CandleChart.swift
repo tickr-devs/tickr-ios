@@ -140,9 +140,6 @@ struct CandleChart: View {
   /// of the last closed candle's close, as the price above the chart does.
   var livePrice: Double?
   @Binding var viewport: ChartViewport
-  /// When the newest candle closes, while the bot's newest minutes draw it (`ChartModel`): its
-  /// countdown hangs under the last price. Nil otherwise.
-  var closesAt: Date?
   /// Height of the price pane, in points: `priceHeight`, or on an iPhone in landscape the height
   /// `ChartTab` fits to the screen (`LandscapeFit`).
   var plotHeight = CandleChart.priceHeight
@@ -339,13 +336,6 @@ struct CandleChart: View {
         AxisValueLabel {
           if let place = value.as(Double.self), let tag = tags.first(where: { $0.shownAt == place }) {
             priceTag(tag)
-              // The forming candle's time left, under the last price, as a broker's chart shows it.
-              .overlay(alignment: .top) {
-                if tag.isLast, let closesAt {
-                  CandleCountdown(closesAt: closesAt, fill: tag.fill, width: axisWidth)
-                    .offset(y: tagRoom)
-                }
-              }
           }
         }
       }
@@ -1050,8 +1040,6 @@ struct CandleChart: View {
     /// the price area when `price` is off it, and pushed clear of the other tags
     /// (`PriceTagPlacement`). No two tags share it.
     let shownAt: Double
-    /// Whether it is the last price's tag, the one the candle's countdown hangs under.
-    var isLast = false
   }
 
   /// The last close, then the open position's stop and entry, then each trade's stop and entry,
@@ -1078,9 +1066,8 @@ struct CandleChart: View {
     // and a whole one keeps two tags apart.
     let area = (scale.volumeBase + scale.volumeHeight)...scale.domain.upperBound
     let shown = PriceTagPlacement.positions(of: tags.map(\.price), in: area, halfHeight: tagClearance(scale) / 2)
-    let lastCount = series.candles.isEmpty ? 0 : 1
-    return zip(tags, shown).enumerated().compactMap { index, pair in
-      pair.1.map { PriceTag(price: pair.0.price, fill: pair.0.fill, shownAt: $0, isLast: index < lastCount) }
+    return zip(tags, shown).compactMap { tag, place in
+      place.map { PriceTag(price: tag.price, fill: tag.fill, shownAt: $0) }
     }
   }
 
@@ -1424,32 +1411,6 @@ struct CandleChart: View {
 /// A new minute bar growing up from its low to its full height once, over the chart where its
 /// mark will be (the board's `grow`: scale from nothing, fading in, `Motion.standard`); then it
 /// calls `done` and the chart draws the bar itself.
-/// The time left until the forming candle closes ("0:42", "4:05"), ticking each second in its own
-/// small view so nothing else of the chart redraws with it; "0:00" once the time has passed.
-struct CandleCountdown: View {
-  let closesAt: Date
-  let fill: Color
-  let width: CGFloat
-
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
-      Text(verbatim: Self.text(closesAt.timeIntervalSince(context.date)))
-        .font(Tokens.Typography.annotation)
-        .monospacedDigit()
-        .foregroundStyle(Palette.surface)
-        .padding(.horizontal, Tokens.Space.xxs)
-        .frame(width: width, alignment: .leading)
-        .background(fill.opacity(Tokens.Opacity.overlay), in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
-    }
-  }
-
-  /// "m:ss" of `seconds`, rounded up so the last second reads 0:01, never below 0:00.
-  static func text(_ seconds: TimeInterval) -> String {
-    let whole = max(Int(seconds.rounded(.up)), .zero)
-    return Duration.seconds(whole).formatted(.time(pattern: .minuteSecond))
-  }
-}
-
 private struct GrowingCandle: View {
   /// The candle's place in the plot, in points.
   struct Frame {

@@ -283,13 +283,6 @@ final class ChartModel {
     }
   }
 
-  /// When the newest candle closes while the bot's newest minutes draw it (an intraday interval):
-  /// the chart counts down to it under the last price. Nil otherwise.
-  var formingClosesAt: Date? {
-    guard liveMinutes != nil, timeframe.isIntraday, let last = times.realCandles.last else { return nil }
-    return last.end
-  }
-
   /// Whether the chart takes the bot's newest minutes: today, read from market data (a range, or
   /// the day's market data), never the capture of a recorded day.
   var takesLiveMinutes: Bool { isToday && symbol != nil && (range != .oneDay || dayChart != nil) }
