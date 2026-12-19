@@ -3,6 +3,11 @@
 import Foundation
 
 extension L10n {
+  /// A cause the API writes itself (`<field>_codes`). no_strategy_named (values: strategy)
+  static var proseReasonNoStrategyNamed: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.no_strategy_named",
+      defaultValue: "No strategy folder named {strategy}", bundle: bundle)
+  }
   /// A cause the API writes itself (`<field>_codes`). advisor_refused (values: detail)
   static var proseReasonAdvisorRefused: LocalizedStringResource {
     LocalizedStringResource("kit.prose.advisor_refused",

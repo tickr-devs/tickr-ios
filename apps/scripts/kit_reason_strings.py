@@ -2022,11 +2022,15 @@ def params(text):
 
 def line_length_exemption(line):
     """The line, after a one-line SwiftLint exemption when it is longer than SwiftLint allows.
-    SwiftLint does not count what reads as a URL (`ignores_urls`): a word form token's start reads
-    as one up to the first space ("count:candle|candles}", "count:session"), so the length is
-    measured without it."""
-    measured = len(re.sub(r"(?<=\{)\w+:[^\s\"]*", "", line))
-    return ["      // swiftlint:disable:next line_length", line] if measured > LINE else [line]
+    SwiftLint does not count what reads as a URL (`ignores_urls`), and its URL finder differs by
+    platform: on Linux a word form token's start reads as one up to the first space
+    ("count:session"), on macOS not always. A line long only by the full count is exempt from
+    both rules, so neither build reports it (long, or a superfluous exemption)."""
+    if len(line) <= LINE:
+        return [line]
+    if len(re.sub(r"(?<=\{)\w+:[^\s\"]*", "", line)) > LINE:
+        return ["      // swiftlint:disable:next line_length", line]
+    return ["      // swiftlint:disable:next line_length superfluous_disable_command", line]
 
 
 def wrapped_sentence(part):

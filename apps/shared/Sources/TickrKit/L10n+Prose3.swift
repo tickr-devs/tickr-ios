@@ -189,6 +189,7 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). chart_request_too_short (values: count, day)
   static var proseReasonChartRequestTooShort: LocalizedStringResource {
     LocalizedStringResource("kit.prose.chart_request_too_short",
+      // swiftlint:disable:next line_length superfluous_disable_command
       defaultValue: "One market data read of {count} minute {count:candle|candles} did not reach the start of {day}", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). chart_daily_out_of_order (values: symbol, day)
@@ -199,6 +200,7 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). chart_daily_too_many_bars (values: years, count)
   static var proseReasonChartDailyTooManyBars: LocalizedStringResource {
     LocalizedStringResource("kit.prose.chart_daily_too_many_bars",
+      // swiftlint:disable:next line_length superfluous_disable_command
       defaultValue: "{years} {years:year|years} of daily candles need up to {count} {count:candle|candles}, more than one market data read gives", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). chart_before_invalid (values: text)
@@ -381,10 +383,5 @@ extension L10n {
   static var proseReasonVersionNotWhole: LocalizedStringResource {
     LocalizedStringResource("kit.prose.version_not_whole",
       defaultValue: "A strategy's version {version} is not a whole number", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). no_strategy_named (values: strategy)
-  static var proseReasonNoStrategyNamed: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.no_strategy_named",
-      defaultValue: "No strategy folder named {strategy}", bundle: bundle)
   }
 }
