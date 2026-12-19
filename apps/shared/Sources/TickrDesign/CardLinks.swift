@@ -293,20 +293,6 @@ public struct CardTitleRow<Trailing: View>: View {
   }
 }
 
-/// Marks a card header's control that goes under the title rather than squeeze it
-/// (`CardHeaderLayout`).
-public struct CardControlYields: LayoutValueKey {
-  public static let defaultValue = false
-}
-
-extension View {
-  /// This view, as a card header's control, goes under the title whenever it does not fit whole
-  /// beside it (`CardHeaderLayout`).
-  public func cardControlYields() -> some View {
-    layoutValue(key: CardControlYields.self, value: true)
-  }
-}
-
 extension DynamicTypeSize {
   /// Rows of several parts (a symbol, figures, a tag) stack their parts from XXL up, so words and
   /// figures stay whole instead of breaking letter by letter (longer Spanish names need it from XXL).
