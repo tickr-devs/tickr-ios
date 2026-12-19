@@ -872,10 +872,12 @@ struct CandleChart: View {
     levelLines(entry: entry, stop: stop, protected: position.stop.state.isProtected)
     // The open position's lines carry what they are, as a broker's chart labels its order lines.
     lineLabel(at: entry, Plot.entry,
-      ChartText.positionLine(position.quantity.text, Money.price(position.entryPrice.value)), Palette.info)
+      ChartText.positionLine(position.quantity.text, Money.price(position.entryPrice.value)), Palette.info,
+      Palette.infoText)
     if let stop, let price = position.stop.price {
+      let protected = position.stop.state.isProtected
       lineLabel(at: stop, Plot.stop, ChartText.stopLine(position.quantity.text, Money.price(price.value)),
-        Self.stopColour(protected: position.stop.state.isProtected))
+        Self.stopColour(protected: protected), protected ? Palette.lossText : Palette.warningText)
     }
     if let lift = lifts[.position] {
       PointMark(x: .value(Plot.time, opened), y: .value(Plot.entry, entry))
@@ -951,20 +953,16 @@ struct CandleChart: View {
     }
   }
 
-  /// A label at the start of a level line, on the line itself; kept inside the plot, so a line
-  /// off the price area keeps its label at the edge.
+  /// A label at the start of a level line, on the line itself, as the trades' marks are labelled
+  /// (`ChartMarkPlate`); kept inside the plot, so a line off the price area keeps its label at
+  /// the edge.
   private func lineLabel(
-    at price: Double, _ name: String, _ text: LocalizedStringResource, _ colour: Color
+    at price: Double, _ name: String, _ text: LocalizedStringResource, _ colour: Color, _ textColour: Color
   ) -> some ChartContent {
     RuleMark(y: .value(name, price))
       .foregroundStyle(.clear)
       .annotation(position: .overlay, alignment: .leading, spacing: 0, overflowResolution: Self.keepInside) {
-        Text(text)
-          .fixedSize()
-          .font(Tokens.Typography.annotationBold)
-          .foregroundStyle(Palette.surface)
-          .padding(.horizontal, Tokens.Space.xxs)
-          .background(colour, in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
+        ChartMarkPlate(text, color: colour, textColor: textColour)
       }
   }
 
