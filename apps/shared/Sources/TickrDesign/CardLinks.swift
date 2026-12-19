@@ -342,7 +342,8 @@ public struct CardHeaderLayout: Layout {
       let title = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
       return Sizes(title: title, control: control, titleWidth: width, controlWidth: width, under: true)
     }
-    let controlWidth = width.map { min(ideal.width, $0 / 2) } ?? ideal.width
+    let fits = width.map { titleIdeal + spacing + ideal.width <= $0 } ?? true
+    let controlWidth = width.map { fits ? ideal.width : min(ideal.width, $0 / 2) } ?? ideal.width
     let control = subviews[1].sizeThatFits(ProposedViewSize(width: controlWidth, height: nil))
     let titleWidth = width.map { max($0 - control.width - spacing, 0) }
     let title = subviews[0].sizeThatFits(ProposedViewSize(width: titleWidth, height: nil))
