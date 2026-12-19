@@ -60,10 +60,8 @@ struct ApiTextTests {
     let covered = #"{"kind": "unprotected", "since": "2026-11-16T15:00:00.123Z", "text": "bot words", "#
       + #""code": "stop_covers_part", "params": {"verified": "40", "expected": "100"}}"#
     let fence = try Wire.decoder().decode(Fence.self, from: Data(covered.utf8))
-    let sentence = String(localized: L10n.fenceReasonStopCoversPart)
-      .replacing("{verified}", with: "40").replacing("{expected}", with: "100")
-    #expect(ApiText.fenceDetail(fence) == sentence)
-    #expect(!sentence.contains("{"))
+    // `swift test` reads the English default.
+    #expect(ApiText.fenceDetail(fence) == "The verified stop covers 40 of 100 shares")
     let partial = covered.replacing(#", "expected": "100""#, with: "")
     #expect(ApiText.fenceDetail(try Wire.decoder().decode(Fence.self, from: Data(partial.utf8))) == "bot words")
     let unknown = covered.replacing("stop_covers_part", with: "brand_new")
