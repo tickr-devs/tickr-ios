@@ -96,6 +96,7 @@ private struct SessionBar: View {
   let moving: Bool
   @Environment(AppModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   /// Height of the bar, in points.
   static let height: CGFloat = 18
@@ -106,12 +107,18 @@ private struct SessionBar: View {
       let now = model.botTime(context.date)
       let minute = SessionSpan.minute(now)
       VStack(alignment: .leading, spacing: Tokens.Space.s) {
-        HStack {
+        // The clock is one word that never breaks; from `stacksRows` the part of the day goes
+        // under it, so the two never squeeze the time into pieces.
+        let layout = typeSize.stacksRows
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
+          : AnyLayout(HStackLayout())
+        layout {
           Text(verbatim: Format.clock(now))
             .font(Tokens.Typography.bodyMono.bold())
             .monospacedDigit()
             .contentTransition(.numericText())
-          Spacer()
+            .fixedSize()
+          if !typeSize.stacksRows { Spacer() }
           Text(Self.partName(span.part(at: now)))
             .font(Tokens.Typography.captionMono)
             .foregroundStyle(Palette.textTertiary)
@@ -143,7 +150,7 @@ private struct SessionBar: View {
         .frame(height: Self.height)
         // Each time under its own place on the bar (16:00 under the regular close, not spread
         // evenly), the first and last kept inside the bar's ends.
-        AxisMarks(shares: marks.map { span.share($0) }) {
+        SessionTimeMarks(shares: marks.map { span.share($0) }) {
           ForEach(marks, id: \.self) { mark in
             Text(verbatim: Format.time(mark)).fixedSize()
           }
@@ -325,7 +332,7 @@ struct NotificationsSection: View {
 /// stays inside the width. A label that would touch the one before it on its line goes down to
 /// the first line where it fits, so at large text sizes the times stand in two lines instead of
 /// running into each other ("04:0009:30").
-private struct AxisMarks: Layout {
+struct SessionTimeMarks: Layout {
   let shares: [Double]
   /// The least room between two labels on one line, and between the lines.
   static let gap = Tokens.Space.xs
@@ -333,28 +340,33 @@ private struct AxisMarks: Layout {
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
     let width = proposal.width ?? sizes.reduce(0) { $0 + $1.width + Self.gap }
-    let lines = (placements(width: width, sizes: sizes).map(\.line).max() ?? -1) + 1
-    let height = sizes.map(\.height).max() ?? 0
-    return CGSize(width: width, height: CGFloat(lines) * height + CGFloat(max(lines - 1, 0)) * Self.gap)
+    return CGSize(width: width, height: Self.height(Self.placements(width: width, sizes: sizes, shares: shares), sizes: sizes))
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
     let height = sizes.map(\.height).max() ?? 0
-    for (index, place) in placements(width: bounds.width, sizes: sizes).enumerated() {
+    for (index, place) in Self.placements(width: bounds.width, sizes: sizes, shares: shares).enumerated() {
       let y = bounds.minY + CGFloat(place.line) * (height + Self.gap)
       subviews[index].place(at: CGPoint(x: bounds.minX + place.x, y: y), proposal: ProposedViewSize(sizes[index]))
     }
   }
 
+  /// The height of labels of `sizes` placed on the lines of `placements`, with `gap` between lines.
+  static func height(_ placements: [(x: CGFloat, line: Int)], sizes: [CGSize]) -> CGFloat {
+    let lines = (placements.map(\.line).max() ?? -1) + 1
+    let height = sizes.map(\.height).max() ?? 0
+    return CGFloat(lines) * height + CGFloat(max(lines - 1, 0)) * gap
+  }
+
   /// Each label's left edge and line: under its share, kept inside the width, on the first line
   /// whose last label ends at least `gap` before it.
-  private func placements(width: CGFloat, sizes: [CGSize]) -> [(x: CGFloat, line: Int)] {
+  static func placements(width: CGFloat, sizes: [CGSize], shares: [Double]) -> [(x: CGFloat, line: Int)] {
     var lineEnds: [CGFloat] = []
     return sizes.enumerated().map { index, size in
       let share = index < shares.count ? CGFloat(shares[index]) : 1
       let x = min(max(share * width - size.width / 2, 0), max(width - size.width, 0))
-      if let line = lineEnds.firstIndex(where: { $0 + Self.gap <= x }) {
+      if let line = lineEnds.firstIndex(where: { $0 + gap <= x }) {
         lineEnds[line] = x + size.width
         return (x, line)
       }

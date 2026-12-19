@@ -45,6 +45,7 @@ public struct SystemPanel: View {
   /// Between a day and its time.
   static let separator = " · "
 
+  @Environment(\.dynamicTypeSize) private var typeSize
   let system: SystemV1
   /// The bot's clock now, so ages tick between reads.
   let now: Date
@@ -81,7 +82,7 @@ public struct SystemPanel: View {
     let link = system.brokerLink
     let health = SystemCard.link(system)
     return SystemRow(SystemText.link, symbol: Self.linkSymbol, health: health, note: Self.linkNote(link, health)) {
-      VStack(alignment: .trailing, spacing: Tokens.Space.xxs) {
+      VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
         if let read = link.lastReadAt {
           Text(SystemText.ago(SystemCard.Age(since: read.date, now: now)))
             .foregroundStyle(health.tone.text)
@@ -238,29 +239,63 @@ public struct SystemPanel: View {
 
 /// One watchdog restart: when (New York), its outcome and why.
 struct RestartRow: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   let restart: WatchdogRestartV1
 
   var body: some View {
     let tone = Self.tone(restart.outcome)
-    // One line as on the design: when, why (it wraps, never cut), then the outcome.
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      Circle().fill(tone.fill).frame(width: Tokens.Size.dotSmall, height: Tokens.Size.dotSmall)
-      Text(verbatim: DayText.day(restart.at.date) + SystemPanel.separator + ClockText.minutes(restart.at.date))
-        .font(Tokens.Typography.captionMono)
-        .foregroundStyle(Palette.textSecondary)
-        .fixedSize()
-      if let why = Self.why(restart) {
-        why.font(Tokens.Typography.caption)
-          .foregroundStyle(Palette.textTertiary)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .fixedSize(horizontal: false, vertical: true)
+    // One line as on the design: when, why (it wraps, never cut), then the outcome. From
+    // `stacksRows` the why goes under the when and the outcome, which share a line while they fit.
+    Group {
+      if typeSize.stacksRows {
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          ChipFlow(spacing: Tokens.Space.s) {
+            HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+              dot(tone)
+              when
+            }
+            outcome(tone)
+          }
+          why
+        }
       } else {
-        Spacer(minLength: Tokens.Space.s)
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          dot(tone)
+          when
+          if Self.why(restart) != nil {
+            why.frame(maxWidth: .infinity, alignment: .leading)
+          } else {
+            Spacer(minLength: Tokens.Space.s)
+          }
+          outcome(tone)
+        }
       }
-      Text(Self.outcome(restart.outcome)).font(Tokens.Typography.captionMono).foregroundStyle(tone.text)
-        .fixedSize()
     }
     .accessibilityElement(children: .combine)
+  }
+
+  private func dot(_ tone: Tone) -> some View {
+    Circle().fill(tone.fill).frame(width: Tokens.Size.dotSmall, height: Tokens.Size.dotSmall)
+  }
+
+  private var when: some View {
+    Text(verbatim: DayText.day(restart.at.date) + SystemPanel.separator + ClockText.minutes(restart.at.date))
+      .font(Tokens.Typography.captionMono)
+      .foregroundStyle(Palette.textSecondary)
+      .fixedSize()
+  }
+
+  @ViewBuilder private var why: some View {
+    if let why = Self.why(restart) {
+      why.font(Tokens.Typography.caption)
+        .foregroundStyle(Palette.textTertiary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  private func outcome(_ tone: Tone) -> some View {
+    Text(Self.outcome(restart.outcome)).font(Tokens.Typography.captionMono).foregroundStyle(tone.text)
+      .fixedSize()
   }
 
   static func tone(_ outcome: RestartOutcome) -> Tone {
@@ -301,8 +336,11 @@ public struct SystemPanelLoading: View {
 }
 
 /// A row of the card: a tile with the row's symbol in its tone, the title with a note under it,
-/// and the value on the trailing edge. Text wraps, never cut.
+/// and the value on the trailing edge; from `stacksRows` the value goes under the title, leading,
+/// so the large title and value never squeeze each other into a few letters a line. Text wraps,
+/// never cut.
 struct SystemRow<Value: View>: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   let title: LocalizedStringResource
   let symbol: String
   let tone: Tone
@@ -330,13 +368,18 @@ struct SystemRow<Value: View>: View {
           note.font(Tokens.Typography.captionMono).foregroundStyle(Palette.textQuaternary)
             .fixedSize(horizontal: false, vertical: true)
         }
+        if typeSize.stacksRows { styled(value, alignment: .leading) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      value
-        .font(Tokens.Typography.calloutMono)
-        .multilineTextAlignment(.trailing)
-        .fixedSize(horizontal: false, vertical: true)
+      if !typeSize.stacksRows { styled(value, alignment: .trailing) }
     }
     .accessibilityElement(children: .combine)
+  }
+
+  private func styled(_ value: Value, alignment: TextAlignment) -> some View {
+    value
+      .font(Tokens.Typography.calloutMono)
+      .multilineTextAlignment(alignment)
+      .fixedSize(horizontal: false, vertical: true)
   }
 }

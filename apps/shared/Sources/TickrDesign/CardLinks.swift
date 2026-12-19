@@ -319,12 +319,12 @@ extension DynamicTypeSize {
 /// What the control reaches above the title lies in the card's padding; below, it may reach into
 /// the card's spacing under the row (`reach`, the stack's own spacing), and what it reaches past
 /// that counts in the row's height, so the content never sits under its touch target.
-/// The control takes its ideal width up to half the row, and wraps within it; the title takes
-/// the rest and wraps too, never cut. A control wider than half the row (a long state, a long
-/// Spanish tag) that does not fit whole beside the whole title goes under the title instead, at
-/// the leading edge: squeezed beside it, both broke their words letter by letter ("PASSE D",
-/// "EN-TORN O"). A control marked `cardControlYields()` (a line of facts, not a button) goes
-/// under the title whenever it does not fit whole beside it, so it never squeezes the title.
+/// Beside the title the control keeps its ideal width and the title takes the rest, wrapping,
+/// never cut. A control wider than half the row (a long state, a long Spanish tag) that does not
+/// fit whole beside the whole title goes under the title instead, at the leading edge: squeezed
+/// beside it, both broke their words letter by letter ("PASSE D", "EN-TORN O").
+/// A control marked `cardControlYields()` (a line of facts, not a button) goes under the title
+/// whenever it does not fit whole beside it, so it never squeezes the title.
 public struct CardHeaderLayout: Layout {
   let spacing: CGFloat
   let beside: Bool
@@ -345,6 +345,15 @@ public struct CardHeaderLayout: Layout {
     var under = false
   }
 
+  /// Whether a control of ideal width `controlIdeal` goes under a title of ideal width
+  /// `titleIdeal` in a row `width` wide: when the two do not fit whole side by side and the
+  /// control is wider than half the row or `yields` (`cardControlYields()`).
+  public static func controlGoesUnder(
+    width: CGFloat, titleIdeal: CGFloat, controlIdeal: CGFloat, spacing: CGFloat, yields: Bool = false
+  ) -> Bool {
+    (yields || controlIdeal > width / 2) && titleIdeal + spacing + controlIdeal > width
+  }
+
   private func sizes(_ width: CGFloat?, _ subviews: Subviews) -> Sizes {
     guard subviews.count > 1 else {
       return Sizes(title: subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)) ?? .zero,
@@ -352,14 +361,14 @@ public struct CardHeaderLayout: Layout {
     }
     let ideal = subviews[1].sizeThatFits(.unspecified)
     let titleIdeal = subviews[0].sizeThatFits(.unspecified).width
-    let yields = subviews[1][CardControlYields.self]
-    if let width, yields || ideal.width > width / 2, titleIdeal + spacing + ideal.width > width {
+    if let width, Self.controlGoesUnder(
+      width: width, titleIdeal: titleIdeal, controlIdeal: ideal.width, spacing: spacing,
+      yields: subviews[1][CardControlYields.self]) {
       let control = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil))
       let title = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
       return Sizes(title: title, control: control, titleWidth: width, controlWidth: width, under: true)
     }
-    let fits = width.map { titleIdeal + spacing + ideal.width <= $0 } ?? true
-    let controlWidth = width.map { fits ? ideal.width : min(ideal.width, $0 / 2) } ?? ideal.width
+    let controlWidth = ideal.width
     let control = subviews[1].sizeThatFits(ProposedViewSize(width: controlWidth, height: nil))
     let titleWidth = width.map { max($0 - control.width - spacing, 0) }
     let title = subviews[0].sizeThatFits(ProposedViewSize(width: titleWidth, height: nil))
