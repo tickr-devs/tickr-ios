@@ -20,7 +20,9 @@ struct BrokerAccountSection: View {
   @State private var picked: String?
 
   var body: some View {
-    Group {
+    // A stack, not a Group: a Group with no content yet has no view to run the task on, so the
+    // first read would never start.
+    VStack(spacing: 0) {
       if let accounts = model.brokerAccounts {
         card(BrokerAccountCard(accounts))
           // A list without the picked account (read again meanwhile) forgets the pick.
