@@ -6,7 +6,7 @@ extension L10n {
   /// A cause the API writes itself (`<field>_codes`). entry_orders_count (values: count)
   static var proseReasonEntryOrdersCount: LocalizedStringResource {
     LocalizedStringResource("kit.prose.entry_orders_count",
-      defaultValue: "Trade has {count} entry orders, expected 1", bundle: bundle)
+      defaultValue: "Trade has {count} entry {count#order|orders}, expected 1", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). no_intent_row
   static var proseReasonNoIntentRow: LocalizedStringResource {

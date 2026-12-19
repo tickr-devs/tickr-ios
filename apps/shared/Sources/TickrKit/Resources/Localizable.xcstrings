@@ -1051,13 +1051,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All %lld"
+            "value" : "%#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "All %arg"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las %lld"
+            "value" : "%#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Las %arg"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1391,13 +1435,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "See all %lld"
+            "value" : "%#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "See %arg"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "See all %arg"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ver las %lld"
+            "value" : "%#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Ver %arg"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Ver las %arg"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -8277,7 +8365,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bróker muestra {filled} ejecutadas de {quantity} para una orden de {sent} {symbol}: no se registra nada; puede haber acciones sin stop: revísala en la app de {broker}"
+            "value" : "El bróker muestra {filled} {filled#ejecutada|ejecutadas} de {quantity} para una orden de {sent} {symbol}: no se registra nada; puede haber acciones sin stop: revísala en la app de {broker}"
           }
         }
       }
@@ -8379,13 +8467,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A close is selling {selling} of {expected} shares"
+            "value" : "A close is selling {selling} of {expected} {expected#share|shares}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un cierre está vendiendo {selling} de {expected} acciones"
+            "value" : "Un cierre está vendiendo {selling} de {expected} {expected#acción|acciones}"
           }
         }
       }
@@ -8559,13 +8647,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The close of {quantity} {symbol} is not filled after {attempts} attempts; it is offered again every {seconds} s until the position is closed"
+            "value" : "The close of {quantity} {symbol} is not filled after {attempts} {attempts#attempt|attempts}; it is offered again every {seconds} s until the position is closed"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} intentos; se ofrece de nuevo cada {seconds} s hasta cerrar la posición"
+            "value" : "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} {attempts#intento|intentos}; se ofrece de nuevo cada {seconds} s hasta cerrar la posición"
           }
         }
       }
@@ -8685,13 +8773,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The order was changed at the broker to {quantity} shares at limit {price} (sent {sent} at {sent_price}): it does not count until it matches"
+            "value" : "The order was changed at the broker to {quantity} {quantity#share|shares} at limit {price} (sent {sent} at {sent_price}): it does not count until it matches"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La orden se cambió en el bróker a {quantity} acciones con límite {price} (enviada {sent} a {sent_price}): no cuenta hasta que coincida"
+            "value" : "La orden se cambió en el bróker a {quantity} {quantity#acción|acciones} con límite {price} (enviada {sent} a {sent_price}): no cuenta hasta que coincida"
           }
         }
       }
@@ -8829,13 +8917,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The order was changed at the broker to {quantity} shares (sent {sent}): it does not count until it matches"
+            "value" : "The order was changed at the broker to {quantity} {quantity#share|shares} (sent {sent}): it does not count until it matches"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La orden se cambió en el bróker a {quantity} acciones (enviada {sent}): no cuenta hasta que coincida"
+            "value" : "La orden se cambió en el bróker a {quantity} {quantity#acción|acciones} (enviada {sent}): no cuenta hasta que coincida"
           }
         }
       }
@@ -8847,13 +8935,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The broker holds {held} shares, the order detail says {expected}"
+            "value" : "The broker holds {held} {held#share|shares}, the order detail says {expected}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bróker tiene {held} acciones, el detalle de la orden dice {expected}"
+            "value" : "El bróker tiene {held} {held#acción|acciones}, el detalle de la orden dice {expected}"
           }
         }
       }
@@ -8973,13 +9061,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The stop was changed at the broker to {quantity} shares at {price} (sent {sent} at {sent_price}): it does not count as protection until it matches"
+            "value" : "The stop was changed at the broker to {quantity} {quantity#share|shares} at {price} (sent {sent} at {sent_price}): it does not count as protection until it matches"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El stop se cambió en el bróker a {quantity} acciones a {price} (enviado {sent} a {sent_price}): no cuenta como protección hasta que coincida"
+            "value" : "El stop se cambió en el bróker a {quantity} {quantity#acción|acciones} a {price} (enviado {sent} a {sent_price}): no cuenta como protección hasta que coincida"
           }
         }
       }
@@ -8991,13 +9079,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The verified stop covers {verified} of {expected} shares"
+            "value" : "The verified stop covers {verified} of {expected} {expected#share|shares}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El stop verificado cubre {verified} de {expected} acciones"
+            "value" : "El stop verificado cubre {verified} de {expected} {expected#acción|acciones}"
           }
         }
       }
@@ -9027,13 +9115,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stops cover {covered} shares, the broker holds {held}"
+            "value" : "Stops cover {covered} {covered#share|shares}, the broker holds {held}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los stops cubren {covered} acciones, el bróker tiene {held}"
+            "value" : "Los stops cubren {covered} {covered#acción|acciones}, el bróker tiene {held}"
           }
         }
       }
@@ -9460,13 +9548,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld of %2$lld stops refused by the broker"
+            "value" : "%1$lld of %#@a2@"
+          },
+          "substitutions" : {
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg stop refused by the broker"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg stops refused by the broker"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld de %2$lld stops rechazados por el bróker"
+            "value" : "%1$lld de %#@a2@"
+          },
+          "substitutions" : {
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg stop rechazado por el bróker"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg stops rechazados por el bróker"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -9494,13 +9626,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld of %2$lld positions have no stop"
+            "value" : "%1$lld of %#@a2@"
+          },
+          "substitutions" : {
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg position has no stop"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg positions have no stop"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld de %2$lld posiciones no tienen stop"
+            "value" : "%1$lld de %#@a2@"
+          },
+          "substitutions" : {
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg posición no tiene stop"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg posiciones no tienen stop"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -9511,13 +9687,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 of %lld positions has no stop"
+            "value" : "1 of %#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg position has no stop"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg positions has no stop"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 de %lld posiciones no tiene stop"
+            "value" : "1 de %#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg posición no tiene stop"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg posiciones no tiene stop"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -9528,13 +9748,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld of %2$lld stops waiting for the broker"
+            "value" : "%1$lld of %#@a2@"
+          },
+          "substitutions" : {
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg stop waiting for the broker"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg stops waiting for the broker"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld de %2$lld stops esperando al bróker"
+            "value" : "%1$lld de %#@a2@"
+          },
+          "substitutions" : {
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg stop esperando al bróker"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg stops esperando al bróker"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -10141,13 +10405,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld entry orders working"
+            "value" : "%#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg entry order working"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg entry orders working"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld órdenes de entrada activas"
+            "value" : "%#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg orden de entrada activa"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg órdenes de entrada activas"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -10158,13 +10466,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld entries working"
+            "value" : "%#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg entry working"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg entries working"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld entradas activas"
+            "value" : "%#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg entrada activa"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg entradas activas"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -10226,7 +10578,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Holding %lld positions"
+            "value" : "Holding %#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg position"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg positions"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -10328,13 +10702,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld positions protected"
+            "value" : "%#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg position protected"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg positions protected"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld posiciones protegidas"
+            "value" : "%#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg posición protegida"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg posiciones protegidas"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -10351,7 +10769,49 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld abiertas · %lld protegidas"
+            "value" : "%#@a1@ · %#@a2@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg abierta"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg abiertas"
+                    }
+                  }
+                }
+              }
+            },
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg protegida"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg protegidas"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -11416,13 +11876,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bar ≥ %1$@, then any of: vol ≥ %2$@× · |move| ≥ %3$@ ATR · $ vol ≥ %4$@× · vs last %5$lld bars"
+            "value" : "bar ≥ %1$@, then any of: vol ≥ %2$@× · |move| ≥ %3$@ ATR · $ vol ≥ %4$@× · vs last %#@a5@"
+          },
+          "substitutions" : {
+            "a5" : {
+              "argNum" : 5,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bar"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bars"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "vela ≥ %1$@, luego cualquiera de: vol ≥ %2$@× · |mov.| ≥ %3$@ ATR · $ vol ≥ %4$@× · vs últimas %5$lld velas"
+            "value" : "vela ≥ %1$@, luego cualquiera de: vol ≥ %2$@× · |mov.| ≥ %3$@ ATR · $ vol ≥ %4$@× · vs %#@a5@"
+          },
+          "substitutions" : {
+            "a5" : {
+              "argNum" : 5,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "última %arg vela"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "últimas %arg velas"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -12735,13 +13239,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{years} years of daily candles need up to {count} candles, more than one market data read gives"
+            "value" : "{years} {years#year|years} of daily candles need up to {count} {count#candle|candles}, more than one market data read gives"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{years} años de velas diarias necesitan hasta {count} velas, más de las que da una lectura de datos de mercado"
+            "value" : "{years} {years#año|años} de velas diarias {years#necesita|necesitan} hasta {count} {count#vela|velas}, más de las que da una lectura de datos de mercado"
           }
         }
       }
@@ -12807,13 +13311,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} charts already follow live candles; this one starts when one of them closes"
+            "value" : "{count} {count#chart already follows|charts already follow} live candles; this one starts when {count#it|one of them} closes"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} gráficos ya siguen velas en vivo; este empieza cuando se cierre uno de ellos"
+            "value" : "{count} {count#gráfico ya sigue|gráficos ya siguen} velas en vivo; este empieza cuando se cierre {count#ese|uno de ellos}"
           }
         }
       }
@@ -12987,13 +13491,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One market data read of {count} minute candles did not reach the start of {day}"
+            "value" : "One market data read of {count} minute {count#candle|candles} did not reach the start of {day}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una lectura de datos de mercado de {count} velas de un minuto no llegó al inicio del {day}"
+            "value" : "Una lectura de datos de mercado de {count} {count#vela|velas} de un minuto no llegó al inicio del {day}"
           }
         }
       }
@@ -13059,13 +13563,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fewer than {count} trading days in the {days} days before {day}"
+            "value" : "Fewer than {count} trading {count#day|days} in the {days} {days#day|days} before {day}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menos de {count} días de trading en los {days} días antes del {day}"
+            "value" : "Menos de {count} {count#día|días} de trading en {days} {days#día|días} antes del {day}"
           }
         }
       }
@@ -13383,13 +13887,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} entry cancel(s) requested"
+            "value" : "{count} entry {count#cancel|cancels} requested"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} cancelación(es) de entrada solicitada(s)"
+            "value" : "{count} {count#cancelación|cancelaciones} de entrada {count#solicitada|solicitadas}"
           }
         }
       }
@@ -13401,13 +13905,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trade has {count} entry orders, expected 1"
+            "value" : "Trade has {count} entry {count#order|orders}, expected 1"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La operación tiene {count} órdenes de entrada, se esperaba 1"
+            "value" : "La operación tiene {count} {count#orden|órdenes} de entrada, se esperaba 1"
           }
         }
       }
@@ -13509,13 +14013,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{folder}: needs {need} prior sessions, the bot keeps {bot}"
+            "value" : "{folder}: needs {need} prior {need#session|sessions}, the bot keeps {bot}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{folder}: necesita {need} sesiones anteriores, el bot guarda {bot}"
+            "value" : "{folder}: necesita {need} {need#sesión anterior|sesiones anteriores}, el bot guarda {bot}"
           }
         }
       }
@@ -13923,13 +14427,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No session within {days} days after {day}"
+            "value" : "No session within {days} {days#day|days} after {day}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin sesión en los {days} días después del {day}"
+            "value" : "Sin sesión en {days} {days#día|días} después del {day}"
           }
         }
       }
@@ -13995,13 +14499,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} sessions are missing after {day}, more than the refresh adds ({max}): fetch all data again"
+            "value" : "{count} {count#session is|sessions are} missing after {day}, more than the refresh adds ({max}): fetch all data again"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faltan {count} sesiones después del {day}, más de las que agrega la actualización ({max}): vuelve a descargar todos los datos"
+            "value" : "{count#Falta|Faltan} {count} {count#sesión|sesiones} después del {day}, más de las que agrega la actualización ({max}): vuelve a descargar todos los datos"
           }
         }
       }
@@ -14157,13 +14661,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No bot run within {days} days of {day}"
+            "value" : "No bot run within {days} {days#day|days} of {day}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ninguna ejecución del bot en los {days} días cercanos a {day}"
+            "value" : "Ninguna ejecución del bot en {days} {days#día cercano|días cercanos} a {day}"
           }
         }
       }
@@ -14499,13 +15003,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The session calendar has no regular session within {days} days after {day}"
+            "value" : "The session calendar has no regular session within {days} {days#day|days} after {day}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El calendario de sesiones no tiene sesión regular en los {days} días después del {day}"
+            "value" : "El calendario de sesiones no tiene sesión regular en {days} {days#día|días} después del {day}"
           }
         }
       }
@@ -16425,13 +16929,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} changes proposed, at most {max} allowed"
+            "value" : "{count} {count#change|changes} proposed, at most {max} allowed"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se propusieron {count} cambios, se permiten como máximo {max}"
+            "value" : "Se {count#propuso|propusieron} {count} {count#cambio|cambios}, se permiten como máximo {max}"
           }
         }
       }
@@ -16443,13 +16947,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} trade(s) left open: nothing closes them; their broker stops are day orders"
+            "value" : "{count} {count#trade left open: nothing closes it; its broker stop is a day order|trades left open: nothing closes them; their broker stops are day orders}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} operación(es) quedan abiertas: nada las cierra; sus stops en el bróker son órdenes del día"
+            "value" : "{count} {count#operación queda abierta: nada la cierra; su stop en el bróker es una orden del día|operaciones quedan abiertas: nada las cierra; sus stops en el bróker son órdenes del día}"
           }
         }
       }
@@ -16461,13 +16965,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} trade(s) open or entering: close them first (or send the emergency command), then stop the bot"
+            "value" : "{count} {count#trade open or entering: close it|trades open or entering: close them} first (or send the emergency command), then stop the bot"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} operación(es) abiertas o entrando: ciérralas primero (o envía el comando de emergencia) y luego detén el bot"
+            "value" : "{count} {count#operación abierta o entrando: ciérrala|operaciones abiertas o entrando: ciérralas} primero (o envía el comando de emergencia) y luego detén el bot"
           }
         }
       }
@@ -17186,7 +17690,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{open} abiertas, límite {limit}"
+            "value" : "{open} {open#abierta|abiertas}, límite {limit}"
           }
         }
       }
@@ -17342,13 +17846,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} stop-outs in a row today, limit {limit}; no new entries today"
+            "value" : "{count} {count#stop-out|stop-outs} in a row today, limit {limit}; no new entries today"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{count} stops ejecutados seguidos hoy, límite {limit}; sin nuevas entradas hoy"
+            "value" : "{count} {count#stop ejecutado|stops ejecutados seguidos} hoy, límite {limit}; sin nuevas entradas hoy"
           }
         }
       }
@@ -17396,13 +17900,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{working} entries working, limit {limit}"
+            "value" : "{working} {working#entry|entries} working, limit {limit}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{working} entradas activas, límite {limit}"
+            "value" : "{working} {working#entrada activa|entradas activas}, límite {limit}"
           }
         }
       }
@@ -18846,7 +19350,29 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld pendientes"
+            "value" : "%#@a1@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pendiente"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pendientes"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -20458,7 +20984,29 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld de %2$lld elegidos para entrar"
+            "value" : "%1$lld de %#@a2@"
+          },
+          "substitutions" : {
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg elegido para entrar"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg elegidos para entrar"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -20775,13 +21323,57 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flagged when a one-minute bar trades at least %1$@ and its volume is %2$@× the last %3$lld bars, or it moves %4$@× its usual range (ATR), or its dollars traded are %5$@×. Open positions and waiting symbols stay on top."
+            "value" : "Flagged when a one-minute bar trades at least %1$@ and its volume is %2$@× the last %#@a3@, or it moves %4$@× its usual range (ATR), or its dollars traded are %5$@×. Open positions and waiting symbols stay on top."
+          },
+          "substitutions" : {
+            "a3" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bar"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bars"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se marca cuando una barra de un minuto negocia al menos %1$@ y su volumen es %2$@× el de las últimas %3$lld barras, o se mueve %4$@× su rango habitual (ATR), o sus dólares negociados son %5$@×. Las posiciones abiertas y los símbolos en espera quedan arriba."
+            "value" : "Se marca cuando una barra de un minuto negocia al menos %1$@ y su volumen es %2$@× el de %#@a3@, o se mueve %4$@× su rango habitual (ATR), o sus dólares negociados son %5$@×. Las posiciones abiertas y los símbolos en espera quedan arriba."
+          },
+          "substitutions" : {
+            "a3" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "la última %arg barra"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "las últimas %arg barras"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -21478,7 +22070,29 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld de %2$lld superados"
+            "value" : "%1$lld de %#@a2@"
+          },
+          "substitutions" : {
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg superado"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg superados"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
