@@ -179,3 +179,14 @@ import TickrScreens
     #expect(Self.plot(visible: 257, chrome: 144) == Self.minimum)
   }
 }
+
+@Suite("The forming candle's countdown")
+struct CandleCountdownTests {
+  @Test("Minutes and seconds left, rounded up, never below 0:00")
+  func text() {
+    #expect(CandleCountdown.text(42) == "0:42")
+    #expect(CandleCountdown.text(245) == "4:05")
+    #expect(CandleCountdown.text(0.2) == "0:01")
+    #expect(CandleCountdown.text(-3) == "0:00")
+  }
+}

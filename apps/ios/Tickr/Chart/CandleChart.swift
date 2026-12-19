@@ -1428,20 +1428,20 @@ struct CandleChart: View {
 /// calls `done` and the chart draws the bar itself.
 /// The time left until the forming candle closes ("0:42", "4:05"), ticking each second in its own
 /// small view so nothing else of the chart redraws with it; "0:00" once the time has passed.
-private struct CandleCountdown: View {
+struct CandleCountdown: View {
   let closesAt: Date
   let fill: Color
   let width: CGFloat
 
   var body: some View {
-    TimelineView(.periodic(from: .now, by: Tokens.Motion.tickSeconds)) { context in
+    TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
       Text(verbatim: Self.text(closesAt.timeIntervalSince(context.date)))
         .font(Tokens.Typography.annotation)
         .monospacedDigit()
         .foregroundStyle(Palette.surface)
         .padding(.horizontal, Tokens.Space.xxs)
         .frame(width: width, alignment: .leading)
-        .background(fill.opacity(Tokens.Opacity.strong), in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
+        .background(fill.opacity(Tokens.Opacity.overlay), in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
     }
   }
 
