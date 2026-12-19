@@ -42,6 +42,7 @@ public enum CommandKind: String, Codable, Sendable, CaseIterable {
   /// The owner sold a position by hand in the broker's app; the bot closes its trade from the
   /// broker's fills, or refuses and says why.
   case soldByHand = "sold-by-hand"
+  case chooseAccount = "choose-account"  // the broker account to trade on (broker-accounts-v1)
   /// A kind this app does not know.
   case other
 

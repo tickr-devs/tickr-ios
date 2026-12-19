@@ -60,10 +60,8 @@ struct ApiTextTests {
     let covered = #"{"kind": "unprotected", "since": "2026-11-16T15:00:00.123Z", "text": "bot words", "#
       + #""code": "stop_covers_part", "params": {"verified": "40", "expected": "100"}}"#
     let fence = try Wire.decoder().decode(Fence.self, from: Data(covered.utf8))
-    let sentence = String(localized: L10n.fenceReasonStopCoversPart)
-      .replacing("{verified}", with: "40").replacing("{expected}", with: "100")
-    #expect(ApiText.fenceDetail(fence) == sentence)
-    #expect(!sentence.contains("{"))
+    // `swift test` reads the English default.
+    #expect(ApiText.fenceDetail(fence) == "The verified stop covers 40 of 100 shares")
     let partial = covered.replacing(#", "expected": "100""#, with: "")
     #expect(ApiText.fenceDetail(try Wire.decoder().decode(Fence.self, from: Data(partial.utf8))) == "bot words")
     let unknown = covered.replacing("stop_covers_part", with: "brand_new")
@@ -82,6 +80,14 @@ struct ApiTextTests {
       == "{state} is x")
     #expect(ReasonParam.fill("{symbol} and {other}", names: [.symbol], params: ["symbol": "AB"]) == "AB and {other}")
     #expect(ReasonParam.fill("{symbol} is {state}", names: names, params: ["symbol": "AB"]) == nil)
+  }
+
+  @Test("A counted value picks the word form that agrees with it: 1 share, 2 shares")
+  func fillForms() {
+    let template = "{held} {held#share|shares}, {held#la|las} {held}"
+    #expect(ReasonParam.fill(template, names: [.held], params: ["held": "1"]) == "1 share, la 1")
+    #expect(ReasonParam.fill(template, names: [.held], params: ["held": "2"]) == "2 shares, las 2")
+    #expect(ReasonParam.fill(template, names: [.held], params: ["held": "0"]) == "0 shares, las 0")
   }
 
   @Test("A date the bot names reads as the apps write a day, never as the wire's 2026-11-28")

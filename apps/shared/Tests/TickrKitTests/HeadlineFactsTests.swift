@@ -74,8 +74,10 @@ import Testing
     let catalog = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     let strings = try #require(catalog["strings"] as? [String: [String: Any]])
     func spanish(_ key: String) throws -> String {
-      let localizations = try #require(strings[key]?["localizations"] as? [String: [String: [String: String]]])
-      return try #require(localizations["es"]?["stringUnit"]?["value"])
+      // Only the Spanish entry is read: another language may hold plural substitutions.
+      let localizations = try #require(strings[key]?["localizations"] as? [String: Any])
+      let unit = try #require((localizations["es"] as? [String: Any])?["stringUnit"] as? [String: String])
+      return try #require(unit["value"])
     }
     func filled(_ format: String, _ values: Int...) -> String {
       values.reduce(format) { text, value in
@@ -115,6 +117,19 @@ import Testing
     #expect(EntryGate.make(closed.status, headline: Headline.make(response: closed, readFailed: false)) == .closed)
     #expect(EntryGate.open.title.key == "kit.entryGate.open")
     #expect(String(localized: EntryGate.paused.title) == "Entries paused")
+  }
+
+  @Test("A missing chosen broker account is an alarm that opens Settings (board PBrokerAccount)")
+  func brokerAccountMissing() throws {
+    let response = try status {
+      $0.replacingOccurrences(of: "\"cause\": \"own_trade_open\"", with: "\"cause\": \"broker_account\"")
+        .replacingOccurrences(of: "\"attention\": false", with: "\"attention\": true")
+    }
+    let headline = Headline.make(response: response, readFailed: false)
+    #expect(headline.severity == .alarm)
+    #expect(headline.choosesAccount)
+    #expect(headline.text == "No broker account · entries stopped")
+    #expect(!Headline.make(response: try status(), readFailed: false).choosesAccount)
   }
 
   /// The fixture with the trading gate closed in config: the bot's block and gate say so.

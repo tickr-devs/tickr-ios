@@ -67,10 +67,13 @@ public struct CommandV1: Codable, Hashable, Sendable {
   /// generation it was confirmed for; nil for every other command and from an older API.
   public let environment: String?
   public let generation: Int?
+  /// The handle of the broker account a choose-account names (broker-accounts-v1); nil for every
+  /// other command and from an older API.
+  public let account: String?
   public let schemaVersion: Int
 
   enum CodingKeys: String, CodingKey {
-    case kind, source, symbol, mode, environment, generation
+    case kind, source, symbol, mode, environment, generation, account
     case commandId = "command_id"
     case requestedAt = "requested_at"
     case schemaVersion = "schema_version"
@@ -87,6 +90,7 @@ public struct CommandV1: Codable, Hashable, Sendable {
     mode = try c.decodeIfPresent(StopMode.self, forKey: .mode)
     environment = try c.decodeIfPresent(String.self, forKey: .environment)
     generation = try c.decodeIfPresent(Int.self, forKey: .generation)
+    account = try c.decodeIfPresent(String.self, forKey: .account)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -99,6 +103,7 @@ public struct CommandV1: Codable, Hashable, Sendable {
     try c.encodeNullable(mode, forKey: .mode)
     try c.encodeNullable(environment, forKey: .environment)
     try c.encodeNullable(generation, forKey: .generation)
+    try c.encodeNullable(account, forKey: .account)
     try c.encode(schemaVersion, forKey: .schemaVersion)
   }
 }

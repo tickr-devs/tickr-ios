@@ -1519,17 +1519,18 @@ enum L10n {
     static func exitMark(_ result: String) -> LocalizedStringResource {
       LocalizedStringResource("chart.exitMark", defaultValue: "Exit \(result)", bundle: L10n.bundle)
     }
-    /// Entry level of the open position.
-    static func entryLevel(_ price: String) -> LocalizedStringResource {
-      LocalizedStringResource("chart.entryLevel", defaultValue: "Entry \(price)", bundle: L10n.bundle)
+    /// Entry line of the open position: its quantity and entry price.
+    static func positionLine(_ quantity: String, _ price: String) -> LocalizedStringResource {
+      LocalizedStringResource("chart.positionLine", defaultValue: "POS \(quantity) @ \(price)", bundle: L10n.bundle)
     }
-    /// Verified broker-side stop level.
-    static func stopLevel(_ price: String) -> LocalizedStringResource {
-      LocalizedStringResource("chart.stopLevel", defaultValue: "Stop \(price) ✓", bundle: L10n.bundle)
+    /// Verified broker-side stop line: the quantity it protects and its price.
+    static func stopLine(_ quantity: String, _ price: String) -> LocalizedStringResource {
+      LocalizedStringResource("chart.stopLine", defaultValue: "STOP \(quantity) @ \(price)", bundle: L10n.bundle)
     }
-    /// Stop level the broker has not confirmed.
-    static func stopUnverified(_ price: String) -> LocalizedStringResource {
-      LocalizedStringResource("chart.stopUnverified", defaultValue: "Stop \(price) unverified", bundle: L10n.bundle)
+    /// Stop line the broker has not confirmed.
+    static func stopLineUnverified(_ quantity: String, _ price: String) -> LocalizedStringResource {
+      LocalizedStringResource("chart.stopLineUnverified", defaultValue: "STOP \(quantity) @ \(price) unverified",
+        bundle: L10n.bundle)
     }
     /// Readout: open.
     static var open: LocalizedStringResource {

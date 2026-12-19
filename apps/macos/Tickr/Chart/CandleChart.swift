@@ -187,12 +187,7 @@ struct CandleChart: View {
           // Where the line begins on screen (the entry, or the left edge), on a plate so candles
           // under it never hide it; at the right end it ran into the price tags on the scale.
           .annotation(position: .top, alignment: .leading, overflowResolution: Self.keepInside) {
-            Text(level.label)
-              .font(Tokens.Typography.annotationBold)
-              .foregroundStyle(level.textColor)
-              .padding(.horizontal, Tokens.Space.xxs)
-              .background(Palette.surface.opacity(Tokens.Opacity.overlay), in: .rect(cornerRadius: Tokens.Radius.small))
-              .fixedSize()
+            ChartMarkPlate(level.label, color: level.color, textColor: level.textColor)
           }
       }
       ForEach(decisions) { mark in
