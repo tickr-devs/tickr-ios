@@ -293,6 +293,20 @@ public struct CardTitleRow<Trailing: View>: View {
   }
 }
 
+/// Marks a card header's control that goes under the title rather than squeeze it
+/// (`CardHeaderLayout`).
+public struct CardControlYields: LayoutValueKey {
+  public static let defaultValue = false
+}
+
+extension View {
+  /// This view, as a card header's control, goes under the title whenever it does not fit whole
+  /// beside it (`CardHeaderLayout`).
+  public func cardControlYields() -> some View {
+    layoutValue(key: CardControlYields.self, value: true)
+  }
+}
+
 extension DynamicTypeSize {
   /// Rows of several parts (a symbol, figures, a tag) stack their parts from XXL up, so words and
   /// figures stay whole instead of breaking letter by letter (longer Spanish names need it from XXL).
@@ -309,7 +323,8 @@ extension DynamicTypeSize {
 /// the rest and wraps too, never cut. A control wider than half the row (a long state, a long
 /// Spanish tag) that does not fit whole beside the whole title goes under the title instead, at
 /// the leading edge: squeezed beside it, both broke their words letter by letter ("PASSE D",
-/// "EN-TORN O").
+/// "EN-TORN O"). A control marked `cardControlYields()` (a line of facts, not a button) goes
+/// under the title whenever it does not fit whole beside it, so it never squeezes the title.
 public struct CardHeaderLayout: Layout {
   let spacing: CGFloat
   let beside: Bool
@@ -337,7 +352,8 @@ public struct CardHeaderLayout: Layout {
     }
     let ideal = subviews[1].sizeThatFits(.unspecified)
     let titleIdeal = subviews[0].sizeThatFits(.unspecified).width
-    if let width, ideal.width > width / 2, titleIdeal + spacing + ideal.width > width {
+    let yields = subviews[1][CardControlYields.self]
+    if let width, yields || ideal.width > width / 2, titleIdeal + spacing + ideal.width > width {
       let control = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil))
       let title = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
       return Sizes(title: title, control: control, titleWidth: width, controlWidth: width, under: true)

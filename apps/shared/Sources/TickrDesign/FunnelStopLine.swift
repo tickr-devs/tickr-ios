@@ -119,6 +119,8 @@ public struct FunnelStopTitleLine<Trailing: View>: View {
       trailing
     }
     .accessibilityElement(children: .combine)
+    // In a card's title row it goes under the title rather than squeeze it into two lines.
+    .cardControlYields()
   }
 }
 
