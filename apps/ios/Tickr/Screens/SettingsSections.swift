@@ -150,7 +150,7 @@ private struct SessionBar: View {
         .frame(height: Self.height)
         // Each time under its own place on the bar (16:00 under the regular close, not spread
         // evenly), the first and last kept inside the bar's ends.
-        AxisMarks(shares: marks.map { span.share($0) }) {
+        SessionTimeMarks(shares: marks.map { span.share($0) }) {
           ForEach(marks, id: \.self) { mark in
             Text(verbatim: Format.time(mark)).fixedSize()
           }
@@ -332,7 +332,7 @@ struct NotificationsSection: View {
 /// stays inside the width. A label that would touch the one before it on its line goes down to
 /// the first line where it fits, so at large text sizes the times stand in two lines instead of
 /// running into each other ("04:0009:30").
-struct AxisMarks: Layout {
+struct SessionTimeMarks: Layout {
   let shares: [Double]
   /// The least room between two labels on one line, and between the lines.
   static let gap = Tokens.Space.xs

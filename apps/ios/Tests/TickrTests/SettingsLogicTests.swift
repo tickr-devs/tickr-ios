@@ -44,34 +44,34 @@ import TickrKit
 /// The session bar's times: each under its place on the bar, inside the width, and a time that
 /// would touch the one before it goes down a line.
 @MainActor
-@Suite struct AxisMarksTests {
+@Suite struct SessionTimeMarksTests {
   /// The day's four times at 04:00, 09:30, 16:00 and 20:00 on a 04:00 to 20:00 bar.
   let shares = [0, 5.5 / 16, 12.0 / 16, 1]
 
   @Test("Small labels fit on one line, each centred under its share and kept inside the width")
   func oneLine() {
     let sizes = Array(repeating: CGSize(width: 40, height: 14), count: 4)
-    let places = AxisMarks.placements(width: 320, sizes: sizes, shares: shares)
+    let places = SessionTimeMarks.placements(width: 320, sizes: sizes, shares: shares)
     #expect(places.map(\.line) == [0, 0, 0, 0])
     #expect(places[0].x == 0)
     #expect(places[1].x == 320 * 5.5 / 16 - 20)
     #expect(places[3].x == 320 - 40)
-    #expect(AxisMarks.height(places, sizes: sizes) == 14)
+    #expect(SessionTimeMarks.height(places, sizes: sizes) == 14)
   }
 
   @Test("At large sizes 09:30 would touch 04:00, so it goes to the second line, and the height counts both")
   func secondLine() {
     // 04:00 ends at 100; 09:30, centred at 110, starts at 60.
     let sizes = Array(repeating: CGSize(width: 100, height: 40), count: 4)
-    let places = AxisMarks.placements(width: 320, sizes: sizes, shares: shares)
+    let places = SessionTimeMarks.placements(width: 320, sizes: sizes, shares: shares)
     #expect(places.map(\.line) == [0, 1, 0, 1])
-    #expect(AxisMarks.height(places, sizes: sizes) == 40 * 2 + AxisMarks.gap)
+    #expect(SessionTimeMarks.height(places, sizes: sizes) == 40 * 2 + SessionTimeMarks.gap)
   }
 
   @Test("The last label ends at the trailing edge, never past it")
   func insideTrailingEdge() {
     let sizes = [CGSize(width: 30, height: 14), CGSize(width: 60, height: 14)]
-    let places = AxisMarks.placements(width: 200, sizes: sizes, shares: [0, 1])
+    let places = SessionTimeMarks.placements(width: 200, sizes: sizes, shares: [0, 1])
     #expect(places[1].x + 60 == 200)
   }
 }
