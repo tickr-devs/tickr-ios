@@ -189,7 +189,8 @@ struct CandleChart: View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       readout
         .font(Tokens.Typography.captionMono)
-        .foregroundStyle(selected == nil ? Palette.textQuaternary : Palette.textSecondary)
+        // Real figures read clearly; only the caption, while there are no candles, is faint.
+        .foregroundStyle(legendIndex == nil ? Palette.textQuaternary : Palette.textSecondary)
       legend(priceLegend)
       // The panes' heights are fixed, so their width is read where they are laid out.
       GeometryReader { proxy in
@@ -1275,50 +1276,76 @@ struct CandleChart: View {
   private var readout: some View {
     if let index = legendIndex {
       let candle = series.candles[index]
-      let wide = Tokens.Space.s, tight = Tokens.Space.xs
-      // One line while it fits across, its gaps tightening, then its text a size down; at the
-      // largest text sizes the volume and change go to a second line rather than past the edge.
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: wide) { readoutPrices(candle, wide); readoutRest(index, wide) }
-          .font(Tokens.Typography.captionMono).fixedSize()
-        HStack(spacing: tight) { readoutPrices(candle, tight); readoutRest(index, tight) }
-          .font(Tokens.Typography.captionMono).fixedSize()
-        HStack(spacing: tight) { readoutPrices(candle, tight); readoutRest(index, tight) }
-          .font(Tokens.Typography.annotation).fixedSize()
-        VStack(alignment: .leading, spacing: .zero) { readoutPrices(candle, tight); readoutRest(index, tight) }
-          .font(Tokens.Typography.annotation).fixedSize()
-      }
-      .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+      let change = series.candles.change(at: index)
+      Self.readoutRow(
+        ReadoutFigures(
+          open: Money.price(candle.open), high: Money.price(candle.high), low: Money.price(candle.low),
+          close: Money.price(candle.close), volume: Volume.compact(candle.volume),
+          change: change.map { Percent.signed(fraction: $0.fraction) },
+          changeColour: change.map { Palette.result(Money.decimal($0.amount)) } ?? Palette.textSecondary),
+        shapes: readoutShapes)
     } else {
       Self.caption
     }
   }
 
-  /// The readout's open, high, low and close, `spacing` apart.
-  private func readoutPrices(_ candle: Candle, _ spacing: CGFloat) -> some View {
-    let shapes = readoutShapes
-    return HStack(spacing: spacing) {
-      readoutFigure(ChartText.readoutOpen, Money.price(candle.open), shapes.price)
-      readoutFigure(ChartText.readoutHigh, Money.price(candle.high), shapes.price)
-      readoutFigure(ChartText.readoutLow, Money.price(candle.low), shapes.price)
-      readoutFigure(ChartText.readoutClose, Money.price(candle.close), shapes.price)
+  /// A readout's figures as written.
+  struct ReadoutFigures {
+    let open, high, low, close, volume: String
+    let change: String?
+    let changeColour: Color
+
+    /// Sample figures in the usual lengths (`SkeletonSample`), for the loading chart's line.
+    static var sample: ReadoutFigures {
+      let price = Money.price(SkeletonSample.price)
+      return ReadoutFigures(open: price, high: price, low: price, close: price,
+        volume: Volume.compact(SkeletonSample.volume), change: Percent.signed(fraction: SkeletonSample.change),
+        changeColour: Palette.textSecondary)
     }
   }
 
-  /// The readout's volume and change of the candle at `index`, `spacing` apart.
-  private func readoutRest(_ index: Int, _ spacing: CGFloat) -> some View {
-    let shapes = readoutShapes
-    return HStack(spacing: spacing) {
-      readoutFigure(ChartText.readoutVolume, Volume.compact(series.candles[index].volume), shapes.volume)
-      if let change = series.candles.change(at: index) {
-        SteadyFigure(Percent.signed(fraction: change.fraction), shapes: shapes.change)
-          .foregroundStyle(Palette.result(Money.decimal(change.amount)))
+  /// The readout's row (`OneLineFit`): one line while it fits across, its gaps tightening, then
+  /// its text a size down; at the largest text sizes the volume and change take a second line
+  /// rather than running past the edge. The loading chart lays out the same row with sample
+  /// figures, so the chart does not move when the candles arrive.
+  static func readoutRow(_ figures: ReadoutFigures, shapes: ReadoutShapes) -> some View {
+    OneLineFit(font: Tokens.Typography.captionMono, compactFont: Tokens.Typography.annotation,
+      spacing: Tokens.Space.s, tightSpacing: Tokens.Space.xs) { spacing in
+      HStack(spacing: spacing) {
+        readoutPrices(figures, shapes, spacing)
+        readoutRest(figures, shapes, spacing)
+      }
+    } wrapped: { spacing in
+      VStack(alignment: .leading, spacing: .zero) {
+        readoutPrices(figures, shapes, spacing)
+        readoutRest(figures, shapes, spacing)
+      }
+    }
+  }
+
+  /// The readout's open, high, low and close, `spacing` apart.
+  private static func readoutPrices(_ figures: ReadoutFigures, _ shapes: ReadoutShapes, _ spacing: CGFloat) -> some View {
+    HStack(spacing: spacing) {
+      readoutFigure(ChartText.readoutOpen, figures.open, shapes.price)
+      readoutFigure(ChartText.readoutHigh, figures.high, shapes.price)
+      readoutFigure(ChartText.readoutLow, figures.low, shapes.price)
+      readoutFigure(ChartText.readoutClose, figures.close, shapes.price)
+    }
+  }
+
+  /// The readout's volume and change, `spacing` apart.
+  private static func readoutRest(_ figures: ReadoutFigures, _ shapes: ReadoutShapes, _ spacing: CGFloat) -> some View {
+    HStack(spacing: spacing) {
+      readoutFigure(ChartText.readoutVolume, figures.volume, shapes.volume)
+      if let change = figures.change {
+        SteadyFigure(change, shapes: shapes.change)
+          .foregroundStyle(figures.changeColour)
       }
     }
   }
 
   /// One readout figure: its letter, then the value in its steady slot.
-  private func readoutFigure(_ name: LocalizedStringResource, _ value: String, _ shapes: [String]) -> some View {
+  private static func readoutFigure(_ name: LocalizedStringResource, _ value: String, _ shapes: [String]) -> some View {
     HStack(spacing: Tokens.Space.xs) {
       Text(name)
       SteadyFigure(value, shapes: shapes)
