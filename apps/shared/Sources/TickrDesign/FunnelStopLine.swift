@@ -41,7 +41,8 @@ extension FunnelStops.Kind {
 /// The funnel's line on the day's stops (board PFunnelStops, variant A): a short headline with its
 /// symbol ("9 bought · all protected" in green, or the worst problem in its colour), and under it
 /// a chip per kind of stop, a problem's first, followed by `footnote` ("from 2,659 found today").
-/// The chips wrap; no text is cut. iPhone Home's funnel and the Overview's live flow use it.
+/// The chips wrap; no text is cut. iPhone Home's funnel uses it; the Mac and wide-iPad flow card
+/// puts the same line in its title row (`FunnelStopTitleLine`).
 public struct FunnelStopLine: View {
   let stops: FunnelStops
   let footnote: Text
