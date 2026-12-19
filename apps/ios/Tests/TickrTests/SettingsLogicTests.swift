@@ -41,7 +41,6 @@ import TickrKit
   }
 }
 
-
 /// The session bar's times: each under its place on the bar, inside the width, and a time that
 /// would touch the one before it goes down a line.
 @MainActor
