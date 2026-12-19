@@ -80,6 +80,8 @@ extension FenceReason {
     case .operatorEmergency: [ReasonSentence(L10n.fenceReasonOperatorEmergency, [])]
     case .replaceUnresolved: [ReasonSentence(L10n.fenceReasonReplaceUnresolved, [.stopPrice])]
     case .heldAfterReplace: [ReasonSentence(L10n.fenceReasonHeldAfterReplace, [.broker])]
+    case .accountChosenMissing: [ReasonSentence(L10n.fenceReasonAccountChosenMissing, [.broker])]
+    case .accountChangePending: [ReasonSentence(L10n.fenceReasonAccountChangePending, [.broker])]
     case .heldUntrackedSell: [ReasonSentence(L10n.fenceReasonHeldUntrackedSell, [.orders, .symbol, .broker])]
     case .exitNotFilled: [
       ReasonSentence(L10n.fenceReasonExitNotFilled, [.order, .quantity, .symbol, .seconds, .filled, .state, .broker]),

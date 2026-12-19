@@ -20,6 +20,7 @@ extension APIClient {
   static let eventsWatch = "events"
   static let jobsWatch = "jobs"
   static let systemWatch = "system"
+  static let brokerAccountsWatch = "broker-accounts"
   static let configWatch = "config"
   static let labReplayWatch = "lab-replay"
   static let barsPrefix = "bars:"
@@ -43,6 +44,8 @@ extension APIClient {
   public var jobsWatch: LiveSocket.Watch { watch(Self.jobsWatch, Self.jobsPath) }
   /// GET /system.
   public var systemWatch: LiveSocket.Watch { watch(Self.systemWatch, Self.systemPath) }
+  /// GET /broker-accounts.
+  public var brokerAccountsWatch: LiveSocket.Watch { watch(Self.brokerAccountsWatch, Self.brokerAccountsPath) }
   /// GET /config.
   public var configWatch: LiveSocket.Watch { watch(Self.configWatch, Self.configPath) }
   /// GET /lab/replay.

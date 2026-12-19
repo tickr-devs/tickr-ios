@@ -292,6 +292,17 @@ extension L10n {
     LocalizedStringResource("kit.fenceReason.held_after_replace",
       defaultValue: "Stop and close on hold after an unconfirmed stop move: check the {broker} app", bundle: bundle)
   }
+  /// A fence's cause (`Fence.code`). account_chosen_missing (values: broker)
+  static var fenceReasonAccountChosenMissing: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.account_chosen_missing",
+      // swiftlint:disable:next line_length
+      defaultValue: "The chosen {broker} account is not listed for this key: no new entry until you choose an account in Settings", bundle: bundle)
+  }
+  /// A fence's cause (`Fence.code`). account_change_pending (values: broker)
+  static var fenceReasonAccountChangePending: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.account_change_pending",
+      defaultValue: "The {broker} account changes when the bot restarts: no new entry until then", bundle: bundle)
+  }
   /// A fence's cause (`Fence.code`). held_untracked_sell (values: orders, symbol, broker)
   static var fenceReasonHeldUntrackedSell: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.held_untracked_sell",
@@ -371,20 +382,5 @@ extension L10n {
     LocalizedStringResource("kit.fenceReason.close_not_sent",
       // swiftlint:disable:next line_length
       defaultValue: "Close of {quantity} of {expected} {symbol} not sent outside the regular session; the stop stays. Close it in the {broker} app, or clear this in the next regular session and the bot sends the close", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. CLOCK_INVALID (values: seconds)
-  static var refusalReasonClockInvalid: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.CLOCK_INVALID",
-      defaultValue: "The last broker read is {seconds}\u{00A0}s in the future", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. BROKER_READ_STALE (values: age, limit)
-  static var refusalReasonBrokerReadStale: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.BROKER_READ_STALE",
-      defaultValue: "Last broker read {age}\u{00A0}s ago, limit {limit}\u{00A0}s", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. CALENDAR_DAY_MISMATCH (values: calendar_day, today)
-  static var refusalReasonCalendarDayMismatch: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.CALENDAR_DAY_MISMATCH",
-      defaultValue: "The calendar's day {calendar_day} is not today ({today})", bundle: bundle)
   }
 }

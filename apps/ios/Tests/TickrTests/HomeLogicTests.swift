@@ -129,7 +129,7 @@ import TickrKit
     #expect(!BotControl.needsOwnerToStart(live: false))
     let lowerRisk: [OperatorCommand] = [
       .entryStop(on: true), .cancelOwnOrders, .cancelEntry("ABCD"), .flatten, .flattenSymbol("ABCD"), .stopBot,
-      .stopBotMode(.leaveOpen), .stopBotMode(.closeAndStop), .emergency, .soldByHand("ABCD"),
+      .stopBotMode(.leaveOpen), .stopBotMode(.closeAndStop), .emergency, .soldByHand("ABCD"), .chooseAccount("ab"),
     ]
     for command in lowerRisk {
       #expect(!BotControl.needsOwner(command, live: true))

@@ -23,6 +23,7 @@ public struct APIClient: Sendable {
   static let daysPath = "/days"
   static let barsPath = "/bars"
   static let accountPath = "/account"
+  static let brokerAccountsPath = "/broker-accounts"
   static let quotesPath = "/quotes"
   static let jobsPath = "/jobs"
   static let systemPath = "/system"
@@ -111,6 +112,11 @@ public struct APIClient: Sendable {
   /// its records.
   public func account() async throws -> AccountResponseV1 {
     try await perform(request(path: Self.accountPath, body: nil), expect: Self.ok)
+  }
+
+  /// The accounts the bot's broker key lists and the one it trades (broker-accounts-v1).
+  public func brokerAccounts() async throws -> BrokerAccountsV1 {
+    try await perform(request(path: Self.brokerAccountsPath, body: nil), expect: Self.ok)
   }
 
   /// The newest quote of every symbol on the bot's quote stream (display only).

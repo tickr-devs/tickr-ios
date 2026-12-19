@@ -119,6 +119,19 @@ import Testing
     #expect(String(localized: EntryGate.paused.title) == "Entries paused")
   }
 
+  @Test("A missing chosen broker account is an alarm that opens Settings (board PBrokerAccount)")
+  func brokerAccountMissing() throws {
+    let response = try status {
+      $0.replacingOccurrences(of: "\"cause\": \"own_trade_open\"", with: "\"cause\": \"broker_account\"")
+        .replacingOccurrences(of: "\"attention\": false", with: "\"attention\": true")
+    }
+    let headline = Headline.make(response: response, readFailed: false)
+    #expect(headline.severity == .alarm)
+    #expect(headline.choosesAccount)
+    #expect(headline.text == "No broker account · entries stopped")
+    #expect(!Headline.make(response: try status(), readFailed: false).choosesAccount)
+  }
+
   /// The fixture with the trading gate closed in config: the bot's block and gate say so.
   func gateClosed(flat: Bool) throws -> StatusResponseV1 {
     try status {

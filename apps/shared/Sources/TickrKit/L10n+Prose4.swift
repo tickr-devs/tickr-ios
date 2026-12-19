@@ -99,6 +99,60 @@ extension L10n {
       // swiftlint:disable:next line_length
       defaultValue: "A close was due outside the regular session and was not sent; the stop stays. Close it in the {broker} app, or clear the block in the regular session", bundle: bundle)
   }
+  /// A cause the API writes itself (`<field>_codes`). account_authorized_environment
+  static var proseReasonAccountAuthorizedEnvironment: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_authorized_environment",
+      // swiftlint:disable:next line_length
+      defaultValue: "This environment trades under the owner's authorization, which names its key and account: the account changes with the key", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_list_not_read
+  static var proseReasonAccountListNotRead: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_list_not_read",
+      defaultValue: "The broker's account list has not been read yet", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). bot_stopping
+  static var proseReasonBotStopping: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.bot_stopping",
+      defaultValue: "The bot is stopping", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_trades_open (values: trades, orders)
+  static var proseReasonAccountTradesOpen: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_trades_open",
+      // swiftlint:disable:next line_length
+      defaultValue: "The bot has {trades} open trades and {orders} live orders: choose another account once it is flat", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_not_listed
+  static var proseReasonAccountNotListed: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_not_listed",
+      defaultValue: "The account is not in the latest read of the broker's account list", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_not_tradable (values: label)
+  static var proseReasonAccountNotTradable: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_not_tradable",
+      defaultValue: "The bot does not trade this kind of account ({label})", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_choice_not_written (values: error)
+  static var proseReasonAccountChoiceNotWritten: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_choice_not_written",
+      defaultValue: "The choice could not be recorded ({error})", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_restart_not_asked (values: cause)
+  static var proseReasonAccountRestartNotAsked: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_restart_not_asked",
+      defaultValue: "The restart that applies the choice could not be asked for ({cause})", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_choice_kept (values: error)
+  static var proseReasonAccountChoiceKept: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_choice_kept",
+      // swiftlint:disable:next line_length
+      defaultValue: "The old choice could not be put back ({error}): the new one applies at the next start, and no new entry goes out until then", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). close_outside_window (values: trades, broker)
+  static var proseReasonCloseOutsideWindow: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.close_outside_window",
+      // swiftlint:disable:next line_length
+      defaultValue: "No closing order is sent now for {trades} outside their trading window. Close the position in the {broker} app", bundle: bundle)
+  }
   /// A cause the API writes itself (`<field>_codes`). close_not_sent_now (values: broker)
   static var proseReasonCloseNotSentNow: LocalizedStringResource {
     LocalizedStringResource("kit.prose.close_not_sent_now",
