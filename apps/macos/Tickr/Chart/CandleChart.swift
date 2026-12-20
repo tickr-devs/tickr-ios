@@ -1318,28 +1318,66 @@ struct ChartReadout: View {
     if let index = pointed ?? series.candles.indices.last {
       let candle = series.candles[index]
       let shapes = plot.readoutShapes
-      // Always one line at one width while the pointer moves (as on the
-      // iPhone): each figure keeps the width of the widest of its column on the whole chart
-      // (`SteadyFigure`); where the line does not fit across, its gaps tighten. Nothing is cut.
+      // One width while the pointer moves: each figure keeps the width of the widest of its
+      // column on the whole chart (`SteadyFigure`); where the line does not fit across, its gaps
+      // tighten. Nothing is cut.
+      #if os(macOS)
+      // The window's least height holds one header line: the line never wraps on the Mac.
       OneLineFit(font: Tokens.Typography.annotation, compactFont: Tokens.Typography.annotation,
         spacing: Tokens.Space.m, tightSpacing: Tokens.Space.s, alignment: .trailing) { spacing in
         HStack(spacing: spacing) {
-          SteadyFigure(plot.timeText(index), shapes: plot.timeShapes)
-            .foregroundStyle(Palette.textSecondary)
-          value(L10n.Chart.open, Money.price(candle.open), shapes.price)
-          value(L10n.Chart.high, Money.price(candle.high), shapes.price)
-          value(L10n.Chart.low, Money.price(candle.low), shapes.price)
-          value(L10n.Chart.close, Money.price(candle.close), shapes.price)
-          if let change = series.candles.change(at: index) {
-            SteadyFigure(Self.changeText(change), shapes: [Self.widestChange(shapes)])
-              .foregroundStyle(Palette.result(Money.decimal(change.amount)))
-          }
-          value(L10n.Chart.volumeShort, CandleChart.volumeText(candle.volume), shapes.volume)
+          prices(index, candle, shapes)
+          rest(index, candle, shapes)
         }
+        .modifier(Figures())
+      }
+      #else
+      // On an iPad the readout has a line of its own; at large text sizes the change and volume
+      // take a second one rather than running past the edge.
+      OneLineFit(font: Tokens.Typography.annotation, compactFont: Tokens.Typography.annotation,
+        spacing: Tokens.Space.m, tightSpacing: Tokens.Space.s, alignment: .trailing) { spacing in
+        HStack(spacing: spacing) {
+          prices(index, candle, shapes)
+          rest(index, candle, shapes)
+        }
+        .modifier(Figures())
+      } wrapped: { spacing in
+        VStack(alignment: .trailing, spacing: .zero) {
+          HStack(spacing: spacing) { prices(index, candle, shapes) }
+          HStack(spacing: spacing) { rest(index, candle, shapes) }
+        }
+        .modifier(Figures())
+      }
+      #endif
+    }
+  }
+
+  /// The figures' digits all one width, changing by rolling.
+  private struct Figures: ViewModifier {
+    func body(content: Content) -> some View {
+      content
         .monospacedDigit()
         .contentTransition(.numericText())
-      }
     }
+  }
+
+  /// The candle's time, open, high, low and close.
+  @ViewBuilder private func prices(_ index: Int, _ candle: Candle, _ shapes: ReadoutShapes) -> some View {
+    SteadyFigure(plot.timeText(index), shapes: plot.timeShapes)
+      .foregroundStyle(Palette.textSecondary)
+    value(L10n.Chart.open, Money.price(candle.open), shapes.price)
+    value(L10n.Chart.high, Money.price(candle.high), shapes.price)
+    value(L10n.Chart.low, Money.price(candle.low), shapes.price)
+    value(L10n.Chart.close, Money.price(candle.close), shapes.price)
+  }
+
+  /// The candle's change and volume.
+  @ViewBuilder private func rest(_ index: Int, _ candle: Candle, _ shapes: ReadoutShapes) -> some View {
+    if let change = series.candles.change(at: index) {
+      SteadyFigure(Self.changeText(change), shapes: [Self.widestChange(shapes)])
+        .foregroundStyle(Palette.result(Money.decimal(change.amount)))
+    }
+    value(L10n.Chart.volumeShort, CandleChart.volumeText(candle.volume), shapes.volume)
   }
 
   /// The widest change text of the chart: its longest price change and longest percentage in

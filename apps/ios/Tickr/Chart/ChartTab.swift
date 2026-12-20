@@ -984,10 +984,11 @@ private struct LoadingChart: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-      // The readout's line: "Loading ABCD · 1 min bars" over the chart's own caption, laid out
-      // but not drawn, so the line is as tall as the readout it gives way to: one line, always.
+      // The readout's line: "Loading ABCD · 1 min bars" over the chart's own readout with sample
+      // figures, laid out but not drawn, so the line is as tall as the readout it gives way to
+      // (two lines at the largest text sizes, as the readout wraps there).
       ZStack(alignment: .topLeading) {
-        CandleChart.caption
+        CandleChart.readoutRow(.sample, shapes: ReadoutShapes([]))
           .hidden()
         Text(caption)
           .foregroundStyle(Palette.textQuaternary)
