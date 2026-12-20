@@ -97,6 +97,9 @@ struct CandleChart: View {
 
   private var series: ChartSeries { plot.series }
   private var candles: [Candle] { plot.candles }
+  /// The candles as the chosen type draws them (Heikin Ashi's own, else the candles), which also
+  /// set the price scale and the high and low tags.
+  private var drawnCandles: [Candle] { lines.kind.drawn(candles) }
 
   /// The panes below the price pane, top to bottom.
   private var studyPanes: [ChartPane] {
@@ -247,7 +250,7 @@ struct CandleChart: View {
     case .area: lineArea(scale)
     case .baseline: baselineMarks()
     case .candles, .hollowCandles, .heikinAshi:
-      let shown = Array(lines.kind.drawn(candles)[drawn])
+      let shown = Array(drawnCandles[drawn])
       ForEach(shown) { candle in
         candleMarks(candle, hollowRising: lines.kind == .hollowCandles)
       }
@@ -337,17 +340,20 @@ struct CandleChart: View {
   @ChartContentBuilder private func baselineMarks() -> some ChartContent {
     let level = visibleIndices.first.map { candles[$0].close } ?? candles.first?.close ?? 0
     let shown = candles[drawn]
-    ForEach(shown) { candle in
+    // The closes with a point added where the line crosses the level, so each fill ends there.
+    let points = BaselineTint.crossings(shown.map { (time: $0.middle, price: $0.close) }, level: level)
+    let tint = BaselineTint.gradient(closes: shown.map(\.close), level: level)
+    ForEach(points) { point in
       AreaMark(
-        x: .value(Plot.time, candle.middle),
+        x: .value(Plot.time, point.time),
         yStart: .value(Plot.price, level),
-        yEnd: .value(Plot.price, max(candle.close, level)),
+        yEnd: .value(Plot.price, max(point.price, level)),
         series: .value(Plot.series, Plot.above))
         .foregroundStyle(Palette.candleUp.opacity(Tokens.Opacity.wash))
       AreaMark(
-        x: .value(Plot.time, candle.middle),
+        x: .value(Plot.time, point.time),
         yStart: .value(Plot.price, level),
-        yEnd: .value(Plot.price, min(candle.close, level)),
+        yEnd: .value(Plot.price, min(point.price, level)),
         series: .value(Plot.series, Plot.below))
         .foregroundStyle(Palette.candleDown.opacity(Tokens.Opacity.wash))
     }
@@ -357,12 +363,12 @@ struct CandleChart: View {
       tick(from: bodyStart(candle), to: bodyEnd(candle), at: level, height: Tokens.Stroke.thin)
         .foregroundStyle(Palette.textTertiary)
     }
-    ForEach(shown) { candle in
+    ForEach(points) { point in
       LineMark(
-        x: .value(Plot.time, candle.middle),
-        y: .value(Plot.price, candle.close),
+        x: .value(Plot.time, point.time),
+        y: .value(Plot.price, point.price),
         series: .value(Plot.series, Plot.close))
-        .foregroundStyle(BaselineTint.gradient(closes: shown.map(\.close), level: level))
+        .foregroundStyle(tint)
         .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
     }
   }
@@ -398,7 +404,7 @@ struct CandleChart: View {
     // A high or low next to a plate (the last price at the day's high) would sit under it.
     let span = priceScale
     let clearance = (span.upperBound - span.lowerBound) * Self.tagClearance
-    let extremes = Self.extremeTags(candles, in: visibleIndices).filter { extreme in
+    let extremes = Self.extremeTags(drawnCandles, in: visibleIndices).filter { extreme in
       !tags.contains { abs($0.value - extreme.value) < clearance }
     }
     return tags + extremes
@@ -1088,7 +1094,7 @@ struct CandleChart: View {
     if lines.fastEMA { drawn.append(series.fastEMA) }
     if lines.slowEMA { drawn.append(series.slowEMA) }
     guard let prices = ChartPriceSpan.bounds(
-      of: candles, shown: visibleIndices, lines: drawn, levels: levels.map(\.price)) else { return 0...1 }
+      of: drawnCandles, shown: visibleIndices, lines: drawn, levels: levels.map(\.price)) else { return 0...1 }
     let low = prices.lowerBound
     let high = prices.upperBound
     let span = max(high - low, high * Self.minimumSpan)

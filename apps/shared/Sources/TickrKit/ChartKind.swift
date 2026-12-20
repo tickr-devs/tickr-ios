@@ -1,7 +1,8 @@
 import Foundation
 
 /// How the chart draws prices: a line of closes (bare, filled, or around a baseline) or one mark
-/// per candle (candles, hollow candles, Heikin Ashi candles, OHLC bars, coloured OHLC bars).
+/// per candle (candles, hollow candles, Heikin Ashi candles, OHLC bars, coloured OHLC bars). Raw
+/// values are the Mac's stored setting (`candles` and `line` as before the other types).
 public enum ChartKind: String, CaseIterable, Sendable {
   case line
   case area
@@ -11,6 +12,14 @@ public enum ChartKind: String, CaseIterable, Sendable {
   case heikinAshi
   case bars
   case coloredBars
+
+  /// Draws a line of closes rather than one mark per candle.
+  public var drawsLine: Bool {
+    switch self {
+    case .line, .area, .baseline: true
+    case .candles, .hollowCandles, .heikinAshi, .bars, .coloredBars: false
+    }
+  }
 
   /// The candles as this kind draws them: Heikin Ashi's own (`Studies.heikinAshi`), else the
   /// candles themselves.
