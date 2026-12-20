@@ -37,8 +37,11 @@ final class ChartModel {
   /// How far back the chart reaches: the chosen day's recorded bars, or market data over several
   /// sessions or months (GET /chart). Change it with `choose(period:)`.
   private(set) var range = ChartRange.oneDay
-  /// The last candles read from GET /chart for the chosen symbol, range and interval.
+  /// The last candles read from GET /chart for the chosen symbol, range and interval, with the
+  /// older pages read while scrolling back in front of them.
   private(set) var rangeChart: ChartV1?
+  /// An older page is being read (`loadOlder`): one at a time.
+  @ObservationIgnored private var readingOlder = false
   /// A longer read in the same candles whose earlier candles warm the lines up
   /// (`ChartRange.warmup`); nil when the range has none or that read failed.
   private(set) var rangeWarmup: ChartV1?
@@ -263,8 +266,10 @@ final class ChartModel {
         warmup = try? await client(url).chart(symbol: symbol, interval: asked.1, range: longer)
       }
       guard symbol == self.symbol, asked == (range, timeframe) else { return }
-      if loaded != rangeChart || warmup != rangeWarmup {
-        rangeChart = loaded
+      // Older pages read while scrolling back stay under the fresh newest page.
+      let joined = rangeChart.flatMap(loaded.prepending) ?? loaded
+      if joined != rangeChart || warmup != rangeWarmup {
+        rangeChart = joined
         rangeWarmup = warmup
         rebuild()
       }
@@ -276,6 +281,27 @@ final class ChartModel {
       rangeFailure = ErrorText.cause(error)
     }
   }
+
+  /// Read the page just older than the candles shown (GET /chart with `before`) and put it in
+  /// front of them, while the bot serves one; one read at a time. An answer for a symbol, range or
+  /// interval no longer chosen is dropped, and a failed read leaves the chart as it was.
+  func loadOlder(_ url: URL) async {
+    guard range != .oneDay, let symbol, let shown = rangeChart, let before = shown.nextBefore, !readingOlder else {
+      return
+    }
+    readingOlder = true
+    defer { readingOlder = false }
+    let asked = (range, timeframe)
+    guard let older = try? await client(url).chart(symbol: symbol, interval: asked.1, range: asked.0, before: before),
+      symbol == self.symbol, asked == (range, timeframe), let current = rangeChart, current.nextBefore == before,
+      let joined = current.prepending(older)
+    else { return }
+    rangeChart = joined
+    rebuild()
+  }
+
+  /// Whether older candles can be read in front of the shown ones.
+  var hasOlder: Bool { range != .oneDay && rangeChart?.nextBefore != nil }
 
   /// After the link to the bot comes back: reads at once what a cut left unread (a failed load, or
   /// a day, symbol, range or interval chosen while the link was down), instead of waiting for the

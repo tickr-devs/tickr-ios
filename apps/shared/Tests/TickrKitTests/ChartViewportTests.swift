@@ -91,4 +91,47 @@ struct ChartViewportTests {
     #expect(viewport.scroll == Self.origin)
     #expect(viewport.showsEnd(chart))
   }
+
+  /// `count` M1 candles of 1.0 from `offset` minutes after `origin` (negative: before it).
+  func series(_ count: Int, offset: Int) -> ChartSeries {
+    let one = 1.0
+    let candles = (0..<count).map { index in
+      let start = Self.origin.addingTimeInterval(Double(index + offset) * Self.minute)
+      return Candle(start: start, end: start.addingTimeInterval(Self.minute), open: one, high: one, low: one,
+        close: one, volume: one)
+    }
+    return ChartSeries(candles: candles, interval: .m1)
+  }
+
+  @Test("Older candles put in front move the window with the candles it showed")
+  func olderCandlesKeepTheWindow() {
+    var viewport = ChartViewport()
+    let shown = series(100, offset: 10)
+    viewport.fit(shown, slots: 100)
+    viewport.zoom(by: 0.2, shown)
+    viewport.scroll = Self.origin.addingTimeInterval(40 * Self.minute)
+    // Ten older candles in front: in drawn time every candle moved 20 minutes earlier.
+    let joined = series(110, offset: -20)
+    #expect(ChartPaging.added(joined.candles, before: shown.candles) == 10)
+    viewport.take(joined, slots: 110, previous: shown)
+    #expect(viewport.scroll == Self.origin.addingTimeInterval(20 * Self.minute))
+    // The zoom reaches out over all 110 candles, and the window is not taken for fitted.
+    #expect(!viewport.isFitted)
+    viewport.zoom(to: 1_000, keeping: 0, joined)
+    #expect(viewport.visible == 110)
+    // A new candle at the end is no candle in front.
+    #expect(ChartPaging.added(series(101, offset: 10).candles, before: shown.candles) == nil)
+  }
+
+  @Test("The window nears the start within one screen of the first candle")
+  func nearsStart() {
+    var viewport = ChartViewport()
+    let chart = series(200)
+    viewport.fit(chart, slots: 200)
+    viewport.zoom(by: 0.2, chart)
+    viewport.followEnd(chart)
+    #expect(!viewport.nearsStart(chart))
+    viewport.scroll = Self.origin.addingTimeInterval(10 * Self.minute)
+    #expect(viewport.nearsStart(chart))
+  }
 }

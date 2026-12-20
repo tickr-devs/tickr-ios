@@ -75,6 +75,12 @@ public struct ChartViewport: Equatable, Sendable {
     scroll = first.start
   }
 
+  /// Whether the window reaches within one screen of the first candle: time to read older ones.
+  public func nearsStart(_ series: ChartSeries) -> Bool {
+    guard let first = series.candles.first else { return false }
+    return scroll <= first.start.addingTimeInterval(window(series))
+  }
+
   public init() {}
 
   /// Whether the whole range is on screen: as the chart opened, or zoomed all the way out again.
@@ -85,6 +91,14 @@ public struct ChartViewport: Equatable, Sendable {
   /// window that showed the newest candle follows it to the right edge, any other stays where
   /// it was scrolled. `previous` is the series before the read.
   public mutating func take(_ series: ChartSeries, slots: Int, previous: ChartSeries?) {
+    if !isFitted, let previous, let shift = ChartPaging.shift(series.candles, after: previous.candles) {
+      // Older candles came in front (scrolling back): the drawn times all moved, so the window
+      // moves with the candles it showed.
+      scroll = scroll.addingTimeInterval(shift)
+      // The zoom may now reach out over the older candles too.
+      most = max(most, Double(max(slots, series.candles.count)))
+      return
+    }
     if isFitted {
       fit(series, slots: slots)
     } else if let previous, showsEnd(previous) {
