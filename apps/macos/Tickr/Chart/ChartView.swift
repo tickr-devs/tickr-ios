@@ -2,8 +2,8 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Chart screen: the symbol with its last price and the pointed candle's values on top, the range,
-/// interval, chart type, zoom and study chips under it, then the candles of the shown day (or a
+/// Chart screen: the symbol with its last price and the pointed candle's values on top, the period
+/// row, the chart type and the chart tools under it, then the candles of the shown day (or a
 /// longer range) with the bot's lines, its trades and the open position's entry and stop, in a
 /// card. Beside it, the rail: the symbols to pick from, what the strategy decided at the pointed
 /// candle, and the open position. Live days refresh as new M1 bars arrive.
@@ -19,6 +19,8 @@ struct ChartView: View {
   @AppStorage(Keys.symbol) private var picked = ""
   @AppStorage(Keys.timeframe) private var timeframe: Timeframe = ChartRange.oneDay.openingInterval
   @AppStorage(Keys.range) private var range: ChartRange = .oneDay
+  /// The minutes chip's last choice, kept while a longer period is shown.
+  @AppStorage(Keys.minutes) private var minutes: Timeframe = ChartRange.oneDay.openingInterval
   @AppStorage(Keys.vwap) private var showVWAP = true
   @AppStorage(Keys.fastEMA) private var showFastEMA = true
   @AppStorage(Keys.slowEMA) private var showSlowEMA = true
@@ -34,6 +36,12 @@ struct ChartView: View {
   @AppStorage(Keys.stochastic) private var showStochastic = false
   @AppStorage(Keys.obv) private var showOBV = false
   @AppStorage(Keys.marks) private var showMarks = true
+  @AppStorage(Keys.orderLines) private var showOrderLines = true
+  @AppStorage(Keys.extremes) private var showExtremes = true
+  /// The minutes popover is open.
+  @State private var showsMinutes = false
+  /// The chart tools are open.
+  @State private var showsTools = false
   @AppStorage(Keys.decisions) private var showDecisions = true
 
   /// Settings keys of the chart's choices; Trades sets `symbol` for "Show on Chart".
@@ -44,6 +52,8 @@ struct ChartView: View {
     static let timeframe = "chart.timeframe"
     /// How far back the chart reaches.
     static let range = "chart.range"
+    /// The minutes chip's candle length.
+    static let minutes = "chart.minutes"
     /// Whether the VWAP line is drawn.
     static let vwap = "chart.vwap"
     /// Whether the fast EMA line is drawn.
@@ -68,8 +78,12 @@ struct ChartView: View {
     static let stochastic = "chart.stochastic"
     /// Whether the on-balance volume pane is shown.
     static let obv = "chart.obv"
-    /// Whether the trades, the position's levels and the decisions are drawn on the price pane.
+    /// Whether the trades and the decisions are drawn on the price pane.
     static let marks = "chart.marks"
+    /// Whether the open position's entry and stop lines are drawn, labeled.
+    static let orderLines = "chart.orderLines"
+    /// Whether the highest and lowest price on screen are marked.
+    static let extremes = "chart.extremes"
     /// Whether the rail (symbols, the explain card, the position) is shown beside the chart.
     static let decisions = "chart.decisions"
   }
@@ -79,12 +93,9 @@ struct ChartView: View {
 
   /// Settings keys of the study panes under the price pane (`CandleChart`'s `PaneStack`).
   static let paneKeys = [Keys.volume, Keys.atr, Keys.rsi, Keys.macd, Keys.stochastic, Keys.obv]
-  /// Rows of controls the window's least height holds: the range, interval and style chips
-  /// wrapped onto two rows (the controls' narrow form) and the study chips on two. At the
-  /// window's least width (841 points, the rail open) the study chips took two rows (read from
-  /// the window on main and with the OBV chip, 2026-12-20); at 1280 points the OBV chip moved
-  /// TRADES onto a second row too.
-  static let leastControlRows = 4
+  /// Rows of controls the window's least height holds: the period chips, then the chart type,
+  /// the tools, zoom and the rail on a second row (the controls' narrow form).
+  static let leastControlRows = 2
   /// Height of the history scroller's small slider, in points: AppKit's small slider, read with
   /// Accessibility (2026-11-16).
   static let scrollerHeight: CGFloat = 14
@@ -126,6 +137,7 @@ struct ChartView: View {
   static let fitSymbol = "arrow.up.left.and.arrow.down.right"
   static let railSymbol = "sidebar.trailing"
   static let menuSymbol = "chevron.down"
+  static let toolsSymbol = "slider.horizontal.3"
 
   /// What a read depends on: a change starts a new read and forgets the old bars.
   private struct LoadKey: Equatable {
@@ -174,8 +186,11 @@ struct ChartView: View {
     }
     .padding(Tokens.Space.l)
     .animation(Tokens.Motion.standard, value: showDecisions)
-    // Mockup v113: a range opens on its own interval (Day 5m, 5D 30m).
-    .onChange(of: range) { _, new in timeframe = new.openingInterval }
+    // A range and interval kept from before the period row (five days, a year of weeks) show as
+    // the minutes chip's choice instead.
+    .onAppear {
+      if period == nil { choose(.minutes(shownMinutes)) }
+    }
     // Back from a cut: a chart whose read failed while the link was down is read again at once
     // (a recorded day or a daily range has no next reload of its own).
     .onChange(of: model.connectionState.failure == nil) { _, up in
@@ -386,36 +401,28 @@ struct ChartView: View {
 
   // MARK: Controls
 
-  /// The range, interval and chart type chips with zoom, the live pill and the rail on the right;
-  /// the study chips under them, wrapping in a narrow window.
+  /// The period row (the minutes chip, then Daily, Weekly, Monthly, Quarterly), the chart type
+  /// and the chart tools, with zoom, the rail and the live pill on the right; in a narrow window
+  /// the chart type and everything after it wrap onto a second row.
   private var controls: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      // One row while it fits; in a narrow window the chips wrap onto a second row instead of
-      // being squeezed into empty ovals.
-      ViewThatFits(in: .horizontal) {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Tokens.Space.xs) {
+        periodChips.fixedSize()
+        separator
+        kindButton.fixedSize()
+        toolsButton.fixedSize()
+        Spacer(minLength: Tokens.Space.s)
+        tools
+      }
+      VStack(alignment: .leading, spacing: Tokens.Space.s) {
+        periodChips.fixedSize()
         HStack(spacing: Tokens.Space.xs) {
-          rangeChips.fixedSize()
-          separator
-          intervalChips.fixedSize()
-          separator
           kindButton.fixedSize()
+          toolsButton.fixedSize()
           Spacer(minLength: Tokens.Space.s)
           tools
         }
-        VStack(alignment: .leading, spacing: Tokens.Space.s) {
-          HStack(spacing: Tokens.Space.xs) {
-            rangeChips.fixedSize()
-            separator
-            intervalChips.fixedSize()
-          }
-          HStack(spacing: Tokens.Space.xs) {
-            kindButton.fixedSize()
-            Spacer(minLength: Tokens.Space.s)
-            tools
-          }
-        }
       }
-      indicatorToggles
     }
     .fixedSize(horizontal: false, vertical: true)
   }
@@ -438,38 +445,68 @@ struct ChartView: View {
       .padding(.horizontal, Tokens.Space.xs)
   }
 
-  /// The range as the apps' segmented switch (`.u-seg.mac.fit` on the Chart board).
-  private var rangeChips: some View {
-    SegmentSwitch(options: ChartRange.offered.map { ($0, Text(Self.title($0))) }, selection: $range, fit: true)
-      .tip(Text(L10n.Chart.rangeHelp))
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel(Text(L10n.Chart.rangeLabel))
+  /// The shown period; nil for a range and interval no period reads (kept from before the period
+  /// row until the screen appears).
+  private var period: ChartPeriod? { ChartPeriod(range: range, timeframe: interval) }
+
+  /// The minutes chip's candle length: the last one chosen while the period row offers it.
+  private var shownMinutes: Timeframe {
+    ChartPeriod.minuteChoices.contains(minutes) ? minutes : ChartRange.oneDay.openingInterval
   }
 
-  /// "Day", "5D", "1M": the range as charting apps name it.
-  static func title(_ range: ChartRange) -> LocalizedStringResource {
-    switch range {
-    case .oneDay: L10n.Chart.rangeDay
-    case .fiveDays: L10n.Chart.rangeFiveDays
-    case .oneMonth: L10n.Chart.rangeOneMonth
-    case .threeMonths: L10n.Chart.rangeThreeMonths
-    case .oneYear: L10n.Chart.rangeOneYear
-    case .fiveYears: L10n.Chart.rangeFiveYears
-    }
+  /// Shows `period`: its range in its candle length.
+  private func choose(_ period: ChartPeriod) {
+    if case .minutes(let timeframe) = period { minutes = timeframe }
+    range = period.range
+    timeframe = period.timeframe
   }
 
-  /// The range's intervals to pick from; a range with one (a month: daily) shows it as the one
-  /// selected chip.
-  private var intervalChips: some View {
+  /// The minutes chip ("1m ▾", which opens the candle lengths of one day in a popover), then the
+  /// longer periods.
+  private var periodChips: some View {
     HStack(spacing: Tokens.Space.xs) {
-      ForEach(range.intervals) { item in
-        Button { timeframe = item } label: { Text(Self.title(item)) }
-          .buttonStyle(.chip(selected: interval == item))
+      Button { showsMinutes = true } label: {
+        HStack(spacing: Tokens.Space.xxs) {
+          Text(Self.title(shownMinutes))
+          Image(systemName: Self.menuSymbol)
+            .imageScale(.small)
+        }
+      }
+      .buttonStyle(.chip(selected: period?.isMinutes ?? false))
+      .tip(Text(L10n.Chart.minutesPerCandle))
+      .accessibilityLabel(Text(L10n.Chart.minutesPerCandle))
+      .accessibilityValue(Text(Self.title(shownMinutes)))
+      .choicePanel(isPresented: $showsMinutes) { popover in
+        ChoicePanel(title: L10n.Chart.minutesPerCandle, popover: popover) { showsMinutes = false } content: {
+          ChipFlow(spacing: Tokens.Space.s) {
+            ForEach(ChartPeriod.minuteChoices) { item in
+              Button {
+                showsMinutes = false
+                choose(.minutes(item))
+              } label: {
+                Text(Self.title(item))
+              }
+              .buttonStyle(.chip(selected: period == .minutes(item)))
+            }
+          }
+        }
+      }
+      ForEach(ChartPeriod.longer, id: \.self) { item in
+        Button { choose(item) } label: { Text(Self.title(item)) }
+          .buttonStyle(.chip(selected: period == item))
       }
     }
-    .tip(Text(L10n.Chart.timeframeHelp))
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(Text(L10n.Chart.timeframeLabel))
+  }
+
+  /// "Daily", "Weekly", "Monthly", "Quarterly"; the minutes as their interval ("5m").
+  static func title(_ period: ChartPeriod) -> LocalizedStringResource {
+    switch period {
+    case .minutes(let timeframe): title(timeframe)
+    case .day: L10n.Chart.periodDaily
+    case .week: L10n.Chart.periodWeekly
+    case .month: L10n.Chart.periodMonthly
+    case .quarter: L10n.Chart.periodQuarterly
+    }
   }
 
   /// "1m", "5m", "1h": the interval as charting apps name it.
@@ -506,6 +543,25 @@ struct ChartView: View {
   /// Side of the chart type's drawing on its chip, in points.
   static let kindGlyphSide: CGFloat = 14
 
+  /// The chart tools' button, selected while their popover is open.
+  private var toolsButton: some View {
+    chip(Self.toolsSymbol, title: L10n.Chart.tools, selected: showsTools) { showsTools = true }
+      .tip(Text(L10n.Chart.tools))
+      .choicePanel(isPresented: $showsTools) { _ in
+        ChartToolsPanel(showsDay: showsDay, backToLive: backToLive) { showsTools = false }
+      }
+  }
+
+  /// Back to the whole range with the newest candle, the view a chart opens on; nil while it is
+  /// already there.
+  private var backToLive: (@MainActor () -> Void)? {
+    guard viewport.canFit(total: candleCount) else { return nil }
+    return {
+      showsTools = false
+      withAnimation(Tokens.Motion.quick) { viewport.fit() }
+    }
+  }
+
   /// A chip showing one symbol, named for VoiceOver.
   private func chip(
     _ systemImage: String, title: LocalizedStringResource, selected: Bool = false, action: @escaping () -> Void
@@ -513,53 +569,6 @@ struct ChartView: View {
     Button(action: action) { Image(systemName: systemImage) }
       .buttonStyle(.chip(selected: selected))
       .accessibilityLabel(Text(title))
-  }
-
-  /// Lines over the price (the bot's own first, then the studies), then the panes below it, then
-  /// the trade marks, each group named as in the design.
-  private var indicatorToggles: some View {
-    ChipFlow(spacing: Tokens.Space.xs) {
-      caption(L10n.Chart.onPrice, help: L10n.Chart.onPriceHelp)
-      Toggle(isOn: $showVWAP) { Text(L10n.Chart.vwap) }
-        .tip(Text(L10n.Chart.vwapHelp))
-      Toggle(isOn: $showFastEMA) { Text(L10n.Chart.ema(Indicators.fastEMAPeriod)) }
-        .tip(Text(L10n.Chart.emaHelp(Indicators.fastEMAPeriod)))
-      Toggle(isOn: $showSlowEMA) { Text(L10n.Chart.ema(Indicators.slowEMAPeriod)) }
-        .tip(Text(L10n.Chart.emaHelp(Indicators.slowEMAPeriod)))
-      Toggle(isOn: $showMovingAverages) { Text(L10n.Chart.movingAverageChip) }
-        .tip(Text(L10n.Chart.movingAverageHelp))
-      Toggle(isOn: $showBollinger) { Text(L10n.Chart.bollinger) }
-        .tip(Text(L10n.Chart.bollingerHelp(Studies.bollingerPeriod)))
-      separator
-      caption(L10n.Chart.panes, help: L10n.Chart.panesHelp)
-      Toggle(isOn: $showVolume) { Text(L10n.Chart.volume) }
-      Toggle(isOn: $showATR) { Text(L10n.Chart.atrChip) }
-        .tip(Text(L10n.Chart.atr(Indicators.atrPeriod)))
-      Toggle(isOn: $showRSI) { Text(L10n.Chart.rsiChip) }
-        .tip(Text(L10n.Chart.rsiHelp(Studies.rsiPeriod)))
-      Toggle(isOn: $showMACD) { Text(L10n.Chart.macd) }
-        .tip(Text(L10n.Chart.macdHelp(Studies.macdFast, Studies.macdSlow, Studies.macdSignal)))
-      Toggle(isOn: $showStochastic) { Text(L10n.Chart.stochastic) }
-        .tip(Text(L10n.Chart.stochasticHelp(Studies.stochasticPeriod, Studies.stochasticSmoothing)))
-      Toggle(isOn: $showOBV) { Text(L10n.Chart.obv) }
-        .tip(Text(L10n.Chart.obvHelp))
-      separator
-      Toggle(isOn: $showMarks) { Text(L10n.Chart.tradesChip) }
-        .tip(Text(L10n.Chart.tradesChipHelp))
-        .disabled(!showsDay)
-    }
-    .toggleStyle(.chip)
-  }
-
-  /// A group's name in the study chips ("ON PRICE", "PANES").
-  private func caption(_ title: LocalizedStringResource, help: LocalizedStringResource) -> some View {
-    Text(title)
-      .textCase(.uppercase)
-      .font(Tokens.Typography.annotationBold)
-      .tracking(Tokens.Typography.labelTracking)
-      .foregroundStyle(Palette.textQuaternary)
-      .padding(.trailing, Tokens.Space.xxs)
-      .tip(Text(help))
   }
 
   private var zoomButtons: some View {
@@ -655,8 +664,10 @@ struct ChartView: View {
 
   private var candleCount: Int { plot?.candles.count ?? 0 }
 
-  /// Whether the trades, levels and decisions are drawn: one day only, while TRADES is on.
+  /// Whether the trades and decisions are drawn: one day only, while Trades is on.
   private var marked: Bool { showsDay && showMarks }
+  /// Whether the position's lines are drawn: one day only, while Order lines is on.
+  private var ordersDrawn: Bool { showsDay && showOrderLines }
 
   @ViewBuilder private var content: some View {
     if let symbol, let plot {
@@ -665,11 +676,12 @@ struct ChartView: View {
         lines: ChartLines(
           kind: kind, vwap: showVWAP, fastEMA: showFastEMA, slowEMA: showSlowEMA,
           movingAverages: showMovingAverages, bollinger: showBollinger, volume: showVolume,
-          macd: showMACD, rsi: showRSI, stochastic: showStochastic, obv: showOBV, atr: showATR),
+          macd: showMACD, rsi: showRSI, stochastic: showStochastic, obv: showOBV, atr: showATR,
+          extremes: showExtremes),
         marks: marked ? ChartMarkers.marks(trades: model.shownTrades.filter { $0.symbol == symbol },
           place: plot.drawnTime) : [],
         // The position's lines start at its entry minute: on one day only, as its trades.
-        levels: marked ? ChartMarkers.levels(position: model.positions.first { $0.id == symbol },
+        levels: ordersDrawn ? ChartMarkers.levels(position: model.positions.first { $0.id == symbol },
           place: plot.drawnTime) : [],
         decisions: marked
           ? ChartMarkers.decisionMarks(decisions: chart.decisions?.decisions ?? [], real: plot.real,
@@ -814,6 +826,8 @@ struct ChartLines: Equatable {
   /// The on-balance volume pane.
   let obv: Bool
   let atr: Bool
+  /// The highest and lowest price on screen, marked on the price axis.
+  let extremes: Bool
 }
 
 /// The visible window of the chart: how many candles fit, and where it is scrolled.

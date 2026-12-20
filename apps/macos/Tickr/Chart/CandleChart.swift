@@ -404,6 +404,7 @@ struct CandleChart: View {
     // A high or low next to a plate (the last price at the day's high) would sit under it.
     let span = priceScale
     let clearance = (span.upperBound - span.lowerBound) * Self.tagClearance
+    guard lines.extremes else { return tags }
     let extremes = Self.extremeTags(drawnCandles, in: visibleIndices).filter { extreme in
       !tags.contains { abs($0.value - extreme.value) < clearance }
     }

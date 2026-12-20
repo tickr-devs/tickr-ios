@@ -1083,10 +1083,6 @@ enum L10n {
     static var symbol: LocalizedStringResource {
       LocalizedStringResource("chart.symbol", defaultValue: "Symbol", bundle: L10n.bundle)
     }
-    /// Label of the interval (candle length) picker.
-    static var timeframeLabel: LocalizedStringResource {
-      LocalizedStringResource("chart.timeframeLabel", defaultValue: "Interval", bundle: L10n.bundle)
-    }
     /// An interval segment: candle length in minutes.
     static func intervalMinutes(_ minutes: Int) -> LocalizedStringResource {
       LocalizedStringResource("chart.intervalMinutes", defaultValue: "\(minutes)m", bundle: L10n.bundle)
@@ -1108,35 +1104,6 @@ enum L10n {
     static var intervalQuarter: LocalizedStringResource {
       LocalizedStringResource("chart.intervalQuarter", defaultValue: "Q", bundle: L10n.bundle)
     }
-    /// Label of the range picker (how far back the chart reaches).
-    static var rangeLabel: LocalizedStringResource {
-      LocalizedStringResource("chart.rangeLabel", defaultValue: "Range", bundle: L10n.bundle)
-    }
-    /// Tooltip of the range picker.
-    static var rangeHelp: LocalizedStringResource {
-      LocalizedStringResource("chart.rangeHelp",
-        defaultValue: "How far back the chart reaches: the shown day, five sessions, or months of daily candles",
-        bundle: L10n.bundle)
-    }
-    /// Range segments: the shown day, five sessions, one and three months, one year.
-    static var rangeDay: LocalizedStringResource {
-      LocalizedStringResource("chart.range.day", defaultValue: "Day", bundle: L10n.bundle)
-    }
-    static var rangeFiveDays: LocalizedStringResource {
-      LocalizedStringResource("chart.range.fiveDays", defaultValue: "5D", bundle: L10n.bundle)
-    }
-    static var rangeOneMonth: LocalizedStringResource {
-      LocalizedStringResource("chart.range.oneMonth", defaultValue: "1M", bundle: L10n.bundle)
-    }
-    static var rangeThreeMonths: LocalizedStringResource {
-      LocalizedStringResource("chart.range.threeMonths", defaultValue: "3M", bundle: L10n.bundle)
-    }
-    static var rangeOneYear: LocalizedStringResource {
-      LocalizedStringResource("chart.range.oneYear", defaultValue: "1Y", bundle: L10n.bundle)
-    }
-    static var rangeFiveYears: LocalizedStringResource {
-      LocalizedStringResource("chart.range.fiveYears", defaultValue: "5Y", bundle: L10n.bundle)
-    }
     /// Market data (GET /chart) could not be read for a range beyond one day.
     static var candlesUnavailableDetail: LocalizedStringResource {
       LocalizedStringResource("chart.candlesUnavailableDetail", defaultValue: "Market data is not available",
@@ -1147,10 +1114,6 @@ enum L10n {
       LocalizedStringResource("chart.noCandlesDetail",
         defaultValue: "Market data has no candles for this symbol and range: \(cause)",
         bundle: L10n.bundle)
-    }
-    /// Tooltip of the interval picker.
-    static var timeframeHelp: LocalizedStringResource {
-      LocalizedStringResource("chart.timeframeHelp", defaultValue: "Candle length", bundle: L10n.bundle)
     }
     /// Plotted series name of the close line (VoiceOver).
     static var closeLine: LocalizedStringResource {
@@ -1368,16 +1331,9 @@ enum L10n {
     static var onPrice: LocalizedStringResource {
       LocalizedStringResource("chart.onPrice", defaultValue: "On price", bundle: L10n.bundle)
     }
-    static var onPriceHelp: LocalizedStringResource {
-      LocalizedStringResource("chart.onPriceHelp", defaultValue: "Lines drawn over the price", bundle: L10n.bundle)
-    }
     /// Name of the study chips with a pane of their own.
     static var panes: LocalizedStringResource {
       LocalizedStringResource("chart.panes", defaultValue: "Panes", bundle: L10n.bundle)
-    }
-    static var panesHelp: LocalizedStringResource {
-      LocalizedStringResource("chart.panesHelp", defaultValue: "Indicators with a pane of their own under the price",
-        bundle: L10n.bundle)
     }
     /// Chip of the ATR pane.
     static var atrChip: LocalizedStringResource {
@@ -1403,10 +1359,66 @@ enum L10n {
     static var tradesChip: LocalizedStringResource {
       LocalizedStringResource("chart.tradesChip", defaultValue: "Trades", bundle: L10n.bundle)
     }
-    static var tradesChipHelp: LocalizedStringResource {
-      LocalizedStringResource("chart.tradesChipHelp",
-        defaultValue: "Show the bot's trades, its open position's levels and its decisions on the chart",
-        bundle: L10n.bundle)
+    /// Detail of the Trades switch in the chart tools.
+    static var tradesDetail: LocalizedStringResource {
+      LocalizedStringResource("chart.tools.trades.detail",
+        defaultValue: "The bot's buys, sells and decisions on the shown day", bundle: L10n.bundle)
+    }
+    /// The period row after the minutes chip: one candle a day, week, month or quarter.
+    static var periodDaily: LocalizedStringResource {
+      LocalizedStringResource("chart.period.daily", defaultValue: "Daily", bundle: L10n.bundle)
+    }
+    static var periodWeekly: LocalizedStringResource {
+      LocalizedStringResource("chart.period.weekly", defaultValue: "Weekly", bundle: L10n.bundle)
+    }
+    static var periodMonthly: LocalizedStringResource {
+      LocalizedStringResource("chart.period.monthly", defaultValue: "Monthly", bundle: L10n.bundle)
+    }
+    static var periodQuarterly: LocalizedStringResource {
+      LocalizedStringResource("chart.period.quarterly", defaultValue: "Quarterly", bundle: L10n.bundle)
+    }
+    /// The minutes chip's popover, and its name for VoiceOver.
+    static var minutesPerCandle: LocalizedStringResource {
+      LocalizedStringResource("chart.minutesPerCandle", defaultValue: "Minutes per candle", bundle: L10n.bundle)
+    }
+    /// The chart tools' popover, its button, and its rows.
+    static var tools: LocalizedStringResource {
+      LocalizedStringResource("chart.tools", defaultValue: "Chart tools", bundle: L10n.bundle)
+    }
+    static var indicators: LocalizedStringResource {
+      LocalizedStringResource("chart.indicators", defaultValue: "Indicators", bundle: L10n.bundle)
+    }
+    static func indicatorsOn(_ count: Int) -> LocalizedStringResource {
+      LocalizedStringResource("chart.tools.indicatorsOn",
+        defaultValue: "On: \(count) · on the price or in a pane of its own", bundle: L10n.bundle)
+    }
+    static var orderLines: LocalizedStringResource {
+      LocalizedStringResource("chart.tools.orderLines", defaultValue: "Order lines", bundle: L10n.bundle)
+    }
+    static var orderLinesDetail: LocalizedStringResource {
+      LocalizedStringResource("chart.tools.orderLines.detail",
+        defaultValue: "The position and its stop, labeled", bundle: L10n.bundle)
+    }
+    static var highLow: LocalizedStringResource {
+      LocalizedStringResource("chart.tools.highLow", defaultValue: "High and low", bundle: L10n.bundle)
+    }
+    static var highLowDetail: LocalizedStringResource {
+      LocalizedStringResource("chart.tools.highLow.detail",
+        defaultValue: "Marks of the highest and lowest price on screen", bundle: L10n.bundle)
+    }
+    static var volumeDetail: LocalizedStringResource {
+      LocalizedStringResource("chart.tools.volume.detail", defaultValue: "Bars under the price", bundle: L10n.bundle)
+    }
+    static var backToLive: LocalizedStringResource {
+      LocalizedStringResource("chart.tools.backToLive", defaultValue: "Back to live", bundle: L10n.bundle)
+    }
+    static var backToLiveDetail: LocalizedStringResource {
+      LocalizedStringResource("chart.tools.backToLive.detail",
+        defaultValue: "The chart as it opened, with the newest candle", bundle: L10n.bundle)
+    }
+    /// The Indicators panel's way back to the chart tools, for VoiceOver.
+    static var toolsBack: LocalizedStringResource {
+      LocalizedStringResource("chart.tools.back", defaultValue: "Back to chart tools", bundle: L10n.bundle)
     }
     /// Help of the symbol menu in the header.
     static var symbolHelp: LocalizedStringResource {
