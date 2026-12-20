@@ -1317,9 +1317,9 @@ struct ChartReadout: View {
     if let index = pointed ?? series.candles.indices.last {
       let candle = series.candles[index]
       let shapes = plot.readoutShapes
-      // Always one line at one width while the pointer moves (as on the
-      // iPhone): each figure keeps the width of the widest of its column on the whole chart
-      // (`SteadyFigure`); where the line does not fit across, its gaps tighten. Nothing is cut.
+      // One width while the pointer moves: each figure keeps the width of the widest of its
+      // column on the whole chart (`SteadyFigure`); where the line does not fit across, its gaps
+      // tighten. Nothing is cut.
       #if os(macOS)
       // The window's least height holds one header line: the line never wraps on the Mac.
       OneLineFit(font: Tokens.Typography.annotation, compactFont: Tokens.Typography.annotation,
