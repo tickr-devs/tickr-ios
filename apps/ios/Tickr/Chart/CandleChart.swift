@@ -1013,7 +1013,8 @@ struct CandleChart: View {
     if let price = position.stop.price {
       let protected = position.stop.state.isProtected
       levels.append(.init(price: ChartFormat.double(price),
-        label: ChartText.stopLine(position.quantity.text, Money.price(price.value)), color: Self.stopColour(protected: protected), textColor: protected ? Palette.lossText : Palette.warningText))
+        label: ChartText.stopLine(position.quantity.text, Money.price(price.value)),
+        color: Self.stopColour(protected: protected), textColor: protected ? Palette.lossText : Palette.warningText))
     }
     return levels
   }

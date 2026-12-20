@@ -91,8 +91,9 @@ public enum MarkPlateLayout {
       (one.glyphs, one.candles) < (other.glyphs, other.candles)
     }
 
-    static func + (one: Cover, other: Cover) -> Cover {
-      Cover(glyphs: one.glyphs + other.glyphs, candles: one.candles + other.candles)
+    static func += (one: inout Cover, other: Cover) {
+      one.glyphs += other.glyphs
+      one.candles += other.candles
     }
   }
 
@@ -115,7 +116,7 @@ public enum MarkPlateLayout {
       if let choice = free.min(by: { $0.cover < $1.cover }) {
         taken.append(choice.rect)
         centres[option.id] = CGPoint(x: choice.rect.midX, y: choice.rect.midY)
-        cover = cover + choice.cover
+        cover += choice.cover
       }
     }
     return (centres, cover)
