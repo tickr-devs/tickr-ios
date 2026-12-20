@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import TickrDesign
 
@@ -15,5 +16,22 @@ import Testing
     #expect(BaselineTint.levelStop(closes: [5, 5], level: 5) == 1)
     #expect(BaselineTint.levelStop(closes: [5, 5], level: 6) == 0)
     #expect(BaselineTint.levelStop(closes: [], level: 6) == 1)
+  }
+}
+
+@Suite struct BaselineCrossingTests {
+  private let start = Date(timeIntervalSinceReferenceDate: 0)
+
+  @Test func aPointIsAddedWhereTheLineCrossesTheLevel() {
+    let closes = [(start, 12.0), (start.addingTimeInterval(60), 8.0), (start.addingTimeInterval(120), 9.0)]
+    let points = BaselineTint.crossings(closes.map { (time: $0.0, price: $0.1) }, level: 10)
+    #expect(points.map(\.price) == [12, 10, 8, 9])
+    #expect(points[1].time == start.addingTimeInterval(30))
+  }
+
+  @Test func touchingTheLevelAddsNothing() {
+    let closes = [(start, 12.0), (start.addingTimeInterval(60), 10.0), (start.addingTimeInterval(120), 8.0)]
+    let points = BaselineTint.crossings(closes.map { (time: $0.0, price: $0.1) }, level: 10)
+    #expect(points.map(\.price) == [12, 10, 8])
   }
 }
