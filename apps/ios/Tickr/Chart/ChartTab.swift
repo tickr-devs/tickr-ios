@@ -638,8 +638,8 @@ private struct SymbolChips: View {
   }
 }
 
-/// Timeframe, candles or a line, zoom and the way back to the newest candle, then which lines the
-/// chart draws.
+/// Timeframe, chart type, zoom and the way back to the newest candle, then which lines the chart
+/// draws.
 private struct ChartControls: View {
   let chart: ChartModel
   /// The drawn candles; nil while they load, when zoom and LIVE wait dimmed.
@@ -650,6 +650,8 @@ private struct ChartControls: View {
   @State private var showsMore = false
   /// The chart-type choice is open.
   @State private var showsKinds = false
+  /// Side of the chart type's drawing on its chip, growing with the chip's text.
+  @ScaledMetric(relativeTo: .callout) private var kindGlyphSide = ChartControls.kindGlyphSide
 
   var body: some View {
     @Bindable var chart = chart
@@ -819,7 +821,7 @@ private struct ChartControls: View {
       showsKinds = true
     } label: {
       HStack(spacing: Tokens.Space.xs) {
-        DesignGlyphView(lines.kind.glyph, side: Self.kindGlyphSide)
+        DesignGlyphView(lines.kind.glyph, side: kindGlyphSide)
         Text(lines.kind.title)
         Image(systemName: Self.menuSymbol)
           .imageScale(.small)
@@ -831,7 +833,7 @@ private struct ChartControls: View {
     .chartKindSheet(isPresented: $showsKinds, selection: $lines.kind)
   }
 
-  /// Side of the chart type's drawing on its chip, in points.
+  /// Side of the chart type's drawing on its chip at the default text size, in points.
   static let kindGlyphSide: CGFloat = 16
 
   /// A line's chip: the apps' on/off chip (`.toggleStyle(.chip)`), chosen while the chart draws it.

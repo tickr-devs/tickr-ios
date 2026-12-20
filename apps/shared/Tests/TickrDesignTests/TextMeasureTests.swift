@@ -20,13 +20,19 @@ import Testing
     #expect(TextMeasure.width("", font: Self.font()) == 0)
   }
 
-  /// The two line heights the Mac's Chart screen is sized by (`ChartView.leastHeight`), as
-  /// measured on macOS 27.
+  /// The measures the Mac's Chart screen is sized by (`ChartView.leastHeight`), as measured on
+  /// macOS 27: the symbol's and the chips' lines, and the header where the readout beside the
+  /// symbol wraps (its first line on the symbol's baseline, its second a line and a descent
+  /// below it), which is taller than the symbol's line.
   @Test func lineHeightIsTheDrawnLine() {
     let symbol = PlatformFont.monospacedSystemFont(ofSize: Tokens.Typography.metricSize, weight: .bold)
     let chip = PlatformFont.monospacedSystemFont(ofSize: Tokens.Typography.labelSize, weight: .semibold)
+    let readout = PlatformFont.monospacedSystemFont(ofSize: Tokens.Typography.annotationSize, weight: .regular)
     #expect(TextMeasure.lineHeight(symbol) == 29)
     #expect(TextMeasure.lineHeight(chip) == 14)
+    #expect(TextMeasure.lineHeight(readout) == 13)
+    let wrapped = symbol.ascender + TextMeasure.lineHeight(readout) - readout.descender
+    #expect(wrapped.rounded(.up) == 39)
   }
 
   /// The Overview's stage cells are measured while other threads lay out text: every thread

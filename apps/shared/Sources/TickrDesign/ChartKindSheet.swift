@@ -43,7 +43,7 @@ public struct ChartKindSheet: View {
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      header
+      ChoiceHeader(title: ChartKindWords.title, close: close)
       ScrollView {
         LazyVGrid(
           columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.s), count: columns),
@@ -59,6 +59,7 @@ public struct ChartKindSheet: View {
     }
     .padding([.horizontal, .top], Tokens.Space.l)
     .frame(width: popover ? Tokens.Size.popover : nil)
+    .frame(maxHeight: popover ? ChoiceLook.popoverHeight : nil)
     .background(Palette.surface)
     .accessibilityElement(children: .contain)
   }
@@ -67,25 +68,6 @@ public struct ChartKindSheet: View {
   /// across would break the names inside words.
   private var columns: Int {
     typeSize.isAccessibilitySize ? 1 : ChartKindLook.columns
-  }
-
-  /// The title, then a round X.
-  private var header: some View {
-    HStack(alignment: .top, spacing: Tokens.Space.s) {
-      Text(ChartKindWords.title)
-        .font(Tokens.Typography.heading)
-        .foregroundStyle(Palette.textPrimary)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityAddTraits(.isHeader)
-      Button(action: close) {
-        Image(systemName: ListCap.closeSymbol)
-      }
-      .buttonStyle(.icon(compact: true))
-      .keyboardShortcut(.cancelAction)
-      .help(Text(ListWords.closeHelp))
-      .accessibilityLabel(Text(ListWords.close))
-    }
   }
 
   /// One type: its drawing over its name; at accessibility text sizes a row, the drawing
@@ -130,51 +112,17 @@ enum ChartKindLook {
   static let glyphSide: CGFloat = 24
 }
 
-/// Presents a `ChartKindSheet`: a bottom sheet on the iPhone (a compact width), a popover from the
-/// view it is attached to on the iPad and the Mac. A choice closes it.
-struct ChartKindPresenter: ViewModifier {
-  @Binding var isPresented: Bool
-  @Binding var selection: ChartKind
-  #if os(iOS)
-  @Environment(\.horizontalSizeClass) private var sizeClass
-  #endif
-
-  /// The width is compact: a bottom sheet rather than a popover.
-  private var sheet: Bool {
-    #if os(iOS)
-    sizeClass == .compact
-    #else
-    false
-    #endif
-  }
-
-  func body(content: Content) -> some View {
-    content
-      .sheet(isPresented: sheet ? $isPresented : .constant(false)) {
-        kinds(popover: false)
-          .sheetFitsContent()
-          .presentationBackground(Palette.surface)
-      }
-      .popover(isPresented: sheet ? .constant(false) : $isPresented) {
-        kinds(popover: true)
-          .presentationCompactAdaptation(.popover)
-      }
-  }
-
-  private func kinds(popover: Bool) -> some View {
-    ChartKindSheet(selected: selection, popover: popover) {
-      isPresented = false
-    } choose: { kind in
-      isPresented = false
-      selection = kind
-    }
-  }
-}
-
 public extension View {
   /// Opens the chart-type choice from this view (its button) while `isPresented`: a bottom sheet
   /// on the iPhone, a popover on the iPad and the Mac (`ChartKindSheet`).
   func chartKindSheet(isPresented: Binding<Bool>, selection: Binding<ChartKind>) -> some View {
-    modifier(ChartKindPresenter(isPresented: isPresented, selection: selection))
+    modifier(ChoicePresentation(isPresented: isPresented, height: .fitted) { popover in
+      ChartKindSheet(selected: selection.wrappedValue, popover: popover) {
+        isPresented.wrappedValue = false
+      } choose: { kind in
+        isPresented.wrappedValue = false
+        selection.wrappedValue = kind
+      }
+    })
   }
 }
