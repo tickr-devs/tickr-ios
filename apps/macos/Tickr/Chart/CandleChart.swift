@@ -469,6 +469,9 @@ struct CandleChart: View {
     .font(Tokens.Typography.annotation)
     .foregroundStyle(Palette.textQuaternary)
     .padding(Tokens.Space.xs)
+    // Clear of the × at the top right: a long name (the volume's, at large text sizes on an
+    // iPad) wraps before it reaches the button.
+    .padding(.trailing, closePane == nil ? 0 : Self.axisLabelWidth + Tokens.Space.s + Tokens.Size.iconButtonCompact)
     .allowsHitTesting(false)
   }
 
@@ -556,15 +559,18 @@ struct CandleChart: View {
     }
   }
 
-  /// A study's value range over the candles on screen, padded like the prices; an empty study
-  /// gets one unit either side.
+  /// A study's value range over the candles on screen (`paneSpan(values:)`).
   private func paneSpan(_ lines: [[Double?]]) -> ClosedRange<Double> {
-    let values = visibleIndices.flatMap { index in lines.compactMap { $0.value(at: index) ?? nil } }
+    Self.paneSpan(values: visibleIndices.flatMap { index in lines.compactMap { $0.value(at: index) ?? nil } })
+  }
+
+  /// A study's value range, padded like the prices. One value or equal values (the first ATR of a
+  /// day, a flat OBV) get a range around them, so the scale reads near the value; an empty study
+  /// one unit either side of zero.
+  static func paneSpan(values: [Double]) -> ClosedRange<Double> {
     guard let low = values.min(), let high = values.max() else { return -1...1 }
-    // One value, or all equal (the first ATR of a day, a flat OBV): a range around it, so the
-    // scale reads near the value.
     guard high > low else {
-      let pad = low == 0 ? 1 : abs(low) * Self.flatPaneShare
+      let pad = low == 0 ? 1 : abs(low) * flatPaneShare
       return (low - pad)...(low + pad)
     }
     let pad = (high - low) * Tokens.Chart.pricePadding
@@ -1379,9 +1385,19 @@ struct ChartReadout: View {
       // One width while the pointer moves: each figure keeps the width of the widest of its
       // column on the whole chart (`SteadyFigure`); where the line does not fit across, its gaps
       // tighten. Nothing is cut.
-      // Where one line does not fit (the Mac's narrowest window, an iPad's large text sizes) the
-      // change and volume take a second line rather than running over the price. Two lines are
-      // no taller than the header's symbol line (`ChartView.leastHeight`).
+      #if os(macOS)
+      // The window's least height holds one header line: the line never wraps on the Mac.
+      OneLineFit(font: Tokens.Typography.annotation, compactFont: Tokens.Typography.annotation,
+        spacing: Tokens.Space.m, tightSpacing: Tokens.Space.s, alignment: .trailing) { spacing in
+        HStack(spacing: spacing) {
+          prices(index, candle, shapes)
+          rest(index, candle, shapes)
+        }
+        .modifier(Figures())
+      }
+      #else
+      // On an iPad the readout has a line of its own; at large text sizes the change and volume
+      // take a second one rather than running past the edge.
       OneLineFit(font: Tokens.Typography.annotation, compactFont: Tokens.Typography.annotation,
         spacing: Tokens.Space.m, tightSpacing: Tokens.Space.s, alignment: .trailing) { spacing in
         HStack(spacing: spacing) {
@@ -1396,6 +1412,7 @@ struct ChartReadout: View {
         }
         .modifier(Figures())
       }
+      #endif
     }
   }
 

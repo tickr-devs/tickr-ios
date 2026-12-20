@@ -96,6 +96,20 @@ struct ChartPlotTests {
     }
   }
 
+  @Test("A study pane's scale holds its line: equal values get a range around them, no values the unit range")
+  @MainActor
+  func flatPaneSpan() {
+    #expect(CandleChart.paneSpan(values: []) == -1...1)
+    #expect(CandleChart.paneSpan(values: [0, 0]) == -1...1)
+    for values in [[2.5], [2.5, 2.5], [-300_000, -300_000]] {
+      let span = CandleChart.paneSpan(values: values)
+      #expect(span.lowerBound < values[0] && values[0] < span.upperBound)
+      #expect(span.upperBound - span.lowerBound < abs(values[0]))
+    }
+    let spread = CandleChart.paneSpan(values: [1, 3])
+    #expect(spread.lowerBound < 1 && spread.upperBound > 3)
+  }
+
   @Test("Leaving a pane clears the hover only when the pointer is still in that pane")
   @MainActor
   func hoverAcrossPanes() {
