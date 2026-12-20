@@ -262,7 +262,11 @@ struct CandleChart: View {
       ForEach(lines.panes, id: \.self) { pane in
         paneChart(pane)
           .frame(height: Self.paneHeight)
-          .overlay(alignment: .topLeading) { legend(paneLegend(pane)) }
+          // Clear of the × and the scale, whatever the text size.
+          .overlay(alignment: .topLeading) {
+            legend(paneLegend(pane))
+              .padding(.trailing, axisWidth + (closePane == nil ? 0 : Tokens.Size.iconButtonCompact))
+          }
           .overlay(alignment: .topTrailing) { closeButton(pane) }
           .overlay(alignment: .top) {
             Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.hairline)
@@ -678,7 +682,7 @@ struct CandleChart: View {
           crosshair(candle)
         }
       }
-      .chartYScale(domain: .automatic(includesZero: false))
+      .chartYScale(domain: Self.paneDomain(atr.compactMap { $0 }))
       .modifier(PaneAxes(marks: .automatic(desiredCount: Self.paneAxisMarks)))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     case .obv:
@@ -689,7 +693,7 @@ struct CandleChart: View {
           crosshair(candle)
         }
       }
-      .chartYScale(domain: .automatic(includesZero: false))
+      .chartYScale(domain: Self.paneDomain(studies.obv.compactMap { $0 }))
       .modifier(PaneAxes(marks: .automatic(desiredCount: Self.paneAxisMarks), format: Volume.compact))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     }
@@ -707,9 +711,14 @@ struct CandleChart: View {
 
   /// MACD's value range on the whole day, with room above for the legend.
   private var macdDomain: ClosedRange<Double> {
-    let values = studies.macd.compactMap { $0 }.flatMap { [$0.macd, $0.signal, $0.histogram] }
+    Self.paneDomain(studies.macd.compactMap { $0 }.flatMap { [$0.macd, $0.signal, $0.histogram] })
+  }
+
+  /// A study line's value range on the whole day, with room above for the legend: the scale's
+  /// top label then sits below the pane's top edge, clear of the pane above.
+  static func paneDomain(_ values: [Double]) -> ClosedRange<Double> {
     guard let low = values.min(), let high = values.max(), high > low else { return -1...1 }
-    return low...(high + (high - low) * Self.legendHeadroom)
+    return low...(high + (high - low) * legendHeadroom)
   }
 
   // MARK: legends
@@ -831,22 +840,32 @@ struct CandleChart: View {
   private func legend(_ items: [LegendItem]) -> some View { Self.legend(items) }
 
   /// A legend row; the loading chart lays out the price legend's names with it (`LoadingChart`).
+  /// One line where it fits across, its gaps tightened first; else one line per line, on a
+  /// plate so the lines under it do not read through. Words are never broken or cut.
   @ViewBuilder
   static func legend(_ items: [LegendItem]) -> some View {
     if !items.isEmpty {
-      HStack(spacing: Tokens.Space.s) {
-        ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-          // A clear gap between a name ending in a number and its value ("EMA9  28.84").
-          HStack(spacing: Tokens.Space.xs) {
-            Text(item.name)
-            SteadyFigure(item.value.map(item.format) ?? ChartFormat.missing, shapes: item.shapes)
-          }
-          .foregroundStyle(item.colour)
-        }
+      OneLineFit(font: Tokens.Typography.annotation, compactFont: Tokens.Typography.annotation,
+        spacing: Tokens.Space.s, tightSpacing: Tokens.Space.xs) { spacing in
+        HStack(spacing: spacing) { legendItems(items) }
+      } wrapped: { _ in
+        VStack(alignment: .leading, spacing: 0) { legendItems(items) }
+          .padding(.trailing, Tokens.Space.xxs)
+          .background(Palette.surface.opacity(Tokens.Opacity.overlay), in: .rect(cornerRadius: Tokens.Radius.small))
       }
-      .font(Tokens.Typography.annotation)
       .monospacedDigit()
       .padding(.top, Tokens.Space.xxs)
+    }
+  }
+
+  private static func legendItems(_ items: [LegendItem]) -> some View {
+    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+      // A clear gap between a name ending in a number and its value ("EMA9  28.84").
+      HStack(spacing: Tokens.Space.xs) {
+        Text(item.name)
+        SteadyFigure(item.value.map(item.format) ?? ChartFormat.missing, shapes: item.shapes)
+      }
+      .foregroundStyle(item.colour)
     }
   }
 
