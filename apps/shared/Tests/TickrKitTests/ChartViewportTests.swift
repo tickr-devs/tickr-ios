@@ -115,6 +115,10 @@ struct ChartViewportTests {
     #expect(ChartPaging.added(joined.candles, before: shown.candles) == 10)
     viewport.take(joined, slots: 110, previous: shown)
     #expect(viewport.scroll == Self.origin.addingTimeInterval(20 * Self.minute))
+    // The zoom reaches out over all 110 candles, and the window is not taken for fitted.
+    #expect(!viewport.isFitted)
+    viewport.zoom(to: 1_000, keeping: 0, joined)
+    #expect(viewport.visible == 110)
     // A new candle at the end is no candle in front.
     #expect(ChartPaging.added(series(101, offset: 10).candles, before: shown.candles) == nil)
   }

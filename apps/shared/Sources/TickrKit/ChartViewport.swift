@@ -95,6 +95,8 @@ public struct ChartViewport: Equatable, Sendable {
       // Older candles came in front (scrolling back): the drawn times all moved, so the window
       // moves with the candles it showed.
       scroll = scroll.addingTimeInterval(shift)
+      // The zoom may now reach out over the older candles too.
+      most = max(most, Double(max(slots, series.candles.count)))
       return
     }
     if isFitted {
