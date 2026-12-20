@@ -195,6 +195,28 @@ struct ChartView: View {
       }
       await chart.followLiveMinutes(endpoint: model.endpoint, symbol: symbol)
     }
+    // Scrolled back to within a screen of the first candle while zoomed in: the page before it is
+    // read and put in front, beyond one day.
+    .onChange(of: viewport.position) { readOlderNearStart() }
+  }
+
+  /// Reads the page before the first candle when the zoomed window is within one screen of it,
+  /// then moves the window with the candles it showed (their drawn times move when older ones
+  /// come in front).
+  private func readOlderNearStart() {
+    guard !showsDay, chart.hasOlder, let symbol, let plot, let position = viewport.position,
+      let shown = viewport.shown(total: plot.candles.count), let first = plot.candles.first,
+      position <= first.start.addingTimeInterval(shown * plot.timeframe.seconds)
+    else { return }
+    let before = plot.candles
+    let asked = (endpoint: model.endpoint, interval: interval, range: range)
+    Task {
+      await chart.loadOlder(endpoint: asked.endpoint, symbol: symbol, interval: asked.interval, range: asked.range)
+      guard let after = self.plot?.candles, let shift = ChartPaging.shift(after, after: before),
+        let held = viewport.position
+      else { return }
+      viewport.position = held.addingTimeInterval(shift)
+    }
   }
 
   private struct LiveMinutesKey: Hashable {

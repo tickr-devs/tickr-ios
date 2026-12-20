@@ -101,8 +101,10 @@ final class ChartModel {
         warmup = try? await client.chart(symbol: symbol, interval: interval, range: longer)
       }
       guard !Task.isCancelled else { return }
-      if fresh != rangeChart || warmup != rangeWarmup {
-        rangeChart = fresh
+      // Older pages read while scrolling back stay under the fresh newest page.
+      let joined = rangeChart.flatMap(fresh.prepending) ?? fresh
+      if joined != rangeChart || warmup != rangeWarmup {
+        rangeChart = joined
         rangeWarmup = warmup
         revision += 1
       }
@@ -112,6 +114,29 @@ final class ChartModel {
       self.error = ErrorText.cause(error)
     }
   }
+
+  /// Reads the page of `symbol` just older than the candles shown (GET /chart with `before`) and
+  /// puts it in front of them, while the bot serves one; one read at a time. An answer for
+  /// another symbol, range or interval is dropped, and a failed read leaves the chart as it was.
+  func loadOlder(endpoint: APIClient.Endpoint, symbol: String, interval: Timeframe, range: ChartRange) async {
+    guard range != .oneDay, let shown = rangeChart, shown.symbol == symbol, shown.interval == interval,
+      shown.range == range, let before = shown.nextBefore, !readingOlder
+    else { return }
+    readingOlder = true
+    defer { readingOlder = false }
+    let client = Container.shared.apiClient(endpoint)
+    guard let older = try? await client.chart(symbol: symbol, interval: interval, range: range, before: before),
+      !Task.isCancelled, let current = rangeChart, current.nextBefore == before, let joined = current.prepending(older)
+    else { return }
+    rangeChart = joined
+    revision += 1
+  }
+
+  /// Whether older candles of the range can be read in front of the shown ones.
+  var hasOlder: Bool { rangeChart?.nextBefore != nil }
+
+  /// An older page is being read (`loadOlder`).
+  @ObservationIgnored private var readingOlder = false
 
   /// Reads today's session of `symbol` in `interval` where every screen reads it (`DayBars`):
   /// market data (GET /chart, 1d, every session), or the bot's capture while market data is
