@@ -96,11 +96,13 @@ struct ChartView: View {
   /// controls (`leastControlRows` rows of chips, a chip being one label line with its padding), the
   /// chart's card (its padding around the panes) and the scroller, `m` apart (`columnParts`).
   static var leastHeight: CGFloat {
-    let symbol = TextMeasure.lineHeight(PlatformFont.monospacedSystemFont(ofSize: Tokens.Typography.metricSize, weight: .bold))
-    // The readout beside the symbol takes two lines where one does not fit (`ChartReadout`).
-    let readout = TextMeasure.lineHeight(
-      PlatformFont.monospacedSystemFont(ofSize: Tokens.Typography.annotationSize, weight: .regular))
-    let header = max(symbol, readout + readout)
+    let symbolFont = PlatformFont.monospacedSystemFont(ofSize: Tokens.Typography.metricSize, weight: .bold)
+    let readoutFont = PlatformFont.monospacedSystemFont(ofSize: Tokens.Typography.annotationSize, weight: .regular)
+    let symbol = TextMeasure.lineHeight(symbolFont)
+    // The readout beside the symbol takes two lines where one does not fit (`ChartReadout`), its
+    // first on the symbol's baseline: the second hangs below it by a whole line and a descent.
+    let belowBaseline = TextMeasure.lineHeight(readoutFont) - readoutFont.descender
+    let header = max(symbol, symbolFont.ascender + belowBaseline)
     let label = PlatformFont.monospacedSystemFont(ofSize: Tokens.Typography.labelSize, weight: .semibold)
     let edges = CardArrangement.paddedEdges
     let chip = TextMeasure.lineHeight(label) + (Tokens.Space.xs + Tokens.Space.xxs) * edges
