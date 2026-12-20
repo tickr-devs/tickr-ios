@@ -71,6 +71,8 @@ struct CandleChart: View {
   /// label there hung over the pane above or below ("2.00" on the volume, "-2.00" on the RSI
   /// title).
   static let paneEdgeShare = 0.15
+  /// Half the value range of a study pane whose values are all equal, as a share of the value.
+  static let flatPaneShare = 0.05
   /// Length of the leader line of the high and low labels on the price axis, in points.
   static let extremeLeader: CGFloat = 6
   /// Symbols of entry and exit marks.
@@ -380,7 +382,7 @@ struct CandleChart: View {
         line(plot.obv, name: Plot.obv, color: Palette.lime)
       }
       .chartYScale(domain: span)
-      .chartYAxis { volumeAxis(span: span) }
+      .chartYAxis { volumeAxis(span: span, signed: true) }
       .chartXAxis { timeAxis(labels: bottom) }
       .modifier(SharedAxis(chart: self, pane: pane, showsTime: bottom, tags: []))
       .overlay { waiting(plot.obv) }
@@ -553,12 +555,17 @@ struct CandleChart: View {
     }
   }
 
-  /// A study's value range over the candles on screen, padded like the prices; a flat or empty
-  /// study gets one unit either side.
+  /// A study's value range over the candles on screen, padded like the prices; an empty study
+  /// gets one unit either side.
   private func paneSpan(_ lines: [[Double?]]) -> ClosedRange<Double> {
     let values = visibleIndices.flatMap { index in lines.compactMap { $0.value(at: index) ?? nil } }
     guard let low = values.min(), let high = values.max() else { return -1...1 }
-    guard high > low else { return (low - 1)...(high + 1) }
+    // One value, or all equal (the first ATR of a day, a flat OBV): a range around it, so the
+    // scale reads near the value.
+    guard high > low else {
+      let pad = low == 0 ? 1 : abs(low) * Self.flatPaneShare
+      return (low - pad)...(low + pad)
+    }
     let pad = (high - low) * Tokens.Chart.pricePadding
     return (low - pad)...(high + pad)
   }
@@ -588,8 +595,8 @@ struct CandleChart: View {
   }
 
   /// The volume scale: compact figures ("40K"), its top and bottom labels left out as on the
-  /// study panes.
-  private func volumeAxis(span: ClosedRange<Double>) -> some AxisContent {
+  /// study panes. `signed`: a running sum that can fall below zero (OBV), read with the minus.
+  private func volumeAxis(span: ClosedRange<Double>, signed: Bool = false) -> some AxisContent {
     let clearance = (span.upperBound - span.lowerBound) * Self.paneEdgeShare
     let shown = (span.lowerBound + clearance)...(span.upperBound - clearance)
     return AxisMarks(position: .trailing, values: .automatic(desiredCount: Self.paneTicks)) { value in
@@ -597,7 +604,7 @@ struct CandleChart: View {
       AxisTick()
       AxisValueLabel {
         if let number = value.as(Double.self), shown.contains(number) {
-          Text(verbatim: Self.volumeText(number))
+          Text(verbatim: signed ? Volume.signedCompact(number) : Self.volumeText(number))
             .frame(width: Self.axisLabelWidth, alignment: .leading)
         } else {
           Color.clear.frame(width: Self.axisLabelWidth)
@@ -1543,7 +1550,7 @@ private struct ReadoutEntry {
 
   /// `value` as the legend reads it.
   static func text(_ value: Double, volume: Bool) -> String {
-    volume ? Volume.compact(value) : Money.value(value)
+    volume ? Volume.signedCompact(value) : Money.value(value)
   }
 }
 
