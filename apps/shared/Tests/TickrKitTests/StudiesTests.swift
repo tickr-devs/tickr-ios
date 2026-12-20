@@ -191,4 +191,24 @@ struct StudiesTests {
         && $0.session == $1.session
     })
   }
+
+  @Test("The chart types: Heikin Ashi draws its own candles, the rest the candles as they are")
+  func chartKinds() {
+    let candles = [candle(0, open: 10, high: 14, low: 8, close: 12), candle(1, open: 12, high: 15, low: 11, close: 13)]
+    #expect(ChartKind.heikinAshi.drawn(candles) == Studies.heikinAshi(candles))
+    for kind in ChartKind.allCases where kind != .heikinAshi {
+      #expect(kind.drawn(candles) == candles)
+    }
+  }
+
+  @Test("After a gap down, Heikin Ashi's high runs above the real one, so the price span must come from the drawn candles")
+  func heikinAshiSpanAfterAGap() {
+    let candles = [candle(0, open: 99, high: 101, low: 98, close: 100), candle(1, open: 91, high: 92, low: 90, close: 91)]
+    let drawn = ChartKind.heikinAshi.drawn(candles)
+    #expect(drawn[1].high > candles[1].high)
+    let real = ChartPriceSpan.bounds(of: candles, shown: 1..<2)
+    let span = ChartPriceSpan.bounds(of: drawn, shown: 1..<2)
+    #expect(span?.upperBound == drawn[1].high)
+    #expect((real?.upperBound ?? 0) < drawn[1].high)
+  }
 }

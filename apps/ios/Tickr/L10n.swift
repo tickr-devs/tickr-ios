@@ -1948,11 +1948,6 @@ enum ChartText {
   static let maChip = LocalizedStringResource("chart.indicator.maChip", defaultValue: "MA")
   static let bollingerChip = LocalizedStringResource("chart.indicator.bollChip", defaultValue: "Bollinger")
   static let stochasticChip = LocalizedStringResource("chart.indicator.stochChip", defaultValue: "Stoch")
-  /// The candles / line switch.
-  static let candles = LocalizedStringResource("chart.style.candles", defaultValue: "Candles")
-  static let lineStyle = LocalizedStringResource("chart.style.line", defaultValue: "Line")
-  /// VoiceOver name of the candles / line switch.
-  static let chartType = LocalizedStringResource("chart.style.type", defaultValue: "Chart type")
   /// Legend names of the Bollinger lines.
   static let bollingerUpper = LocalizedStringResource("chart.indicator.bollUpper", defaultValue: "UB")
   static let bollingerMiddle = LocalizedStringResource("chart.indicator.bollMiddle", defaultValue: "MB")

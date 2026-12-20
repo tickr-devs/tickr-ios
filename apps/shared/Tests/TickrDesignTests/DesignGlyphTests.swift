@@ -1,6 +1,7 @@
 import SwiftUI
 import Testing
 @testable import TickrDesign
+import TickrKit
 
 @Suite struct DesignGlyphTests {
   @Test("Every glyph's path data parses into a drawing inside the 24-point grid")
@@ -11,6 +12,19 @@ import Testing
       #expect(bounds.minX >= 0 && bounds.minY >= 0, "\(glyph) starts off the grid")
       #expect(bounds.maxX <= 24.01 && bounds.maxY <= 24.01, "\(glyph) runs off the grid")
     }
+  }
+
+  @Test("Chart-type glyphs' filled and falling parts stay on the grid; every chart type has a glyph")
+  func chartTypeParts() {
+    for glyph in DesignGlyph.allCases {
+      for data in [glyph.fillData, glyph.fallingData].compactMap({ $0 }) {
+        let bounds = SVGPath.parse(data).boundingRect
+        #expect(!bounds.isEmpty, "\(glyph) part draws nothing")
+        #expect(bounds.minX >= 0 && bounds.minY >= 0 && bounds.maxX <= 24.01 && bounds.maxY <= 24.01, "\(glyph)")
+      }
+    }
+    #expect(DesignGlyph.parsedFills.count == DesignGlyph.allCases.filter { $0.fillData != nil }.count)
+    #expect(Set(ChartKind.allCases.map(\.glyph)).count == ChartKind.allCases.count)
   }
 
   @Test("Each glyph's path is parsed once and is the one its data parses into")

@@ -80,7 +80,7 @@ public struct ChoiceSheet<ID: Hashable>: View {
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      header
+      ChoiceHeader(title: title, close: close)
       if searches { searchField }
       ScrollViewReader { proxy in
         ScrollView {
@@ -107,25 +107,6 @@ public struct ChoiceSheet<ID: Hashable>: View {
     .frame(maxHeight: popover ? ChoiceLook.popoverHeight : nil)
     .background(Palette.surface)
     .accessibilityElement(children: .contain)
-  }
-
-  /// The title, then a round X.
-  private var header: some View {
-    HStack(alignment: .top, spacing: Tokens.Space.s) {
-      Text(title)
-        .font(Tokens.Typography.heading)
-        .foregroundStyle(Palette.textPrimary)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityAddTraits(.isHeader)
-      Button(action: close) {
-        Image(systemName: ListCap.closeSymbol)
-      }
-      .buttonStyle(.icon(compact: true))
-      .keyboardShortcut(.cancelAction)
-      .help(Text(ListWords.closeHelp))
-      .accessibilityLabel(Text(ListWords.close))
-    }
   }
 
   private var searchField: some View {
@@ -292,52 +273,6 @@ enum ChoiceLook {
   static let noPrompt = ""
 }
 
-/// Presents a `ChoiceSheet` (p-nomenus): a bottom sheet on the iPhone (a compact width), a popover
-/// from the view it is attached to on the iPad and the Mac. A choice closes it.
-struct ChoicePresenter<ID: Hashable>: ViewModifier {
-  @Binding var isPresented: Bool
-  let title: LocalizedStringResource
-  let groups: [ChoiceGroup<ID>]
-  let selected: ID?
-  let choose: @MainActor (ID) -> Void
-  #if os(iOS)
-  @Environment(\.horizontalSizeClass) private var sizeClass
-  #endif
-
-  /// The width is compact: a bottom sheet rather than a popover.
-  private var sheet: Bool {
-    #if os(iOS)
-    sizeClass == .compact
-    #else
-    false
-    #endif
-  }
-
-  func body(content: Content) -> some View {
-    content
-      .sheet(isPresented: sheet ? $isPresented : .constant(false)) {
-        choices(popover: false)
-          #if os(iOS)
-          .presentationDetents([.medium, .large])
-          #endif
-          .presentationBackground(Palette.surface)
-      }
-      .popover(isPresented: sheet ? .constant(false) : $isPresented) {
-        choices(popover: true)
-          .presentationCompactAdaptation(.popover)
-      }
-  }
-
-  private func choices(popover: Bool) -> some View {
-    ChoiceSheet(title: title, groups: groups, selected: selected, popover: popover) {
-      isPresented = false
-    } choose: { id in
-      isPresented = false
-      choose(id)
-    }
-  }
-}
-
 public extension View {
   /// Opens the apps' list of choices from this view (its chip) while `isPresented`: a bottom sheet
   /// on the iPhone, a popover on the iPad and the Mac (`ChoiceSheet`). `choose` gets the option
@@ -346,7 +281,13 @@ public extension View {
     isPresented: Binding<Bool>, title: LocalizedStringResource, groups: [ChoiceGroup<ID>], selected: ID?,
     choose: @escaping @MainActor (ID) -> Void
   ) -> some View {
-    modifier(ChoicePresenter(isPresented: isPresented, title: title, groups: groups, selected: selected,
-      choose: choose))
+    modifier(ChoicePresentation(isPresented: isPresented, height: .detents) { popover in
+      ChoiceSheet(title: title, groups: groups, selected: selected, popover: popover) {
+        isPresented.wrappedValue = false
+      } choose: { id in
+        isPresented.wrappedValue = false
+        choose(id)
+      }
+    })
   }
 }

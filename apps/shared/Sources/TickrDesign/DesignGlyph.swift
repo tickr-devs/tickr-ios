@@ -8,6 +8,8 @@ import SwiftUI
 /// path data separates numbers with "+" signs (valid SVG) rather than spaces.
 public enum DesignGlyph: Sendable, CaseIterable {
   case home, positions, chart, activity, lab, power, settings, calendar, candles, line
+  /// The other chart types (`ChartKind`), as the chart-type choice draws them.
+  case area, baseline, hollowCandles, heikinAshi, ohlcBars, coloredBars
   /// The live flow's stages, in the order a setup passes them.
   case screeners, universe, quote, bars, strategy, risk, order, brokerStop, reconcile
 
@@ -24,6 +26,12 @@ public enum DesignGlyph: Sendable, CaseIterable {
     case .calendar: return Self.calendarPath
     case .candles: return Self.candlesPath
     case .line: return Self.linePath
+    case .area: return Self.areaPath
+    case .baseline: return Self.baselinePath
+    case .hollowCandles: return Self.candlesPath
+    case .heikinAshi: return Self.heikinAshiPath
+    case .ohlcBars: return Self.ohlcBarsPath
+    case .coloredBars: return Self.coloredBarsUpPath
     case .screeners: return Self.screenersPath
     case .universe: return Self.universePath
     case .quote: return Self.quotePath
@@ -39,10 +47,33 @@ public enum DesignGlyph: Sendable, CaseIterable {
   /// The design's stroke width on the 24-point grid.
   public var gridStroke: CGFloat {
     switch self {
-    case .power, .candles, .line: return Tokens.Stroke.glyphHeavy
+    case .power, .candles, .line, .area, .baseline, .hollowCandles, .heikinAshi, .ohlcBars, .coloredBars:
+      return Tokens.Stroke.glyphHeavy
     case .settings, .calendar: return Tokens.Stroke.gear
     default: return Tokens.Stroke.bold
     }
+  }
+
+  /// The filled part drawn under the strokes, if any: the chart types' solid bodies and the
+  /// area's wash (`fillOpacity`).
+  public var fillData: String? {
+    switch self {
+    case .candles: return Self.candleBodiesPath
+    case .area: return Self.areaFillPath
+    case .hollowCandles: return Self.downBodyPath
+    case .heikinAshi: return Self.heikinBodyPath
+    default: return nil
+    }
+  }
+
+  /// Opacity of `fillData`: the area's wash is faint, bodies are solid.
+  public var fillOpacity: Double {
+    self == .area ? Tokens.Opacity.faint : 1
+  }
+
+  /// Strokes drawn in the falling colour (`Palette.candleDown`): the coloured bars' second bar.
+  public var fallingData: String? {
+    self == .coloredBars ? Self.coloredBarsDownPath : nil
   }
 
   /// Tab bar: dashboard panels, a thin lock, a bare polyline, three lines (the last shorter), a star.
@@ -81,6 +112,22 @@ public enum DesignGlyph: Sendable, CaseIterable {
   /// The chart-type buttons (the design's 16-point drawings, scaled onto the 24-point grid).
   static let candlesPath = "M7.5+3v18M16.5+4.5v15M5.25+7.5h4.5v7.5h-4.5zM14.25+9h4.5v6h-4.5z"
   static let linePath = "M3+18l6-6l4.5+3l7.5-9"
+  /// Both candles' bodies, filled (candles); the hollow type fills only the falling one.
+  static let candleBodiesPath = "M5.25+7.5h4.5v7.5h-4.5zM14.25+9h4.5v6h-4.5z"
+  static let downBodyPath = "M14.25+9h4.5v6h-4.5z"
+  /// Area: the line, and under it a wash down to the bottom.
+  static let areaPath = "M3+17l5-6l4+3l6-8"
+  static let areaFillPath = "M3+17l5-6l4+3l6-8v13H3z"
+  /// Baseline: a dashed level and a line crossing it.
+  static let baselinePath = "M3+11h2M7+11h2M11+11h2M15+11h2M19+11h2M3+14l4-6l4+5l4-7l5+9"
+  /// Heikin Ashi: two candles, the first filled, the second hollow and shorter.
+  static let heikinAshiPath = "M7+5v14M17+7v10M5+9h4v6h-4zM15+10h4v4h-4z"
+  static let heikinBodyPath = "M5+9h4v6h-4z"
+  /// OHLC bars: a stem each, open tick to the left, close tick to the right.
+  static let ohlcBarsPath = coloredBarsUpPath + coloredBarsDownPath
+  /// The coloured bars: the first in the line's colour, the second in the falling colour.
+  static let coloredBarsUpPath = "M8+4v16M5+8h3M8+15h3"
+  static let coloredBarsDownPath = "M17+6v12M14+9h3M17+14h3"
   /// The live flow's stages, as on the Overview board: screeners (lines under a magnifier),
   /// universe (lines narrowing), strategy (a path branching right), risk (a half gauge with ticks
   /// and its needle), order (a paper plane), broker stop (a shield with a check) and reconcile
@@ -118,6 +165,12 @@ extension DesignGlyph {
 
   /// The glyph's path on its 24-point grid.
   var path: Path { Self.parsed[self] ?? SVGPath.parse(pathData) }
+
+  /// The filled and the falling parts, parsed once.
+  static let parsedFills: [DesignGlyph: Path] = Dictionary(
+    uniqueKeysWithValues: allCases.compactMap { glyph in glyph.fillData.map { (glyph, SVGPath.parse($0)) } })
+  static let parsedFalling: [DesignGlyph: Path] = Dictionary(
+    uniqueKeysWithValues: allCases.compactMap { glyph in glyph.fallingData.map { (glyph, SVGPath.parse($0)) } })
 }
 
 /// A `DesignGlyph` as a shape filling its rectangle (the 24-point grid scaled to fit).
@@ -125,16 +178,28 @@ public struct DesignGlyphShape: Shape {
   /// Side of the grid the design's paths are drawn on.
   static let grid: CGFloat = 24
 
-  public let glyph: DesignGlyph
+  /// Which of the glyph's parts this shape draws.
+  public enum Part: Sendable {
+    case strokes, fill, falling
+  }
 
-  public init(_ glyph: DesignGlyph) {
+  public let glyph: DesignGlyph
+  public let part: Part
+
+  public init(_ glyph: DesignGlyph, part: Part = .strokes) {
     self.glyph = glyph
+    self.part = part
   }
 
   public func path(in rect: CGRect) -> Path {
     let scale = min(rect.width, rect.height) / Self.grid
     let side = Self.grid * scale
-    return glyph.path
+    let drawn = switch part {
+    case .strokes: glyph.path
+    case .fill: DesignGlyph.parsedFills[glyph] ?? Path()
+    case .falling: DesignGlyph.parsedFalling[glyph] ?? Path()
+    }
+    return drawn
       .applying(CGAffineTransform(translationX: rect.midX - side / 2, y: rect.midY - side / 2)
         .scaledBy(x: scale, y: scale))
   }
@@ -156,182 +221,17 @@ public struct DesignGlyphView: View {
   }
 
   public var body: some View {
-    DesignGlyphShape(glyph)
-      .stroke(style: StrokeStyle(lineWidth: gridStroke * side / DesignGlyphShape.grid,
-        lineCap: .round, lineJoin: .round))
-      .frame(width: side, height: side)
-      .accessibilityHidden(true)
-  }
-}
-
-/// The part of SVG path data the design's glyphs use: moves, lines (also horizontal and vertical),
-/// cubic curves, elliptical arcs without rotation and close, absolute (upper case) or relative
-/// (lower case).
-enum SVGPath {
-  /// Line segments that stand in for a quarter turn of an arc.
-  static let segmentsPerQuarter: CGFloat = 6
-  /// A whole turn, in radians.
-  static let fullTurn = CGFloat.pi * 2
-
-  /// The commands read, by their upper-case letter.
-  enum Command: Character {
-    case move = "M", line = "L", horizontal = "H", vertical = "V", cubic = "C", arc = "A", close = "Z"
-  }
-
-  static func parse(_ data: String) -> Path {
-    var path = Path()
-    var tokens = Tokenizer(data)
-    var current = CGPoint.zero
-    var start = CGPoint.zero
-    var command = Command.move
-    var relative = false
-    while let next = tokens.command() ?? (tokens.hasNumber ? (command, relative) : nil) {
-      (command, relative) = next
-      let base = relative ? current : .zero
-      switch command {
-      case .close:
-        path.closeSubpath()
-        current = start
-      case .cubic:
-        guard let first = tokens.point(base), let second = tokens.point(base), let end = tokens.point(base)
-        else { return path }
-        path.addCurve(to: end, control1: first, control2: second)
-        current = end
-      case .arc:
-        guard let arc = tokens.arc(base) else { return path }
-        addArc(to: &path, from: current, arc)
-        current = arc.end
-      case .move, .line, .horizontal, .vertical:
-        guard let point = tokens.target(command, base: base, current: current) else { return path }
-        if command == .move {
-          path.move(to: point)
-          start = point
-          // Further pairs after a move are lines.
-          command = .line
-        } else {
-          path.addLine(to: point)
-        }
-        current = point
+    let stroke = StrokeStyle(lineWidth: gridStroke * side / DesignGlyphShape.grid, lineCap: .round, lineJoin: .round)
+    ZStack {
+      if glyph.fillData != nil {
+        DesignGlyphShape(glyph, part: .fill).opacity(glyph.fillOpacity)
+      }
+      DesignGlyphShape(glyph).stroke(style: stroke)
+      if glyph.fallingData != nil {
+        DesignGlyphShape(glyph, part: .falling).stroke(Palette.candleDown, style: stroke)
       }
     }
-    return path
-  }
-
-  /// An arc command's end point, radii and flags (no rotation: the glyphs use none).
-  struct Arc {
-    let end: CGPoint
-    let radius: CGSize
-    let large: Bool
-    let sweep: Bool
-  }
-
-  /// An arc without rotation, as line segments: the endpoint form of the SVG spec turned into its
-  /// centre form (SVG 1.1, appendix F.6.5).
-  private static func addArc(to path: inout Path, from: CGPoint, _ arc: Arc) {
-    let to = arc.end
-    let large = arc.large
-    let sweep = arc.sweep
-    var rx = abs(arc.radius.width)
-    var ry = abs(arc.radius.height)
-    guard rx > 0, ry > 0, from != to else {
-      path.addLine(to: to)
-      return
-    }
-    let mid = CGPoint(x: (from.x - to.x) / 2, y: (from.y - to.y) / 2)
-    // Radii too small for the chord grow until they reach it.
-    let lambda = (mid.x * mid.x) / (rx * rx) + (mid.y * mid.y) / (ry * ry)
-    if lambda > 1 {
-      rx *= lambda.squareRoot()
-      ry *= lambda.squareRoot()
-    }
-    let numerator = max(0, rx * rx * ry * ry - rx * rx * mid.y * mid.y - ry * ry * mid.x * mid.x)
-    let denominator = rx * rx * mid.y * mid.y + ry * ry * mid.x * mid.x
-    let factor = (large == sweep ? -1 : 1) * (numerator / denominator).squareRoot()
-    let offset = CGPoint(x: factor * rx * mid.y / ry, y: -factor * ry * mid.x / rx)
-    let centre = CGPoint(x: offset.x + (from.x + to.x) / 2, y: offset.y + (from.y + to.y) / 2)
-    let startAngle = atan2((mid.y - offset.y) / ry, (mid.x - offset.x) / rx)
-    let endAngle = atan2((-mid.y - offset.y) / ry, (-mid.x - offset.x) / rx)
-    var delta = endAngle - startAngle
-    if sweep, delta < 0 { delta += fullTurn }
-    if !sweep, delta > 0 { delta -= fullTurn }
-    let quarters = abs(delta) / (CGFloat.pi / 2)
-    let count = max(1, Int((quarters * segmentsPerQuarter).rounded(.up)))
-    for index in 1...count {
-      let angle = startAngle + delta * CGFloat(index) / CGFloat(count)
-      path.addLine(to: CGPoint(x: centre.x + rx * cos(angle), y: centre.y + ry * sin(angle)))
-    }
-  }
-
-  /// Reads commands and numbers off SVG path data.
-  private struct Tokenizer {
-    private let characters: [Character]
-    private var index = 0
-
-    init(_ data: String) {
-      characters = Array(data)
-    }
-
-    private mutating func skipSeparators() {
-      while index < characters.count, characters[index] == " " || characters[index] == "," { index += 1 }
-    }
-
-    /// The next command and whether it is relative (lower case), consumed; nil when numbers
-    /// follow instead or the letter is not one this reader knows.
-    mutating func command() -> (Command, Bool)? {
-      skipSeparators()
-      guard index < characters.count, let upper = characters[index].uppercased().first,
-        let command = Command(rawValue: upper) else { return nil }
-      defer { index += 1 }
-      return (command, characters[index].isLowercase)
-    }
-
-    var hasNumber: Bool {
-      var probe = self
-      probe.skipSeparators()
-      guard probe.index < probe.characters.count else { return false }
-      let character = probe.characters[probe.index]
-      return character.isNumber || character == "-" || character == "+" || character == "."
-    }
-
-    /// The next number: an optional sign, digits and at most one decimal point (".7", "-.7").
-    mutating func number() -> CGFloat? {
-      skipSeparators()
-      let first = index
-      if index < characters.count, characters[index] == "-" || characters[index] == "+" { index += 1 }
-      var seenPoint = false
-      while index < characters.count {
-        let character = characters[index]
-        if character.isNumber {
-          index += 1
-        } else if character == ".", !seenPoint {
-          seenPoint = true
-          index += 1
-        } else {
-          break
-        }
-      }
-      return Double(String(characters[first..<index])).map { CGFloat($0) }
-    }
-
-    /// Where a move, line, horizontal or vertical command goes.
-    mutating func target(_ command: Command, base: CGPoint, current: CGPoint) -> CGPoint? {
-      switch command {
-      case .horizontal: return number().map { CGPoint(x: $0 + base.x, y: current.y) }
-      case .vertical: return number().map { CGPoint(x: current.x, y: $0 + base.y) }
-      default: return point(base)
-      }
-    }
-
-    /// An arc's numbers: radii, rotation (ignored), the large-arc and sweep flags, the end point.
-    mutating func arc(_ base: CGPoint) -> Arc? {
-      guard let rx = number(), let ry = number(), number() != nil, let large = number(), let sweep = number(),
-        let end = point(base) else { return nil }
-      return Arc(end: end, radius: CGSize(width: rx, height: ry), large: large != 0, sweep: sweep != 0)
-    }
-
-    mutating func point(_ base: CGPoint) -> CGPoint? {
-      guard let x = number(), let y = number() else { return nil }
-      return CGPoint(x: x + base.x, y: y + base.y)
-    }
+    .frame(width: side, height: side)
+    .accessibilityHidden(true)
   }
 }
