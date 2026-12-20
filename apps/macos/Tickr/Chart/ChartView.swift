@@ -520,21 +520,17 @@ struct ChartView: View {
     }
   }
 
-  /// The chart type: a chip with the chosen type's drawing and name that opens the design's
-  /// chart-type choice in a popover (`ChartKindSheet`), never a menu.
+  /// The chart type: a chip with the chosen type's drawing (its name in the tooltip and for
+  /// VoiceOver) that opens the design's chart-type choice in a popover (`ChartKindSheet`), never a
+  /// menu. Only the drawing, so the row keeps its width whatever the type's name.
   private var kindButton: some View {
     Button {
       showsKinds = true
     } label: {
-      HStack(spacing: Tokens.Space.xs) {
-        DesignGlyphView(kind.glyph, side: Self.kindGlyphSide)
-        Text(kind.title)
-        Image(systemName: Self.menuSymbol)
-          .imageScale(.small)
-      }
+      DesignGlyphView(kind.glyph, side: Self.kindGlyphSide)
     }
-    .buttonStyle(.chip(selected: false))
-    .tip(Text(ChartKindWords.title))
+    .buttonStyle(.chip(selected: showsKinds))
+    .tip(Text(kind.title))
     .accessibilityLabel(Text(ChartKindWords.title))
     .accessibilityValue(Text(kind.title))
     .chartKindSheet(isPresented: $showsKinds, selection: $kind)
