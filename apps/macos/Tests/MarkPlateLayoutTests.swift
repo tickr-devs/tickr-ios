@@ -71,6 +71,18 @@ struct MarkPlateLayoutTests {
     #expect(shared.isNull || shared.width * shared.height == 0)
   }
 
+  @Test("A plate keeps its own mark's offset where it has one, else the shared one")
+  func ownOffset() throws {
+    // A small dot's plate sits closer to its dot than an arrow's plate to its arrow.
+    let small: CGFloat = 2
+    let centres = place([
+      .init(id: 0, anchor: CGPoint(x: 100, y: 150), size: size, side: .above, offset: small),
+      .init(id: 1, anchor: CGPoint(x: 300, y: 150), size: size, side: .above),
+    ])
+    #expect(try #require(centres[0]).y == 150 - small - size.height / 2)
+    #expect(try #require(centres[1]).y == 150 - offset - size.height / 2)
+  }
+
   @Test("A later plate that would cover an earlier one takes the other side")
   func otherSide() throws {
     // An exit, then a decision one candle on at the same price: both want the space above.
