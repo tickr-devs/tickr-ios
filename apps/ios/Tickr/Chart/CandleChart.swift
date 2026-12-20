@@ -57,10 +57,9 @@ struct CandleChart: View {
   /// Line series, kept apart so Charts does not join them.
   enum Series: String, Plottable {
     case close
-    /// The baseline type's fills above and below its level, and the dashed level itself.
+    /// The baseline type's fills above and below its level.
     case closeAbove
     case closeBelow
-    case baselineLevel
     case vwap
     case fastEMA
     case slowEMA
@@ -525,21 +524,11 @@ struct CandleChart: View {
     }
   }
 
-  /// The closes around the first close on screen (the design's baseline): a dashed level, the
-  /// fill rising above it and falling below it, and one line whose colour turns at the level.
+  /// The closes around the first close on screen (the design's baseline): the fill rising above
+  /// its level and falling below it, the level dashed, and one line whose colour turns there.
   @ChartContentBuilder
   private func baselineMarks() -> some ChartContent {
     let level = visibleIndices.first.map { series.candles[$0].close } ?? series.candles.first?.close ?? 0
-    // One point per candle, as the close line, so some of the level's points are always on
-    // screen wherever the chart scrolls.
-    ForEach(series.candles) { candle in
-      LineMark(
-        x: .value(Plot.time, middle(candle)),
-        y: .value(Plot.price, level),
-        series: .value(Plot.line, Series.baselineLevel))
-        .foregroundStyle(Palette.textTertiary)
-        .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine))
-    }
     ForEach(series.candles) { candle in
       AreaMark(
         x: .value(Plot.time, middle(candle)),
@@ -553,6 +542,12 @@ struct CandleChart: View {
         yEnd: .value(Plot.price, min(candle.close, level)),
         series: .value(Plot.line, Series.closeBelow))
         .foregroundStyle(Palette.candleDown.opacity(Tokens.Opacity.wash))
+    }
+    // The level as a dash under each candle's body, over the fills: fixed-height rectangles,
+    // drawn as the candles' own strokes are.
+    ForEach(series.candles) { candle in
+      tick(from: bodyStart(candle), to: bodyEnd(candle), at: level, height: Tokens.Stroke.thin)
+        .foregroundStyle(Palette.textTertiary)
     }
     ForEach(series.candles) { candle in
       LineMark(
