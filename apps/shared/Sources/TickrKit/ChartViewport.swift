@@ -91,7 +91,7 @@ public struct ChartViewport: Equatable, Sendable {
   /// window that showed the newest candle follows it to the right edge, any other stays where
   /// it was scrolled. `previous` is the series before the read.
   public mutating func take(_ series: ChartSeries, slots: Int, previous: ChartSeries?) {
-    if !isFitted, let previous, let shift = ChartPaging.shift(series.candles, after: previous.candles) {
+    if !isFitted, let previous, let shift = ChartPaging.shift(series, after: previous) {
       // Older candles came in front (scrolling back): the drawn times all moved, so the window
       // moves with the candles it showed.
       scroll = scroll.addingTimeInterval(shift)

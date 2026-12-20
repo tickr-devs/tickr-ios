@@ -33,24 +33,23 @@ extension ChartV1 {
 
 /// Keeping a scrolled chart still while older candles come in front of it.
 public enum ChartPaging {
-  /// How many candles `candles` has in front of `previous`, when it is `previous` with older
-  /// candles put in front (it starts earlier, and the same candles follow); nil otherwise.
-  public static func added(_ candles: [Candle], before previous: [Candle]) -> Int? {
-    // Drawn times start at the first candle's real start: only older candles move it earlier.
-    let added = candles.count - previous.count
-    guard added > 0, let first = candles.first, let previousFirst = previous.first, first.start < previousFirst.start
+  /// How many candles `series` has in front of the first one `previous` showed, found by that
+  /// candle's real start; nil when none came in front (or it is gone, or the timeframe changed).
+  /// Only the front is compared, so a newest candle that grew or was added during the older read
+  /// still counts.
+  public static func added(_ series: ChartSeries, before previous: ChartSeries) -> Int? {
+    guard series.timeframe == previous.timeframe, let first = previous.starts.first,
+      let index = series.starts.firstIndex(of: first), index > 0
     else { return nil }
-    let same = zip(candles[added...], previous).allSatisfy { new, old in
-      new.open == old.open && new.high == old.high && new.low == old.low && new.close == old.close
-        && new.volume == old.volume
-    }
-    return same ? added : nil
+    return index
   }
 
   /// How far the drawn times of the candles `previous` showed moved when older ones came in front
   /// (`added`); nil when nothing came in front. A window over them moves as far to stay on them.
-  public static func shift(_ candles: [Candle], after previous: [Candle]) -> TimeInterval? {
-    guard let added = added(candles, before: previous) else { return nil }
-    return candles[added].start.timeIntervalSince(previous[0].start)
+  public static func shift(_ series: ChartSeries, after previous: ChartSeries) -> TimeInterval? {
+    guard let added = added(series, before: previous), series.candles.indices.contains(added),
+      let shown = previous.candles.first
+    else { return nil }
+    return series.candles[added].start.timeIntervalSince(shown.start)
   }
 }
