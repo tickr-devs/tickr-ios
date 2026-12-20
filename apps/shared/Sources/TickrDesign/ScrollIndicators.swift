@@ -175,18 +175,33 @@ struct ScrollEdgeHints: ViewModifier {
         }
       }
       .modifier(EdgeFade(edges: edges, motion: motion))
-      // Only the chevron animates when the end is reached or left: an animation on the whole
-      // scroll view would carry along any other change in that update.
-      .overlay(alignment: .bottom) {
-        ZStack {
-          if pages && edges.below {
-            chevron
-              .padding(.bottom, Tokens.Space.s)
-              .transition(.opacity)
-          }
+      #if os(iOS)
+      // On the iPhone and iPad the chevron is a bar of its own at the bottom: the content scrolls
+      // under the system's soft edge there and ends above it, so the chevron never sits on a
+      // line of text (as an overlay it covered rows mid-list and at large text sizes).
+      .safeAreaBar(edge: .bottom) {
+        if pages {
+          chevronSlot
         }
-        .animation(motion, value: edges.below)
       }
+      #else
+      // On the Mac the bottom fade already clears the content under the chevron.
+      .overlay(alignment: .bottom) { chevronSlot }
+      #endif
+  }
+
+  /// The chevron while more is below, fading in and out. Only the chevron animates when the end
+  /// is reached or left: an animation on the whole scroll view would carry along any other change
+  /// in that update.
+  private var chevronSlot: some View {
+    ZStack {
+      if pages && edges.below {
+        chevron
+          .padding(.bottom, Tokens.Space.s)
+          .transition(.opacity)
+      }
+    }
+    .animation(motion, value: edges.below)
   }
 
   private var chevron: some View {

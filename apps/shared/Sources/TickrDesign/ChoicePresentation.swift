@@ -18,29 +18,56 @@ public struct ChoiceHeader: View {
     self.back = back
   }
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   public var body: some View {
-    HStack(alignment: .top, spacing: Tokens.Space.s) {
-      if let back {
-        Button(action: back.action) {
-          Image(systemName: Symbols.previous)
+    if typeSize.isAccessibilitySize {
+      // At the largest text sizes the buttons take a row of their own above the title, which
+      // then has the whole width: beside them a word as long as "Indicators" broke mid-word.
+      VStack(alignment: .leading, spacing: Tokens.Space.s) {
+        HStack(spacing: Tokens.Space.s) {
+          backButton
+          Spacer(minLength: .zero)
+          closeButton
         }
-        .buttonStyle(.icon(compact: true))
-        .accessibilityLabel(Text(back.label))
+        titleText
       }
-      Text(title)
-        .font(Tokens.Typography.heading)
-        .foregroundStyle(Palette.textPrimary)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityAddTraits(.isHeader)
-      Button(action: close) {
-        Image(systemName: ListCap.closeSymbol)
+    } else {
+      HStack(alignment: .top, spacing: Tokens.Space.s) {
+        backButton
+        titleText
+        closeButton
+      }
+    }
+  }
+
+  @ViewBuilder private var backButton: some View {
+    if let back {
+      Button(action: back.action) {
+        Image(systemName: Symbols.previous)
       }
       .buttonStyle(.icon(compact: true))
-      .keyboardShortcut(.cancelAction)
-      .help(Text(ListWords.closeHelp))
-      .accessibilityLabel(Text(ListWords.close))
+      .accessibilityLabel(Text(back.label))
     }
+  }
+
+  private var titleText: some View {
+    Text(title)
+      .font(Tokens.Typography.heading)
+      .foregroundStyle(Palette.textPrimary)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityAddTraits(.isHeader)
+  }
+
+  private var closeButton: some View {
+    Button(action: close) {
+      Image(systemName: ListCap.closeSymbol)
+    }
+    .buttonStyle(.icon(compact: true))
+    .keyboardShortcut(.cancelAction)
+    .help(Text(ListWords.closeHelp))
+    .accessibilityLabel(Text(ListWords.close))
   }
 }
 
@@ -61,12 +88,15 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
   let panel: @MainActor (_ popover: Bool) -> Panel
   #if os(iOS)
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.dynamicTypeSize) private var typeSize
   #endif
 
-  /// The width is compact: a bottom sheet rather than a popover.
+  /// The width is compact, or the text is at an accessibility size (the iPad then shows the
+  /// iPhone's layouts, and a popover's fixed width left a few words a line): a bottom sheet
+  /// rather than a popover.
   private var sheet: Bool {
     #if os(iOS)
-    sizeClass == .compact
+    sizeClass == .compact || typeSize.isAccessibilitySize
     #else
     false
     #endif

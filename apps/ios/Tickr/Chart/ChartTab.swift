@@ -21,6 +21,7 @@ struct ChartTab: View {
 
   @Environment(AppModel.self) private var app
   @Environment(\.verticalSizeClass) private var verticalSizeClass
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var chart = Container.shared.chartModel()
   @State private var lines = CandleChart.Lines()
   @State private var viewport = ChartViewport()
@@ -168,19 +169,27 @@ struct ChartTab: View {
   private func board(_ url: URL) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
       SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
+      // At the largest text sizes the controls' rows grow tall and the chart fills the screen:
+      // above the chart they stay on the first screen instead of under the tab bar.
+      if controlsAbove {
+        ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
+      }
       // While the link is down the chart and the day's cards dim as every other screen's figures;
       // the symbols and the controls stay as they are, still usable (as Activity's pane picker).
       chartSlot
         .linkDownDimmed()
       // The controls stay live while the bars load, as on the Mac: another period
       // never takes them away and back.
-      if !compactHeight {
+      if !compactHeight && !controlsAbove {
         ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
       }
       dayCards
         .linkDownDimmed()
     }
   }
+
+  /// The chart's controls stand above it (portrait, at an accessibility text size).
+  private var controlsAbove: Bool { !compactHeight && typeSize.isAccessibilitySize }
 
   /// The chart, or the skeleton standing in the chart's own card, its size.
   private var chartSlot: some View {
