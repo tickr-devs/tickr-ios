@@ -114,6 +114,8 @@ public struct ChoicePanel<Content: View>: View {
           .padding(.bottom, Tokens.Space.l)
       }
       .scrollBounceBehavior(.basedOnSize)
+      // Tells a fitted sheet its content's height (`sheetFitsContent`).
+      .scrollEdgeHints()
     }
     .padding([.horizontal, .top], Tokens.Space.l)
     .frame(width: popover ? Tokens.Size.popover : nil)

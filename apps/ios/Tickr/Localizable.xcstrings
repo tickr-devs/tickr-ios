@@ -4341,13 +4341,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Newest candle at the right edge, opening zoom"
+            "value" : "The chart as it opened, with the newest candle"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Última vela en el borde derecho, zoom inicial"
+            "value" : "El gráfico como al abrirse, con la última vela"
           }
         }
       }

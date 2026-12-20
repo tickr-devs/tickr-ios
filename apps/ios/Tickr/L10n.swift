@@ -1896,7 +1896,6 @@ enum ChartText {
     LocalizedStringResource("chart.indicator.ema", defaultValue: "EMA \(period)")
   }
 
-
   /// The ATR pane toggle and label, with its period in bars.
   static func atr(_ period: Int) -> LocalizedStringResource {
     LocalizedStringResource("chart.indicator.atr", defaultValue: "ATR \(period)")
@@ -1942,7 +1941,7 @@ enum ChartText {
   static let volumeDetail = LocalizedStringResource("chart.tools.volume.detail", defaultValue: "Bars under the price")
   static let backToLive = LocalizedStringResource("chart.tools.backToLive", defaultValue: "Back to live")
   static let backToLiveDetail = LocalizedStringResource("chart.tools.backToLive.detail",
-    defaultValue: "Newest candle at the right edge, opening zoom")
+    defaultValue: "The chart as it opened, with the newest candle")
   /// The landscape top bar's button and the sheet it opens: range, timeframe, zoom and lines.
   static let options = LocalizedStringResource("chart.options", defaultValue: "Chart options")
   static let overlays = LocalizedStringResource("chart.indicators.overlays", defaultValue: "On the price")

@@ -78,14 +78,17 @@ struct ChartViewportTests {
     #expect(viewport.visible == ChartViewport.fewestVisible)
   }
 
-  @Test("Back to live opens the default zoom with the newest candle at the right edge")
+  @Test("Back to live shows the chart as it opened: fitted, with the newest candle on screen")
   func backToLive() {
     var viewport = ChartViewport()
     let chart = series(200)
-    viewport.fit(chart, slots: 200)
-    viewport.scroll = Self.origin
+    viewport.fit(chart, slots: 300)
+    viewport.zoom(by: 0.2, chart)
+    viewport.scroll = Self.origin.addingTimeInterval(Self.minute * 10)
     viewport.backToLive(chart)
-    #expect(viewport.visible == ChartViewport.defaultVisible)
+    #expect(viewport.isFitted)
+    #expect(viewport.visible == 300)
+    #expect(viewport.scroll == Self.origin)
     #expect(viewport.showsEnd(chart))
   }
 }

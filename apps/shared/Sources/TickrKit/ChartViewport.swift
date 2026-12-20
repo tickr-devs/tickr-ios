@@ -67,11 +67,12 @@ public struct ChartViewport: Equatable, Sendable {
     scroll = max(first.start, last.end.addingTimeInterval(-window(series)))
   }
 
-  /// Back to the chart's opening zoom (`defaultVisible`, or every candle when fewer) with the
-  /// newest candle at the right edge: the tools' "Back to live".
+  /// Back to the chart as it opened (`fit`): every candle and today's reserved slots on screen,
+  /// so the newest candle shows and new ones keep coming in view (the tools' "Back to live").
   public mutating func backToLive(_ series: ChartSeries) {
-    visible = min(Self.defaultVisible, most)
-    followEnd(series)
+    guard let first = series.candles.first else { return }
+    visible = most
+    scroll = first.start
   }
 
   public init() {}
