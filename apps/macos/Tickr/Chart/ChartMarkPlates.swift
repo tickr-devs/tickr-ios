@@ -44,6 +44,22 @@ public struct ChartMarkPlates: View {
     }
   }
 
+  /// A price line's label ("POS 31 @ 31.19"), drawn at the left edge of the plot on screen at
+  /// its price, kept inside the plot; the marks' plates go around it.
+  public struct Level {
+    let price: Double
+    let label: LocalizedStringResource
+    let color: Color
+    let textColor: Color
+
+    public init(price: Double, label: LocalizedStringResource, color: Color, textColor: Color) {
+      self.price = price
+      self.label = label
+      self.color = color
+      self.textColor = textColor
+    }
+  }
+
   /// A candle's reach on the chart, wick to wick, across its body.
   public struct Column {
     let start: Date
@@ -64,6 +80,8 @@ public struct ChartMarkPlates: View {
   /// What the plates keep clear of where they can: the candles drawn, and every mark's glyph.
   let columns: [Column]
   let glyphs: [Glyph]
+  /// The price lines' labels, placed before the plates.
+  let levels: [Level]
   let proxy: ChartProxy
   /// A mark glyph's side, in points; nil for the glyph drawn at the plate's text size (the Mac
   /// chart's marks).
@@ -72,10 +90,14 @@ public struct ChartMarkPlates: View {
   /// plates are measured at the size they are drawn at.
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  public init(plates: [Plate], columns: [Column], glyphs: [Glyph], proxy: ChartProxy, glyphSide: CGFloat? = nil) {
+  public init(
+    plates: [Plate], columns: [Column], glyphs: [Glyph], levels: [Level] = [], proxy: ChartProxy,
+    glyphSide: CGFloat? = nil
+  ) {
     self.plates = plates
     self.columns = columns
     self.glyphs = glyphs
+    self.levels = levels
     self.proxy = proxy
     self.glyphSide = glyphSide
   }
@@ -87,10 +109,18 @@ public struct ChartMarkPlates: View {
         // The part of the plot on screen: the price pane's plot is as wide as the whole day.
         let frame = plot.intersection(CGRect(origin: .zero, size: geometry.size))
         if !frame.isNull {
+          let lines = levelRects(origin: plot.origin, in: frame)
+          ForEach(levels.indices, id: \.self) { index in
+            if let rect = lines[index] {
+              let level = levels[index]
+              ChartMarkPlate(level.label, color: level.color, textColor: level.textColor)
+                .position(x: rect.midX, y: rect.midY)
+            }
+          }
           let centres = MarkPlateLayout.place(
             items(origin: plot.origin),
             avoiding: .init(candles: candleRects(origin: plot.origin), glyphs: glyphRects(origin: plot.origin)),
-            in: frame, offset: markOffset, gap: Tokens.Space.xxs)
+            in: frame, offset: markOffset, gap: Tokens.Space.xxs, reserved: lines.compactMap { $0 })
           ForEach(plates.indices, id: \.self) { index in
             if let centre = centres[index] {
               let plate = plates[index]
@@ -111,6 +141,17 @@ public struct ChartMarkPlates: View {
       return MarkPlateLayout.Item(
         id: index, anchor: CGPoint(x: origin.x + point.x, y: origin.y + point.y - plate.lift),
         size: size(plate.label), side: plate.side)
+    }
+  }
+
+  /// Each level's label at the left edge of `frame`, centred on its price and kept inside
+  /// `frame`; nil for a price off the scale.
+  private func levelRects(origin: CGPoint, in frame: CGRect) -> [CGRect?] {
+    levels.map { level -> CGRect? in
+      guard let y = proxy.position(forY: level.price) else { return nil }
+      let size = size(level.label)
+      let top = min(max(origin.y + y - size.height / 2, frame.minY), frame.maxY - size.height)
+      return CGRect(origin: CGPoint(x: frame.minX, y: top), size: size)
     }
   }
 

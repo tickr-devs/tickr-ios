@@ -29,6 +29,18 @@ struct MarkPlateLayoutTests {
     #expect(try #require(centres[1]) == CGPoint(x: 300, y: 150 + offset + size.height / 2))
   }
 
+  @Test("A plate keeps clear of a line's label already drawn")
+  func reservedLabel() throws {
+    // A stop line's label right under a decision's mark: the plate takes the space above it.
+    let label = CGRect(x: 60, y: 154, width: 80, height: 16)
+    let centres = MarkPlateLayout.place(
+      [.init(id: 0, anchor: CGPoint(x: 100, y: 150), size: size, side: .below)],
+      avoiding: .init(), in: frame, offset: offset, gap: gap, reserved: [label])
+    let centre = try #require(centres[0])
+    let plate = CGRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height)
+    #expect(!plate.insetBy(dx: -gap, dy: -gap).intersects(label))
+  }
+
   @Test("A later plate that would cover an earlier one takes the other side")
   func otherSide() throws {
     // An exit, then a decision one candle on at the same price: both want the space above.

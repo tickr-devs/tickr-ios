@@ -50,9 +50,11 @@ public enum MarkPlateLayout {
   /// and anything else, and the plot's edges. When placing in priority order leaves a plate over a
   /// candle or mark, the plates with the fewest clear places go first instead, and that result is
   /// kept if it leaves no more plates out and covers less (a cluster's first plate took the one
-  /// clear place of the next: KXTR, iPad retest 2026-11-26).
+  /// clear place of the next: KXTR, iPad retest 2026-11-26). `reserved`: plates already drawn
+  /// where they are (a line's label at the plot's edge), which no plate covers either.
   static func place(
-    _ items: [Item], avoiding obstacles: Obstacles, in frame: CGRect, offset: CGFloat, gap: CGFloat
+    _ items: [Item], avoiding obstacles: Obstacles, in frame: CGRect, offset: CGFloat, gap: CGFloat,
+    reserved: [CGRect] = []
   ) -> [Int: CGPoint] {
     let inside = frame.insetBy(dx: gap, dy: gap)
     let candles = obstacles.candles.filter { $0.intersects(frame) }
@@ -64,11 +66,11 @@ public enum MarkPlateLayout {
         .map { (rect: $0, cover: covered($0, by: around, gap: gap)) }
       return Options(id: item.id, places: places)
     }
-    let ranked = greedy(options, gap: gap)
+    let ranked = greedy(options, gap: gap, reserved: reserved)
     guard ranked.cover > 0 else { return ranked.centres }
     let clear = { (option: Options) in option.places.filter { $0.cover == 0 }.count }
     let constrained = options.enumerated().sorted { (clear($0.element), $0.offset) < (clear($1.element), $1.offset) }
-    let tight = greedy(constrained.map { $0.element }, gap: gap)
+    let tight = greedy(constrained.map { $0.element }, gap: gap, reserved: reserved)
     let better = tight.centres.count >= ranked.centres.count && tight.cover < ranked.cover
     return better ? tight.centres : ranked.centres
   }
@@ -80,8 +82,10 @@ public enum MarkPlateLayout {
   }
 
   /// Each plate in turn takes the nearest of its places that covers least and no plate before it.
-  private static func greedy(_ options: [Options], gap: CGFloat) -> (centres: [Int: CGPoint], cover: CGFloat) {
-    var taken: [CGRect] = []
+  private static func greedy(
+    _ options: [Options], gap: CGFloat, reserved: [CGRect]
+  ) -> (centres: [Int: CGPoint], cover: CGFloat) {
+    var taken = reserved
     var centres: [Int: CGPoint] = [:]
     var cover: CGFloat = 0
     for option in options {

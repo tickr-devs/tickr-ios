@@ -859,16 +859,8 @@ struct CandleChart: View {
     let entry = ChartFormat.double(position.entryPrice)
     let opened = times.drawn(position.openedAt.date) ?? position.openedAt.date
     let stop = position.stop.price.map(ChartFormat.double)
+    // Their labels are drawn with the marks' plates (`markPlates`), which go around them.
     levelLines(entry: entry, stop: stop, protected: position.stop.state.isProtected)
-    // The open position's lines carry what they are, as a broker's chart labels its order lines.
-    lineLabel(at: entry, Plot.entry,
-      ChartText.positionLine(position.quantity.text, Money.price(position.entryPrice.value)), Palette.info,
-      Palette.infoText)
-    if let stop, let price = position.stop.price {
-      let protected = position.stop.state.isProtected
-      lineLabel(at: stop, Plot.stop, ChartText.stopLine(position.quantity.text, Money.price(price.value)),
-        Self.stopColour(protected: protected), protected ? Palette.lossText : Palette.warningText)
-    }
     if let lift = lifts[.position] {
       PointMark(x: .value(Plot.time, opened), y: .value(Plot.entry, entry))
         .symbol { marker(Image(systemName: "arrowtriangle.up.fill"), Palette.info, lift: lift) }
@@ -935,19 +927,6 @@ struct CandleChart: View {
         .foregroundStyle(Self.stopColour(protected: protected).opacity(Tokens.Opacity.border))
         .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
     }
-  }
-
-  /// A label at the start of a level line, on the line itself, as the trades' marks are labelled
-  /// (`ChartMarkPlate`); kept inside the plot, so a line off the price area keeps its label at
-  /// the edge.
-  private func lineLabel(
-    at price: Double, _ name: String, _ text: LocalizedStringResource, _ colour: Color, _ textColour: Color
-  ) -> some ChartContent {
-    RuleMark(y: .value(name, price))
-      .foregroundStyle(.clear)
-      .annotation(position: .overlay, alignment: .leading, spacing: 0, overflowResolution: Self.keepInside) {
-        ChartMarkPlate(text, color: colour, textColor: textColour)
-      }
   }
 
   /// A dot on the candle where the strategy began watching (amber), said enter (blue) or was
@@ -1018,8 +997,24 @@ struct CandleChart: View {
     let columns = visibleIndices.map { series.candles[$0] }.map { candle in
       ChartMarkPlates.Column(start: bodyStart(candle), end: bodyEnd(candle), low: candle.low, high: candle.high)
     }
-    return ChartMarkPlates(plates: exits + entries + verdicts, columns: columns, glyphs: glyphs, proxy: proxy,
-      glyphSide: Self.markerSide)
+    return ChartMarkPlates(plates: exits + entries + verdicts, columns: columns, glyphs: glyphs,
+      levels: positionLevels, proxy: proxy, glyphSide: Self.markerSide)
+  }
+
+  /// The open position's lines carry what they are, as a broker's chart labels its order lines.
+  private var positionLevels: [ChartMarkPlates.Level] {
+    guard let position else { return [] }
+    var levels = [
+      ChartMarkPlates.Level(price: ChartFormat.double(position.entryPrice),
+        label: ChartText.positionLine(position.quantity.text, Money.price(position.entryPrice.value)),
+        color: Palette.info, textColor: Palette.infoText)
+    ]
+    if let price = position.stop.price {
+      let protected = position.stop.state.isProtected
+      levels.append(.init(price: ChartFormat.double(price),
+        label: ChartText.stopLine(position.quantity.text, Money.price(price.value)), color: Self.stopColour(protected: protected), textColor: protected ? Palette.lossText : Palette.warningText))
+    }
+    return levels
   }
 
   /// The times of the marks drawn on the price pane, at their drawn times.
