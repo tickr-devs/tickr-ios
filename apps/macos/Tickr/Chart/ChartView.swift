@@ -552,10 +552,10 @@ struct ChartView: View {
       }
   }
 
-  /// Back to the whole range with the newest candle, the view a chart opens on; nil while it is
-  /// already there.
+  /// Back to the whole range with the newest candle, the view a chart opens on; nil while the
+  /// chart has no candles.
   private var backToLive: (@MainActor () -> Void)? {
-    guard viewport.canFit(total: candleCount) else { return nil }
+    guard candleCount > 0 else { return nil }
     return {
       showsTools = false
       withAnimation(Tokens.Motion.quick) { viewport.fit() }
