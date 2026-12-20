@@ -133,6 +133,9 @@ func d(_ text: String) -> Decimal { Decimal(string: text, locale: Locale(identif
     #expect(Volume.compact(950) == "950")
     #expect(Volume.compact(23_400) == "23.4K")
     #expect(Volume.compact(1_200_000) == "1.2M")
+    #expect(Volume.signedCompact(-200_000) == "\u{2212}200K")
+    #expect(Volume.signedCompact(23_400) == "23.4K")
+    #expect(Volume.signedCompact(-.infinity) == "\u{2014}")
   }
 
   @Test("A trading day: weekday then date, no comma, in the person's language")

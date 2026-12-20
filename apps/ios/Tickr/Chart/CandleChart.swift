@@ -118,6 +118,8 @@ struct CandleChart: View {
   static let extremeLeader: CGFloat = 12
   /// Room above a study pane's line for its legend, as a share of the pane's value range.
   static let legendHeadroom = 0.35
+  /// Half the value range of a study pane whose values are all equal, as a share of the value.
+  static let flatPaneShare = 0.05
   /// Clock labels on screen at most, on one day.
   static let clockLabels = 4
   /// Width a time label needs with a gap to the next, in points at the default text size:
@@ -694,7 +696,7 @@ struct CandleChart: View {
         }
       }
       .chartYScale(domain: Self.paneDomain(studies.obv.compactMap { $0 }))
-      .modifier(PaneAxes(marks: .automatic(desiredCount: Self.paneAxisMarks), format: Volume.compact))
+      .modifier(PaneAxes(marks: .automatic(desiredCount: Self.paneAxisMarks), format: Volume.signedCompact))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     }
   }
@@ -717,7 +719,15 @@ struct CandleChart: View {
   /// A study line's value range on the whole day, with room above for the legend: the scale's
   /// top label then sits below the pane's top edge, clear of the pane above.
   static func paneDomain(_ values: [Double]) -> ClosedRange<Double> {
-    guard let low = values.min(), let high = values.max(), high > low else { return -1...1 }
+    guard let low = values.min(), let high = values.max() else { return -1...1 }
+    guard high > low else {
+      // One value, or all equal (the first ATR of a day, a flat OBV): a range around it, so the
+      // line sits inside the scale and the scale reads near the value.
+      let pad = low == 0 ? 1 : abs(low) * flatPaneShare
+      let bottom = low - pad
+      let top = low + pad
+      return bottom...(top + (top - bottom) * legendHeadroom)
+    }
     return low...(high + (high - low) * legendHeadroom)
   }
 
@@ -832,7 +842,7 @@ struct CandleChart: View {
         shapes: Self.legendShapes(atr))]
     case .obv:
       return [LegendItem(name: ChartText.obv, value: at(studies.obv), colour: Palette.limeText,
-        shapes: Self.legendShapes(studies.obv, format: Volume.compact), format: Volume.compact)]
+        shapes: Self.legendShapes(studies.obv, format: Volume.signedCompact), format: Volume.signedCompact)]
     }
   }
 
