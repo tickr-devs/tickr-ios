@@ -192,7 +192,7 @@ struct StudiesTests {
     })
   }
 
-  @Test("The chart types: three draw a line of closes, Heikin Ashi draws its own candles, the rest the candles")
+  @Test("The chart types: Heikin Ashi draws its own candles, the rest the candles as they are")
   func chartKinds() {
     let candles = [candle(0, open: 10, high: 14, low: 8, close: 12), candle(1, open: 12, high: 15, low: 11, close: 13)]
     #expect(ChartKind.heikinAshi.drawn(candles) == Studies.heikinAshi(candles))
