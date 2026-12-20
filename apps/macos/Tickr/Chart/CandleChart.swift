@@ -1379,19 +1379,9 @@ struct ChartReadout: View {
       // One width while the pointer moves: each figure keeps the width of the widest of its
       // column on the whole chart (`SteadyFigure`); where the line does not fit across, its gaps
       // tighten. Nothing is cut.
-      #if os(macOS)
-      // The window's least height holds one header line: the line never wraps on the Mac.
-      OneLineFit(font: Tokens.Typography.annotation, compactFont: Tokens.Typography.annotation,
-        spacing: Tokens.Space.m, tightSpacing: Tokens.Space.s, alignment: .trailing) { spacing in
-        HStack(spacing: spacing) {
-          prices(index, candle, shapes)
-          rest(index, candle, shapes)
-        }
-        .modifier(Figures())
-      }
-      #else
-      // On an iPad the readout has a line of its own; at large text sizes the change and volume
-      // take a second one rather than running past the edge.
+      // Where one line does not fit (the Mac's narrowest window, an iPad's large text sizes) the
+      // change and volume take a second line rather than running over the price. Two lines are
+      // no taller than the header's symbol line (`ChartView.leastHeight`).
       OneLineFit(font: Tokens.Typography.annotation, compactFont: Tokens.Typography.annotation,
         spacing: Tokens.Space.m, tightSpacing: Tokens.Space.s, alignment: .trailing) { spacing in
         HStack(spacing: spacing) {
@@ -1406,7 +1396,6 @@ struct ChartReadout: View {
         }
         .modifier(Figures())
       }
-      #endif
     }
   }
 

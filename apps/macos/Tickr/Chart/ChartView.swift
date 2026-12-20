@@ -78,12 +78,11 @@ struct ChartView: View {
   /// Settings keys of the study panes under the price pane (`CandleChart`'s `PaneStack`).
   static let paneKeys = [Keys.volume, Keys.atr, Keys.rsi, Keys.macd, Keys.stochastic, Keys.obv]
   /// Rows of controls the window's least height holds: the range, interval and style chips
-  /// wrapped onto two rows (the controls' narrow form) and the study chips in one. At the window's
-  /// least width, with the sidebar at its widest and the rail open (the narrowest the chart
-  /// column gets), the chips took one row in English (ending 1 point short of the column's edge)
-  /// and in Russian (the second language then), and the study chips one (both read with
-  /// Accessibility, 2026-11-16).
-  static let leastControlRows = 3
+  /// wrapped onto two rows (the controls' narrow form) and the study chips on two. At the
+  /// window's least width (841 points, the rail open) the study chips took two rows (read from
+  /// the window on main and with the OBV chip, 2026-12-20); at 1280 points the OBV chip moved
+  /// TRADES onto a second row too.
+  static let leastControlRows = 4
   /// Height of the history scroller's small slider, in points: AppKit's small slider, read with
   /// Accessibility (2026-11-16).
   static let scrollerHeight: CGFloat = 14
@@ -97,7 +96,11 @@ struct ChartView: View {
   /// controls (`leastControlRows` rows of chips, a chip being one label line with its padding), the
   /// chart's card (its padding around the panes) and the scroller, `m` apart (`columnParts`).
   static var leastHeight: CGFloat {
-    let header = TextMeasure.lineHeight(PlatformFont.monospacedSystemFont(ofSize: Tokens.Typography.metricSize, weight: .bold))
+    let symbol = TextMeasure.lineHeight(PlatformFont.monospacedSystemFont(ofSize: Tokens.Typography.metricSize, weight: .bold))
+    // The readout beside the symbol takes two lines where one does not fit (`ChartReadout`).
+    let readout = TextMeasure.lineHeight(
+      PlatformFont.monospacedSystemFont(ofSize: Tokens.Typography.annotationSize, weight: .regular))
+    let header = max(symbol, readout + readout)
     let label = PlatformFont.monospacedSystemFont(ofSize: Tokens.Typography.labelSize, weight: .semibold)
     let edges = CardArrangement.paddedEdges
     let chip = TextMeasure.lineHeight(label) + (Tokens.Space.xs + Tokens.Space.xxs) * edges
@@ -275,12 +278,13 @@ struct ChartView: View {
   // MARK: Header
 
   /// The symbol (a menu of the others), its last price and the day's change, and the pointed
-  /// candle's values on the right: on one line on the Mac; on an iPad narrower than that line (in
-  /// portrait) the values take their own line under the price, never over it.
+  /// candle's values on the right: on one line on the Mac (the values on two beside the price in
+  /// the narrowest window); on an iPad narrower than that line (in portrait) the values take
+  /// their own line under the price, never over it.
   private var header: some View {
     #if os(macOS)
     // The window's least height holds one header line (`leastHeight`): the readout's gaps
-    // tighten instead (`OneLineFit`).
+    // tighten, then it takes two lines beside the price (`ChartReadout`).
     oneLineHeader
     #else
     ViewThatFits(in: .horizontal) {
