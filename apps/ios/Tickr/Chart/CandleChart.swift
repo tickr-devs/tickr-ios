@@ -57,9 +57,10 @@ struct CandleChart: View {
   /// Line series, kept apart so Charts does not join them.
   enum Series: String, Plottable {
     case close
-    /// The baseline type's line above and below its level.
+    /// The baseline type's fills above and below its level, and the dashed level itself.
     case closeAbove
     case closeBelow
+    case baselineLevel
     case vwap
     case fastEMA
     case slowEMA
@@ -525,13 +526,20 @@ struct CandleChart: View {
   }
 
   /// The closes around the first close on screen (the design's baseline): a dashed level, the
-  /// line and its fill rising above it, falling below it.
+  /// fill rising above it and falling below it, and one line whose colour turns at the level.
   @ChartContentBuilder
   private func baselineMarks() -> some ChartContent {
     let level = visibleIndices.first.map { series.candles[$0].close } ?? series.candles.first?.close ?? 0
-    RuleMark(y: .value(Plot.price, level))
-      .foregroundStyle(Palette.textTertiary)
-      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine))
+    if let first = series.candles.first, let last = series.candles.last {
+      ForEach([first.start, last.end], id: \.self) { time in
+        LineMark(
+          x: .value(Plot.time, time),
+          y: .value(Plot.price, level),
+          series: .value(Plot.line, Series.baselineLevel))
+          .foregroundStyle(Palette.textTertiary)
+          .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine))
+      }
+    }
     ForEach(series.candles) { candle in
       AreaMark(
         x: .value(Plot.time, middle(candle)),
@@ -545,17 +553,13 @@ struct CandleChart: View {
         yEnd: .value(Plot.price, min(candle.close, level)),
         series: .value(Plot.line, Series.closeBelow))
         .foregroundStyle(Palette.candleDown.opacity(Tokens.Opacity.wash))
+    }
+    ForEach(series.candles) { candle in
       LineMark(
         x: .value(Plot.time, middle(candle)),
-        y: .value(Plot.price, max(candle.close, level)),
-        series: .value(Plot.line, Series.closeAbove))
-        .foregroundStyle(Palette.candleUp)
-        .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
-      LineMark(
-        x: .value(Plot.time, middle(candle)),
-        y: .value(Plot.price, min(candle.close, level)),
-        series: .value(Plot.line, Series.closeBelow))
-        .foregroundStyle(Palette.candleDown)
+        y: .value(Plot.price, candle.close),
+        series: .value(Plot.line, Series.close))
+        .foregroundStyle(BaselineTint.gradient(closes: series.candles.map(\.close), level: level))
         .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
     }
   }
@@ -567,32 +571,22 @@ struct CandleChart: View {
     let colour = candle.isUp ? Palette.candleUp : Palette.candleDown
     let top = max(candle.open, candle.close)
     let bottom = min(candle.open, candle.close)
-    RuleMark(x: .value(Plot.time, middle(candle)), yStart: .value(Plot.price, top), yEnd: .value(Plot.price, candle.high))
-      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin))
+    stem(at: middle(candle), from: top, to: candle.high, width: Tokens.Stroke.thin)
       .foregroundStyle(colour)
-    RuleMark(x: .value(Plot.time, middle(candle)), yStart: .value(Plot.price, candle.low), yEnd: .value(Plot.price, bottom))
-      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin))
+    stem(at: middle(candle), from: candle.low, to: bottom, width: Tokens.Stroke.thin)
       .foregroundStyle(colour)
     if hollowRising && candle.isUp {
       // The outline: both sides, then the top and the bottom.
-      RuleMark(x: .value(Plot.time, bodyStart(candle)), yStart: .value(Plot.price, bottom), yEnd: .value(Plot.price, top))
-        .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin))
+      stem(at: bodyStart(candle), from: bottom, to: top, width: Tokens.Stroke.thin)
         .foregroundStyle(colour)
-      RuleMark(x: .value(Plot.time, bodyEnd(candle)), yStart: .value(Plot.price, bottom), yEnd: .value(Plot.price, top))
-        .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin))
+      stem(at: bodyEnd(candle), from: bottom, to: top, width: Tokens.Stroke.thin)
         .foregroundStyle(colour)
-      RuleMark(xStart: .value(Plot.time, bodyStart(candle)), xEnd: .value(Plot.time, bodyEnd(candle)),
-        y: .value(Plot.price, top))
-        .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin))
+      tick(from: bodyStart(candle), to: bodyEnd(candle), at: top, height: Tokens.Stroke.thin)
         .foregroundStyle(colour)
-      RuleMark(xStart: .value(Plot.time, bodyStart(candle)), xEnd: .value(Plot.time, bodyEnd(candle)),
-        y: .value(Plot.price, bottom))
-        .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin))
+      tick(from: bodyStart(candle), to: bodyEnd(candle), at: bottom, height: Tokens.Stroke.thin)
         .foregroundStyle(colour)
     } else if top == bottom {
-      RuleMark(xStart: .value(Plot.time, bodyStart(candle)), xEnd: .value(Plot.time, bodyEnd(candle)),
-        y: .value(Plot.price, top))
-        .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
+      tick(from: bodyStart(candle), to: bodyEnd(candle), at: top, height: Tokens.Stroke.regular)
         .foregroundStyle(colour)
     } else {
       RectangleMark(
@@ -609,18 +603,31 @@ struct CandleChart: View {
   @ChartContentBuilder
   private func barMarks(_ candle: Candle, coloured: Bool) -> some ChartContent {
     let colour = coloured ? (candle.isUp ? Palette.candleUp : Palette.candleDown) : Palette.textPrimary
-    RuleMark(x: .value(Plot.time, middle(candle)), yStart: .value(Plot.price, candle.low),
-      yEnd: .value(Plot.price, candle.high))
-      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
+    stem(at: middle(candle), from: candle.low, to: candle.high, width: Tokens.Stroke.regular)
       .foregroundStyle(colour)
-    RuleMark(xStart: .value(Plot.time, bodyStart(candle)), xEnd: .value(Plot.time, middle(candle)),
-      y: .value(Plot.price, candle.open))
-      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
+    tick(from: bodyStart(candle), to: middle(candle), at: candle.open, height: Tokens.Stroke.regular)
       .foregroundStyle(colour)
-    RuleMark(xStart: .value(Plot.time, middle(candle)), xEnd: .value(Plot.time, bodyEnd(candle)),
-      y: .value(Plot.price, candle.close))
-      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
+    tick(from: middle(candle), to: bodyEnd(candle), at: candle.close, height: Tokens.Stroke.regular)
       .foregroundStyle(colour)
+  }
+
+  /// A vertical stroke between two prices, a rectangle of a set width in points so it keeps
+  /// that width at every zoom.
+  private func stem(at time: Date, from low: Double, to high: Double, width: CGFloat) -> RectangleMark {
+    RectangleMark(
+      x: .value(Plot.time, time),
+      yStart: .value(Plot.price, low),
+      yEnd: .value(Plot.price, high),
+      width: .fixed(width))
+  }
+
+  /// A horizontal stroke of a fixed height in points between two times, at a price.
+  private func tick(from start: Date, to end: Date, at price: Double, height: CGFloat) -> RectangleMark {
+    RectangleMark(
+      xStart: .value(Plot.time, start),
+      xEnd: .value(Plot.time, end),
+      y: .value(Plot.price, price),
+      height: .fixed(height))
   }
 
   /// Whether a mark at a time carries its label: every mark while they are few, as on the Mac;
@@ -977,18 +984,10 @@ struct CandleChart: View {
     let shown = candle.start <= (grownThrough ?? .distantFuture) && candle.start != growing
     let height = { (price: Double) in shown ? price : candle.low }
     let colour = (candle.isUp ? Palette.candleUp : Palette.candleDown).opacity(shown ? 1 : 0)
-    RuleMark(
-      x: .value(Plot.time, middle(candle)),
-      yStart: .value(Plot.price, candle.low),
-      yEnd: .value(Plot.price, height(candle.high)))
-      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin))
+    stem(at: middle(candle), from: candle.low, to: height(candle.high), width: Tokens.Stroke.thin)
       .foregroundStyle(colour)
     if candle.open == candle.close {
-      RuleMark(
-        xStart: .value(Plot.time, bodyStart(candle)),
-        xEnd: .value(Plot.time, bodyEnd(candle)),
-        y: .value(Plot.price, height(candle.close)))
-        .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
+      tick(from: bodyStart(candle), to: bodyEnd(candle), at: height(candle.close), height: Tokens.Stroke.regular)
         .foregroundStyle(colour)
     } else {
       RectangleMark(
