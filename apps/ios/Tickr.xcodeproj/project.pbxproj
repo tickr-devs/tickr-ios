@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		11768439EB5D98F29150D0BD /* ChartPeriodChoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33B3B7B788DB37F349E3BF32 /* ChartPeriodChoiceTests.swift */; };
 		0053F15DE4FC863E9C8EE886 /* LabReplayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0AB47BADE76C9D8E1636BF /* LabReplayTests.swift */; };
 		1705B6E6B9DB3B544EB8482D /* KeychainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8C246950A083E7740FFC9B3 /* KeychainTests.swift */; };
 		17FD67EC97472805AE7A778D /* TickrWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 79381C9DC1254BAB945131BA /* TickrWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -77,7 +76,6 @@
 		79381C9DC1254BAB945131BA /* TickrWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TickrWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A0E977B53CF21942EADDAD4F /* OrnamentGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrnamentGateTests.swift; sourceTree = "<group>"; };
 		A8C246950A083E7740FFC9B3 /* KeychainTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainTests.swift; sourceTree = "<group>"; };
-		33B3B7B788DB37F349E3BF32 /* ChartPeriodChoiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartPeriodChoiceTests.swift; sourceTree = "<group>"; };
 		AA0AB47BADE76C9D8E1636BF /* LabReplayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabReplayTests.swift; sourceTree = "<group>"; };
 		B5E62E73C277781A649F0A49 /* shared */ = {isa = PBXFileReference; lastKnownFileType = folder; name = shared; path = ../shared; sourceTree = SOURCE_ROOT; };
 		BA7D9B1FCD415F0FA14ABDCB /* Fixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fixtures.swift; sourceTree = "<group>"; };
@@ -176,7 +174,6 @@
 				BA7D9B1FCD415F0FA14ABDCB /* Fixtures.swift */,
 				F2A0BE654C494944100CB943 /* HomeLogicTests.swift */,
 				A8C246950A083E7740FFC9B3 /* KeychainTests.swift */,
-				33B3B7B788DB37F349E3BF32 /* ChartPeriodChoiceTests.swift */,
 				AA0AB47BADE76C9D8E1636BF /* LabReplayTests.swift */,
 				A0E977B53CF21942EADDAD4F /* OrnamentGateTests.swift */,
 				18BB995A57154ACACE515962 /* ScreenLayoutTests.swift */,
@@ -414,7 +411,6 @@
 				7B4BF5774D5729ECC3B60380 /* Fixtures.swift in Sources */,
 				EF0B7AF46ABFCBFE7F693157 /* HomeLogicTests.swift in Sources */,
 				1705B6E6B9DB3B544EB8482D /* KeychainTests.swift in Sources */,
-				11768439EB5D98F29150D0BD /* ChartPeriodChoiceTests.swift in Sources */,
 				0053F15DE4FC863E9C8EE886 /* LabReplayTests.swift in Sources */,
 				7CB084A02679E090C7142A0C /* OrnamentGateTests.swift in Sources */,
 				E514DEA6B04F48F81C1734E9 /* ScreenLayoutTests.swift in Sources */,
