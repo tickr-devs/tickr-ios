@@ -120,6 +120,13 @@ struct ChartTab: View {
     .task(id: liveMinutesKey) {
       if let url = app.connection.url { await chart.followLiveMinutes(url) } else { chart.forgetLiveMinutes() }
     }
+    // Scrolled back to within a screen of the first candle (never while fitted, which shows them
+    // all): the page before it is read and put in front, beyond one day.
+    .onChange(of: viewport.scroll) {
+      guard chart.hasOlder, !viewport.isFitted, let drawn, viewport.nearsStart(drawn), let url = app.connection.url
+      else { return }
+      Task { await chart.loadOlder(url) }
+    }
   }
 
   /// One layout from the first read on (no jerky loaders): the bar, the symbol
