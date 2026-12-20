@@ -141,25 +141,28 @@ public struct SteadyFigure: View {
   }
 }
 
-/// A row that always stays on one line at one height (the chart's readout, both apps): `content`
-/// in `font` with `spacing` between its items where that fits across, else with `tightSpacing`,
+/// A row that stays on one line at one height (the chart's readout, both apps): `content` in
+/// `font` with `spacing` between its items where that fits across, else with `tightSpacing`,
 /// else in `compactFont`. The row is as tall as one line of `font` whichever is drawn, so
 /// switching between them moves nothing below it. With `SteadyFigure` values the choice holds for
-/// the whole chart, so scrubbing never switches it.
-public struct OneLineFit<Content: View>: View {
+/// the whole chart, so scrubbing never switches it. Given `wrapped` (the same items split over
+/// lines), that is drawn in `compactFont` where even the compact line does not fit across (the
+/// largest text sizes), rather than letting the line run past the edge.
+public struct OneLineFit<Content: View, Wrapped: View>: View {
   let font: Font
   let compactFont: Font
   let spacing: CGFloat
   let tightSpacing: CGFloat
   let alignment: Alignment
   let content: (CGFloat) -> Content
+  let wrapped: ((CGFloat) -> Wrapped)?
 
   /// A one-line sample with an ascender and a descender: the row's height.
   static var lineSample: String { TextMeasure.lineSample }
 
   public init(
     font: Font, compactFont: Font, spacing: CGFloat, tightSpacing: CGFloat, alignment: Alignment = .leading,
-    @ViewBuilder content: @escaping (CGFloat) -> Content
+    @ViewBuilder content: @escaping (CGFloat) -> Content, @ViewBuilder wrapped: @escaping (CGFloat) -> Wrapped
   ) {
     self.font = font
     self.compactFont = compactFont
@@ -167,6 +170,7 @@ public struct OneLineFit<Content: View>: View {
     self.tightSpacing = tightSpacing
     self.alignment = alignment
     self.content = content
+    self.wrapped = wrapped
   }
 
   public var body: some View {
@@ -179,8 +183,27 @@ public struct OneLineFit<Content: View>: View {
         content(spacing).font(font).fixedSize()
         content(tightSpacing).font(font).fixedSize()
         content(tightSpacing).font(compactFont).fixedSize()
+        if let wrapped {
+          wrapped(tightSpacing).font(compactFont).fixedSize()
+        }
       }
     }
     .frame(minWidth: 0, maxWidth: .infinity, alignment: alignment)
+  }
+}
+
+extension OneLineFit where Wrapped == EmptyView {
+  /// A row that never wraps: where even the compact line does not fit, it is drawn whole.
+  public init(
+    font: Font, compactFont: Font, spacing: CGFloat, tightSpacing: CGFloat, alignment: Alignment = .leading,
+    @ViewBuilder content: @escaping (CGFloat) -> Content
+  ) {
+    self.font = font
+    self.compactFont = compactFont
+    self.spacing = spacing
+    self.tightSpacing = tightSpacing
+    self.alignment = alignment
+    self.content = content
+    self.wrapped = nil
   }
 }
