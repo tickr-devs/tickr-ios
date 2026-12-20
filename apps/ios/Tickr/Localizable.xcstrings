@@ -3502,6 +3502,40 @@
         }
       }
     },
+    "chart.indicator.obv" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OBV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OBV"
+          }
+        }
+      }
+    },
+    "chart.indicator.obvToggle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On-balance volume (OBV)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volumen en balance (OBV)"
+          }
+        }
+      }
+    },
     "chart.indicator.rsi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3923,6 +3957,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opciones del gráfico"
+          }
+        }
+      }
+    },
+    "chart.pane.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar %@"
           }
         }
       }

@@ -1932,6 +1932,13 @@ enum ChartText {
   static let macdToggle = LocalizedStringResource("chart.indicator.macdToggle", defaultValue: "MACD")
   static let stochasticToggle = LocalizedStringResource("chart.indicator.stochToggle", defaultValue: "Slow stochastic")
   static let rsiToggle = LocalizedStringResource("chart.indicator.rsiToggle", defaultValue: "RSI")
+  static let obvToggle = LocalizedStringResource("chart.indicator.obvToggle", defaultValue: "On-balance volume (OBV)")
+  /// The OBV chip and its pane's legend.
+  static let obv = LocalizedStringResource("chart.indicator.obv", defaultValue: "OBV")
+  /// VoiceOver name of a study pane's ×, with the pane's name.
+  static func closePane(_ name: String) -> LocalizedStringResource {
+    LocalizedStringResource("chart.pane.close", defaultValue: "Remove \(name)")
+  }
   static let indicators = LocalizedStringResource("chart.indicators", defaultValue: "Indicators")
   /// The landscape top bar's button and the sheet it opens: range, timeframe, zoom and lines.
   static let options = LocalizedStringResource("chart.options", defaultValue: "Chart options")

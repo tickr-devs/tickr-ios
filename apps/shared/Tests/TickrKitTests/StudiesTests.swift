@@ -164,6 +164,8 @@ struct StudiesTests {
     }
     #expect(Studies.obv(candles) == [0, 200, 200, -200, 300])
     #expect(Studies.obv([]).isEmpty)
+    #expect(CandleStudies(candles: candles).obv == [0, 200, 200, -200, 300])
+    #expect(CandleStudies(candles: candles).dropping(2).obv == [200, -200, 300])
   }
 
   @Test("Heikin Ashi averages prices and chains the open from the candle before")

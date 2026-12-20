@@ -212,6 +212,8 @@ public struct CandleStudies: Hashable, Sendable {
   public let macd: [MACDPoint?]
   public let rsi: [Double?]
   public let stochastic: [StochasticPoint?]
+  /// On-balance volume at each candle, counted from the first candle of the series.
+  public let obv: [Double?]
 
   public init(candles: [Candle]) {
     let closes = candles.map(\.close)
@@ -221,24 +223,27 @@ public struct CandleStudies: Hashable, Sendable {
     rsi = Studies.rsi(closes, period: Studies.rsiPeriod)
     stochastic = Studies.slowStochastic(
       candles, period: Studies.stochasticPeriod, smoothing: Studies.stochasticSmoothing)
+    obv = Studies.obv(candles)
   }
 
   private init(
     movingAverages: [[Double?]], bollinger: [BollingerPoint?], macd: [MACDPoint?], rsi: [Double?],
-    stochastic: [StochasticPoint?]
+    stochastic: [StochasticPoint?], obv: [Double?]
   ) {
     self.movingAverages = movingAverages
     self.bollinger = bollinger
     self.macd = macd
     self.rsi = rsi
     self.stochastic = stochastic
+    self.obv = obv
   }
 
   /// The studies from candle `first` on (see `ChartSeries.dropping`).
   public func dropping(_ first: Int) -> CandleStudies {
     CandleStudies(
       movingAverages: movingAverages.map { Array($0.dropFirst(first)) }, bollinger: Array(bollinger.dropFirst(first)),
-      macd: Array(macd.dropFirst(first)), rsi: Array(rsi.dropFirst(first)), stochastic: Array(stochastic.dropFirst(first)))
+      macd: Array(macd.dropFirst(first)), rsi: Array(rsi.dropFirst(first)), stochastic: Array(stochastic.dropFirst(first)),
+      obv: Array(obv.dropFirst(first)))
   }
 }
 
