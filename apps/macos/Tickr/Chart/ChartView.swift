@@ -543,15 +543,15 @@ struct ChartView: View {
   private var toolsButton: some View {
     chip(Self.toolsSymbol, title: L10n.Chart.tools, selected: showsTools) { showsTools = true }
       .tip(Text(L10n.Chart.tools))
-      .choicePanel(isPresented: $showsTools) { _ in
-        ChartToolsPanel(showsDay: showsDay, backToLive: backToLive) { showsTools = false }
+      .choicePanel(isPresented: $showsTools) { popover in
+        ChartToolsPanel(popover: popover, showsDay: showsDay, backToLive: backToLive) { showsTools = false }
       }
   }
 
-  /// Back to the whole range with the newest candle, the view a chart opens on; nil while the
-  /// chart has no candles.
+  /// Back to the whole live day with the newest candle, the view the chart opens on; nil off the
+  /// live day, without candles, or while the chart already shows that view.
   private var backToLive: (@MainActor () -> Void)? {
-    guard candleCount > 0 else { return nil }
+    guard model.isLive, showsDay, candleCount > 0, viewport != Viewport.opening else { return nil }
     return {
       showsTools = false
       withAnimation(Tokens.Motion.quick) { viewport.fit() }
