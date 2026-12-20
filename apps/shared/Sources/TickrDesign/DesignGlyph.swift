@@ -8,6 +8,8 @@ import SwiftUI
 /// path data separates numbers with "+" signs (valid SVG) rather than spaces.
 public enum DesignGlyph: Sendable, CaseIterable {
   case home, positions, chart, activity, lab, power, settings, calendar, candles, line
+  /// The other chart types (`ChartKind`), as the chart-type choice draws them.
+  case area, baseline, hollowCandles, heikinAshi, ohlcBars, coloredBars
   /// The live flow's stages, in the order a setup passes them.
   case screeners, universe, quote, bars, strategy, risk, order, brokerStop, reconcile
 
@@ -24,6 +26,12 @@ public enum DesignGlyph: Sendable, CaseIterable {
     case .calendar: return Self.calendarPath
     case .candles: return Self.candlesPath
     case .line: return Self.linePath
+    case .area: return Self.areaPath
+    case .baseline: return Self.baselinePath
+    case .hollowCandles: return Self.candlesPath
+    case .heikinAshi: return Self.heikinAshiPath
+    case .ohlcBars: return Self.ohlcBarsPath
+    case .coloredBars: return Self.coloredBarsUpPath
     case .screeners: return Self.screenersPath
     case .universe: return Self.universePath
     case .quote: return Self.quotePath
@@ -39,10 +47,33 @@ public enum DesignGlyph: Sendable, CaseIterable {
   /// The design's stroke width on the 24-point grid.
   public var gridStroke: CGFloat {
     switch self {
-    case .power, .candles, .line: return Tokens.Stroke.glyphHeavy
+    case .power, .candles, .line, .area, .baseline, .hollowCandles, .heikinAshi, .ohlcBars, .coloredBars:
+      return Tokens.Stroke.glyphHeavy
     case .settings, .calendar: return Tokens.Stroke.gear
     default: return Tokens.Stroke.bold
     }
+  }
+
+  /// The filled part drawn under the strokes, if any: the chart types' solid bodies and the
+  /// area's wash (`fillOpacity`).
+  public var fillData: String? {
+    switch self {
+    case .candles: return Self.candleBodiesPath
+    case .area: return Self.areaFillPath
+    case .hollowCandles: return Self.downBodyPath
+    case .heikinAshi: return Self.heikinBodyPath
+    default: return nil
+    }
+  }
+
+  /// Opacity of `fillData`: the area's wash is faint, bodies are solid.
+  public var fillOpacity: Double {
+    self == .area ? Tokens.Opacity.faint : 1
+  }
+
+  /// Strokes drawn in the falling colour (`Palette.candleDown`): the coloured bars' second bar.
+  public var fallingData: String? {
+    self == .coloredBars ? Self.coloredBarsDownPath : nil
   }
 
   /// Tab bar: dashboard panels, a thin lock, a bare polyline, three lines (the last shorter), a star.
@@ -81,6 +112,22 @@ public enum DesignGlyph: Sendable, CaseIterable {
   /// The chart-type buttons (the design's 16-point drawings, scaled onto the 24-point grid).
   static let candlesPath = "M7.5+3v18M16.5+4.5v15M5.25+7.5h4.5v7.5h-4.5zM14.25+9h4.5v6h-4.5z"
   static let linePath = "M3+18l6-6l4.5+3l7.5-9"
+  /// Both candles' bodies, filled (candles); the hollow type fills only the falling one.
+  static let candleBodiesPath = "M5.25+7.5h4.5v7.5h-4.5zM14.25+9h4.5v6h-4.5z"
+  static let downBodyPath = "M14.25+9h4.5v6h-4.5z"
+  /// Area: the line, and under it a wash down to the bottom.
+  static let areaPath = "M3+17l5-6l4+3l6-8"
+  static let areaFillPath = "M3+17l5-6l4+3l6-8v13H3z"
+  /// Baseline: a dashed level and a line crossing it.
+  static let baselinePath = "M3+11h2M7+11h2M11+11h2M15+11h2M19+11h2M3+14l4-6l4+5l4-7l5+9"
+  /// Heikin Ashi: two candles, the first filled, the second hollow and shorter.
+  static let heikinAshiPath = "M7+5v14M17+7v10M5+9h4v6h-4zM15+10h4v4h-4z"
+  static let heikinBodyPath = "M5+9h4v6h-4z"
+  /// OHLC bars: a stem each, open tick to the left, close tick to the right.
+  static let ohlcBarsPath = coloredBarsUpPath + coloredBarsDownPath
+  /// The coloured bars: the first in the line's colour, the second in the falling colour.
+  static let coloredBarsUpPath = "M8+4v16M5+8h3M8+15h3"
+  static let coloredBarsDownPath = "M17+6v12M14+9h3M17+14h3"
   /// The live flow's stages, as on the Overview board: screeners (lines under a magnifier),
   /// universe (lines narrowing), strategy (a path branching right), risk (a half gauge with ticks
   /// and its needle), order (a paper plane), broker stop (a shield with a check) and reconcile
@@ -118,6 +165,12 @@ extension DesignGlyph {
 
   /// The glyph's path on its 24-point grid.
   var path: Path { Self.parsed[self] ?? SVGPath.parse(pathData) }
+
+  /// The filled and the falling parts, parsed once.
+  static let parsedFills: [DesignGlyph: Path] = Dictionary(
+    uniqueKeysWithValues: allCases.compactMap { glyph in glyph.fillData.map { (glyph, SVGPath.parse($0)) } })
+  static let parsedFalling: [DesignGlyph: Path] = Dictionary(
+    uniqueKeysWithValues: allCases.compactMap { glyph in glyph.fallingData.map { (glyph, SVGPath.parse($0)) } })
 }
 
 /// A `DesignGlyph` as a shape filling its rectangle (the 24-point grid scaled to fit).
@@ -125,16 +178,28 @@ public struct DesignGlyphShape: Shape {
   /// Side of the grid the design's paths are drawn on.
   static let grid: CGFloat = 24
 
-  public let glyph: DesignGlyph
+  /// Which of the glyph's parts this shape draws.
+  public enum Part: Sendable {
+    case strokes, fill, falling
+  }
 
-  public init(_ glyph: DesignGlyph) {
+  public let glyph: DesignGlyph
+  public let part: Part
+
+  public init(_ glyph: DesignGlyph, part: Part = .strokes) {
     self.glyph = glyph
+    self.part = part
   }
 
   public func path(in rect: CGRect) -> Path {
     let scale = min(rect.width, rect.height) / Self.grid
     let side = Self.grid * scale
-    return glyph.path
+    let drawn = switch part {
+    case .strokes: glyph.path
+    case .fill: DesignGlyph.parsedFills[glyph] ?? Path()
+    case .falling: DesignGlyph.parsedFalling[glyph] ?? Path()
+    }
+    return drawn
       .applying(CGAffineTransform(translationX: rect.midX - side / 2, y: rect.midY - side / 2)
         .scaledBy(x: scale, y: scale))
   }
@@ -156,11 +221,18 @@ public struct DesignGlyphView: View {
   }
 
   public var body: some View {
-    DesignGlyphShape(glyph)
-      .stroke(style: StrokeStyle(lineWidth: gridStroke * side / DesignGlyphShape.grid,
-        lineCap: .round, lineJoin: .round))
-      .frame(width: side, height: side)
-      .accessibilityHidden(true)
+    let stroke = StrokeStyle(lineWidth: gridStroke * side / DesignGlyphShape.grid, lineCap: .round, lineJoin: .round)
+    ZStack {
+      if glyph.fillData != nil {
+        DesignGlyphShape(glyph, part: .fill).opacity(glyph.fillOpacity)
+      }
+      DesignGlyphShape(glyph).stroke(style: stroke)
+      if glyph.fallingData != nil {
+        DesignGlyphShape(glyph, part: .falling).stroke(Palette.candleDown, style: stroke)
+      }
+    }
+    .frame(width: side, height: side)
+    .accessibilityHidden(true)
   }
 }
 

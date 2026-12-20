@@ -191,4 +191,15 @@ struct StudiesTests {
         && $0.session == $1.session
     })
   }
+
+  @Test("The chart types: three draw a line of closes, Heikin Ashi draws its own candles, the rest the candles")
+  func chartKinds() {
+    let candles = [candle(0, open: 10, high: 14, low: 8, close: 12), candle(1, open: 12, high: 15, low: 11, close: 13)]
+    #expect(ChartKind.allCases.filter(\.drawsLine) == [.line, .area, .baseline])
+    #expect(ChartKind.heikinAshi.drawn(candles) == Studies.heikinAshi(candles))
+    for kind in ChartKind.allCases where kind != .heikinAshi {
+      #expect(kind.drawn(candles) == candles)
+    }
+    #expect(ChartKind(rawValue: ChartKind.coloredBars.rawValue) == .coloredBars)
+  }
 }

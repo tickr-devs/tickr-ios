@@ -648,6 +648,8 @@ private struct ChartControls: View {
   @Binding var viewport: ChartViewport
   /// The second row of indicator chips is open under ƒx.
   @State private var showsMore = false
+  /// The chart-type choice is open.
+  @State private var showsKinds = false
 
   var body: some View {
     @Bindable var chart = chart
@@ -672,8 +674,8 @@ private struct ChartControls: View {
           }
         }
       }
-      // Candles or a line on a row of its own, as on the design.
-      styleSwitch
+      // The chart type on a row of its own.
+      kindButton
       // The design's four common lines as chips; "ƒx" opens a second row of chips for the rest in
       // place, never a menu (p-nomenus).
       ChipFlow(spacing: Tokens.Space.s) {
@@ -810,15 +812,27 @@ private struct ChartControls: View {
     }
   }
 
-  /// Candles or a line: the apps' segmented switch with the design's glyphs, as on the Mac.
-  private var styleSwitch: some View {
-    SegmentSwitch(options: [
-      SegmentSwitch<CandleChart.Style>.Option(.candles, title: Text(ChartText.candles), glyph: .candles),
-      SegmentSwitch<CandleChart.Style>.Option(.line, title: Text(ChartText.lineStyle), glyph: .line),
-    ], selection: $lines.style)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(Text(ChartText.chartType))
+  /// The chart type: a chip with the chosen type's drawing and name that opens the design's
+  /// chart-type choice (`ChartKindSheet`), never a menu.
+  private var kindButton: some View {
+    Button {
+      showsKinds = true
+    } label: {
+      HStack(spacing: Tokens.Space.xs) {
+        DesignGlyphView(lines.kind.glyph, side: Self.kindGlyphSide)
+        Text(lines.kind.title)
+        Image(systemName: Self.menuSymbol)
+          .imageScale(.small)
+      }
+    }
+    .buttonStyle(.chip(selected: false))
+    .accessibilityLabel(Text(ChartKindWords.title))
+    .accessibilityValue(Text(lines.kind.title))
+    .chartKindSheet(isPresented: $showsKinds, selection: $lines.kind)
   }
+
+  /// Side of the chart type's drawing on its chip, in points.
+  static let kindGlyphSide: CGFloat = 16
 
   /// A line's chip: the apps' on/off chip (`.toggleStyle(.chip)`), chosen while the chart draws it.
   private func toggle(_ title: LocalizedStringResource, isOn: Binding<Bool>) -> some View {
