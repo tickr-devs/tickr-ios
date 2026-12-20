@@ -727,7 +727,7 @@ private struct ChartControls: View {
         HeaderIcon(symbol: Self.toolsSymbol, tint: showsTools ? Palette.info : nil)
       }
       .accessibilityLabel(Text(ChartText.tools))
-      .choicePanel(isPresented: $showsTools, fitsContent: false) { popover in
+      .choicePanel(isPresented: $showsTools) { popover in
         ChartToolsPanel(popover: popover, lines: $lines, backToLive: backToLive) { showsTools = false }
       }
     }
