@@ -21,7 +21,7 @@ struct SettingsView: View {
 
   /// Order in which the cards rise in (`cardRise(step:)`), as on the design.
   private enum Order: Int {
-    case connection = 1, bot, demo, notifications, environment, session, preflight, jobs, system, help, about
+    case connection = 1, brokerAccount, bot, demo, notifications, environment, session, preflight, jobs, system, help, about
   }
 
   @Environment(AppModel.self) private var model
@@ -40,6 +40,16 @@ struct SettingsView: View {
       Form {
         // As on the design: where the bot is, then the bot itself.
         connectionCard.cardRise(step: Order.connection.rawValue)
+        // The broker account under the connection (board PBrokerAccount); a bot without the list
+        // (an older one) shows none, a failed read says so on the card.
+        if let accounts = model.brokerAccounts {
+          BrokerAccountSection(accounts: accounts).cardRise(step: Order.brokerAccount.rawValue)
+        } else if let error = model.brokerAccountsError {
+          SettingsCard(BrokerAccountText.title) {
+            ReadFailureNote(BrokerAccountText.readFailed, detail: error)
+          }
+          .cardRise(step: Order.brokerAccount.rawValue)
+        }
         if let status = model.status { botCard(status).cardRise(step: Order.bot.rawValue) }
 
         // The demo day switch (#411), in the design's card style.
@@ -103,6 +113,7 @@ struct SettingsView: View {
     // A copy built ahead of time (`SettingsPrewarm`) reads nothing.
     .task(id: model.connection.url) { if !prewarming { await model.followAccount() } }
     .task(id: model.connection.url) { if !prewarming { await model.followJobs() } }
+    .task(id: model.connection.url) { if !prewarming { await model.followBrokerAccounts() } }
     .task(id: model.connection.url) { if !prewarming { await model.refreshConfig() } }
     .botControl(isPresented: $showControl)
     .confirmationDialog(Text(Self.isPad ? L10n.SignIn.signOutIPad : L10n.SignIn.signOutIPhone),

@@ -214,6 +214,13 @@ public final class AppModel {
   /// The broker's view of the account at the bot's last read; nil until read.
   public private(set) var account: AccountResponseV1?
   public private(set) var accountError: String?
+  /// The broker key's accounts and the one the bot trades (GET /broker-accounts), read while
+  /// Settings is open.
+  public private(set) var brokerAccounts: BrokerAccountsV1?
+  public private(set) var brokerAccountsError: String?
+  /// The Settings tab a press elsewhere asked the Settings window to show (the headline's "Choose
+  /// one in Settings ›" asks for General, where the broker account card is); nil once shown.
+  var settingsTabRequest: SettingsTab?
   /// The Lab's simulated replay of the active strategy (GET /lab/replay), read while the Lab is open.
   public private(set) var labReplay: LabReplayV1?
   /// Why it could not be read, if it could not.
@@ -730,6 +737,8 @@ public final class AppModel {
     static let quotes = "mac.quotes"
     /// The jobs and the System card while Settings is open.
     static let settings = "mac.settings"
+    /// The broker key's accounts while Settings is open.
+    static let brokerAccounts = "mac.brokerAccounts"
     /// The Lab's replay while the Lab is open.
     static let lab = "mac.lab"
   }
@@ -885,6 +894,8 @@ public final class AppModel {
     barsBySymbol = [:]
     barsReadFor = []
     account = nil
+    brokerAccounts = nil
+    brokerAccountsError = nil
     jobs = nil
     jobsError = nil
     jobsReadDay = nil
@@ -1225,6 +1236,42 @@ public final class AppModel {
       // A failed read never shows an older answer as current.
       account = nil
       accountError = Self.describe(error) ?? accountError
+    }
+  }
+
+  /// Reads the broker key's accounts; a failed read clears them, so an old list never reads as current.
+  public func refreshBrokerAccounts() async {
+    let asked = link
+    do {
+      let read = try await client.brokerAccounts()
+      guard asked == link else { return }
+      brokerAccounts = read
+      brokerAccountsError = nil
+    } catch is CancellationError {
+      return
+    } catch {
+      guard asked == link else { return }
+      // A bot without the route (an older bot, the demo day) has no card at all; any other
+      // failure is said on the card.
+      brokerAccounts = nil
+      brokerAccountsError = BrokerAccountCard.notServed(error) ? nil : Self.describe(error) ?? brokerAccountsError
+    }
+  }
+
+  /// Reads the broker key's accounts whenever the bot writes them, until cancelled; used while
+  /// Settings is open.
+  public func followBrokerAccounts() async {
+    if let socket = client.liveSocket {
+      await socket.follow(LiveOwner.brokerAccounts, { [client] in [client.brokerAccountsWatch] }, read: { [weak self] in
+        await self?.refreshBrokerAccounts()
+      })
+      return
+    }
+    while !Task.isCancelled {
+      await refreshBrokerAccounts()
+      let seconds = response.map { NSDecimalNumber(decimal: $0.pollSeconds.value).doubleValue }
+        ?? Pace.initialPollSeconds
+      try? await Task.sleep(for: .seconds(max(seconds, 1)))
     }
   }
 
@@ -1642,6 +1689,13 @@ public final class AppModel {
     return .ready
   }
 
+  /// Where a command's card stands that is no `BotAction` (the broker account's hold card), as
+  /// `phase(_:)`.
+  func phase(of command: OperatorCommand) -> ActionCard.Phase {
+    if inFlight == command { return .loading }
+    return doneCommand == command ? .done : .ready
+  }
+
   /// The bot trades real money: its status names Production, or an environment the app does not
   /// know, or there is no status to say (never taken for paper).
   var tradesLive: Bool {
@@ -1657,7 +1711,8 @@ public final class AppModel {
     guard let command else { return live }
     switch command {
     case .entryStop(let on): return !on && live
-    case .cancelOwnOrders, .cancelEntry, .flatten, .flattenSymbol, .stopBot, .stopBotMode, .emergency, .soldByHand:
+    case .cancelOwnOrders, .cancelEntry, .flatten, .flattenSymbol, .stopBot, .stopBotMode, .emergency, .soldByHand,
+      .chooseAccount:
       return false
     }
   }

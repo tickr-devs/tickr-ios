@@ -224,6 +224,7 @@ extension EnvironmentValues {
 private struct Header: View {
   @Environment(AppModel.self) private var model
   @Environment(\.windowFit) private var fit
+  @Environment(\.openAppSettings) private var openAppSettings
 
   var body: some View {
     HStack(alignment: .center, spacing: Tokens.Space.l) {
@@ -291,14 +292,21 @@ private struct Header: View {
     }
   }
 
+  @ViewBuilder
   private var banner: some View {
     let content = content
     // The gate badge sits with the countdown beside the headline (mockup v108), live only.
-    return HeadlineBanner(content.title, detail: content.detail, tone: content.tone, alarm: content.alarm,
+    let banner = HeadlineBanner(content.title, detail: content.detail, tone: content.tone, alarm: content.alarm,
       pulse: model.isLive ? AnyHashable(content.pulse) : nil, facts: model.isLive ? model.headlineFacts : nil)
       .tourMarked()
       .modifier(AlarmPulse(active: content.alarm))
-      .textSelection(.enabled)
+    // A missing broker account: the headline opens Settings, where the account is chosen.
+    if content.choosesAccount, let openAppSettings {
+      Button { openAppSettings() } label: { banner }
+        .buttonStyle(.plain)
+    } else {
+      banner.textSelection(.enabled)
+    }
   }
 
   private struct Content {
@@ -306,6 +314,8 @@ private struct Header: View {
     let detail: String?
     let tone: Tone
     let alarm: Bool
+    /// A press opens Settings at the broker account card (`Headline.choosesAccount`).
+    var choosesAccount = false
     /// What the dot pulses on: the title, but a stale status's age is no new event.
     let pulse: Headline.Pulse
   }
@@ -319,8 +329,21 @@ private struct Header: View {
     }
     let headline = model.headline
     return Content(title: headline.text, detail: headline.detail, tone: headline.tone,
-      alarm: headline.severity == .alarm, pulse: headline.pulse)
+      alarm: headline.severity == .alarm, choosesAccount: headline.choosesAccount, pulse: headline.pulse)
   }
+}
+
+/// Opens the app's Settings (the Mac's Settings window, the iPad's settings sheet). A struct, not
+/// a bare closure, so the environment entry does not invalidate its readers on every update.
+struct OpenAppSettingsAction {
+  let run: @MainActor () -> Void
+
+  @MainActor func callAsFunction() { run() }
+}
+
+extension EnvironmentValues {
+  /// The screen's way to open Settings; nil where the screen has none.
+  @Entry var openAppSettings: OpenAppSettingsAction?
 }
 
 /// A steady red glow around something that needs attention now. It fades in when the alarm
@@ -482,18 +505,12 @@ private struct LiveFlowCard: View {
 
   var body: some View {
     Card(model.isLive ? L10n.Flow.title : L10n.Flow.titleRecorded) {
-      // Live: a green dot and the New York time of the bot's last status write, as in the design.
-      if model.isLive, let written = model.status?.writtenAt.date {
-        HStack(spacing: Tokens.Space.xs) {
-          PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: model.status?.botState)
-          Text(L10n.Risk.clock(Format.marketTime(written)))
-        }
-        .font(Tokens.Typography.captionMono)
-        .foregroundStyle(Palette.textQuaternary)
+      // The day's buys and their stops in the title row, before the time (board PFlowStopTitle,
+      // variant C); in a narrow card the whole line goes under the title.
+      if !model.dayPending && !model.flowPending, let stops = stopLine {
+        FunnelStopTitleLine(stops) { time }
       } else {
-        Text(L10n.Flow.recorded)
-          .font(Tokens.Typography.captionMono)
-          .foregroundStyle(Palette.textQuaternary)
+        time
       }
     } content: {
       // The screeners' chips scrolling across the top, then the stages (mockup Main: no separate
@@ -507,12 +524,6 @@ private struct LiveFlowCard: View {
           if let chips = model.flow?.chips, !chips.isEmpty {
             FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
           }
-          // The day's buys and their stops (board PFunnelStops, variant A), as on the iPhone.
-          if let stops = stopLine {
-            let found = flowCount(.screeners).map(Self.number) ?? Format.missing
-            FunnelStopLine(stops,
-              footnote: Text(model.isLive ? FunnelStopText.fromFoundToday(found) : FunnelStopText.fromFound(found)))
-          }
         }
         let marks = self.marks
         Pipeline(stages: stages(marks), marks: marks, moving: model.isLive,
@@ -524,6 +535,23 @@ private struct LiveFlowCard: View {
       CardStaleStrip(stale, popover: true) { [model] in await model.retry(.funnel) }
     }
     .accessibilityIdentifier(Self.id)
+  }
+
+  /// Live: a green dot and the New York time of the bot's last status write, as in the design; a
+  /// recorded day says so.
+  @ViewBuilder private var time: some View {
+    if model.isLive, let written = model.status?.writtenAt.date {
+      HStack(spacing: Tokens.Space.xs) {
+        PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: model.status?.botState)
+        Text(L10n.Risk.clock(Format.marketTime(written)))
+      }
+      .font(Tokens.Typography.captionMono)
+      .foregroundStyle(Palette.textQuaternary)
+    } else {
+      Text(L10n.Flow.recorded)
+        .font(Tokens.Typography.captionMono)
+        .foregroundStyle(Palette.textQuaternary)
+    }
   }
 
   /// Today's symbols, each at its furthest stage.

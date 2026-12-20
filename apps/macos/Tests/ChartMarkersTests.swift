@@ -44,6 +44,50 @@ struct ChartMarkersTests {
     #expect(levels.map(\.kind) == [.entry, position.stop.state == .verified ? .stop : .stopUnverified])
     #expect(levels[0].price == ChartMarkers.double(position.entryPrice.value))
     #expect(levels[0].since == position.openedAt.date)
+    let quantity = Format.quantity(position.quantity.value)
+    #expect(
+      String(localized: levels[0].label)
+        == String(localized: L10n.Chart.positionLine(quantity, Format.price(position.entryPrice.value))))
+    let stop = try #require(position.stop.price).value
+    let stopLabel = position.stop.state == .verified
+      ? L10n.Chart.stopLine(quantity, Format.price(stop)) : L10n.Chart.stopLineUnverified(quantity, Format.price(stop))
+    #expect(String(localized: levels[1].label) == String(localized: stopLabel))
+  }
+
+  @Test("A stop the broker has not confirmed reads unverified; a changed quantity changes every level's key")
+  func unverifiedAndQuantity() throws {
+    let verified = try position(quantity: "10", stopState: "verified")
+    let pending = try position(quantity: "10", stopState: "pending")
+    let fewer = try position(quantity: "4", stopState: "verified")
+    let stop = try #require(pending.stop.price).value
+    let levels = ChartMarkers.levels(position: row(pending), place: { $0 })
+    #expect(levels.map(\.kind) == [.entry, .stopUnverified])
+    #expect(String(localized: levels[1].label)
+      == String(localized: L10n.Chart.stopLineUnverified(Format.quantity(10), Format.price(stop))))
+    let before = ChartMarkers.levels(position: row(verified), place: { $0 }).map(\.key)
+    let after = ChartMarkers.levels(position: row(fewer), place: { $0 }).map(\.key)
+    #expect(before.count == after.count)
+    for (old, new) in zip(before, after) { #expect(old != new) }
+  }
+
+  private func row(_ position: Position) -> PositionRow {
+    PositionRow(position: position, lastBarClose: nil, lastBarAt: nil, closes: [])
+  }
+
+  /// The status fixture's position with `quantity` and its stop in `stopState`.
+  private func position(quantity: String, stopState: String) throws -> Position {
+    let data = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.json"))
+    var json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    var status = try #require(json["status"] as? [String: Any])
+    var position = try #require(status["position"] as? [String: Any])
+    var stop = try #require(position["stop"] as? [String: Any])
+    stop["state"] = stopState
+    position["stop"] = stop
+    position["quantity"] = quantity
+    status["position"] = position
+    json["status"] = status
+    let edited = try JSONSerialization.data(withJSONObject: json)
+    return try #require(try Wire.decoder().decode(StatusResponseV1.self, from: edited).status?.position)
   }
 
   /// The decisions fixture with its first decision (a WATCH at 15:00, no price) turned into an EXIT.

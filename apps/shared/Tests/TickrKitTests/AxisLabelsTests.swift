@@ -34,4 +34,21 @@ struct AxisLabelsTests {
     ]
     #expect(AxisLabels.placed(tags, spacing: 18) == [108, 90, nil, 200])
   }
+
+  @Test("A tall plate keeps the plates below clear of its countdown and hides a plain tag beside it")
+  func tallPlate() {
+    let tags = [
+      AxisLabels.Tag(y: 100, plain: false, tall: true), AxisLabels.Tag(y: 110, plain: false),
+      AxisLabels.Tag(y: 118, plain: true), AxisLabels.Tag(y: 300, plain: true),
+    ]
+    #expect(AxisLabels.placed(tags, spacing: 18) == [100, 136, nil, 300])
+  }
+
+  @Test("A countdown fits under a plate only where its whole plate stays above the axis's bottom")
+  func countdownFits() {
+    #expect(AxisLabels.countdownFits(under: 100, spacing: 18, height: 200))
+    #expect(AxisLabels.countdownFits(under: 173, spacing: 18, height: 200))
+    #expect(!AxisLabels.countdownFits(under: 174, spacing: 18, height: 200))
+    #expect(!AxisLabels.countdownFits(under: 195, spacing: 18, height: 200))
+  }
 }

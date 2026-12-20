@@ -190,29 +190,35 @@ GROUPS = [
                 "broker_fill_contradicts",
                 "The broker shows {filled} filled of {quantity} for an order of {sent} {symbol}: "
                 "nothing recorded; shares may be held without a stop: check it in the {broker} app",
-                "El bróker muestra {filled} ejecutadas de {quantity} para una orden de {sent} "
+                "El bróker muestra {filled} {filled#ejecutada|ejecutadas} de {quantity} para una orden de {sent} "
                 "{symbol}: no se registra nada; puede haber acciones sin stop: revísala en la app "
                 "de {broker}",
             ),
             (
                 "stop_changed_at_broker",
-                "The stop was changed at the broker to {quantity} shares at {price} (sent "
+                "The stop was changed at the broker to {quantity} {quantity#share|shares} at {price} "
+                "(sent "
                 "{sent} at {sent_price}): it does not count as protection until it matches",
-                "El stop se cambió en el bróker a {quantity} acciones a {price} (enviado "
+                "El stop se cambió en el bróker a {quantity} {quantity#acción|acciones} a {price} "
+                "(enviado "
                 "{sent} a {sent_price}): no cuenta como protección hasta que coincida",
             ),
             (
                 "limit_changed_at_broker",
-                "The order was changed at the broker to {quantity} shares at limit {price} "
+                "The order was changed at the broker to {quantity} {quantity#share|shares} at limit "
+                "{price} "
                 "(sent {sent} at {sent_price}): it does not count until it matches",
-                "La orden se cambió en el bróker a {quantity} acciones con límite {price} "
+                "La orden se cambió en el bróker a {quantity} {quantity#acción|acciones} con límite "
+                "{price} "
                 "(enviada {sent} a {sent_price}): no cuenta hasta que coincida",
             ),
             (
                 "quantity_changed_at_broker",
-                "The order was changed at the broker to {quantity} shares (sent {sent}): it "
+                "The order was changed at the broker to {quantity} {quantity#share|shares} (sent "
+                "{sent}): it "
                 "does not count until it matches",
-                "La orden se cambió en el bróker a {quantity} acciones (enviada {sent}): no "
+                "La orden se cambió en el bróker a {quantity} {quantity#acción|acciones} (enviada "
+                "{sent}): no "
                 "cuenta hasta que coincida",
             ),
             (
@@ -224,18 +230,18 @@ GROUPS = [
             ),
             (
                 "close_selling",
-                "A close is selling {selling} of {expected} shares",
-                "Un cierre está vendiendo {selling} de {expected} acciones",
+                "A close is selling {selling} of {expected} {expected#share|shares}",
+                "Un cierre está vendiendo {selling} de {expected} {expected#acción|acciones}",
             ),
             (
                 "stop_covers_part",
-                "The verified stop covers {verified} of {expected} shares",
-                "El stop verificado cubre {verified} de {expected} acciones",
+                "The verified stop covers {verified} of {expected} {expected#share|shares}",
+                "El stop verificado cubre {verified} de {expected} {expected#acción|acciones}",
             ),
             (
                 "stops_over_position",
-                "Stops cover {covered} shares, the broker holds {held}",
-                "Los stops cubren {covered} acciones, el bróker tiene {held}",
+                "Stops cover {covered} {covered#share|shares}, the broker holds {held}",
+                "Los stops cubren {covered} {covered#acción|acciones}, el bróker tiene {held}",
             ),
             (
                 "unprotected_close_by_hand",
@@ -316,8 +322,8 @@ GROUPS = [
             ),
             (
                 "quantity_mismatch",
-                "The broker holds {held} shares, the order detail says {expected}",
-                "El bróker tiene {held} acciones, el detalle de la orden dice {expected}",
+                "The broker holds {held} {held#share|shares}, the order detail says {expected}",
+                "El bróker tiene {held} {held#acción|acciones}, el detalle de la orden dice {expected}",
             ),
             (
                 "shutting_down",
@@ -344,6 +350,19 @@ GROUPS = [
                 "Stop and close on hold after an unconfirmed stop move: check the {broker} app",
                 "Stop y cierre en espera tras un movimiento de stop sin confirmar: revisa la app "
                 "de {broker}",
+            ),
+            (
+                "account_chosen_missing",
+                "The chosen {broker} account is not listed for this key: no new entry until you "
+                "choose an account in Settings",
+                "La cuenta de {broker} elegida no aparece para esta clave: sin nuevas entradas "
+                "hasta que elijas una cuenta en Ajustes",
+            ),
+            (
+                "account_change_pending",
+                "The {broker} account changes when the bot restarts: no new entry until then",
+                "La cuenta de {broker} cambia cuando el bot se reinicie: sin nuevas entradas "
+                "hasta entonces",
             ),
             (
                 "held_untracked_sell",
@@ -377,9 +396,11 @@ GROUPS = [
             ),
             (
                 "extended_exit_slow",
-                "The close of {quantity} {symbol} is not filled after {attempts} attempts; it is "
+                "The close of {quantity} {symbol} is not filled after {attempts} {attempts#attempt|attempts}; "
+                "it is "
                 "offered again every {seconds}\u00a0s until the position is closed",
-                "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} intentos; se "
+                "El cierre de {quantity} {symbol} no se ejecutó tras {attempts} {attempts#intento|intentos}; "
+                "se "
                 "ofrece de nuevo cada {seconds}\u00a0s hasta cerrar la posición",
             ),
             (
@@ -496,17 +517,18 @@ GROUPS = [
             (
                 "POSITION_LIMIT_REACHED",
                 "{open} open, limit {limit}",
-                "{open} abiertas, límite {limit}",
+                "{open} {open#abierta|abiertas}, límite {limit}",
             ),
             (
                 "WORKING_ENTRY_LIMIT_REACHED",
-                "{working} entries working, limit {limit}",
-                "{working} entradas activas, límite {limit}",
+                "{working} {working#entry|entries} working, limit {limit}",
+                "{working} {working#entrada activa|entradas activas}, límite {limit}",
             ),
             (
                 "STOP_OUT_STREAK",
-                "{count} stop-outs in a row today, limit {limit}; no new entries today",
-                "{count} stops ejecutados seguidos hoy, límite {limit}; sin nuevas entradas hoy",
+                "{count} {count#stop-out|stop-outs} in a row today, limit {limit}; no new entries today",
+                "{count} {count#stop ejecutado|stops ejecutados seguidos} hoy, límite {limit}; sin nuevas "
+                "entradas hoy",
             ),
             (
                 "SYMBOL_COOLDOWN",
@@ -658,8 +680,8 @@ GROUPS = [
         [
             (
                 "entry_orders_count",
-                "Trade has {count} entry orders, expected 1",
-                "La operación tiene {count} órdenes de entrada, se esperaba 1",
+                "Trade has {count} entry {count#order|orders}, expected 1",
+                "La operación tiene {count} {count#orden|órdenes} de entrada, se esperaba 1",
             ),
             ("no_intent_row", "No order-intent record", "Sin registro de intención de orden"),
             (
@@ -1194,8 +1216,8 @@ GROUPS = [
             ),
             (
                 "history_too_short",
-                "{folder}: needs {need} prior sessions, the bot keeps {bot}",
-                "{folder}: necesita {need} sesiones anteriores, el bot guarda {bot}",
+                "{folder}: needs {need} prior {need#session|sessions}, the bot keeps {bot}",
+                "{folder}: necesita {need} {need#sesión anterior|sesiones anteriores}, el bot guarda {bot}",
             ),
             (
                 "no_fast_mover_rules",
@@ -1219,8 +1241,8 @@ GROUPS = [
             ),
             (
                 "no_bot_run",
-                "No bot run within {days} days of {day}",
-                "Ninguna ejecución del bot en los {days} días cercanos a {day}",
+                "No bot run within {days} {days#day|days} of {day}",
+                "Ninguna ejecución del bot en {days} {days#día cercano|días cercanos} a {day}",
             ),
             (
                 "operator_stopped",
@@ -1249,8 +1271,8 @@ GROUPS = [
             ),
             (
                 "no_next_session",
-                "The session calendar has no regular session within {days} days after {day}",
-                "El calendario de sesiones no tiene sesión regular en los {days} días después del "
+                "The session calendar has no regular session within {days} {days#day|days} after {day}",
+                "El calendario de sesiones no tiene sesión regular en {days} {days#día|días} después del "
                 "{day}",
             ),
             (
@@ -1360,15 +1382,17 @@ GROUPS = [
             ),
             (
                 "nightly_too_many_missing",
-                "{count} sessions are missing after {day}, more than the refresh adds ({max}): "
+                "{count} {count#session is|sessions are} missing after {day}, more than the refresh "
+                "adds ({max}): "
                 "fetch all data again",
-                "Faltan {count} sesiones después del {day}, más de las que agrega la "
+                "{count#Falta|Faltan} {count} {count#sesión|sesiones} después del {day}, más de las que "
+                "agrega la "
                 "actualización ({max}): vuelve a descargar todos los datos",
             ),
             (
                 "nightly_no_session_ahead",
-                "No session within {days} days after {day}",
-                "Sin sesión en los {days} días después del {day}",
+                "No session within {days} {days#day|days} after {day}",
+                "Sin sesión en {days} {days#día|días} después del {day}",
             ),
             (
                 "nightly_stopped_before_open",
@@ -1566,13 +1590,15 @@ GROUPS = [
             ),
             (
                 "chart_too_few_sessions",
-                "Fewer than {count} trading days in the {days} days before {day}",
-                "Menos de {count} días de trading en los {days} días antes del {day}",
+                "Fewer than {count} trading {count#day|days} in the {days} {days#day|days} before {day}",
+                "Menos de {count} {count#día|días} de trading en {days} {days#día|días} antes del {day}",
             ),
             (
                 "chart_request_too_short",
-                "One market data read of {count} minute candles did not reach the start of {day}",
-                "Una lectura de datos de mercado de {count} velas de un minuto no llegó al inicio "
+                "One market data read of {count} minute {count#candle|candles} did not reach the start "
+                "of {day}",
+                "Una lectura de datos de mercado de {count} {count#vela|velas} de un minuto no llegó "
+                "al inicio "
                 "del {day}",
             ),
             (
@@ -1582,9 +1608,10 @@ GROUPS = [
             ),
             (
                 "chart_daily_too_many_bars",
-                "{years} years of daily candles need up to {count} candles, more than one market "
-                "data read gives",
-                "{years} años de velas diarias necesitan hasta {count} velas, más de las que da "
+                "{years} {years#year|years} of daily candles need up to {count} {count#candle|candles}, "
+                "more than one market data read gives",
+                "{years} {years#año|años} de velas diarias {years#necesita|necesitan} hasta {count} "
+                "{count#vela|velas}, más de las que da "
                 "una lectura de datos de mercado",
             ),
             (
@@ -1604,10 +1631,11 @@ GROUPS = [
             ),
             (
                 "chart_live_full",
-                "{count} charts already follow live candles; this one starts when one of them "
+                "{count} {count#chart already follows|charts already follow} live candles; this one "
+                "starts when {count#it|one of them} "
                 "closes",
-                "{count} gráficos ya siguen velas en vivo; este empieza cuando se cierre uno de "
-                "ellos",
+                "{count} {count#gráfico ya sigue|gráficos ya siguen} velas en vivo; este empieza "
+                "cuando se cierre {count#ese|uno de ellos}",
             ),
             (
                 "chart_live_wants_unwritten",
@@ -1707,8 +1735,8 @@ GROUPS = [
             ),
             (
                 "too_many_changes",
-                "{count} changes proposed, at most {max} allowed",
-                "Se propusieron {count} cambios, se permiten como máximo {max}",
+                "{count} {count#change|changes} proposed, at most {max} allowed",
+                "Se {count#propuso|propusieron} {count} {count#cambio|cambios}, se permiten como máximo {max}",
             ),
             (
                 "change_malformed",
@@ -1795,10 +1823,10 @@ GROUPS = [
             ),
             (
                 "trades_still_open",
-                "{count} trade(s) open or entering: close them first (or send the emergency "
-                "command), then stop the bot",
-                "{count} operación(es) abiertas o entrando: ciérralas primero (o envía el comando "
-                "de emergencia) y luego detén el bot",
+                "{count} {count#trade open or entering: close it|trades open or entering: close them} "
+                "first (or send the emergency command), then stop the bot",
+                "{count} {count#operación abierta o entrando: ciérrala|operaciones abiertas o entrando: "
+                "ciérralas} primero (o envía el comando de emergencia) y luego detén el bot",
             ),
             (
                 "stop_already_running",
@@ -1807,10 +1835,11 @@ GROUPS = [
             ),
             (
                 "trades_left_open",
-                "{count} trade(s) left open: nothing closes them; their broker stops are day "
-                "orders",
-                "{count} operación(es) quedan abiertas: nada las cierra; sus stops en el bróker "
-                "son órdenes del día",
+                "{count} {count#trade left open: nothing closes it; its broker stop is a day order|trades left "
+                "open: nothing closes them; their broker stops are day orders}",
+                "{count} {count#operación queda abierta: nada la cierra; su stop en el bróker es una orden "
+                "del día|operaciones quedan abiertas: nada las cierra; sus stops en el bróker son "
+                "órdenes del día}",
             ),
             (
                 "stop_close_refused",
@@ -1880,6 +1909,60 @@ GROUPS = [
                 "Ciérrala en la app de {broker}, o quita el bloqueo en la sesión regular",
             ),
             (
+                "account_authorized_environment",
+                "This environment trades under the owner's authorization, which names its key and "
+                "account: the account changes with the key",
+                "Este entorno opera con la autorización del titular, que fija su clave y su cuenta: "
+                "la cuenta cambia con la clave",
+            ),
+            (
+                "account_list_not_read",
+                "The broker's account list has not been read yet",
+                "Aún no se ha leído la lista de cuentas del bróker",
+            ),
+            ("bot_stopping", "The bot is stopping", "El bot se está deteniendo"),
+            (
+                "account_trades_open",
+                "The bot has {trades} open trades and {orders} live orders: choose another account "
+                "once it is flat",
+                "El bot tiene {trades} operaciones abiertas y {orders} órdenes activas: elige otra "
+                "cuenta cuando no tenga posiciones",
+            ),
+            (
+                "account_not_listed",
+                "The account is not in the latest read of the broker's account list",
+                "La cuenta no está en la última lectura de la lista de cuentas del bróker",
+            ),
+            (
+                "account_not_tradable",
+                "The bot does not trade this kind of account ({label})",
+                "El bot no opera este tipo de cuenta ({label})",
+            ),
+            (
+                "account_choice_not_written",
+                "The choice could not be recorded ({error})",
+                "No se pudo guardar la elección ({error})",
+            ),
+            (
+                "account_restart_not_asked",
+                "The restart that applies the choice could not be asked for ({cause})",
+                "No se pudo pedir el reinicio que aplica la elección ({cause})",
+            ),
+            (
+                "account_choice_kept",
+                "The old choice could not be put back ({error}): the new one applies at the next "
+                "start, and no new entry goes out until then",
+                "No se pudo restaurar la elección anterior ({error}): la nueva se aplica en el "
+                "próximo inicio y hasta entonces no sale ninguna entrada nueva",
+            ),
+            (
+                "close_outside_window",
+                "No closing order is sent now for {trades} outside their trading window. Close "
+                "the position in the {broker} app",
+                "No se envía ninguna orden de cierre ahora para {trades} fuera de su horario de "
+                "operación. Cierra la posición en la app de {broker}",
+            ),
+            (
                 "close_not_sent_now",
                 "No closing order can be sent now; the stops stay. Close the position in the "
                 "{broker} app",
@@ -1893,8 +1976,8 @@ GROUPS = [
             ),
             (
                 "entry_cancels_requested",
-                "{count} entry cancel(s) requested",
-                "{count} cancelación(es) de entrada solicitada(s)",
+                "{count} entry {count#cancel|cancels} requested",
+                "{count} {count#cancelación|cancelaciones} de entrada {count#solicitada|solicitadas}",
             ),
             (
                 "step_done",
@@ -1975,7 +2058,14 @@ PARTS = {
     "Reasons": ("ReasonCodes.swift", "ReasonSentences.swift", "L10n+Reasons.swift"),
     "Prose": ("ProseCodes.swift", "ProseSentences.swift", "L10n+Prose.swift"),
 }
-PARAM = re.compile(r"\{(\w+)\}")
+PARAM = re.compile(r"\{(\w+)(?:#[^{}|]*\|[^{}]*)?\}")
+# A counted value's word forms, {name#one|other}: ReasonParam.fill picks the one that agrees.
+FORMS = re.compile(r"\{\w+#[^{}|]*\|[^{}]*\}")
+# Values that are counts: a word after one, or a determiner before one, agrees with it.
+COUNTS = {
+    "attempts", "bot", "count", "covered", "days", "expected", "filled", "held", "limit", "max",
+    "need", "open", "quantity", "selling", "sent", "verified", "working", "years",
+}
 # Longest line SwiftLint allows (it warns above this, and CI runs it strict).
 LINE = 130
 # Longest type body SwiftLint allows, in lines (`type_body_length`).
@@ -1999,7 +2089,9 @@ def params(text):
 
 def line_length_exemption(line):
     """The line, after a one-line SwiftLint exemption when it is longer than SwiftLint allows."""
-    return ["      // swiftlint:disable:next line_length", line] if len(line) > LINE else [line]
+    if len(line) <= LINE:
+        return [line]
+    return ["      // swiftlint:disable:next line_length", line]
 
 
 def wrapped_sentence(part):
@@ -2162,9 +2254,41 @@ def codes(enum):
     return found
 
 
+# Words after a value that is a count in some sentences and an amount in others ("Quantity
+# {quantity} is under 1", "{quantity} for an order", "{limit} USD"): they never agree with it.
+VALUE_WORDS = {
+    "en": {"for", "is", "outside", "USD", "allowed"},
+    "es": {"para", "a", "está", "no", "es", "USD"},
+}
+
+
+def agreement_problems():
+    """Sentences with a count and a word that agrees with it, written without word forms."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from check_swift_rules import agreeing_words  # noqa: E402 (the rules' own word lists)
+
+    problems = []
+    for _enum, key, _code, _variant, _names, en, es, _doc in entries():
+        for language, text in (("en", en), ("es", es)):
+            if re.search(r"\{\w+[^\w#}][^{}]*\}", text):
+                problems.append(f"{key} ({language}): a value token is neither {{name}} nor {{name#one|other}}")
+                continue
+            # A count with its forms up to two words after it ("{count} entry {count#order|orders}")
+            # is written; other forms read as a word that never changes, a count as the
+            # catalog's count, and any other value as no word at all.
+            plain = re.sub(r"\{(\w+)\}(?:\s+[\w-]+){0,2}\s+\{\1#[^{}]*\}", "·", text)
+            plain = FORMS.sub("of" if language == "en" else "de", plain)
+            plain = re.sub(r"\{(\w+)\}", lambda m: "%lld" if m.group(1) in COUNTS else "·", plain)
+            words = [w for w in agreeing_words(plain, language) if w not in VALUE_WORDS[language]]
+            if words:
+                problems.append(f"{key} ({language}): \"{words[0]}\" agrees with a count; "
+                                "write its forms as {name#one|other}")
+    return problems
+
+
 def check():
     """Differences between the committed files and this list; empty when they agree."""
-    problems = []
+    problems = agreement_problems()
     for part, (codes_file, sentences_file, l10n_file) in PARTS.items():
         codes_text, sentences_text = reason_swift(part)
         generated = [(codes_file, codes_text), (sentences_file, sentences_text), *l10n_files(part)]
