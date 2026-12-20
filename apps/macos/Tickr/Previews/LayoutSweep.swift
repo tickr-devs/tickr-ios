@@ -177,7 +177,7 @@ enum LayoutSweep {
   /// line, the state that once looped AppKit's layout until the app crashed.
   static let fullChartKeys = [
     ChartView.Keys.decisions, ChartView.Keys.movingAverages, ChartView.Keys.bollinger,
-    ChartView.Keys.macd, ChartView.Keys.rsi, ChartView.Keys.stochastic, ChartView.Keys.atr,
+    ChartView.Keys.macd, ChartView.Keys.rsi, ChartView.Keys.stochastic, ChartView.Keys.obv, ChartView.Keys.atr,
   ]
 
   /// The inspector with every study (`on`), or the inspector and the studies off.

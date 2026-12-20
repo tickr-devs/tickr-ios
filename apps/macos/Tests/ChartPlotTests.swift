@@ -91,7 +91,7 @@ struct ChartPlotTests {
     let count = plot.candles.count
     #expect(plot.movingAverages.allSatisfy { $0.count == count })
     for line in [plot.bollingerUpper, plot.bollingerMiddle, plot.bollingerLower, plot.macd, plot.macdSignal,
-      plot.macdHistogram, plot.rsi, plot.stochasticK, plot.stochasticD] {
+      plot.macdHistogram, plot.rsi, plot.stochasticK, plot.stochasticD, plot.obv] {
       #expect(line.count == count)
     }
   }
