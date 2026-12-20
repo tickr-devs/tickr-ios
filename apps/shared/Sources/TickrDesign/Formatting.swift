@@ -284,6 +284,13 @@ public enum Volume {
     return value.formatted(.number.notation(.compactName).precision(.fractionLength(0...digits))
       .locale(Locale(identifier: compactLocale)))
   }
+
+  /// A running sum of volumes that can fall below zero (on-balance volume): compact, a loss
+  /// written with the typographic minus as every other figure ("\u{2212}200K", never "-200K").
+  public static func signedCompact(_ value: Double) -> String {
+    guard value.isFinite else { return Money.missing }
+    return value < 0 ? Money.minus + compact(-value) : compact(value)
+  }
 }
 
 /// A trading day as both apps write it: weekday, then the date, no comma ("Fri Nov 13",

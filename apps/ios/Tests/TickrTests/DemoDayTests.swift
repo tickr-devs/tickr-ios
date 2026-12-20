@@ -178,7 +178,21 @@ import TickrKit
     let obv = CandleChart.paneLegend(.obv, studies: full, atr: [], at: last)
     let value = try #require(full.obv[last])
     #expect(obv.first?.value == value)
-    #expect(obv.first?.format(value) == Volume.compact(value))
+    #expect(obv.first?.format(value) == Volume.signedCompact(value))
+    #expect(obv.first?.format(-200_000) == "\u{2212}200K")
+  }
+
+  /// A study pane's scale holds its line: one value or equal values get a range around them,
+  /// only an empty pane the unit range.
+  @Test func flatPaneScaleHoldsItsValue() {
+    #expect(CandleChart.paneDomain([]) == -1...1)
+    for values in [[2.5], [2.5, 2.5], [-300_000, -300_000], [0, 0]] {
+      let domain = CandleChart.paneDomain(values)
+      #expect(domain.contains(values[0]))
+      #expect(domain.lowerBound < values[0] && values[0] < domain.upperBound)
+    }
+    #expect(CandleChart.paneDomain([2.5]).upperBound < 3)
+    #expect(CandleChart.paneDomain([1, 3]).lowerBound == 1)
   }
 
   /// Each study pane's × turns off its own pane only; the rest keep their order.
