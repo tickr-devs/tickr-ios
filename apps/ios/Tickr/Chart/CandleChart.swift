@@ -25,6 +25,11 @@ struct CandleChart: View {
     var rsi = false
     var atr = false
     var obv = false
+    /// The open position's entry and stop lines with their labels and tags (the tools' "Order
+    /// lines").
+    var orderLines = true
+    /// The labelled highest high and lowest low on screen (the tools' "High and low").
+    var extremes = true
 
     /// The study panes under the price pane, top to bottom.
     var panes: [Pane] {
@@ -145,6 +150,9 @@ struct CandleChart: View {
   let trades: [DayTrade]
   /// The bot's open position on this symbol, when the chart is of its status's day.
   let position: Position?
+  /// The open position as the chart draws it: its lines, tags, marker and plate, all of them
+  /// left out while the tools' "Order lines" is off.
+  private var shownPosition: Position? { lines.orderLines ? position : nil }
   /// The trading strategy's watch and entry marks.
   let events: [ChartEvent]
   let lines: Lines
@@ -479,7 +487,7 @@ struct CandleChart: View {
     ForEach(trades) { trade in
       tradeMarks(trade, lifts)
     }
-    if let position {
+    if let position = shownPosition {
       positionMarks(position, lifts)
     }
     ForEach(events) { event in
@@ -644,7 +652,7 @@ struct CandleChart: View {
   /// lie over it. The marks' plates go around these labels (`extremeSpots`).
   private func labelledExtremes(_ scale: PriceScale) -> [(candle: Candle, price: Double)] {
     let candles = drawnCandles
-    guard let found = candles.extremes(in: visibleIndices) else { return [] }
+    guard lines.extremes, let found = candles.extremes(in: visibleIndices) else { return [] }
     let high = candles[found.high]
     let low = candles[found.low]
     let tagged = priceTags(scale).map(\.shownAt)
@@ -1079,7 +1087,7 @@ struct CandleChart: View {
           pinned: true))
       }
     }
-    if let position, let at = times.drawn(position.openedAt.date) {
+    if let position = shownPosition, let at = times.drawn(position.openedAt.date) {
       markers.append(.init(id: .position, time: at, price: ChartFormat.double(position.entryPrice), pinned: true))
     }
     for event in events {
@@ -1161,7 +1169,7 @@ struct CandleChart: View {
         }
       }
     }
-    if let position, let lift = lifts[.position] {
+    if let position = shownPosition, let lift = lifts[.position] {
       let opened = times.drawn(position.openedAt.date) ?? position.openedAt.date
       let entry = ChartFormat.double(position.entryPrice)
       glyphs.append(.init(time: opened, price: entry, lift: raised(lift)))
@@ -1198,7 +1206,7 @@ struct CandleChart: View {
 
   /// The open position's lines carry what they are, as a broker's chart labels its order lines.
   private var positionLevels: [ChartMarkPlates.Level] {
-    guard let position else { return [] }
+    guard let position = shownPosition else { return [] }
     var levels = [
       ChartMarkPlates.Level(price: ChartFormat.double(position.entryPrice),
         label: ChartText.positionLine(position.quantity.text, Money.price(position.entryPrice.value)),
@@ -1219,7 +1227,7 @@ struct CandleChart: View {
     for trade in trades {
       marks += [trade.openedAt.date, trade.closedAt.date].compactMap { times.drawn($0) }
     }
-    if let position, let at = times.drawn(position.openedAt.date) { marks.append(at) }
+    if let position = shownPosition, let at = times.drawn(position.openedAt.date) { marks.append(at) }
     return marks
   }
 
@@ -1289,7 +1297,7 @@ struct CandleChart: View {
     var levels = trades.sorted { $0.openedAt.date > $1.openedAt.date }.map {
       (ChartFormat.double($0.entryPrice), $0.stopPrice.map(ChartFormat.double), true)
     }
-    if let position {
+    if let position = shownPosition {
       levels.insert((ChartFormat.double(position.entryPrice), position.stop.price.map(ChartFormat.double),
         position.stop.state.isProtected), at: 0)
     }
@@ -1666,7 +1674,7 @@ struct CandleChart: View {
     if showsVWAP { drawn.append(series.vwap) }
     if lines.fastEMA { drawn.append(series.fastEMA) }
     if lines.slowEMA { drawn.append(series.slowEMA) }
-    let levels = [position?.entryPrice, position?.stop.price].compactMap { $0.map(ChartFormat.double) }
+    let levels = [shownPosition?.entryPrice, shownPosition?.stop.price].compactMap { $0.map(ChartFormat.double) }
     let span = ChartPriceSpan.bounds(of: prices, shown: shown, lines: drawn, levels: levels)
     let low = span?.lowerBound ?? 0
     let high = span?.upperBound ?? 1

@@ -56,6 +56,8 @@ public struct ChartKindSheet: View {
         .padding(.bottom, Tokens.Space.l)
       }
       .scrollBounceBehavior(.basedOnSize)
+      // Tells the fitted sheet its content's height (`sheetFitsContent`).
+      .scrollEdgeHints()
     }
     .padding([.horizontal, .top], Tokens.Space.l)
     .frame(width: popover ? Tokens.Size.popover : nil)

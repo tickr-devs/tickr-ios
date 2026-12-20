@@ -67,6 +67,14 @@ public struct ChartViewport: Equatable, Sendable {
     scroll = max(first.start, last.end.addingTimeInterval(-window(series)))
   }
 
+  /// Back to the chart as it opened (`fit`): every candle and today's reserved slots on screen,
+  /// so the newest candle shows and new ones keep coming in view (the tools' "Back to live").
+  public mutating func backToLive(_ series: ChartSeries) {
+    guard let first = series.candles.first else { return }
+    visible = most
+    scroll = first.start
+  }
+
   public init() {}
 
   /// Whether the whole range is on screen: as the chart opened, or zoomed all the way out again.

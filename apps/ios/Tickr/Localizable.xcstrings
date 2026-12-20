@@ -3281,23 +3281,6 @@
         }
       }
     },
-    "chart.indicator.bollChip" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bollinger"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bollinger"
-          }
-        }
-      }
-    },
     "chart.indicator.bollLower" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3362,23 +3345,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "EMA %lld"
-          }
-        }
-      }
-    },
-    "chart.indicator.emaChip" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EMA%lld"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EMA%lld"
           }
         }
       }
@@ -3468,23 +3434,6 @@
         }
       }
     },
-    "chart.indicator.maChip" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MA"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MA"
-          }
-        }
-      }
-    },
     "chart.indicator.maToggle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3570,23 +3519,6 @@
         }
       }
     },
-    "chart.indicator.stochChip" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stoch"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estoc"
-          }
-        }
-      }
-    },
     "chart.indicator.stochD" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3651,23 +3583,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volumen"
-          }
-        }
-      }
-    },
-    "chart.indicator.volumeChip" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VOL"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VOL"
           }
         }
       }
@@ -3757,23 +3672,6 @@
         }
       }
     },
-    "chart.live.hint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scrolls to the newest candle."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desplaza hasta la vela más reciente."
-          }
-        }
-      }
-    },
     "chart.loadingBars" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3804,6 +3702,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "mín"
+          }
+        }
+      }
+    },
+    "chart.minutesPerCandle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minutes per candle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minutos por vela"
           }
         }
       }
@@ -3978,41 +3893,7 @@
         }
       }
     },
-    "chart.positionLine" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "POS %1$@ @ %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "POS %1$@ @ %2$@"
-          }
-        }
-      }
-    },
-    "chart.range" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Range"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rango"
-          }
-        }
-      }
-    },
-    "chart.range.day" : {
+    "chart.period.day" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4029,87 +3910,70 @@
         }
       }
     },
-    "chart.range.fiveDays" : {
+    "chart.period.month" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5D"
+            "value" : "Month"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5D"
+            "value" : "Mes"
           }
         }
       }
     },
-    "chart.range.fiveYears" : {
+    "chart.period.quarter" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5Y"
+            "value" : "Qtr"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5A"
+            "value" : "Trim."
           }
         }
       }
     },
-    "chart.range.oneMonth" : {
+    "chart.period.week" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1M"
+            "value" : "Week"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1M"
+            "value" : "Semana"
           }
         }
       }
     },
-    "chart.range.oneYear" : {
+    "chart.positionLine" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1Y"
+            "value" : "POS %1$@ @ %2$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1A"
-          }
-        }
-      }
-    },
-    "chart.range.threeMonths" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3M"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3M"
+            "value" : "POS %1$@ @ %2$@"
           }
         }
       }
@@ -4284,23 +4148,6 @@
         }
       }
     },
-    "chart.timeframe" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Interval"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Intervalo"
-          }
-        }
-      }
-    },
     "chart.timeframe.d1" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4454,6 +4301,176 @@
         }
       }
     },
+    "chart.tools" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chart tools"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herramientas del gráfico"
+          }
+        }
+      }
+    },
+    "chart.tools.back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to chart tools"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a las herramientas del gráfico"
+          }
+        }
+      }
+    },
+    "chart.tools.backToLive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to live"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver al directo"
+          }
+        }
+      }
+    },
+    "chart.tools.backToLive.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chart as it opened, with the newest candle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El gráfico como al abrirse, con la última vela"
+          }
+        }
+      }
+    },
+    "chart.tools.highLow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High and low"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máximo y mínimo"
+          }
+        }
+      }
+    },
+    "chart.tools.highLow.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marks of the highest and lowest price on screen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcas del precio más alto y más bajo en pantalla"
+          }
+        }
+      }
+    },
+    "chart.tools.indicatorsOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On: %lld · on the price or in a pane of its own"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activos: %lld · sobre el precio o en su propio panel"
+          }
+        }
+      }
+    },
+    "chart.tools.orderLines" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order lines"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Líneas de órdenes"
+          }
+        }
+      }
+    },
+    "chart.tools.orderLines.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The position and its stop, labeled"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La posición y su stop, con etiqueta"
+          }
+        }
+      }
+    },
+    "chart.tools.volume.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bars under the price"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barras bajo el precio"
+          }
+        }
+      }
+    },
     "chart.trades" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4586,40 +4603,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "vol."
-          }
-        }
-      }
-    },
-    "chart.zoomIn" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zoom in"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ampliar"
-          }
-        }
-      }
-    },
-    "chart.zoomOut" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zoom out"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reducir"
           }
         }
       }

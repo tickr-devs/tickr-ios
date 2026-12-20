@@ -154,7 +154,7 @@ struct ChartTab: View {
   }
 
   /// The chart and everything around it, loading or read, in one column: the symbols, the chart
-  /// right under them, its range, timeframe, zoom and lines (in landscape in the top bar's sheet
+  /// right under them, its period row with the chart type and the chart tools (in landscape in the top bar's sheet
   /// instead), then why the bot acted and the day's trades. The column is the same in both
   /// orientations, so turning the phone resizes the chart instead of building it again (which
   /// also kept its zoom).
@@ -165,7 +165,7 @@ struct ChartTab: View {
       // the symbols and the controls stay as they are, still usable (as Activity's pane picker).
       chartSlot
         .linkDownDimmed()
-      // The controls stay live while the bars load, as on the Mac: another range or interval
+      // The controls stay live while the bars load, as on the Mac: another period
       // never takes them away and back.
       if !compactHeight {
         ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
@@ -638,214 +638,195 @@ private struct SymbolChips: View {
   }
 }
 
-/// Timeframe, chart type, zoom and the way back to the newest candle, then which lines the chart
-/// draws.
+/// The design's period row (minutes per candle, then Day, Week, Month, Qtr), then the chart type
+/// and the chart tools as round buttons at its end. Zoom is the pinch; the way back to the newest
+/// candle and every line the chart draws are in the tools.
 private struct ChartControls: View {
   let chart: ChartModel
-  /// The drawn candles; nil while they load, when zoom and LIVE wait dimmed.
+  /// The drawn candles; nil while they load, when Back to live waits.
   let series: ChartSeries?
   @Binding var lines: CandleChart.Lines
   @Binding var viewport: ChartViewport
-  /// The second row of indicator chips is open under ƒx.
-  @State private var showsMore = false
-  /// The chart-type choice is open.
+  /// The minutes per candle, the chart-type choice and the chart tools are open.
+  @State private var showsMinutes = false
   @State private var showsKinds = false
-  /// Side of the chart type's drawing on its chip, growing with the chip's text.
-  @ScaledMetric(relativeTo: .callout) private var kindGlyphSide = ChartControls.kindGlyphSide
+  @State private var showsTools = false
 
   var body: some View {
-    @Bindable var chart = chart
-    VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      RangePicker(chart: chart)
-      // Timeframes, then zoom and the way back to the newest candle at the end, as on the design,
-      // on one line at the phone's width; when they do not fit (large text) the zoom and LIVE take
-      // the line under the timeframes. Nothing scrolls sideways.
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: Tokens.Space.s) {
-          timeframes
-          following
-        }
-        VStack(alignment: .leading, spacing: Tokens.Space.s) {
-          timeframes
-          // At the largest text sizes zoom and LIVE ("EN VIVO") are wider than the phone: on a
-          // line of their own they wrap, LIVE under the zoom. Kept at its own width, the line
-          // widened the whole Chart column past both edges of the screen.
-          ChipFlow(spacing: Tokens.Space.s) {
-            zoomButtons
-            live
-          }
-        }
+    // On one line at the phone's width; when it does not fit (large text) the periods wrap and
+    // the round buttons take the line under them. Nothing scrolls sideways.
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Tokens.Space.s) {
+        HStack(spacing: Tokens.Space.s) { periodChips }
+          .fixedSize()
+        Spacer(minLength: 0)
+        roundButtons
       }
-      // The chart type on a row of its own.
-      kindButton
-      // The design's four common lines as chips; "ƒx" opens a second row of chips for the rest in
-      // place, never a menu (p-nomenus).
-      ChipFlow(spacing: Tokens.Space.s) {
-        toggle(ChartText.vwap, isOn: $lines.vwap)
-        toggle(ChartText.emaChip(Indicators.fastEMAPeriod), isOn: $lines.fastEMA)
-        toggle(ChartText.volumeChip, isOn: $lines.volume)
-        toggle(ChartText.atr(Indicators.atrPeriod), isOn: $lines.atr)
-        Button {
-          withAnimation(Tokens.Motion.quick) { showsMore.toggle() }
-        } label: {
-          // "ƒx ▾", turned up while the row is open.
-          HStack(spacing: Tokens.Space.xxs) {
-            Image(systemName: Self.indicatorsSymbol)
-            Image(systemName: Self.menuSymbol)
-              .imageScale(.small)
-              .rotationEffect(showsMore ? .degrees(Self.openDegrees) : .zero)
-          }
-        }
-        .buttonStyle(.chip(selected: showsMore || moreOn))
-        .accessibilityLabel(Text(ChartText.indicators))
-        .accessibilityAddTraits(showsMore ? .isSelected : [])
-      }
-      if showsMore {
-        moreLines
-          .transition(.opacity)
+      VStack(alignment: .leading, spacing: Tokens.Space.s) {
+        ChipFlow(spacing: Tokens.Space.s) { periodChips }
+        roundButtons
       }
     }
     .foregroundStyle(Palette.infoText)
     .sensoryFeedback(.selection, trigger: chart.timeframe)
   }
 
-  /// The range's intervals, as chips.
-  private var timeframes: some View {
-    HStack(spacing: Tokens.Space.s) {
-      ForEach(chart.range.intervals) { timeframe in
-        let selected = timeframe == chart.timeframe
-        Button { chart.timeframe = timeframe } label: {
-          Text(ChartFormat.title(timeframe))
-        }
-        .buttonStyle(.chip(selected: selected))
+  /// The minutes shown on the first chip: the chart's while it counts minutes, else the last.
+  private var shownMinutes: Timeframe {
+    chart.period?.isMinutes == true ? chart.timeframe : chart.minutes
+  }
+
+  /// "1m ▾", which opens the minutes per candle, then the longer periods.
+  @ViewBuilder private var periodChips: some View {
+    Button { showsMinutes = true } label: {
+      HStack(spacing: Tokens.Space.xxs) {
+        Text(ChartFormat.title(shownMinutes))
+        Image(systemName: Self.menuSymbol)
+          .imageScale(.small)
       }
     }
-    .fixedSize()
-  }
-
-  /// Zoom out, zoom in, and LIVE: the way back to the newest candle, today only.
-  private var following: some View {
-    HStack(spacing: Tokens.Space.s) {
-      zoomButtons
-      live
+    .buttonStyle(.chip(selected: chart.period?.isMinutes == true))
+    .accessibilityLabel(Text(ChartText.minutesPerCandle))
+    .accessibilityValue(Text(ChartFormat.title(shownMinutes)))
+    .choicePanel(isPresented: $showsMinutes) { popover in
+      ChoicePanel(title: ChartText.minutesPerCandle, popover: popover) { showsMinutes = false } content: {
+        ChipFlow(spacing: Tokens.Space.s) {
+          ForEach(ChartPeriod.minuteChoices) { timeframe in
+            Button {
+              showsMinutes = false
+              chart.choose(period: .minutes(timeframe))
+            } label: {
+              Text(ChartFormat.title(timeframe))
+            }
+            .buttonStyle(.chip(selected: chart.period == .minutes(timeframe)))
+          }
+        }
+      }
     }
-    .fixedSize()
+    ForEach(ChartPeriod.longer, id: \.self) { period in
+      Button { chart.choose(period: period) } label: {
+        Text(Self.title(period))
+      }
+      .buttonStyle(.chip(selected: chart.period == period))
+    }
   }
 
-  /// Zoom out and in, side by side.
-  private var zoomButtons: some View {
+  /// The chart type (its drawing) and the chart tools, each tinted while its panel is open.
+  private var roundButtons: some View {
     HStack(spacing: Tokens.Space.s) {
-      // Dimmed at the zoom's limit: the explicit colour below kept them looking tappable.
-      Button { zoom(by: Tokens.Chart.zoomStep) } label: { HeaderIcon(symbol: "minus").dimmedWhenDisabled() }
-        .disabled(series.map { !viewport.canZoomOut($0) } ?? true)
-        .accessibilityLabel(Text(ChartText.zoomOut))
-      Button { zoom(by: 1 / Tokens.Chart.zoomStep) } label: { HeaderIcon(symbol: "plus").dimmedWhenDisabled() }
-        .disabled(series == nil || !viewport.canZoomIn)
-        .accessibilityLabel(Text(ChartText.zoomIn))
+      Button { showsKinds = true } label: {
+        HeaderIcon(lines.kind.glyph, tint: showsKinds ? Palette.info : nil)
+      }
+      .accessibilityLabel(Text(ChartKindWords.title))
+      .accessibilityValue(Text(lines.kind.title))
+      .chartKindSheet(isPresented: $showsKinds, selection: $lines.kind)
+      Button { showsTools = true } label: {
+        HeaderIcon(symbol: Self.toolsSymbol, tint: showsTools ? Palette.info : nil)
+      }
+      .accessibilityLabel(Text(ChartText.tools))
+      .choicePanel(isPresented: $showsTools) { popover in
+        ChartToolsPanel(popover: popover, lines: $lines, backToLive: backToLive) { showsTools = false }
+      }
     }
     .foregroundStyle(Palette.textPrimary)
     .buttonStyle(.glyph)
     .fixedSize()
   }
 
-  /// Back to the newest candle, on today's chart only.
-  @ViewBuilder private var live: some View {
-    if chart.isToday {
-      let following = series.map { viewport.showsEnd($0) } ?? true
-      Button {
-        guard let series else { return }
-        withAnimation(Tokens.Motion.quick) { viewport.followEnd(series) }
-      } label: {
-        Text(ChartText.live).textCase(.uppercase)
-      }
-      .buttonStyle(.chip(selected: following, tone: .accent))
-      .disabled(series == nil)
-      .accessibilityHint(Text(ChartText.liveHint))
+  /// Back to the newest candle at the opening zoom, on today's chart once its candles are in.
+  private var backToLive: (@MainActor () -> Void)? {
+    guard chart.isToday, let series else { return nil }
+    return {
+      showsTools = false
+      withAnimation(Tokens.Motion.quick) { viewport.backToLive(series) }
     }
   }
 
-  /// Symbols of the indicators' chip ("ƒx ▾"), and how far its chevron turns while the row is
-  /// open, in degrees.
-  static let indicatorsSymbol = "function"
+  static func title(_ period: ChartPeriod) -> LocalizedStringResource {
+    switch period {
+    case .minutes(let timeframe): ChartFormat.title(timeframe)
+    case .day: ChartText.periodDay
+    case .week: ChartText.periodWeek
+    case .month: ChartText.periodMonth
+    case .quarter: ChartText.periodQuarter
+    }
+  }
+
+  /// Symbols of the minutes chip's chevron and of the tools button.
   static let menuSymbol = "chevron.down"
-  static let openDegrees: Double = 180
+  static let toolsSymbol = "slider.horizontal.3"
+}
 
-  /// Any line of the second row is drawn: the ƒx chip shows it chosen while its row is closed.
-  private var moreOn: Bool {
-    lines.slowEMA || lines.movingAverages || lines.bollinger || lines.macd || lines.stochastic || lines.rsi || lines.obv
-  }
+/// The chart tools (the design's sheet "Chart tools"): Indicators, which opens the indicators in
+/// place, then switches for the order lines, the high and low marks and the volume, then Back to
+/// live on today's chart.
+private struct ChartToolsPanel: View {
+  let popover: Bool
+  @Binding var lines: CandleChart.Lines
+  let backToLive: (@MainActor () -> Void)?
+  let close: @MainActor () -> Void
+  @State private var showsIndicators = false
 
-  /// The second row under ƒx (board PNoMenus): "On the price" and "Under the chart", each with its
-  /// toggle chips, on a sunken panel.
-  private var moreLines: some View {
-    let shape = RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous)
-    return VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      group(ChartText.overlays) {
-        toggle(ChartText.emaChip(Indicators.slowEMAPeriod), isOn: $lines.slowEMA)
-          .accessibilityLabel(Text(ChartText.ema(Indicators.slowEMAPeriod)))
-        toggle(ChartText.maChip, isOn: $lines.movingAverages)
-          .accessibilityLabel(Text(ChartText.movingAverages))
-        toggle(ChartText.bollingerChip, isOn: $lines.bollinger)
-          .accessibilityLabel(Text(ChartText.bollinger))
+  var body: some View {
+    if showsIndicators {
+      ChoicePanel(title: ChartText.indicators, popover: popover, close: close, back: (label: ChartText.toolsBack, action: {
+        withAnimation(Tokens.Motion.quick) { showsIndicators = false }
+      })) {
+        VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          group(ChartText.panes) {
+            SwitchRow(ChartText.macdToggle, isOn: $lines.macd)
+            SwitchRow(ChartText.stochasticToggle, isOn: $lines.stochastic)
+            SwitchRow(ChartText.rsiToggle, isOn: $lines.rsi)
+            SwitchRow(ChartText.atr(Indicators.atrPeriod), isOn: $lines.atr)
+            SwitchRow(ChartText.obvToggle, isOn: $lines.obv)
+          }
+          group(ChartText.overlays) {
+            SwitchRow(ChartText.vwap, isOn: $lines.vwap)
+            SwitchRow(ChartText.ema(Indicators.fastEMAPeriod), isOn: $lines.fastEMA)
+            SwitchRow(ChartText.ema(Indicators.slowEMAPeriod), isOn: $lines.slowEMA)
+            SwitchRow(ChartText.movingAverages, isOn: $lines.movingAverages)
+            SwitchRow(ChartText.bollinger, isOn: $lines.bollinger)
+          }
+        }
       }
-      group(ChartText.panes) {
-        toggle(ChartText.macdToggle, isOn: $lines.macd)
-        toggle(ChartText.stochasticChip, isOn: $lines.stochastic)
-          .accessibilityLabel(Text(ChartText.stochasticToggle))
-        toggle(ChartText.rsiToggle, isOn: $lines.rsi)
-        toggle(ChartText.obv, isOn: $lines.obv)
-          .accessibilityLabel(Text(ChartText.obvToggle))
+    } else {
+      ChoicePanel(title: ChartText.tools, popover: popover, close: close) {
+        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          ActionRow(ChartText.indicators, detail: ChartText.indicatorsOn(indicatorsOn), symbol: Symbols.next) {
+            withAnimation(Tokens.Motion.quick) { showsIndicators = true }
+          }
+          SwitchRow(ChartText.orderLines, detail: ChartText.orderLinesDetail, isOn: $lines.orderLines)
+          SwitchRow(ChartText.highLow, detail: ChartText.highLowDetail, isOn: $lines.extremes)
+          SwitchRow(ChartText.volume, detail: ChartText.volumeDetail, isOn: $lines.volume)
+          if let backToLive {
+            ActionRow(ChartText.backToLive, detail: ChartText.backToLiveDetail, symbol: Self.liveSymbol,
+              action: backToLive)
+          }
+        }
       }
     }
-    .padding(Tokens.Space.s)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.surfaceSunken, in: shape)
-    .overlay(shape.strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
   }
 
-  private func group(_ title: LocalizedStringResource, @ViewBuilder chips: () -> some View) -> some View {
+  /// Indicators drawn now, on the price and in panes.
+  private var indicatorsOn: Int {
+    [lines.macd, lines.stochastic, lines.rsi, lines.atr, lines.obv, lines.vwap, lines.fastEMA, lines.slowEMA,
+      lines.movingAverages, lines.bollinger].filter { $0 }.count
+  }
+
+  /// A group's heading ("Under the chart", "On the price"), then its rows.
+  private func group(_ title: LocalizedStringResource, @ViewBuilder rows: () -> some View) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       Text(title)
         .font(Tokens.Typography.label)
         .textCase(.uppercase)
         .foregroundStyle(Palette.textQuaternary)
         .accessibilityAddTraits(.isHeader)
-      ChipFlow(spacing: Tokens.Space.s) { chips() }
+      rows()
     }
   }
 
-  /// The chart type: a chip with the chosen type's drawing and name that opens the design's
-  /// chart-type choice (`ChartKindSheet`), never a menu.
-  private var kindButton: some View {
-    Button {
-      showsKinds = true
-    } label: {
-      HStack(spacing: Tokens.Space.xs) {
-        DesignGlyphView(lines.kind.glyph, side: kindGlyphSide)
-        Text(lines.kind.title)
-        Image(systemName: Self.menuSymbol)
-          .imageScale(.small)
-      }
-    }
-    .buttonStyle(.chip(selected: false))
-    .accessibilityLabel(Text(ChartKindWords.title))
-    .accessibilityValue(Text(lines.kind.title))
-    .chartKindSheet(isPresented: $showsKinds, selection: $lines.kind)
-  }
-
-  /// Side of the chart type's drawing on its chip at the default text size, in points.
-  static let kindGlyphSide: CGFloat = 16
-
-  /// A line's chip: the apps' on/off chip (`.toggleStyle(.chip)`), chosen while the chart draws it.
-  private func toggle(_ title: LocalizedStringResource, isOn: Binding<Bool>) -> some View {
-    Toggle(isOn: isOn) { Text(title) }
-      .toggleStyle(.chip)
-  }
-
-  private func zoom(by factor: Double) {
-    guard let series else { return }
-    withAnimation(Tokens.Motion.quick) { viewport.zoom(by: factor, series) }
-  }
+  /// Symbol of Back to live.
+  static let liveSymbol = "arrow.counterclockwise"
 }
 
 /// The chosen symbol's trades of the day, in words as on the board (mockup IOSChart): the open
@@ -956,30 +937,6 @@ private struct DayTrades: View {
     result()
       .font(Tokens.Typography.bodyMono.bold())
       .fixedSize()
-  }
-}
-
-/// How far back the chart reaches: the chosen day, five sessions, one or three months, a year.
-private struct RangePicker: View {
-  let chart: ChartModel
-
-  var body: some View {
-    SegmentSwitch(options: ChartRange.offered.map { ($0, Text(Self.title($0))) },
-      selection: Binding(get: { chart.range }, set: { chart.choose(range: $0) }))
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel(Text(ChartText.range))
-      .sensoryFeedback(.selection, trigger: chart.range)
-  }
-
-  static func title(_ range: ChartRange) -> LocalizedStringResource {
-    switch range {
-    case .oneDay: ChartText.rangeDay
-    case .fiveDays: ChartText.rangeFiveDays
-    case .oneMonth: ChartText.rangeOneMonth
-    case .threeMonths: ChartText.rangeThreeMonths
-    case .oneYear: ChartText.rangeOneYear
-    case .fiveYears: ChartText.rangeFiveYears
-    }
   }
 }
 
