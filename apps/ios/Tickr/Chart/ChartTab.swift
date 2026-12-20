@@ -154,7 +154,7 @@ struct ChartTab: View {
   }
 
   /// The chart and everything around it, loading or read, in one column: the symbols, the chart
-  /// right under them, its range, timeframe, zoom and lines (in landscape in the top bar's sheet
+  /// right under them, its period row with the chart type and the chart tools (in landscape in the top bar's sheet
   /// instead), then why the bot acted and the day's trades. The column is the same in both
   /// orientations, so turning the phone resizes the chart instead of building it again (which
   /// also kept its zoom).
@@ -165,7 +165,7 @@ struct ChartTab: View {
       // the symbols and the controls stay as they are, still usable (as Activity's pane picker).
       chartSlot
         .linkDownDimmed()
-      // The controls stay live while the bars load, as on the Mac: another range or interval
+      // The controls stay live while the bars load, as on the Mac: another period
       // never takes them away and back.
       if !compactHeight {
         ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
@@ -651,8 +651,6 @@ private struct ChartControls: View {
   @State private var showsMinutes = false
   @State private var showsKinds = false
   @State private var showsTools = false
-  /// The minutes per candle chosen last, shown on the first chip while a longer period is chosen.
-  @State private var minutes = ChartRange.oneDay.openingInterval
 
   var body: some View {
     // On one line at the phone's width; when it does not fit (large text) the periods wrap and
@@ -675,7 +673,7 @@ private struct ChartControls: View {
 
   /// The minutes shown on the first chip: the chart's while it counts minutes, else the last.
   private var shownMinutes: Timeframe {
-    chart.period.isMinutes ? chart.timeframe : minutes
+    chart.period?.isMinutes == true ? chart.timeframe : chart.minutes
   }
 
   /// "1m ▾", which opens the minutes per candle, then the longer periods.
@@ -687,7 +685,7 @@ private struct ChartControls: View {
           .imageScale(.small)
       }
     }
-    .buttonStyle(.chip(selected: chart.period.isMinutes))
+    .buttonStyle(.chip(selected: chart.period?.isMinutes == true))
     .accessibilityLabel(Text(ChartText.minutesPerCandle))
     .accessibilityValue(Text(ChartFormat.title(shownMinutes)))
     .choicePanel(isPresented: $showsMinutes) { popover in
@@ -696,7 +694,6 @@ private struct ChartControls: View {
           ForEach(ChartPeriod.minuteChoices) { timeframe in
             Button {
               showsMinutes = false
-              minutes = timeframe
               chart.choose(period: .minutes(timeframe))
             } label: {
               Text(ChartFormat.title(timeframe))
@@ -772,7 +769,9 @@ private struct ChartToolsPanel: View {
 
   var body: some View {
     if showsIndicators {
-      ChoicePanel(title: ChartText.indicators, popover: popover, close: close) {
+      ChoicePanel(title: ChartText.indicators, popover: popover, close: close, back: (label: ChartText.toolsBack, action: {
+        withAnimation(Tokens.Motion.quick) { showsIndicators = false }
+      })) {
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
           group(ChartText.panes) {
             SwitchRow(ChartText.macdToggle, isOn: $lines.macd)

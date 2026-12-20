@@ -1940,9 +1940,11 @@ enum ChartText {
     defaultValue: "Marks of the highest and lowest price on screen")
   static let volumeDetail = LocalizedStringResource("chart.tools.volume.detail", defaultValue: "Bars under the price")
   static let backToLive = LocalizedStringResource("chart.tools.backToLive", defaultValue: "Back to live")
+  /// The Indicators panel's way back to the chart tools, for VoiceOver.
+  static let toolsBack = LocalizedStringResource("chart.tools.back", defaultValue: "Back to chart tools")
   static let backToLiveDetail = LocalizedStringResource("chart.tools.backToLive.detail",
     defaultValue: "The chart as it opened, with the newest candle")
-  /// The landscape top bar's button and the sheet it opens: range, timeframe, zoom and lines.
+  /// The landscape top bar's button and the sheet it opens: the period row, chart type and chart tools.
   static let options = LocalizedStringResource("chart.options", defaultValue: "Chart options")
   static let overlays = LocalizedStringResource("chart.indicators.overlays", defaultValue: "On the price")
   static let panes = LocalizedStringResource("chart.indicators.panes", defaultValue: "Under the chart")

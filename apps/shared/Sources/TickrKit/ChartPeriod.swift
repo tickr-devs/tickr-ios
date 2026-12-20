@@ -15,16 +15,18 @@ public enum ChartPeriod: Hashable, Sendable {
   /// The periods after the minutes, shortest first.
   public static let longer: [ChartPeriod] = [.day, .week, .month, .quarter]
 
-  /// The period of a chart read over `range` in `timeframe`: minutes over one day, or the
-  /// period of a daily, weekly, monthly or quarterly candle.
-  public init(range: ChartRange, timeframe: Timeframe) {
-    switch timeframe {
-    case .d1: self = .day
-    case .w1: self = .week
-    case .mo1: self = .month
-    case .q1: self = .quarter
-    case .m1, .m5, .m30, .h1: self = .minutes(timeframe)
+  /// The period of a chart read over `range` in `timeframe`; nil for a pair no period reads
+  /// (five days of 30-minute candles, a year of weeks).
+  public init?(range: ChartRange, timeframe: Timeframe) {
+    let period: ChartPeriod = switch timeframe {
+    case .d1: .day
+    case .w1: .week
+    case .mo1: .month
+    case .q1: .quarter
+    case .m1, .m5, .m30, .h1: .minutes(timeframe)
     }
+    guard period.range == range else { return nil }
+    self = period
   }
 
   /// How far back the period's read reaches: one day of minutes, a year of days, five years of

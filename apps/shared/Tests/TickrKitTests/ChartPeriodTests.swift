@@ -18,4 +18,11 @@ import Testing
     }
     #expect(ChartPeriod.minutes(.m5).isMinutes && !ChartPeriod.day.isMinutes)
   }
+
+  @Test("A range and interval pair that no period reads is refused")
+  func unmatchedPairIsRefused() {
+    #expect(ChartPeriod(range: .fiveDays, timeframe: .m30) == nil)
+    #expect(ChartPeriod(range: .oneYear, timeframe: .w1) == nil)
+    #expect(ChartPeriod(range: .threeMonths, timeframe: .d1) == nil)
+  }
 }

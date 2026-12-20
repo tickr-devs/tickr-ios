@@ -231,17 +231,22 @@ final class ChartModel {
     }
   }
 
-  /// The period the chart shows: minutes over one day, or days, weeks, months or quarters.
-  var period: ChartPeriod { ChartPeriod(range: range, timeframe: timeframe) }
+  /// The period the chart shows: minutes over one day, or days, weeks, months or quarters; nil
+  /// for a range and interval no period reads.
+  var period: ChartPeriod? { ChartPeriod(range: range, timeframe: timeframe) }
+  /// The minutes per candle chosen last, which the minutes chip shows while a longer period is
+  /// chosen (both the portrait row and the landscape sheet read it).
+  private(set) var minutes = ChartRange.oneDay.openingInterval
 
-  /// Show the chart in `period`: its range in its interval (`ChartPeriod`).
+  /// Show the chart in `period`: its range in its interval (`ChartPeriod`). The candles and any
+  /// failure read for the period before belong to that period and are dropped.
   func choose(period: ChartPeriod) {
-    if period.range != range {
-      range = period.range
-      rangeChart = nil
-      rangeWarmup = nil
-      rangeFailure = nil
-    }
+    guard period != self.period else { return }
+    if case .minutes(let chosen) = period { minutes = chosen }
+    range = period.range
+    rangeChart = nil
+    rangeWarmup = nil
+    rangeFailure = nil
     if timeframe == period.timeframe { rebuild() } else { timeframe = period.timeframe }
   }
 

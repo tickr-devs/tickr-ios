@@ -6,14 +6,27 @@ import TickrKit
 public struct ChoiceHeader: View {
   let title: LocalizedStringResource
   let close: @MainActor () -> Void
+  /// A panel opened inside another: the way back, with its name for VoiceOver.
+  let back: (label: LocalizedStringResource, action: @MainActor () -> Void)?
 
-  public init(title: LocalizedStringResource, close: @escaping @MainActor () -> Void) {
+  public init(
+    title: LocalizedStringResource, close: @escaping @MainActor () -> Void,
+    back: (label: LocalizedStringResource, action: @MainActor () -> Void)? = nil
+  ) {
     self.title = title
     self.close = close
+    self.back = back
   }
 
   public var body: some View {
     HStack(alignment: .top, spacing: Tokens.Space.s) {
+      if let back {
+        Button(action: back.action) {
+          Image(systemName: Symbols.previous)
+        }
+        .buttonStyle(.icon(compact: true))
+        .accessibilityLabel(Text(back.label))
+      }
       Text(title)
         .font(Tokens.Typography.heading)
         .foregroundStyle(Palette.textPrimary)
@@ -93,21 +106,25 @@ public struct ChoicePanel<Content: View>: View {
   let title: LocalizedStringResource
   let popover: Bool
   let close: @MainActor () -> Void
+  let back: (label: LocalizedStringResource, action: @MainActor () -> Void)?
   let content: Content
 
+  /// `back`, for a panel opened inside another, puts the way back before the title.
   public init(
     title: LocalizedStringResource, popover: Bool, close: @escaping @MainActor () -> Void,
+    back: (label: LocalizedStringResource, action: @MainActor () -> Void)? = nil,
     @ViewBuilder content: () -> Content
   ) {
     self.title = title
     self.popover = popover
     self.close = close
+    self.back = back
     self.content = content()
   }
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      ChoiceHeader(title: title, close: close)
+      ChoiceHeader(title: title, close: close, back: back)
       ScrollView {
         content
           .frame(maxWidth: .infinity, alignment: .leading)

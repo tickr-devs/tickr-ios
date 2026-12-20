@@ -4318,6 +4318,23 @@
         }
       }
     },
+    "chart.tools.back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to chart tools"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a las herramientas del gráfico"
+          }
+        }
+      }
+    },
     "chart.tools.backToLive" : {
       "extractionState" : "manual",
       "localizations" : {
