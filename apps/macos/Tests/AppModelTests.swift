@@ -42,6 +42,11 @@ final class RouteProtocol: URLProtocol {
     var byHost: [String: [String: Data]] = [:]
     /// Paths answered with this HTTP status instead of the usual one (an error body in `bodies`).
     var statuses: [String: Int] = [:]
+    /// Older chart pages (GET /chart with `before`), by the date asked; a date without one
+    /// answers 404.
+    var olderCharts: [String: Data] = [:]
+    /// The `before` dates of the chart reads, in the order asked.
+    var befores: [String] = []
   }
 
   static let routes = Mutex(Routes())
@@ -66,10 +71,12 @@ final class RouteProtocol: URLProtocol {
       let key = request.value(forHTTPHeaderField: "Idempotency-Key")
       Self.routes.withLock { $0.idempotencyKeys.append(key) }
     }
-    if let symbol = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-      .queryItems?.first(where: { $0.name == "symbol" })?.value {
+    let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    if let symbol = query.first(where: { $0.name == "symbol" })?.value {
       if path == "/chart" { Self.routes.withLock { $0.chartSymbols.append(symbol) } }
     }
+    let before = path == "/chart" ? query.first(where: { $0.name == "before" })?.value : nil
+    if let before { Self.routes.withLock { $0.befores.append(before) } }
     let host = url.host()
     let (failing, hostBody) = Self.routes.withLock { routes in
       (routes.failing.contains(path), host.flatMap { routes.byHost[$0]?[path] })
@@ -78,7 +85,9 @@ final class RouteProtocol: URLProtocol {
       client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
       return
     }
-    let (body, status) = Self.routes.withLock { (hostBody ?? $0.bodies[path], $0.statuses[path]) }
+    let (body, status) = Self.routes.withLock { routes in
+      before.map { (routes.olderCharts[$0], nil) } ?? (hostBody ?? routes.bodies[path], routes.statuses[path])
+    }
     // A queued command answers 202 Accepted, a read 200 OK (docs/api.md).
     let success = request.httpMethod == "POST" ? 202 : 200
     let response = HTTPURLResponse(url: url, statusCode: status ?? (body == nil ? 404 : success), httpVersion: "HTTP/1.1",
@@ -101,6 +110,20 @@ struct SlowHost: APITransport {
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     if request.url?.host() == host { try await Task.sleep(for: .seconds(seconds)) }
+    return try await session.data(for: request)
+  }
+}
+
+/// Answers through `session`, every read of an older chart page (GET /chart with `before`) after
+/// `seconds`: a slow page while the chart goes on.
+struct SlowOlderPages: APITransport {
+  let seconds: Double
+  let session: URLSession
+
+  func response(to request: URLRequest) async throws -> (Data, URLResponse) {
+    let older = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?.queryItems?
+      .contains { $0.name == "before" } ?? false
+    if older { try await Task.sleep(for: .seconds(seconds)) }
     return try await session.data(for: request)
   }
 }
@@ -813,6 +836,100 @@ struct AppModelTests {
     for action in [BotAction.flatten(symbol: "ABCD"), .closeAll, .stopBot] {
       #expect(action.tier == .destructive)
     }
+  }
+
+  /// A chart-v1 page of ABCD in 1h over 5d, one bar per start, served for `before` (nil: the
+  /// newest page), with `nextBefore` as its paging.
+  static func rangePage(_ starts: [String], before: String?, nextBefore: String?) throws -> Data {
+    let quoted = { (value: String?) in value.map { "\"\($0)\"" } ?? "null" }
+    let items = starts.map { start in
+      """
+      {"start": "\(start)", "open": "10", "high": "10", "low": "10", "close": "10", "volume": "100",
+       "extended": false}
+      """
+    }
+    let json = """
+      {"symbol": "ABCD", "interval": "1h", "range": "5d", "source": "demo", "cached_at": null, "cause": null,
+       "bars": [\(items.joined(separator: ","))], "before": \(quoted(before)),
+       "next_before": \(quoted(nextBefore)), "api_version": 1}
+      """
+    return Data(json.utf8)
+  }
+
+  static let newestStarts = ["2026-11-16T14:30:00.000Z", "2026-11-16T15:30:00.000Z"]
+  static let olderStart = "2026-11-13T20:00:00.000Z"
+  static let newestBefore = "2026-11-16"
+  static let olderBefore = "2026-11-13"
+
+  /// A chart model showing the newest 5d page of ABCD in 1h, which pages on before `newestBefore`.
+  func pagedChart() async throws -> ChartModel {
+    let newest = try Self.rangePage(Self.newestStarts, before: nil, nextBefore: Self.newestBefore)
+    let older = try Self.rangePage([Self.olderStart], before: Self.newestBefore, nextBefore: Self.olderBefore)
+    RouteProtocol.routes.withLock {
+      $0.bodies["/chart"] = newest
+      $0.olderCharts[Self.newestBefore] = older
+    }
+    let chart = ChartModel()
+    await chart.loadRange(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays)
+    #expect(chart.hasOlder)
+    return chart
+  }
+
+  static let endpoint = APIClient.Endpoint(baseURL: APIClient.defaultBaseURL)
+
+  @Test("An older page goes in front and redraws; a re-read of the range keeps it and its paging")
+  func olderPageJoins() async throws {
+    let chart = try await pagedChart()
+    let first = chart.revision
+    await chart.loadOlder(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays)
+    let joined = try #require(chart.rangeChart)
+    #expect(joined.bars.map(\.start.date) == (try ([Self.olderStart] + Self.newestStarts).map { try WireTime($0).date }))
+    #expect(joined.nextBefore == (try WireDate(Self.olderBefore)))
+    #expect(chart.revision > first)
+    #expect(RouteProtocol.routes.withLock { $0.befores } == [Self.newestBefore])
+    await chart.loadRange(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays)
+    #expect(chart.rangeChart == joined, "a fresh newest page dropped the pages read before it")
+  }
+
+  @Test("A read for another symbol, interval or range than the one shown asks nothing and changes nothing")
+  func olderPageOfAnotherChart() async throws {
+    let chart = try await pagedChart()
+    let shown = chart.rangeChart
+    let revision = chart.revision
+    await chart.loadOlder(endpoint: Self.endpoint, symbol: "EFGH", interval: .h1, range: .fiveDays)
+    await chart.loadOlder(endpoint: Self.endpoint, symbol: "ABCD", interval: .d1, range: .fiveDays)
+    await chart.loadOlder(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .oneMonth)
+    #expect(RouteProtocol.routes.withLock { $0.befores }.isEmpty)
+    #expect(chart.rangeChart == shown && chart.revision == revision)
+  }
+
+  @Test("A failed older read leaves the chart as it was")
+  func olderPageFails() async throws {
+    let chart = try await pagedChart()
+    RouteProtocol.routes.withLock { $0.olderCharts = [:] }
+    let shown = chart.rangeChart
+    let revision = chart.revision
+    await chart.loadOlder(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays)
+    #expect(RouteProtocol.routes.withLock { $0.befores } == [Self.newestBefore])
+    #expect(chart.rangeChart == shown && chart.revision == revision)
+  }
+
+  @Test("An older page whose paging moved during its read is dropped")
+  func olderPageAfterThePagingMoved() async throws {
+    let chart = try await pagedChart()
+    Container.shared.apiClient.register { endpoint in
+      APIClient(baseURL: endpoint.baseURL, token: endpoint.token,
+        transport: SlowOlderPages(seconds: Self.slowAnswerSeconds, session: RouteProtocol.session()))
+    }
+    let moved = try Self.rangePage(Self.newestStarts, before: nil, nextBefore: Self.olderBefore)
+    let late = Task { await chart.loadOlder(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays) }
+    try await Task.sleep(for: .seconds(Self.slowAnswerSeconds / 2))
+    RouteProtocol.routes.withLock { $0.bodies["/chart"] = moved }
+    await chart.loadRange(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays)
+    let shown = chart.rangeChart
+    #expect(shown?.nextBefore == (try WireDate(Self.olderBefore)))
+    await late.value
+    #expect(chart.rangeChart == shown, "a page for the old paging went in front")
   }
 
   @Test("The chart builds its plot once per new bars or timeframe; an unchanged read reuses it")

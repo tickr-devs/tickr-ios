@@ -223,11 +223,11 @@ struct ChartView: View {
       let shown = viewport.shown(total: plot.candles.count), let first = plot.candles.first,
       position <= first.start.addingTimeInterval(shown * plot.timeframe.seconds)
     else { return }
-    let before = plot.candles
+    let before = plot.series
     let asked = (endpoint: model.endpoint, interval: interval, range: range)
     Task {
       await chart.loadOlder(endpoint: asked.endpoint, symbol: symbol, interval: asked.interval, range: asked.range)
-      guard let after = self.plot?.candles, let shift = ChartPaging.shift(after, after: before),
+      guard let after = self.plot?.series, let shift = ChartPaging.shift(after, after: before),
         let held = viewport.position
       else { return }
       viewport.position = held.addingTimeInterval(shift)

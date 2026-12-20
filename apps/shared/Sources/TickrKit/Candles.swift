@@ -119,6 +119,9 @@ public struct Candle: Hashable, Sendable, Identifiable {
 public struct ChartSeries: Hashable, Sendable {
   public let timeframe: Timeframe
   public let candles: [Candle]
+  /// Real opening time of each candle, index for index: the candles' own starts, kept when they
+  /// are drawn back to back (`gapless`).
+  public let starts: [Date]
   public let vwap: [Double?]
   public let fastEMA: [Double?]
   public let slowEMA: [Double?]
@@ -132,6 +135,7 @@ public struct ChartSeries: Hashable, Sendable {
     let slow = Indicators.ema(closes, period: Indicators.slowEMAPeriod)
     self.timeframe = timeframe
     candles = groups.map(\.candle)
+    starts = candles.map(\.start)
     self.vwap = groups.map { vwap[$0.lastBar] }
     fastEMA = groups.map { fast[$0.lastBar] }
     slowEMA = groups.map { slow[$0.lastBar] }
@@ -167,14 +171,18 @@ public struct ChartSeries: Hashable, Sendable {
     let closes = candles.map(\.close)
     timeframe = interval
     self.candles = candles
+    starts = candles.map(\.start)
     vwap = interval.isIntraday ? Indicators.sessionVWAP(candles) : candles.map { _ in nil }
     fastEMA = Indicators.ema(closes, period: Indicators.fastEMAPeriod)
     slowEMA = Indicators.ema(closes, period: Indicators.slowEMAPeriod)
   }
 
-  private init(timeframe: Timeframe, candles: [Candle], vwap: [Double?], fastEMA: [Double?], slowEMA: [Double?]) {
+  private init(
+    timeframe: Timeframe, candles: [Candle], starts: [Date], vwap: [Double?], fastEMA: [Double?], slowEMA: [Double?]
+  ) {
     self.timeframe = timeframe
     self.candles = candles
+    self.starts = starts
     self.vwap = vwap
     self.fastEMA = fastEMA
     self.slowEMA = slowEMA
@@ -184,13 +192,14 @@ public struct ChartSeries: Hashable, Sendable {
   /// (a warm-up), cut to the candles shown.
   public func dropping(_ first: Int) -> ChartSeries {
     ChartSeries(
-      timeframe: timeframe, candles: Array(candles.dropFirst(first)), vwap: Array(vwap.dropFirst(first)),
-      fastEMA: Array(fastEMA.dropFirst(first)), slowEMA: Array(slowEMA.dropFirst(first)))
+      timeframe: timeframe, candles: Array(candles.dropFirst(first)), starts: Array(starts.dropFirst(first)),
+      vwap: Array(vwap.dropFirst(first)), fastEMA: Array(fastEMA.dropFirst(first)), slowEMA: Array(slowEMA.dropFirst(first)))
   }
 
   /// The same candles back to back from the first one's start, one length each, every value
   /// kept: a chart over several sessions or months then draws no overnight, weekend or holiday
-  /// gaps. Candle `i` keeps its index, so its real start is the original series' `candles[i]`.
+  /// gaps. Candle `i` keeps its index, so its real start is the original series' `candles[i]`
+  /// (and `starts[i]` here).
   public func gapless() -> ChartSeries {
     guard let origin = candles.first?.start else { return self }
     let length = timeframe.seconds
@@ -201,7 +210,7 @@ public struct ChartSeries: Hashable, Sendable {
         low: candle.low, close: candle.close, volume: candle.volume, extended: candle.extended,
         session: candle.session)
     }
-    return ChartSeries(timeframe: timeframe, candles: moved, vwap: vwap, fastEMA: fastEMA, slowEMA: slowEMA)
+    return ChartSeries(timeframe: timeframe, candles: moved, starts: starts, vwap: vwap, fastEMA: fastEMA, slowEMA: slowEMA)
   }
 }
 

@@ -112,7 +112,7 @@ struct ChartViewportTests {
     viewport.scroll = Self.origin.addingTimeInterval(40 * Self.minute)
     // Ten older candles in front: in drawn time every candle moved 20 minutes earlier.
     let joined = series(110, offset: -20)
-    #expect(ChartPaging.added(joined.candles, before: shown.candles) == 10)
+    #expect(ChartPaging.added(joined, before: shown) == 10)
     viewport.take(joined, slots: 110, previous: shown)
     #expect(viewport.scroll == Self.origin.addingTimeInterval(20 * Self.minute))
     // The zoom reaches out over all 110 candles, and the window is not taken for fitted.
@@ -120,7 +120,37 @@ struct ChartViewportTests {
     viewport.zoom(to: 1_000, keeping: 0, joined)
     #expect(viewport.visible == 110)
     // A new candle at the end is no candle in front.
-    #expect(ChartPaging.added(series(101, offset: 10).candles, before: shown.candles) == nil)
+    #expect(ChartPaging.added(series(101, offset: 10), before: shown) == nil)
+  }
+
+  @Test("Older candles put in front are found by real start while the newest candle changes")
+  func olderCandlesWhileTheEndMoves() {
+    let one = 1.0
+    let grown = 2.0
+    func candle(_ offset: Int, close: Double) -> Candle {
+      let start = Self.origin.addingTimeInterval(Double(offset) * Self.minute)
+      return Candle(start: start, end: start.addingTimeInterval(Self.minute), open: one, high: grown, low: one,
+        close: close, volume: one)
+    }
+    let shownOffsets = Array(10..<110)
+    let shown = ChartSeries(candles: shownOffsets.map { candle($0, close: one) }, interval: .m1).gapless()
+    // Ten older candles across a gap, the newest candle grown and one more added during the read.
+    let olderOffsets = Array(-30 ..< -20)
+    let read = olderOffsets.map { candle($0, close: one) } + shownOffsets.dropLast().map { candle($0, close: one) }
+      + [candle(109, close: grown), candle(110, close: grown)]
+    let joined = ChartSeries(candles: read, interval: .m1).gapless()
+    #expect(ChartPaging.added(joined, before: shown) == olderOffsets.count)
+    // Drawn back to back, the first shown candle now sits ten minutes after the older first one.
+    #expect(ChartPaging.shift(joined, after: shown) == -30 * Self.minute)
+    var viewport = ChartViewport()
+    viewport.fit(shown, slots: shown.candles.count)
+    viewport.zoom(by: 0.2, shown)
+    viewport.scroll = Self.origin.addingTimeInterval(40 * Self.minute)
+    viewport.take(joined, slots: joined.candles.count, previous: shown)
+    #expect(viewport.scroll == Self.origin.addingTimeInterval(10 * Self.minute))
+    // Another timeframe, or a first candle no longer there, is nothing in front.
+    #expect(ChartPaging.added(ChartSeries(candles: read, interval: .m5), before: shown) == nil)
+    #expect(ChartPaging.added(ChartSeries(candles: Array(read.dropFirst(11)), interval: .m1), before: shown) == nil)
   }
 
   @Test("The window nears the start within one screen of the first candle")
