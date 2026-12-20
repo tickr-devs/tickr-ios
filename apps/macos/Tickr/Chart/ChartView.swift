@@ -32,6 +32,7 @@ struct ChartView: View {
   @AppStorage(Keys.macd) private var showMACD = false
   @AppStorage(Keys.rsi) private var showRSI = true
   @AppStorage(Keys.stochastic) private var showStochastic = false
+  @AppStorage(Keys.obv) private var showOBV = false
   @AppStorage(Keys.marks) private var showMarks = true
   @AppStorage(Keys.decisions) private var showDecisions = true
 
@@ -65,6 +66,8 @@ struct ChartView: View {
     static let rsi = "chart.rsi"
     /// Whether the stochastic pane is shown.
     static let stochastic = "chart.stochastic"
+    /// Whether the on-balance volume pane is shown.
+    static let obv = "chart.obv"
     /// Whether the trades, the position's levels and the decisions are drawn on the price pane.
     static let marks = "chart.marks"
     /// Whether the rail (symbols, the explain card, the position) is shown beside the chart.
@@ -75,14 +78,13 @@ struct ChartView: View {
   static let separatorHeight: CGFloat = 20
 
   /// Settings keys of the study panes under the price pane (`CandleChart`'s `PaneStack`).
-  static let paneKeys = [Keys.volume, Keys.atr, Keys.rsi, Keys.macd, Keys.stochastic]
+  static let paneKeys = [Keys.volume, Keys.atr, Keys.rsi, Keys.macd, Keys.stochastic, Keys.obv]
   /// Rows of controls the window's least height holds: the range, interval and style chips
-  /// wrapped onto two rows (the controls' narrow form) and the study chips in one. At the window's
-  /// least width, with the sidebar at its widest and the rail open (the narrowest the chart
-  /// column gets), the chips took one row in English (ending 1 point short of the column's edge)
-  /// and in Russian (the second language then), and the study chips one (both read with
-  /// Accessibility, 2026-11-16).
-  static let leastControlRows = 3
+  /// wrapped onto two rows (the controls' narrow form) and the study chips on two. At the
+  /// window's least width (841 points, the rail open) the study chips took two rows (read from
+  /// the window on main and with the OBV chip, 2026-12-20); at 1280 points the OBV chip moved
+  /// TRADES onto a second row too.
+  static let leastControlRows = 4
   /// Height of the history scroller's small slider, in points: AppKit's small slider, read with
   /// Accessibility (2026-11-16).
   static let scrollerHeight: CGFloat = 14
@@ -531,6 +533,8 @@ struct ChartView: View {
         .tip(Text(L10n.Chart.macdHelp(Studies.macdFast, Studies.macdSlow, Studies.macdSignal)))
       Toggle(isOn: $showStochastic) { Text(L10n.Chart.stochastic) }
         .tip(Text(L10n.Chart.stochasticHelp(Studies.stochasticPeriod, Studies.stochasticSmoothing)))
+      Toggle(isOn: $showOBV) { Text(L10n.Chart.obv) }
+        .tip(Text(L10n.Chart.obvHelp))
       separator
       Toggle(isOn: $showMarks) { Text(L10n.Chart.tradesChip) }
         .tip(Text(L10n.Chart.tradesChipHelp))
@@ -653,7 +657,7 @@ struct ChartView: View {
         lines: ChartLines(
           kind: kind, vwap: showVWAP, fastEMA: showFastEMA, slowEMA: showSlowEMA,
           movingAverages: showMovingAverages, bollinger: showBollinger, volume: showVolume,
-          macd: showMACD, rsi: showRSI, stochastic: showStochastic, atr: showATR),
+          macd: showMACD, rsi: showRSI, stochastic: showStochastic, obv: showOBV, atr: showATR),
         marks: marked ? ChartMarkers.marks(trades: model.shownTrades.filter { $0.symbol == symbol },
           place: plot.drawnTime) : [],
         // The position's lines start at its entry minute: on one day only, as its trades.
@@ -666,7 +670,7 @@ struct ChartView: View {
         live: model.isLive && (showsDay || interval.isIntraday),
         livePrice: livePrice,
         closesAt: chart.formingClosesAt(plot), botClockOffset: model.botClockOffset,
-        viewport: $viewport, pointer: pointer)
+        viewport: $viewport, pointer: pointer, closePane: { close($0) })
         // The bot's status arrives every few seconds and redraws this screen; the chart itself
         // only when what it draws changed.
         .equatable()
@@ -697,9 +701,22 @@ struct ChartView: View {
     }
   }
 
-  /// Study panes enabled (volume, MACD, RSI, stochastic, ATR).
+  /// Study panes enabled (volume, MACD, RSI, stochastic, OBV, ATR).
   private var studyCount: Int {
-    [showVolume, showMACD, showRSI, showStochastic, showATR].filter { $0 }.count
+    [showVolume, showMACD, showRSI, showStochastic, showOBV, showATR].filter { $0 }.count
+  }
+
+  /// Turns off a study pane from its × (the same setting as its chip).
+  private func close(_ pane: ChartPane) {
+    switch pane {
+    case .volume: showVolume = false
+    case .macd: showMACD = false
+    case .rsi: showRSI = false
+    case .stochastic: showStochastic = false
+    case .obv: showOBV = false
+    case .atr: showATR = false
+    case .price: break
+    }
   }
 
   /// `state` centred in the chart's place at the loading chart's size, which is the chart's.
@@ -725,7 +742,7 @@ struct ChartView: View {
 /// above stays live.
 private struct LoadingChart: View {
   let caption: LocalizedStringResource
-  /// Study panes enabled (volume, MACD, RSI, stochastic, ATR).
+  /// Study panes enabled (volume, MACD, RSI, stochastic, OBV, ATR).
   let studies: Int
 
   /// The silhouette's candles and the price pane's grid lines across and down, as the board's.
@@ -786,6 +803,8 @@ struct ChartLines: Equatable {
   let macd: Bool
   let rsi: Bool
   let stochastic: Bool
+  /// The on-balance volume pane.
+  let obv: Bool
   let atr: Bool
 }
 

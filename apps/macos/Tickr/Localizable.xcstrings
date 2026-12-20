@@ -3081,6 +3081,40 @@
         }
       }
     },
+    "chart.obv" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OBV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OBV"
+          }
+        }
+      }
+    },
+    "chart.obvHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On-balance volume (OBV) pane"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panel de volumen en balance (OBV)"
+          }
+        }
+      }
+    },
     "chart.onPrice" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3128,6 +3162,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O"
+          }
+        }
+      }
+    },
+    "chart.pane.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar %@"
           }
         }
       }

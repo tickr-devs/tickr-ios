@@ -87,7 +87,7 @@ final class TickrUITests: XCTestCase {
   /// with every study, the set that once crashed the app in an endless layout loop.
   static let everyStudyWithInspector = ["-chart.decisions", "YES", "-chart.movingAverages", "YES",
     "-chart.bollinger", "YES", "-chart.macd", "YES", "-chart.rsi", "YES", "-chart.stochastic", "YES",
-    "-chart.atr", "YES"]
+    "-chart.obv", "YES", "-chart.atr", "YES"]
   /// How long the loaded chart is watched for a crash, in seconds.
   static let settleSeconds: TimeInterval = 8
   /// Pointer sweeps across the chart, and where across it each starts and ends (fractions).

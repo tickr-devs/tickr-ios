@@ -1240,6 +1240,18 @@ enum L10n {
       LocalizedStringResource("chart.stochasticHelp", defaultValue: "Slow stochastic (\(period), \(smoothing)) pane",
         bundle: L10n.bundle)
     }
+    /// Toggle, pane name and legend of the on-balance volume pane.
+    static var obv: LocalizedStringResource {
+      LocalizedStringResource("chart.obv", defaultValue: "OBV", bundle: L10n.bundle)
+    }
+    /// Tooltip of the OBV toggle.
+    static var obvHelp: LocalizedStringResource {
+      LocalizedStringResource("chart.obvHelp", defaultValue: "On-balance volume (OBV) pane", bundle: L10n.bundle)
+    }
+    /// Tooltip and VoiceOver name of a study pane's ×, with the pane's name.
+    static func closePane(_ name: String) -> LocalizedStringResource {
+      LocalizedStringResource("chart.pane.close", defaultValue: "Remove \(name)", bundle: L10n.bundle)
+    }
     /// The VWAP line toggle and readout.
     static var vwap: LocalizedStringResource {
       LocalizedStringResource("chart.vwap", defaultValue: "VWAP", bundle: L10n.bundle)

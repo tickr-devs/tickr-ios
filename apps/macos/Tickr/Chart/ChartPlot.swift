@@ -33,7 +33,7 @@ struct ChartPlot: Sendable {
   /// Labelled times on the time axis of a month or longer: where a week, month or quarter begins.
   let axisMarks: [ChartAxisMark]
   let atr: [Double?]
-  /// Moving averages, Bollinger, MACD, RSI and stochastic of the candles, split into one array
+  /// Moving averages, Bollinger, MACD, RSI, stochastic and OBV of the candles, split into one array
   /// per drawn line so a redraw only looks values up.
   let movingAverages: [[Double?]]
   let bollingerUpper: [Double?]
@@ -45,6 +45,8 @@ struct ChartPlot: Sendable {
   let rsi: [Double?]
   let stochasticK: [Double?]
   let stochasticD: [Double?]
+  /// On-balance volume: the running sum of each candle's volume, signed by its close's move.
+  let obv: [Double?]
   /// Mean volume of the last `volumeAveragePeriod` candles, for the volume pane's average line
   /// and relative volume.
   let volumeAverage: [Double?]
@@ -108,6 +110,7 @@ struct ChartPlot: Sendable {
     rsi = studies.rsi
     stochasticK = studies.stochastic.map { $0?.k }
     stochasticD = studies.stochastic.map { $0?.d }
+    obv = studies.obv
     volumeAverage = Studies.sma(series.candles.map(\.volume), period: Self.volumeAveragePeriod)
     readoutShapes = ReadoutShapes(series.candles)
     timeShapes = FigureShapes.shapes(Self.runEnds(real.candles, timeframe: real.timeframe).map { timeText($0) })
@@ -295,6 +298,7 @@ enum ChartPane: Hashable, Sendable {
   case macd
   case rsi
   case stochastic
+  case obv
   case atr
 }
 
