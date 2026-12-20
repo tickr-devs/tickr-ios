@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Tickr
+import TickrDesign
 import TickrKit
 
 /// The "Demo day" switch on the phone: the address and the sign-in never change, requests go to
@@ -166,7 +167,7 @@ import TickrKit
     let day = try series(on: "2026-11-16")
     let last = try #require(day.candles.indices.last)
     let empty = CandleStudies(candles: [])
-    for pane in [CandleChart.Pane.macd, .stochastic, .rsi, .atr] {
+    for pane in [CandleChart.Pane.macd, .stochastic, .rsi, .atr, .obv] {
       let items = CandleChart.paneLegend(pane, studies: empty, atr: [], at: last)
       #expect(!items.isEmpty)
       #expect(items.allSatisfy { $0.value == nil })
@@ -174,5 +175,24 @@ import TickrKit
     let full = CandleStudies(candles: day.candles)
     let rsi = CandleChart.paneLegend(.rsi, studies: full, atr: [], at: last)
     #expect(rsi.first?.value == full.rsi[last])
+    let obv = CandleChart.paneLegend(.obv, studies: full, atr: [], at: last)
+    let value = try #require(full.obv[last])
+    #expect(obv.first?.value == value)
+    #expect(obv.first?.format(value) == Volume.compact(value))
+  }
+
+  /// Each study pane's × turns off its own pane only; the rest keep their order.
+  @Test func closingAPaneTurnsOffOnlyIt() {
+    var lines = CandleChart.Lines()
+    lines.macd = true
+    lines.rsi = true
+    lines.obv = true
+    #expect(lines.panes == [.macd, .rsi, .obv])
+    lines.remove(.rsi)
+    #expect(lines.panes == [.macd, .obv])
+    lines.remove(.obv)
+    lines.remove(.macd)
+    #expect(lines.panes.isEmpty)
+    #expect(lines.volume)
   }
 }

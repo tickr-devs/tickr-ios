@@ -192,7 +192,7 @@ struct ChartTab: View {
       CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
         atr: atr, trades: trades, position: position, events: events, lines: lines,
         livePrice: livePrice, viewport: $viewport, closesAt: closesAt, botClockOffset: botClockOffset,
-        plotHeight: priceHeight)
+        plotHeight: priceHeight, closePane: { lines.remove($0) })
         // Its panes have a fixed height: past this size the scale's tags and legends would
         // cover each other and the candles.
         .dynamicTypeSize(...CandleChart.largestText)
@@ -768,7 +768,7 @@ private struct ChartControls: View {
 
   /// Any line of the second row is drawn: the ƒx chip shows it chosen while its row is closed.
   private var moreOn: Bool {
-    lines.slowEMA || lines.movingAverages || lines.bollinger || lines.macd || lines.stochastic || lines.rsi
+    lines.slowEMA || lines.movingAverages || lines.bollinger || lines.macd || lines.stochastic || lines.rsi || lines.obv
   }
 
   /// The second row under ƒx (board PNoMenus): "On the price" and "Under the chart", each with its
@@ -789,6 +789,8 @@ private struct ChartControls: View {
         toggle(ChartText.stochasticChip, isOn: $lines.stochastic)
           .accessibilityLabel(Text(ChartText.stochasticToggle))
         toggle(ChartText.rsiToggle, isOn: $lines.rsi)
+        toggle(ChartText.obv, isOn: $lines.obv)
+          .accessibilityLabel(Text(ChartText.obvToggle))
       }
     }
     .padding(Tokens.Space.s)

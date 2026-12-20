@@ -5,7 +5,7 @@ import TickrKit
 
 /// The price pane (candles or a filled close line, volume along its bottom, the bot's lines and
 /// the chosen studies, the trades' entry, exit and stop, the strategy's watch and entry marks)
-/// and the study panes under it (MACD, slow stochastic, RSI, ATR), which scroll together through
+/// and the study panes under it (MACD, slow stochastic, RSI, ATR, OBV), each closed by its ×, which scroll together through
 /// the day. Touch and hold to read one candle: one line runs through every pane and the header
 /// rows read that candle. Which stretch of the day is on screen lives in `viewport`, so the
 /// controls under the chart can zoom it and bring back the newest candle.
@@ -23,10 +23,23 @@ struct CandleChart: View {
     var stochastic = false
     var rsi = false
     var atr = false
+    var obv = false
 
     /// The study panes under the price pane, top to bottom.
     var panes: [Pane] {
-      [macd ? .macd : nil, stochastic ? .stochastic : nil, rsi ? .rsi : nil, atr ? .atr : nil].compactMap { $0 }
+      [macd ? .macd : nil, stochastic ? .stochastic : nil, rsi ? .rsi : nil, atr ? .atr : nil, obv ? .obv : nil]
+        .compactMap { $0 }
+    }
+
+    /// Stops drawing `pane` (its ×).
+    mutating func remove(_ pane: Pane) {
+      switch pane {
+      case .macd: macd = false
+      case .stochastic: stochastic = false
+      case .rsi: rsi = false
+      case .atr: atr = false
+      case .obv: obv = false
+      }
     }
 
   }
@@ -43,6 +56,7 @@ struct CandleChart: View {
     case stochastic
     case rsi
     case atr
+    case obv
   }
 
   /// Line series, kept apart so Charts does not join them.
@@ -63,6 +77,7 @@ struct CandleChart: View {
     case stochasticD
     case rsi
     case atr
+    case obv
   }
 
   /// Colours of the two EMA lines as the iOS design draws them: the fast one violet, the slow
@@ -149,6 +164,8 @@ struct CandleChart: View {
   /// Height of the price pane, in points: `priceHeight`, or on an iPhone in landscape the height
   /// `ChartTab` fits to the screen (`LandscapeFit`).
   var plotHeight = CandleChart.priceHeight
+  /// Closes a study pane, from the × in its top right corner; nil draws no ×.
+  var closePane: ((Pane) -> Void)?
   /// The value scales' width, grown with Dynamic Type so a price such as 128.40 is never cut.
   @ScaledMetric(relativeTo: .caption2) private var axisWidth = CandleChart.axisLabelWidth
   /// A price tag's height on the scale, grown with Dynamic Type like the tag's text.
@@ -245,11 +262,45 @@ struct CandleChart: View {
         paneChart(pane)
           .frame(height: Self.paneHeight)
           .overlay(alignment: .topLeading) { legend(paneLegend(pane)) }
+          .overlay(alignment: .topTrailing) { closeButton(pane) }
           .overlay(alignment: .top) {
             Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.hairline)
           }
           .transition(.opacity)
       }
+    }
+  }
+
+  /// The pane's ×, left of its scale: the pane goes, its toggle under the chart turns off.
+  @ViewBuilder
+  private func closeButton(_ pane: Pane) -> some View {
+    if let closePane {
+      Button {
+        withAnimation(Tokens.Motion.quick) { closePane(pane) }
+      } label: {
+        Image(systemName: Self.closeSymbol)
+          .font(Tokens.Typography.annotationBold)
+          .foregroundStyle(Palette.textTertiary)
+          .frame(width: Tokens.Size.iconButtonCompact, height: Tokens.Size.iconButtonCompact)
+          .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .padding(.trailing, axisWidth)
+      .accessibilityLabel(Text(ChartText.closePane(String(localized: Self.paneName(pane)))))
+    }
+  }
+
+  /// The ×'s symbol.
+  static let closeSymbol = "xmark"
+
+  /// A study pane's name, as its toggle under the chart reads.
+  static func paneName(_ pane: Pane) -> LocalizedStringResource {
+    switch pane {
+    case .macd: ChartText.macdToggle
+    case .stochastic: ChartText.stochasticToggle
+    case .rsi: ChartText.rsiToggle
+    case .atr: ChartText.atr(Indicators.atrPeriod)
+    case .obv: ChartText.obvToggle
     }
   }
 
@@ -629,6 +680,17 @@ struct CandleChart: View {
       .chartYScale(domain: .automatic(includesZero: false))
       .modifier(PaneAxes(marks: .automatic(desiredCount: Self.paneAxisMarks)))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
+    case .obv:
+      Chart {
+        lineMarks(.obv, studies.obv, Palette.lime)
+        if let candle = selectedCandle {
+          band(candle)
+          crosshair(candle)
+        }
+      }
+      .chartYScale(domain: .automatic(includesZero: false))
+      .modifier(PaneAxes(marks: .automatic(desiredCount: Self.paneAxisMarks), format: Volume.compact))
+      .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     }
   }
 
@@ -659,12 +721,14 @@ struct CandleChart: View {
     /// The shapes of the line's values on the whole chart (`FigureShapes`): the value keeps one
     /// width while the finger moves across the candles, so the row never shifts.
     var shapes: [String] = []
+    /// How the value is written: a price-like figure, or a volume ("1.2M").
+    var format: (Double) -> String = Money.value
   }
 
   /// `FigureShapes` of a line's values as its legend writes them.
-  static func legendShapes(_ values: [Double?]?) -> [String] {
+  static func legendShapes(_ values: [Double?]?, format: (Double) -> String = Money.value) -> [String] {
     guard let values else { return [] }
-    return FigureShapes.of(values.lazy.compactMap { $0 }, Money.value)
+    return FigureShapes.of(values.lazy.compactMap { $0 }, format)
   }
 
   /// The touched candle, or the newest while nothing is touched: the candle legends read.
@@ -756,6 +820,9 @@ struct CandleChart: View {
     case .atr:
       return [LegendItem(name: ChartText.atr(Indicators.atrPeriod), value: at(atr), colour: Palette.seriesATRText,
         shapes: Self.legendShapes(atr))]
+    case .obv:
+      return [LegendItem(name: ChartText.obv, value: at(studies.obv), colour: Palette.limeText,
+        shapes: Self.legendShapes(studies.obv, format: Volume.compact), format: Volume.compact)]
     }
   }
 
@@ -771,7 +838,7 @@ struct CandleChart: View {
           // A clear gap between a name ending in a number and its value ("EMA9  28.84").
           HStack(spacing: Tokens.Space.xs) {
             Text(item.name)
-            SteadyFigure(item.value.map(Money.value) ?? ChartFormat.missing, shapes: item.shapes)
+            SteadyFigure(item.value.map(item.format) ?? ChartFormat.missing, shapes: item.shapes)
           }
           .foregroundStyle(item.colour)
         }
@@ -1513,6 +1580,8 @@ private struct PaneAxes: ViewModifier {
   }
 
   let marks: Marks
+  /// How a value on the scale is written.
+  var format: (Double) -> String = Money.value
   @ScaledMetric(relativeTo: .caption2) private var axisWidth = CandleChart.axisLabelWidth
 
   func body(content: Content) -> some View {
@@ -1533,7 +1602,7 @@ private struct PaneAxes: ViewModifier {
     AxisGridLine(stroke: StrokeStyle(lineWidth: Tokens.Stroke.hairline))
       .foregroundStyle(Palette.separator)
     AxisValueLabel {
-      Text(value.as(Double.self).map(Money.value) ?? String())
+      Text(value.as(Double.self).map(format) ?? String())
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textQuaternary)
         .frame(width: axisWidth, alignment: .leading)
