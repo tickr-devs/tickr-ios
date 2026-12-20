@@ -241,8 +241,6 @@ struct CandleChart: View {
     return (placed.compactMap { $0 } + countdowns).map { span.upperBound - $0 * perPoint }
   }
 
-  /// The close as a line with a fill fading down to the bottom of the pane, coloured by whether
-  /// the visible stretch ended above where it began.
   /// The prices as the chosen chart type draws them (`ChartKind`).
   @ChartContentBuilder private func priceMarks(_ scale: ClosedRange<Double>) -> some ChartContent {
     switch lines.kind {
@@ -272,14 +270,18 @@ struct CandleChart: View {
       .foregroundStyle(color(candle))
     if hollowRising && candle.isUp {
       // The outline: both sides, then the top and the bottom.
-      ForEach([bodyStart(candle), bodyEnd(candle)], id: \.self) { side in
-        stem(at: side, from: bottom, to: top, width: Tokens.Stroke.thin)
-          .foregroundStyle(color(candle))
-      }
-      ForEach([bottom, top], id: \.self) { edge in
-        tick(from: bodyStart(candle), to: bodyEnd(candle), at: edge, height: Tokens.Stroke.thin)
-          .foregroundStyle(color(candle))
-      }
+      stem(at: bodyStart(candle), from: bottom, to: top, width: Tokens.Stroke.thin)
+        .foregroundStyle(color(candle))
+      stem(at: bodyEnd(candle), from: bottom, to: top, width: Tokens.Stroke.thin)
+        .foregroundStyle(color(candle))
+      tick(from: bodyStart(candle), to: bodyEnd(candle), at: top, height: Tokens.Stroke.thin)
+        .foregroundStyle(color(candle))
+      tick(from: bodyStart(candle), to: bodyEnd(candle), at: bottom, height: Tokens.Stroke.thin)
+        .foregroundStyle(color(candle))
+    } else if top == bottom {
+      // A flat candle: its body as one tick, which a zero-height rectangle would not show.
+      tick(from: bodyStart(candle), to: bodyEnd(candle), at: top, height: Tokens.Stroke.regular)
+        .foregroundStyle(color(candle))
     } else {
       RectangleMark(
         xStart: .value(Plot.time, bodyStart(candle)),
@@ -335,10 +337,15 @@ struct CandleChart: View {
     }
   }
 
+  /// The baseline type's level: the close of the first candle on screen.
+  private var baselineLevel: Double {
+    visibleIndices.first.map { candles[$0].close } ?? candles.first?.close ?? 0
+  }
+
   /// The closes around the first close on screen (the design's baseline): the fill rising above
   /// its level and falling below it, the level dashed, and one line whose colour turns there.
   @ChartContentBuilder private func baselineMarks() -> some ChartContent {
-    let level = visibleIndices.first.map { candles[$0].close } ?? candles.first?.close ?? 0
+    let level = baselineLevel
     let shown = candles[drawn]
     // The closes with a point added where the line crosses the level, so each fill ends there.
     let points = BaselineTint.crossings(shown.map { (time: $0.middle, price: $0.close) }, level: level)
@@ -373,6 +380,8 @@ struct CandleChart: View {
     }
   }
 
+  /// The close as a line with a fill fading down to the bottom of the pane, coloured by whether
+  /// the visible stretch ended above where it began.
   @ChartContentBuilder private func lineArea(_ scale: ClosedRange<Double>) -> some ChartContent {
     let tint = visibleTrendUp ? Palette.candleUp : Palette.candleDown
     ForEach(candles[drawn]) { candle in
@@ -975,9 +984,13 @@ struct CandleChart: View {
     switch pane {
     case .price:
       if lines.kind.drawsLine {
-        dots.append(PointedDot(value: candle.close, color: visibleTrendUp ? Palette.candleUp : Palette.candleDown))
+        // On the baseline type the line's colour at a candle says which side of the level it is on.
+        let up = lines.kind == .baseline ? candle.close >= baselineLevel : visibleTrendUp
+        dots.append(PointedDot(value: candle.close, color: up ? Palette.candleUp : Palette.candleDown))
       } else {
-        box = PointedBox(start: bodyStart(candle), end: bodyEnd(candle), top: candle.high, bottom: candle.low)
+        // The candle as drawn: a Heikin Ashi candle reaches other prices than the real one.
+        let drawnCandle = drawnCandles.indices.contains(index) ? drawnCandles[index] : candle
+        box = PointedBox(start: bodyStart(candle), end: bodyEnd(candle), top: drawnCandle.high, bottom: drawnCandle.low)
       }
       if lines.bollinger { add(plot.bollingerMiddle, Palette.accent) }
       if lines.movingAverages {
