@@ -30,6 +30,9 @@ public struct Headline: Equatable, Sendable {
   /// The headline already gives the bot's entry block, its cause or the same fence in other
   /// words: a screen does not say it a second time.
   public let saysEntryBlock: Bool
+  /// The chosen broker account is missing and entries are stopped: a press on the headline opens
+  /// Settings at the broker account card (board PBrokerAccount).
+  public let choosesAccount: Bool
 
   /// The event key of `Headline.pulse`.
   public enum Pulse: Hashable, Sendable {
@@ -42,9 +45,10 @@ public struct Headline: Equatable, Sendable {
   /// `pulse` defaults to the text.
   public init(
     text: String, severity: Severity, calm: Bool = false, pulse: Pulse? = nil, detail: String? = nil,
-    saysEntryBlock: Bool = false
+    saysEntryBlock: Bool = false, choosesAccount: Bool = false
   ) {
     self.saysEntryBlock = saysEntryBlock
+    self.choosesAccount = choosesAccount
     self.text = text
     self.severity = severity
     self.calm = calm
@@ -83,6 +87,11 @@ public struct Headline: Equatable, Sendable {
     if let position = status.positions.first(where: { status.isClosing($0.symbol) }) {
       return Headline(text: String(localized: L10n.headlineClosing(position.symbol)), severity: .attention,
         detail: detail(status))
+    }
+    // The chosen broker account is gone: no entry until the operator chooses one (board PBrokerAccount).
+    if status.entryBlock.map({ FenceKind(rawValue: $0.cause) == .brokerAccount }) == true {
+      return Headline(text: String(localized: L10n.headlineNoBrokerAccount), severity: .alarm,
+        detail: String(localized: L10n.headlineChooseAccount), saysEntryBlock: true, choosesAccount: true)
     }
     // Below an alarm (mockup v109): a block that needs the operator, then held positions, then a
     // trading gate closed in config, then the calm rest. The closed gate is a setting, not a fault:

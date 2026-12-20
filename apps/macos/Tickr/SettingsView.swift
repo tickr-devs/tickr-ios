@@ -45,6 +45,12 @@ struct SettingsView: View {
       .scrollBounceBehavior(.basedOnSize)
       .frame(height: Self.paneHeight)
       .onChange(of: tab) { _, _ in scroll.scrollTo(edge: .top) }
+      // A press elsewhere asked for a tab (the headline's "Choose one in Settings ›"): show it.
+      .onChange(of: model.settingsTabRequest, initial: true) { _, request in
+        guard let request else { return }
+        tab = request
+        model.settingsTabRequest = nil
+      }
     }
     .frame(width: Self.width)
     .background(Palette.background)
@@ -114,6 +120,7 @@ private struct GeneralSettings: View {
   var body: some View {
     Group {
       connection
+      BrokerAccountSection()
       HStack(alignment: .top, spacing: Tokens.Space.s) {
         SettingsCard(L10n.Settings.menuBar) {
           SwitchRow(L10n.Settings.showInMenuBar, isOn: $showMenuBarExtra)
@@ -911,11 +918,8 @@ struct JobsSection: View {
       when: Text(L10n.Settings.every(Format.seconds(job.intervalSeconds.value))),
       state: Text(L10n.Settings.whileBotRuns)) {
       if let next = job.nextAt?.date, next > model.botNow {
-        HStack(spacing: Tokens.Space.xs) {
-          Text(L10n.Settings.nextIn)
-          Text(timerInterval: Date.now...Date.now.addingTimeInterval(next.timeIntervalSince(model.botNow)))
-            .monospacedDigit()
-        }
+        TimerPhrase(L10n.Settings.nextIn,
+          timerInterval: Date.now...Date.now.addingTimeInterval(next.timeIntervalSince(model.botNow)))
       } else if let last = job.lastAt {
         Text(L10n.Settings.lastShort(Format.marketMinute(last.date)))
       } else {

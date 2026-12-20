@@ -155,19 +155,19 @@ extension L10n {
   static var fenceReasonStopChangedAtBroker: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.stop_changed_at_broker",
       // swiftlint:disable:next line_length
-      defaultValue: "The stop was changed at the broker to {quantity} shares at {price} (sent {sent} at {sent_price}): it does not count as protection until it matches", bundle: bundle)
+      defaultValue: "The stop was changed at the broker to {quantity} {quantity#share|shares} at {price} (sent {sent} at {sent_price}): it does not count as protection until it matches", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). limit_changed_at_broker (values: quantity, price, sent, sent_price)
   static var fenceReasonLimitChangedAtBroker: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.limit_changed_at_broker",
       // swiftlint:disable:next line_length
-      defaultValue: "The order was changed at the broker to {quantity} shares at limit {price} (sent {sent} at {sent_price}): it does not count until it matches", bundle: bundle)
+      defaultValue: "The order was changed at the broker to {quantity} {quantity#share|shares} at limit {price} (sent {sent} at {sent_price}): it does not count until it matches", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). quantity_changed_at_broker (values: quantity, sent)
   static var fenceReasonQuantityChangedAtBroker: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.quantity_changed_at_broker",
       // swiftlint:disable:next line_length
-      defaultValue: "The order was changed at the broker to {quantity} shares (sent {sent}): it does not count until it matches", bundle: bundle)
+      defaultValue: "The order was changed at the broker to {quantity} {quantity#share|shares} (sent {sent}): it does not count until it matches", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). order_not_listed
   static var fenceReasonOrderNotListed: LocalizedStringResource {
@@ -178,17 +178,17 @@ extension L10n {
   /// A fence's cause (`Fence.code`). close_selling (values: selling, expected)
   static var fenceReasonCloseSelling: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.close_selling",
-      defaultValue: "A close is selling {selling} of {expected} shares", bundle: bundle)
+      defaultValue: "A close is selling {selling} of {expected} {expected#share|shares}", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). stop_covers_part (values: verified, expected)
   static var fenceReasonStopCoversPart: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.stop_covers_part",
-      defaultValue: "The verified stop covers {verified} of {expected} shares", bundle: bundle)
+      defaultValue: "The verified stop covers {verified} of {expected} {expected#share|shares}", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). stops_over_position (values: covered, held)
   static var fenceReasonStopsOverPosition: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.stops_over_position",
-      defaultValue: "Stops cover {covered} shares, the broker holds {held}", bundle: bundle)
+      defaultValue: "Stops cover {covered} {covered#share|shares}, the broker holds {held}", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). unprotected_close_by_hand (values: seconds, broker)
   static var fenceReasonUnprotectedCloseByHand: LocalizedStringResource {
@@ -265,7 +265,7 @@ extension L10n {
   /// A fence's cause (`Fence.code`). quantity_mismatch (values: held, expected)
   static var fenceReasonQuantityMismatch: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.quantity_mismatch",
-      defaultValue: "The broker holds {held} shares, the order detail says {expected}", bundle: bundle)
+      defaultValue: "The broker holds {held} {held#share|shares}, the order detail says {expected}", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). shutting_down
   static var fenceReasonShuttingDown: LocalizedStringResource {
@@ -291,6 +291,17 @@ extension L10n {
   static var fenceReasonHeldAfterReplace: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.held_after_replace",
       defaultValue: "Stop and close on hold after an unconfirmed stop move: check the {broker} app", bundle: bundle)
+  }
+  /// A fence's cause (`Fence.code`). account_chosen_missing (values: broker)
+  static var fenceReasonAccountChosenMissing: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.account_chosen_missing",
+      // swiftlint:disable:next line_length
+      defaultValue: "The chosen {broker} account is not listed for this key: no new entry until you choose an account in Settings", bundle: bundle)
+  }
+  /// A fence's cause (`Fence.code`). account_change_pending (values: broker)
+  static var fenceReasonAccountChangePending: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.account_change_pending",
+      defaultValue: "The {broker} account changes when the bot restarts: no new entry until then", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). held_untracked_sell (values: orders, symbol, broker)
   static var fenceReasonHeldUntrackedSell: LocalizedStringResource {
@@ -320,7 +331,7 @@ extension L10n {
   static var fenceReasonExtendedExitSlow: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.extended_exit_slow",
       // swiftlint:disable:next line_length
-      defaultValue: "The close of {quantity} {symbol} is not filled after {attempts} attempts; it is offered again every {seconds}\u{00A0}s until the position is closed", bundle: bundle)
+      defaultValue: "The close of {quantity} {symbol} is not filled after {attempts} {attempts#attempt|attempts}; it is offered again every {seconds}\u{00A0}s until the position is closed", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). watch_blind (values: symbol)
   static var fenceReasonWatchBlind: LocalizedStringResource {
@@ -371,20 +382,5 @@ extension L10n {
     LocalizedStringResource("kit.fenceReason.close_not_sent",
       // swiftlint:disable:next line_length
       defaultValue: "Close of {quantity} of {expected} {symbol} not sent outside the regular session; the stop stays. Close it in the {broker} app, or clear this in the next regular session and the bot sends the close", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. CLOCK_INVALID (values: seconds)
-  static var refusalReasonClockInvalid: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.CLOCK_INVALID",
-      defaultValue: "The last broker read is {seconds}\u{00A0}s in the future", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. BROKER_READ_STALE (values: age, limit)
-  static var refusalReasonBrokerReadStale: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.BROKER_READ_STALE",
-      defaultValue: "Last broker read {age}\u{00A0}s ago, limit {limit}\u{00A0}s", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. CALENDAR_DAY_MISMATCH (values: calendar_day, today)
-  static var refusalReasonCalendarDayMismatch: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.CALENDAR_DAY_MISMATCH",
-      defaultValue: "The calendar's day {calendar_day} is not today ({today})", bundle: bundle)
   }
 }

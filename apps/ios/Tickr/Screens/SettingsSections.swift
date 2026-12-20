@@ -96,6 +96,7 @@ private struct SessionBar: View {
   let moving: Bool
   @Environment(AppModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   /// Height of the bar, in points.
   static let height: CGFloat = 18
@@ -106,12 +107,18 @@ private struct SessionBar: View {
       let now = model.botTime(context.date)
       let minute = SessionSpan.minute(now)
       VStack(alignment: .leading, spacing: Tokens.Space.s) {
-        HStack {
+        // The clock is one word that never breaks; from `stacksRows` the part of the day goes
+        // under it, so the two never squeeze the time into pieces.
+        let layout = typeSize.stacksRows
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
+          : AnyLayout(HStackLayout())
+        layout {
           Text(verbatim: Format.clock(now))
             .font(Tokens.Typography.bodyMono.bold())
             .monospacedDigit()
             .contentTransition(.numericText())
-          Spacer()
+            .fixedSize()
+          if !typeSize.stacksRows { Spacer() }
           Text(Self.partName(span.part(at: now)))
             .font(Tokens.Typography.captionMono)
             .foregroundStyle(Palette.textTertiary)
@@ -143,7 +150,7 @@ private struct SessionBar: View {
         .frame(height: Self.height)
         // Each time under its own place on the bar (16:00 under the regular close, not spread
         // evenly), the first and last kept inside the bar's ends.
-        AxisMarks(shares: marks.map { span.share($0) }) {
+        SessionTimeMarks(shares: marks.map { span.share($0) }) {
           ForEach(marks, id: \.self) { mark in
             Text(verbatim: Format.time(mark)).fixedSize()
           }
@@ -174,6 +181,7 @@ private struct SessionBar: View {
 /// Each one pops in as it passes; unknown is never shown as passed.
 struct PreflightSection: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     let results = Preflight.run(status: model.response, readFailed: model.fetchError != nil, account: model.account)
@@ -182,18 +190,9 @@ struct PreflightSection: View {
         .contentTransition(.opacity)
     } content: {
       ForEach(results) { result in
-        HStack(spacing: Tokens.Space.m) {
-          icon(result.outcome)
-            .transition(.scale(scale: Tokens.Motion.enterScale).combined(with: .opacity))
-          Text(title(result.check))
-          Spacer()
-          Text(detail(result.check))
-            .font(Tokens.Typography.captionMono)
-            .foregroundStyle(Palette.textTertiary)
-            .multilineTextAlignment(.trailing)
-        }
-        .animation(Tokens.Motion.standard, value: result.outcome)
-        .accessibilityElement(children: .combine)
+        check(result)
+          .animation(Tokens.Motion.standard, value: result.outcome)
+          .accessibilityElement(children: .combine)
       }
       if let mismatch = model.account?.account.mismatch {
         Text(verbatim: mismatch)
@@ -201,6 +200,34 @@ struct PreflightSection: View {
           .foregroundStyle(Palette.lossText)
       } else if let failure = model.accountError {
         ReadFailureNote(L10n.Settings.accountFailed, detail: failure)
+      }
+    }
+  }
+
+  /// A check's mark, name and detail in one line; from `stacksRows` the detail goes under the
+  /// name, where beside it a narrow column broke its words letter by letter ("run nin g").
+  @ViewBuilder
+  private func check(_ result: Preflight.Result) -> some View {
+    let mark = icon(result.outcome)
+      .transition(.scale(scale: Tokens.Motion.enterScale).combined(with: .opacity))
+    let words = Text(detail(result.check))
+      .font(Tokens.Typography.captionMono)
+      .foregroundStyle(Palette.textTertiary)
+    if typeSize.stacksRows {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.m) {
+        mark
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          Text(title(result.check))
+          words
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+    } else {
+      HStack(spacing: Tokens.Space.m) {
+        mark
+        Text(title(result.check))
+        Spacer()
+        words.multilineTextAlignment(.trailing)
       }
     }
   }
@@ -301,25 +328,50 @@ struct NotificationsSection: View {
   static let openID = "settings.notifications"
 }
 
-/// Places each label under its share (0 to 1) of the width: centred there, moved in so it stays
-/// inside the width, and after the label before it so two never overlap.
-private struct AxisMarks: Layout {
+/// Places each label under its share (0 to 1) of the width: centred there and moved in so it
+/// stays inside the width. A label that would touch the one before it on its line goes down to
+/// the first line where it fits, so at large text sizes the times stand in two lines instead of
+/// running into each other ("04:0009:30").
+struct SessionTimeMarks: Layout {
   let shares: [Double]
+  /// The least room between two labels on one line, and between the lines.
+  static let gap = Tokens.Space.xs
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-    let width = proposal.width ?? sizes.reduce(0) { $0 + $1.width }
-    return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
+    let width = proposal.width ?? sizes.reduce(0) { $0 + $1.width + Self.gap }
+    return CGSize(width: width, height: Self.height(Self.placements(width: width, sizes: sizes, shares: shares), sizes: sizes))
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    var next = bounds.minX
-    for (index, subview) in subviews.enumerated() where index < shares.count {
-      let size = subview.sizeThatFits(.unspecified)
-      let centre = bounds.minX + CGFloat(shares[index]) * bounds.width
-      let x = min(max(centre - size.width / 2, next), bounds.maxX - size.width)
-      subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(size))
-      next = x + size.width
+    let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+    let height = sizes.map(\.height).max() ?? 0
+    for (index, place) in Self.placements(width: bounds.width, sizes: sizes, shares: shares).enumerated() {
+      let y = bounds.minY + CGFloat(place.line) * (height + Self.gap)
+      subviews[index].place(at: CGPoint(x: bounds.minX + place.x, y: y), proposal: ProposedViewSize(sizes[index]))
+    }
+  }
+
+  /// The height of labels of `sizes` placed on the lines of `placements`, with `gap` between lines.
+  static func height(_ placements: [(x: CGFloat, line: Int)], sizes: [CGSize]) -> CGFloat {
+    let lines = (placements.map(\.line).max() ?? -1) + 1
+    let height = sizes.map(\.height).max() ?? 0
+    return CGFloat(lines) * height + CGFloat(max(lines - 1, 0)) * gap
+  }
+
+  /// Each label's left edge and line: under its share, kept inside the width, on the first line
+  /// whose last label ends at least `gap` before it.
+  static func placements(width: CGFloat, sizes: [CGSize], shares: [Double]) -> [(x: CGFloat, line: Int)] {
+    var lineEnds: [CGFloat] = []
+    return sizes.enumerated().map { index, size in
+      let share = index < shares.count ? CGFloat(shares[index]) : 1
+      let x = min(max(share * width - size.width / 2, 0), max(width - size.width, 0))
+      if let line = lineEnds.firstIndex(where: { $0 + gap <= x }) {
+        lineEnds[line] = x + size.width
+        return (x, line)
+      }
+      lineEnds.append(x + size.width)
+      return (x, lineEnds.count - 1)
     }
   }
 }

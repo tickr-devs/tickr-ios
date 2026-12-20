@@ -21,6 +21,10 @@ public enum OperatorCommand: Hashable, Sendable {
   /// The position in one symbol was sold by hand in the broker's app: the bot closes its trade
   /// from the broker's fills. Refused when the fills do not prove the sale.
   case soldByHand(String)
+  /// Trade on the broker account with this handle (broker-accounts-v1). The bot refuses it while
+  /// it has an open trade or live order, is stopping, has not read the list, or needs the owner's
+  /// authorization; otherwise it records the choice and restarts on that account.
+  case chooseAccount(String)
 
   /// API paths of the commands (docs/api.md).
   static let entryStopPath = "/commands/entry-stop"
@@ -29,6 +33,9 @@ public enum OperatorCommand: Hashable, Sendable {
   static let stopBotPath = "/commands/stop-bot"
   static let emergencyPath = "/commands/emergency"
   static let soldByHandPath = "/commands/sold-by-hand"
+  static let chooseAccountPath = "/commands/choose-account"
+  /// The choose-account body's key for the account's handle.
+  static let accountKey = "account"
   /// The flatten, cancel-own-orders and sold-by-hand bodies' key for one symbol.
   static let symbolKey = "symbol"
   /// The stop-bot body's key for its mode.
@@ -46,6 +53,7 @@ public enum OperatorCommand: Hashable, Sendable {
     case .stopBot, .stopBotMode: return Self.stopBotPath
     case .emergency: return Self.emergencyPath
     case .soldByHand: return Self.soldByHandPath
+    case .chooseAccount: return Self.chooseAccountPath
     }
   }
 
@@ -55,6 +63,7 @@ public enum OperatorCommand: Hashable, Sendable {
     case .entryStop(let on): return [Self.stateKey: on ? Self.on : Self.off]
     case .flattenSymbol(let symbol), .cancelEntry(let symbol), .soldByHand(let symbol):
       return [Self.symbolKey: symbol]
+    case .chooseAccount(let handle): return [Self.accountKey: handle]
     case .stopBotMode(let mode): return [Self.modeKey: mode.rawValue]
     case .cancelOwnOrders, .flatten, .stopBot, .emergency: return [:]
     }
@@ -68,6 +77,7 @@ public enum OperatorCommand: Hashable, Sendable {
     case .stopBot, .stopBotMode: return .stopBot
     case .emergency: return .emergency
     case .soldByHand: return .soldByHand
+    case .chooseAccount: return .chooseAccount
     }
   }
 }

@@ -73,11 +73,8 @@ struct JobsSection: View {
     SettingsRow(L10n.Settings.reconcile, systemImage: Self.reconcileSymbol, tone: .info) {
       Group {
         if let next = job.nextAt?.date, next > model.botNow {
-          HStack(spacing: Tokens.Space.xs) {
-            Text(L10n.Settings.nextIn)
-            Text(timerInterval: Date.now...Date.now.addingTimeInterval(next.timeIntervalSince(model.botNow)))
-              .monospacedDigit()
-          }
+          TimerPhrase(L10n.Settings.nextIn,
+            timerInterval: Date.now...Date.now.addingTimeInterval(next.timeIntervalSince(model.botNow)))
         } else if let last = job.lastAt {
           Text(L10n.Settings.lastAt(Format.clock(last.date)))
         } else {

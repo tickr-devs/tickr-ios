@@ -140,6 +140,12 @@ struct CandleChart: View {
   /// of the last closed candle's close, as the price above the chart does.
   var livePrice: Double?
   @Binding var viewport: ChartViewport
+  /// When the newest candle closes, while the bot's newest minutes draw it (`ChartModel`): its
+  /// countdown hangs under the last price. Nil otherwise.
+  var closesAt: Date?
+  /// How far the bot's clock is ahead of this phone's (`AppModel.botClockOffset`): `closesAt`
+  /// is on the bot's clock.
+  var botClockOffset: TimeInterval = 0
   /// Height of the price pane, in points: `priceHeight`, or on an iPhone in landscape the height
   /// `ChartTab` fits to the screen (`LandscapeFit`).
   var plotHeight = CandleChart.priceHeight
@@ -321,7 +327,8 @@ struct CandleChart: View {
       // Coloured tags over the scale: the last price, entries and stops; a plain axis price
       // they would cover stays hidden.
       let tags = priceTags(scale)
-      let shownAt = tags.map(\.shownAt)
+      let countdowns = tags.compactMap(\.countdownAt)
+      let shownAt = tags.map(\.shownAt) + countdowns
       let clearance = labelClearance(scale)
       AxisMarks(position: .trailing) { value in
         AxisGridLine(stroke: StrokeStyle(lineWidth: Tokens.Stroke.hairline))
@@ -337,6 +344,14 @@ struct CandleChart: View {
         AxisValueLabel {
           if let place = value.as(Double.self), let tag = tags.first(where: { $0.shownAt == place }) {
             priceTag(tag)
+          }
+        }
+      }
+      // The forming candle's time left, in the slot under the last price kept free for it.
+      AxisMarks(position: .trailing, values: countdowns) { _ in
+        AxisValueLabel {
+          if let closesAt, let last = tags.first {
+            CandleCountdown(closesAt: closesAt, botClockOffset: botClockOffset, fill: last.fill, width: axisWidth)
           }
         }
       }
@@ -1041,6 +1056,9 @@ struct CandleChart: View {
     /// the price area when `price` is off it, and pushed clear of the other tags
     /// (`PriceTagPlacement`). No two tags share it.
     let shownAt: Double
+    /// Where the forming candle's countdown sits, a tag below this one: on the last price's tag
+    /// only, while a candle forms and the price area has room for it.
+    var countdownAt: Double?
   }
 
   /// The last close, then the open position's stop and entry, then each trade's stop and entry,
@@ -1066,9 +1084,15 @@ struct CandleChart: View {
     // The price area is above the volume bars; half a tag's room keeps the whole tag inside it
     // and a whole one keeps two tags apart.
     let area = (scale.volumeBase + scale.volumeHeight)...scale.domain.upperBound
-    let shown = PriceTagPlacement.positions(of: tags.map(\.price), in: area, halfHeight: tagClearance(scale) / 2)
-    return zip(tags, shown).compactMap { tag, place in
-      place.map { PriceTag(price: tag.price, fill: tag.fill, shownAt: $0) }
+    let height = tagClearance(scale)
+    // The last price's tag carries the forming candle's countdown under it, as one tag twice as tall.
+    let counts = closesAt != nil && !series.candles.isEmpty
+      && PriceTagPlacement.tallFits(in: area, halfHeight: height / 2)
+    let shown = PriceTagPlacement.positions(of: tags.map(\.price), in: area, halfHeight: height / 2, tallFirst: counts)
+    return zip(tags, shown).enumerated().compactMap { index, pair in
+      pair.1.map {
+        PriceTag(price: pair.0.price, fill: pair.0.fill, shownAt: $0, countdownAt: counts && index == 0 ? $0 - height : nil)
+      }
     }
   }
 
