@@ -38,7 +38,8 @@ struct MarkPlateLayoutTests {
       avoiding: .init(), in: frame, offset: offset, gap: gap, reserved: [label])
     let centre = try #require(centres[0])
     let plate = CGRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height)
-    #expect(!plate.insetBy(dx: -gap, dy: -gap).intersects(label))
+    let shared = plate.intersection(label.insetBy(dx: -gap, dy: -gap))
+    #expect(shared.isNull || shared.width * shared.height == 0)
   }
 
   @Test("A later plate that would cover an earlier one takes the other side")
