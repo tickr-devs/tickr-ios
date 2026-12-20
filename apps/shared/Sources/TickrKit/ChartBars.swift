@@ -10,7 +10,7 @@ public enum ChartRange: String, Codable, Sendable, CaseIterable {
   case oneMonth = "1m"
   case threeMonths = "3m"
   case oneYear = "1y"
-  /// Five years, served for paging back through history; not offered in the range picker yet.
+  /// Five years: the read of the Week, Month and Qtr periods (`ChartPeriod`).
   case fiveYears = "5y"
 
   /// The ranges the range picker offers, shortest first.
