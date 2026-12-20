@@ -28,7 +28,7 @@ public enum MarkPlateLayout {
   }
 
   /// What a plate should not cover where it can help it, on screen: the candles, and the marks'
-  /// glyphs (its own mark's glyph, the one over its anchor, is not in its way).
+  /// glyphs (its own mark's glyph, the one centred on its anchor, is not in its way).
   struct Obstacles {
     var candles: [CGRect] = []
     var glyphs: [CGRect] = []
@@ -60,7 +60,9 @@ public enum MarkPlateLayout {
     let candles = obstacles.candles.filter { $0.intersects(frame) }
     let glyphs = obstacles.glyphs.filter { $0.intersects(frame) }
     let options: [Options] = items.filter { frame.contains($0.anchor) }.map { item in
-      let others = Obstacles(candles: candles, glyphs: glyphs.filter { !$0.contains(item.anchor) })
+      // Only its own glyph, the one centred on its anchor, is not in its way: another mark's glyph
+      // the anchor merely falls inside (a fill's arrow under a decision's dot) still is.
+      let others = Obstacles(candles: candles, glyphs: glyphs.filter { !centred($0, on: item.anchor) })
       let around = others.candles + others.glyphs
       let places = candidates(item, offset: offset, gap: gap, near: others, in: inside)
         .map { (rect: $0, cover: covered($0, by: around, gap: gap)) }
@@ -155,6 +157,14 @@ public enum MarkPlateLayout {
     }
     return near.sorted { ($0.room, $0.index) < ($1.room, $1.index) }.map { $0.rect }
   }
+
+  /// Whether `rect` is centred on `point`, to within half a point.
+  private static func centred(_ rect: CGRect, on point: CGPoint) -> Bool {
+    abs(rect.midX - point.x) <= halfPoint && abs(rect.midY - point.y) <= halfPoint
+  }
+
+  /// How far apart two positions on screen may be and still be one (rounding of the chart's scale).
+  static let halfPoint: CGFloat = 0.5
 
   /// Whether two rectangles share some area (touching edges do not).
   private static func overlaps(_ one: CGRect, _ other: CGRect) -> Bool {

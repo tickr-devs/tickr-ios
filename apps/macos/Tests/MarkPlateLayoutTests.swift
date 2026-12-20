@@ -42,6 +42,18 @@ struct MarkPlateLayoutTests {
     #expect(shared.isNull || shared.width * shared.height == 0)
   }
 
+  @Test("A plate keeps off another mark's glyph its own mark sits inside")
+  func otherGlyph() throws {
+    // A decision's dot drawn inside a fill's arrow, a little off its centre: the decision's plate
+    // must not cover the arrow.
+    let arrow = CGRect(x: 92, y: 142, width: 16, height: 16)
+    let centres = place([.init(id: 0, anchor: CGPoint(x: 103, y: 150), size: size, side: .above)], glyphs: [arrow])
+    let centre = try #require(centres[0])
+    let plate = CGRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height)
+    let shared = plate.intersection(arrow)
+    #expect(shared.isNull || shared.width * shared.height == 0)
+  }
+
   @Test("A later plate that would cover an earlier one takes the other side")
   func otherSide() throws {
     // An exit, then a decision one candle on at the same price: both want the space above.
