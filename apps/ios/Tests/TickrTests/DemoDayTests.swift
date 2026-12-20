@@ -212,23 +212,34 @@ import TickrKit
   }
 }
 
-/// Answers every request with the status and body set in `answer` (GET /chart for these tests).
-struct ChartReadStub: APITransport {
-  static let answer = Mutex((status: okStatus, body: Data()))
-  /// The answer to a read of an older page (with `before`), when set; else `answer`.
-  static let olderAnswer = Mutex<(status: Int, body: Data)?>(nil)
-  /// The query item of an older page's read (GET /chart's `before`).
-  static let olderQuery = "before="
+/// The answers of one test's `ChartReadStub`: GET /chart reads get `answer`; reads of an older
+/// page (with `before`) get `older` when set, after `beforeOlder` runs (a change made while that
+/// read is in flight).
+final class ChartAnswers: Sendable {
   static let okStatus = 200
   static let unavailable = 503
+  /// The query item of an older page's read (GET /chart's `before`).
+  static let olderQuery = "before="
+
+  let answer = Mutex((status: okStatus, body: Data()))
+  let older = Mutex<(status: Int, body: Data)?>(nil)
+  let beforeOlder = Mutex<(@Sendable () async -> Void)?>(nil)
+}
+
+/// Answers every request from its test's own `ChartAnswers` (GET /chart for these tests).
+struct ChartReadStub: APITransport {
+  let answers: ChartAnswers
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     let url = try #require(request.url)
-    let older = url.query?.contains(Self.olderQuery) == true ? Self.olderAnswer.withLock { $0 } : nil
-    let (status, body) = older ?? Self.answer.withLock { $0 }
-    let response = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1",
+    var given = answers.answer.withLock { $0 }
+    if url.query?.contains(ChartAnswers.olderQuery) == true, let older = answers.older.withLock({ $0 }) {
+      if let change = answers.beforeOlder.withLock({ $0 }) { await change() }
+      given = older
+    }
+    let response = try #require(HTTPURLResponse(url: url, statusCode: given.status, httpVersion: "HTTP/1.1",
       headerFields: ["Content-Type": "application/json"]))
-    return (body, response)
+    return (given.body, response)
   }
 }
 
@@ -238,17 +249,18 @@ struct ChartReadStub: APITransport {
 @Suite(.container, .serialized) struct ChartPeriodChoiceTests {
   static let address = URL(string: "http://chart.test")!
   static let symbol = "ABCD"
+  let answers = ChartAnswers()
 
   init() {
+    let answers = answers
     Container.shared.apiClient.register { endpoint in
-      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: ChartReadStub())
+      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: ChartReadStub(answers: answers))
     }
-    ChartReadStub.olderAnswer.withLock { $0 = nil }
   }
 
   func answer(_ status: Int, _ fixture: String) throws {
     let body = try Data(contentsOf: fixturesDir.appending(path: fixture))
-    ChartReadStub.answer.withLock { $0 = (status, body) }
+    answers.answer.withLock { $0 = (status, body) }
   }
 
   /// A model showing `symbol` that has read `period` with the stub's answer.
@@ -262,7 +274,7 @@ struct ChartReadStub: APITransport {
 
   @Test("Week's failed read is not shown as Month's")
   func failureStaysWithItsPeriod() async throws {
-    try answer(ChartReadStub.unavailable, "error-v1.json")
+    try answer(ChartAnswers.unavailable, "error-v1.json")
     let chart = await chart(after: .week)
     #expect(chart.rangeFailure != nil)
     chart.choose(period: .month)
@@ -272,7 +284,7 @@ struct ChartReadStub: APITransport {
 
   @Test("Week's candles are not drawn as Month's")
   func candlesStayWithTheirPeriod() async throws {
-    try answer(ChartReadStub.okStatus, "chart-v1.json")
+    try answer(ChartAnswers.okStatus, "chart-v1.json")
     let chart = await chart(after: .week)
     #expect(chart.rangeChart != nil)
     chart.choose(period: .month)
@@ -291,19 +303,23 @@ struct ChartReadStub: APITransport {
 }
 
 /// Older pages of a chart beyond one day, read while scrolling back: joined in front of the shown
-/// candles, kept under a fresh newest page, and a failed or foreign answer changes nothing.
+/// candles, kept under a fresh newest page, and a failed, foreign or outdated answer changes
+/// nothing.
 @MainActor
 @Suite(.container, .serialized) struct ChartOlderPagesTests {
   static let address = URL(string: "http://chart.test")!
   static let newestStarts = ["2025-01-06T05:00:00.000Z", "2025-01-13T05:00:00.000Z"]
   static let olderStarts = ["2024-12-23T05:00:00.000Z", "2024-12-30T05:00:00.000Z"]
   static let newestNext = "2025-01-06"
+  static let movedNext = "2025-01-13"
+  static let otherSymbol = "WXYZ"
+  let answers = ChartAnswers()
 
   init() {
+    let answers = answers
     Container.shared.apiClient.register { endpoint in
-      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: ChartReadStub())
+      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: ChartReadStub(answers: answers))
     }
-    ChartReadStub.olderAnswer.withLock { $0 = nil }
   }
 
   /// A weekly five-year chart-v1 page of `symbol`.
@@ -324,8 +340,8 @@ struct ChartReadStub: APITransport {
 
   /// A model showing ABCD by the week, its newest page read (it pages back from `newestNext`).
   func weekly() async -> ChartModel {
-    ChartReadStub.answer.withLock {
-      $0 = (ChartReadStub.okStatus, Self.page(Self.newestStarts, before: nil, next: Self.newestNext))
+    answers.answer.withLock {
+      $0 = (ChartAnswers.okStatus, Self.page(Self.newestStarts, before: nil, next: Self.newestNext))
     }
     let chart = ChartModel()
     chart.symbol = ChartPeriodChoiceTests.symbol
@@ -334,13 +350,18 @@ struct ChartReadStub: APITransport {
     return chart
   }
 
+  /// The older page that follows `weekly()`'s, of `symbol`.
+  func answerOlder(symbol: String = ChartPeriodChoiceTests.symbol) {
+    answers.older.withLock {
+      $0 = (ChartAnswers.okStatus, Self.page(Self.olderStarts, before: Self.newestNext, next: nil, symbol: symbol))
+    }
+  }
+
   @Test("The older page goes in front, the paging ends with it, and a fresh newest page keeps it")
   func olderPageJoins() async throws {
     let chart = await weekly()
     #expect(chart.hasOlder)
-    ChartReadStub.olderAnswer.withLock {
-      $0 = (ChartReadStub.okStatus, Self.page(Self.olderStarts, before: Self.newestNext, next: nil))
-    }
+    answerOlder()
     await chart.loadOlder(Self.address)
     let joined = try #require(chart.rangeChart)
     #expect(joined.bars.count == Self.olderStarts.count + Self.newestStarts.count)
@@ -355,7 +376,7 @@ struct ChartReadStub: APITransport {
     let chart = await weekly()
     let shown = chart.rangeChart
     let failure = try Data(contentsOf: fixturesDir.appending(path: "error-v1.json"))
-    ChartReadStub.olderAnswer.withLock { $0 = (ChartReadStub.unavailable, failure) }
+    answers.older.withLock { $0 = (ChartAnswers.unavailable, failure) }
     await chart.loadOlder(Self.address)
     #expect(chart.rangeChart == shown)
     #expect(chart.hasOlder)
@@ -365,15 +386,44 @@ struct ChartReadStub: APITransport {
   func foreignPageDropped() async {
     let chart = await weekly()
     let shown = chart.rangeChart
-    ChartReadStub.olderAnswer.withLock {
-      $0 = (ChartReadStub.okStatus, Self.page(Self.olderStarts, before: Self.newestNext, next: nil, symbol: "WXYZ"))
-    }
+    answerOlder(symbol: Self.otherSymbol)
     await chart.loadOlder(Self.address)
     #expect(chart.rangeChart == shown)
   }
 
-  @Test("The minutes of one day have no older pages")
-  func dayHasNoOlder() async {
+  @Test("An older page read while another symbol was chosen is dropped")
+  func choiceChangedDuringRead() async {
+    let chart = await weekly()
+    let shown = chart.rangeChart
+    answerOlder()
+    let other = Self.otherSymbol
+    answers.beforeOlder.withLock { $0 = { await MainActor.run { chart.symbol = other } } }
+    await chart.loadOlder(Self.address)
+    #expect(chart.rangeChart == shown, "the older page joined under another symbol")
+  }
+
+  @Test("An older page whose before no longer matches the shown paging is dropped")
+  func pagingMovedDuringRead() async throws {
+    let chart = await weekly()
+    answerOlder()
+    // While the older read is in flight a fresh newest page moves the paging on.
+    let answers = answers
+    let moved = Self.page(Self.newestStarts, before: nil, next: Self.movedNext)
+    let address = Self.address
+    answers.beforeOlder.withLock {
+      $0 = {
+        answers.answer.withLock { $0 = (ChartAnswers.okStatus, moved) }
+        await chart.loadRange(address)
+      }
+    }
+    await chart.loadOlder(Self.address)
+    let shown = try #require(chart.rangeChart)
+    #expect(shown.bars.count == Self.newestStarts.count, "an outdated older page joined")
+    #expect(shown.nextBefore == (try WireDate(Self.movedNext)))
+  }
+
+  @Test("Choosing the minutes of one day drops the paging")
+  func minutesDropThePaging() async {
     let chart = await weekly()
     chart.choose(period: .minutes(.m1))
     #expect(!chart.hasOlder)
