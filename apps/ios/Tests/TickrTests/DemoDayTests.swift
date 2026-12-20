@@ -396,7 +396,8 @@ struct ChartReadStub: APITransport {
     let chart = await weekly()
     let shown = chart.rangeChart
     answerOlder()
-    answers.beforeOlder.withLock { $0 = { await MainActor.run { chart.symbol = Self.otherSymbol } } }
+    let other = Self.otherSymbol
+    answers.beforeOlder.withLock { $0 = { await MainActor.run { chart.symbol = other } } }
     await chart.loadOlder(Self.address)
     #expect(chart.rangeChart == shown, "the older page joined under another symbol")
   }
@@ -407,12 +408,12 @@ struct ChartReadStub: APITransport {
     answerOlder()
     // While the older read is in flight a fresh newest page moves the paging on.
     let answers = answers
+    let moved = Self.page(Self.newestStarts, before: nil, next: Self.movedNext)
+    let address = Self.address
     answers.beforeOlder.withLock {
       $0 = {
-        answers.answer.withLock {
-          $0 = (ChartAnswers.okStatus, Self.page(Self.newestStarts, before: nil, next: Self.movedNext))
-        }
-        await chart.loadRange(Self.address)
+        answers.answer.withLock { $0 = (ChartAnswers.okStatus, moved) }
+        await chart.loadRange(address)
       }
     }
     await chart.loadOlder(Self.address)
