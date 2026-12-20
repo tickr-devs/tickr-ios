@@ -67,6 +67,13 @@ public struct ChartViewport: Equatable, Sendable {
     scroll = max(first.start, last.end.addingTimeInterval(-window(series)))
   }
 
+  /// Back to the chart's opening zoom (`defaultVisible`, or every candle when fewer) with the
+  /// newest candle at the right edge: the tools' "Back to live".
+  public mutating func backToLive(_ series: ChartSeries) {
+    visible = min(Self.defaultVisible, most)
+    followEnd(series)
+  }
+
   public init() {}
 
   /// Whether the whole range is on screen: as the chart opened, or zoomed all the way out again.

@@ -1,13 +1,18 @@
 import SwiftUI
 import TickrKit
 
-/// The title of the apps' own choice panels (`ChoiceSheet`, `ChartKindSheet`), then a round X
-/// that closes the panel.
-struct ChoiceHeader: View {
+/// The title of the apps' own choice panels (`ChoiceSheet`, `ChartKindSheet`, `ChoicePanel`),
+/// then a round X that closes the panel.
+public struct ChoiceHeader: View {
   let title: LocalizedStringResource
   let close: @MainActor () -> Void
 
-  var body: some View {
+  public init(title: LocalizedStringResource, close: @escaping @MainActor () -> Void) {
+    self.title = title
+    self.close = close
+  }
+
+  public var body: some View {
     HStack(alignment: .top, spacing: Tokens.Space.s) {
       Text(title)
         .font(Tokens.Typography.heading)
@@ -78,5 +83,149 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
       panel
       #endif
     }
+  }
+}
+
+/// A panel of the apps' own (p-nomenus) for any content: the title with a round X, then the
+/// content, scrolling when it is taller than the sheet; in a popover the popover's width and a cap
+/// on its height. Presented with `choicePanel(isPresented:fitsContent:panel:)`.
+public struct ChoicePanel<Content: View>: View {
+  let title: LocalizedStringResource
+  let popover: Bool
+  let close: @MainActor () -> Void
+  let content: Content
+
+  public init(
+    title: LocalizedStringResource, popover: Bool, close: @escaping @MainActor () -> Void,
+    @ViewBuilder content: () -> Content
+  ) {
+    self.title = title
+    self.popover = popover
+    self.close = close
+    self.content = content()
+  }
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.m) {
+      ChoiceHeader(title: title, close: close)
+      ScrollView {
+        content
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.bottom, Tokens.Space.l)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+    }
+    .padding([.horizontal, .top], Tokens.Space.l)
+    .frame(width: popover ? Tokens.Size.popover : nil)
+    .frame(maxHeight: popover ? ChoiceLook.popoverHeight : nil)
+    .background(Palette.surface)
+    .accessibilityElement(children: .contain)
+  }
+}
+
+/// A row of a tools panel that turns something on or off: its name, with a line on what it does
+/// when there is one, then the design's switch. The whole row turns it.
+public struct SwitchRow: View {
+  let title: LocalizedStringResource
+  let detail: LocalizedStringResource?
+  @Binding var isOn: Bool
+
+  public init(_ title: LocalizedStringResource, detail: LocalizedStringResource? = nil, isOn: Binding<Bool>) {
+    self.title = title
+    self.detail = detail
+    self._isOn = isOn
+  }
+
+  public var body: some View {
+    Toggle(isOn: $isOn) {
+      PanelRowLabel(title: title, detail: detail)
+    }
+    .toggleStyle(SwitchRowStyle())
+  }
+}
+
+/// A row of a tools panel that does something or opens more: its name with a line under it,
+/// then a symbol at the trailing edge.
+public struct ActionRow: View {
+  let title: LocalizedStringResource
+  let detail: LocalizedStringResource
+  let symbol: String
+  let action: @MainActor () -> Void
+
+  public init(
+    _ title: LocalizedStringResource, detail: LocalizedStringResource, symbol: String,
+    action: @escaping @MainActor () -> Void
+  ) {
+    self.title = title
+    self.detail = detail
+    self.symbol = symbol
+    self.action = action
+  }
+
+  public var body: some View {
+    Button(action: action) {
+      HStack(spacing: Tokens.Space.s) {
+        PanelRowLabel(title: title, detail: detail)
+        Image(systemName: symbol)
+          .foregroundStyle(Palette.textTertiary)
+          .accessibilityHidden(true)
+      }
+      .frame(maxWidth: .infinity, minHeight: Tokens.Size.touchTarget, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+  }
+}
+
+/// A panel row's name, and under it a line on what the row does; both wrap whole.
+private struct PanelRowLabel: View {
+  let title: LocalizedStringResource
+  let detail: LocalizedStringResource?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      Text(title)
+        .font(Tokens.Typography.body.weight(.semibold))
+        .foregroundStyle(Palette.textPrimary)
+      if let detail {
+        Text(detail)
+          .font(Tokens.Typography.caption)
+          .foregroundStyle(Palette.textTertiary)
+      }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// A `SwitchRow`'s layout: the label, then the design's switch; a tap anywhere on the row turns it.
+private struct SwitchRowStyle: ToggleStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    HStack(spacing: Tokens.Space.s) {
+      configuration.label
+      Toggle(isOn: configuration.$isOn) { configuration.label }
+        .labelsHidden()
+        .toggleStyle(.designSwitch(tint: Palette.accent))
+        .accessibilityHidden(true)
+    }
+    .frame(minHeight: Tokens.Size.touchTarget)
+    .contentShape(Rectangle())
+    .onTapGesture { configuration.isOn.toggle() }
+    .accessibilityElement(children: .ignore)
+    .accessibilityRepresentation {
+      Toggle(isOn: configuration.$isOn) { configuration.label }
+    }
+  }
+}
+
+public extension View {
+  /// Opens a panel of the apps' own from this view while `isPresented`: a bottom sheet on the
+  /// iPhone, fitted to its content (`fitsContent`) or at the medium and large heights, and a
+  /// popover from this view on the iPad and the Mac. `panel` gets whether it is in a popover.
+  func choicePanel<Panel: View>(
+    isPresented: Binding<Bool>, fitsContent: Bool = true,
+    @ViewBuilder panel: @escaping @MainActor (_ popover: Bool) -> Panel
+  ) -> some View {
+    modifier(ChoicePresentation(isPresented: isPresented, height: fitsContent ? .fitted : .detents, panel: panel))
   }
 }

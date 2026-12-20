@@ -77,4 +77,15 @@ struct ChartViewportTests {
     viewport.zoom(to: 1, keeping: 0, series(100))
     #expect(viewport.visible == ChartViewport.fewestVisible)
   }
+
+  @Test("Back to live opens the default zoom with the newest candle at the right edge")
+  func backToLive() {
+    var viewport = ChartViewport()
+    let chart = series(200)
+    viewport.fit(chart, slots: 200)
+    viewport.scroll = Self.origin
+    viewport.backToLive(chart)
+    #expect(viewport.visible == ChartViewport.defaultVisible)
+    #expect(viewport.showsEnd(chart))
+  }
 }

@@ -1814,15 +1814,6 @@ enum ChartText {
     defaultValue: "Could not load the chart")
   static let retry = LocalizedStringResource("chart.retry", defaultValue: "Try Again")
   static let live = LocalizedStringResource("chart.live", defaultValue: "Live")
-  static let timeframe = LocalizedStringResource("chart.timeframe", defaultValue: "Interval")
-  /// The range picker and its segments: the chosen day, five sessions, one and three months, a year.
-  static let range = LocalizedStringResource("chart.range", defaultValue: "Range")
-  static let rangeDay = LocalizedStringResource("chart.range.day", defaultValue: "Day")
-  static let rangeFiveDays = LocalizedStringResource("chart.range.fiveDays", defaultValue: "5D")
-  static let rangeOneMonth = LocalizedStringResource("chart.range.oneMonth", defaultValue: "1M")
-  static let rangeThreeMonths = LocalizedStringResource("chart.range.threeMonths", defaultValue: "3M")
-  static let rangeOneYear = LocalizedStringResource("chart.range.oneYear", defaultValue: "1Y")
-  static let rangeFiveYears = LocalizedStringResource("chart.range.fiveYears", defaultValue: "5Y")
   /// Title of the chart that could not be read for a range beyond one day (GET /chart).
   static var barsUnavailable: LocalizedStringResource {
     LocalizedStringResource("chart.barsUnavailable", defaultValue: "Bars Unavailable")
@@ -1849,10 +1840,6 @@ enum ChartText {
   static let vwap = LocalizedStringResource("chart.indicator.vwap", defaultValue: "VWAP")
   static let volume = LocalizedStringResource("chart.indicator.volume",
     defaultValue: "Volume")
-  static let zoomIn = LocalizedStringResource("chart.zoomIn", defaultValue: "Zoom in")
-  static let zoomOut = LocalizedStringResource("chart.zoomOut", defaultValue: "Zoom out")
-  static let liveHint = LocalizedStringResource("chart.live.hint",
-    defaultValue: "Scrolls to the newest candle.")
   /// The day's high, low and volume beside the price, as on the design: "H", "L", "V".
   static let highShort = LocalizedStringResource("chart.highShort", defaultValue: "H")
   static let lowShort = LocalizedStringResource("chart.lowShort", defaultValue: "L")
@@ -1909,12 +1896,6 @@ enum ChartText {
     LocalizedStringResource("chart.indicator.ema", defaultValue: "EMA \(period)")
   }
 
-  /// The fast EMA's chip under the chart: "EMA9".
-  static func emaChip(_ period: Int) -> LocalizedStringResource {
-    LocalizedStringResource("chart.indicator.emaChip", defaultValue: "EMA\(period)")
-  }
-  /// The volume bars' chip under the chart.
-  static let volumeChip = LocalizedStringResource("chart.indicator.volumeChip", defaultValue: "VOL")
 
   /// The ATR pane toggle and label, with its period in bars.
   static func atr(_ period: Int) -> LocalizedStringResource {
@@ -1940,14 +1921,32 @@ enum ChartText {
     LocalizedStringResource("chart.pane.close", defaultValue: "Remove \(name)")
   }
   static let indicators = LocalizedStringResource("chart.indicators", defaultValue: "Indicators")
+  /// The period row's longer periods (the design's iPhone row).
+  static let periodDay = LocalizedStringResource("chart.period.day", defaultValue: "Day")
+  static let periodWeek = LocalizedStringResource("chart.period.week", defaultValue: "Week")
+  static let periodMonth = LocalizedStringResource("chart.period.month", defaultValue: "Month")
+  static let periodQuarter = LocalizedStringResource("chart.period.quarter", defaultValue: "Qtr")
+  /// The minutes chip's sheet, and its name for VoiceOver.
+  static let minutesPerCandle = LocalizedStringResource("chart.minutesPerCandle", defaultValue: "Minutes per candle")
+  /// The chart tools' sheet and its rows.
+  static let tools = LocalizedStringResource("chart.tools", defaultValue: "Chart tools")
+  static func indicatorsOn(_ count: Int) -> LocalizedStringResource {
+    LocalizedStringResource("chart.tools.indicatorsOn", defaultValue: "On: \(count) · on the price or in a pane of its own")
+  }
+  static let orderLines = LocalizedStringResource("chart.tools.orderLines", defaultValue: "Order lines")
+  static let orderLinesDetail = LocalizedStringResource("chart.tools.orderLines.detail",
+    defaultValue: "The position and its stop, labeled")
+  static let highLow = LocalizedStringResource("chart.tools.highLow", defaultValue: "High and low")
+  static let highLowDetail = LocalizedStringResource("chart.tools.highLow.detail",
+    defaultValue: "Marks of the highest and lowest price on screen")
+  static let volumeDetail = LocalizedStringResource("chart.tools.volume.detail", defaultValue: "Bars under the price")
+  static let backToLive = LocalizedStringResource("chart.tools.backToLive", defaultValue: "Back to live")
+  static let backToLiveDetail = LocalizedStringResource("chart.tools.backToLive.detail",
+    defaultValue: "Newest candle at the right edge, opening zoom")
   /// The landscape top bar's button and the sheet it opens: range, timeframe, zoom and lines.
   static let options = LocalizedStringResource("chart.options", defaultValue: "Chart options")
   static let overlays = LocalizedStringResource("chart.indicators.overlays", defaultValue: "On the price")
   static let panes = LocalizedStringResource("chart.indicators.panes", defaultValue: "Under the chart")
-  /// The short chips of the ƒx row (p-nomenus); the toggles' full names are their VoiceOver labels.
-  static let maChip = LocalizedStringResource("chart.indicator.maChip", defaultValue: "MA")
-  static let bollingerChip = LocalizedStringResource("chart.indicator.bollChip", defaultValue: "Bollinger")
-  static let stochasticChip = LocalizedStringResource("chart.indicator.stochChip", defaultValue: "Stoch")
   /// Legend names of the Bollinger lines.
   static let bollingerUpper = LocalizedStringResource("chart.indicator.bollUpper", defaultValue: "UB")
   static let bollingerMiddle = LocalizedStringResource("chart.indicator.bollMiddle", defaultValue: "MB")

@@ -35,7 +35,7 @@ final class ChartModel {
   var symbol: String?
   var timeframe = ChartRange.oneDay.openingInterval { didSet { rebuild() } }
   /// How far back the chart reaches: the chosen day's recorded bars, or market data over several
-  /// sessions or months (GET /chart). Change it with `choose(range:)`.
+  /// sessions or months (GET /chart). Change it with `choose(period:)`.
   private(set) var range = ChartRange.oneDay
   /// The last candles read from GET /chart for the chosen symbol, range and interval.
   private(set) var rangeChart: ChartV1?
@@ -231,16 +231,18 @@ final class ChartModel {
     }
   }
 
-  /// Show the chart over `range` in the interval it opens on. A range beyond one day waits for
-  /// `loadRange`.
-  func choose(range: ChartRange) {
-    guard range != self.range else { return }
-    self.range = range
-    rangeChart = nil
-    rangeWarmup = nil
-    rangeFailure = nil
-    // Mockup v113: a range opens on its own interval (Day 5m, 5D 30m).
-    if timeframe == range.openingInterval { rebuild() } else { timeframe = range.openingInterval }
+  /// The period the chart shows: minutes over one day, or days, weeks, months or quarters.
+  var period: ChartPeriod { ChartPeriod(range: range, timeframe: timeframe) }
+
+  /// Show the chart in `period`: its range in its interval (`ChartPeriod`).
+  func choose(period: ChartPeriod) {
+    if period.range != range {
+      range = period.range
+      rangeChart = nil
+      rangeWarmup = nil
+      rangeFailure = nil
+    }
+    if timeframe == period.timeframe { rebuild() } else { timeframe = period.timeframe }
   }
 
   /// Read the chosen symbol's candles over the chosen range beyond one day (GET /chart). An
