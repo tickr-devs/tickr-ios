@@ -110,8 +110,9 @@ struct ChartViewportTests {
     viewport.fit(shown, slots: 100)
     viewport.zoom(by: 0.2, shown)
     viewport.scroll = Self.origin.addingTimeInterval(40 * Self.minute)
-    // Ten older candles in front: in drawn time every candle moved 20 minutes earlier.
-    let joined = series(110, offset: -20)
+    // Ten older candles in front, across a gap: drawn back to back, every shown candle moved 20
+    // minutes earlier.
+    let joined = ChartSeries(candles: series(10, offset: -20).candles + shown.candles, interval: .m1).gapless()
     #expect(ChartPaging.added(joined, before: shown) == 10)
     viewport.take(joined, slots: 110, previous: shown)
     #expect(viewport.scroll == Self.origin.addingTimeInterval(20 * Self.minute))
