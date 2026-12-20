@@ -332,21 +332,11 @@ struct CandleChart: View {
     }
   }
 
-  /// The closes around the first close on screen (the design's baseline): a dashed level, the
-  /// fill rising above it and falling below it, and one line whose colour turns at the level.
+  /// The closes around the first close on screen (the design's baseline): the fill rising above
+  /// its level and falling below it, the level dashed, and one line whose colour turns there.
   @ChartContentBuilder private func baselineMarks() -> some ChartContent {
     let level = visibleIndices.first.map { candles[$0].close } ?? candles.first?.close ?? 0
     let shown = candles[drawn]
-    // One point per candle, as the close line, so some of the level's points are always on
-    // screen wherever the chart scrolls.
-    ForEach(shown) { candle in
-      LineMark(
-        x: .value(Plot.time, candle.middle),
-        y: .value(Plot.price, level),
-        series: .value(Plot.series, Plot.level))
-        .foregroundStyle(Palette.textTertiary)
-        .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine))
-    }
     ForEach(shown) { candle in
       AreaMark(
         x: .value(Plot.time, candle.middle),
@@ -360,6 +350,12 @@ struct CandleChart: View {
         yEnd: .value(Plot.price, min(candle.close, level)),
         series: .value(Plot.series, Plot.below))
         .foregroundStyle(Palette.candleDown.opacity(Tokens.Opacity.wash))
+    }
+    // The level as a dash under each candle's body, over the fills: fixed-height rectangles,
+    // drawn as the candles' own strokes are.
+    ForEach(shown) { candle in
+      tick(from: bodyStart(candle), to: bodyEnd(candle), at: level, height: Tokens.Stroke.thin)
+        .foregroundStyle(Palette.textTertiary)
     }
     ForEach(shown) { candle in
       LineMark(
@@ -1705,14 +1701,11 @@ private enum Plot {
   static let price = String(localized: L10n.Chart.axisPrice)
   static let series = String(localized: L10n.Chart.axisSeries)
   static let close = String(localized: L10n.Chart.closeLine)
-  /// The baseline type's fills above and below its level and its dashed level (series names,
-  /// not read).
+  /// The baseline type's fills above and below its level (series names, not read).
   static let above = String(localized: L10n.Chart.closeLine) + Plot.aboveSuffix
   static let below = String(localized: L10n.Chart.closeLine) + Plot.belowSuffix
-  static let level = String(localized: L10n.Chart.closeLine) + Plot.levelSuffix
   static let aboveSuffix = "+"
   static let belowSuffix = "-"
-  static let levelSuffix = "="
   static let vwap = String(localized: L10n.Chart.vwap)
   static let fastEMA = String(localized: L10n.Chart.ema(Indicators.fastEMAPeriod))
   static let slowEMA = String(localized: L10n.Chart.ema(Indicators.slowEMAPeriod))
