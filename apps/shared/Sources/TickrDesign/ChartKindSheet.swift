@@ -27,6 +27,7 @@ public struct ChartKindSheet: View {
   let popover: Bool
   let close: @MainActor () -> Void
   let choose: @MainActor (ChartKind) -> Void
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   public init(
     selected: ChartKind, popover: Bool, close: @escaping @MainActor () -> Void,
@@ -43,7 +44,7 @@ public struct ChartKindSheet: View {
       header
       ScrollView {
         LazyVGrid(
-          columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.s), count: ChartKindLook.columns),
+          columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.s), count: columns),
           spacing: Tokens.Space.s
         ) {
           ForEach(ChartKind.allCases, id: \.self) { kind in
@@ -58,6 +59,12 @@ public struct ChartKindSheet: View {
     .frame(width: popover ? Tokens.Size.popover : nil)
     .background(Palette.surface)
     .accessibilityElement(children: .contain)
+  }
+
+  /// Cells across: the design's grid, or one per row at accessibility text sizes, where four
+  /// across would break the names inside words.
+  private var columns: Int {
+    typeSize.isAccessibilitySize ? 1 : ChartKindLook.columns
   }
 
   /// The title, then a round X.
@@ -79,24 +86,30 @@ public struct ChartKindSheet: View {
     }
   }
 
-  /// One type: its drawing over its name, which wraps whole at large text sizes.
+  /// One type: its drawing over its name; at accessibility text sizes a row, the drawing
+  /// beside the name, which wraps whole.
   private func cell(_ kind: ChartKind) -> some View {
     let chosen = kind == selected
+    let row = typeSize.isAccessibilitySize
     let shape = RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous)
+    let layout = row
+      ? AnyLayout(HStackLayout(spacing: Tokens.Space.s))
+      : AnyLayout(VStackLayout(spacing: Tokens.Space.xs))
     return Button {
       choose(kind)
     } label: {
-      VStack(spacing: Tokens.Space.xs) {
+      layout {
         DesignGlyphView(kind.glyph, side: ChartKindLook.glyphSide)
           .foregroundStyle(Palette.textSecondary)
         Text(kind.title)
           .font(Tokens.Typography.caption.weight(.semibold))
           .foregroundStyle(chosen ? Palette.textPrimary : Palette.textTertiary)
-          .multilineTextAlignment(.center)
+          .multilineTextAlignment(row ? .leading : .center)
           .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: row ? .infinity : nil, alignment: .leading)
       }
       .padding(.vertical, Tokens.Space.s)
-      .padding(.horizontal, Tokens.Space.xxs)
+      .padding(.horizontal, row ? Tokens.Space.s : Tokens.Space.xxs)
       .frame(maxWidth: .infinity, minHeight: Tokens.Size.touchTarget)
       .background(chosen ? Palette.selection : .clear, in: shape)
       .overlay(shape.strokeBorder(chosen ? Palette.info : Palette.separator, lineWidth: Tokens.Stroke.thin))

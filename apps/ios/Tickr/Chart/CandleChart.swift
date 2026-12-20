@@ -530,15 +530,15 @@ struct CandleChart: View {
   @ChartContentBuilder
   private func baselineMarks() -> some ChartContent {
     let level = visibleIndices.first.map { series.candles[$0].close } ?? series.candles.first?.close ?? 0
-    if let first = series.candles.first, let last = series.candles.last {
-      ForEach([first.start, last.end], id: \.self) { time in
-        LineMark(
-          x: .value(Plot.time, time),
-          y: .value(Plot.price, level),
-          series: .value(Plot.line, Series.baselineLevel))
-          .foregroundStyle(Palette.textTertiary)
-          .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine))
-      }
+    // One point per candle, as the close line, so some of the level's points are always on
+    // screen wherever the chart scrolls.
+    ForEach(series.candles) { candle in
+      LineMark(
+        x: .value(Plot.time, middle(candle)),
+        y: .value(Plot.price, level),
+        series: .value(Plot.line, Series.baselineLevel))
+        .foregroundStyle(Palette.textTertiary)
+        .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine))
     }
     ForEach(series.candles) { candle in
       AreaMark(
