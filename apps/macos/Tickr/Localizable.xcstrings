@@ -2182,23 +2182,6 @@
         }
       }
     },
-    "chart.candles" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Candles"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Velas"
-          }
-        }
-      }
-    },
     "chart.candlesUnavailableDetail" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2771,23 +2754,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "S"
-          }
-        }
-      }
-    },
-    "chart.lineStyle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Line"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Línea"
           }
         }
       }
@@ -3954,40 +3920,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Faltan velas"
-          }
-        }
-      }
-    },
-    "chart.styleHelp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Draw candles or a line of closes"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dibuja velas o una línea de cierres"
-          }
-        }
-      }
-    },
-    "chart.styleLabel" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chart Type"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tipo de gráfico"
           }
         }
       }

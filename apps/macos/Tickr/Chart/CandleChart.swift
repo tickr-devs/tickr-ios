@@ -151,24 +151,7 @@ struct CandleChart: View {
     let scale = priceScale
     return Chart {
       sessionMarks(span: scale, captions: true)
-      if lines.style == .line {
-        lineArea(scale)
-      } else {
-        ForEach(candles[drawn]) { candle in
-          RuleMark(
-            x: .value(Plot.time, candle.middle),
-            yStart: .value(Plot.price, candle.low),
-            yEnd: .value(Plot.price, candle.high))
-            .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin))
-            .foregroundStyle(color(candle))
-          RectangleMark(
-            xStart: .value(Plot.time, bodyStart(candle)),
-            xEnd: .value(Plot.time, bodyEnd(candle)),
-            yStart: .value(Plot.price, min(candle.open, candle.close)),
-            yEnd: .value(Plot.price, max(candle.open, candle.close)))
-            .foregroundStyle(candle.isUp ? Palette.candleUpBody : Palette.candleDown)
-        }
-      }
+      priceMarks(scale)
       if lines.bollinger {
         line(plot.bollingerUpper, name: Plot.bollingerUpper, color: Palette.accent.opacity(Tokens.Opacity.medium))
         line(plot.bollingerMiddle, name: Plot.bollingerMiddle, color: Palette.accent)
@@ -252,6 +235,125 @@ struct CandleChart: View {
 
   /// The close as a line with a fill fading down to the bottom of the pane, coloured by whether
   /// the visible stretch ended above where it began.
+  /// The prices as the chosen chart type draws them (`ChartKind`).
+  @ChartContentBuilder private func priceMarks(_ scale: ClosedRange<Double>) -> some ChartContent {
+    switch lines.kind {
+    case .line: closeLine()
+    case .area: lineArea(scale)
+    case .baseline: baselineMarks()
+    case .candles, .hollowCandles, .heikinAshi:
+      let shown = Array(lines.kind.drawn(candles)[drawn])
+      ForEach(shown) { candle in
+        candleMarks(candle, hollowRising: lines.kind == .hollowCandles)
+      }
+    case .bars, .coloredBars:
+      ForEach(candles[drawn]) { candle in
+        barMarks(candle, coloured: lines.kind == .coloredBars)
+      }
+    }
+  }
+
+  /// A candle: its wick above and below the body, then the body, filled, or outlined while rising
+  /// (`hollowRising`, hollow candles).
+  @ChartContentBuilder private func candleMarks(_ candle: Candle, hollowRising: Bool) -> some ChartContent {
+    let top = max(candle.open, candle.close)
+    let bottom = min(candle.open, candle.close)
+    RuleMark(x: .value(Plot.time, candle.middle), yStart: .value(Plot.price, top), yEnd: .value(Plot.price, candle.high))
+      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin))
+      .foregroundStyle(color(candle))
+    RuleMark(x: .value(Plot.time, candle.middle), yStart: .value(Plot.price, candle.low), yEnd: .value(Plot.price, bottom))
+      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin))
+      .foregroundStyle(color(candle))
+    if hollowRising && candle.isUp {
+      // The outline: both sides, then the top and the bottom.
+      ForEach([bodyStart(candle), bodyEnd(candle)], id: \.self) { side in
+        RuleMark(x: .value(Plot.time, side), yStart: .value(Plot.price, bottom), yEnd: .value(Plot.price, top))
+          .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin))
+          .foregroundStyle(color(candle))
+      }
+      ForEach([bottom, top], id: \.self) { edge in
+        RuleMark(xStart: .value(Plot.time, bodyStart(candle)), xEnd: .value(Plot.time, bodyEnd(candle)),
+          y: .value(Plot.price, edge))
+          .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin))
+          .foregroundStyle(color(candle))
+      }
+    } else {
+      RectangleMark(
+        xStart: .value(Plot.time, bodyStart(candle)),
+        xEnd: .value(Plot.time, bodyEnd(candle)),
+        yStart: .value(Plot.price, bottom),
+        yEnd: .value(Plot.price, top))
+        .foregroundStyle(candle.isUp ? Palette.candleUpBody : Palette.candleDown)
+    }
+  }
+
+  /// An OHLC bar: a stem from low to high, the open as a tick to the left, the close to the
+  /// right; in the text colour, or rising and falling colours (`coloured`).
+  @ChartContentBuilder private func barMarks(_ candle: Candle, coloured: Bool) -> some ChartContent {
+    let tint = coloured ? color(candle) : Palette.textPrimary
+    RuleMark(x: .value(Plot.time, candle.middle), yStart: .value(Plot.price, candle.low),
+      yEnd: .value(Plot.price, candle.high))
+      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
+      .foregroundStyle(tint)
+    RuleMark(xStart: .value(Plot.time, bodyStart(candle)), xEnd: .value(Plot.time, candle.middle),
+      y: .value(Plot.price, candle.open))
+      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
+      .foregroundStyle(tint)
+    RuleMark(xStart: .value(Plot.time, candle.middle), xEnd: .value(Plot.time, bodyEnd(candle)),
+      y: .value(Plot.price, candle.close))
+      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
+      .foregroundStyle(tint)
+  }
+
+  /// The closes as a bare line, coloured by whether the stretch on screen ended above where it
+  /// began.
+  @ChartContentBuilder private func closeLine() -> some ChartContent {
+    let tint = visibleTrendUp ? Palette.candleUp : Palette.candleDown
+    ForEach(candles[drawn]) { candle in
+      LineMark(
+        x: .value(Plot.time, candle.middle),
+        y: .value(Plot.price, candle.close),
+        series: .value(Plot.series, Plot.close))
+        .foregroundStyle(tint)
+        .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
+    }
+  }
+
+  /// The closes around the first close on screen (the design's baseline): a dashed level, the
+  /// line and its fill rising above it, falling below it.
+  @ChartContentBuilder private func baselineMarks() -> some ChartContent {
+    let level = visibleIndices.first.map { candles[$0].close } ?? candles.first?.close ?? 0
+    RuleMark(y: .value(Plot.price, level))
+      .foregroundStyle(Palette.textTertiary)
+      .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine))
+    ForEach(candles[drawn]) { candle in
+      AreaMark(
+        x: .value(Plot.time, candle.middle),
+        yStart: .value(Plot.price, level),
+        yEnd: .value(Plot.price, max(candle.close, level)),
+        series: .value(Plot.series, Plot.above))
+        .foregroundStyle(Palette.candleUp.opacity(Tokens.Opacity.wash))
+      AreaMark(
+        x: .value(Plot.time, candle.middle),
+        yStart: .value(Plot.price, level),
+        yEnd: .value(Plot.price, min(candle.close, level)),
+        series: .value(Plot.series, Plot.below))
+        .foregroundStyle(Palette.candleDown.opacity(Tokens.Opacity.wash))
+      LineMark(
+        x: .value(Plot.time, candle.middle),
+        y: .value(Plot.price, max(candle.close, level)),
+        series: .value(Plot.series, Plot.above))
+        .foregroundStyle(Palette.candleUp)
+        .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
+      LineMark(
+        x: .value(Plot.time, candle.middle),
+        y: .value(Plot.price, min(candle.close, level)),
+        series: .value(Plot.series, Plot.below))
+        .foregroundStyle(Palette.candleDown)
+        .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.regular))
+    }
+  }
+
   @ChartContentBuilder private func lineArea(_ scale: ClosedRange<Double>) -> some ChartContent {
     let tint = visibleTrendUp ? Palette.candleUp : Palette.candleDown
     ForEach(candles[drawn]) { candle in
@@ -795,7 +897,7 @@ struct CandleChart: View {
     var box: PointedBox?
     switch pane {
     case .price:
-      if lines.style == .line {
+      if lines.kind.drawsLine {
         dots.append(PointedDot(value: candle.close, color: visibleTrendUp ? Palette.candleUp : Palette.candleDown))
       } else {
         box = PointedBox(start: bodyStart(candle), end: bodyEnd(candle), top: candle.high, bottom: candle.low)
@@ -1517,6 +1619,11 @@ private enum Plot {
   static let price = String(localized: L10n.Chart.axisPrice)
   static let series = String(localized: L10n.Chart.axisSeries)
   static let close = String(localized: L10n.Chart.closeLine)
+  /// The baseline type's line above and below its level (series names, not read).
+  static let above = String(localized: L10n.Chart.closeLine) + Plot.aboveSuffix
+  static let below = String(localized: L10n.Chart.closeLine) + Plot.belowSuffix
+  static let aboveSuffix = "+"
+  static let belowSuffix = "-"
   static let vwap = String(localized: L10n.Chart.vwap)
   static let fastEMA = String(localized: L10n.Chart.ema(Indicators.fastEMAPeriod))
   static let slowEMA = String(localized: L10n.Chart.ema(Indicators.slowEMAPeriod))

@@ -24,7 +24,9 @@ struct ChartView: View {
   @AppStorage(Keys.slowEMA) private var showSlowEMA = true
   @AppStorage(Keys.volume) private var showVolume = true
   @AppStorage(Keys.atr) private var showATR = false
-  @AppStorage(Keys.style) private var style: ChartStyle = .candles
+  @AppStorage(Keys.style) private var kind: ChartKind = .candles
+  /// The chart-type choice is open.
+  @State private var showsKinds = false
   @AppStorage(Keys.movingAverages) private var showMovingAverages = false
   @AppStorage(Keys.bollinger) private var showBollinger = false
   @AppStorage(Keys.macd) private var showMACD = false
@@ -51,7 +53,7 @@ struct ChartView: View {
     static let volume = "chart.volume"
     /// Whether the ATR pane is shown.
     static let atr = "chart.atr"
-    /// Candles or a filled close line.
+    /// The chart type (`ChartKind`), stored by its raw value.
     static let style = "chart.style"
     /// Whether the moving-average lines are drawn.
     static let movingAverages = "chart.movingAverages"
@@ -386,7 +388,7 @@ struct ChartView: View {
           separator
           intervalChips.fixedSize()
           separator
-          styleChips.fixedSize()
+          kindButton.fixedSize()
           Spacer(minLength: Tokens.Space.s)
           tools
         }
@@ -397,7 +399,7 @@ struct ChartView: View {
             intervalChips.fixedSize()
           }
           HStack(spacing: Tokens.Space.xs) {
-            styleChips.fixedSize()
+            kindButton.fixedSize()
             Spacer(minLength: Tokens.Space.s)
             tools
           }
@@ -471,14 +473,28 @@ struct ChartView: View {
     }
   }
 
-  /// Candles or a line, as the apps' segmented switch with the design's glyphs (both apps).
-  private var styleChips: some View {
-    SegmentSwitch(options: [
-      SegmentSwitch<ChartStyle>.Option(.candles, title: Text(L10n.Chart.candles), glyph: .candles),
-      SegmentSwitch<ChartStyle>.Option(.line, title: Text(L10n.Chart.lineStyle), glyph: .line),
-    ], selection: $style, fit: true)
-    .tip(Text(L10n.Chart.styleHelp))
+  /// The chart type: a chip with the chosen type's drawing and name that opens the design's
+  /// chart-type choice in a popover (`ChartKindSheet`), never a menu.
+  private var kindButton: some View {
+    Button {
+      showsKinds = true
+    } label: {
+      HStack(spacing: Tokens.Space.xs) {
+        DesignGlyphView(kind.glyph, side: Self.kindGlyphSide)
+        Text(kind.title)
+        Image(systemName: Self.menuSymbol)
+          .imageScale(.small)
+      }
+    }
+    .buttonStyle(.chip(selected: false))
+    .tip(Text(ChartKindWords.title))
+    .accessibilityLabel(Text(ChartKindWords.title))
+    .accessibilityValue(Text(kind.title))
+    .chartKindSheet(isPresented: $showsKinds, selection: $kind)
   }
+
+  /// Side of the chart type's drawing on its chip, in points.
+  static let kindGlyphSide: CGFloat = 14
 
   /// A chip showing one symbol, named for VoiceOver.
   private func chip(
@@ -635,7 +651,7 @@ struct ChartView: View {
       CandleChart(
         plot: plot,
         lines: ChartLines(
-          style: style, vwap: showVWAP, fastEMA: showFastEMA, slowEMA: showSlowEMA,
+          kind: kind, vwap: showVWAP, fastEMA: showFastEMA, slowEMA: showSlowEMA,
           movingAverages: showMovingAverages, bollinger: showBollinger, volume: showVolume,
           macd: showMACD, rsi: showRSI, stochastic: showStochastic, atr: showATR),
         marks: marked ? ChartMarkers.marks(trades: model.shownTrades.filter { $0.symbol == symbol },
@@ -759,7 +775,7 @@ private struct ChartID: Hashable {
 
 /// Which lines and panes the chart draws, and how it draws the price.
 struct ChartLines: Equatable {
-  let style: ChartStyle
+  let kind: ChartKind
   let vwap: Bool
   let fastEMA: Bool
   let slowEMA: Bool
@@ -771,12 +787,6 @@ struct ChartLines: Equatable {
   let rsi: Bool
   let stochastic: Bool
   let atr: Bool
-}
-
-/// How the price pane draws prices. Raw values are the stored setting.
-enum ChartStyle: String, CaseIterable, Sendable {
-  case candles
-  case line
 }
 
 /// The visible window of the chart: how many candles fit, and where it is scrolled.

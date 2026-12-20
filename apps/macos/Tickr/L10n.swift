@@ -1152,22 +1152,6 @@ enum L10n {
     static var timeframeHelp: LocalizedStringResource {
       LocalizedStringResource("chart.timeframeHelp", defaultValue: "Candle length", bundle: L10n.bundle)
     }
-    /// Label of the candles / line picker.
-    static var styleLabel: LocalizedStringResource {
-      LocalizedStringResource("chart.styleLabel", defaultValue: "Chart Type", bundle: L10n.bundle)
-    }
-    /// Chart type: candles.
-    static var candles: LocalizedStringResource {
-      LocalizedStringResource("chart.candles", defaultValue: "Candles", bundle: L10n.bundle)
-    }
-    /// Chart type: a filled line of closes.
-    static var lineStyle: LocalizedStringResource {
-      LocalizedStringResource("chart.lineStyle", defaultValue: "Line", bundle: L10n.bundle)
-    }
-    /// Tooltip of the chart type picker.
-    static var styleHelp: LocalizedStringResource {
-      LocalizedStringResource("chart.styleHelp", defaultValue: "Draw candles or a line of closes", bundle: L10n.bundle)
-    }
     /// Plotted series name of the close line (VoiceOver).
     static var closeLine: LocalizedStringResource {
       LocalizedStringResource("chart.closeLine", defaultValue: "Close", bundle: L10n.bundle)
