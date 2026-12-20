@@ -27,6 +27,8 @@ struct CandleChart: View {
   @Binding var viewport: Viewport
   /// The candle under the pointer, shared with the screen's header readout and the explain card.
   let pointer: ChartPointer
+  /// Turns a study pane off from its × (its chip under the chart turns off); nil draws no ×.
+  var closePane: ((ChartPane) -> Void)?
 
   /// The pointer state, for the shared axis and crosshair of every pane.
   var pointerModel: ChartPointer { pointer }
@@ -69,6 +71,8 @@ struct CandleChart: View {
   /// label there hung over the pane above or below ("2.00" on the volume, "-2.00" on the RSI
   /// title).
   static let paneEdgeShare = 0.15
+  /// Half the value range of a study pane whose values are all equal, as a share of the value.
+  static let flatPaneShare = 0.05
   /// Length of the leader line of the high and low labels on the price axis, in points.
   static let extremeLeader: CGFloat = 6
   /// Symbols of entry and exit marks.
@@ -98,7 +102,7 @@ struct CandleChart: View {
   private var studyPanes: [ChartPane] {
     [
       lines.volume ? .volume : nil, lines.macd ? .macd : nil, lines.rsi ? .rsi : nil,
-      lines.stochastic ? .stochastic : nil, lines.atr ? .atr : nil,
+      lines.stochastic ? .stochastic : nil, lines.obv ? .obv : nil, lines.atr ? .atr : nil,
     ]
     .compactMap { $0 }
   }
@@ -120,6 +124,7 @@ struct CandleChart: View {
               Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.hairline)
             }
             .overlay(alignment: .topLeading) { paneName(pane) }
+            .overlay(alignment: .topTrailing) { closeButton(pane) }
             .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
         }
       }
@@ -371,6 +376,16 @@ struct CandleChart: View {
       .chartXAxis { timeAxis(labels: bottom) }
       .modifier(SharedAxis(chart: self, pane: pane, showsTime: bottom, tags: [], plotHeight: { bandHeights[pane] = $0 }))
       .overlay { waiting(plot.stochasticK) }
+    case .obv:
+      let span = paneSpan([plot.obv])
+      Chart {
+        line(plot.obv, name: Plot.obv, color: Palette.lime)
+      }
+      .chartYScale(domain: span)
+      .chartYAxis { volumeAxis(span: span, signed: true) }
+      .chartXAxis { timeAxis(labels: bottom) }
+      .modifier(SharedAxis(chart: self, pane: pane, showsTime: bottom, tags: []))
+      .overlay { waiting(plot.obv) }
     case .atr:
       Chart {
         line(plot.atr, name: Plot.atr, color: Palette.seriesATR)
@@ -440,6 +455,7 @@ struct CandleChart: View {
       case .macd: Text(L10n.Chart.macd)
       case .rsi: Text(L10n.Chart.rsi(Studies.rsiPeriod))
       case .stochastic: Text(L10n.Chart.stochastic)
+      case .obv: Text(L10n.Chart.obv)
       case .atr:
         if let value = plot.atr.last(where: { $0 != nil }) ?? nil {
           Text.joined(Text(L10n.Chart.atr(Indicators.atrPeriod)), Text(verbatim: Format.itemSeparator),
@@ -453,7 +469,45 @@ struct CandleChart: View {
     .font(Tokens.Typography.annotation)
     .foregroundStyle(Palette.textQuaternary)
     .padding(Tokens.Space.xs)
+    // Clear of the × at the top right: a long name (the volume's, at large text sizes on an
+    // iPad) wraps before it reaches the button.
+    .padding(.trailing, closePane == nil ? 0 : Self.axisLabelWidth + Tokens.Space.s + Tokens.Size.iconButtonCompact)
     .allowsHitTesting(false)
+  }
+
+  /// The pane's ×, left of its scale: the pane goes, its chip under the chart turns off.
+  @ViewBuilder private func closeButton(_ pane: ChartPane) -> some View {
+    if let closePane {
+      Button {
+        closePane(pane)
+      } label: {
+        Image(systemName: Self.closeSymbol)
+          .font(Tokens.Typography.annotationBold)
+          .foregroundStyle(Palette.textTertiary)
+          .frame(width: Tokens.Size.iconButtonCompact, height: Tokens.Size.iconButtonCompact)
+          .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .padding(.trailing, Self.axisLabelWidth + Tokens.Space.s)
+      .tip(Text(L10n.Chart.closePane(String(localized: Self.paneTitle(pane)))))
+      .accessibilityLabel(Text(L10n.Chart.closePane(String(localized: Self.paneTitle(pane)))))
+    }
+  }
+
+  /// The ×'s symbol.
+  static let closeSymbol = "xmark"
+
+  /// A study pane's name, as its chip under the chart reads.
+  static func paneTitle(_ pane: ChartPane) -> LocalizedStringResource {
+    switch pane {
+    case .volume: L10n.Chart.volume
+    case .macd: L10n.Chart.macd
+    case .rsi: L10n.Chart.rsiChip
+    case .stochastic: L10n.Chart.stochastic
+    case .obv: L10n.Chart.obv
+    case .atr: L10n.Chart.atrChip
+    case .price: L10n.Chart.axisPrice
+    }
   }
 
   /// "Volume 23.4K · rel. volume 2.6×" for the newest candle (against the average of the last
@@ -505,12 +559,20 @@ struct CandleChart: View {
     }
   }
 
-  /// A study's value range over the candles on screen, padded like the prices; a flat or empty
-  /// study gets one unit either side.
+  /// A study's value range over the candles on screen (`paneSpan(values:)`).
   private func paneSpan(_ lines: [[Double?]]) -> ClosedRange<Double> {
-    let values = visibleIndices.flatMap { index in lines.compactMap { $0.value(at: index) ?? nil } }
+    Self.paneSpan(values: visibleIndices.flatMap { index in lines.compactMap { $0.value(at: index) ?? nil } })
+  }
+
+  /// A study's value range, padded like the prices. One value or equal values (the first ATR of a
+  /// day, a flat OBV) get a range around them, so the scale reads near the value; an empty study
+  /// one unit either side of zero.
+  static func paneSpan(values: [Double]) -> ClosedRange<Double> {
     guard let low = values.min(), let high = values.max() else { return -1...1 }
-    guard high > low else { return (low - 1)...(high + 1) }
+    guard high > low else {
+      let pad = low == 0 ? 1 : abs(low) * flatPaneShare
+      return (low - pad)...(low + pad)
+    }
     let pad = (high - low) * Tokens.Chart.pricePadding
     return (low - pad)...(high + pad)
   }
@@ -540,8 +602,8 @@ struct CandleChart: View {
   }
 
   /// The volume scale: compact figures ("40K"), its top and bottom labels left out as on the
-  /// study panes.
-  private func volumeAxis(span: ClosedRange<Double>) -> some AxisContent {
+  /// study panes. `signed`: a running sum that can fall below zero (OBV), read with the minus.
+  private func volumeAxis(span: ClosedRange<Double>, signed: Bool = false) -> some AxisContent {
     let clearance = (span.upperBound - span.lowerBound) * Self.paneEdgeShare
     let shown = (span.lowerBound + clearance)...(span.upperBound - clearance)
     return AxisMarks(position: .trailing, values: .automatic(desiredCount: Self.paneTicks)) { value in
@@ -549,7 +611,7 @@ struct CandleChart: View {
       AxisTick()
       AxisValueLabel {
         if let number = value.as(Double.self), shown.contains(number) {
-          Text(verbatim: Self.volumeText(number))
+          Text(verbatim: signed ? Volume.signedCompact(number) : Self.volumeText(number))
             .frame(width: Self.axisLabelWidth, alignment: .leading)
         } else {
           Color.clear.frame(width: Self.axisLabelWidth)
@@ -818,6 +880,8 @@ struct CandleChart: View {
     case .stochastic:
       add(plot.stochasticK, Palette.info)
       add(plot.stochasticD, Palette.warning)
+    case .obv:
+      add(plot.obv, Palette.lime)
     case .atr:
       add(plot.atr, Palette.seriesATR)
     }
@@ -1321,19 +1385,10 @@ struct ChartReadout: View {
       // One width while the pointer moves: each figure keeps the width of the widest of its
       // column on the whole chart (`SteadyFigure`); where the line does not fit across, its gaps
       // tighten. Nothing is cut.
-      #if os(macOS)
-      // The window's least height holds one header line: the line never wraps on the Mac.
-      OneLineFit(font: Tokens.Typography.annotation, compactFont: Tokens.Typography.annotation,
-        spacing: Tokens.Space.m, tightSpacing: Tokens.Space.s, alignment: .trailing) { spacing in
-        HStack(spacing: spacing) {
-          prices(index, candle, shapes)
-          rest(index, candle, shapes)
-        }
-        .modifier(Figures())
-      }
-      #else
-      // On an iPad the readout has a line of its own; at large text sizes the change and volume
-      // take a second one rather than running past the edge.
+      // Where one line does not fit (the Mac's narrowest window, an iPad's large text sizes) the
+      // change and volume take a second line rather than running over the price. On the Mac the
+      // window's least height holds the symbol line or these two lines beside it, whichever is
+      // taller (`ChartView.leastHeight`).
       OneLineFit(font: Tokens.Typography.annotation, compactFont: Tokens.Typography.annotation,
         spacing: Tokens.Space.m, tightSpacing: Tokens.Space.s, alignment: .trailing) { spacing in
         HStack(spacing: spacing) {
@@ -1348,7 +1403,6 @@ struct ChartReadout: View {
         }
         .modifier(Figures())
       }
-      #endif
     }
   }
 
@@ -1442,10 +1496,12 @@ private struct ChartLegend: View {
     var items: [ReadoutEntry] = []
     // Each value keeps the width of the widest of its line on the whole chart (`SteadyFigure`),
     // so the legend never reflows while the pointer moves.
-    func add(_ name: LocalizedStringResource, _ values: [Double?], _ color: Color, study: Bool = false) {
+    func add(
+      _ name: LocalizedStringResource, _ values: [Double?], _ color: Color, study: Bool = false, volume: Bool = false
+    ) {
       guard let value = values.value(at: index) ?? nil else { return }
-      items.append(ReadoutEntry(name: name, value: value, color: color, study: study,
-        shapes: FigureShapes.of(values.lazy.compactMap { $0 }, Money.value)))
+      items.append(ReadoutEntry(name: name, value: value, color: color, study: study, volume: volume,
+        shapes: FigureShapes.of(values.lazy.compactMap { $0 }, { ReadoutEntry.text($0, volume: volume) })))
     }
     if lines.vwap { add(L10n.Chart.vwap, series.vwap, Palette.seriesVWAP) }
     if lines.fastEMA { add(L10n.Chart.ema(Indicators.fastEMAPeriod), series.fastEMA, Palette.seriesFastEMA) }
@@ -1470,6 +1526,7 @@ private struct ChartLegend: View {
       add(L10n.Chart.stochasticK, plot.stochasticK, Palette.info, study: true)
       add(L10n.Chart.stochasticD, plot.stochasticD, Palette.warning, study: true)
     }
+    if lines.obv { add(L10n.Chart.obv, plot.obv, Palette.lime, study: true, volume: true) }
     if lines.atr { add(L10n.Chart.atr(Indicators.atrPeriod), plot.atr, Palette.seriesATR, study: true) }
     return items
   }
@@ -1481,10 +1538,17 @@ private struct ReadoutEntry {
   let value: Double
   /// The colour its line is drawn in (the swatch), never a text tint of it.
   let color: Color
-  /// A study's value (MACD, RSI, stochastic, ATR) rather than a line on the price pane.
+  /// A study's value (MACD, RSI, stochastic, OBV, ATR) rather than a line on the price pane.
   let study: Bool
+  /// Whether its value is a share count, read compact ("1.2M", OBV), rather than a price-like figure.
+  let volume: Bool
   /// The shapes of the line's values on the whole chart (`FigureShapes`).
   let shapes: [String]
+
+  /// `value` as the legend reads it.
+  static func text(_ value: Double, volume: Bool) -> String {
+    volume ? Volume.signedCompact(value) : Money.value(value)
+  }
 }
 
 /// One legend item: the line's colour as a short stroke, its name muted, its value prominent.
@@ -1501,7 +1565,7 @@ private struct LegendItem: View {
         .frame(width: Self.swatchLength, height: Tokens.Stroke.bold)
       Text(entry.name)
         .foregroundStyle(Palette.textTertiary)
-      SteadyFigure(Money.value(entry.value), shapes: entry.shapes)
+      SteadyFigure(ReadoutEntry.text(entry.value, volume: entry.volume), shapes: entry.shapes)
         .fontWeight(.semibold)
         .foregroundStyle(Palette.textPrimary)
     }
@@ -1532,6 +1596,7 @@ private enum Plot {
   static let rsi = String(localized: L10n.Chart.rsi(Studies.rsiPeriod))
   static let stochasticK = String(localized: L10n.Chart.stochasticK)
   static let stochasticD = String(localized: L10n.Chart.stochasticD)
+  static let obv = String(localized: L10n.Chart.obv)
 }
 
 extension Candle {
