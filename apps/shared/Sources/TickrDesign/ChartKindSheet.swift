@@ -28,6 +28,8 @@ public struct ChartKindSheet: View {
   let close: @MainActor () -> Void
   let choose: @MainActor (ChartKind) -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
+  /// A type's drawing grows with the text of its name.
+  @ScaledMetric(relativeTo: .caption) private var glyphSide = ChartKindLook.glyphSide
 
   public init(
     selected: ChartKind, popover: Bool, close: @escaping @MainActor () -> Void,
@@ -99,7 +101,7 @@ public struct ChartKindSheet: View {
       choose(kind)
     } label: {
       layout {
-        DesignGlyphView(kind.glyph, side: ChartKindLook.glyphSide)
+        DesignGlyphView(kind.glyph, side: glyphSide)
           .foregroundStyle(Palette.textSecondary)
         Text(kind.title)
           .font(Tokens.Typography.caption.weight(.semibold))
