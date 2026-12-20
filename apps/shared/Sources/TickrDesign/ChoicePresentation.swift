@@ -1,4 +1,5 @@
 import SwiftUI
+import TickrKit
 
 /// The title of the apps' own choice panels (`ChoiceSheet`, `ChartKindSheet`), then a round X
 /// that closes the panel.
