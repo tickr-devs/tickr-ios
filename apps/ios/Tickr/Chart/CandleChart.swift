@@ -114,9 +114,6 @@ struct CandleChart: View {
   /// Annotations near an edge move inside instead of being cut off: sideways inside the plot, so a
   /// plate near the right edge never lies over the price scale ("BUY 51 @ 19.21" was cut by it).
   static let keepInside = AnnotationOverflowResolution(x: .fit(to: .plot), y: .fit(to: .chart))
-  /// How many tag heights a mark's plate stands above its mark (the marker, then the plate): a
-  /// high this close above a labelled mark would touch its plate.
-  static let plateTagHeights = 2.0
   /// Colours of the moving-average lines, in the order of `Studies.movingAveragePeriods`.
   static let averageColours = [Palette.info, Palette.warning, Palette.highlight]
   /// Line series of the moving averages, in the same order.
@@ -456,63 +453,33 @@ struct CandleChart: View {
     return { time in labelsAll || pointed.map { $0.start <= time && time < $0.end } == true }
   }
 
-  /// The labelled marks on screen, each at its drawn time and price.
-  private func labelledMarks(_ scale: PriceScale) -> [(time: Date, price: Double)] {
-    let labelled = markLabelled(markerLifts(scale))
-    var marks = events.map { (time: eventTime($0), price: $0.price) }
-    for trade in trades {
-      if let at = times.drawn(trade.openedAt.date) { marks.append((at, ChartFormat.double(trade.entryPrice))) }
-      if let at = times.drawn(trade.closedAt.date) { marks.append((at, ChartFormat.double(trade.exitPrice))) }
-    }
-    if let position, let at = times.drawn(position.openedAt.date) {
-      marks.append((at, ChartFormat.double(position.entryPrice)))
-    }
-    return marks.filter { labelled($0.time) }
-  }
-
-  /// Whether the high's label would touch a labelled mark's plate: a mark within the label's width
-  /// of the high's candle and close enough below the high that its plate reaches up to it
-  /// ("19.41" touched "ENTER").
-  private func highMeetsAPlate(_ high: Candle, _ scale: PriceScale) -> Bool {
-    let plot = chartWidth - axisWidth
-    guard plot > 0, window > 0 else { return false }
-    let reach = Double(axisWidth + Self.extremeLeader) * window / Double(plot)
-    let rise = tagClearance(scale) * Self.plateTagHeights
-    return labelledMarks(scale).contains { mark in
-      abs(mark.time.timeIntervalSince(middle(high))) <= reach && high.high - mark.price <= rise
+  /// The highest high and lowest low on screen that carry a label: one at a tagged price (the
+  /// last close, an entry, a stop) is already named by its tag, and a second label there would
+  /// lie over it. The marks' plates go around these labels (`extremeSpots`).
+  private func labelledExtremes(_ scale: PriceScale) -> [(candle: Candle, price: Double)] {
+    guard let found = series.candles.extremes(in: visibleIndices) else { return [] }
+    let high = series.candles[found.high]
+    let low = series.candles[found.low]
+    let tagged = priceTags(scale).map(\.shownAt)
+    let clearance = tagClearance(scale)
+    return [(high, high.high), (low, low.low)].filter { extreme in
+      !tagged.contains(where: { abs($0 - extreme.price) < clearance })
     }
   }
 
   /// The highest high and lowest low on screen, each labelled with its price.
   @ChartContentBuilder
   private func extremes(_ scale: PriceScale) -> some ChartContent {
-    if let found = series.candles.extremes(in: visibleIndices) {
-      let high = series.candles[found.high]
-      let low = series.candles[found.low]
-      // Beside its candle, on the side with more room, so a high or low near either edge of
-      // the screen is never cut (the chart's own fit does not know the scrolled stretch).
-      let highLeft = labelGoesLeft(high)
-      let lowLeft = labelGoesLeft(low)
-      // A high or low at a tagged price (the last close, an entry, a stop) is already named by
-      // its tag: a second label there would lie over it. The high also yields to a mark's plate.
-      let tagged = priceTags(scale).map(\.shownAt)
-      let clearance = tagClearance(scale)
-      if !tagged.contains(where: { abs($0 - high.high) < clearance }), !highMeetsAPlate(high, scale) {
-        PointMark(x: .value(Plot.time, middle(high)), y: .value(Plot.price, high.high))
-          .symbolSize(0)
-          .annotation(position: highLeft ? .leading : .trailing, spacing: Tokens.Space.xxs,
-            overflowResolution: Self.keepInside) {
-            extremeLabel(high.high, left: highLeft)
-          }
-      }
-      if !tagged.contains(where: { abs($0 - low.low) < clearance }) {
-        PointMark(x: .value(Plot.time, middle(low)), y: .value(Plot.price, low.low))
-          .symbolSize(0)
-          .annotation(position: lowLeft ? .leading : .trailing, spacing: Tokens.Space.xxs,
-            overflowResolution: Self.keepInside) {
-            extremeLabel(low.low, left: lowLeft)
-          }
-      }
+    // Beside its candle, on the side with more room, so a high or low near either edge of the
+    // screen is never cut (the chart's own fit does not know the scrolled stretch).
+    ForEach(Array(labelledExtremes(scale).enumerated()), id: \.offset) { _, extreme in
+      let left = labelGoesLeft(extreme.candle)
+      PointMark(x: .value(Plot.time, middle(extreme.candle)), y: .value(Plot.price, extreme.price))
+        .symbolSize(0)
+        .annotation(position: left ? .leading : .trailing, spacing: Tokens.Space.xxs,
+          overflowResolution: Self.keepInside) {
+          extremeLabel(extreme.price, left: left)
+        }
     }
   }
 
@@ -989,17 +956,26 @@ struct CandleChart: View {
     for event in events {
       guard let lift = lifts[.event(event)] else { continue }
       let at = eventTime(event)
-      glyphs.append(.init(time: at, price: event.price, lift: raised(lift)))
+      glyphs.append(.init(time: at, price: event.price, lift: raised(lift), side: Self.eventSide))
       if labelled(at) {
         verdicts.append(.init(time: at, price: event.price, label: Self.title(event.kind),
-          color: Self.colour(event.kind), textColor: Self.textColour(event.kind), side: .above, lift: raised(lift)))
+          color: Self.colour(event.kind), textColor: Self.textColour(event.kind), side: .above, lift: raised(lift),
+          glyphSide: Self.eventSide))
       }
     }
     let columns = visibleIndices.map { series.candles[$0] }.map { candle in
       ChartMarkPlates.Column(start: bodyStart(candle), end: bodyEnd(candle), low: candle.low, high: candle.high)
     }
     return ChartMarkPlates(plates: exits + entries + verdicts, columns: columns, glyphs: glyphs,
-      levels: positionLevels, proxy: proxy, glyphSide: Self.markerSide)
+      levels: positionLevels, spots: extremeSpots(scale), proxy: proxy, glyphSide: Self.markerSide)
+  }
+
+  /// The high's and low's labels as `extremes` draws them, for the plates to go around.
+  private func extremeSpots(_ scale: PriceScale) -> [ChartMarkPlates.Spot] {
+    labelledExtremes(scale).map { extreme in
+      ChartMarkPlates.Spot(time: middle(extreme.candle), price: extreme.price, text: Money.price(extreme.price),
+        extra: Self.extremeLeader + Tokens.Space.xxs, leading: labelGoesLeft(extreme.candle))
+    }
   }
 
   /// The open position's lines carry what they are, as a broker's chart labels its order lines.

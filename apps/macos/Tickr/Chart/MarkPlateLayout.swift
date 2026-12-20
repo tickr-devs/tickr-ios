@@ -25,6 +25,9 @@ public enum MarkPlateLayout {
     let anchor: CGPoint
     let size: CGSize
     let side: Side
+    /// From the mark's centre to the plate's near edge, where the mark's glyph is not the usual
+    /// size; nil for `place`'s `offset`.
+    var offset: CGFloat?
   }
 
   /// What a plate should not cover where it can help it, on screen: the candles, and the marks'
@@ -63,7 +66,7 @@ public enum MarkPlateLayout {
       // Only its own glyph, the one centred on its anchor, is not in its way: another mark's glyph
       // the anchor merely falls inside (a fill's arrow under a decision's dot) still is.
       let others = Obstacles(candles: candles, glyphs: glyphs.filter { !centred($0, on: item.anchor) })
-      let places = candidates(item, offset: offset, gap: gap, near: others, in: inside).map { rect in
+      let places = candidates(item, offset: item.offset ?? offset, gap: gap, near: others, in: inside).map { rect in
         (rect: rect, cover: Cover(
           glyphs: covered(rect, by: others.glyphs, gap: gap), candles: covered(rect, by: others.candles, gap: gap)))
       }

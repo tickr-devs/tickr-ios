@@ -16,10 +16,12 @@ public struct ChartMarkPlates: View {
     /// How far its mark's glyph is drawn above its price, in points (a mark moved clear of
     /// another, `ChartMarkerLayout`): the plate goes around the glyph where it is drawn.
     let lift: CGFloat
+    /// Its mark's glyph's side, in points; nil for the view's `glyphSide`.
+    let glyphSide: CGFloat?
 
     public init(
       time: Date, price: Double, label: LocalizedStringResource, color: Color, textColor: Color,
-      side: MarkPlateLayout.Side, lift: CGFloat = 0
+      side: MarkPlateLayout.Side, lift: CGFloat = 0, glyphSide: CGFloat? = nil
     ) {
       self.time = time
       self.price = price
@@ -28,19 +30,42 @@ public struct ChartMarkPlates: View {
       self.textColor = textColor
       self.side = side
       self.lift = lift
+      self.glyphSide = glyphSide
     }
   }
 
-  /// A mark's glyph: at its time and price, drawn `lift` points above that price.
+  /// A mark's glyph: at its time and price, drawn `lift` points above that price, `side` points
+  /// across (nil for the view's `glyphSide`).
   public struct Glyph {
     let time: Date
     let price: Double
     let lift: CGFloat
+    let side: CGFloat?
 
-    public init(time: Date, price: Double, lift: CGFloat = 0) {
+    public init(time: Date, price: Double, lift: CGFloat = 0, side: CGFloat? = nil) {
       self.time = time
       self.price = price
       self.lift = lift
+      self.side = side
+    }
+  }
+
+  /// A label the chart draws itself beside a point (a high's or low's price with its leader):
+  /// its text in the plates' regular font plus `extra` points, before (`leading`) or
+  /// after the point, kept inside the plot. The plates go around it.
+  public struct Spot {
+    let time: Date
+    let price: Double
+    let text: String
+    let extra: CGFloat
+    let leading: Bool
+
+    public init(time: Date, price: Double, text: String, extra: CGFloat, leading: Bool) {
+      self.time = time
+      self.price = price
+      self.text = text
+      self.extra = extra
+      self.leading = leading
     }
   }
 
@@ -82,6 +107,8 @@ public struct ChartMarkPlates: View {
   let glyphs: [Glyph]
   /// The price lines' labels, placed before the plates.
   let levels: [Level]
+  /// Labels drawn by the chart itself, kept clear like the levels.
+  let spots: [Spot]
   let proxy: ChartProxy
   /// A mark glyph's side, in points; nil for the glyph drawn at the plate's text size (the Mac
   /// chart's marks).
@@ -91,13 +118,14 @@ public struct ChartMarkPlates: View {
   @Environment(\.dynamicTypeSize) private var typeSize
 
   public init(
-    plates: [Plate], columns: [Column], glyphs: [Glyph], levels: [Level] = [], proxy: ChartProxy,
-    glyphSide: CGFloat? = nil
+    plates: [Plate], columns: [Column], glyphs: [Glyph], levels: [Level] = [], spots: [Spot] = [],
+    proxy: ChartProxy, glyphSide: CGFloat? = nil
   ) {
     self.plates = plates
     self.columns = columns
     self.glyphs = glyphs
     self.levels = levels
+    self.spots = spots
     self.proxy = proxy
     self.glyphSide = glyphSide
   }
@@ -120,7 +148,8 @@ public struct ChartMarkPlates: View {
           let centres = MarkPlateLayout.place(
             items(origin: plot.origin),
             avoiding: .init(candles: candleRects(origin: plot.origin), glyphs: glyphRects(origin: plot.origin)),
-            in: frame, offset: markOffset, gap: Tokens.Space.xxs, reserved: lines.compactMap { $0 })
+            in: frame, offset: markOffset(glyphSide), gap: Tokens.Space.xxs,
+            reserved: lines.compactMap { $0 } + spotRects(origin: plot.origin, in: frame))
           ForEach(plates.indices, id: \.self) { index in
             if let centre = centres[index] {
               let plate = plates[index]
@@ -140,7 +169,7 @@ public struct ChartMarkPlates: View {
       guard let point = proxy.position(for: (x: plate.time, y: plate.price)) else { return nil }
       return MarkPlateLayout.Item(
         id: index, anchor: CGPoint(x: origin.x + point.x, y: origin.y + point.y - plate.lift),
-        size: size(plate.label), side: plate.side)
+        size: size(plate.label), side: plate.side, offset: plate.glyphSide.map(markOffset))
     }
   }
 
@@ -165,9 +194,9 @@ public struct ChartMarkPlates: View {
   }
 
   private func glyphRects(origin: CGPoint) -> [CGRect] {
-    let side = glyphSide ?? TextMeasure.lineHeight(font)
-    return glyphs.compactMap { glyph -> CGRect? in
+    glyphs.compactMap { glyph -> CGRect? in
       guard let point = proxy.position(for: (x: glyph.time, y: glyph.price)) else { return nil }
+      let side = glyph.side ?? glyphSide ?? TextMeasure.lineHeight(font)
       let y = origin.y + point.y - glyph.lift
       return CGRect(x: origin.x + point.x - side / 2, y: y - side / 2, width: side, height: side)
     }
@@ -185,7 +214,20 @@ public struct ChartMarkPlates: View {
 
   /// From a mark's centre to its plate: half the mark's glyph and the space Swift Charts left
   /// between a mark and its annotation.
-  private var markOffset: CGFloat { (glyphSide ?? TextMeasure.lineHeight(font)) / 2 + Tokens.Space.xxs }
+  private func markOffset(_ side: CGFloat?) -> CGFloat { (side ?? TextMeasure.lineHeight(font)) / 2 + Tokens.Space.xxs }
+
+  /// Each spot's label beside its point, a `Space.xxs` gap off it, kept inside `frame`.
+  private func spotRects(origin: CGPoint, in frame: CGRect) -> [CGRect] {
+    let regular = PlatformFont.monospacedSystemFont(ofSize: font.pointSize, weight: .regular)
+    return spots.compactMap { spot -> CGRect? in
+      guard let point = proxy.position(for: (x: spot.time, y: spot.price)) else { return nil }
+      let size = CGSize(width: TextMeasure.width(spot.text, font: regular) + spot.extra, height: TextMeasure.lineHeight(regular))
+      let x = origin.x + point.x
+      let left = spot.leading ? x - Tokens.Space.xxs - size.width : x + Tokens.Space.xxs
+      let inside = min(max(left, frame.minX), frame.maxX - size.width)
+      return CGRect(x: inside, y: origin.y + point.y - size.height / 2, width: size.width, height: size.height)
+    }
+  }
 
   /// A `ChartMarkPlate`'s size: its upper-case text in the plate's font, and its padding.
   private func size(_ label: LocalizedStringResource) -> CGSize {
