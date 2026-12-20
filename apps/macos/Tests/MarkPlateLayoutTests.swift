@@ -29,6 +29,60 @@ struct MarkPlateLayoutTests {
     #expect(try #require(centres[1]) == CGPoint(x: 300, y: 150 + offset + size.height / 2))
   }
 
+  @Test("A plate keeps clear of a line's label already drawn")
+  func reservedLabel() throws {
+    // A stop line's label right under a decision's mark: the plate takes the space above it.
+    let label = CGRect(x: 60, y: 154, width: 80, height: 16)
+    let centres = MarkPlateLayout.place(
+      [.init(id: 0, anchor: CGPoint(x: 100, y: 150), size: size, side: .below)],
+      avoiding: .init(), in: frame, offset: offset, gap: gap, reserved: [label])
+    let centre = try #require(centres[0])
+    let plate = CGRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height)
+    let shared = plate.intersection(label.insetBy(dx: -gap, dy: -gap))
+    #expect(shared.isNull || shared.width * shared.height == 0)
+  }
+
+  @Test("A plate keeps off another mark's glyph its own mark sits inside")
+  func otherGlyph() throws {
+    // A decision's dot drawn inside a fill's arrow, a little off its centre: the decision's plate
+    // must not cover the arrow.
+    let arrow = CGRect(x: 92, y: 142, width: 16, height: 16)
+    let centres = place([.init(id: 0, anchor: CGPoint(x: 103, y: 150), size: size, side: .above)], glyphs: [arrow])
+    let centre = try #require(centres[0])
+    let plate = CGRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height)
+    let shared = plate.intersection(arrow)
+    #expect(shared.isNull || shared.width * shared.height == 0)
+  }
+
+  @Test("With no clear place, a plate covers a candle before another mark")
+  func candleBeforeGlyph() throws {
+    // Candles everywhere but the plate's nearest place, where another mark's glyph sits: the plate
+    // takes a place over the candles and leaves the glyph in sight.
+    let candles = [
+      CGRect(x: 0, y: 0, width: 400, height: 130), CGRect(x: 0, y: 146, width: 400, height: 154),
+      CGRect(x: 0, y: 130, width: 160, height: 16), CGRect(x: 240, y: 130, width: 160, height: 16),
+    ]
+    let glyph = CGRect(x: 190, y: 131, width: 16, height: 14)
+    let centres = place([.init(id: 0, anchor: CGPoint(x: 200, y: 150), size: size, side: .above)],
+      candles: candles, glyphs: [glyph])
+    let centre = try #require(centres[0])
+    let plate = CGRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height)
+    let shared = plate.intersection(glyph.insetBy(dx: -gap, dy: -gap))
+    #expect(shared.isNull || shared.width * shared.height == 0)
+  }
+
+  @Test("A plate keeps its own mark's offset where it has one, else the shared one")
+  func ownOffset() throws {
+    // A small dot's plate sits closer to its dot than an arrow's plate to its arrow.
+    let small: CGFloat = 2
+    let centres = place([
+      .init(id: 0, anchor: CGPoint(x: 100, y: 150), size: size, side: .above, offset: small),
+      .init(id: 1, anchor: CGPoint(x: 300, y: 150), size: size, side: .above),
+    ])
+    #expect(try #require(centres[0]).y == 150 - small - size.height / 2)
+    #expect(try #require(centres[1]).y == 150 - offset - size.height / 2)
+  }
+
   @Test("A later plate that would cover an earlier one takes the other side")
   func otherSide() throws {
     // An exit, then a decision one candle on at the same price: both want the space above.
