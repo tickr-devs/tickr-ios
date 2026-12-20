@@ -7,15 +7,15 @@ import Foundation
 /// on screen. Each plate in turn, in priority order, looks at places around its mark, nearest
 /// first, up to `reach` plates away: above, below and beside it, slid sideways a quarter plate at
 /// a time. It takes the nearest place that covers no candle or mark, else the one that covers
-/// least;
+/// least of the other marks, then least of the candles (`Cover`);
 /// it never covers another plate, and with no such place within reach it is left out (its mark
 /// stays, and pointing at the candle still shows it). Plates stay inside the visible plot, a gap
 /// from its edges. Duo retests, 2026-11-26: a decision's label sat under an exit's plate, a fill's
 /// plate under the stop-out's, plates covered the candles (the owner's old complaint about
 /// BUY/EXIT plates), and plates sent to the far edge no longer read as their mark's.
-enum MarkPlateLayout {
+public enum MarkPlateLayout {
   /// Which side of its mark a plate looks at first.
-  enum Side {
+  public enum Side: Sendable {
     case above, below
   }
 
@@ -25,10 +25,13 @@ enum MarkPlateLayout {
     let anchor: CGPoint
     let size: CGSize
     let side: Side
+    /// From the mark's centre to the plate's near edge, where the mark's glyph is not the usual
+    /// size; nil for `place`'s `offset`.
+    var offset: CGFloat?
   }
 
   /// What a plate should not cover where it can help it, on screen: the candles, and the marks'
-  /// glyphs (its own mark's glyph, the one over its anchor, is not in its way).
+  /// glyphs (its own mark's glyph, the one centred on its anchor, is not in its way).
   struct Obstacles {
     var candles: [CGRect] = []
     var glyphs: [CGRect] = []
@@ -50,40 +53,66 @@ enum MarkPlateLayout {
   /// and anything else, and the plot's edges. When placing in priority order leaves a plate over a
   /// candle or mark, the plates with the fewest clear places go first instead, and that result is
   /// kept if it leaves no more plates out and covers less (a cluster's first plate took the one
-  /// clear place of the next: KXTR, iPad retest 2026-11-26).
+  /// clear place of the next: KXTR, iPad retest 2026-11-26). `reserved`: plates already drawn
+  /// where they are (a line's label at the plot's edge), which no plate covers either.
   static func place(
-    _ items: [Item], avoiding obstacles: Obstacles, in frame: CGRect, offset: CGFloat, gap: CGFloat
+    _ items: [Item], avoiding obstacles: Obstacles, in frame: CGRect, offset: CGFloat, gap: CGFloat,
+    reserved: [CGRect] = []
   ) -> [Int: CGPoint] {
     let inside = frame.insetBy(dx: gap, dy: gap)
     let candles = obstacles.candles.filter { $0.intersects(frame) }
     let glyphs = obstacles.glyphs.filter { $0.intersects(frame) }
     let options: [Options] = items.filter { frame.contains($0.anchor) }.map { item in
-      let others = Obstacles(candles: candles, glyphs: glyphs.filter { !$0.contains(item.anchor) })
-      let around = others.candles + others.glyphs
-      let places = candidates(item, offset: offset, gap: gap, near: others, in: inside)
-        .map { (rect: $0, cover: covered($0, by: around, gap: gap)) }
+      // Only its own glyph, the one centred on its anchor, is not in its way: another mark's glyph
+      // the anchor merely falls inside (a fill's arrow under a decision's dot) still is.
+      let others = Obstacles(candles: candles, glyphs: glyphs.filter { !centred($0, on: item.anchor) })
+      let places = candidates(item, offset: item.offset ?? offset, gap: gap, near: others, in: inside).map { rect in
+        (rect: rect, cover: Cover(
+          glyphs: covered(rect, by: others.glyphs, gap: gap), candles: covered(rect, by: others.candles, gap: gap)))
+      }
       return Options(id: item.id, places: places)
     }
-    let ranked = greedy(options, gap: gap)
-    guard ranked.cover > 0 else { return ranked.centres }
-    let clear = { (option: Options) in option.places.filter { $0.cover == 0 }.count }
+    let ranked = greedy(options, gap: gap, reserved: reserved)
+    guard ranked.cover > .zero else { return ranked.centres }
+    let clear = { (option: Options) in option.places.filter { $0.cover == .zero }.count }
     let constrained = options.enumerated().sorted { (clear($0.element), $0.offset) < (clear($1.element), $1.offset) }
-    let tight = greedy(constrained.map { $0.element }, gap: gap)
+    let tight = greedy(constrained.map { $0.element }, gap: gap, reserved: reserved)
     let better = tight.centres.count >= ranked.centres.count && tight.cover < ranked.cover
     return better ? tight.centres : ranked.centres
+  }
+
+  /// How much of the marks' glyphs and of the candles a plate covers, in square points. Any
+  /// glyph counts before any candle: a plate covers a candle's wick sooner than another mark (an
+  /// entry's plate over the fill's arrow at the largest text sizes).
+  struct Cover: Comparable {
+    var glyphs: CGFloat = 0
+    var candles: CGFloat = 0
+
+    static let zero = Cover()
+
+    static func < (one: Cover, other: Cover) -> Bool {
+      (one.glyphs, one.candles) < (other.glyphs, other.candles)
+    }
+
+    static func += (one: inout Cover, other: Cover) {
+      one.glyphs += other.glyphs
+      one.candles += other.candles
+    }
   }
 
   /// One plate's places, nearest first, each with how much of the candles and marks it covers.
   private struct Options {
     let id: Int
-    let places: [(rect: CGRect, cover: CGFloat)]
+    let places: [(rect: CGRect, cover: Cover)]
   }
 
   /// Each plate in turn takes the nearest of its places that covers least and no plate before it.
-  private static func greedy(_ options: [Options], gap: CGFloat) -> (centres: [Int: CGPoint], cover: CGFloat) {
-    var taken: [CGRect] = []
+  private static func greedy(
+    _ options: [Options], gap: CGFloat, reserved: [CGRect]
+  ) -> (centres: [Int: CGPoint], cover: Cover) {
+    var taken = reserved
     var centres: [Int: CGPoint] = [:]
-    var cover: CGFloat = 0
+    var cover = Cover.zero
     for option in options {
       // `places` runs nearest first, and `min` keeps the first of equals.
       let free = option.places.filter { covered($0.rect, by: taken, gap: gap) == 0 }
@@ -151,6 +180,14 @@ enum MarkPlateLayout {
     }
     return near.sorted { ($0.room, $0.index) < ($1.room, $1.index) }.map { $0.rect }
   }
+
+  /// Whether `rect` is centred on `point`, to within half a point.
+  private static func centred(_ rect: CGRect, on point: CGPoint) -> Bool {
+    abs(rect.midX - point.x) <= halfPoint && abs(rect.midY - point.y) <= halfPoint
+  }
+
+  /// How far apart two positions on screen may be and still be one (rounding of the chart's scale).
+  static let halfPoint: CGFloat = 0.5
 
   /// Whether two rectangles share some area (touching edges do not).
   private static func overlaps(_ one: CGRect, _ other: CGRect) -> Bool {

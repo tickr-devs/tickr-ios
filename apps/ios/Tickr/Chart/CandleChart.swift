@@ -2,6 +2,7 @@ import Charts
 import SwiftUI
 import TickrDesign
 import TickrKit
+import TickrScreens
 
 /// The price pane (candles or a filled close line, volume along its bottom, the bot's lines and
 /// the chosen studies, the trades' entry, exit and stop, the strategy's watch and entry marks)
@@ -130,9 +131,6 @@ struct CandleChart: View {
   /// Annotations near an edge move inside instead of being cut off: sideways inside the plot, so a
   /// plate near the right edge never lies over the price scale ("BUY 51 @ 19.21" was cut by it).
   static let keepInside = AnnotationOverflowResolution(x: .fit(to: .plot), y: .fit(to: .chart))
-  /// How many tag heights a mark's plate stands above its mark (the marker, then the plate): a
-  /// high this close above a labelled mark would touch its plate.
-  static let plateTagHeights = 2.0
   /// Colours of the moving-average lines, in the order of `Studies.movingAveragePeriods`.
   static let averageColours = [Palette.info, Palette.warning, Palette.highlight]
   /// Line series of the moving averages, in the same order.
@@ -363,6 +361,9 @@ struct CandleChart: View {
     }
     .chartYScale(domain: scale.domain)
     .chartOverlay(alignment: .topLeading) { proxy in
+      // The marks' plates, placed apart (`ChartMarkPlates`): Swift Charts' own annotations sat
+      // on top of each other ("BUY" under "ENTER" on the same candle).
+      markPlates(proxy, scale)
       if let start = growing, lines.style != .line, let candle = series.candles.last(where: { $0.start == start }) {
         GeometryReader { geometry in
           if let plot = proxy.plotFrame.map({ geometry[$0] }), let frame = growthFrame(candle, proxy) {
@@ -465,18 +466,15 @@ struct CandleChart: View {
   @ChartContentBuilder
   private func markerMarks(_ scale: PriceScale) -> some ChartContent {
     let lifts = markerLifts(scale)
-    // Every mark on screen carries its label while they are few, as on the Mac; with more, only
-    // the marks of the held or touched candle do.
-    let labelled = markLabelled(lifts)
     ForEach(trades) { trade in
-      tradeMarks(trade, lifts, labelled: labelled)
+      tradeMarks(trade, lifts)
     }
     if let position {
-      positionMarks(position, lifts, labelled: labelled)
+      positionMarks(position, lifts)
     }
     ForEach(events) { event in
       if let lift = lifts[.event(event)] {
-        eventMark(event, lift: lift, labelled: labelled(eventTime(event)))
+        eventMark(event, lift: lift)
       }
     }
   }
@@ -512,63 +510,33 @@ struct CandleChart: View {
     return { time in labelsAll || pointed.map { $0.start <= time && time < $0.end } == true }
   }
 
-  /// The labelled marks on screen, each at its drawn time and price.
-  private func labelledMarks(_ scale: PriceScale) -> [(time: Date, price: Double)] {
-    let labelled = markLabelled(markerLifts(scale))
-    var marks = events.map { (time: eventTime($0), price: $0.price) }
-    for trade in trades {
-      if let at = times.drawn(trade.openedAt.date) { marks.append((at, ChartFormat.double(trade.entryPrice))) }
-      if let at = times.drawn(trade.closedAt.date) { marks.append((at, ChartFormat.double(trade.exitPrice))) }
-    }
-    if let position, let at = times.drawn(position.openedAt.date) {
-      marks.append((at, ChartFormat.double(position.entryPrice)))
-    }
-    return marks.filter { labelled($0.time) }
-  }
-
-  /// Whether the high's label would touch a labelled mark's plate: a mark within the label's width
-  /// of the high's candle and close enough below the high that its plate reaches up to it
-  /// ("19.41" touched "ENTER").
-  private func highMeetsAPlate(_ high: Candle, _ scale: PriceScale) -> Bool {
-    let plot = chartWidth - axisWidth
-    guard plot > 0, window > 0 else { return false }
-    let reach = Double(axisWidth + Self.extremeLeader) * window / Double(plot)
-    let rise = tagClearance(scale) * Self.plateTagHeights
-    return labelledMarks(scale).contains { mark in
-      abs(mark.time.timeIntervalSince(middle(high))) <= reach && high.high - mark.price <= rise
+  /// The highest high and lowest low on screen that carry a label: one at a tagged price (the
+  /// last close, an entry, a stop) is already named by its tag, and a second label there would
+  /// lie over it. The marks' plates go around these labels (`extremeSpots`).
+  private func labelledExtremes(_ scale: PriceScale) -> [(candle: Candle, price: Double)] {
+    guard let found = series.candles.extremes(in: visibleIndices) else { return [] }
+    let high = series.candles[found.high]
+    let low = series.candles[found.low]
+    let tagged = priceTags(scale).map(\.shownAt)
+    let clearance = tagClearance(scale)
+    return [(high, high.high), (low, low.low)].filter { extreme in
+      !tagged.contains(where: { abs($0 - extreme.price) < clearance })
     }
   }
 
   /// The highest high and lowest low on screen, each labelled with its price.
   @ChartContentBuilder
   private func extremes(_ scale: PriceScale) -> some ChartContent {
-    if let found = series.candles.extremes(in: visibleIndices) {
-      let high = series.candles[found.high]
-      let low = series.candles[found.low]
-      // Beside its candle, on the side with more room, so a high or low near either edge of
-      // the screen is never cut (the chart's own fit does not know the scrolled stretch).
-      let highLeft = labelGoesLeft(high)
-      let lowLeft = labelGoesLeft(low)
-      // A high or low at a tagged price (the last close, an entry, a stop) is already named by
-      // its tag: a second label there would lie over it. The high also yields to a mark's plate.
-      let tagged = priceTags(scale).map(\.shownAt)
-      let clearance = tagClearance(scale)
-      if !tagged.contains(where: { abs($0 - high.high) < clearance }), !highMeetsAPlate(high, scale) {
-        PointMark(x: .value(Plot.time, middle(high)), y: .value(Plot.price, high.high))
-          .symbolSize(0)
-          .annotation(position: highLeft ? .leading : .trailing, spacing: Tokens.Space.xxs,
-            overflowResolution: Self.keepInside) {
-            extremeLabel(high.high, left: highLeft)
-          }
-      }
-      if !tagged.contains(where: { abs($0 - low.low) < clearance }) {
-        PointMark(x: .value(Plot.time, middle(low)), y: .value(Plot.price, low.low))
-          .symbolSize(0)
-          .annotation(position: lowLeft ? .leading : .trailing, spacing: Tokens.Space.xxs,
-            overflowResolution: Self.keepInside) {
-            extremeLabel(low.low, left: lowLeft)
-          }
-      }
+    // Beside its candle, on the side with more room, so a high or low near either edge of the
+    // screen is never cut (the chart's own fit does not know the scrolled stretch).
+    ForEach(Array(labelledExtremes(scale).enumerated()), id: \.offset) { _, extreme in
+      let left = labelGoesLeft(extreme.candle)
+      PointMark(x: .value(Plot.time, middle(extreme.candle)), y: .value(Plot.price, extreme.price))
+        .symbolSize(0)
+        .annotation(position: left ? .leading : .trailing, spacing: Tokens.Space.xxs,
+          overflowResolution: Self.keepInside) {
+          extremeLabel(extreme.price, left: left)
+        }
     }
   }
 
@@ -928,36 +896,21 @@ struct CandleChart: View {
   /// A trade's entry and stop lines, and its entry and exit markers where they are on screen.
   @ChartContentBuilder
   private func tradeMarks(
-    _ trade: DayTrade, _ lifts: [MarkerID: Int], labelled: (Date) -> Bool
+    _ trade: DayTrade, _ lifts: [MarkerID: Int]
   ) -> some ChartContent {
     let entry = ChartFormat.double(trade.entryPrice)
     let exit = ChartFormat.double(trade.exitPrice)
     let opened = times.drawn(trade.openedAt.date) ?? trade.openedAt.date
     let closed = times.drawn(trade.closedAt.date) ?? trade.closedAt.date
-    let result = Tone.result(trade.resultUsd.value)
-    let labelsEntry = labelled(opened)
-    let labelsExit = labelled(closed)
     levelLines(entry: entry, stop: trade.stopPrice.map(ChartFormat.double))
     if let lift = lifts[.entry(trade.tradeId)] {
       PointMark(x: .value(Plot.time, opened), y: .value(Plot.entry, entry))
         .symbol { marker(Image(systemName: "arrowtriangle.up.fill"), Palette.info, lift: lift) }
-        .annotation(position: .top, spacing: Self.plateSpacing(lift), overflowResolution: Self.keepInside) {
-          if labelsEntry {
-            ChartMarkPlate(ChartText.buyMark(trade.quantity.text, Money.price(trade.entryPrice.value)),
-              color: Palette.info, textColor: Palette.infoText)
-          }
-        }
     }
     if let lift = lifts[.exit(trade.tradeId)] {
       PointMark(x: .value(Plot.time, closed), y: .value(Plot.exit, exit))
         .symbol {
           marker(Image(systemName: "arrowtriangle.down.fill"), Palette.result(trade.resultUsd.value), lift: lift)
-        }
-        .annotation(position: .top, spacing: Self.plateSpacing(lift), overflowResolution: Self.keepInside) {
-          if labelsExit {
-            ChartMarkPlate(ChartText.exitMark(Money.signedUSD(trade.resultUsd.value)),
-              color: result.fill, textColor: result.text)
-          }
         }
     }
   }
@@ -965,31 +918,16 @@ struct CandleChart: View {
   /// The open position's entry and stop, with the entry marked at its time when it is on screen.
   @ChartContentBuilder
   private func positionMarks(
-    _ position: Position, _ lifts: [MarkerID: Int], labelled: (Date) -> Bool
+    _ position: Position, _ lifts: [MarkerID: Int]
   ) -> some ChartContent {
     let entry = ChartFormat.double(position.entryPrice)
     let opened = times.drawn(position.openedAt.date) ?? position.openedAt.date
-    let labelsEntry = labelled(opened)
     let stop = position.stop.price.map(ChartFormat.double)
+    // Their labels are drawn with the marks' plates (`markPlates`), which go around them.
     levelLines(entry: entry, stop: stop, protected: position.stop.state.isProtected)
-    // The open position's lines carry what they are, as a broker's chart labels its order lines.
-    lineLabel(at: entry, Plot.entry,
-      ChartText.positionLine(position.quantity.text, Money.price(position.entryPrice.value)), Palette.info,
-      Palette.infoText)
-    if let stop, let price = position.stop.price {
-      let protected = position.stop.state.isProtected
-      lineLabel(at: stop, Plot.stop, ChartText.stopLine(position.quantity.text, Money.price(price.value)),
-        Self.stopColour(protected: protected), protected ? Palette.lossText : Palette.warningText)
-    }
     if let lift = lifts[.position] {
       PointMark(x: .value(Plot.time, opened), y: .value(Plot.entry, entry))
         .symbol { marker(Image(systemName: "arrowtriangle.up.fill"), Palette.info, lift: lift) }
-        .annotation(position: .top, spacing: Self.plateSpacing(lift), overflowResolution: Self.keepInside) {
-          if labelsEntry {
-            ChartMarkPlate(ChartText.buyMark(position.quantity.text, Money.price(position.entryPrice.value)),
-              color: Palette.info, textColor: Palette.infoText)
-          }
-        }
     }
   }
 
@@ -1055,22 +993,9 @@ struct CandleChart: View {
     }
   }
 
-  /// A label at the start of a level line, on the line itself, as the trades' marks are labelled
-  /// (`ChartMarkPlate`); kept inside the plot, so a line off the price area keeps its label at
-  /// the edge.
-  private func lineLabel(
-    at price: Double, _ name: String, _ text: LocalizedStringResource, _ colour: Color, _ textColour: Color
-  ) -> some ChartContent {
-    RuleMark(y: .value(name, price))
-      .foregroundStyle(.clear)
-      .annotation(position: .overlay, alignment: .leading, spacing: 0, overflowResolution: Self.keepInside) {
-        ChartMarkPlate(text, color: colour, textColor: textColour)
-      }
-  }
-
   /// A dot on the candle where the strategy began watching (amber), said enter (blue) or was
   /// refused an entry (grey), moved `lift` steps (up when positive) clear of the markers before it.
-  private func eventMark(_ event: ChartEvent, lift: Int, labelled: Bool) -> some ChartContent {
+  private func eventMark(_ event: ChartEvent, lift: Int) -> some ChartContent {
     PointMark(
       x: .value(Plot.time, eventTime(event)),
       y: .value(Plot.price, event.price))
@@ -1080,17 +1005,90 @@ struct CandleChart: View {
           .frame(width: Self.eventSide, height: Self.eventSide)
           .offset(y: -CGFloat(lift) * Self.markerStep)
       }
-      .annotation(position: .top, spacing: Self.plateSpacing(lift), overflowResolution: Self.keepInside) {
-        if labelled {
-          ChartMarkPlate(Self.title(event.kind), color: Self.colour(event.kind), textColor: Self.textColour(event.kind))
-        }
-      }
       .accessibilityLabel(Text(Self.title(event.kind)))
   }
 
-  /// Room between a mark's plain place and its label: the steps the mark was moved up.
-  static func plateSpacing(_ lift: Int) -> CGFloat {
-    CGFloat(max(lift, 0)) * markerStep
+  /// The marks' plates over the price pane, placed apart and clear of the candles and marks
+  /// (`ChartMarkPlates`, as on the Mac): an exit's first, then an entry's, then the strategy's.
+  /// A fill's plate looks below its mark first, the others above. Every mark on screen carries
+  /// its plate while they are few; with more, only the marks of the held or touched candle do.
+  private func markPlates(_ proxy: ChartProxy, _ scale: PriceScale) -> ChartMarkPlates {
+    let lifts = markerLifts(scale)
+    let labelled = markLabelled(lifts)
+    let raised = { (lift: Int) in CGFloat(lift) * Self.markerStep }
+    var exits: [ChartMarkPlates.Plate] = [], entries: [ChartMarkPlates.Plate] = []
+    var verdicts: [ChartMarkPlates.Plate] = [], glyphs: [ChartMarkPlates.Glyph] = []
+    for trade in trades {
+      let opened = times.drawn(trade.openedAt.date) ?? trade.openedAt.date
+      let closed = times.drawn(trade.closedAt.date) ?? trade.closedAt.date
+      let entry = ChartFormat.double(trade.entryPrice), exit = ChartFormat.double(trade.exitPrice)
+      if let lift = lifts[.entry(trade.tradeId)] {
+        glyphs.append(.init(time: opened, price: entry, lift: raised(lift)))
+        if labelled(opened) {
+          entries.append(.init(time: opened, price: entry,
+            label: ChartText.buyMark(trade.quantity.text, Money.price(trade.entryPrice.value)),
+            color: Palette.info, textColor: Palette.infoText, side: .below, lift: raised(lift)))
+        }
+      }
+      if let lift = lifts[.exit(trade.tradeId)] {
+        glyphs.append(.init(time: closed, price: exit, lift: raised(lift)))
+        if labelled(closed) {
+          let result = Tone.result(trade.resultUsd.value)
+          exits.append(.init(time: closed, price: exit, label: ChartText.exitMark(Money.signedUSD(trade.resultUsd.value)),
+            color: result.fill, textColor: result.text, side: .above, lift: raised(lift)))
+        }
+      }
+    }
+    if let position, let lift = lifts[.position] {
+      let opened = times.drawn(position.openedAt.date) ?? position.openedAt.date
+      let entry = ChartFormat.double(position.entryPrice)
+      glyphs.append(.init(time: opened, price: entry, lift: raised(lift)))
+      if labelled(opened) {
+        entries.append(.init(time: opened, price: entry,
+          label: ChartText.buyMark(position.quantity.text, Money.price(position.entryPrice.value)),
+          color: Palette.info, textColor: Palette.infoText, side: .below, lift: raised(lift)))
+      }
+    }
+    for event in events {
+      guard let lift = lifts[.event(event)] else { continue }
+      let at = eventTime(event)
+      glyphs.append(.init(time: at, price: event.price, lift: raised(lift), side: Self.eventSide))
+      if labelled(at) {
+        verdicts.append(.init(time: at, price: event.price, label: Self.title(event.kind),
+          color: Self.colour(event.kind), textColor: Self.textColour(event.kind), side: .above, lift: raised(lift),
+          glyphSide: Self.eventSide))
+      }
+    }
+    let columns = visibleIndices.map { series.candles[$0] }.map { candle in
+      ChartMarkPlates.Column(start: bodyStart(candle), end: bodyEnd(candle), low: candle.low, high: candle.high)
+    }
+    return ChartMarkPlates(plates: exits + entries + verdicts, columns: columns, glyphs: glyphs,
+      levels: positionLevels, spots: extremeSpots(scale), proxy: proxy, glyphSide: Self.markerSide)
+  }
+
+  /// The high's and low's labels as `extremes` draws them, for the plates to go around.
+  private func extremeSpots(_ scale: PriceScale) -> [ChartMarkPlates.Spot] {
+    labelledExtremes(scale).map { extreme in
+      ChartMarkPlates.Spot(time: middle(extreme.candle), price: extreme.price, text: Money.price(extreme.price),
+        extra: Self.extremeLeader + Tokens.Space.xxs, leading: labelGoesLeft(extreme.candle))
+    }
+  }
+
+  /// The open position's lines carry what they are, as a broker's chart labels its order lines.
+  private var positionLevels: [ChartMarkPlates.Level] {
+    guard let position else { return [] }
+    var levels = [
+      ChartMarkPlates.Level(price: ChartFormat.double(position.entryPrice),
+        label: ChartText.positionLine(position.quantity.text, Money.price(position.entryPrice.value)),
+        color: Palette.info, textColor: Palette.infoText)
+    ]
+    if let price = position.stop.price {
+      let protected = position.stop.state.isProtected
+      levels.append(.init(price: ChartFormat.double(price),
+        label: ChartText.stopLine(position.quantity.text, Money.price(price.value)),
+        color: Self.stopColour(protected: protected), textColor: protected ? Palette.lossText : Palette.warningText))
+    }
+    return levels
   }
 
   /// The times of the marks drawn on the price pane, at their drawn times.
