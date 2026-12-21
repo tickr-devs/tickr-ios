@@ -116,7 +116,7 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
     content
       .sheet(isPresented: sheet ? $isPresented : .constant(false)) {
         sized(panel(false))
-          .presentationBackground(Palette.surface)
+          .presentationSurface()
       }
       .popover(isPresented: sheet ? .constant(false) : $isPresented) {
         panel(true)
@@ -173,6 +173,8 @@ public struct ChoicePanel<Content: View>: View {
       .scrollBounceBehavior(.basedOnSize)
       // Tells a fitted sheet its content's height (`sheetFitsContent`).
       .scrollEdgeHints()
+      // The chevron's strip on the panel's surface.
+      .scrollStripFill(Palette.surface)
     }
     .padding([.horizontal, .top], Tokens.Space.l)
     .frame(width: popover ? Tokens.Size.popover : nil)

@@ -551,8 +551,20 @@ In their place every vertical scroll view, form and list shows `scrollEdgeHints(
 of the mockups, `Tokens.Scroll`): an edge with more content beyond it fades
 the content out over `fade` (72 pt iPhone, 56 pt Mac; above a bar such as the iPhone's tab bar,
 the content under the bar is hidden while more is below), and while more is below, a `surface`
-capsule with `Symbols.scrollMore` sits on the bottom edge; a click or tap scrolls 80% of the
-visible height. At the top and the end the hints fade away in 0.2 s (none with Reduce Motion).
+capsule with `Symbols.scrollMore` shows; a click or tap scrolls 80% of the visible height. On
+the iPhone and iPad the capsule stands in an opaque strip of its own under the content
+(`Tokens.Scroll.stripHeight`, a hairline on top), so no line of text is ever under it (the
+capsule over the content covered a line on every screen at the largest text sizes). The strip is
+there whenever the content scrolls at all and only the capsule in it fades at the end: a strip
+that left at the end would give the content its height back, move the end and bring the strip
+back. Content that fits has no strip. The strip takes the ground of the scroll view
+(`scrollStripFill(_:)`, the screens' background by default): a sheet or popover on the surface
+is presented with `presentationSurface()`, which sets both, and a panel on the surface outside a
+presentation sets the fill itself. A screen fitted to the visible height that keeps room for the
+capsule under its content (the iPhone's landscape chart) uses `scrollEdgeHints(strip: false)`:
+the capsule on the bottom edge over the content. On the Mac the capsule stays on the bottom
+edge, where the fade clears the content under it. At the top and the end the hints fade away in
+0.2 s (none with Reduce Motion).
 A scroll view at its end stays at its end when content grows under it while nobody scrolls
 (the first bars widening the Positions tiles brought the chevron back); at the
 top, growth leaves the top in view and the chevron appears. A screen that drives its scroll position itself passes it: `scrollEdgeHints(position:)`. A `Form`
@@ -568,6 +580,8 @@ scrolled, and the chevron sat on Cancel): its root applies TickrDesign's `sheetF
 The sheet's scroll view (with `scrollEdgeHints()` or `scrollEdgeFades()`) reports how far its
 content runs past its visible height, and the sheet takes its own height plus that as its one
 detent. Only content taller than the screen stops at full height and scrolls, with the edge hints.
+Its background is the surface through `presentationSurface()`, never a `presentationBackground` of
+the app's own (`sheets` rule).
 On the Mac a sheet already takes its content's size. The `sheets` rule of `check_swift_rules.py`
 rejects a `presentationDetents` of an app's own.
 

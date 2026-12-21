@@ -83,7 +83,9 @@ struct ChartTab: View {
         landscapeVisible = height
       }
     }
-    .scrollEdgeHints()
+    // In landscape the chart is fitted to the visible height and keeps room for the chevron under
+    // its card: a strip's height would come out of the chart.
+    .scrollEdgeHints(strip: !compactHeight)
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
     // The screen starts with the symbol: no system bar, so the day bar sits right under the

@@ -47,7 +47,7 @@ struct WatchingSheet: View {
     }
     .padding([.horizontal, .top], Tokens.Space.l)
     .sheetFitsContent()
-    .presentationBackground(Palette.surface)
+    .presentationSurface()
   }
 
   /// "Watching closely" over how many symbols and, while reads succeed, "live"; the close button.

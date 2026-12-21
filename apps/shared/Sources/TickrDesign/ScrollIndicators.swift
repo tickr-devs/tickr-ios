@@ -18,7 +18,8 @@ public extension View {
   /// What stands in for the hidden indicators on a vertical scroll view, list or form: on the
   /// iPhone and iPad the system's soft scroll edge under the bars, on the Mac a fade at an edge
   /// with more content beyond it; and while more is below, a small capsule with a down chevron
-  /// on the bottom edge, which scrolls a page on a click or tap. At the end the chevron goes away.
+  /// at the bottom (on the iPhone and iPad in a strip of its own under the content, on the Mac on
+  /// the faded edge), which scrolls a page on a click or tap. At the end the chevron goes away.
   /// Apply it on the scroll view itself (it reads that view's geometry and position).
   func scrollEdgeHints() -> some View {
     modifier(ScrollEdgeHints(external: nil, pages: true))
@@ -36,6 +37,29 @@ public extension View {
   /// goes back to the top when another tab is picked): the hints scroll through the same binding.
   func scrollEdgeHints(position: Binding<ScrollPosition>) -> some View {
     modifier(ScrollEdgeHints(external: position, pages: true))
+  }
+
+  /// `scrollEdgeHints()` with the chevron on the bottom edge over the content even on the iPhone
+  /// and iPad (`strip` false): for a screen fitted to the visible height, which keeps room for it
+  /// under its content and cannot give up a strip's height (the landscape chart).
+  func scrollEdgeHints(strip: Bool) -> some View {
+    modifier(ScrollEdgeHints(external: nil, pages: true, strip: strip))
+  }
+
+  /// The fill of the strip that holds the scroll chevron under the content on the iPhone and iPad
+  /// (`scrollEdgeHints()`): the ground the scroll view stands on, so the strip reads as part of
+  /// it. The screens' ground by default; a sheet or panel on the surface says so.
+  func scrollStripFill(_ fill: Color) -> some View {
+    environment(\.scrollStripFill, fill)
+  }
+
+  /// A sheet or popover on the surface: its background, and the same ground for the chevron's
+  /// strip of every scroll view in it, so no panel on the surface can show a strip of the
+  /// screens' ground. The apps present on the surface only through this (`sheets` rule of
+  /// `check_swift_rules.py`).
+  func presentationSurface() -> some View {
+    presentationBackground(Palette.surface)
+      .scrollStripFill(Palette.surface)
   }
 }
 
@@ -68,6 +92,14 @@ struct ScrollEdges: Equatable {
   /// is not followed: the scroll is not idle then.
   static func keepsEnd(old: ScrollEdges, new: ScrollEdges, idle: Bool) -> Bool {
     idle && old.above && !old.below && new.below
+  }
+
+  /// Whether the chevron stands in a strip of its own under the content (`strip`, on the iPhone
+  /// and iPad, for a scroll view with the chevron, `pages`): while the content scrolls at all,
+  /// not only while more is below. A strip that left at the end would give the content its
+  /// height back, move the end and bring the strip back.
+  func showsStrip(pages: Bool, strip: Bool) -> Bool {
+    strip && pages && (above || below)
   }
 }
 
@@ -116,6 +148,9 @@ struct ScrollEdgeHints: ViewModifier {
   let external: Binding<ScrollPosition>?
   /// Whether the chevron shows (it pages the scroll view down).
   let pages: Bool
+  /// On the iPhone and iPad, whether the chevron stands in a strip of its own under the content
+  /// (`ChevronPlace`) rather than on the bottom edge over it.
+  var strip = true
   @State private var own = ScrollPosition(edge: .top)
   @State private var edges = ScrollEdges()
   @State private var page = ScrollPage()
@@ -175,18 +210,22 @@ struct ScrollEdgeHints: ViewModifier {
         }
       }
       .modifier(EdgeFade(edges: edges, motion: motion))
-      // Only the chevron animates when the end is reached or left: an animation on the whole
-      // scroll view would carry along any other change in that update.
-      .overlay(alignment: .bottom) {
-        ZStack {
-          if pages && edges.below {
-            chevron
-              .padding(.bottom, Tokens.Space.s)
-              .transition(.opacity)
-          }
-        }
-        .animation(motion, value: edges.below)
+      .modifier(ChevronPlace(strip: edges.showsStrip(pages: pages, strip: strip)) {
+        if pages { chevronSlot }
+      })
+  }
+
+  /// The chevron while more is below, fading in and out. Only the chevron animates when the end
+  /// is reached or left: an animation on the whole scroll view would carry along any other change
+  /// in that update.
+  private var chevronSlot: some View {
+    ZStack {
+      if edges.below {
+        chevron
+          .transition(.opacity)
       }
+    }
+    .animation(motion, value: edges.below)
   }
 
   private var chevron: some View {
@@ -253,4 +292,55 @@ private struct EdgeFade: ViewModifier {
     }
   }
   #endif
+}
+
+extension EnvironmentValues {
+  /// See `scrollStripFill(_:)`.
+  @Entry var scrollStripFill: Color = Palette.background
+}
+
+/// Where the scroll chevron stands. On the iPhone and iPad, with `strip`, in an opaque strip of
+/// its own under the content: the content ends above it and no line of text is ever under the
+/// chevron. The strip is there while the content scrolls at all, and only the chevron in it comes
+/// and goes with more below: a strip that left at the end would give the content its height back,
+/// move the end and bring the strip back. Otherwise, and on the Mac (whose bottom fade clears the
+/// content under it), on the bottom edge over the content.
+private struct ChevronPlace<Chevron: View>: ViewModifier {
+  let strip: Bool
+  @ViewBuilder let chevron: Chevron
+  @Environment(\.scrollStripFill) private var fill
+
+  func body(content: Content) -> some View {
+    // One structure whatever `strip` is: a branch between two would rebuild the scroll view, and
+    // lose its position, each time the strip comes or goes.
+    content
+      #if os(iOS)
+      .safeAreaInset(edge: .bottom, spacing: .zero) {
+        if strip {
+          chevron
+            .frame(maxWidth: .infinity, minHeight: Tokens.Scroll.stripHeight)
+            .background(fill)
+            .overlay(alignment: .top) {
+              Rectangle()
+                .fill(Palette.separator)
+                .frame(height: Tokens.Stroke.hairline)
+            }
+        }
+      }
+      #endif
+      .overlay(alignment: .bottom) {
+        if !onStrip {
+          chevron.padding(.bottom, Tokens.Space.s)
+        }
+      }
+  }
+
+  /// Whether the chevron is in the strip (only ever on the iPhone and iPad).
+  private var onStrip: Bool {
+    #if os(iOS)
+    strip
+    #else
+    false
+    #endif
+  }
 }

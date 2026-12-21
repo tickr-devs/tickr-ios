@@ -1014,12 +1014,18 @@ def scrollbar_violations(path: Path) -> list[tuple[int, str]]:
 # chevron sat on Cancel): every sheet is as tall as its content through TickrDesign's
 # `sheetFitsContent()`; an app never picks a detent of its own.
 OWN_DETENT = re.compile(r"\.presentationDetents\s*\(")
+# A sheet's or popover's ground: `presentationSurface()` sets the background and the same fill
+# for the scroll chevron's strip of every scroll view in it (a popover on the surface with the
+# screens' ground in its strip showed a band across its bottom).
+OWN_BACKGROUND = re.compile(r"\.presentationBackground\s*\(")
 
 
 def sheet_violations(path: Path) -> list[tuple[int, str]]:
-    """A sheet height picked by an app's own view instead of `sheetFitsContent()`."""
+    """A sheet height picked by an app's own view instead of `sheetFitsContent()`, or a
+    presentation background set instead of `presentationSurface()`."""
     lines = _code_lines(path)
-    return [(number, code.strip()) for number, code, _ in lines if OWN_DETENT.search(code)]
+    return [(number, code.strip()) for number, code, _ in lines
+      if OWN_DETENT.search(code) or OWN_BACKGROUND.search(code)]
 
 
 RULES = {
@@ -1061,7 +1067,8 @@ RULES = {
       "List: scrollEdgeFades()), or a scene, sideways scroll or Table without "
       "withoutScrollIndicators(); docs/design-system.md, Scrolling"),
   "sheets": (sheet_violations,
-      "a sheet height of the app's own; use sheetFitsContent() (docs/design-system.md, Sheets)"),
+      "a sheet height or background of the app's own; use sheetFitsContent() and "
+      "presentationSurface() (docs/design-system.md, Sheets)"),
   "plural": (lambda path: [],
       "a count followed by a word that changes with the number, without plural variations in the "
       "String Catalog (substitutions with one/other); docs/design-system.md, Text"),

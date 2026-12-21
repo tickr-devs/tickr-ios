@@ -138,7 +138,7 @@ struct FunnelCard: View {
         .popover(isPresented: $checkOpen, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
           StageDetailView(name: stage.stage.title, color: stage.color, stage: stage.stage, sources: sources)
             .presentationCompactAdaptation(.popover)
-            .presentationBackground(Palette.surface)
+            .presentationSurface()
         }
     }
   }

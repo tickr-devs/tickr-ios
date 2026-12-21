@@ -89,7 +89,7 @@ public struct CardSheet<Rows: View>: View {
     // A sheet is a window of its own: its long-press hints need their own host.
     NavigationStack { content.toolbar(.hidden, for: .navigationBar).sheetFitArea().hintHost() }
       .sheetFitsContent()
-      .presentationBackground(Palette.surface)
+      .presentationSurface()
     #else
     if popover {
       content
@@ -98,7 +98,7 @@ public struct CardSheet<Rows: View>: View {
     } else {
       content
         .frame(minWidth: Tokens.Size.allRowsWidth, minHeight: Tokens.Size.allRowsHeight)
-        .presentationBackground(Palette.surface)
+        .presentationSurface()
     }
     #endif
   }
