@@ -256,7 +256,8 @@ struct ChartTab: View {
     }
   }
 
-  /// Opens the controls' sheet; nil in portrait, where they stand under the chart.
+  /// Opens the controls' sheet; nil in portrait, where they stand with the chart (above it at an
+  /// accessibility text size).
   private var openOptions: (@MainActor () -> Void)? {
     guard compactHeight else { return nil }
     return { showsOptions = true }
