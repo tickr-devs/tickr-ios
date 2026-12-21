@@ -18,7 +18,8 @@ public extension View {
   /// What stands in for the hidden indicators on a vertical scroll view, list or form: on the
   /// iPhone and iPad the system's soft scroll edge under the bars, on the Mac a fade at an edge
   /// with more content beyond it; and while more is below, a small capsule with a down chevron
-  /// on the bottom edge, which scrolls a page on a click or tap. At the end the chevron goes away.
+  /// at the bottom (on the iPhone and iPad in a strip of its own under the content, on the Mac on
+  /// the faded edge), which scrolls a page on a click or tap. At the end the chevron goes away.
   /// Apply it on the scroll view itself (it reads that view's geometry and position).
   func scrollEdgeHints() -> some View {
     modifier(ScrollEdgeHints(external: nil, pages: true))
@@ -175,8 +176,20 @@ struct ScrollEdgeHints: ViewModifier {
         }
       }
       .modifier(EdgeFade(edges: edges, motion: motion))
-      // Only the chevron animates when the end is reached or left: an animation on the whole
-      // scroll view would carry along any other change in that update.
+      #if os(iOS)
+      // On the iPhone and iPad the chevron stands in an opaque strip of its own under the
+      // content: the content ends above it and no line of text is ever under the chevron. The
+      // strip is there while the content scrolls at all, and only the chevron in it comes and
+      // goes with more below: a strip that left at the end would give the content its height
+      // back, move the end and bring the strip back (and resize the landscape chart, which fits
+      // the visible height). Content that fits never gets one.
+      .safeAreaInset(edge: .bottom, spacing: .zero) {
+        if pages && (edges.above || edges.below) {
+          chevronStrip
+        }
+      }
+      #else
+      // On the Mac the bottom fade already clears the content under the chevron.
       .overlay(alignment: .bottom) {
         ZStack {
           if pages && edges.below {
@@ -187,7 +200,30 @@ struct ScrollEdgeHints: ViewModifier {
         }
         .animation(motion, value: edges.below)
       }
+      #endif
   }
+
+  #if os(iOS)
+  /// The chevron centred in its strip, while more is below: the panel's surface, with a hairline
+  /// above it. Only the chevron animates when the end is reached or left: an animation on the
+  /// whole scroll view would carry along any other change in that update.
+  private var chevronStrip: some View {
+    ZStack {
+      if edges.below {
+        chevron
+          .transition(.opacity)
+      }
+    }
+    .animation(motion, value: edges.below)
+    .frame(maxWidth: .infinity, minHeight: Tokens.Scroll.stripHeight)
+      .background(Palette.surface)
+      .overlay(alignment: .top) {
+        Rectangle()
+          .fill(Palette.separator)
+          .frame(height: Tokens.Stroke.hairline)
+      }
+  }
+  #endif
 
   private var chevron: some View {
     Button {

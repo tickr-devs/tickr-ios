@@ -2,7 +2,8 @@ import SwiftUI
 
 // Tokens of the scroll edge hints that stand in for scroll indicators: on the Mac the content
 // fades out at an edge with more beyond it (the iPhone and iPad use the system's soft scroll edge),
-// and a small capsule with a down chevron sits on the bottom edge while more is below.
+// and a small capsule with a down chevron sits at the bottom while more is below (on the iPhone
+// and iPad in a strip of its own under the content).
 
 public extension Tokens {
   /// Scroll edge hints (`scrollEdgeHints()`).
@@ -13,6 +14,9 @@ public extension Tokens {
     public static let capsuleHeight: CGFloat = 28
     /// The chevron's point size.
     public static let chevronSize: CGFloat = 13
+    /// Height of the strip under a scroll view that holds the chevron, in points: one touch
+    /// target, so the capsule sits in it with room above and below.
+    public static let stripHeight: CGFloat = 44
     #else
     /// Height of the fade at an edge with more content beyond it, in points.
     public static let fade: CGFloat = 56

@@ -279,14 +279,15 @@ struct ChartTab: View {
     return { showsOptions = true }
   }
 
-  /// The price pane's height: in landscape the height between the bars that the symbols and the
-  /// rest of the card leave, with room for the scroll chevron under the card (`LandscapeFit`).
+  /// The price pane's height: in landscape the height between the bars (above the scroll
+  /// chevron's strip) that the symbols and the rest of the card leave, with a small gap under the
+  /// card (`LandscapeFit`).
   /// A pure function of what was measured, so a turn of the phone lays the chart out once.
   private var priceHeight: CGFloat {
     guard compactHeight else { return CandleChart.priceHeight }
     guard let landscapeVisible, let chartChrome else { return Self.compactPriceHeight }
     return LandscapeFit.plot(visible: landscapeVisible, chrome: chartChrome,
-      reserve: Tokens.Scroll.capsuleHeight + Tokens.Space.s, minimum: Self.compactPriceMinimum)
+      reserve: Tokens.Space.s, minimum: Self.compactPriceMinimum)
   }
 
   /// The candles on screen, nil while there are none to draw.
