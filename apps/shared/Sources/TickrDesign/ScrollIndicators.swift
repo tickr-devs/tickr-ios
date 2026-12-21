@@ -211,7 +211,6 @@ struct ScrollEdgeHints: ViewModifier {
     .animation(motion, value: edges.below)
   }
 
-
   private var chevron: some View {
     Button {
       withAnimation(reduceMotion ? nil : Tokens.Motion.standard) {
