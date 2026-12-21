@@ -33,4 +33,29 @@ import Testing
   func notInTheMiddle() {
     #expect(!ScrollEdges.keepsEnd(old: edges(above: true, below: true), new: edges(above: true, below: true), idle: true))
   }
+
+  @Test("Content that fits shows no strip")
+  func noStripWhenItFits() {
+    #expect(!edges(above: false, below: false).showsStrip(pages: true, strip: true))
+  }
+
+  @Test("At the top with more below, the chevron stands in its strip")
+  func stripAtTheTop() {
+    #expect(edges(above: false, below: true).showsStrip(pages: true, strip: true))
+  }
+
+  @Test("At the end the strip stays, so the end does not move and bring it back")
+  func stripStaysAtTheEnd() {
+    #expect(edges(above: true, below: false).showsStrip(pages: true, strip: true))
+  }
+
+  @Test("Fades without a chevron (a form or list) have no strip")
+  func noStripWithoutTheChevron() {
+    #expect(!edges(above: true, below: true).showsStrip(pages: false, strip: true))
+  }
+
+  @Test("A screen that keeps the chevron on its edge has no strip")
+  func noStripWhenAskedNot() {
+    #expect(!edges(above: true, below: true).showsStrip(pages: true, strip: false))
+  }
 }

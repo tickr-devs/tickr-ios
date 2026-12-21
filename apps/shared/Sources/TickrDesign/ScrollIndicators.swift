@@ -52,6 +52,15 @@ public extension View {
   func scrollStripFill(_ fill: Color) -> some View {
     environment(\.scrollStripFill, fill)
   }
+
+  /// A sheet or popover on the surface: its background, and the same ground for the chevron's
+  /// strip of every scroll view in it, so no panel on the surface can show a strip of the
+  /// screens' ground. The apps present on the surface only through this (`sheets` rule of
+  /// `check_swift_rules.py`).
+  func presentationSurface() -> some View {
+    presentationBackground(Palette.surface)
+      .scrollStripFill(Palette.surface)
+  }
 }
 
 /// Which edges of a scroll view have more content beyond them, and the insets (a bar drawn over
@@ -83,6 +92,14 @@ struct ScrollEdges: Equatable {
   /// is not followed: the scroll is not idle then.
   static func keepsEnd(old: ScrollEdges, new: ScrollEdges, idle: Bool) -> Bool {
     idle && old.above && !old.below && new.below
+  }
+
+  /// Whether the chevron stands in a strip of its own under the content (`strip`, on the iPhone
+  /// and iPad, for a scroll view with the chevron, `pages`): while the content scrolls at all,
+  /// not only while more is below. A strip that left at the end would give the content its
+  /// height back, move the end and bring the strip back.
+  func showsStrip(pages: Bool, strip: Bool) -> Bool {
+    strip && pages && (above || below)
   }
 }
 
@@ -193,7 +210,7 @@ struct ScrollEdgeHints: ViewModifier {
         }
       }
       .modifier(EdgeFade(edges: edges, motion: motion))
-      .modifier(ChevronPlace(strip: strip && pages && (edges.above || edges.below)) {
+      .modifier(ChevronPlace(strip: edges.showsStrip(pages: pages, strip: strip)) {
         if pages { chevronSlot }
       })
   }

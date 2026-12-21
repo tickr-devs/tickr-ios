@@ -116,7 +116,7 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
     content
       .sheet(isPresented: sheet ? $isPresented : .constant(false)) {
         sized(panel(false))
-          .presentationBackground(Palette.surface)
+          .presentationSurface()
       }
       .popover(isPresented: sheet ? .constant(false) : $isPresented) {
         panel(true)

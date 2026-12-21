@@ -867,6 +867,16 @@ def test_sheets_fit_their_content_instead_of_a_detent_of_their_own(tmp_path):
     assert "sheets" in module.APP_RULES
 
 
+def test_sheets_stand_on_the_surface_through_presentation_surface(tmp_path):
+    module = load()
+    source = (
+        "panel.presentationBackground(Palette.surface)\n"
+        "// .presentationBackground(Palette.surface) in a comment\n"
+        "panel.presentationSurface()\n"
+    )
+    assert [line for line, _ in module.sheet_violations(write(tmp_path, source))] == [1]
+
+
 def test_breath_rule_rejects_a_shimmer_anywhere(tmp_path):
     source = (
         "struct ShimmerBand {}\n"
