@@ -31,20 +31,29 @@ struct ChartTab: View {
   /// The scroll view's visible height between its bars in landscape, in points; nil until the
   /// scroll view has been measured in landscape.
   @State private var landscapeVisible: CGFloat?
-  /// The symbols' bottom edge in the scroll content, in points; nil until measured.
-  @State private var chipsBottom: CGFloat?
+  /// The symbols' bottom edge in the scroll content, in points, by orientation (true: landscape);
+  /// the two differ only at a text size above the landscape cap (`barTextLimit`), where only the
+  /// orientation shown has an entry.
+  @State private var chipsBottoms: [Bool: CGFloat] = [:]
   /// The chart card's height less its price pane, in points; nil until measured.
   @State private var cardChrome: CGFloat?
 
   /// Everything above the price pane's bottom edge that is not the pane (the top margin, the
   /// symbols, the card's padding, readout and legend) plus everything under it in the card (the
   /// study panes, the time axis), in points; nil until measured. Counted from the symbols down,
-  /// so the controls standing above the chart at an accessibility text size are left out and it
-  /// is the same in both orientations.
+  /// so the controls standing above the chart at an accessibility text size are left out. The
+  /// symbols as measured in this orientation, else in the other: the same up to the landscape
+  /// text cap, so a turn lays the chart out once.
   private var chartChrome: CGFloat? {
-    guard let chipsBottom, let cardChrome else { return nil }
+    guard let chipsBottom = chipsBottoms[compactHeight] ?? chipsBottoms[!compactHeight], let cardChrome else {
+      return nil
+    }
     return chipsBottom + Tokens.Space.m + cardChrome
   }
+
+  /// The largest text of the symbol bar and the symbols: in landscape the chart's own cap, so at
+  /// an accessibility size they leave the price pane room on the short screen.
+  private var barTextLimit: DynamicTypeSize { compactHeight ? CandleChart.largestText : .accessibility5 }
 
   /// An iPhone in landscape.
   private var compactHeight: Bool { verticalSizeClass == .compact }
@@ -86,6 +95,7 @@ struct ChartTab: View {
     .safeAreaBar(edge: .top) {
       if app.connection.url != nil, showsBoard {
         DayBar(chart: chart, options: openOptions)
+          .dynamicTypeSize(...barTextLimit)
           .padding(.horizontal, Tokens.Space.m)
           .padding(.vertical, Tokens.Space.s)
           // On Liquid Glass, as the system's own bars: the chart scrolling under it never shows
@@ -181,9 +191,15 @@ struct ChartTab: View {
   private func board(_ url: URL) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
       SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
+        .dynamicTypeSize(...barTextLimit)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).maxY } action: { measured in
+          // Up to the landscape cap both orientations lay the symbols out alike, so the measure
+          // stands for both; above it the other orientation's entry is dropped until it measures
+          // again (a measure fires only on a change, and a stale entry would never be replaced).
           let bottom = measured.rounded(.up)
-          if bottom != chipsBottom { chipsBottom = bottom }
+          let both = typeSize <= CandleChart.largestText
+          let next: [Bool: CGFloat] = both ? [true: bottom, false: bottom] : [compactHeight: bottom]
+          if next != chipsBottoms { chipsBottoms = next }
         }
       // At the largest text sizes the controls' rows grow tall and the chart fills the screen:
       // above the chart they stay on the first screen instead of under the tab bar.
