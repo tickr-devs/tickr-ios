@@ -2,7 +2,8 @@ import SwiftUI
 import TickrKit
 
 /// The title of the apps' own choice panels (`ChoiceSheet`, `ChartKindSheet`, `ChoicePanel`),
-/// then a round X that closes the panel.
+/// then a round X that closes the panel; at an accessibility text size the buttons stand on a row
+/// above the title. VoiceOver reads the title first either way.
 public struct ChoiceHeader: View {
   let title: LocalizedStringResource
   let close: @MainActor () -> Void
@@ -18,34 +19,70 @@ public struct ChoiceHeader: View {
     self.back = back
   }
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   public var body: some View {
-    HStack(alignment: .top, spacing: Tokens.Space.s) {
-      if let back {
-        Button(action: back.action) {
-          Image(systemName: Symbols.previous)
+    if typeSize.isAccessibilitySize {
+      // At the largest text sizes the buttons take a row of their own above the title, which
+      // then has the whole width: beside them a word as long as "Indicators" broke mid-word.
+      VStack(alignment: .leading, spacing: Tokens.Space.s) {
+        HStack(spacing: Tokens.Space.s) {
+          backButton
+          Spacer(minLength: .zero)
+          closeButton
         }
-        .buttonStyle(.icon(compact: true))
-        .accessibilityLabel(Text(back.label))
+        titleText
       }
-      Text(title)
-        .font(Tokens.Typography.heading)
-        .foregroundStyle(Palette.textPrimary)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityAddTraits(.isHeader)
-      Button(action: close) {
-        Image(systemName: ListCap.closeSymbol)
+      // The title's sort priority orders the header's own elements only.
+      .accessibilityElement(children: .contain)
+    } else {
+      HStack(alignment: .top, spacing: Tokens.Space.s) {
+        backButton
+        titleText
+        closeButton
+      }
+      .accessibilityElement(children: .contain)
+    }
+  }
+
+  @ViewBuilder private var backButton: some View {
+    if let back {
+      Button(action: back.action) {
+        Image(systemName: Symbols.previous)
       }
       .buttonStyle(.icon(compact: true))
-      .keyboardShortcut(.cancelAction)
-      .help(Text(ListWords.closeHelp))
-      .accessibilityLabel(Text(ListWords.close))
+      .accessibilityLabel(Text(back.label))
     }
+  }
+
+  private var titleText: some View {
+    Text(title)
+      .font(Tokens.Typography.heading)
+      .foregroundStyle(Palette.textPrimary)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityAddTraits(.isHeader)
+      // Read before the buttons, also when they stand above it.
+      .accessibilitySortPriority(Self.titleReadFirst)
+  }
+
+  /// VoiceOver's sort priority of the title: above the buttons' default of 0.
+  static let titleReadFirst: Double = 1
+
+  private var closeButton: some View {
+    Button(action: close) {
+      Image(systemName: ListCap.closeSymbol)
+    }
+    .buttonStyle(.icon(compact: true))
+    .keyboardShortcut(.cancelAction)
+    .help(Text(ListWords.closeHelp))
+    .accessibilityLabel(Text(ListWords.close))
   }
 }
 
 /// Presents one of the apps' own choice panels (p-nomenus): a bottom sheet on the iPhone (a
-/// compact width), a popover from the view it is attached to on the iPad and the Mac. The panel
+/// compact width) and on the iPad at an accessibility text size, otherwise a popover from the view
+/// it is attached to on the iPad and the Mac. The panel
 /// is told which one it is in, for its popover width and height cap.
 struct ChoicePresentation<Panel: View>: ViewModifier {
   /// How tall the bottom sheet is.
@@ -61,12 +98,15 @@ struct ChoicePresentation<Panel: View>: ViewModifier {
   let panel: @MainActor (_ popover: Bool) -> Panel
   #if os(iOS)
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.dynamicTypeSize) private var typeSize
   #endif
 
-  /// The width is compact: a bottom sheet rather than a popover.
+  /// The width is compact, or the text is at an accessibility size (the iPad then shows the
+  /// iPhone's layouts, and a popover's fixed width left a few words a line): a bottom sheet
+  /// rather than a popover.
   private var sheet: Bool {
     #if os(iOS)
-    sizeClass == .compact
+    sizeClass == .compact || typeSize.isAccessibilitySize
     #else
     false
     #endif
@@ -239,8 +279,9 @@ private struct SwitchRowStyle: ToggleStyle {
 
 public extension View {
   /// Opens a panel of the apps' own from this view while `isPresented`: a bottom sheet on the
-  /// iPhone, fitted to its content (`fitsContent`) or at the medium and large heights, and a
-  /// popover from this view on the iPad and the Mac. `panel` gets whether it is in a popover.
+  /// iPhone and on the iPad at an accessibility text size, fitted to its content (`fitsContent`)
+  /// or at the medium and large heights, otherwise a popover from this view on the iPad and the
+  /// Mac. `panel` gets whether it is in a popover.
   func choicePanel<Panel: View>(
     isPresented: Binding<Bool>, fitsContent: Bool = true,
     @ViewBuilder panel: @escaping @MainActor (_ popover: Bool) -> Panel

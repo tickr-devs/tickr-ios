@@ -4,7 +4,8 @@ import TickrKit
 
 /// The Chart tab: one symbol's candles on one recorded day, with the bot's indicator lines, its
 /// entry, exit and stop, and the day's trades: the day picked on Home (board PHomeHeader). Pick the
-/// symbol with the chips, the timeframe under the chart; touch and hold the chart for a candle.
+/// symbol with the chips, the period under the chart (above it at an accessibility text size);
+/// touch and hold the chart for a candle.
 /// In landscape (mockup page p-landchart, variant A) the same one column with the chart across the
 /// whole width, its price pane as tall as the screen allows; the chart's controls are behind one
 /// button in the top bar, in a sheet, and the day's cards follow under the chart.
@@ -21,6 +22,7 @@ struct ChartTab: View {
 
   @Environment(AppModel.self) private var app
   @Environment(\.verticalSizeClass) private var verticalSizeClass
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var chart = Container.shared.chartModel()
   @State private var lines = CandleChart.Lines()
   @State private var viewport = ChartViewport()
@@ -29,10 +31,20 @@ struct ChartTab: View {
   /// The scroll view's visible height between its bars in landscape, in points; nil until the
   /// scroll view has been measured in landscape.
   @State private var landscapeVisible: CGFloat?
+  /// The symbols' bottom edge in the scroll content, in points; nil until measured.
+  @State private var chipsBottom: CGFloat?
+  /// The chart card's height less its price pane, in points; nil until measured.
+  @State private var cardChrome: CGFloat?
+
   /// Everything above the price pane's bottom edge that is not the pane (the top margin, the
   /// symbols, the card's padding, readout and legend) plus everything under it in the card (the
-  /// study panes, the time axis), in points; the same in both orientations. Nil until measured.
-  @State private var chartChrome: CGFloat?
+  /// study panes, the time axis), in points; nil until measured. Counted from the symbols down,
+  /// so the controls standing above the chart at an accessibility text size are left out and it
+  /// is the same in both orientations.
+  private var chartChrome: CGFloat? {
+    guard let chipsBottom, let cardChrome else { return nil }
+    return chipsBottom + Tokens.Space.m + cardChrome
+  }
 
   /// An iPhone in landscape.
   private var compactHeight: Bool { verticalSizeClass == .compact }
@@ -92,7 +104,7 @@ struct ChartTab: View {
         ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
       })
     }
-    // Back in portrait the controls stand under the chart again.
+    // Back in portrait the controls stand with the chart again.
     .onChange(of: compactHeight) { _, compact in
       if !compact { showsOptions = false }
     }
@@ -161,26 +173,40 @@ struct ChartTab: View {
   }
 
   /// The chart and everything around it, loading or read, in one column: the symbols, the chart
-  /// right under them, its period row with the chart type and the chart tools (in landscape in the top bar's sheet
-  /// instead), then why the bot acted and the day's trades. The column is the same in both
+  /// right under them, its period row with the chart type and the chart tools under the chart
+  /// (above it at an accessibility text size, in landscape in the top bar's sheet instead), then
+  /// why the bot acted and the day's trades. The column is the same in both
   /// orientations, so turning the phone resizes the chart instead of building it again (which
   /// also kept its zoom).
   private func board(_ url: URL) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
       SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).maxY } action: { measured in
+          let bottom = measured.rounded(.up)
+          if bottom != chipsBottom { chipsBottom = bottom }
+        }
+      // At the largest text sizes the controls' rows grow tall and the chart fills the screen:
+      // above the chart they stay on the first screen instead of under the tab bar.
+      if controlsAbove {
+        ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
+      }
       // While the link is down the chart and the day's cards dim as every other screen's figures;
       // the symbols and the controls stay as they are, still usable (as Activity's pane picker).
       chartSlot
         .linkDownDimmed()
       // The controls stay live while the bars load, as on the Mac: another period
       // never takes them away and back.
-      if !compactHeight {
+      if !compactHeight && !controlsAbove {
         ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
       }
       dayCards
         .linkDownDimmed()
     }
   }
+
+  /// The chart's controls stand above it: at an accessibility text size, except on an iPhone in
+  /// landscape (whose controls are in the top bar's sheet).
+  private var controlsAbove: Bool { !compactHeight && typeSize.isAccessibilitySize }
 
   /// The chart, or the skeleton standing in the chart's own card, its size.
   private var chartSlot: some View {
@@ -206,15 +232,15 @@ struct ChartTab: View {
     } placeholder: {
       notDrawn
     }
-    // The card's bottom less the pane's height this very layout used: the chrome, whatever the
-    // pane's height.
+    // The card's height less the pane's height this very layout used: the card's chrome,
+    // whatever the pane's height and whatever stands above the card.
     .onGeometryChange(for: CGFloat.self) { [plot = priceHeight] in
-      $0.frame(in: .named(Self.contentSpace)).maxY - plot
+      $0.size.height - plot
     } action: { measured in
       // Whole points: the measure differs in its last bits from one layout to the next, which
       // laid the chart out again each time.
       let chrome = measured.rounded(.up)
-      if chrome != chartChrome { chartChrome = chrome }
+      if chrome != cardChrome { cardChrome = chrome }
     }
     .tourTarget(.chart)
   }
@@ -230,7 +256,8 @@ struct ChartTab: View {
     }
   }
 
-  /// Opens the controls' sheet; nil in portrait, where they stand under the chart.
+  /// Opens the controls' sheet; nil in portrait, where they stand with the chart (above it at an
+  /// accessibility text size).
   private var openOptions: (@MainActor () -> Void)? {
     guard compactHeight else { return nil }
     return { showsOptions = true }
