@@ -32,7 +32,8 @@ struct ChartTab: View {
   /// scroll view has been measured in landscape.
   @State private var landscapeVisible: CGFloat?
   /// The symbols' bottom edge in the scroll content, in points, by orientation (true: landscape);
-  /// the two differ only at a text size above the landscape cap (`barTextLimit`).
+  /// the two differ only at a text size above the landscape cap (`barTextLimit`), where only the
+  /// orientation shown has an entry.
   @State private var chipsBottoms: [Bool: CGFloat] = [:]
   /// The chart card's height less its price pane, in points; nil until measured.
   @State private var cardChrome: CGFloat?
@@ -192,8 +193,13 @@ struct ChartTab: View {
       SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
         .dynamicTypeSize(...barTextLimit)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).maxY } action: { measured in
+          // Up to the landscape cap both orientations lay the symbols out alike, so the measure
+          // stands for both; above it the other orientation's entry is dropped until it measures
+          // again (a measure fires only on a change, and a stale entry would never be replaced).
           let bottom = measured.rounded(.up)
-          if bottom != chipsBottoms[compactHeight] { chipsBottoms[compactHeight] = bottom }
+          let both = typeSize <= CandleChart.largestText
+          let next: [Bool: CGFloat] = both ? [true: bottom, false: bottom] : [compactHeight: bottom]
+          if next != chipsBottoms { chipsBottoms = next }
         }
       // At the largest text sizes the controls' rows grow tall and the chart fills the screen:
       // above the chart they stay on the first screen instead of under the tab bar.
