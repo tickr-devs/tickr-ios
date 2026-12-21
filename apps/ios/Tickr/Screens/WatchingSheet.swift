@@ -43,6 +43,8 @@ struct WatchingSheet: View {
         .padding(.bottom, Tokens.Space.xl)
       }
       .scrollEdgeHints()
+      // The chevron's strip on the panel's surface.
+      .scrollStripFill(Palette.surface)
       .scrollBounceBehavior(.basedOnSize)
     }
     .padding([.horizontal, .top], Tokens.Space.l)

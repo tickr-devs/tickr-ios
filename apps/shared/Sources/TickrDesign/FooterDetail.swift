@@ -114,6 +114,8 @@ public struct CardSheet<Rows: View>: View {
       .scrollBounceBehavior(.basedOnSize)
       // No scroll bar (#676): the edge fades and the down chevron say there is more.
       .scrollEdgeHints()
+      // The chevron's strip on the panel's surface.
+      .scrollStripFill(Palette.surface)
     }
     .padding([.horizontal, .top], Tokens.Space.l)
     .accessibilityElement(children: .contain)
