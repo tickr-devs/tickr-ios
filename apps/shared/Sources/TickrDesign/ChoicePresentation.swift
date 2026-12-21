@@ -2,7 +2,8 @@ import SwiftUI
 import TickrKit
 
 /// The title of the apps' own choice panels (`ChoiceSheet`, `ChartKindSheet`, `ChoicePanel`),
-/// then a round X that closes the panel.
+/// then a round X that closes the panel; at an accessibility text size the buttons stand on a row
+/// above the title. VoiceOver reads the title first either way.
 public struct ChoiceHeader: View {
   let title: LocalizedStringResource
   let close: @MainActor () -> Void
@@ -32,12 +33,15 @@ public struct ChoiceHeader: View {
         }
         titleText
       }
+      // The title's sort priority orders the header's own elements only.
+      .accessibilityElement(children: .contain)
     } else {
       HStack(alignment: .top, spacing: Tokens.Space.s) {
         backButton
         titleText
         closeButton
       }
+      .accessibilityElement(children: .contain)
     }
   }
 
@@ -58,7 +62,12 @@ public struct ChoiceHeader: View {
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityAddTraits(.isHeader)
+      // Read before the buttons, also when they stand above it.
+      .accessibilitySortPriority(Self.titleReadFirst)
   }
+
+  /// VoiceOver's sort priority of the title: above the buttons' default of 0.
+  static let titleReadFirst: Double = 1
 
   private var closeButton: some View {
     Button(action: close) {
@@ -72,7 +81,8 @@ public struct ChoiceHeader: View {
 }
 
 /// Presents one of the apps' own choice panels (p-nomenus): a bottom sheet on the iPhone (a
-/// compact width), a popover from the view it is attached to on the iPad and the Mac. The panel
+/// compact width) and on the iPad at an accessibility text size, otherwise a popover from the view
+/// it is attached to on the iPad and the Mac. The panel
 /// is told which one it is in, for its popover width and height cap.
 struct ChoicePresentation<Panel: View>: ViewModifier {
   /// How tall the bottom sheet is.
@@ -269,8 +279,9 @@ private struct SwitchRowStyle: ToggleStyle {
 
 public extension View {
   /// Opens a panel of the apps' own from this view while `isPresented`: a bottom sheet on the
-  /// iPhone, fitted to its content (`fitsContent`) or at the medium and large heights, and a
-  /// popover from this view on the iPad and the Mac. `panel` gets whether it is in a popover.
+  /// iPhone and on the iPad at an accessibility text size, fitted to its content (`fitsContent`)
+  /// or at the medium and large heights, otherwise a popover from this view on the iPad and the
+  /// Mac. `panel` gets whether it is in a popover.
   func choicePanel<Panel: View>(
     isPresented: Binding<Bool>, fitsContent: Bool = true,
     @ViewBuilder panel: @escaping @MainActor (_ popover: Bool) -> Panel
