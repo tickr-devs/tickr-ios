@@ -1921,6 +1921,12 @@ public final class AppModel {
     }
   }
 
+  /// Takes the command toasts away before their time (a tap or a swipe down on them).
+  func dismissToasts() {
+    toast = nil
+    soldNotice = nil
+  }
+
   private func show(_ command: SentCommand) {
     toast = command
     let id = command.id

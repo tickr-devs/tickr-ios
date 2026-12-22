@@ -169,6 +169,8 @@ struct ScreenColumn: View {
   @Environment(AppModel.self) private var model
   /// The first-run tour: each tip opens the section it shows on.
   @State private var tour = Container.shared.tour()
+  /// Where the command toasts stand and the finger on them (iPad).
+  @State private var toastTouch = NoticeTouch()
   #if os(macOS)
   @Environment(\.openSettings) private var openSettings
   #endif
@@ -225,8 +227,12 @@ struct ScreenColumn: View {
             .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
         }
       }
+      #if os(iOS)
+      .floatingNotice($toastTouch)
+      #endif
       .padding(.bottom, Tokens.Space.xl)
     }
+    .noticeTouches($toastTouch) { model.dismissToasts() }
     // The title bar's hairline over the screen (the sidebar draws its own).
     .overlay(alignment: .top) { Hairline(axis: .horizontal) }
     #if os(iOS)
