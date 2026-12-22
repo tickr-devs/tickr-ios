@@ -34,7 +34,13 @@ final class ChartModel {
   var selectedDay: WireDate?
   /// The chosen symbol. Another one takes the last one's candles off at once: they never stand
   /// under its name while its own are read, however long the bot takes to answer.
-  var symbol: String? { didSet { if symbol != oldValue { rebuild() } } }
+  var symbol: String? {
+    didSet {
+      guard symbol != oldValue else { return }
+      barsFailure = nil
+      rebuild()
+    }
+  }
   var timeframe = ChartRange.oneDay.openingInterval { didSet { rebuild() } }
   /// How far back the chart reaches: the chosen day's recorded bars, or market data over several
   /// sessions or months (GET /chart). Change it with `choose(period:)`.
@@ -53,6 +59,9 @@ final class ChartModel {
   /// Why the last GET /chart read failed, if it did (a 503 while market data is off): the
   /// refusal's cause alone, in the person's language.
   private(set) var rangeFailure: String?
+  /// Why the chosen symbol's bars of the day could not be read after a switch to it; nil once they
+  /// are. It stands in the chart's place: the symbols, the controls and the reload loop stay.
+  private(set) var barsFailure: String?
   private(set) var series: ChartSeries? {
     // The readout's slot widths follow the candles: worked out once per new series, not on every
     // frame of a scrub (`ReadoutShapes` formats every volume).
@@ -211,6 +220,7 @@ final class ChartModel {
     self.day = nil
     bars = nil
     dayChart = nil
+    barsFailure = nil
     clearDecisions()
     rebuild()
     phase = .loading
@@ -234,7 +244,7 @@ final class ChartModel {
     } catch is CancellationError {
       return
     } catch {
-      phase = .failed(ErrorText.text(error))
+      if symbol == self.symbol { barsFailure = ErrorText.cause(error) }
     }
   }
 
@@ -427,6 +437,7 @@ final class ChartModel {
       dayChart = nil
       bars = captured
     }
+    barsFailure = nil
     rebuild()
     await loadDecisions(url, symbol: symbol, day: selectedDay)
   }

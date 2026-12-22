@@ -303,7 +303,12 @@ struct ChartReadStub: APITransport {
     #expect(chart.series == nil && !chart.holdsDayBars, "one symbol's candles under another's name")
     try answer(ChartAnswers.unavailable, "error-v1.json")
     await chart.show(symbol: ChartOlderPagesTests.otherSymbol, from: Self.address)
-    #expect(chart.series == nil)
+    #expect(chart.series == nil && chart.barsFailure != nil)
+    // The failure stands in the chart's place only: the next reload takes it off.
+    #expect(chart.phase == .idle)
+    try answer(ChartAnswers.okStatus, "bars-v1.json")
+    await chart.show(symbol: Self.symbol, from: Self.address)
+    #expect(chart.series != nil && chart.barsFailure == nil)
   }
 
   @Test("The minutes chosen last stay through the longer periods")
