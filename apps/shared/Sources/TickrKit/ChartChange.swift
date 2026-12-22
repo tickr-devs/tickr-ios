@@ -39,6 +39,9 @@ public struct ChartChange: Hashable, Sendable {
     }
   }
 
+  /// The words of a change from the previous close, which a loading header is laid out with.
+  public static var todayWords: LocalizedStringResource { L10n.chartChangeToday }
+
   private static func day(_ date: Date, now: Date, locale: Locale) -> String {
     let sameYear = WireDate.newYork.isDate(date, equalTo: now, toGranularity: .year)
     var style = Date.FormatStyle.dateTime.month(.abbreviated).day().locale(locale)

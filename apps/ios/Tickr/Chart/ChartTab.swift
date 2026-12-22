@@ -603,7 +603,7 @@ private struct DayBar: View {
           .skeleton(true)
       }
       .fixedSize()
-      Text(L10n.chartChangeToday)
+      Text(ChartChange.todayWords)
         .font(Tokens.Typography.caption)
         .fixedSize()
         .skeleton(true)

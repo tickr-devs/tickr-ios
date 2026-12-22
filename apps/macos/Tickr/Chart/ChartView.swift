@@ -363,7 +363,7 @@ struct ChartView: View {
         Text(verbatim: Percent.signed(fraction: SkeletonSample.change))
           .font(Tokens.Typography.calloutMono)
           .skeleton(true)
-        Text(L10n.chartChangeToday)
+        Text(ChartChange.todayWords)
           .font(Tokens.Typography.caption)
           .skeleton(true)
       }
