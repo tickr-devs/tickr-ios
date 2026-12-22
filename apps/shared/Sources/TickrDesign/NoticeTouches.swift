@@ -117,6 +117,18 @@ private struct NoticeTouchGesture: UIGestureRecognizerRepresentable {
     func gestureRecognizer(
       _ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
     ) -> Bool {
+      Self.scrolls(other)
+    }
+
+    /// Every other gesture under the notice waits for this press to fail, which it never does once
+    /// a finger is on the notice: a tap or a hold there reaches no button and no hold card.
+    func gestureRecognizer(
+      _ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
+    ) -> Bool {
+      !Self.scrolls(other)
+    }
+
+    private static func scrolls(_ other: UIGestureRecognizer) -> Bool {
       (other.view as? UIScrollView)?.panGestureRecognizer === other
     }
   }
