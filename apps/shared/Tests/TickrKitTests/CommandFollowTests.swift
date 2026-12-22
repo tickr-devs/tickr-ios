@@ -138,7 +138,7 @@ import Testing
   }
 
   @Test func closingOnePositionIsNotNamedCloseAll() {
-    #expect(Board.commandTitle(OperatorCommand.flattenSymbol("ABCD")).contains("ABCD"))
-    #expect(Board.commandTitle(OperatorCommand.flatten) == Board.commandTitle(CommandKind.flatten))
+    #expect(Board.commandTitle(for: OperatorCommand.flattenSymbol("ABCD")).contains("ABCD"))
+    #expect(Board.commandTitle(for: OperatorCommand.flatten) == Board.commandTitle(.flatten))
   }
 }

@@ -333,7 +333,7 @@ public enum Board {
 
   /// The command's name in a notice: closing one position names it, as the bot has one kind for
   /// closing one and closing all.
-  public static func commandTitle(_ command: OperatorCommand) -> String {
+  public static func commandTitle(for command: OperatorCommand) -> String {
     if case .flattenSymbol(let symbol) = command { return String(localized: CommandCardText.closeTitle(symbol)) }
     return commandTitle(command.kind)
   }

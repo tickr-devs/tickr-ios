@@ -909,7 +909,7 @@ final class AppModel {
   /// idempotency key per decision; a lost answer keeps it, says the outcome is unknown and is
   /// settled by the API's receipt, never by a send under a new key (backlog A3).
   func send(_ command: OperatorCommand, confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
-    let title = Board.commandTitle(command)
+    let title = Board.commandTitle(for: command)
     let press = CommandPress.command(command)
     desk.pressed()
     guard !sending else { return failed(press, L10n.Notice.busy(title)) }
@@ -993,14 +993,14 @@ final class AppModel {
   private func settleLost(_ url: URL) async {
     guard !sending, keyStore.sending.isEmpty else { return }
     for command in keys.expire(now: now(), keepSeconds: keepSeconds) {
-      failed(.command(command), L10n.Notice.outcomeNotKnown(Board.commandTitle(command)))
+      failed(.command(command), L10n.Notice.outcomeNotKnown(Board.commandTitle(for: command)))
     }
     let asked = link
     for (command, kept) in keys.unknown {
       let outcome = await CommandSend.receipt(key: kept.key,
         client: Container.shared.apiClient(connection.endpoint(for: url)))
       guard asked == link, keys.unknown[command] == kept else { return }
-      let title = Board.commandTitle(command)
+      let title = Board.commandTitle(for: command)
       switch outcome {
       case .queued(let accepted):
         keys.settled(command)
