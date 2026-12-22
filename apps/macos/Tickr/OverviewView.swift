@@ -571,7 +571,7 @@ private struct LiveFlowCard: View {
     let positions = status.map(Board.positions) ?? []
     // An open position whose stop is not verified outranks the day's count of verified stops.
     // A position the bot is selling is no alarm: its stop is off on purpose.
-    let unprotected = positions.first { position in !(status?.isCovered(position) ?? position.stop.state.isProtected) }
+    let unprotected = status?.leastCovered
     // The one stage rule of both apps (`StopState.stageTone`): green with no position, else the
     // worst of the open and the day's stops.
     let stopTone = StopState.stageTone(open: positions.map { status?.coverState($0) ?? $0.stop.state },

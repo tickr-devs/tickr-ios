@@ -178,6 +178,23 @@ import Testing
     #expect(!headline.text.hasSuffix(" "))
   }
 
+  @Test("Of several positions without a verified stop the one with none is named, not one waiting for the broker")
+  func missingStopNamedFirst() throws {
+    var response = try #require(try JSONSerialization.jsonObject(with: fixture("status-response-v1.json")) as? [String: Any])
+    var status = try #require(response["status"] as? [String: Any])
+    let first = try #require((status["positions"] as? [[String: Any]])?.first)
+    let stop = try #require(first["stop"] as? [String: Any])
+    status["positions"] = [("ABCD", "verified"), ("EFGH", "pending"), ("WXYZ", "missing")].map { symbol, state in
+      first.merging(["symbol": symbol, "stop": stop.merging(["state": state]) { $1 }]) { $1 }
+    }
+    response["status"] = status
+    let decoded = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: response))
+    #expect(decoded.status?.leastCovered?.symbol == "WXYZ")
+    let headline = Headline.make(response: decoded, readFailed: false)
+    #expect(headline.severity == .alarm)
+    #expect(headline.text.contains("WXYZ") && !headline.text.contains("EFGH"))
+  }
+
   @Test func eventsCoverEverythingNewestFirst() throws {
     let events = Board.events(try status("status-response-v1.json"))
     // The fixture's trade closed with the replay word "stop": the shared map reads it as stopped out.
