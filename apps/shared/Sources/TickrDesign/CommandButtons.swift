@@ -2,12 +2,10 @@ import SwiftUI
 
 // MARK: - the bot's commands
 
-/// A bot command, as the design's `cmd` button: a glyph tile, then the title left-aligned, then an
-/// optional short mono detail (the menu bar's "2 positions" after Close all). Three looks, never
-/// confusable:
-/// `secondary` (pause, resume, cancel orders) on the card surface with a glyph tinted in its tone;
-/// `destructive` (flatten, stop bot) washed red with a solid red (`lossFill`) glyph tile; `primary` (start the
-/// bot) in the accent fill.
+/// A bot command that acts on a press (`ActionCard` is the held one with a line under it), on the
+/// shared `ButtonFace`: `secondary` (pause, resume, cancel orders) tinted in its tone, `destructive`
+/// (close, stop, sign out) in red, `primary` (the one main action) solid in the accent. An optional
+/// short detail follows the title (the menu bar's "2 positions" after Close all).
 ///
 /// Give it a `Label` (title and SF Symbol). A title never truncates: it wraps onto more lines.
 public struct CommandButtonStyle: ButtonStyle {
@@ -15,9 +13,10 @@ public struct CommandButtonStyle: ButtonStyle {
     case secondary(Tone), destructive, primary
   }
 
-  /// `regular` in a card or a sheet, `compact` in the menu-bar panel, `small` in a card's header.
+  /// `regular` fills its place in a card, a sheet or a panel; `small` hugs its title in a card's
+  /// header.
   public enum Size: Sendable, Hashable, CaseIterable {
-    case regular, compact, small
+    case regular, small
   }
 
   let tier: Tier
@@ -50,8 +49,6 @@ public extension ButtonStyle where Self == CommandButtonStyle {
 private struct CommandButtonBody: View {
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.commandInFlight) private var inFlight
-  @Environment(\.colorScheme) private var scheme
-  @State private var hovered = false
   let configuration: ButtonStyleConfiguration
   let tier: CommandButtonStyle.Tier
   let size: CommandButtonStyle.Size
@@ -59,154 +56,37 @@ private struct CommandButtonBody: View {
 
   var body: some View {
     let small = size == .small
-    let shape = RoundedRectangle(cornerRadius: small ? Tokens.Command.smallRadius : Tokens.Command.radius, style: .continuous)
-    let pressed = configuration.isPressed && enabled
     configuration.label
-      .labelStyle(CommandLabelStyle(tier: tier, small: small, detail: detail, inFlight: inFlight))
-      .font(small ? Tokens.Typography.buttonCompact : Tokens.Command.title)
-      .foregroundStyle(foreground)
-      .padding(.leading, small ? Tokens.Space.xxs + Tokens.Stroke.thin : Tokens.Space.xs + Tokens.Space.xxs)
-      .padding(.trailing, Tokens.Space.s + Tokens.Space.xxs)
-      .padding(.vertical, small ? Tokens.Stroke.thin : Tokens.Space.xs)
-      // Fills its cell: a row of commands (`CommandColumns`) gives each the row's height.
-      .frame(maxWidth: small ? nil : .infinity, minHeight: height, maxHeight: small ? nil : .infinity,
-        alignment: .leading)
-      .background { fill(shape, pressed: pressed) }
-      .overlay { shape.strokeBorder(border, lineWidth: Tokens.Stroke.thin) }
-      .overlay {
-        // The light theme's top highlight inside the surface, as the design's inset shadow.
-        if scheme == .light && enabled && tier != .primary {
-          shape.inset(by: Tokens.Stroke.thin)
-            .trim(from: 0, to: 1)
-            .stroke(LinearGradient(colors: [Palette.sheen.opacity(Tokens.Opacity.overlay), .clear],
-              startPoint: .top, endPoint: .center), lineWidth: Tokens.Stroke.thin)
-            .allowsHitTesting(false)
-        }
-      }
-      .shadow(color: enabled ? Palette.shadow.opacity(Tokens.Command.shadowOpacity) : .clear,
-        radius: Tokens.Command.shadowRadius, y: Tokens.Command.shadowDrop)
-      .contentShape(shape)
-      .opacity(enabled ? 1 : Tokens.Command.disabledOpacity)
-      .scaleEffect(pressed ? Tokens.Motion.pressScale : 1)
-      // Under the pointer an enabled command lifts a point, as the design's buttons do.
-      .offset(y: enabled && hovered && !pressed ? -Tokens.Motion.hoverLift : 0)
-      .animation(Tokens.Motion.quick, value: pressed)
-      .animation(Tokens.Motion.quick, value: hovered)
-      .onHover { hovered = $0 }
+      .labelStyle(CommandLabelStyle(detail: detail, inFlight: inFlight))
+      .font(small ? Tokens.Typography.buttonCompact : Tokens.Buttons.title)
+      // In flight a command is off but drawn as on: the spinner in it says why nothing answers.
+      .modifier(ButtonFace(look: look, pressed: configuration.isPressed, enabled: isEnabled || inFlight != nil,
+        answers: inFlight == nil, height: small ? Tokens.Buttons.smallHeight : nil,
+        side: small ? Tokens.Buttons.smallSide : Tokens.Buttons.side, fills: !small))
       .inFlightBehaviour(inFlight)
   }
 
-  /// In flight a command is off but drawn as on: the spinner in it says why nothing answers.
-  private var enabled: Bool { isEnabled || inFlight != nil }
-
-  private var height: CGFloat {
-    switch size {
-    case .regular: return Tokens.Command.height
-    case .compact: return Tokens.Command.compactHeight
-    case .small: return Tokens.Command.smallHeight
-    }
-  }
-
-  @ViewBuilder private func fill(_ shape: RoundedRectangle, pressed: Bool) -> some View {
+  private var look: ButtonLook {
     switch tier {
-    case .secondary:
-      shape.fill(Palette.surface)
-        .overlay(shape.fill(Palette.textPrimary.opacity(pressed ? Tokens.Command.pressShade : 0)))
-    case .destructive:
-      shape.fill(Palette.surface)
-        .overlay(shape.fill(Palette.loss.opacity(pressed ? Tokens.Opacity.glow : Tokens.Opacity.wash)))
-    case .primary:
-      shape.fill(Palette.accentFill)
-        .overlay(shape.fill(Palette.textPrimary.opacity(pressed ? Tokens.Command.pressShade : 0)))
-    }
-  }
-
-  private var foreground: Color {
-    switch tier {
-    case .secondary: return Palette.textPrimary
-    case .destructive: return Palette.lossText
-    case .primary: return Palette.onAccent
-    }
-  }
-
-  /// The border, a step stronger under the pointer.
-  private var border: Color {
-    let strong = enabled && hovered
-    switch tier {
-    case .secondary: return strong ? Palette.textQuaternary : Palette.separatorStrong
-    case .destructive: return Palette.loss.opacity(strong ? Tokens.Opacity.medium : Tokens.Opacity.border)
-    case .primary: return Palette.accentFill
+    case .secondary(let tone): .tinted(tone)
+    case .destructive: .tinted(.loss)
+    case .primary: .solid(fill: Palette.accentFill, ink: Palette.onAccent)
     }
   }
 }
 
-/// A command's label: the symbol on its glyph tile, the title (wrapping, never cut), the detail.
+/// A command's label: the symbol, the title (wrapping, never cut), the detail. In flight the
+/// spinner and the in-progress title stand in their place.
 private struct CommandLabelStyle: LabelStyle {
-  let tier: CommandButtonStyle.Tier
-  let small: Bool
   let detail: Text?
-  /// The in-progress title while the command is in flight: the spinner then takes the glyph's
-  /// place on a clear tile, as the board's busy command.
   let inFlight: Text?
 
   func makeBody(configuration: Configuration) -> some View {
-    HStack(spacing: small ? Tokens.Space.xs + Tokens.Space.xxs : Tokens.Command.gap) {
-      if inFlight != nil {
-        CommandGlyph(icon: Spinner(color: glyphColor), small: small, color: glyphColor, fill: .clear)
-      } else {
-        CommandGlyph(icon: configuration.icon, small: small, color: glyphColor, fill: glyphFill)
-      }
-      Group {
-        if let inFlight { inFlight } else { configuration.title }
-      }
-        .multilineTextAlignment(.leading)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: small ? nil : .infinity, alignment: .leading)
-      if let detail {
-        detail
-          .font(Tokens.Typography.label)
-          // A few words: always whole, on one line; the title wraps first.
-          .fixedSize()
-      }
+    ButtonWords(detail: inFlight == nil ? detail : nil) {
+      if inFlight != nil { Spinner() } else { configuration.icon }
+    } title: {
+      if let inFlight { inFlight } else { configuration.title }
     }
-  }
-
-  private var glyphColor: Color {
-    switch tier {
-    case .secondary(let tone): return tone.text
-    case .destructive: return Palette.onLoss
-    case .primary: return Palette.onAccent
-    }
-  }
-
-  private var glyphFill: Color {
-    switch tier {
-    case .secondary(let tone): return tone.fill.opacity(Tokens.Opacity.glow)
-    case .destructive: return Palette.lossFill
-    case .primary: return Palette.sheen.opacity(Tokens.Command.haloOpacity)
-    }
-  }
-}
-
-/// A command's glyph tile. It grows with Dynamic Type (iOS), so a large symbol stays inside it.
-private struct CommandGlyph<Icon: View>: View {
-  @ScaledMetric(relativeTo: .callout) private var side = Tokens.Command.glyph
-  @ScaledMetric(relativeTo: .callout) private var smallSide = Tokens.Command.smallGlyph
-  let icon: Icon
-  let small: Bool
-  let color: Color
-  let fill: Color
-
-  var body: some View {
-    let tile = RoundedRectangle(cornerRadius: small ? Tokens.Radius.small : Tokens.Command.glyphRadius,
-      style: .continuous)
-    icon
-      .font(Tokens.Typography.symbolCompact)
-      .imageScale(.small)
-      .foregroundStyle(color)
-      .frame(width: small ? smallSide : side, height: small ? smallSide : side)
-      .background(tile.fill(fill))
-      .accessibilityHidden(true)
   }
 }
 

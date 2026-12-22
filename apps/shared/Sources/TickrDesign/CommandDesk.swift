@@ -188,9 +188,10 @@ extension Container {
   }
 }
 
-/// A command's action card with, under it, why its last press was not carried out.
+/// A command's action card with, in place of its line, why its last press was not carried out.
 public struct FollowedCard<Card: View>: View {
   @State private var desk = Container.shared.commandDesk()
+  @Environment(\.commandLineShared) private var lineShared
   let press: CommandPress
   let card: Card
 
@@ -200,13 +201,10 @@ public struct FollowedCard<Card: View>: View {
   }
 
   public var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-      card
-      if let note = desk.note(press) {
-        Text(verbatim: note)
-          .font(Tokens.Typography.footnote)
-          .foregroundStyle(Palette.lossText)
-          .fixedSize(horizontal: false, vertical: true)
+    VStack(spacing: Tokens.Buttons.lineGap) {
+      card.environment(\.commandRefused, desk.note(press) != nil)
+      if !lineShared, let note = desk.note(press) {
+        Text(verbatim: note).commandLine(refused: true)
           .transition(.opacity)
       }
     }

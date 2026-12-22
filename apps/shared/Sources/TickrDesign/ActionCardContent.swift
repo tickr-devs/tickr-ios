@@ -29,6 +29,6 @@ struct ActionCardContent {
     }
   }
 
-  /// HOLD tells how to press, so it shows only while the card can be pressed.
+  /// "Hold" tells how to press, so it shows only while the card can be pressed.
   func showsHold(in phase: ActionCard.Phase) -> Bool { held && phase == .ready }
 }

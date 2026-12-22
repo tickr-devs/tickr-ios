@@ -36,85 +36,71 @@ public extension Tokens {
     public static let noticeSeconds = 4.0
   }
 
-  /// Primary, secondary and link buttons (`ActionButtonStyle`).
+  /// The one face of every text button (`ButtonFace`, mockup board ButtonLib), and the card link.
   enum Buttons {
     #if os(iOS)
-    /// Height of a primary or secondary button, in points.
-    public static let height: CGFloat = 50
-    #else
-    /// Height of a primary or secondary button on the Mac, in points.
-    public static let height: CGFloat = 32
-    #endif
-    /// Corner radius of a primary or secondary button, in points.
-    public static let radius: CGFloat = 14
-    /// A primary or secondary button's title (16 pt semibold at the default size).
+    /// Least height of a button, in points: on the iPhone, and where there is room across (iPad,
+    /// the unfolded iPhone).
+    public static let height: CGFloat = 48
+    public static let wideHeight: CGFloat = 44
+    /// Corner radius of a button, in points.
+    public static let radius: CGFloat = 12
+    /// A button's title (16 pt semibold at the default size), the short detail after it ("Hold"),
+    /// and the line under it (13 pt).
     public static let title = Font.system(.callout, weight: .semibold)
+    public static let detail = Font.system(.footnote, weight: .medium)
+    public static let line = Font.footnote
+    /// Padding beside the words, and the space between symbol, title and detail, in points.
+    public static let side: CGFloat = 18
+    public static let gap: CGFloat = 8
+    /// A small button in a card's header: least height, in points.
+    public static let smallHeight: CGFloat = 36
+    #else
+    /// Least height of a button on the Mac, in points.
+    public static let height: CGFloat = 32
+    /// Corner radius of a button, in points.
+    public static let radius: CGFloat = 8
+    /// A button's title (13 pt semibold), the short detail after it ("Hold", 11 pt), and the line
+    /// under it (12 pt).
+    public static let title = Font.system(.body, weight: .semibold)
+    public static let detail = Font.system(.subheadline, weight: .medium)
+    public static let line = Font.callout
+    /// Padding beside the words, and the space between symbol, title and detail, in points.
+    public static let side: CGFloat = 12
+    public static let gap: CGFloat = 6
+    /// A small button in a card's header: least height, in points.
+    public static let smallHeight: CGFloat = 26
+    #endif
+    /// Padding beside a small or compact button's words, in points.
+    public static let smallSide: CGFloat = 10
+    /// Space between a button and the line under it, in points.
+    public static let lineGap: CGFloat = 7
+    /// The width the line under a button asks for by itself, in points: a row of commands is
+    /// divided by the buttons' widths, and the line wraps under its own.
+    public static let lineIdeal: CGFloat = 120
+    /// A tinted button's fill in its tone: at rest, under the pointer, pressed.
+    public static let tint = 0.14
+    public static let tintHover = 0.21
+    public static let tintPressed = 0.28
+    /// How far a tinted button's words move to the primary text while its fill is deeper.
+    public static let deepInk = 0.25
+    /// The hold's fill over the tint.
+    public static let holdFill = 0.26
+    /// The grey button's fill in the primary text: at rest, under the pointer, pressed.
+    public static let shade = 0.08
+    public static let shadeHover = 0.13
+    public static let shadePressed = 0.18
+    /// The shade a solid button takes under the pointer and pressed.
+    public static let solidShade = 0.12
+    /// How far a held or pressed button shrinks (none with Reduce Motion).
+    public static let pressedScale: CGFloat = 0.98
+    /// Opacity of a disabled button, and of the title while a sent command waits.
+    public static let disabledOpacity = 0.38
+    public static let waitingTitle = 0.75
     /// A link's capsule: height in points, title, and its blue wash at rest and when lit.
     public static let linkHeight: CGFloat = 30
     public static let link = Font.system(.subheadline, weight: .semibold)
     public static let linkWash = 0.14
     public static let linkWashActive = 0.24
-  }
-
-  /// The action card: a tinted card with a tile, the title, the consequence and a HOLD tag.
-  enum ActionCard {
-    #if os(iOS)
-    /// Least height of a card, in points.
-    public static let height: CGFloat = 72
-    /// Title (17 pt semibold at the default size; follows Dynamic Type) and consequence (13 pt).
-    public static let title = Font.system(.body, weight: .semibold)
-    public static let consequence = Font.footnote
-    /// Corner radius of the card, in points.
-    public static let radius: CGFloat = 20
-    /// The tile before the title: side and corner radius, in points, and its symbol's font.
-    public static let tile: CGFloat = 44
-    public static let tileRadius: CGFloat = 14
-    public static let tileSymbol = Font.system(.title3, weight: .semibold)
-    /// Space between the tile and the title, in points.
-    public static let gap: CGFloat = 14
-    /// Padding inside the card, in points: leading, trailing, top and bottom (the bottom leaves
-    /// room for the hold bar).
-    public static let leading: CGFloat = 12
-    public static let trailing: CGFloat = 16
-    public static let top: CGFloat = 12
-    public static let bottom: CGFloat = 14
-    #else
-    /// The Mac's sizes, beside its native controls (mockup p-maccards): a card of about 44 pt.
-    /// Least height of a card, in points.
-    public static let height: CGFloat = 44
-    /// Title and consequence: the Mac's body (13 pt) semibold and subheadline (11 pt), the
-    /// consequence always under the title.
-    public static let title = Font.system(.body, weight: .semibold)
-    public static let consequence = Font.subheadline
-    /// Corner radius of the card, in points.
-    public static let radius: CGFloat = 12
-    /// The tile before the title: side and corner radius, in points, and its symbol's font.
-    public static let tile: CGFloat = 28
-    public static let tileRadius: CGFloat = 8
-    public static let tileSymbol = Font.system(.body, weight: .semibold)
-    /// Space between the tile and the title, in points.
-    public static let gap: CGFloat = 10
-    /// Padding inside the card, in points: leading, trailing, top and bottom (the bottom leaves
-    /// room for the hold bar).
-    public static let leading: CGFloat = 8
-    public static let trailing: CGFloat = 12
-    public static let top: CGFloat = 7
-    public static let bottom: CGFloat = 8
-    #endif
-    /// Height of the hold bar along the bottom edge, in points.
-    public static let bar: CGFloat = 4
-    /// The tone's tint at the card's top and bottom, its wash while held, and its border, at
-    /// rest and under the pointer.
-    public static let tintTop = 0.16
-    public static let tintBottom = 0.08
-    public static let wash = 0.14
-    public static let border = 0.4
-    public static let borderHover = 0.7
-    /// The tile's tone while a sent command waits for the bot.
-    public static let tileLoading = 0.3
-    /// How far a held or pressed card shrinks (none with Reduce Motion).
-    public static let pressedScale: CGFloat = 0.985
-    /// Opacity of a disabled card.
-    public static let disabledOpacity = 0.38
   }
 }
