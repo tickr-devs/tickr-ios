@@ -1712,6 +1712,9 @@ public final class AppModel {
     desk.stop(sending: inFlight, response)
   }
 
+  /// The close card of the position `symbol` on screen.
+  func closeCard(_ symbol: String) -> CommandDesk.CloseCard { desk.close(of: symbol, sending: inFlight, response) }
+
   /// Which of the bot's cards Overview's Bot card and Settings show.
   var botCards: CommandDesk.Cards {
     desk.cards(response, sending: inFlight, starting: botStarting, canStart: isLive && canStartBot)

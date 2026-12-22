@@ -7,12 +7,15 @@ import TickrKit
 /// What the bot's cards show for the bot's state and the commands on their way.
 @MainActor
 @Suite(.container) struct CommandDeskTests {
-  private func response(_ state: String, stale: Bool = false) throws -> StatusResponseV1 {
+  private func response(
+    _ state: String, stale: Bool = false, _ edit: (inout [String: Any]) -> Void = { _ in }
+  ) throws -> StatusResponseV1 {
     let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
       .appendingPathComponent("../../../../tests/api/fixtures/status-response-v1.json").standardizedFileURL
     var json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     var status = try #require(json["status"] as? [String: Any])
     status["bot_state"] = state
+    edit(&status)
     json["status"] = status
     json["stale"] = stale
     return try JSONDecoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: json))
@@ -31,6 +34,27 @@ import TickrKit
     #expect(try cards("stopped") == .none)
     #expect(try desk.stop(sending: nil, response("stopping")).phase == .loading)
     #expect(try desk.stop(sending: nil, response("stopping", stale: true)).phase == .ready, "a stale status proves nothing")
+  }
+
+  @Test("A close card keeps its place until the position is sold, then says so before the next one's")
+  func closeKeepsItsPlace() throws {
+    let desk = CommandDesk()
+    let open = try response("running")
+    let symbol = try #require(open.status?.positions.first?.symbol)
+    func closing(_ step: String) throws -> StatusResponseV1 {
+      try response("running") { $0["closes"] = [["symbol": symbol, "step": step, "sold_quantity": "0", "since": NSNull()]] }
+    }
+    #expect(desk.close(of: symbol, sending: nil, open).phase == .ready)
+    let selling = try desk.close(of: symbol, sending: nil, closing("selling"))
+    #expect(selling.phase == .loading && selling.line.key == CommandCardText.selling.key)
+    let stuck = try desk.close(of: symbol, sending: nil, closing("refused"))
+    #expect(stuck.phase == .ready && stuck.rests)
+
+    desk.finish(.command(.flattenSymbol(symbol)))
+    let sold = try response("running") { $0["positions"] = [Any]() }
+    let next = desk.close(of: "NEXT", sending: nil, sold)
+    #expect(next.symbol == symbol && next.phase == .done)
+    #expect(desk.close(of: "NEXT", sending: nil, open).symbol == "NEXT", "still open: not sold")
   }
 
   @Test("What went wrong stays under its card until the next press")

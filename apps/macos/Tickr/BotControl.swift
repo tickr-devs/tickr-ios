@@ -264,27 +264,43 @@ struct BotCommandCard: View {
   let place: CommandPlace
   /// Accessibility id in place of the action's, for a second control of the same command.
   var identifier: String?
+  /// Where a position's close card stands (`CommandDesk.close`); nil for every other command.
+  var close: CommandDesk.CloseCard?
 
   var body: some View {
     let words = words
     let stop = action == .stopBot ? model.stopCard : nil
     let sent = stop?.press ?? .command(action.command)
-    let phase = stop?.phase ?? model.phase(action)
+    let phase = stop?.phase ?? close?.phase ?? model.phase(action)
     FollowedCard(sent) {
       ActionCard(Text(words.title), done: Text(words.done), consequence: Text(words.line), symbol: action.symbol,
         tone: action.tone, press: action.press, phase: phase,
-        doneLine: stop == nil ? nil : Text(CommandCardText.stopDoneLine), busy: Text(sent.busyTitle),
-        busyLine: Text(stop?.line ?? model.desk.line(sent))) {
+        doneLine: doneLine.map { Text($0) }, busy: Text(sent.busyTitle),
+        busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent))) {
         model.press(action, in: place, held: true)
       }
-      .disabled(phase == .ready && (!model.commandsEnabled || restsWhileStopping))
+      .disabled(phase == .ready && (!model.commandsEnabled || rests))
       .accessibilityIdentifier(identifier ?? action.id)
     }
   }
 
-  /// A bot told to stop takes no pause or resume.
-  private var restsWhileStopping: Bool {
-    (action == .pauseEntries || action == .resumeEntries) && model.stopCard.phase != .ready
+  /// The line under the done title, where the ready card's would no longer be true.
+  private var doneLine: LocalizedStringResource? {
+    switch action {
+    case .stopBot: CommandCardText.stopDoneLine
+    case .flatten: CommandCardText.closeDoneLine
+    default: nil
+    }
+  }
+
+  /// A bot told to stop takes no pause or resume, and a close under way or stuck no second one.
+  private var rests: Bool {
+    switch action {
+    case .pauseEntries, .resumeEntries: model.stopCard.phase != .ready
+    case .flatten: close?.rests ?? false
+    case .closeAll: model.positions.allSatisfy { model.status?.isClosing($0.symbol) ?? false }
+    default: false
+    }
   }
 
   /// The card's title, its title once done, and its consequence line.
