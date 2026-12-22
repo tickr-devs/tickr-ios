@@ -191,7 +191,11 @@ extension RuleEffect {
     case .atOnce: TradingRulesText.atOnce
     case .nextDay(loosens: false): TradingRulesText.starts(RuleWords.moment(day))
     case .nextDay(loosens: true):
-      rule.unit == nil ? TradingRulesText.hoursLooser(RuleWords.moment(day)) : TradingRulesText.looser(RuleWords.moment(day))
+      if rule.unit == nil {
+        TradingRulesText.hoursLooser(RuleWords.moment(day))
+      } else {
+        TradingRulesText.looser(RuleWords.moment(day))
+      }
     }
   }
 
@@ -201,7 +205,7 @@ extension RuleEffect {
     case .atOnce: TradingRulesText.atOnceNote
     case .nextDay(loosens: false): rule.unit == nil ? TradingRulesText.startsNote : TradingRulesText.limitStartsNote
     case .nextDay(loosens: true):
-      rule.unit == nil ? TradingRulesText.hoursLooserNote(check) : TradingRulesText.looserNote(check)
+      if rule.unit == nil { TradingRulesText.hoursLooserNote(check) } else { TradingRulesText.looserNote(check) }
     }
   }
 }
