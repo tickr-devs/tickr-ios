@@ -108,7 +108,12 @@ struct FallbackDecodingTests {
     }
     #expect(SymbolsBoard.path(row).map(\.mark) == SymbolStage.allCases.map { row.reached.map(\.stage).contains($0)
       ? .passed : .ahead })
-    #expect(SymbolsBoard.reason(row) == String(localized: L10n.reasonOther))
+    let dropped = String(localized: L10n.symbolsDropped(String(localized: L10n.symbolStageOther)))
+    #expect(SymbolsBoard.outcome(row).badge == dropped)
+    // Without a failed check the reason is a code of that newer stage.
+    let coded = try document(SymbolsV1.self, "symbols-v1.json", [(#""stage": "universe""#, #""stage": "model""#)])
+    let spy = try #require(coded.rows.first { $0.symbol == "SPY" })
+    #expect(SymbolsBoard.reason(spy) == String(localized: L10n.reasonOther))
   }
 
   @Test("Notification settings with a newer channel keep the ones the app knows")
