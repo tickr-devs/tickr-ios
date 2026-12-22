@@ -3,85 +3,11 @@ import Synchronization
 import Testing
 @testable import TickrKit
 
-/// The settings documents of a bot with every rule, as the bot writes them.
-private enum Rules {
-  static let day = "2026-11-17T09:00:00.000Z"
-
-  static let numbers: [(key: String, value: String, loosens: String, minimum: String, inclusive: Bool)] = [
-    ("risk.planned_loss_usd", "50", "raise", "0", false),
-    ("risk.position_notional_cap_usd", "1000", "raise", "0", false),
-    ("risk.max_daily_loss_usd", "5000", "raise", "0", false),
-    ("risk.max_weekly_loss_usd", "0", "raise_or_off", "0", true),
-    ("risk.max_open_positions", "20", "raise", "1", true),
-    ("risk.stop_out_streak_limit", "0", "raise_or_off", "0", true),
-    ("risk.symbol_cooldown_minutes_after_loss", "30", "lower", "1", true),
-    ("risk.min_daily_room_usd", "25", "lower", "0", true),
-  ]
-
-  static let switches: [(key: String, loosens: String, applies: String)] = [
-    ("risk.symbol_cooldown_after_loss_enabled", "lower", "at_once"),
-    ("session.premarket_enabled", "raise", "next_session"),
-    ("session.postmarket_enabled", "raise", "next_session"),
-  ]
-
-  static func spec(_ key: String, kind: String, applies: String, loosens: String, minimum: String?, inclusive: Bool)
-    -> [String: Any] {
-    ["owner": "platform", "key": key, "kind": kind, "unit": "usd", "group": "risk", "description_en": "Words",
-      "description_es": "Palabras", "applies": applies, "loosens": loosens, "needs_face_id": true,
-      "requires_retraining": false, "minimum": minimum ?? NSNull(), "minimum_inclusive": inclusive,
-      "maximum": key == "risk.max_open_positions" ? "20" : NSNull(), "step": minimum == nil ? NSNull() : "1"]
-  }
-
-  static func schema() throws -> Data {
-    let settings = numbers.map {
-      spec($0.key, kind: "decimal", applies: "at_once", loosens: $0.loosens, minimum: $0.minimum, inclusive: $0.inclusive)
-    } + switches.map { spec($0.key, kind: "bool", applies: $0.applies, loosens: $0.loosens, minimum: nil, inclusive: true) }
-    return try JSONSerialization.data(withJSONObject: ["api_version": 1, "settings": settings, "rules": [
-      ["owner": "platform", "name": "room", "left": "risk.min_daily_room_usd", "compare": "<",
-        "right": "risk.max_daily_loss_usd", "description_en": "Words", "description_es": "Palabras"],
-    ]] as [String: Any])
-  }
-
-  static func values(_ changed: [String: String] = [:], without: String? = nil) throws -> Data {
-    var all = Dictionary(uniqueKeysWithValues: numbers.map { ($0.key, $0.value) })
-    for item in switches { all[item.key] = "true" }
-    all.merge(changed) { $1 }
-    let items: [[String: Any]] = all.map {
-      ["owner": "platform", "key": $0.key, "value": $0.key == without ? NSNull() : $0.value]
-    }
-    return try JSONSerialization.data(withJSONObject: ["api_version": 1, "next_day_opens_at": day, "values": items,
-      "files": [["owner": "platform", "file": "config/bot.toml", "digest": "d1"],
-        ["owner": "price-action-v3", "file": "strategy.toml", "digest": "d2"]]] as [String: Any])
-  }
-
-  typealias Change = (key: String, before: String, after: String, state: String)
-
-  static func version(_ number: Int, _ changes: [Change], kind: String = "apply", state: String = "done",
-    device: String? = "iPhone") -> [String: Any] {
-    ["version": number, "kind": kind, "at": "2026-11-16T1\(number):00:00.000Z", "device": "phone",
-      "device_name": device ?? NSNull(), "biometric_confirmed": false, "rollback_to": NSNull(), "state": state,
-      "files": [Any](), "changes": changes.map {
-        ["owner": "platform", "key": $0.key, "before": $0.before, "after": $0.after, "applies": "at_once",
-          "state": $0.state, "effective_after": NSNull(), "settled_by": NSNull()] as [String: Any]
-      }]
-  }
-
-  static func history(_ versions: [[String: Any]] = []) throws -> Data {
-    try JSONSerialization.data(withJSONObject: ["api_version": 1, "versions": versions] as [String: Any])
-  }
-
-  static func read(_ changed: [String: String] = [:], without: String? = nil, versions: [[String: Any]] = []) throws
-    -> TradingRules {
-    let decoder = Wire.decoder()
-    return try TradingRules(schema: decoder.decode(SettingsSchemaV1.self, from: schema()),
-      values: decoder.decode(SettingsValuesV1.self, from: values(changed, without: without)),
-      history: decoder.decode(SettingsHistoryV1.self, from: history(versions)))
-  }
-}
-
 /// What the "Trading rules" screens show and offer, from the bot's settings.
 @Suite struct TradingRulesTests {
-  @Test(arguments: [("$5,000", 5000), ("30", 30), ("30\u{00A0}min", 30), ("50.75", 50), ("", nil), ("min", nil), (".5", nil)] as [(String, Int?)])
+  @Test(arguments: [
+    ("$5,000", 5000), ("30", 30), ("30\u{00A0}min", 30), ("50.75", 50), ("", nil), ("min", nil), (".5", nil),
+  ] as [(String, Int?)])
   func aTypedFigureIsItsWholeDigits(text: String, amount: Int?) {
     #expect(TradingRules.typed(text) == amount.map { Decimal($0) })
   }
@@ -175,25 +101,25 @@ private enum Rules {
   }
 
   @Test func aWaitingChangeIsShownUntilItIsSettled() throws {
-    let waiting = Rules.version(1, [("risk.max_daily_loss_usd", "5000", "6000", "pending")])
+    let waiting = Rules.version(1, [.init("risk.max_daily_loss_usd", "5000", "6000", "pending")])
     let rules = try Rules.read(versions: [waiting])
     #expect(rules.value(.dailyLoss)?.amount == 5000)
     #expect(rules.waitingValue(.dailyLoss)?.amount == 6000)
     #expect(rules.waitingCount == 1)
     #expect(rules.history.first?.waits == true)
-    let settled = Rules.version(1, [("risk.max_daily_loss_usd", "5000", "6000", "superseded")])
+    let settled = Rules.version(1, [.init("risk.max_daily_loss_usd", "5000", "6000", "superseded")])
     #expect(try Rules.read(versions: [settled]).waitingValue(.dailyLoss) == nil)
   }
 
   @Test func theHistoryListsTheOwnersChangesNewestFirst() throws {
     let rules = try Rules.read(versions: [
-      Rules.version(1, [("risk.planned_loss_usd", "60", "50", "written")]),
-      Rules.version(2, [("risk.max_daily_loss_usd", "4000", "5000", "promoted")]),
-      Rules.version(3, [("risk.max_daily_loss_usd", "4000", "5000", "written")], kind: "promote", device: nil),
-      Rules.version(4, [("risk.symbol_cooldown_after_loss_enabled", "true", "false", "pending"),
-        ("risk.symbol_cooldown_minutes_after_loss", "30", "45", "written")]),
-      Rules.version(5, [("risk.max_quote_age_seconds", "5", "3", "written")], kind: "rollback"),
-      Rules.version(6, [("risk.planned_loss_usd", "50", "40", "written")], state: "not_written"),
+      Rules.version(1, [.init("risk.planned_loss_usd", "60", "50", "written")]),
+      Rules.version(2, [.init("risk.max_daily_loss_usd", "4000", "5000", "promoted")]),
+      Rules.version(3, [.init("risk.max_daily_loss_usd", "4000", "5000", "written")], kind: "promote", device: nil),
+      Rules.version(4, [.init("risk.symbol_cooldown_after_loss_enabled", "true", "false", "pending"),
+        .init("risk.symbol_cooldown_minutes_after_loss", "30", "45", "written")]),
+      Rules.version(5, [.init("risk.max_quote_age_seconds", "5", "3", "written")], kind: "rollback"),
+      Rules.version(6, [.init("risk.planned_loss_usd", "50", "40", "written")], state: "not_written"),
     ])
     let history = rules.history
     #expect(history.map(\.id) == [6, 5, 4, 2, 1])
@@ -211,9 +137,9 @@ private enum Rules {
   @Test func puttingBackUndoesTheChangeAndEveryLaterOne() throws {
     // 60 → 50 (1), size 1500 → 1000 (2), 50 → 40 (3).
     let rules = try Rules.read(["risk.planned_loss_usd": "40"], versions: [
-      Rules.version(1, [("risk.planned_loss_usd", "60", "50", "written")]),
-      Rules.version(2, [("risk.position_notional_cap_usd", "1500", "1000", "written")]),
-      Rules.version(3, [("risk.planned_loss_usd", "50", "40", "written")]),
+      Rules.version(1, [.init("risk.planned_loss_usd", "60", "50", "written")]),
+      Rules.version(2, [.init("risk.position_notional_cap_usd", "1500", "1000", "written")]),
+      Rules.version(3, [.init("risk.planned_loss_usd", "50", "40", "written")]),
     ])
     let plan = try #require(rules.putBack(before: 2))
     #expect(plan.version == 1)
@@ -230,8 +156,8 @@ private enum Rules {
 
   @Test func puttingBackSkipsAVersionThatNeverAppliedAndCancelsAWaitingChange() throws {
     let rules = try Rules.read(versions: [
-      Rules.version(1, [("risk.planned_loss_usd", "50", "45", "written")], state: "not_written"),
-      Rules.version(2, [("risk.max_daily_loss_usd", "5000", "6000", "pending")]),
+      Rules.version(1, [.init("risk.planned_loss_usd", "50", "45", "written")], state: "not_written"),
+      Rules.version(2, [.init("risk.max_daily_loss_usd", "5000", "6000", "pending")]),
     ])
     let plan = try #require(rules.putBack(before: 2))
     #expect(plan.version == 0)
@@ -388,7 +314,7 @@ private final class RulesAnswers: APITransport {
 
   @Test func puttingBackSendsTheVersion() async throws {
     let rules = try Rules.read(["risk.planned_loss_usd": "50"], versions: [
-      Rules.version(1, [("risk.planned_loss_usd", "40", "50", "written")]),
+      Rules.version(1, [.init("risk.planned_loss_usd", "40", "50", "written")]),
     ])
     let plan = try #require(rules.putBack(before: 1))
     let bot = RulesAnswers()
