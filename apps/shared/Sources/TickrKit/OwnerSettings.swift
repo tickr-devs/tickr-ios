@@ -288,9 +288,13 @@ public struct SettingsVersionV1: Codable, Hashable, Sendable {
   public let state: String
   public let files: [SettingsVersionFileV1]
   public let changes: [SettingsVersionChangeV1]
+  /// The signed-in device's own name; nil for the bot itself, a local request and a version
+  /// written before the bot kept it.
+  public let deviceName: String?
 
   enum CodingKeys: String, CodingKey {
     case version, kind, at, device, state, files, changes
+    case deviceName = "device_name"
     case biometricConfirmed = "biometric_confirmed"
     case rollbackTo = "rollback_to"
   }
@@ -306,6 +310,7 @@ public struct SettingsVersionV1: Codable, Hashable, Sendable {
     state = try c.decode(String.self, forKey: .state)
     files = try c.decode([SettingsVersionFileV1].self, forKey: .files)
     changes = try c.decode([SettingsVersionChangeV1].self, forKey: .changes)
+    deviceName = try c.decodeIfPresent(String.self, forKey: .deviceName)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -319,6 +324,7 @@ public struct SettingsVersionV1: Codable, Hashable, Sendable {
     try c.encode(state, forKey: .state)
     try c.encode(files, forKey: .files)
     try c.encode(changes, forKey: .changes)
+    try c.encodeNullable(deviceName, forKey: .deviceName)
   }
 }
 
