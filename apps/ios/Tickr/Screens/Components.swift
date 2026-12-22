@@ -276,6 +276,20 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   }
 }
 
+/// A tab without a bot status to show anything from: why, in Home's words; the quiet outline while
+/// the link is down, when the connection's own state speaks.
+struct NoStatusCard: View {
+  @Environment(AppModel.self) private var model
+  let title: LocalizedStringResource
+
+  var body: some View {
+    UnavailableState(title, message: L10n.Control.unknown, cause: model.headline.text)
+      .padding(Tokens.Space.l)
+      .tickrCard()
+      .rise()
+  }
+}
+
 /// What stands in the bar's centre where no title shows (Home beside its wordmark, Chart under
 /// its symbol bar): nothing to see or read.
 struct NoBarTitle: View {
