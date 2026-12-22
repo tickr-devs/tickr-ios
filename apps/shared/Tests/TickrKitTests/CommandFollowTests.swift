@@ -136,4 +136,9 @@ import Testing
     let ended = try follow.read(system(Self.later, job: "bot-start"))
     #expect(ended.count == 1 && !follow.followsStart)
   }
+
+  @Test func closingOnePositionIsNotNamedCloseAll() {
+    #expect(Board.commandTitle(OperatorCommand.flattenSymbol("ABCD")).contains("ABCD"))
+    #expect(Board.commandTitle(OperatorCommand.flatten) == Board.commandTitle(CommandKind.flatten))
+  }
 }

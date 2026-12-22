@@ -149,7 +149,7 @@ struct BotControl: ViewModifier {
   /// Sends a held or tapped command once, asking for Face ID first only when `needsOwner` says
   /// so. The model checks freshness before and after Face ID.
   static func send(_ command: OperatorCommand, model: AppModel) async {
-    let reason = String(localized: L10n.Control.reason(Board.commandTitle(command.kind)))
+    let reason = String(localized: L10n.Control.reason(Board.commandTitle(command)))
     if needsOwner(command, live: model.tradesLive) {
       await model.send(command, confirmOwner: { await Biometrics.confirm(reason) })
     } else {

@@ -1878,7 +1878,7 @@ public final class AppModel {
       let key = kept.key
       let outcome = await CommandSend.receipt(key: key, client: client)
       guard asked == link, keys.unknown[command] == kept else { return }
-      let title = lostTitles[key] ?? Board.commandTitle(command.kind)
+      let title = lostTitles[key] ?? Board.commandTitle(command)
       switch outcome {
       case .queued(let accepted):
         keys.settled(command)
@@ -1900,7 +1900,7 @@ public final class AppModel {
 
   /// A lost send whose outcome can no longer be read: shown so, its key already dropped.
   private func notKnown(_ command: OperatorCommand, key: String) {
-    let title = lostTitles.removeValue(forKey: key) ?? Board.commandTitle(command.kind)
+    let title = lostTitles.removeValue(forKey: key) ?? Board.commandTitle(command)
     show(SentCommand(id: key, kind: command.kind, title: title, outcome: .refused,
       cause: String(localized: L10n.Bot.outcomeNotKnown), warning: nil), of: command)
   }

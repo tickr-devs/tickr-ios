@@ -181,8 +181,8 @@ final class AppModel {
   @ObservationIgnored @Injected(\.pushRegistrar) private var pushRegistrar
   /// The current moment (Container.now; tests pin it).
   @ObservationIgnored @Injected(\.now) private var now
-  /// Commands this phone queued whose outcome has not appeared in recent_commands yet.
-  @ObservationIgnored private var awaited: [String: CommandKind] = [:]
+  /// Commands this phone queued whose outcome has not appeared in recent_commands yet: id → name.
+  @ObservationIgnored private var awaited: [String: String] = [:]
   /// The idempotency key of each command whose send lost its answer (backlog A3), kept until the
   /// API's receipt says whether it was queued and used again if the owner presses it again. In
   /// the app's one store (`CommandKeyStore`): on iPad the Mac screens' model sends from the
@@ -907,7 +907,7 @@ final class AppModel {
   /// idempotency key per decision; a lost answer keeps it, says the outcome is unknown and is
   /// settled by the API's receipt, never by a send under a new key (backlog A3).
   func send(_ command: OperatorCommand, confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
-    let title = Board.commandTitle(command.kind)
+    let title = Board.commandTitle(command)
     let press = CommandPress.command(command)
     desk.pressed()
     guard !sending else { return failed(press, L10n.Notice.busy(title)) }
@@ -970,7 +970,7 @@ final class AppModel {
   /// A queued command: awaited in recent_commands and followed on its card; said in a notice when
   /// no screen shows that card.
   private func queued(_ accepted: CommandAcceptedV1, command: OperatorCommand, title: String) {
-    awaited[accepted.command.commandId] = accepted.command.kind
+    awaited[accepted.command.commandId] = title
     desk.queued(command, accepted.command, maxAge: keepSeconds)
     entryWatch.queued(accepted.command)
     if let warning = accepted.warning {
@@ -991,14 +991,14 @@ final class AppModel {
   private func settleLost(_ url: URL) async {
     guard !sending, keyStore.sending.isEmpty else { return }
     for command in keys.expire(now: now(), keepSeconds: keepSeconds) {
-      failed(.command(command), L10n.Notice.outcomeNotKnown(Board.commandTitle(command.kind)))
+      failed(.command(command), L10n.Notice.outcomeNotKnown(Board.commandTitle(command)))
     }
     let asked = link
     for (command, kept) in keys.unknown {
       let outcome = await CommandSend.receipt(key: kept.key,
         client: Container.shared.apiClient(connection.endpoint(for: url)))
       guard asked == link, keys.unknown[command] == kept else { return }
-      let title = Board.commandTitle(command.kind)
+      let title = Board.commandTitle(command)
       switch outcome {
       case .queued(let accepted):
         keys.settled(command)
@@ -1104,9 +1104,8 @@ final class AppModel {
   private func resolveAwaited(_ fresh: StatusResponseV1) {
     for record in fresh.status?.recentCommands ?? [] {
       // A card on screen says it itself, and a stop's record only says that the bot took it.
-      guard awaited.removeValue(forKey: record.commandId) != nil, !desk.tells(record.commandId),
+      guard let title = awaited.removeValue(forKey: record.commandId), !desk.tells(record.commandId),
         record.kind != .stopBot || record.outcome == .refused else { continue }
-      let title = Board.commandTitle(record.kind)
       switch record.outcome {
       case .done: notice = Notice(L10n.Notice.done(title), tone: .success)
       case .refused:

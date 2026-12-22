@@ -331,6 +331,13 @@ public enum Board {
     return String(localized: titles[kind] ?? L10n.commandOther)
   }
 
+  /// The command's name in a notice: closing one position names it, as the bot has one kind for
+  /// closing one and closing all.
+  public static func commandTitle(_ command: OperatorCommand) -> String {
+    if case .flattenSymbol(let symbol) = command { return String(localized: CommandCardText.closeTitle(symbol)) }
+    return commandTitle(command.kind)
+  }
+
   static func signed(_ value: DecimalString) -> String {
     value.isNegative ? value.text : "+" + value.text
   }
