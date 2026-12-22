@@ -191,10 +191,11 @@ public struct CommandFollow: Equatable, Sendable {
 
   /// Why the checks stopped the start.
   static func cause(_ check: MorningCheckV1) -> String {
-    switch check.outcome {
+    let failed = String(localized: SystemText.check(check.failedCheck?.name ?? ""))
+    return switch check.outcome {
     case .noSession: String(localized: SystemText.noSession)
     case .configInvalid: String(localized: SystemText.configInvalid)
-    case .failed, .ready: String(localized: SystemText.checkFailed(String(localized: SystemText.check(check.failedCheck?.name ?? ""))))
+    case .failed, .ready: String(localized: SystemText.checkFailed(failed))
     }
   }
 }
@@ -215,7 +216,8 @@ extension CommandPress {
     switch self {
     case .start: CommandCardText.notStarted(cause)
     case .command(.stopBot), .command(.stopBotMode): CommandCardText.notStopped(cause)
-    case .command(.entryStop(let on)): on ? CommandCardText.notPaused(cause) : CommandCardText.notResumed(cause)
+    case .command(.entryStop(on: true)): CommandCardText.notPaused(cause)
+    case .command(.entryStop(on: false)): CommandCardText.notResumed(cause)
     case .command(.flatten), .command(.flattenSymbol), .command(.emergency), .command(.soldByHand):
       CommandCardText.notClosed(cause)
     case .command(.cancelOwnOrders), .command(.cancelEntry), .command(.chooseAccount): CommandCardText.notDone(cause)
