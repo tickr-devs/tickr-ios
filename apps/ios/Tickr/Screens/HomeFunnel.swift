@@ -135,7 +135,8 @@ struct FunnelCard: View {
         .buttonStyle(.washPress(stage.color))
         .accessibilityHint(Text(L10n.Flow.stageDetailsHint))
         .accessibilityIdentifier(AccessibilityID.funnelStage)
-        .popover(isPresented: $checkOpen, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+        // Over its row: the last one stands at the sheet's end, with no room under it.
+        .popover(isPresented: $checkOpen, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
           StageDetailView(name: stage.stage.title, color: stage.color, stage: stage.stage, sources: sources)
             .presentationCompactAdaptation(.popover)
             .presentationSurface()
