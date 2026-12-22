@@ -157,6 +157,10 @@ struct TradingRuleSheet: View {
 
   /// The figure's field, for the UI tests.
   static let figureID = "tradingRules.figure"
+  /// Its two buttons.
+  static let lessID = "tradingRules.less"
+  /// The one that raises it.
+  static let moreID = "tradingRules.more"
 
   private func stepButton(
     _ symbol: String, _ name: LocalizedStringResource, up: Bool, _ rules: TradingRules
@@ -170,6 +174,7 @@ struct TradingRuleSheet: View {
     }
     .buttonStyle(.icon())
     .buttonRepeatBehavior(.enabled)
+    .accessibilityIdentifier(up ? Self.moreID : Self.lessID)
   }
 
   private func line(_ rules: TradingRules, _ present: RuleValue) -> String {
