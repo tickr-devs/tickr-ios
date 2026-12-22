@@ -157,7 +157,8 @@ extension APIClientTests {
     // update token still goes to the bot's address with the kept sign-in, and only once.
     Container.shared.urlSession.register { StubProtocol.session() }
     StubProtocol.answer = (200, Self.registered)
-    let kept = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: StubProtocol.session(), now: { .now })
+    let kept = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: StubProtocol.session(),
+      keys: MemoryKeys(), now: { .now })
     await kept.signedIn(try signedInAnswer("a1", "r1"))
     Container.shared.botSession.register { kept }
     let registrar = PushRegistrar(identity: Self.identity)
