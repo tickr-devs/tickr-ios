@@ -662,6 +662,34 @@ final class AppModel {
     }
   }
 
+  /// How many screens of Settings show: a pushed one comes before the one under it goes, so the
+  /// count stays above zero until Settings is left.
+  private(set) var settingsScreens = 0
+  /// Settings or one of its screens shows.
+  var settingsShown: Bool { settingsScreens > 0 }
+
+  /// A screen of Settings appeared, or went.
+  func settingsScreen(shown: Bool) {
+    settingsScreens = max(0, settingsScreens + (shown ? 1 : -1))
+  }
+
+  /// Everything Settings' screens show, read until cancelled. One reader for all of them: each
+  /// owner of the live socket is followed once, so a screen that goes never ends the reads of the
+  /// one that came.
+  func followSettings() async {
+    async let account: Void = followAccount()
+    async let jobs: Void = followJobs()
+    async let accounts: Void = followBrokerAccounts()
+    await refreshConfig()
+    _ = await (account, jobs, accounts)
+  }
+
+  /// The bot's recorded days, newest first (GET /days).
+  func recordedDays() async throws -> [DaySummary] {
+    guard connection.url != nil else { return [] }
+    return try await client.days().days
+  }
+
   /// Reads the jobs and the System card at the status poll rate until cancelled; used while
   /// Settings is open.
   func followJobs() async {

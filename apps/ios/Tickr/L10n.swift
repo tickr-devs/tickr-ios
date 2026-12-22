@@ -124,14 +124,6 @@ enum L10n {
     static var connection: LocalizedStringResource {
       LocalizedStringResource("signin.connection", defaultValue: "Connection", bundle: L10n.bundle)
     }
-    static func signedInIPhone(_ email: String) -> LocalizedStringResource {
-      LocalizedStringResource("signin.signedInIPhone", defaultValue: "Signed in as \(email) on this iPhone",
-        bundle: L10n.bundle)
-    }
-    static func signedInIPad(_ email: String) -> LocalizedStringResource {
-      LocalizedStringResource("signin.signedInIPad", defaultValue: "Signed in as \(email) on this iPad",
-        bundle: L10n.bundle)
-    }
     /// When the account's email was not kept.
     static var signedInNoEmail: LocalizedStringResource {
       LocalizedStringResource("signin.signedInNoEmail", defaultValue: "Signed in on this device", bundle: L10n.bundle)
@@ -139,18 +131,16 @@ enum L10n {
     static var signOut: LocalizedStringResource {
       LocalizedStringResource("signin.signOut", defaultValue: "Sign Out", bundle: L10n.bundle)
     }
-    static var signOutIPhone: LocalizedStringResource {
-      LocalizedStringResource("signin.signOutIPhone", defaultValue: "Sign out of tickr.bot on this iPhone?",
-        bundle: L10n.bundle)
+    static var signingOut: LocalizedStringResource {
+      LocalizedStringResource("signin.signingOut", defaultValue: "Signing out…", bundle: L10n.bundle)
     }
-    static var signOutIPad: LocalizedStringResource {
-      LocalizedStringResource("signin.signOutIPad", defaultValue: "Sign out of tickr.bot on this iPad?",
-        bundle: L10n.bundle)
+    static var outHintIPhone: LocalizedStringResource {
+      LocalizedStringResource("signin.outHintIPhone",
+        defaultValue: "Signs out this iPhone only. Other devices stay signed in.", bundle: L10n.bundle)
     }
-    static var signOutMessage: LocalizedStringResource {
-      LocalizedStringResource("signin.signOutMessage",
-        defaultValue: "The bot revokes this device's key. Other devices stay signed in, and the bot keeps running.",
-        bundle: L10n.bundle)
+    static var outHintIPad: LocalizedStringResource {
+      LocalizedStringResource("signin.outHintIPad",
+        defaultValue: "Signs out this iPad only. Other devices stay signed in.", bundle: L10n.bundle)
     }
   }
 
@@ -1611,9 +1601,6 @@ enum L10n {
     static var closed: LocalizedStringResource {
       LocalizedStringResource("settings.closed", defaultValue: "market closed", bundle: L10n.bundle)
     }
-    static var preflight: LocalizedStringResource {
-      LocalizedStringResource("settings.preflight", defaultValue: "Preflight", bundle: L10n.bundle)
-    }
     static var allPassed: LocalizedStringResource {
       LocalizedStringResource("settings.allPassed", defaultValue: "all passed", bundle: L10n.bundle)
     }
@@ -1689,11 +1676,6 @@ enum L10n {
     static var notYet: LocalizedStringResource {
       LocalizedStringResource("settings.notYet", defaultValue: "Not yet", bundle: L10n.bundle)
     }
-    /// The environment card's backlog tag: the Production gate's readiness is not shown yet.
-    static var productionGateBacklog: LocalizedStringResource {
-      LocalizedStringResource("settings.productionGateBacklog", defaultValue: "Live trading gate · backlog",
-        bundle: L10n.bundle)
-    }
     static var about: LocalizedStringResource {
       LocalizedStringResource("settings.about", defaultValue: "About", bundle: L10n.bundle)
     }
@@ -1755,11 +1737,63 @@ enum L10n {
     static var configEdit: LocalizedStringResource {
       LocalizedStringResource("settings.configEdit", defaultValue: "Edit", bundle: L10n.bundle)
     }
+    static var account: LocalizedStringResource {
+      LocalizedStringResource("settings.account", defaultValue: "Account", bundle: L10n.bundle)
+    }
+    static var broker: LocalizedStringResource {
+      LocalizedStringResource("settings.broker", defaultValue: "Broker", bundle: L10n.bundle)
+    }
+    static var chooseBroker: LocalizedStringResource {
+      LocalizedStringResource("settings.chooseBroker", defaultValue: "Choose the account to trade", bundle: L10n.bundle)
+    }
+    static var statusControl: LocalizedStringResource {
+      LocalizedStringResource("settings.statusControl", defaultValue: "Status and control", bundle: L10n.bundle)
+    }
+    static var mode: LocalizedStringResource {
+      LocalizedStringResource("settings.mode", defaultValue: "Trading mode", bundle: L10n.bundle)
+    }
+    static var historyBackups: LocalizedStringResource {
+      LocalizedStringResource("settings.historyBackups", defaultValue: "History and backups", bundle: L10n.bundle)
+    }
+    static var advanced: LocalizedStringResource {
+      LocalizedStringResource("settings.advanced", defaultValue: "Advanced", bundle: L10n.bundle)
+    }
+    static var thisApp: LocalizedStringResource {
+      LocalizedStringResource("settings.thisApp", defaultValue: "This app", bundle: L10n.bundle)
+    }
+    static var rightNow: LocalizedStringResource {
+      LocalizedStringResource("settings.rightNow", defaultValue: "Right now", bundle: L10n.bundle)
+    }
+    static var entriesPaused: LocalizedStringResource {
+      LocalizedStringResource("settings.entriesPaused", defaultValue: "Entries paused", bundle: L10n.bundle)
+    }
+    static var gateIsClosed: LocalizedStringResource {
+      LocalizedStringResource("settings.gateIsClosed", defaultValue: "Gate closed", bundle: L10n.bundle)
+    }
+    static var history: LocalizedStringResource {
+      LocalizedStringResource("settings.history", defaultValue: "History", bundle: L10n.bundle)
+    }
+    static var recordedDays: LocalizedStringResource {
+      LocalizedStringResource("settings.recordedDays", defaultValue: "Recorded days", bundle: L10n.bundle)
+    }
+    static var firstRecordedDay: LocalizedStringResource {
+      LocalizedStringResource("settings.firstRecordedDay", defaultValue: "First day", bundle: L10n.bundle)
+    }
+    static var daysWithBars: LocalizedStringResource {
+      LocalizedStringResource("settings.daysWithBars", defaultValue: "Days with prices", bundle: L10n.bundle)
+    }
+    /// How many kinds of alerts reach this phone.
+    static func alertsOn(_ on: Int, _ total: Int) -> LocalizedStringResource {
+      LocalizedStringResource("settings.alertsOn", defaultValue: "\(on) of \(total)", bundle: L10n.bundle)
+    }
   }
 
   /// A read of one card's data that failed while the link to the bot is up (its cause is behind
   /// Details).
   enum ReadFailed {
+    static var history: LocalizedStringResource {
+      LocalizedStringResource("readFailed.history", defaultValue: "Couldn't read the recorded days", bundle: L10n.bundle)
+    }
     /// Home's funnel when the day's /flow read failed.
     static var flow: LocalizedStringResource {
       LocalizedStringResource("readFailed.flow", defaultValue: "Couldn't read the day's funnel", bundle: L10n.bundle)

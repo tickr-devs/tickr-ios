@@ -32,6 +32,12 @@ final class LayoutSweepUITests: XCTestCase {
   /// Screens pushed from Home (Risk, from the funnel sheet's Risk row; Settings), the way back from
   /// them, and Activity's panes.
   private static let homeScreens = ["home.risk", "home.settings"]
+  /// Settings, and the rows of its menu, each opening a screen of its own.
+  private static let settings = "home.settings"
+  private static let settingsPages = [
+    "settings.account", "settings.status", "settings.mode", "settings.notifications", "settings.history",
+    "settings.advanced", "settings.about",
+  ]
   /// The sheet each pushed screen opens from, when it is not on Home itself.
   private static let screenSheets = ["home.risk": "home.funnel"]
   private static let back = "nav.back"
@@ -115,7 +121,23 @@ final class LayoutSweepUITests: XCTestCase {
       button.tap()
       sleep(Self.settle)
       capture(app, "\(prefix)-tab0-screen\(index)")
+      if id == Self.settings { settingsPages(app, "\(prefix)-tab0-screen\(index)") }
       // The screen's own back button scrolls with it: back to the top first.
+      let back = app.buttons[Self.back].firstMatch
+      if reach(back, in: app) { back.tap() }
+      sleep(Self.settle)
+    }
+  }
+
+  /// Each screen of Settings' menu, scrolled through, then back to the menu. From the last row up:
+  /// the menu is at its end after its own pictures, and `reach` scrolls towards the top.
+  private func settingsPages(_ app: XCUIApplication, _ prefix: String) {
+    for (index, id) in Self.settingsPages.enumerated().reversed() {
+      let row = app.buttons[id].firstMatch
+      guard reach(row, in: app) else { continue }
+      row.tap()
+      sleep(Self.settle)
+      capture(app, "\(prefix)-page\(index)")
       let back = app.buttons[Self.back].firstMatch
       if reach(back, in: app) { back.tap() }
       sleep(Self.settle)

@@ -33,6 +33,11 @@ struct RootView: View {
       }
       .environment(\.screenBottomInset, proxy.safeAreaInsets.bottom)
     }
+    // Settings' reads live here, over the navigation stack: a screen pushed over another ends the
+    // tasks of the one it covers.
+    .task(id: SettingsReads(shown: model.settingsShown, bot: model.connection.url)) {
+      if model.settingsShown { await model.followSettings() }
+    }
     .onChange(of: model.selectedTab) { _, tab in visits[tab, default: 0] += 1 }
     .onChange(of: tour.screen, initial: true) { _, screen in
       if let screen { model.selectedTab = AppTab(screen) }
@@ -54,6 +59,12 @@ struct RootView: View {
     case .lab: LabView()
     }
   }
+}
+
+/// What starts Settings' reads: its screens showing, or another bot.
+private struct SettingsReads: Equatable {
+  let shown: Bool
+  let bot: URL?
 }
 
 /// A tab's screen reads the size classes and the bottom inset as they were when it was last

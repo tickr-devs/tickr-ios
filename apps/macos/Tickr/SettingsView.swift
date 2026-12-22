@@ -470,7 +470,7 @@ private struct NotificationSettings: View {
   var body: some View {
     let routing = model.alertRouting
     // Off on this device: said first, since no choice below reaches it until they are on.
-    if permission.state == .notAsked || permission.state == .denied {
+    if permission.isOff {
       SettingsCard(Self.device) { NotificationsOffRow(permission: permission) }
     }
     Group {
