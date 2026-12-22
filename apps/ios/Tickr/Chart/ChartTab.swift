@@ -340,13 +340,13 @@ struct ChartTab: View {
       .overlay { state() }
   }
 
-  /// One day's bars are still on their way: the days or the day are being read, or today was read
-  /// in another interval.
+  /// One day's bars are still on their way: the days or the day are being read, today was read in
+  /// another interval, or the bars read last are another symbol's.
   private var barsAwaited: Bool {
     switch chart.phase {
     case .idle, .loading: true
     case .failed: false
-    case .loaded: chart.needsTodayRead
+    case .loaded: chart.needsTodayRead || (chart.symbol != nil && !chart.holdsDayBars)
     }
   }
 
@@ -495,7 +495,12 @@ private struct DayBar: View {
       }
       // Never "Live" while the link to the bot is down: the price then stands still, and the
       // header's connection state says why; nor while the bot is down with a position open.
-      if chart.isToday, readContext?.connectionDown != true, !app.pricesStand { live }
+      if chart.followsLive, readContext?.connectionDown != true, !app.pricesStand {
+        // It keeps its place while no candle is drawn: nothing on screen is live then.
+        live
+          .opacity(drawnCandles == nil ? 0 : 1)
+          .accessibilityHidden(drawnCandles == nil)
+      }
     }
   }
 
@@ -565,8 +570,8 @@ private struct DayBar: View {
   @ViewBuilder
   private var quote: some View {
     if let candles = drawnCandles, let first = candles.first, let last = candles.last {
-      // The live bid where the bot's quotes have one (today, one day shown), else the last close.
-      let price = (chart.range == .oneDay ? chart.livePrice : nil) ?? last.close
+      // The live bid where the bot's quotes have one (today, whatever the period), else the last close.
+      let price = chart.livePrice ?? last.close
       let day = chart.range == .oneDay
         ? DayChange.fraction(price: Money.decimal(price), previousClose: chart.previousClose) : nil
       let fromOpen = first.open == 0 ? 0 : Money.decimal((price - first.open) / first.open)

@@ -402,8 +402,8 @@ struct ChartView: View {
 
   /// Whether the shown symbol's bars are being read (nothing of them is on screen yet).
   private var loadingBars: Bool {
-    guard symbol != nil, plot == nil, chart.error == nil else { return false }
-    return chart.loading || !chart.hasRead(timeframe: interval, range: range)
+    guard let symbol, plot == nil, chart.error == nil else { return false }
+    return chart.loading || !chart.holds(symbol) || !chart.hasRead(timeframe: interval, range: range)
   }
 
   /// The day's change of the shown symbol at `price` from the previous close (`DayChange`), as
@@ -668,9 +668,11 @@ struct ChartView: View {
 
   /// The shown bars or range as candles and lines; built once per new read, range or interval
   /// (ChartModel).
-  /// On a recorded day a range beyond one day ends on that day, not today.
+  /// On a recorded day a range beyond one day ends on that day, not today. Nil while the candles
+  /// read last are another symbol's.
   private var plot: ChartPlot? {
-    chart.plot(timeframe: interval, range: range, today: todaySession, through: model.isLive ? nil : model.shownDay)
+    guard let symbol, chart.holds(symbol) else { return nil }
+    return chart.plot(timeframe: interval, range: range, today: todaySession, through: model.isLive ? nil : model.shownDay)
   }
 
   /// Today's session from the calendar (GET /jobs) while the shown day is today: the Day chart

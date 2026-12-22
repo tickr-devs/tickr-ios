@@ -32,7 +32,9 @@ final class ChartModel {
   /// session and after-hours; nil on a recorded day (its bars are the bot's capture).
   private(set) var dayChart: ChartV1?
   var selectedDay: WireDate?
-  var symbol: String?
+  /// The chosen symbol. Another one takes the last one's candles off at once: they never stand
+  /// under its name while its own are read, however long the bot takes to answer.
+  var symbol: String? { didSet { if symbol != oldValue { rebuild() } } }
   var timeframe = ChartRange.oneDay.openingInterval { didSet { rebuild() } }
   /// How far back the chart reaches: the chosen day's recorded bars, or market data over several
   /// sessions or months (GET /chart). Change it with `choose(period:)`.
@@ -142,6 +144,10 @@ final class ChartModel {
     guard isToday, let symbol, let live = Container.shared.appModel().livePrice(symbol) else { return nil }
     return NSDecimalNumber(decimal: live.bid).doubleValue
   }
+  /// Whether the shown price follows the market: today's one-day chart, whose bars are read again
+  /// all the time, or a longer period with the bot's live bid or newest minutes. A longer period
+  /// without them stands still.
+  var followsLive: Bool { isToday && (range == .oneDay || livePrice != nil || liveMinutes != nil) }
   /// The chosen symbol's previous close while today is shown (`DayChange`); nil otherwise or when
   /// no screener listed it today.
   var previousClose: Decimal? {
@@ -220,11 +226,9 @@ final class ChartModel {
 
   /// Switch to another symbol of the chosen day.
   func show(symbol: String, from url: URL) async {
-    self.symbol = symbol
-    // Over a range the last symbol's candles and failure must not stay on screen while this one
-    // loads: rebuild drops a GET /chart answer for another symbol.
+    // The last symbol's failure is not this one's; its candles go with the name (`symbol`).
     rangeFailure = nil
-    rebuild()
+    self.symbol = symbol
     do {
       try await loadBars(url)
     } catch is CancellationError {
@@ -459,8 +463,15 @@ final class ChartModel {
     }
   }
 
+  /// The day's bars read are the chosen symbol's; false while none are read, or only another's.
+  var holdsDayBars: Bool { symbol != nil && (dayChart?.symbol ?? bars?.symbol) == symbol }
+
   private func rebuild() {
     if range == .oneDay {
+      guard holdsDayBars else {
+        clearSeries()
+        return
+      }
       // Today from market data in the chosen interval, else the recorded day's capture.
       let real: ChartSeries?
       var warm: WarmChart?
