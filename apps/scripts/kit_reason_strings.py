@@ -1371,6 +1371,11 @@ GROUPS = [
                 "Solo {free_mb} MB libres en disco, la actualización necesita {min_mb} MB",
             ),
             (
+                "nightly_settings_unfit",
+                "Refused: the setting {setting} ({value}) does not fit the bot's {other} ({limit})",
+                "Rechazado: el ajuste {setting} ({value}) no es compatible con {other} ({limit}) del bot",
+            ),
+            (
                 "nightly_no_pool",
                 "No backtest data yet: fetch all of it once first",
                 "Aún no hay datos de backtest: descárgalos todos una vez primero",

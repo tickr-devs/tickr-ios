@@ -3,6 +3,11 @@
 import Foundation
 
 extension L10n {
+  /// A cause the API writes itself (`<field>_codes`). version_not_whole (values: version)
+  static var proseReasonVersionNotWhole: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.version_not_whole",
+      defaultValue: "A strategy's version {version} is not a whole number", bundle: bundle)
+  }
   /// A cause the API writes itself (`<field>_codes`). no_strategy_named (values: strategy)
   static var proseReasonNoStrategyNamed: LocalizedStringResource {
     LocalizedStringResource("kit.prose.no_strategy_named",

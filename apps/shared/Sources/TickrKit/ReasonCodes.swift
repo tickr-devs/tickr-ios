@@ -69,6 +69,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case order
   case orders
   case origin
+  case other
   case pid
   case plannedLoss = "planned_loss"
   case previousAsk = "previous_ask"
@@ -87,6 +88,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case selling
   case sent
   case sentPrice = "sent_price"
+  case setting
   case setup
   case since
   case state

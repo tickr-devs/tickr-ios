@@ -153,6 +153,7 @@ extension ProseReason {
     case .restartRefusedOperatorStop: [ReasonSentence(L10n.proseReasonRestartRefusedOperatorStop, [])]
     case .nightlyInSession: [ReasonSentence(L10n.proseReasonNightlyInSession, [])]
     case .nightlyLowDisk: [ReasonSentence(L10n.proseReasonNightlyLowDisk, [.freeMb, .minMb])]
+    case .nightlySettingsUnfit: [ReasonSentence(L10n.proseReasonNightlySettingsUnfit, [.setting, .value, .other, .limit])]
     case .nightlyNoPool: [ReasonSentence(L10n.proseReasonNightlyNoPool, [])]
     case .nightlyPoolEmpty: [ReasonSentence(L10n.proseReasonNightlyPoolEmpty, [])]
     case .nightlyTooManyMissing: [ReasonSentence(L10n.proseReasonNightlyTooManyMissing, [.count, .day, .max])]

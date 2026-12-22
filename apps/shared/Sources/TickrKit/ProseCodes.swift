@@ -150,6 +150,7 @@ public enum ProseReason: String, CaseIterable, Sendable { // swiftlint:disable:t
   case restartRefusedOperatorStop = "restart_refused_operator_stop"
   case nightlyInSession = "nightly_in_session"
   case nightlyLowDisk = "nightly_low_disk"
+  case nightlySettingsUnfit = "nightly_settings_unfit"
   case nightlyNoPool = "nightly_no_pool"
   case nightlyPoolEmpty = "nightly_pool_empty"
   case nightlyTooManyMissing = "nightly_too_many_missing"

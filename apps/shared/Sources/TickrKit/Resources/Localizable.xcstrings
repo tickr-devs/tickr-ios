@@ -15390,6 +15390,24 @@
         }
       }
     },
+    "kit.prose.nightly_settings_unfit" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). nightly_settings_unfit",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refused: the setting {setting} ({value}) does not fit the bot's {other} ({limit})"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechazado: el ajuste {setting} ({value}) no es compatible con {other} ({limit}) del bot"
+          }
+        }
+      }
+    },
     "kit.prose.nightly_stopped_before_open" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). nightly_stopped_before_open",
       "extractionState" : "manual",
