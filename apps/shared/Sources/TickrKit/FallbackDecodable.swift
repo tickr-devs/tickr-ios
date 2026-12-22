@@ -16,17 +16,27 @@ extension FallbackDecodable {
 }
 
 /// A value the bot sends as one of several (a list's item, an optional mark) that has no safe
-/// reading of its own: a raw value this app does not know throws `NewerValue`, and the reader
+/// reading of its own: a raw value this app does not know throws a `DecodingError` over a `NewerValue`, and the reader
 /// (`decodeKnown(_:forKey:)`, `decodeEachKnown(_:forKey:)`) leaves out just what carries it.
 public protocol KnownDecodable: RawRepresentable<String>, Codable, Sendable {}
 
-/// A raw value from a bot newer than the app.
-struct NewerValue: Error {}
+/// A raw value from a bot newer than the app: the cause under the `DecodingError` that names its
+/// field, so a reader that does not leave it out still says which field it is (`Wire.detail`).
+struct NewerValue: Error {
+  /// Whether `error` is about such a value.
+  static func caused(_ error: any Error) -> Bool {
+    guard case .dataCorrupted(let context)? = error as? DecodingError else { return false }
+    return context.underlyingError is NewerValue
+  }
+}
 
 extension KnownDecodable {
   public init(from decoder: Decoder) throws {
     let raw = try decoder.singleValueContainer().decode(String.self)
-    guard let known = Self(rawValue: raw) else { throw NewerValue() }
+    guard let known = Self(rawValue: raw) else {
+      throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: raw,
+        underlyingError: NewerValue()))
+    }
     self = known
   }
 }
@@ -37,7 +47,7 @@ private struct Known<Value: Decodable>: Decodable {
   let value: Value?
 
   init(from decoder: Decoder) throws {
-    do { value = try Value(from: decoder) } catch is NewerValue { value = nil }
+    do { value = try Value(from: decoder) } catch where NewerValue.caused(error) { value = nil }
   }
 }
 
