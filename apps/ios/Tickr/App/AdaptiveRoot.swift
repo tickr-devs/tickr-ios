@@ -106,7 +106,7 @@ struct AdaptiveRoot: View {
             ownerCheck: { command, title in await Self.confirmOwner(command, title: title) },
             settings: { showsSettings = true })
           .sheet(isPresented: $showsSettings) {
-            NavigationStack { SettingsView().pushedScreen() }
+            NavigationStack { SettingsView(back: L10n.App.overview).pushedScreen() }
               // The tour's Settings tips over the sheet, which covers the screens' own host.
               .tourHost(.settings)
               .tourRegularScreens()

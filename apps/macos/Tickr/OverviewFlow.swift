@@ -18,7 +18,7 @@ enum FlowStages {
   /// Live fences come first (they come from the status, newer than any reconciliation), then the
   /// latest reconciliation's mismatch or match; without one, unknown with the bot's cause.
   static func reconcile(liveFences: [Fence]?, latest: FlowReconcileV1?) -> Reconcile {
-    if let fences = liveFences, !fences.isEmpty {
+    if let fences = liveFences?.blocks, !fences.isEmpty {
       return Reconcile(value: String(localized: L10n.Common.fences(fences.count)), note: nil, agrees: false)
     }
     switch latest?.agreement {

@@ -36,7 +36,7 @@ extension L10n {
   /// A refused entry's detail (`refusal.params`), after the rule's title. ENTRY_STOP_SET
   static var refusalReasonEntryStopSet: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.ENTRY_STOP_SET",
-      defaultValue: "Entries paused by the operator", bundle: bundle)
+      defaultValue: "Entries paused by you", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. OWN_POSITION_OPEN (values: count)
   static var refusalReasonOwnPositionOpen: LocalizedStringResource {

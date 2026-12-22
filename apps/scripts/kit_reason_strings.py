@@ -501,8 +501,8 @@ GROUPS = [
             ),
             (
                 "ENTRY_STOP_SET",
-                "Entries paused by the operator",
-                "Entradas pausadas por el operador",
+                "Entries paused by you",
+                "Entradas pausadas por ti",
             ),
             (
                 "OWN_POSITION_OPEN",

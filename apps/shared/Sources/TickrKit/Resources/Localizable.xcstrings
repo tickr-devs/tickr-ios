@@ -2033,13 +2033,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entries stopped by the operator."
+            "value" : "Entries paused by you."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entradas detenidas por el operador."
+            "value" : "Entradas pausadas por ti."
           }
         }
       }
@@ -8019,13 +8019,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FENCE"
+            "value" : "ENTRIES BLOCKED"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "BLOQUEO"
+            "value" : "ENTRADAS BLOQUEADAS"
           }
         }
       }
@@ -8523,13 +8523,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entries stopped by the operator"
+            "value" : "Entries paused by you"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entradas detenidas por el operador"
+            "value" : "Entradas pausadas por ti"
           }
         }
       }
@@ -12016,13 +12016,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CLEARED"
+            "value" : "BLOCK LIFTED"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "QUITADO"
+            "value" : "BLOQUEO LEVANTADO"
           }
         }
       }
@@ -18366,13 +18366,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entries paused by the operator"
+            "value" : "Entries paused by you"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entradas pausadas por el operador"
+            "value" : "Entradas pausadas por ti"
           }
         }
       }
@@ -18849,7 +18849,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "fences: %lld"
+            "value" : "blocks: %lld"
           }
         },
         "es" : {
@@ -20536,13 +20536,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fences"
+            "value" : "Entry blocks"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloqueos"
+            "value" : "Bloqueos de entradas"
           }
         }
       }
@@ -20553,13 +20553,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fences"
+            "value" : "Entry blocks"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bloqueos"
+            "value" : "Bloqueos de entradas"
           }
         }
       }

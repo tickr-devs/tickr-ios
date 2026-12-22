@@ -2363,13 +2363,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Decisions are recorded per day. Choose Day to see them."
+            "value" : "Decisions are shown on the minute chart. Choose 1m to see them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las decisiones se registran por día. Elige Día para verlas."
+            "value" : "Las decisiones se muestran en el gráfico de minutos. Elige 1m para verlas."
           }
         }
       }
@@ -4409,13 +4409,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld fence"
+                  "value" : "%lld block"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld fences"
+                  "value" : "%lld blocks"
                 }
               }
             }
@@ -7835,40 +7835,6 @@
         }
       }
     },
-    "planned.backlog" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BACKLOG"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PENDIENTE"
-          }
-        }
-      }
-    },
-    "planned.backlogHelp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planned, not built yet (docs/backlog.md)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planeado, aún sin construir (docs/backlog.md)."
-          }
-        }
-      }
-    },
     "position.bid" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8658,40 +8624,6 @@
         }
       }
     },
-    "risk.budget" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Request budget · per route"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cupo de solicitudes · por ruta"
-          }
-        }
-      }
-    },
-    "risk.budgetNote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calls per broker route in the last minute, and the entry and stop budget kept before every order. Hitting the budget will be shown, never a silent cut."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Llamadas por ruta del bróker en el último minuto, y el cupo de entrada y stop reservado antes de cada orden. Alcanzar el cupo se mostrará, nunca un recorte silencioso."
-          }
-        }
-      }
-    },
     "risk.buyingPower" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8845,6 +8777,23 @@
         }
       }
     },
+    "risk.entriesPaused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entries paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entradas en pausa"
+          }
+        }
+      }
+    },
     "risk.entriesUnknown" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8987,13 +8936,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Operator entry stop"
+            "value" : "Your pause"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pausa de entradas del operador"
+            "value" : "Tu pausa"
           }
         }
       }
@@ -9055,13 +9004,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Session and operator stop"
+            "value" : "Session and your Stop"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesión y parada del operador"
+            "value" : "Sesión y tu Detener"
           }
         }
       }
@@ -9542,23 +9491,6 @@
         }
       }
     },
-    "risk.notServed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not in /status yet"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no está en /status"
-          }
-        }
-      }
-    },
     "risk.ofLimit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10016,40 +9948,6 @@
         }
       }
     },
-    "risk.stream" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quote stream · per symbol"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flujo de cotizaciones · por símbolo"
-          }
-        }
-      }
-    },
-    "risk.streamNote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fresh, quiet or lost quotes for every watched symbol, and the quote latency from the provider. Today the app shows one stream state and the quote age."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cotizaciones al día, en calma o perdidas para cada símbolo vigilado, y la latencia de cotización del proveedor. Hoy la app muestra un estado del flujo y la antigüedad de la cotización."
-          }
-        }
-      }
-    },
     "risk.timeZone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10379,7 +10277,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "no fences"
+            "value" : "no blocks"
           }
         },
         "es" : {
