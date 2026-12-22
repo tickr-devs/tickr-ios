@@ -36,7 +36,8 @@ public extension View {
 /// between two heights for about two seconds before it stopped at either.
 @MainActor @Observable final class SheetFitting {
   /// The sheet's height around its scroll view (title, paddings, bars), in points: the sheet's
-  /// height less the scroll view's, both read in one layout pass.
+  /// height less the scroll view's, both read in one layout pass. The strip of the scroll chevron
+  /// is the scroll view's, not chrome: it stands there only while the content does not fit.
   @ObservationIgnored var chrome: CGFloat? { didSet { recount() } }
   /// The height of the shown page's scroll content, with the navigation bar over its top, in
   /// points.
@@ -64,6 +65,13 @@ enum SheetHeight {
   static func chrome(sheet: CGFloat, scroll: CGFloat) -> CGFloat? {
     sheet > 0 ? sheet - scroll : nil
   }
+}
+
+/// The height of a scroll view, the chevron's strip under it included, and of the fitted sheet
+/// around it (nil outside one), read in one layout pass.
+struct SheetRoom: Equatable {
+  let scroll: CGFloat
+  let sheet: CGFloat?
 }
 
 struct SheetFit: ViewModifier {
