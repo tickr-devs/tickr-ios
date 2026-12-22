@@ -448,8 +448,8 @@ private struct DayResult: View {
             .foregroundStyle(Palette.textQuaternary)
             .accessibilityLabel(Text(L10n.Overview.dayResultUnavailable))
         } else {
-          MoneyText(value: counted, font: Tokens.Typography.ringFigure)
-            .fixedSize()
+          RingFigure(Money.signedUSD(parts?.total ?? counted)) { MoneyText(value: counted, font: $0) }
+            .frame(maxWidth: Self.ringSide - Self.ringLine - Self.ringLine)
         }
       }
     }
