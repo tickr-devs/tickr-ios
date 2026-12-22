@@ -238,7 +238,8 @@ private struct LossRoomCard: View {
           let lossTone = model.status?.realizedLossTodayUsd.map { Tone.loss($0.value) } ?? .neutral
           let reservedTone = model.status?.openReservationsUsd.map { Tone.amount($0.value, .warning) } ?? .neutral
           FigureRow(L10n.Risk.realizedLoss, value: loss(model.status?.realizedLossTodayUsd), color: lossTone.text)
-          FigureRow(L10n.Risk.reservations(model.positions.count), value: amount(model.status?.openReservationsUsd),
+          FigureRow(model.status == nil ? L10n.Risk.reservationsUnknown : L10n.Risk.reservations(model.positions.count),
+            value: amount(model.status?.openReservationsUsd),
             color: reservedTone.text)
         }
         if let note = RiskRoomText.roomNote(model.status) {
@@ -629,9 +630,12 @@ private struct SlotsCard: View {
   private var entries: [EntryRow] { model.entryRows.filter { $0.phase != .cancelled } }
 
   var body: some View {
-    Card(L10n.Risk.slots(model.positions.count + entries.count,
+    Card(model.status == nil ? L10n.Position.titleUnknown : L10n.Risk.slots(model.positions.count + entries.count,
       model.settings.map { String($0.risk.maxOpenPositions) } ?? Format.missing)) {
-      if let risk = model.settings?.risk {
+      if model.status == nil {
+        // How many slots are taken is unknown then: no slot is drawn free.
+        Footnote(L10n.Common.unavailable)
+      } else if let risk = model.settings?.risk {
         PositionSlots(limit: risk.maxOpenPositions, positions: model.positions, entries: entries)
       } else {
         Footnote(model.settingsError == nil ? L10n.Common.unavailable : L10n.Risk.settingsUnavailable)

@@ -395,6 +395,7 @@ extension AppModel {
   /// The slots in use of `limit`, a working entry holding one as the engine counts it, with how
   /// many are pending: "2 of 3 · 1 pending".
   func slotsText(_ limit: Int) -> String {
+    guard dayKnown else { return Format.missing }
     guard isLive, let status else { return String(localized: L10n.Common.countOf(positions.count, limit)) }
     return Slots.withPending(String(localized: L10n.Common.countOf(Slots.used(status), limit)), status)
   }

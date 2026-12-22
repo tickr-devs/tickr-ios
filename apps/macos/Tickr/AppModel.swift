@@ -579,6 +579,10 @@ public final class AppModel {
   /// The same for the picked day's flow.
   public var flowPending: Bool { !isLive && flow == nil && flowError == nil }
 
+  /// The shown day's trades and positions are known: on the live day only from a status. Without
+  /// one the counts, results and slots are unknown, never zero.
+  var dayKnown: Bool { !isLive || status != nil }
+
   public var shownResult: Decimal {
     if isLive { return status?.resultTodayUsd.value ?? 0 }
     return dayDocument?.resultUsd.value ?? 0
