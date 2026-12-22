@@ -58,4 +58,23 @@ import Testing
   func noStripWhenAskedNot() {
     #expect(!edges(above: true, below: true).showsStrip(pages: true, strip: false))
   }
+
+  @Test("In a sheet as tall as its content no strip stands, whatever the edges say while it moves")
+  func noStripInFittedSheet() {
+    #expect(!edges(above: false, below: true).showsStrip(pages: true, strip: true, fits: true))
+    #expect(!edges(above: true, below: false).showsStrip(pages: true, strip: true, fits: true))
+  }
+
+  @Test("Whether the content fits does not answer to the strip: only its whole height and the room count")
+  @MainActor func fitsWhateverTheStrip() {
+    let page = ScrollPage()
+    page.room = 500
+    // The same content with the strip (a shorter visible height) and without it.
+    for visible: CGFloat in [456, 500] {
+      page.follow(offset: 0, insetTop: 0, content: 500, container: visible)
+      #expect(page.fits)
+    }
+    page.follow(offset: 0, insetTop: 0, content: 560, container: 500)
+    #expect(!page.fits)
+  }
 }
