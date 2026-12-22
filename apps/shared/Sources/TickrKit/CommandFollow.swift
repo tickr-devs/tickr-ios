@@ -61,12 +61,11 @@ public struct CommandFollow: Equatable, Sendable {
   public init() {}
 
   /// Whether `command` is followed to the bot's own answer. The rest are done once queued: a
-  /// cancelled entry has its own watch (`EntryCancelWatch`), and choosing a broker account
-  /// restarts the bot.
+  /// cancelled entry has its own watch (`EntryCancelWatch`).
   public static func follows(_ command: OperatorCommand) -> Bool {
     switch command {
-    case .entryStop, .flatten, .flattenSymbol, .emergency, .stopBot, .stopBotMode, .soldByHand: true
-    case .cancelOwnOrders, .cancelEntry, .chooseAccount: false
+    case .entryStop, .flatten, .flattenSymbol, .emergency, .stopBot, .stopBotMode, .soldByHand, .chooseAccount: true
+    case .cancelOwnOrders, .cancelEntry: false
     }
   }
 
