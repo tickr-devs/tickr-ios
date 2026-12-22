@@ -1064,7 +1064,7 @@ struct AppModelTests {
   /// The bot's answer to a sign-in (docs/api.md, POST /session): an access token for 900 s.
   static let sessionBody = #"{"access_token":"a1","access_expires_in":900,"refresh_token":"r1","#
     + #""refresh_expires_in":2592000,"api_version":1}"#
-  /// Rounds of `pollPause` the polling loops get to send their first read.
+  /// Rounds of `pollPause` a polling loop waits for: the first read sent, or the last one finished.
   static let pollRounds = 100
   static let pollPause = Duration.milliseconds(20)
 
@@ -1098,7 +1098,12 @@ struct AppModelTests {
     model.use(signedIn: false)
     // A request sent before the sign-out may still be on its way to the stub, which records it
     // only when it loads: it must land before the count starts over.
-    while await !network.allTasks.isEmpty { try await Task.sleep(for: Self.pollPause) }
+    for _ in 0..<Self.pollRounds {
+      if await network.allTasks.isEmpty { break }
+      try await Task.sleep(for: Self.pollPause)
+    }
+    let open = await network.allTasks.compactMap { $0.originalRequest?.url?.path }
+    try #require(open.isEmpty, "still open: \(open)")
     Self.forgetPaths()
     await Self.readEverything(model)
     model.stop()
