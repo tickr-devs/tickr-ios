@@ -374,9 +374,7 @@ private struct TradingSettings: View {
 
   /// A looser rule asks for Touch ID or the password first.
   private var actions: TradingRulesActions {
-    model.tradingRulesActions {
-      await MacOwner.confirm(String(localized: TradingRulesText.reason)) ? .confirmed : .declined
-    }
+    model.tradingRulesActions { await MacOwner.check(String(localized: TradingRulesText.reason)) }
   }
 }
 

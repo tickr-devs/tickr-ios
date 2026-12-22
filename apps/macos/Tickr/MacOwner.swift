@@ -18,9 +18,17 @@ enum MacOwner {
   /// Asks Touch ID or the password with `reason`; false when it is declined, cancelled or cannot
   /// be asked.
   static func confirm(_ reason: String) async -> Bool {
+    await check(reason) == .confirmed
+  }
+
+  /// The same check, with why when it could not be asked or broke before the owner answered.
+  static func check(_ reason: String) async -> OwnerCheck {
     let context = LAContext()
-    guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { return false }
-    return (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
+    do {
+      return try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) ? .confirmed : .declined
+    } catch {
+      return OwnerCheck(failure: error, check: name)
+    }
   }
 
   /// Sets `model` to ask the owner where `AppModel.needsOwner` says so, by the status it shows;
