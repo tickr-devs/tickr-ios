@@ -409,7 +409,7 @@ extension View {
       .modifier(TabTourRoom(tab: tab))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
       .safeAreaBar(edge: .bottom, spacing: 0) {
-        if !barHidden { TickrTabBar().reportsTop(of: tab) }
+        TickrTabBar().folded(barHidden).reportsTop(of: tab)
       }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
@@ -541,6 +541,15 @@ private struct TabTourRoom: ViewModifier {
 }
 
 extension View {
+  /// Takes the view off the screen while `folded` without taking it apart: no height, nothing
+  /// drawn, tapped or read out.
+  func folded(_ folded: Bool) -> some View {
+    frame(height: folded ? .zero : nil, alignment: .top)
+      .opacity(folded ? 0 : 1)
+      .allowsHitTesting(!folded)
+      .accessibilityHidden(folded)
+  }
+
   /// Reports where this tab's bar starts while it is on screen (`EnvironmentValues.tabBarTops`).
   func reportsTop(of tab: AppTab) -> some View { modifier(TabBarTopReport(tab: tab)) }
 }

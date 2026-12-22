@@ -162,10 +162,10 @@ struct CandleChart: View {
   /// How far the bot's clock is ahead of this phone's (`AppModel.botClockOffset`): `closesAt`
   /// is on the bot's clock.
   var botClockOffset: TimeInterval = 0
-  /// Heights of the price pane and of each study pane: the standard ones, or those `ChartTab`
-  /// fits to the whole screen (`FullChartFit`).
+  /// Heights of the price pane and of each study pane: the standard ones, or on the whole screen
+  /// those fitted to its room by `body` (`sized(_:)`); callers leave them.
   var heights = PaneHeights()
-  /// In a card of its own; false where the chart fills the screen.
+  /// In a card of its own; false where the chart fills the height it is given.
   var framed = true
   /// Opens the chart on the whole screen, from the button in the price pane's corner; nil draws
   /// no button.
@@ -181,7 +181,7 @@ struct CandleChart: View {
   /// The time labels' slot, grown with Dynamic Type.
   @ScaledMetric(relativeTo: .caption2) private var labelSlot = CandleChart.timeLabelSlot
   /// The panes' width (the price pane's with its scale), for spacing the time labels and placing
-  /// the marks. Set by `body` from the panes' own layout (`sized(width:)`); callers leave it at 0.
+  /// the marks. Set by `body` from the panes' own layout (`sized(_:)`); callers leave it at 0.
   /// Read in the layout pass itself, so a new width (the phone turning) draws the chart once at
   /// its new width; a width measured after layout drew it once more, a second full Swift Charts
   /// pass while the rotation waited.
@@ -221,11 +221,11 @@ struct CandleChart: View {
         // Real figures read clearly; only the caption, while there are no candles, is faint.
         .foregroundStyle(legendIndex == nil ? Palette.textQuaternary : Palette.textSecondary)
       legend(priceLegend)
-      // The panes' heights are fixed, so their width is read where they are laid out.
+      // The panes' width, and on the whole screen their heights, are read where they are laid out.
       GeometryReader { proxy in
-        sized(width: proxy.size.width).panes
+        sized(proxy.size).panes
       }
-      .frame(height: heights.total(panes: lines.panes.count))
+      .frame(height: framed ? heights.total(panes: lines.panes.count) : nil)
       // Two fingers zoom every pane together, around the point between them; one finger still
       // scrolls and touch-and-hold still reads a candle.
       .simultaneousGesture(pinch)
@@ -256,10 +256,12 @@ struct CandleChart: View {
     .sensoryFeedback(.selection, trigger: selectedCandle)
   }
 
-  /// This chart laid out `width` points wide (`chartWidth`).
-  private func sized(width: CGFloat) -> CandleChart {
+  /// This chart with its panes laid out in `room`: as wide (`chartWidth`), and without a card also
+  /// as tall. In the layout pass itself, so a turn of the phone draws the chart once.
+  private func sized(_ room: CGSize) -> CandleChart {
     var chart = self
-    chart.chartWidth = width
+    chart.chartWidth = room.width
+    if !framed { chart.heights = FullChartFit.heights(room: room.height, panes: lines.panes.count) }
     return chart
   }
 
@@ -811,7 +813,7 @@ struct CandleChart: View {
           crosshair(candle)
         }
       }
-      .chartYScale(domain: Self.paneDomain(atr.compactMap { $0 }))
+      .chartYScale(domain: Self.paneDomain(atr.compactMap { $0 }, foot: paneFoot))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks)))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     case .obv:
@@ -822,7 +824,7 @@ struct CandleChart: View {
           crosshair(candle)
         }
       }
-      .chartYScale(domain: Self.paneDomain(studies.obv.compactMap { $0 }))
+      .chartYScale(domain: Self.paneDomain(studies.obv.compactMap { $0 }, foot: paneFoot))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks), format: Volume.signedCompact))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     }
@@ -830,6 +832,11 @@ struct CandleChart: View {
 
   /// An oscillator's labelled levels: both, or the upper one where the pane is too low for two.
   private func levels(low: Double, high: Double) -> [Double] { heights.isSmall ? [high] : [low, high] }
+
+  /// Half a scale label's height as a share of a study pane's: the room under its lowest value.
+  private var paneFoot: Double {
+    heights.pane > 0 ? Double(labelRoom / heights.pane) * (1 + Self.legendHeadroom) / 2 : 0
+  }
 
   /// Value labels a study pane's scale has room for.
   private var paneMarks: Int { heights.isSmall ? 1 : Self.paneAxisMarks }
@@ -846,12 +853,13 @@ struct CandleChart: View {
 
   /// MACD's value range on the whole day, with room above for the legend.
   private var macdDomain: ClosedRange<Double> {
-    Self.paneDomain(studies.macd.compactMap { $0 }.flatMap { [$0.macd, $0.signal, $0.histogram] })
+    Self.paneDomain(studies.macd.compactMap { $0 }.flatMap { [$0.macd, $0.signal, $0.histogram] }, foot: paneFoot)
   }
 
   /// A study line's value range on the whole day, with room above for the legend: the scale's
-  /// top label then sits below the pane's top edge, clear of the pane above.
-  static func paneDomain(_ values: [Double]) -> ClosedRange<Double> {
+  /// top label then sits below the pane's top edge, clear of the pane above. `foot`: room under
+  /// the lowest value, as a share of the range, for the lowest label to stand whole.
+  static func paneDomain(_ values: [Double], foot: Double = 0) -> ClosedRange<Double> {
     guard let low = values.min(), let high = values.max() else { return -1...1 }
     guard high > low else {
       // One value, or all equal (the first ATR of a day, a flat OBV): a range around it, so the
@@ -861,7 +869,7 @@ struct CandleChart: View {
       let top = low + pad
       return bottom...(top + (top - bottom) * legendHeadroom)
     }
-    return low...(high + (high - low) * legendHeadroom)
+    return (low - (high - low) * foot)...(high + (high - low) * legendHeadroom)
   }
 
   // MARK: legends
@@ -1360,6 +1368,8 @@ struct CandleChart: View {
   private func marker(_ image: Image, _ colour: Color, lift: Int) -> some View {
     image
       .font(Tokens.Typography.chevron)
+      // The circle keeps its size, so the sign in it does too.
+      .dynamicTypeSize(.large)
       .foregroundStyle(Palette.onAccent)
       .frame(width: Self.markerSide, height: Self.markerSide)
       .background(colour, in: Circle())
