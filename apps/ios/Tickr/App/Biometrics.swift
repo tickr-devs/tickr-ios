@@ -1,4 +1,5 @@
 import LocalAuthentication
+import TickrDesign
 import TickrKit
 
 /// Face ID (or the device passcode) before a command that lets the bot trade real money again.
