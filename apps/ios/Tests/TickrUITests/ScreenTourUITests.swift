@@ -53,6 +53,24 @@ final class ScreenTourUITests: XCTestCase {
     /// The X of every card sheet (TickrDesign's `ListCap.closeID`).
     static let sheetClose = "card-sheet.close"
   }
+  /// The "Trading rules" screens' identifiers (`SettingsView`, TickrDesign's `TradingRulesView`,
+  /// `TradingRuleSheet` and `TradingRulesHistoryView`).
+  private enum Rules {
+    static let row = "settings.tradingRules"
+    static let dailyLoss = "tradingRules.daily-loss"
+    static let weeklyLoss = "tradingRules.weekly-loss"
+    static let openPositions = "tradingRules.open-positions"
+    static let afterHours = "tradingRules.after-hours"
+    static let history = "tradingRules.history"
+    static let less = "tradingRules.less"
+    static let more = "tradingRules.more"
+    static let figure = "tradingRules.figure"
+    static let set = "tradingRules.set"
+    static let cancelWaiting = "tradingRules.cancelWaiting"
+    static let putBack = "tradingRules.putBack"
+  }
+  /// Seconds a rule's card is held: its 1 s hold (`Tokens.Hold.ruleSeconds`) and a margin.
+  private static let ruleHold: TimeInterval = 1.5
   /// Indices of Home, Chart and Activity in `Identifier.tabs`.
   private static let homeTab = 0
   private static let chartTab = 2
@@ -91,6 +109,68 @@ final class ScreenTourUITests: XCTestCase {
       if index == Self.activityTab { activityDetails() }
     }
     landscape()
+  }
+
+  // MARK: - trading rules
+
+  /// Trading rules against a bot that serves its settings: a stricter limit works at once, a looser
+  /// one asks for the owner's check and waits, the waiting change is cancelled, and the history
+  /// offers the way back. It changes the settings of the bot it runs against: the demo only.
+  func testTradingRules() throws {
+    XCTAssertTrue(tap(app.buttons[Identifier.settings]))
+    let row = app.buttons[Rules.row].firstMatch
+    guard reveal(row) else { throw XCTSkip("this bot serves no settings") }
+    shot("rules-settings-row")
+    XCTAssertTrue(tap(row))
+    capture(screen: "rules")
+    XCTAssertTrue(tap(app.buttons[Rules.dailyLoss]))
+    shot("rules-daily-same")
+    XCTAssertFalse(app.buttons[Rules.set].firstMatch.isEnabled, "an unchanged value can be set")
+    XCTAssertTrue(tap(app.buttons[Rules.more]))
+    shot("rules-daily-looser")
+    XCTAssertTrue(tap(app.buttons[Rules.less]) && tap(app.buttons[Rules.less]))
+    shot("rules-daily-stricter")
+    holdSet()
+    shot("rules-daily-changed")
+    XCTAssertTrue(tap(app.buttons[Rules.dailyLoss]) && tap(app.buttons[Rules.more]) && tap(app.buttons[Rules.more]))
+    holdSet()
+    shot("rules-daily-waits")
+    XCTAssertTrue(tap(app.buttons[Rules.dailyLoss]))
+    shot("rules-daily-waiting-sheet")
+    XCTAssertTrue(tap(app.buttons[Rules.cancelWaiting]))
+    XCTAssertTrue(app.buttons[Rules.set].waitForNonExistence(timeout: Self.wait), "the sheet stayed open")
+    XCTAssertTrue(tap(app.buttons[Rules.weeklyLoss]))
+    shot("rules-weekly-off")
+    XCTAssertTrue(tap(app.switches.firstMatch))
+    shot("rules-weekly-on")
+    XCTAssertTrue(tap(app.textFields[Rules.figure]))
+    shot("rules-weekly-typing")
+    closeSheet("the rule's sheet")
+    XCTAssertTrue(tap(app.buttons[Rules.openPositions]))
+    shot("rules-positions")
+    closeSheet("the rule's sheet")
+    for (id, name) in [(Rules.afterHours, "rules-after-hours"), (Rules.history, "rules-history")] {
+      XCTAssertTrue(reveal(app.buttons[id]) && tap(app.buttons[id]))
+      shot(name)
+      if id == Rules.afterHours {
+        XCTAssertTrue(tap(app.switches.firstMatch))
+        shot("rules-after-hours-off")
+        closeSheet("the rule's sheet")
+      }
+    }
+    // The newest change is the first row under the history's back button.
+    let change = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "→")).firstMatch
+    XCTAssertTrue(tap(change))
+    shot("rules-put-back")
+    XCTAssertTrue(app.buttons[Rules.putBack].firstMatch.exists)
+  }
+
+  /// Holds the open rule's card until it acts, and waits for its sheet to close.
+  private func holdSet() {
+    let card = app.buttons[Rules.set].firstMatch
+    XCTAssertTrue(card.isEnabled)
+    card.press(forDuration: Self.ruleHold)
+    XCTAssertTrue(card.waitForNonExistence(timeout: Self.wait), "the rule's sheet stayed open after its hold")
   }
 
   // MARK: - the way back and the header's touch targets
