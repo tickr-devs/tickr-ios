@@ -142,6 +142,10 @@ final class ChartModel {
     guard isToday, let symbol, let live = Container.shared.appModel().livePrice(symbol) else { return nil }
     return NSDecimalNumber(decimal: live.bid).doubleValue
   }
+  /// Whether the shown price follows the market: today's one-day chart, whose bars are read again
+  /// all the time, or a longer period with the bot's live bid or newest minutes. A longer period
+  /// without them stands still.
+  var followsLive: Bool { isToday && (range == .oneDay || livePrice != nil || liveMinutes != nil) }
   /// The chosen symbol's previous close while today is shown (`DayChange`); nil otherwise or when
   /// no screener listed it today.
   var previousClose: Decimal? {

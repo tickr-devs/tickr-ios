@@ -517,6 +517,7 @@ private struct ProtectionCard: View {
   /// Digits after the point of the distance to the stop, in percent.
   static let percentDigits = 1
 
+  @Environment(\.dynamicTypeSize) private var typeSize
   let position: Position
   let marks: PositionMarks?
   /// When the bot last read the broker, and whether that read is current (`ProtectionSteps`).
@@ -572,8 +573,8 @@ private struct ProtectionCard: View {
         RowStack(alignment: .top, spacing: Tokens.Space.s) {
           figure(L10n.Positions.maxLoss,
             Risk.plannedLoss(entry: entry, stop: stop, quantity: position.quantity.value).map(Money.usd) ?? Format.missing)
-          figure(L10n.Positions.toStop, stop.map {
-            Percent.signed(fraction: ($0 - entry) / entry, fractionDigits: Self.percentDigits)
+          figure(L10n.Positions.toStop, Risk.toStop(last: marks?.last, stop: stop).map {
+            Percent.signed(fraction: $0, fractionDigits: Self.percentDigits)
           } ?? Format.missing)
           figure(L10n.Positions.excursion, excursion)
         }
@@ -602,7 +603,9 @@ private struct ProtectionCard: View {
     return position.stop.state.isProtected ? nil : Palette.loss
   }
 
-  /// One of the three figures: its name over a bold mono value, as on the board.
+  /// One of the three figures: its name over a bold mono value, as on the board. In a row the value
+  /// stays on one line; stacked at large text sizes it wraps, since a long one ("−0.6 / +1.2 R") is
+  /// wider than the screen there and pushed the whole tab off its left edge.
   private func figure(_ label: LocalizedStringResource, _ value: String) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       Text(label)
@@ -612,7 +615,7 @@ private struct ProtectionCard: View {
         .font(Tokens.Typography.subheadlineMonoBold)
         .foregroundStyle(Palette.textPrimary)
         .contentTransition(.numericText())
-        .fixedSize()
+        .fixedSize(horizontal: !typeSize.stacksRows, vertical: true)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .combine)

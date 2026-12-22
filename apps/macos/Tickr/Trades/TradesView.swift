@@ -551,6 +551,8 @@ private struct TradesTable: View {
     // On iPad a tap is the primary action, so it would leave for the chart before the trade's
     // details could be read: a tap selects, and the chart is in the long-press menu.
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu)
+    // iPadOS fills the selected row with the tint: at full strength it hid the row's own colours.
+    .tint(Palette.info.opacity(Tokens.Opacity.wash))
     #endif
   }
 
