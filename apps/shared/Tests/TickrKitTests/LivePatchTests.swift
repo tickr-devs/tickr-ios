@@ -62,7 +62,8 @@ extension LiveSocketTests {
     wire.push(.success(try text("live-patch-v1.json")))
     try await until { await socket.builtAt("pending") == patch.builtAt.date }
     #expect(try commands(try await socket.response(to: get("/commands/pending"))) == 2)
-    #expect(await socket.docs["pending"]?.doc.sha256 == patch.sha256)
+    let held = await socket.docs["pending"]?.doc.sha256
+    #expect(held == patch.sha256)
     #expect(wire.sent(LiveRequestV1.self).isEmpty)
     await socket.stop()
   }
@@ -70,7 +71,8 @@ extension LiveSocketTests {
   @Test func aPatchOfADocumentNotHeldAsksForTheWholeOne() async throws {
     let (socket, wire) = try await holding(try text("live-hello-v1.json"))
     let before = wire.sent(LiveWatchV1.self).count
-    let held = try #require(await socket.docs["pending"]?.doc.sha256)
+    let sha256 = await socket.docs["pending"]?.doc.sha256
+    let held = try #require(sha256)
     wire.push(.success(try text("live-patch-v1.json").replacingOccurrences(of: held, with: "another")))
     try await until { wire.sent(LiveWatchV1.self).count == before + 2 }
     let frames = wire.sent(LiveWatchV1.self).suffix(2)
