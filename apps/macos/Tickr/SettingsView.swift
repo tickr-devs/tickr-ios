@@ -584,7 +584,7 @@ private struct BotServiceCard: View {
           Label { Text(L10n.Settings.startBotAction) } icon: { Image(systemName: Self.startSymbol) }
         }
         // Start is the card's main action; Stop is a destructive bot command, as on Overview.
-        .buttonStyle(.action(.primary, size: .compact))
+        .buttonStyle(.action(.primary))
         .disabled(!model.canStartBot)
         .hint(L10n.Settings.startBotHint)
         Button(role: .destructive) { askingStop = true } label: {

@@ -2909,13 +2909,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HOLD"
+            "value" : "Hold"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MANTÉN"
+            "value" : "Mantén"
           }
         }
       }

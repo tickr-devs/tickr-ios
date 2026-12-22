@@ -3,9 +3,9 @@ import Testing
 @testable import TickrDesign
 import TickrKit
 
-/// Every text and its fill in the destructive command tier keeps WCAG AA (4.5:1
-/// for normal text) in both appearances, computed from the palette's own values. A text drawn at
-/// an opacity, and a fill under a shade, are blended first, as the screen shows them.
+/// Every text and its fill on a tinted button keeps WCAG AA (4.5:1 for normal text) in both
+/// appearances, computed from the palette's own values. A tint is blended over its surface first, as
+/// the screen shows it.
 @Suite struct PaletteContrastTests {
   /// WCAG AA, normal text.
   static let minimum = 4.5
@@ -55,24 +55,31 @@ import TickrKit
     return (lighter + 0.05) / (darker + 0.05)
   }
 
-  /// Each text on its fill, by name.
+  /// The words of every tinted button (`ButtonFace`) on its fill: at rest, then under the pointer,
+  /// pressed and under a running hold, where the words move towards the primary text.
   static func pairs(_ appearance: Appearance) -> [(String, text: RGB, fill: RGB)] {
-    let white = RGB(Swatch.onLoss, appearance)
-    let fill = RGB(Swatch.lossFill, appearance)
     let surface = RGB(Swatch.surface, appearance)
-    let loss = RGB(Swatch.loss, appearance)
-    let lossText = RGB(Swatch.lossText, appearance)
-    let washed = loss.over(surface, opacity: Tokens.Opacity.wash)
-    let washedPressed = loss.over(surface, opacity: Tokens.Opacity.glow)
-    var pairs: [(String, text: RGB, fill: RGB)] = []
-    pairs.append(("destructive glyph tile", white, fill))
-    pairs.append(("destructive title and detail", lossText, washed))
-    pairs.append(("destructive pressed", lossText, washedPressed))
-    return pairs
+    let primary = RGB(Swatch.textPrimary, appearance)
+    let buttons = Tokens.Buttons.self
+    let tones: [(Tone, Swatch)] = [(.accent, .accent), (.warning, .warning), (.loss, .loss), (.highlight, .highlight)]
+    return tones.flatMap { tone, fill in
+      let color = RGB(fill, appearance)
+      let text = RGB(tone.textSwatch, appearance)
+      let deep = primary.over(text, opacity: buttons.deepInk)
+      let rest = color.over(surface, opacity: buttons.tint)
+      let pressed = color.over(surface, opacity: buttons.tintPressed)
+      return [
+        ("\(tone) at rest", text, rest),
+        ("\(tone) under the pointer", deep, color.over(surface, opacity: buttons.tintHover)),
+        ("\(tone) pressed", deep, pressed),
+        ("\(tone) held", deep, color.over(pressed, opacity: buttons.holdFill)),
+        ("\(tone) not reached by the hold", deep, pressed),
+      ]
+    }
   }
 
   @Test(arguments: Appearance.allCases)
-  func commandTiersPassAA(_ appearance: Appearance) {
+  func buttonWordsPassAA(_ appearance: Appearance) {
     for (name, text, fill) in Self.pairs(appearance) {
       let ratio = Self.ratio(text, fill)
       #expect(ratio >= Self.minimum, "\(appearance.rawValue) \(name): \(ratio)")

@@ -65,7 +65,7 @@ emergency command tiers from the palette's values (`Swatch`) and fails below 4.5
 | `accent` / `accentText` | Live, brand, running bot, focus | `#0EA5A0` / `#0B766F` | `#2DD4BF` / `#5EEAD4` |
 | `profit` / `profitText` | Gains, verified stop, healthy | `#10B981` / `#047857` | `#34D399` / `#6EE7B7` |
 | `loss` / `lossText` | Losses, missing stop, alarm, destructive | `#EF4444` / `#B91C1C` | `#F87171` / `#FCA5A5` |
-| `lossFill` / `onLoss` | A solid red with text or a symbol on it: a destructive command's glyph tile (white on it 6.5:1 light, 8.3:1 dark) | `#B91C1C` / `#FFFFFF` | `#991B1B` / `#FFFFFF` |
+| `lossFill` / `onLoss` | A solid red with text or a symbol on it: the live activity's alarm (white on it 6.5:1 light, 8.3:1 dark) | `#B91C1C` / `#FFFFFF` | `#991B1B` / `#FFFFFF` |
 | `warning` / `warningText` | Paused, blocked, stale, closed gate, the Sandbox `EnvironmentBadge` | `#F59E0B` / `#B45309` | `#FBBF24` / `#FCD34D` |
 | `info` / `infoText` | Entries, orders, commands in flight | `#3B82F6` / `#1D4ED8` | `#60A5FA` / `#93C5FD` |
 | `highlight` / `highlightText` | Recorded day, BACKLOG | `#8B5CF6` / `#6D28D9` | `#A78BFA` / `#C4B5FD` |
@@ -353,7 +353,6 @@ size unchanged.
 | `miniRing` | 52 | Small gauge ring |
 | `hintMaxWidth` | 260 | Widest hint bubble |
 | `popover` | 340 | Widest a detail popover grows (a live-flow stage's details); it narrows and wraps where the screen is narrower, never clips |
-| `glowRadius` | 8 | Glow under a primary button |
 | `ringHalo` | 60 | Reach of the halo behind a ring |
 | `glassShadowRadius` / `glassShadowOffset` | 7 / 4 | Soft shadow under a glass control (`glassSurface`: back capsule, header icons) |
 | `headerLink` | 24 (Mac) / 30 (iOS) | A card header link's capsule (`HeaderLink`); on iOS its touch target is `touchTarget` |
@@ -375,7 +374,7 @@ size unchanged.
 | `blipScale` / `blipLagSeconds` | ×1.9 / 0.8 s | The radar's two blips: each one's ring (every `pulseSeconds`, ornament) and the second one's lag; also the session now dot's ring, once each time now passes a mark of the session (open, last entry, flatten, close) |
 | `openingSparkDelaySeconds` / `openingSpark` | 0.45 s / ease-out 0.25 s | macOS opening: the level slides in as the letter nearly appears |
 | `cellStagger` | 0.025 s | Delay between the tiles of a grid filling in (Trades calendar, on appear and month change) |
-| `hoverLift` / `cellLift` | 1 pt / 2 pt | Rise of a button, and of a calendar tile, under the pointer (`quick`) |
+| `cellLift` | 2 pt | Rise of a calendar tile under the pointer (`quick`) |
 | `flash` / `flashSeconds` | ease-out 1.6 s | A genuinely new row's tint fading out (journal, not-taken signals), once per row |
 | `tickerSpeed` | 22 pt/s | Event ticker on iPhone, iPad and Mac, whatever the row's length (edges fade over 6% of its width). A finger holding the strip, or the pointer over it on the Mac, stops it where it is. A tap (a click) on an event, moving or still, opens the journal at it with its line marked: iPhone Activity › Journal (a refused entry: Not taken), the Mac's and iPad's Overview journal card (or its sheet when the card hides the line) |
 | `pop` / `popStagger` | spring 0.5 s, damping 0.55 / 0.4 s | A dot popping in (`popIn`): the protection chain's steps, one after another, and again when a step changes |
@@ -625,17 +624,17 @@ still reads it. Every control takes a `Tone`.
 | Control | Use | Look |
 |---|---|---|
 | `Tone` | The meaning of a control | `neutral`, `accent`, `profit`, `loss`, `warning`, `info`, `highlight`, `series` (the ATR pink: a stop-out's tag): each maps to a role's fill and text colour; `Tone.result(_:)` for money |
-| `.buttonStyle(.action(.primary))` | The one main action of a view | `accentFill` with a `sheen` gradient on top, `onAccent` text, accent glow (`Size.glowRadius`), `Radius.medium` |
-| `.action(.secondary)` | Ordinary commands | `surfaceSunken`, `separatorStrong` border, accent border on hover; `role: .destructive` draws it destructive |
+| `.buttonStyle(.action(.primary))` | The one main action of a view | `ButtonFace`, solid `accentFill`, `onAccent` words; `.success` the same in `profit` for the moment it worked |
+| `.action(.secondary)` | The second choice | `ButtonFace`, grey: `textPrimary` at `Buttons.shade`, no border; `role: .destructive` draws it destructive |
 | `.action(.ghost)` | Quiet link-like actions ("Open chart" + `Chevron`) | `accentText`, accent wash on hover or press |
-| `.action(.destructive)` | Destructive actions outside the bot's commands | `lossText` on a `loss` wash and border |
-| sizes | `.compact` (inline), `.regular`, `.large` (phone sheets, at least `Size.touchTarget` tall) | `Typography.buttonCompact` / `button` |
+| `.action(.destructive)` | Destructive actions outside the bot's commands | `ButtonFace` tinted in `loss` |
+| sizes | `.compact` (inline, `Buttons.smallHeight`), `.medium` (a panel's main action), `.regular`, `.large` (phone sheets) | `Typography.buttonCompact` / `Buttons.title`; `Buttons.height` tall (`wideHeight` in a regular width on iOS) |
 | `.buttonStyle(.icon(tone))` | One-symbol actions | `Size.iconButton` circle (`iconButtonCompact`), tone wash and border; needs a `hint` |
 | `.buttonStyle(.glyph)` | A button whose label is its own face (`HeaderIcon`, a bare glyph in a row, a calendar's arrows); never the system's borderless look | No chrome or colour of its own; pressed ×`pressScale` and dimmed to `Opacity.medium`; a label that fades while disabled takes `dimmedWhenDisabled()` |
 | `.buttonStyle(.washPress(color))` | A tile that opens its details (the iOS live flow's stages) | Its colour at `Opacity.wash` behind it while held, ×`pressScale` (none under Reduce Motion) |
 | `.buttonStyle(.titleBar(square:))` (Mac) | The title bar's sidebar, ‹ › and Today | `chipFill`, `separatorStrong` hairline, label `textTertiary`; 32 × 28 pt, radius 7; a titled one as tall with `Space.s` sides |
 | `TodayButton` | The way back to today, wherever a day can be changed | Mac: a titled `.titleBar`; iOS: `.action(.ghost, size: .compact)` |
-| `.buttonStyle(.command(tier))` | The bot's commands (both apps): `.secondary(tone)` pause, resume, cancel orders; `.destructive` close a position, Close all (on iOS the Positions title row's compact `.action(.destructive)` button), stop the bot; `.primary` start the bot | A `Command.glyph` tile (`Command.glyphRadius`) then the title left-aligned, wrapping, never cut; `Command.height` (36 pt Mac, 50 pt iOS; `compact` 32 pt), `Command.radius`, soft shadow. Secondary: `surface`, `separatorStrong` border, glyph in its tone on an `Opacity.glow` tile. Destructive: `loss` wash, `loss` border, `lossText`, solid `lossFill` tile with an `onLoss` glyph. `detail:` puts a few mono words after the title in the command's colour, always whole (the menu bar's Close all: "2 positions", plural forms from the String Catalog). A trailing "…" in a title means it asks first |
+| `ActionCard`, `.buttonStyle(.command(tier))` | The bot's commands (both apps): `.secondary(tone)` pause, resume, cancel orders; `.destructive` close a position, Close all, stop the bot; `.primary` start the bot. A held one is an `ActionCard` | `ButtonFace`: one line, the symbol and the title (wrapping, never cut) in the tone's text on its fill at `Buttons.tint` (`tintHover`, `tintPressed`), no border, tile or gradient; a hold fills it from the leading edge (`holdFill`), and "Hold" follows the title. What it does, what it waits for or why it was refused stands under the button in `Buttons.line`; a pair with one consequence shares one line (`SharedLineCards`). `detail:` puts a few words after the title, always whole ("2 positions"). `size: .small` hugs its title in a card's header. A trailing "…" in a title means it asks first |
 | `CommandColumns(columns:)` | A row of commands | Equal columns, as many as fit each title on one line, down to one per row; one height per row |
 | `ChipFace` / `.buttonStyle(.chip(selected:))` / `.chipFace(selected:)` | Every chip: one of a few choices side by side (position tabs, the Chart's symbols and intervals, zoom, LIVE), a `Menu`'s label (Lab version and day pickers), a symbol's screeners (`small`) | The boards' `.u-chip`: `chipTitle` in `textSecondary` on `surfaceSunken`, `separatorStrong` hairline, `Radius.chip` (6 pt), `Space.xs` × `Space.s` padding; selected: `textPrimary`, outlined in its tone with an `Opacity.wash` wash; `small`: `chipSmallTitle`, `Space.xxs` × 6 pt; on iOS at least 32 pt tall, answering taps over `Size.touchTarget` |
 | `SegmentSwitch` | The one segmented switch of both apps (the iOS Activity panes, the Chart range and type, the Lab replay span, Watching closely sort, the Mac theme); never `Picker(.segmented)` (rule `controls`) | The boards' `.u-seg`: segments on a `surface` track with a `separator` hairline, 12 pt corners, 3 pt padding, `Space.xs` gaps; titles `segment` in `textTertiary`, wrapping rather than cut, an optional 12 pt `DesignGlyph` before; chosen: `textPrimary` on a 9 pt `surfaceSunken` tile with a `separatorStrong` line under it; at least 32 pt (iOS) / 28 pt (Mac) tall; `fit:` sizes segments to their titles; on iOS each segment answers taps over 44 pt. `init(options:shown:)` shows a choice made elsewhere (the iPhone Settings environment: Sandbox \| Production): nothing to tap; an option with `locked:` carries `lock.fill` and a dashed `separatorStrong` edge in `textQuaternary` |

@@ -2,14 +2,13 @@ import SwiftUI
 
 // MARK: - buttons
 
-/// The apps' text button, as the button library draws it (mockup page "common", board ButtonLib).
-/// `primary` is the one main action of a view (an accent fill with a soft glow), `secondary` the
-/// second choice on a sunken surface, `link` a card link in a small blue capsule whose title ends
-/// in "›" (`Chevron`), `ghost` a quiet action in the accent colour, `destructive` an action that
-/// closes positions or stops the bot, `success` a primary whose action has just worked ("Connected",
-/// board ConnState: green, for the moment before it leaves). A `secondary` button given `role: .destructive` draws as
-/// `destructive`. Primary and secondary at `regular` and `large` are `Tokens.Buttons.height` tall
-/// with `Tokens.Buttons.radius` corners. Bot commands are action cards (`ActionCard`), not these.
+/// The apps' text button, on the shared `ButtonFace` (mockup board ButtonLib): one line, flat, no
+/// border. `primary` is the one main action of a view (solid in the accent), `secondary` the second
+/// choice (grey), `destructive` an action that closes positions or stops the bot (tinted red),
+/// `success` a primary whose action has just worked ("Connected", board ConnState: green, for the
+/// moment before it leaves), `ghost` a quiet action in the accent colour, `link` a card link in a
+/// small blue capsule whose title ends in "›" (`Chevron`). A `secondary` button given
+/// `role: .destructive` draws as `destructive`. Bot commands are action cards (`ActionCard`), not these.
 public struct ActionButtonStyle: ButtonStyle {
   public enum Kind: Sendable, Hashable, CaseIterable {
     case primary, secondary, ghost, link, destructive, success
@@ -49,128 +48,85 @@ private struct ActionButtonBody: View {
   let size: ActionButtonStyle.Size
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-    label
-      .font(font)
-      .foregroundStyle(foreground)
-      .padding(.horizontal, horizontalPadding)
-      .padding(.vertical, kind == .link ? 0 : verticalPadding)
-      .frame(minHeight: minHeight)
-      .background { fill(shape) }
-      .overlay { shape.strokeBorder(border, lineWidth: Tokens.Stroke.thin) }
-      .shadow(color: kind == .primary && enabled ? Palette.accent.opacity(Tokens.Opacity.faint) : .clear,
-        radius: Tokens.Size.glowRadius, y: Tokens.Space.xxs)
-      .contentShape(shape)
+    drawn
       .touchReach()
-      .opacity(enabled ? 1 : Tokens.Opacity.faint)
-      .scaleEffect(configuration.isPressed ? Tokens.Motion.pressScale : 1)
-      // Under the pointer an enabled button lifts a point, as the design's buttons do.
-      .offset(y: lifted ? -Tokens.Motion.hoverLift : 0)
+      .inFlightBehaviour(inFlight)
+  }
+
+  @ViewBuilder private var drawn: some View {
+    if let look {
+      label(spinner: look.ink(deep: false))
+        .font(small ? Tokens.Typography.buttonCompact : Tokens.Buttons.title)
+        .modifier(ButtonFace(look: look, pressed: configuration.isPressed, enabled: enabled,
+          answers: inFlight == nil, height: size == .compact ? Tokens.Buttons.smallHeight : nil,
+          side: small ? Tokens.Buttons.smallSide : Tokens.Buttons.side))
+    } else {
+      quiet
+    }
+  }
+
+  /// A ghost button and a card link: words in their colour, on a wash only while lit (the link's
+  /// capsule always has one).
+  private var quiet: some View {
+    let link = kind == .link
+    let color = link ? Palette.infoText : Palette.accentText
+    let shape = RoundedRectangle(cornerRadius: link ? Tokens.Buttons.linkHeight / 2 : Tokens.Buttons.radius,
+      style: .continuous)
+    return label(spinner: color)
+      .font(link ? Tokens.Buttons.link : small ? Tokens.Typography.buttonCompact : Tokens.Buttons.title)
+      .foregroundStyle(color)
+      .padding(.horizontal, Tokens.Buttons.smallSide)
+      .padding(.vertical, link ? 0 : Tokens.Space.xs)
+      .frame(minHeight: quietHeight)
+      .background { shape.fill(quietFill) }
+      .contentShape(shape)
+      .opacity(enabled ? 1 : Tokens.Buttons.disabledOpacity)
       .animation(Tokens.Motion.quick, value: configuration.isPressed)
       .animation(Tokens.Motion.quick, value: hovered)
       .onHover { hovered = $0 }
-      .inFlightBehaviour(inFlight)
   }
 
   /// In flight a button is off but drawn as on: the spinner in it says why nothing answers.
   private var enabled: Bool { isEnabled || inFlight != nil }
+  private var active: Bool { enabled && (hovered || configuration.isPressed) }
+  private var small: Bool { size == .compact || size == .medium }
+
+  /// How a filled kind is filled; nil for the quiet ones.
+  private var look: ButtonLook? {
+    switch kind {
+    case .primary: .solid(fill: Palette.accentFill, ink: Palette.onAccent)
+    case .success: .solid(fill: Palette.profit, ink: Palette.onAccent)
+    case .secondary: .neutral
+    case .destructive: .tinted(.loss)
+    case .ghost, .link: nil
+    }
+  }
+
+  private var quietFill: Color {
+    if kind == .link {
+      return Palette.info.opacity(active ? Tokens.Buttons.linkWashActive : Tokens.Buttons.linkWash)
+    }
+    return active ? Palette.accent.opacity(Tokens.Opacity.wash) : .clear
+  }
+
+  private var quietHeight: CGFloat? {
+    if kind == .link { return Tokens.Buttons.linkHeight }
+    return size == .large ? Tokens.Size.touchTarget : nil
+  }
 
   /// The button's label; in flight the spinner and the in-progress words in its place, whatever
   /// the label was (a `Label` or a title alone), the button keeping at least the label's size.
-  @ViewBuilder private var label: some View {
+  @ViewBuilder private func label(spinner: Color) -> some View {
     if let inFlight {
       ZStack {
         configuration.label.labelStyle(ControlLabelStyle()).hidden()
         HStack(spacing: Tokens.Space.xs) {
-          Spinner(color: foreground)
+          Spinner(color: spinner)
           inFlight
         }
       }
     } else {
       configuration.label.labelStyle(ControlLabelStyle())
-    }
-  }
-
-  private var active: Bool { enabled && (hovered || configuration.isPressed) }
-
-  /// A link is a capsule; every other kind the library's rounded rectangle.
-  private var radius: CGFloat {
-    kind == .link ? Tokens.Buttons.linkHeight / 2 : Tokens.Buttons.radius
-  }
-
-  private var font: Font {
-    if kind == .link { return Tokens.Buttons.link }
-    return size == .compact || size == .medium ? Tokens.Typography.buttonCompact : Tokens.Buttons.title
-  }
-
-  /// A link is always `Tokens.Buttons.linkHeight` tall; primary and secondary at regular and large
-  /// sizes the library's button height; the rest their content's.
-  private var minHeight: CGFloat? {
-    if kind == .link { return Tokens.Buttons.linkHeight }
-    switch size {
-    case .regular: return kind == .ghost ? nil : Tokens.Buttons.height
-    case .large: return kind == .ghost ? Tokens.Size.touchTarget : Tokens.Buttons.height
-    case .compact, .medium: return nil
-    }
-  }
-  private var lifted: Bool { enabled && hovered && !configuration.isPressed }
-
-  @ViewBuilder private func fill(_ shape: RoundedRectangle) -> some View {
-    switch kind {
-    case .primary:
-      shape.fill(Palette.accentFill)
-        .overlay(shape.fill(LinearGradient(
-          colors: [Palette.sheen.opacity(active ? Tokens.Opacity.glow : Tokens.Opacity.wash), .clear],
-          startPoint: .top, endPoint: .bottom)))
-    case .secondary:
-      shape.fill(Palette.surfaceSunken)
-    case .ghost:
-      shape.fill(active ? Palette.accent.opacity(Tokens.Opacity.wash) : .clear)
-    case .link:
-      shape.fill(Palette.info.opacity(active ? Tokens.Buttons.linkWashActive : Tokens.Buttons.linkWash))
-    case .destructive:
-      shape.fill(Palette.loss.opacity(active ? Tokens.Opacity.glow : Tokens.Opacity.wash))
-    case .success:
-      shape.fill(Palette.profit)
-    }
-  }
-
-  private var foreground: Color {
-    switch kind {
-    case .primary, .success: return Palette.onAccent
-    case .secondary: return Palette.textPrimary
-    case .ghost: return Palette.accentText
-    case .link: return Palette.infoText
-    case .destructive: return Palette.lossText
-    }
-  }
-
-  private var border: Color {
-    switch kind {
-    case .primary: return Palette.accentFill
-    case .success: return Palette.profit
-    case .secondary: return active ? Palette.accent.opacity(Tokens.Opacity.border) : Palette.separatorStrong
-    case .ghost, .link: return .clear
-    case .destructive: return Palette.loss.opacity(Tokens.Opacity.border)
-    }
-  }
-
-  private var horizontalPadding: CGFloat {
-    if kind == .link { return Tokens.Space.s + Tokens.Space.xxs }
-    switch size {
-    case .compact: return Tokens.Space.s
-    case .medium: return Tokens.Space.s + Tokens.Space.xxs
-    case .regular: return Tokens.Space.m
-    case .large: return Tokens.Space.l
-    }
-  }
-
-  private var verticalPadding: CGFloat {
-    switch size {
-    case .compact: return Tokens.Space.xs
-    case .medium: return Tokens.Space.xs + Tokens.Space.xxs
-    case .regular: return Tokens.Space.s
-    case .large: return Tokens.Space.m
     }
   }
 }

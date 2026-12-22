@@ -5,7 +5,7 @@ import Foundation
 
 extension L10n {
   static var buttonHold: LocalizedStringResource {
-    LocalizedStringResource("kit.button.hold", defaultValue: "HOLD", bundle: bundle)
+    LocalizedStringResource("kit.button.hold", defaultValue: "Hold", bundle: bundle)
   }
   static var buttonWaiting: LocalizedStringResource {
     LocalizedStringResource("kit.button.waiting", defaultValue: "Waiting for the bot", bundle: bundle)

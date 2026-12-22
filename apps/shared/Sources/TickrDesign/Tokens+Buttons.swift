@@ -85,7 +85,7 @@ public extension Tokens {
     /// How far a tinted button's words move to the primary text while its fill is deeper.
     public static let deepInk = 0.25
     /// The hold's fill over the tint.
-    public static let holdFill = 0.26
+    public static let holdFill = 0.20
     /// The grey button's fill in the primary text: at rest, under the pointer, pressed.
     public static let shade = 0.08
     public static let shadeHover = 0.13

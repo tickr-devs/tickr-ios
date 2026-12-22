@@ -205,6 +205,20 @@ struct BotControls: View {
   static let columns = 2
 
   var body: some View {
+    // Pause and Stop leave the positions' stops at the broker alike: one line says it for both.
+    if model.botCards == .entriesAndStop, model.shownPauseAction == .pauseEntries, model.status?.botState == .running {
+      let pause = CommandPress.command(BotAction.pauseEntries.command)
+      let stop = model.stopCard
+      SharedLineCards(CommandCardText.stopLine, members: [
+        .init(pause, busyLine: model.phase(.pauseEntries) == .loading ? model.desk.line(pause) : nil),
+        .init(stop.press, busyLine: stop.phase == .loading ? stop.line : nil),
+      ]) { cards }
+    } else {
+      cards
+    }
+  }
+
+  private var cards: some View {
     CommandColumns(columns: Self.columns) {
       // A stopped bot has nothing to pause: Start stands there. A recorded day keeps the two
       // cards, off.

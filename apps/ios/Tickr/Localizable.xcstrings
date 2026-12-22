@@ -4964,23 +4964,6 @@
         }
       }
     },
-    "control.stopsStay" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Broker stops stay in place"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los stops del bróker siguen en su lugar"
-          }
-        }
-      }
-    },
     "control.title" : {
       "extractionState" : "manual",
       "localizations" : {

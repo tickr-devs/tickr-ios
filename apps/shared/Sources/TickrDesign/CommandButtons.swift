@@ -57,7 +57,7 @@ private struct CommandButtonBody: View {
   var body: some View {
     let small = size == .small
     configuration.label
-      .labelStyle(CommandLabelStyle(detail: detail, inFlight: inFlight))
+      .labelStyle(CommandLabelStyle(detail: detail, inFlight: inFlight, ink: look.ink(deep: false)))
       .font(small ? Tokens.Typography.buttonCompact : Tokens.Buttons.title)
       // In flight a command is off but drawn as on: the spinner in it says why nothing answers.
       .modifier(ButtonFace(look: look, pressed: configuration.isPressed, enabled: isEnabled || inFlight != nil,
@@ -80,10 +80,11 @@ private struct CommandButtonBody: View {
 private struct CommandLabelStyle: LabelStyle {
   let detail: Text?
   let inFlight: Text?
+  let ink: Color
 
   func makeBody(configuration: Configuration) -> some View {
     ButtonWords(detail: inFlight == nil ? detail : nil) {
-      if inFlight != nil { Spinner() } else { configuration.icon }
+      if inFlight != nil { Spinner(color: ink) } else { configuration.icon }
     } title: {
       if let inFlight { inFlight } else { configuration.title }
     }

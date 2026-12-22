@@ -259,10 +259,6 @@ enum L10n {
   }
 
   enum Control {
-    /// Under the bot's state in the power menu: no command there touches a broker stop.
-    static var stopsStay: LocalizedStringResource {
-      LocalizedStringResource("control.stopsStay", defaultValue: "Broker stops stay in place", bundle: L10n.bundle)
-    }
     static var startBot: LocalizedStringResource {
       LocalizedStringResource("control.startBot", defaultValue: "Start bot", bundle: L10n.bundle)
     }

@@ -6,7 +6,7 @@ import TickrKit
 /// The button library's action card and hold policy.
 @MainActor
 @Suite struct ActionCardTests {
-  @Test("Only a card that must be held, and can be now, shows HOLD")
+  @Test("Only a card that must be held, and can be now, shows Hold")
   func pressTag() {
     let text = Text(ButtonText.hold)
     let held = ActionCard(text, done: text, consequence: text, symbol: Symbols.passed, tone: .accent,
@@ -84,19 +84,4 @@ import TickrKit
     #expect(Tokens.Hold.closeAllSeconds == Tokens.Hold.liveOnSeconds)
     #expect(Tokens.Hold.rollbackSeconds < Tokens.Hold.startSeconds)
   }
-
-  /// The tile's symbol is a graphic: 3:1 against its fill (WCAG 1.4.11).
-  @Test("The tile's ink reads on every action tone's fill in both appearances",
-    arguments: PaletteContrastTests.Appearance.allCases)
-  func tileContrast(_ appearance: PaletteContrastTests.Appearance) {
-    let ink = PaletteContrastTests.RGB(Swatch.onActionTile, appearance)
-    let fills: [(String, Swatch)] = [("accent", .accent), ("warning", .warning), ("loss", .loss), ("highlight", .highlight)]
-    for (name, fill) in fills {
-      let ratio = PaletteContrastTests.ratio(ink, PaletteContrastTests.RGB(fill, appearance))
-      #expect(ratio >= Self.graphicMinimum, "\(appearance.rawValue) \(name): \(ratio)")
-    }
-  }
-
-  /// WCAG non-text contrast.
-  static let graphicMinimum = 3.0
 }

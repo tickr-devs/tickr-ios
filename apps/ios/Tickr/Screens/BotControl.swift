@@ -58,7 +58,7 @@ struct BotControl: ViewModifier {
     .background(Palette.background)
   }
 
-  /// The bot's state, one line on broker stops, Pause (or Resume) and Stop the bot, then Cancel.
+  /// The bot's state, Pause (or Resume) and Stop the bot, then Cancel.
   @ViewBuilder private var controls: some View {
     HStack(spacing: Tokens.Space.s) {
       StateGlyph(stateSymbol, tone: stateTone, label: title, live: model.status?.botState == .running,
@@ -67,10 +67,6 @@ struct BotControl: ViewModifier {
         .font(Tokens.Typography.headline)
         .foregroundStyle(Palette.textPrimary)
     }
-    Label { Text(L10n.Control.stopsStay) } icon: { Image(systemName: StopState.levelSymbol) }
-      .font(Tokens.Typography.footnote)
-      .foregroundStyle(Palette.textTertiary)
-      .fixedSize(horizontal: false, vertical: true)
     if let refusal = model.stopRefusal {
       // A refused close-and-stop: its cause, and the controls are back.
       Text(verbatim: refusal)
@@ -85,8 +81,23 @@ struct BotControl: ViewModifier {
       case .start: StartBotCard()
       case .stop: StopBotCard(press: pressStop)
       case .entriesAndStop:
-        if let status = model.status { EntriesCard(status: status) }
-        StopBotCard(press: pressStop)
+        if let status = model.status, EntriesCard.pausing(status, model) {
+          // Both leave the positions' stops at the broker: one line says it for both.
+          let pause = CommandPress.command(.entryStop(on: true))
+          let stop = model.stopCard
+          SharedLineCards(CommandCardText.stopLine, members: [
+            .init(pause, busyLine: model.phase(.entryStop(on: true)) == .loading ? model.desk.line(pause) : nil),
+            .init(stop.press, busyLine: stop.phase == .loading ? stop.line : nil),
+          ]) {
+            VStack(spacing: Tokens.Space.s) {
+              EntriesCard(status: status)
+              StopBotCard(press: pressStop)
+            }
+          }
+        } else {
+          if let status = model.status { EntriesCard(status: status) }
+          StopBotCard(press: pressStop)
+        }
       case .none: EmptyView()
       }
     }
@@ -198,6 +209,8 @@ struct EntriesCard: View {
   @Environment(AppModel.self) private var model
   let status: StatusV1
 
+  private var pausing: Bool { Self.pausing(status, model) }
+
   var body: some View {
     let command = OperatorCommand.entryStop(on: pausing)
     let phase = model.phase(command)
@@ -223,7 +236,7 @@ struct EntriesCard: View {
   }
 
   /// Pause shows while entries run, Resume while they are paused; the one just pressed stays.
-  private var pausing: Bool {
+  static func pausing(_ status: StatusV1, _ model: AppModel) -> Bool {
     if model.phase(.entryStop(on: true)) != .ready { return true }
     if model.phase(.entryStop(on: false)) != .ready { return false }
     return !status.entryStop
