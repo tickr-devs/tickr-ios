@@ -298,7 +298,7 @@ struct BotCommandCard: View {
     switch action {
     case .pauseEntries, .resumeEntries: model.stopCard.phase != .ready
     case .flatten: close?.rests ?? false
-    case .closeAll: model.positions.allSatisfy { model.status?.isClosing($0.symbol) ?? false }
+    case .closeAll: model.closeAllRests
     default: false
     }
   }

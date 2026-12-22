@@ -137,7 +137,9 @@ import Testing
     #expect(ended.count == 1 && !follow.followsStart)
   }
 
-  @Test func closingOnePositionIsNotNamedCloseAll() {
+  @Test func noticesNameTheCommandAsItsButtonDoes() {
+    #expect(Board.commandTitle(for: .cancelEntry("ABCD")).contains("ABCD"))
+    #expect(Board.commandTitle(for: .emergency) == Board.commandTitle(.flatten))
     #expect(Board.commandTitle(for: OperatorCommand.flattenSymbol("ABCD")).contains("ABCD"))
     #expect(Board.commandTitle(for: OperatorCommand.flatten) == Board.commandTitle(.flatten))
   }

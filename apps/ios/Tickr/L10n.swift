@@ -240,14 +240,13 @@ enum L10n {
     /// A send whose answer was lost: its key is kept, so pressing it again cannot queue it twice.
     static func outcomeUnknown(_ command: String, _ cause: String) -> LocalizedStringResource {
       LocalizedStringResource("notice.outcomeUnknown",
-        // swiftlint:disable:next line_length
-        defaultValue: "\(command): no answer from the server (\(cause)). Checking whether it was queued; pressing it again cannot queue it twice.",
+        defaultValue: "\(command): not confirmed yet (\(cause)). Checking; pressing it again cannot queue it twice.",
         bundle: L10n.bundle)
     }
     /// The receipt of a lost send says it never reached the queue.
     static func notQueued(_ command: String) -> LocalizedStringResource {
       LocalizedStringResource("notice.notQueued",
-        defaultValue: "\(command) was not queued: the server never received it. Send it again if you still want it.",
+        defaultValue: "\(command) was not queued. Send it again if you still want it.",
         bundle: L10n.bundle)
     }
     /// A lost send whose outcome can no longer be read: too old to check, or the server keeps no receipts.

@@ -57,6 +57,18 @@ import TickrKit
     #expect(desk.close(of: "NEXT", sending: nil, open).symbol == "NEXT", "still open: not sold")
   }
 
+  @Test("A position is never closed by two cards at once")
+  func closesRestEachOther() throws {
+    let desk = CommandDesk()
+    let open = try response("running")
+    let positions = try #require(open.status?.positions)
+    let symbol = try #require(positions.first?.symbol)
+    #expect(desk.close(of: symbol, sending: .emergency, open).rests)
+    #expect(!desk.close(of: symbol, sending: nil, open).rests)
+    #expect(!desk.closeAllRests(sending: nil, open))
+    #expect(desk.closeAllRests(sending: .flattenSymbol(symbol), open) == (positions.count == 1))
+  }
+
   @Test("What went wrong stays under its card until the next press")
   func notes() {
     let desk = CommandDesk()

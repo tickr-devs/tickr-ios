@@ -44,7 +44,9 @@ struct StopStepsSection: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       StopStepsList(rows, event: model.status?.writtenAt)
-      if rows.last?.phase == .done {
+      // Start waits until the stop has shown that it is done: it lands where the stop was held, and a
+      // repeated hold must not start the bot again.
+      if rows.last?.phase == .done, model.stopCard.phase == .ready {
         OverviewStartButton()
       }
     }

@@ -33,16 +33,20 @@ struct StopChoicePane: View {
   var body: some View {
     let list = symbols.formatted(.list(type: .and))
     VStack(spacing: Tokens.Space.m) {
-      Text(StopText.chooseTitle(symbols.count))
+      // Once an answer is on its way nothing is left to choose: its name stands there instead.
+      Text(sent.map { $0 == .stopBotMode(.leaveOpen) ? StopText.leaveOpen : StopText.closeAndStop }
+        ?? StopText.chooseTitle(symbols.count))
         .font(Tokens.Typography.headline)
         .foregroundStyle(Palette.textPrimary)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-      Text(StopText.chooseBody(list))
-        .font(Tokens.Typography.subheadline)
-        .foregroundStyle(Palette.textTertiary)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
+      if sent == nil {
+        Text(StopText.chooseBody(list))
+          .font(Tokens.Typography.subheadline)
+          .foregroundStyle(Palette.textTertiary)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+      }
       answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen, done: CommandCardText.stopDone,
         detail: StopText.leaveOpenDetail, symbol: Self.leaveSymbol, tone: .warning, press: .tap)
         .accessibilityIdentifier(AccessibilityID.stopLeaveOpen)
@@ -58,6 +62,12 @@ struct StopChoicePane: View {
       .buttonStyle(.action(.secondary, size: .large))
       .accessibilityIdentifier(AccessibilityID.botControlCancel)
     }
+  }
+
+  /// The answer on its way or just done; nil while the question stands.
+  private var sent: OperatorCommand? {
+    let answers: [OperatorCommand] = [.stopBotMode(.leaveOpen), .stopBotMode(.closeAndStop)]
+    return answers.first { model.phase($0) != .ready }
   }
 
   private func answer(
@@ -89,7 +99,9 @@ struct StopStepsPane: View {
         .font(Tokens.Typography.headline)
         .foregroundStyle(Palette.textPrimary)
       StopStepsList(rows, event: model.status?.writtenAt)
-      if rows.last?.phase == .done {
+      // Start waits until the stop has shown that it is done: it lands where the stop was held, and a
+      // repeated hold must not start the bot again.
+      if rows.last?.phase == .done, model.stopCard.phase == .ready {
         StartBotCard()
       }
       Button(action: done) {
