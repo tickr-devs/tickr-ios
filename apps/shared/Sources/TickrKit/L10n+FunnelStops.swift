@@ -36,7 +36,7 @@ public enum FunnelStopText {
     LocalizedStringResource("kit.funnelStops.waiting", defaultValue: "\(count) of \(total) stops waiting for the broker",
       bundle: L10n.bundle)
   }
-  /// Stop records the bot could not read, in the words of a missing stop: "1 of 9 positions has no
+  /// Missing stops, and stop records the bot could not read: "1 of 9 positions has no
   /// stop", or "2 of 9 positions have no stop".
   public static func unknown(_ count: Int, of total: Int) -> LocalizedStringResource {
     count == 1
@@ -61,6 +61,8 @@ public enum FunnelStopText {
       LocalizedStringResource("kit.funnelStops.chip.bot", defaultValue: "**\(count)** by bot", bundle: L10n.bundle)
     case .refused:
       LocalizedStringResource("kit.funnelStops.chip.refused", defaultValue: "**\(count)** refused", bundle: L10n.bundle)
+    case .missing:
+      LocalizedStringResource("kit.funnelStops.chip.missing", defaultValue: "**\(count)** missing", bundle: L10n.bundle)
     case .waiting:
       LocalizedStringResource("kit.funnelStops.chip.waiting", defaultValue: "**\(count)** waiting", bundle: L10n.bundle)
     case .unknown:

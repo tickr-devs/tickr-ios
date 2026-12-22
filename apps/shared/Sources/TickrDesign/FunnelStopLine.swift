@@ -18,17 +18,18 @@ extension FunnelStops.Kind {
     case .broker: StopState.verifiedSymbol
     case .bot: Self.botSymbol
     case .refused: Self.refusedSymbol
+    case .missing: StopState.missingSymbol
     case .waiting: StopState.pendingSymbol
     case .unknown: StopState.unknownSymbol
     }
   }
 
-  /// Green at the broker, teal by the bot, red refused or unknown, amber waiting.
+  /// Green at the broker, teal by the bot, red refused, missing or unknown, amber waiting.
   public var tone: Tone {
     switch self {
     case .broker: .profit
     case .bot: .accent
-    case .refused, .unknown: .loss
+    case .refused, .missing, .unknown: .loss
     case .waiting: .warning
     }
   }

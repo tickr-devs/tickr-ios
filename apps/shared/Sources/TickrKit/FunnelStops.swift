@@ -11,6 +11,8 @@ public struct FunnelStops: Hashable, Sendable {
   public enum Kind: Int, CaseIterable, Sendable, Comparable {
     /// The broker refused the stop.
     case refused
+    /// The position has no stop at all.
+    case missing
     /// Sent and not confirmed by the broker yet.
     case waiting
     /// The bot's record of the stop could not be read.
@@ -20,13 +22,14 @@ public struct FunnelStops: Hashable, Sendable {
     /// Watched by the bot, outside the hours the broker's stops act.
     case bot
 
-    /// An open position's stop as the status reads it: a missing stop shows with the unknown ones.
+    /// An open position's stop as the status reads it.
     public init(_ state: StopState) {
       switch state {
       case .verified: self = .broker
       case .watched: self = .bot
       case .pending: self = .waiting
-      case .missing, .unknown: self = .unknown
+      case .missing: self = .missing
+      case .unknown: self = .unknown
       }
     }
 
@@ -92,7 +95,7 @@ public struct FunnelStops: Hashable, Sendable {
     return switch problem.kind {
     case .refused: FunnelStopText.refused(problem.count, of: total)
     case .waiting: FunnelStopText.waiting(problem.count, of: total)
-    case .unknown, .broker, .bot: FunnelStopText.unknown(problem.count, of: total)
+    case .missing, .unknown, .broker, .bot: FunnelStopText.unknown(problem.count, of: total)
     }
   }
 }
