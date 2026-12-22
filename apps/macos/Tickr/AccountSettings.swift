@@ -7,8 +7,6 @@ import TickrKit
 struct AccountAvatar: View {
   /// SF Symbol shown when the account's email is not known.
   private static let personSymbol = "person.fill"
-  /// The letter's share of the tile's side.
-  private static let letterShare: CGFloat = 0.44
   /// Side of the amber dot and the width of the ring that parts it from the tile, in points.
   private static let dot: CGFloat = 9
   private static let dotRing: CGFloat = 2
@@ -26,7 +24,7 @@ struct AccountAvatar: View {
         Image(systemName: Self.personSymbol)
       }
     }
-    .font(.system(size: side * Self.letterShare, weight: .bold))
+    .font(Tokens.Typography.avatar(side: side))
     .foregroundStyle(Palette.accentText)
     .frame(width: side, height: side)
     .background(Palette.accent.opacity(Tokens.Opacity.glow), in: Circle())
