@@ -109,7 +109,123 @@ struct ChartView: View {
     let recoveries: Int
   }
 
+  @Environment(\.fullChart) private var fullChart
+  /// The whole-screen chart's side column is open (the iPhone's `ChartTab` keeps the same key).
+  @AppStorage(Keys.fullSide) private var fullSide = true
+  /// The whole-screen chart's symbols are open.
+  @State private var choosesSymbol = false
+
+  /// The chart fills the whole screen.
+  private var full: Bool { fullChart?.wrappedValue == true }
+
   var body: some View {
+    // One container for both, so the reads and the zoom outlive the change.
+    ZStack(alignment: .top) {
+      if full { fullScreen } else { screen }
+    }
+    // A range and interval kept from before the period row (five days, a year of weeks) show as
+    // the minutes chip's choice instead.
+    .onAppear {
+      if period == nil { choose(.minutes(shownMinutes)) }
+    }
+    // Back from a cut: a chart whose read failed while the link was down is read again at once
+    // (a recorded day or a daily range has no next reload of its own).
+    .onChange(of: model.connectionState.failure == nil) { _, up in
+      if up, chart.error != nil { recoveries += 1 }
+    }
+    .task(id: LoadKey(
+      endpoint: model.endpoint, symbol: symbol, day: model.shownDay, live: model.isLive, range: range,
+      interval: interval, recoveries: recoveries)
+    ) {
+      await keepLoading()
+    }
+    // The bot's newest minutes over the live day's market data (every range reaches today).
+    .task(id: LiveMinutesKey(endpoint: model.endpoint, symbol: symbol, live: model.isLive)) {
+      guard model.isLive, let symbol else {
+        chart.forgetLiveMinutes()
+        return
+      }
+      await chart.followLiveMinutes(endpoint: model.endpoint, symbol: symbol)
+    }
+    // Scrolled back to within a screen of the first candle while zoomed in: the page before it is
+    // read and put in front, beyond one day.
+    .onChange(of: viewport.position) { readOlderNearStart() }
+    #if os(iOS)
+    .toolbarVisibility(full ? .hidden : .automatic, for: .navigationBar)
+    #endif
+  }
+
+  /// The chart on the whole screen: one line on top, the chart beside its side column, and the
+  /// period row under them.
+  private var fullScreen: some View {
+    VStack(spacing: Tokens.Space.s) {
+      FullChartBar(
+        symbol: symbol, stats: FullChartStats(candles: plot?.candles ?? [], previousClose: previousClose, quote: quote),
+        choosing: $choosesSymbol, close: { fullChart?.wrappedValue = false },
+        quote: { fullQuote },
+        symbols: { popover in
+          FullChartSymbolList(symbols: symbols, selected: symbol, open: Set(model.positionSymbols), popover: popover,
+            pick: { picked = $0 }, close: { choosesSymbol = false })
+        },
+        status: {
+          HStack(spacing: Tokens.Space.s) {
+            // The bar that shows the link's state is away.
+            ConnectionStatus(compact: true)
+            // Nothing on screen is live while the link is down or no candle is drawn.
+            if model.isLive, plot != nil, model.connectionState.failure == nil {
+              FullChartLive(event: chart.newestBar, botClockOffset: model.botClockOffset)
+            }
+          }
+        })
+      FullChartRule()
+      HStack(spacing: .zero) {
+        content
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+          .clipped()
+        FullChartSide(quote: quote, position: model.positions.first { $0.id == symbol }?.position,
+          trades: model.shownTrades.filter { $0.symbol == symbol }, today: model.isLive, open: fullSide) {
+          fullSide.toggle()
+        }
+      }
+      FullChartRule()
+      controls
+    }
+    .padding(.horizontal, Tokens.Space.l)
+    .padding(.vertical, Tokens.Space.s)
+    .background { Palette.surface.ignoresSafeArea() }
+  }
+
+  /// The price and the day's change under the symbol, in the change's colour; as skeleton while the
+  /// bars load.
+  private var fullQuote: some View {
+    let price = plot?.candles.last.map { livePrice ?? $0.close }
+    let change = price.flatMap(dayChange)
+    return HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      Text(verbatim: Money.price(price ?? SkeletonSample.price))
+        .font(Tokens.Typography.calloutMono.bold())
+        .skeleton(price == nil, .value)
+      if let change {
+        Text(verbatim: Percent.signed(fraction: change))
+          .font(Tokens.Typography.captionMono)
+      }
+    }
+    .foregroundStyle(change.map { Palette.result($0) } ?? Palette.textPrimary)
+  }
+
+  /// The shown symbol's live bid and ask while the live day is shown.
+  private var quote: LivePrice? {
+    guard model.isLive, let symbol else { return nil }
+    return model.livePrice(symbol)
+  }
+
+  /// The shown symbol's previous close while the chart shows the live day.
+  private var previousClose: Decimal? {
+    guard model.isLive, showsDay, let symbol else { return nil }
+    return DayChange.previousClose(symbol, flow: model.flow)
+  }
+
+  /// The chart with its header, controls and history scroller, and the rail beside it.
+  private var screen: some View {
     // The rail as a fixed-width pane beside the chart, not an `.inspector` split: on macOS 27
     // every split-view form (nested in the screen, or a column of the window) let the columns'
     // least sizes and safe areas resize each other inside AppKit's layout pass until it threw
@@ -144,33 +260,6 @@ struct ChartView: View {
     }
     .padding(Tokens.Space.l)
     .animation(Tokens.Motion.standard, value: showDecisions)
-    // A range and interval kept from before the period row (five days, a year of weeks) show as
-    // the minutes chip's choice instead.
-    .onAppear {
-      if period == nil { choose(.minutes(shownMinutes)) }
-    }
-    // Back from a cut: a chart whose read failed while the link was down is read again at once
-    // (a recorded day or a daily range has no next reload of its own).
-    .onChange(of: model.connectionState.failure == nil) { _, up in
-      if up, chart.error != nil { recoveries += 1 }
-    }
-    .task(id: LoadKey(
-      endpoint: model.endpoint, symbol: symbol, day: model.shownDay, live: model.isLive, range: range,
-      interval: interval, recoveries: recoveries)
-    ) {
-      await keepLoading()
-    }
-    // The bot's newest minutes over the live day's market data (every range reaches today).
-    .task(id: LiveMinutesKey(endpoint: model.endpoint, symbol: symbol, live: model.isLive)) {
-      guard model.isLive, let symbol else {
-        chart.forgetLiveMinutes()
-        return
-      }
-      await chart.followLiveMinutes(endpoint: model.endpoint, symbol: symbol)
-    }
-    // Scrolled back to within a screen of the first candle while zoomed in: the page before it is
-    // read and put in front, beyond one day.
-    .onChange(of: viewport.position) { readOlderNearStart() }
   }
 
   /// Reads the page before the first candle when the zoomed window is within one screen of it,
@@ -411,9 +500,10 @@ struct ChartView: View {
   private var tools: some View {
     HStack(spacing: Tokens.Space.xs) {
       zoomButtons
-      decisionsToggle
+      // The whole screen has its own side column and live mark.
+      if !full { decisionsToggle }
       // LIVE claims fresh bars: never while a read failed or the link to the bot is down.
-      if model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil { livePill }
+      if !full && model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil { livePill }
     }
     .fixedSize()
   }
@@ -750,6 +840,7 @@ private struct LoadingChart: View {
   let caption: LocalizedStringResource
   /// Study panes enabled (volume, MACD, RSI, stochastic, OBV, ATR).
   let studies: Int
+  @Environment(\.fullChart) private var fullChart
 
   /// The silhouette's candles and the price pane's grid lines across and down, as the board's.
   static let candles = 60
@@ -760,7 +851,7 @@ private struct LoadingChart: View {
 
   var body: some View {
     Skeleton(nil) {
-      PaneStack {
+      PaneStack(fills: fullChart?.wrappedValue == true) {
         SkeletonCandles(candles: Self.candles, rows: Self.rows, columns: Self.columns, axisWidth: Self.axis,
           showsTime: studies == 0, builds: true)
         ForEach(0..<studies, id: \.self) { index in

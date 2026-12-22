@@ -28,6 +28,8 @@ public struct RegularScreens: View {
   /// The shown section, kept by the app across its layouts: folding a Duo or narrowing an iPad
   /// window and back shows the same screen.
   @Binding var section: AppSection
+  /// The Chart fills the whole screen, without the sidebar and the bar.
+  @Binding var fullChart: Bool
   /// Settings key of the Chart screen's symbol, for the iOS app to carry the shown symbol between
   /// its layouts.
   public static let chartSymbolKey = ChartView.Keys.symbol
@@ -46,19 +48,21 @@ public struct RegularScreens: View {
   /// - Parameters:
   ///   - endpoint: the iPad's connection: where to read and send, with its token.
   ///   - section: the shown section, shared with the iPhone screens' tab.
+  ///   - fullChart: whether the Chart fills the whole screen; the app opens it on a turn.
   ///   - active: the scene is in front and this layout is the one shown.
   ///   - opening: whether the launch's wordmark flies, and whether it has landed.
   ///   - markMoved: told where the Overview's wordmark stands, while the opening may land on it.
   ///   - ownerCheck: Face ID or the passcode before a command (`AppModel.ownerCheck`).
   ///   - settings: opens the iPad's settings.
   public init(
-    endpoint: APIClient.Endpoint, section: Binding<AppSection>, active: Bool,
+    endpoint: APIClient.Endpoint, section: Binding<AppSection>, fullChart: Binding<Bool>, active: Bool,
     opening: (flying: Bool, landed: Bool), markMoved: @escaping (CGPoint) -> Void,
     ownerCheck: @escaping @MainActor (OperatorCommand?, String) async -> Bool,
     settings: @escaping @MainActor () -> Void
   ) {
     self.endpoint = endpoint
     _section = section
+    _fullChart = fullChart
     self.active = active
     self.opening = opening
     self.markMoved = markMoved
@@ -76,6 +80,7 @@ public struct RegularScreens: View {
         .navigationTitle(Text(model.section.title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { RegularToolbar(settings: settings) }
+        .environment(\.fullChart, $fullChart)
         .environment(\.openAppSettings, OpenAppSettingsAction(run: settings))
     }
     .modifier(SidebarOverScreen(over: !roomy))
@@ -87,12 +92,14 @@ public struct RegularScreens: View {
     // portrait or in Split View), the sidebar starts closed and its button opens it: open beside
     // the screen, it cut the Chart's rail at 951 points.
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-    .onChange(of: roomy) { _, room in columns = room ? .automatic : .detailOnly }
+    // The whole-screen chart has no sidebar; it comes back as it stood by the width.
+    .onChange(of: roomy && !fullChart) { _, room in columns = room ? .automatic : .detailOnly }
     .onChange(of: section, initial: true) { _, new in
       if model.section != new { model.section = new }
     }
     .onChange(of: model.section) { _, new in
       if section != new { section = new }
+      if new != .chart { fullChart = false }
     }
     .botCommandQuestions(in: .window)
     .hintHost()

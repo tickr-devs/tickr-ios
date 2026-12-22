@@ -159,6 +159,30 @@ public struct FullChartBar<Quote: View, Panel: View, Status: View>: View {
   }
 }
 
+/// "● Live · 10:42 ET": one pulse per new minute bar (`event`), then New York's time on the bot's
+/// clock.
+public struct FullChartLive: View {
+  let event: AnyHashable?
+  let botClockOffset: TimeInterval
+
+  public init(event: AnyHashable?, botClockOffset: TimeInterval) {
+    self.event = event
+    self.botClockOffset = botClockOffset
+  }
+
+  public var body: some View {
+    HStack(spacing: Tokens.Space.xs) {
+      PulseDot(Palette.accent, size: Tokens.Size.dotSmall, event: event)
+      TimelineView(.everyMinute) { tick in
+        Text(FullChartWords.liveAt(ClockText.minutes(tick.date.addingTimeInterval(botClockOffset))))
+      }
+    }
+    .font(Tokens.Typography.annotation)
+    .foregroundStyle(Palette.textTertiary)
+    .fixedSize()
+  }
+}
+
 /// Accessibility ids of the whole-screen chart, for the UI tests.
 public enum FullChartID {
   /// The × that leaves the whole screen.

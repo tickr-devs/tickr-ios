@@ -74,7 +74,7 @@ struct FullChartTopLine: View {
         // Never "Live" while the link to the bot is down: the price then stands still.
         // Nor while no candle is drawn: nothing on screen is live then.
         if chart.isToday, chart.drawnCandles != nil, readContext?.connectionDown != true {
-          ChartLiveMark(chart: chart, clock: true)
+          FullChartLive(event: chart.series?.candles.last?.start, botClockOffset: app.botClockOffset)
         }
         if app.connection.showsDemo { EnvironmentBadge.demoDay }
       }
@@ -85,22 +85,14 @@ struct FullChartTopLine: View {
 }
 
 /// "● Live" while the shown day is today: one pulse per new minute bar of the shown symbol (a
-/// real read), still in between. With `clock`, New York's time after it, on the bot's clock.
+/// real read), still in between.
 struct ChartLiveMark: View {
-  @Environment(AppModel.self) private var app
   let chart: ChartModel
-  var clock = false
 
   var body: some View {
     HStack(spacing: Tokens.Space.xs) {
       PulseDot(Palette.accent, size: Tokens.Size.dotSmall, event: chart.series?.candles.last?.start)
-      if clock {
-        TimelineView(.everyMinute) { tick in
-          Text(FullChartWords.liveAt(ClockText.minutes(app.botTime(tick.date))))
-        }
-      } else {
-        Text(ChartText.live)
-      }
+      Text(ChartText.live)
     }
     .font(Tokens.Typography.annotation)
     .foregroundStyle(Palette.textTertiary)

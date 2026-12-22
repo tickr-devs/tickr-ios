@@ -160,6 +160,15 @@ import TickrScreens
   }
 }
 
+/// Coming to the Mac screens on Chart.
+@Suite @MainActor struct OpensFullChartTests {
+  @Test func onlyTheUnfoldedDuoOnChartOpensIt() {
+    #expect(AdaptiveRoot.opensFullChart(idiom: .phone, section: .chart))
+    #expect(!AdaptiveRoot.opensFullChart(idiom: .phone, section: .overview))
+    #expect(!AdaptiveRoot.opensFullChart(idiom: .pad, section: .chart))
+  }
+}
+
 /// The whole-screen chart fitted to the screen.
 @Suite struct FullChartFitTests {
   @Test func thePriceTakesTheWholeRoomWithoutPanes() {

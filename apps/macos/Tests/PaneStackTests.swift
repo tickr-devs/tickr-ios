@@ -29,4 +29,13 @@ struct PaneStackTests {
     // The default panes (volume, RSI) in a tall card: 420 for the price.
     #expect(PaneStack.height(available: nil, studies: 2) == Tokens.Chart.priceMaxHeight + 2 * pane + axis)
   }
+
+  @Test func onTheWholeScreenThePriceTakesEverythingTheStudiesLeave() {
+    let pane = Tokens.Chart.studyPaneHeight
+    let axis = Tokens.Chart.timeAxisHeight
+    #expect(PaneStack.priceHeight(available: 900, studies: 2, fills: true) == 900 - 2 * pane - axis)
+    #expect(PaneStack.height(available: 900, studies: 2, fills: true) == 900)
+    // Nothing offered: the usual largest height, never an endless one.
+    #expect(PaneStack.height(available: nil, studies: 0, fills: true) == Tokens.Chart.priceMaxHeight + axis)
+  }
 }
