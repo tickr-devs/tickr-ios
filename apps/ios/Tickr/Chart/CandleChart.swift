@@ -100,10 +100,6 @@ struct CandleChart: View {
   /// marker, which carries its direction inside.
   static let eventSide: CGFloat = 10
 
-  /// Height of the price pane, in points.
-  static let priceHeight: CGFloat = 300
-  /// Height of each study pane, in points.
-  static let paneHeight: CGFloat = 72
   /// Height a price tag covers on the scale, with a gap, in points: an axis price this close
   /// to a tag hides under it.
   static let tagClearance: CGFloat = 20
@@ -166,9 +162,14 @@ struct CandleChart: View {
   /// How far the bot's clock is ahead of this phone's (`AppModel.botClockOffset`): `closesAt`
   /// is on the bot's clock.
   var botClockOffset: TimeInterval = 0
-  /// Height of the price pane, in points: `priceHeight`, or on an iPhone in landscape the height
-  /// `ChartTab` fits to the screen (`LandscapeFit`).
-  var plotHeight = CandleChart.priceHeight
+  /// Heights of the price pane and of each study pane: the standard ones, or those `ChartTab`
+  /// fits to the whole screen (`FullChartFit`).
+  var heights = PaneHeights()
+  /// In a card of its own; false where the chart fills the screen.
+  var framed = true
+  /// Opens the chart on the whole screen, from the button in the price pane's corner; nil draws
+  /// no button.
+  var expand: (@MainActor () -> Void)?
   /// Closes a study pane, from the × in its top right corner; nil draws no ×.
   var closePane: ((Pane) -> Void)?
   /// The value scales' width, grown with Dynamic Type so a price such as 128.40 is never cut.
@@ -224,13 +225,13 @@ struct CandleChart: View {
       GeometryReader { proxy in
         sized(width: proxy.size.width).panes
       }
-      .frame(height: plotHeight + Self.paneHeight * CGFloat(lines.panes.count))
+      .frame(height: heights.total(panes: lines.panes.count))
       // Two fingers zoom every pane together, around the point between them; one finger still
       // scrolls and touch-and-hold still reads a candle.
       .simultaneousGesture(pinch)
     }
-    .padding(Tokens.Space.l)
-    .tickrCard()
+    .padding(framed ? Tokens.Space.l : .zero)
+    .tickrCard(tint: framed ? nil : .clear, fill: framed ? Palette.surface : .clear)
     .animation(Tokens.Motion.standard, value: lines)
     .onAppear {
       place()
@@ -266,10 +267,11 @@ struct CandleChart: View {
   private var panes: some View {
     VStack(spacing: 0) {
       priceChart
-        .frame(height: plotHeight)
+        .frame(height: heights.price)
+        .overlay(alignment: .bottomTrailing) { expandButton }
       ForEach(lines.panes, id: \.self) { pane in
         paneChart(pane)
-          .frame(height: Self.paneHeight)
+          .frame(height: heights.pane)
           // Clear of the × and the scale, whatever the text size.
           .overlay(alignment: .topLeading) {
             legend(paneLegend(pane))
@@ -305,6 +307,21 @@ struct CandleChart: View {
 
   /// The ×'s symbol.
   static let closeSymbol = "xmark"
+
+  /// Opens the chart on the whole screen: a round button in the price pane's lower corner, clear
+  /// of the price scale and of the time axis.
+  @ViewBuilder private var expandButton: some View {
+    if let expand {
+      Button(action: expand) {
+        Image(systemName: FullChartSymbols.expand)
+      }
+      .buttonStyle(.icon(compact: true))
+      .padding(.trailing, axisWidth)
+      .padding(.bottom, Tokens.Chart.timeAxisHeight)
+      .accessibilityLabel(Text(FullChartWords.open))
+      .accessibilityIdentifier(AccessibilityID.chartExpand)
+    }
+  }
 
   /// A study pane's name, as its toggle under the chart reads.
   static func paneName(_ pane: Pane) -> LocalizedStringResource {
@@ -682,13 +699,13 @@ struct CandleChart: View {
   /// half a label's height and half a tag's, both grown with Dynamic Type.
   private func labelClearance(_ scale: PriceScale) -> Double {
     AxisLabels.clearance(labelHeight: Double(labelRoom), tagHeight: Double(tagRoom),
-      span: scale.domain.upperBound - scale.domain.lowerBound, height: Double(plotHeight))
+      span: scale.domain.upperBound - scale.domain.lowerBound, height: Double(heights.price))
   }
 
   /// The price span a tag covers on the scale: a high or low label this close to a tag hides
   /// under it.
   private func tagClearance(_ scale: PriceScale) -> Double {
-    (scale.domain.upperBound - scale.domain.lowerBound) * Double(tagRoom) / plotHeight
+    (scale.domain.upperBound - scale.domain.lowerBound) * Double(tagRoom) / heights.price
   }
 
   /// Whether a high or low label goes left of its candle: when the candle is in the right half
@@ -1099,7 +1116,7 @@ struct CandleChart: View {
       shown: shownStretch,
       prices: scale.domain,
       pointsPerSecond: window > 0 ? Double(plot) / window : 0,
-      pointsPerPrice: span > 0 ? Double(plotHeight) / span : 0,
+      pointsPerPrice: span > 0 ? Double(heights.price) / span : 0,
       side: Double(Self.markerSide), step: Double(Self.markerStep), reach: Self.markerReach)
     return ChartMarkerLayout.place(markers, scale: layout)
   }

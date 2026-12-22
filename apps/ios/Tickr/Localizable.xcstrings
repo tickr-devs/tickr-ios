@@ -3859,23 +3859,6 @@
         }
       }
     },
-    "chart.options" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chart options"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opciones del gráfico"
-          }
-        }
-      }
-    },
     "chart.pane.close" : {
       "extractionState" : "manual",
       "localizations" : {

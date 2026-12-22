@@ -402,16 +402,18 @@ extension Screen where Leading == EmptyView, Actions == EmptyView {
 extension View {
   /// A tab's own screen: the tab's name as its title (and as the name a pushed screen's back shows,
   /// "‹ Home"), and the design's tab bar under it. Pushed screens have no tab bar, as on the
-  /// design's Settings.
-  func tabRoot(_ tab: AppTab) -> some View {
+  /// design's Settings. With `barHidden` the screen has none either: the chart on the whole screen.
+  func tabRoot(_ tab: AppTab, barHidden: Bool = false) -> some View {
     navigationTitle(Text(tab.title))
       // The tour's bar stands in the room above the tab bar, which ends at the bar's own top.
       .modifier(TabTourRoom(tab: tab))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
-      .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar().reportsTop(of: tab) }
+      .safeAreaBar(edge: .bottom, spacing: 0) {
+        if !barHidden { TickrTabBar().reportsTop(of: tab) }
+      }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
-      .contentMargins(.bottom, Tokens.Space.l, for: .scrollContent)
+      .contentMargins(.bottom, barHidden ? .zero : Tokens.Space.l, for: .scrollContent)
   }
 }
 
