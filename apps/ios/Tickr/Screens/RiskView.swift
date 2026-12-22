@@ -208,7 +208,8 @@ private struct AccountCard: View {
           ForEach(account.positions, id: \.self) { positionRow($0) }
         }
         // The day's fills, latest first, in their sheet: the list grows all day.
-        FooterDetail(L10n.Risk.fillsToday, summary: account.fillsRead ? String(account.fills.count) : Format.missing, endsCard: false) {
+        let fillsCount = account.fillsRead ? String(account.fills.count) : Format.missing
+        FooterDetail(L10n.Risk.fillsToday, summary: fillsCount, endsCard: false) {
           if account.fills.isEmpty {
             // Not read yet is not none.
             nothing(account.fillsRead ? Text(L10n.Risk.none) : Text(verbatim: Format.missing))
