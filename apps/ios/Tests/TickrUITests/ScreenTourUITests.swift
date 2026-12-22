@@ -154,7 +154,7 @@ final class ScreenTourUITests: XCTestCase {
       shot(name)
       if id == Rules.afterHours {
         XCTAssertTrue(tap(app.switches.firstMatch))
-        shot("rules-after-hours-off")
+        shot("rules-after-hours-flipped")
         closeSheet("the rule's sheet")
       }
     }
