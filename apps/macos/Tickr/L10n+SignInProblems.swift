@@ -128,9 +128,6 @@ extension L10n.SignIn {
   static var connection: LocalizedStringResource {
     LocalizedStringResource("signIn.connection", defaultValue: "Connection", bundle: L10n.bundle)
   }
-  static func signedInMac(_ email: String) -> LocalizedStringResource {
-    LocalizedStringResource("signIn.signedInMac", defaultValue: "Signed in as \(email) on this Mac", bundle: L10n.bundle)
-  }
   static func signedInIPhone(_ email: String) -> LocalizedStringResource {
     LocalizedStringResource("signIn.signedInIPhone", defaultValue: "Signed in as \(email) on this iPhone", bundle: L10n.bundle)
   }
@@ -140,10 +137,6 @@ extension L10n.SignIn {
   /// When the account's email was not kept.
   static var signedInNoEmail: LocalizedStringResource {
     LocalizedStringResource("signIn.signedInNoEmail", defaultValue: "Signed in on this device", bundle: L10n.bundle)
-  }
-  /// Settings row: the bot's address.
-  static var bot: LocalizedStringResource {
-    LocalizedStringResource("signIn.bot", defaultValue: "Bot", bundle: L10n.bundle)
   }
   /// Settings row: the link's state.
   static var statusRow: LocalizedStringResource {
@@ -168,9 +161,6 @@ extension L10n.SignIn {
       defaultValue: "Signs out this iPad only. Other devices stay signed in.",
       bundle: L10n.bundle)
   }
-  static var outQuestionMac: LocalizedStringResource {
-    LocalizedStringResource("signIn.outQuestionMac", defaultValue: "Sign out of tickr.bot on this Mac?", bundle: L10n.bundle)
-  }
   static var outQuestionIPhone: LocalizedStringResource {
     LocalizedStringResource("signIn.outQuestionIPhone",
       defaultValue: "Sign out of tickr.bot on this iPhone?",
@@ -178,13 +168,5 @@ extension L10n.SignIn {
   }
   static var outQuestionIPad: LocalizedStringResource {
     LocalizedStringResource("signIn.outQuestionIPad", defaultValue: "Sign out of tickr.bot on this iPad?", bundle: L10n.bundle)
-  }
-  static var outBody: LocalizedStringResource {
-    LocalizedStringResource("signIn.outBody",
-      defaultValue: "The bot revokes this device's key. Other devices stay signed in, and the bot keeps running.",
-      bundle: L10n.bundle)
-  }
-  static var cancel: LocalizedStringResource {
-    LocalizedStringResource("signIn.cancel", defaultValue: "Cancel", bundle: L10n.bundle)
   }
 }

@@ -2,7 +2,7 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Risk & account, as the design's board (MacRisk v134): three columns of cards. The room left of
+/// Risk & balance, as the design's board (MacRisk v134): three columns of cards. The room left of
 /// the daily loss limit as a half gauge with whether entries are open, the market's session, and
 /// the planned request budget; the position slots, the configured limits with the last entry's
 /// size, and the broker check with the safety stops; the broker account and the planned

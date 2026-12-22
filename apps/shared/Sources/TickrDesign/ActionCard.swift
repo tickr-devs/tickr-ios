@@ -293,6 +293,11 @@ extension EnvironmentValues {
   @Entry var commandRefused = false
 }
 
+public extension View {
+  /// The screen writes the command's line itself, beside the button instead of under it.
+  func commandLineBeside() -> some View { environment(\.commandLineShared, true) }
+}
+
 extension Text {
   /// The line under a command button: what it does, what it waits for, or why it was not done.
   func commandLine(refused: Bool = false) -> some View {

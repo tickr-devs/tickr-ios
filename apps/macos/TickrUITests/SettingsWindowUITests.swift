@@ -1,8 +1,8 @@
 import AppKit
 import XCTest
 
-/// The Settings window (⌘,) on the fixture API: every tab keeps the window's one size (the
-/// design's compact width), and choosing Light or Dark changes the window's colours. Each tab's
+/// The Settings window (⌘,) on the fixture API: every page keeps the window's one size (the
+/// design's width), and choosing Light or Dark changes the window's colours. Each tab's
 /// picture and how long each appearance switch took to show are kept as the run's attachments.
 final class SettingsWindowUITests: XCTestCase {
   /// Environment variable of the fixture API (PreviewAPI.fixturesKey in the app) and its value.
@@ -14,11 +14,13 @@ final class SettingsWindowUITests: XCTestCase {
     "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-ApplePersistenceIgnoreState", "YES",
     "-showTour", "NO", "-apiBaseURL", "http://127.0.0.1:8766", "-appearance", "light",
   ]
-  /// The Settings tab buttons (SettingsTab.buttonID).
-  static let tabs = ["general", "trading", "notifications", "environment", "storage", "advanced"]
+  /// The rows of the Settings list (SettingsTab.rows, buttonID).
+  static let tabs = ["account", "status", "trading", "environment", "notifications", "storage", "advanced", "app"]
+  /// The page with the Light and Dark switch.
+  static let lookTab = "app"
   static let tabPrefix = "settings-tab-"
   /// The window's width in points (SettingsView.width), which this test target cannot read.
-  static let width: CGFloat = 680
+  static let width: CGFloat = 900
   /// How long an element may take to appear, in seconds.
   static let timeout: TimeInterval = 10
   /// How long a tab is given to draw before its picture, in seconds.
@@ -38,7 +40,7 @@ final class SettingsWindowUITests: XCTestCase {
   static let watchSeconds: TimeInterval = 2
   /// Tabs clicked for the comparison: a plain change of what the window shows, through the same
   /// clicks and pictures, so its time is what the test harness itself takes.
-  static let comparisonTabs = ["notifications", "general"]
+  static let comparisonTabs = ["notifications", "app"]
   /// One RGBA pixel: four bytes, the first three its colour.
   static let pixelBytes = 4
   static let colourBytes = 3
@@ -55,8 +57,8 @@ final class SettingsWindowUITests: XCTestCase {
     app.launch()
     XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: Self.timeout), "no window after launch")
     app.typeKey(",", modifierFlags: .command)
-    let general = app.descendants(matching: .any)[Self.tabPrefix + Self.tabs[0]].firstMatch
-    XCTAssertTrue(general.waitForExistence(timeout: Self.timeout), "no Settings\n\(app.debugDescription)")
+    let first = app.descendants(matching: .any)[Self.tabPrefix + Self.tabs[0]].firstMatch
+    XCTAssertTrue(first.waitForExistence(timeout: Self.timeout), "no Settings\n\(app.debugDescription)")
     let window = app.windows.containing(.any, identifier: Self.tabPrefix + Self.tabs[0]).firstMatch
     return (app, window)
   }
@@ -84,7 +86,7 @@ final class SettingsWindowUITests: XCTestCase {
 
   /// The tabs whose panes may be taller than the window, how far a scroll moves them (points of
   /// the wheel), and the label of the chevron a pane with more below it shows (kit.scroll.more).
-  static let longTabs = ["general", "trading", "notifications", "environment", "storage", "advanced"]
+  static let longTabs = tabs
   static let scrollDelta: CGFloat = -600
   static let moreBelow = "Scroll down"
   /// Most wheel scrolls tried on one pane before giving up on its end.
@@ -107,7 +109,7 @@ final class SettingsWindowUITests: XCTestCase {
       _ = XCTWaiter.wait(for: [XCTestExpectation(description: "draw")], timeout: Self.drawSeconds)
       let more = window.buttons[Self.moreBelow].firstMatch.exists
       // The pointer rests over the pane first: a card it lights is in both pictures.
-      let point = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+      let point = window.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.6))
       point.hover()
       _ = XCTWaiter.wait(for: [XCTestExpectation(description: "hover")], timeout: Self.drawSeconds)
       // Down until the picture stops moving, then the pane's last words must be in view: a pane
@@ -127,7 +129,7 @@ final class SettingsWindowUITests: XCTestCase {
       picture.name = "scrolled-\(tab)"
       picture.lifetime = .keepAlways
       add(picture)
-      let pane = window.scrollViews.firstMatch
+      let pane = window.scrollViews.allElementsBoundByIndex.max { $0.frame.width < $1.frame.width } ?? window
       let last = pane.staticTexts.allElementsBoundByIndex.last
       let shown = last.map { pane.frame.insetBy(dx: 0, dy: -Self.edgeSlack).contains($0.frame) } ?? false
       let lastText = last.map { "\($0.frame)" } ?? "none"
@@ -147,6 +149,7 @@ final class SettingsWindowUITests: XCTestCase {
   @MainActor
   func testAppearanceChangesAtOnce() {
     let (app, window) = openSettings()
+    app.descendants(matching: .any)[Self.tabPrefix + Self.lookTab].firstMatch.click()
     var times: [String] = []
     var unchanged: [String] = []
     for _ in 0..<Self.switches {

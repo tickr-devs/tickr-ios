@@ -76,9 +76,10 @@ public struct RegularScreens: View {
         .navigationTitle(Text(model.section.title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { RegularToolbar(settings: settings) }
-        .environment(\.openAppSettings, OpenAppSettingsAction(run: settings))
     }
     .modifier(SidebarOverScreen(over: !roomy))
+    // The iPad's settings are one sheet: every page asked for opens it.
+    .environment(\.openAppSettings, OpenAppSettingsAction { _ in settings() })
     // The Mac screens are laid out for the Mac's type sizes (their least widths are measured in
     // them); iOS's default sizes are 1 to 4 points larger and cut them in portrait. The smallest
     // standard size is the nearest to the Mac's; an accessibility size chosen in Settings stays.

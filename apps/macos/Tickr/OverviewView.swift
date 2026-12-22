@@ -302,7 +302,7 @@ private struct Header: View {
       .modifier(AlarmPulse(active: content.alarm))
     // A missing broker account: the headline opens Settings, where the account is chosen.
     if content.choosesAccount, let openAppSettings {
-      Button { openAppSettings() } label: { banner }
+      Button { openAppSettings(.broker) } label: { banner }
         .buttonStyle(.plain)
     } else {
       banner.textSelection(.enabled)
@@ -333,12 +333,12 @@ private struct Header: View {
   }
 }
 
-/// Opens the app's Settings (the Mac's Settings window, the iPad's settings sheet). A struct, not
+/// Opens the app's Settings (the Mac's Settings window at a page, the iPad's settings sheet). A struct, not
 /// a bare closure, so the environment entry does not invalidate its readers on every update.
 struct OpenAppSettingsAction {
-  let run: @MainActor () -> Void
+  let run: @MainActor (SettingsTab) -> Void
 
-  @MainActor func callAsFunction() { run() }
+  @MainActor func callAsFunction(_ tab: SettingsTab) { run(tab) }
 }
 
 extension EnvironmentValues {

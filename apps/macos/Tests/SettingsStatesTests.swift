@@ -66,4 +66,12 @@ struct SettingsStatesTests {
     try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixturesDir.appendingPathComponent(name)))
       as? [String: Any])
   }
+
+  @Test("Every Settings page has a row in the list, or opens from one that has")
+  func everyPageIsReachable() {
+    #expect(Set(SettingsTab.rows).count == SettingsTab.rows.count)
+    for tab in SettingsTab.allCases {
+      #expect(SettingsTab.rows.contains(tab.parent ?? tab), "\(tab)")
+    }
+  }
 }

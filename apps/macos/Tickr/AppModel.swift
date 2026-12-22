@@ -129,10 +129,10 @@ public struct Unattended: Equatable, Sendable {
 @Observable
 public final class AppModel {
   // Connection.
-  /// The bot's own API address (Settings › General). The demo day never replaces it: switched
+  /// The bot's own API address (Settings › Status and control). The demo day never replaces it: switched
   /// off, the app is back on this very address.
   public private(set) var address: URL
-  /// The "Demo day" switch (Settings › General): the app shows the demo day it carries (TickrKit
+  /// The "Demo day" switch (Settings › Look and menu bar): the app shows the demo day it carries (TickrKit
   /// `DemoDay`, played from its recording, never the network), and no other day.
   public private(set) var demoSwitch: Bool
   /// The first-run tour runs: the app shows the same demo day until it ends, whatever the switch
@@ -798,7 +798,7 @@ public final class AppModel {
     tasks = []
   }
 
-  /// Point the app at another API address (Settings › General). With the demo day on, the
+  /// Point the app at another API address (Settings › Status and control). With the demo day on, the
   /// demo day behind the new address is shown.
   public func connect(to url: URL) {
     guard url != address else { return }
@@ -836,7 +836,7 @@ public final class AppModel {
     if needsSignIn { cancelReads() } else { start() }
   }
 
-  /// Turn the demo day on or off (Settings › General). On: the demo day, and the day picker
+  /// Turn the demo day on or off (Settings › Look and menu bar). On: the demo day, and the day picker
   /// stays on it. Off: back to the bot at `address`, on today.
   public func setDemoDay(_ on: Bool) {
     guard on != demoSwitch else { return }
