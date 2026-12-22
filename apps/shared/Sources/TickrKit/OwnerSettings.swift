@@ -151,7 +151,7 @@ public struct SettingsValuesV1: Codable, Hashable, Sendable {
   public let files: [SettingsFileV1]
   public let values: [SettingValueV1]
   /// When the bot's next trading day opens: a change made now that waits for the next session
-  /// works from then. Nil when the bot's calendar does not say, and from an older bot.
+  /// works from then. Nil when the bot cannot say, and from an older bot.
   public let nextDayOpensAt: WireTime?
   public let apiVersion: Int
 
