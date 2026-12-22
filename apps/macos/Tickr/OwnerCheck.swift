@@ -1,3 +1,4 @@
+import TickrDesign
 import TickrKit
 
 extension AppModel {
