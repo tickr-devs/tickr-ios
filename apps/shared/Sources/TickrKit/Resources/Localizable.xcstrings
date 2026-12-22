@@ -25481,7 +25481,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ahora desactivada"
+            "value" : "ahora desactivado"
           }
         }
       }
@@ -25498,7 +25498,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desactivada"
+            "value" : "Desactivado"
           }
         }
       }
@@ -25515,7 +25515,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activada"
+            "value" : "Activado"
           }
         }
       }
