@@ -88,22 +88,26 @@ private struct PlannedCard: View {
 }
 
 /// Whether the bot may open a position now: allowed; waiting for an ordinary reason that passes
-/// on its own (calm); or blocked for a reason the operator should look at. Read by the loss
-/// card's pill and the free slot tiles.
+/// on its own (calm); blocked for a reason the operator should look at; or unknown, since a silent
+/// bot's last status allows nothing now. Read by the loss card's pill.
 private enum EntryGate: Hashable {
-  case allowed, waiting, blocked
+  case allowed, waiting, blocked, unknown
 
-  init(_ status: StatusV1?) {
+  /// `stands`: the bot wrote the status lately; `rests`: it is off by its schedule, so an old
+  /// status is expected and entries wait for the next start.
+  init(_ status: StatusV1?, stands: Bool, rests: Bool) {
     guard let status else {
-      self = .blocked
+      self = .unknown
       return
     }
-    if status.entryStop || !status.tradingGate.open {
+    if rests {
+      self = .waiting
+    } else if status.botState == .stopped || status.entryStop || !status.tradingGate.open {
       self = .blocked
     } else if let block = status.entryBlock {
-      self = block.attention ? .blocked : .waiting
+      self = block.attention ? .blocked : stands ? .waiting : .unknown
     } else {
-      self = .allowed
+      self = stands ? .allowed : .unknown
     }
   }
 
@@ -111,7 +115,7 @@ private enum EntryGate: Hashable {
     switch self {
     case .allowed: .accent
     case .waiting: .neutral
-    case .blocked: .warning
+    case .blocked, .unknown: .warning
     }
   }
 
@@ -121,6 +125,7 @@ private enum EntryGate: Hashable {
     case .allowed: L10n.Risk.entriesOpen
     case .waiting: L10n.Risk.entriesWaiting
     case .blocked: L10n.Risk.entriesBlocked
+    case .unknown: L10n.Risk.entriesUnknown
     }
   }
 }
@@ -190,7 +195,6 @@ private struct LossRoomCard: View {
   }
 
   var body: some View {
-    let gate = EntryGate(model.status)
     Card(L10n.Risk.lossRoom, trailing: {
       // How the room works, on hover: profits, open orders, sizing down, the minimum room.
       Image(systemName: Self.infoSymbol)
@@ -198,14 +202,12 @@ private struct LossRoomCard: View {
         .foregroundStyle(Palette.textQuaternary)
         .tip(Text(L10n.Risk.lossRoomNote))
         .accessibilityLabel(Text(L10n.Risk.lossRoomNote))
-      if let status = model.status {
-        // Why entries wait or are blocked, in the bot's words, on hover.
-        StatusPill(gate.entriesTitle, tone: gate.tone, live: gate == .allowed, event: gate)
-          .tip(Text(verbatim: Self.gateCause(status)))
-      } else {
-        StatusPill(L10n.Risk.entriesUnknown, tone: .warning)
-          .tip(Text(verbatim: model.fetchError ?? model.response?.unavailableCauseText ?? String()))
-      }
+      let gate = EntryGate(model.status, stands: model.standingStatus != nil, rests: model.restsBySchedule)
+      // Why entries wait or are blocked, in the bot's words, on hover; with no status of now, why
+      // there is none.
+      StatusPill(gate.entriesTitle, tone: gate.tone, live: gate == .allowed, event: gate)
+        .tip(Text(verbatim: model.standingStatus.map { Self.gateCause($0) }
+          ?? model.fetchError ?? model.response?.unavailableCauseText ?? model.headline.text))
     }, content: {
       VStack(spacing: Tokens.Space.m) {
         if !model.isLive {
@@ -402,11 +404,14 @@ private enum FenceGroup: CaseIterable, Identifiable {
   }
 }
 
-/// "Broker check": whether the broker's positions, orders and stops match the bot's records, big;
+/// "Broker check": whether the broker's positions and orders match the bot's records, big;
 /// how many stops cover the positions and when the bot reads the broker next (GET /jobs); then the
 /// safety stops (fences) in one line that opens to every kind with its state.
 private struct ReconciliationCard: View {
   @Environment(AppModel.self) private var model
+
+  /// The account's read and the bot's status are both of now: only then is a check passed.
+  private var stands: Bool { model.account?.stale == false && model.standingStatus != nil }
 
   /// The bot's fences; nil while its status is unknown (never shown as "no fences").
   private var fences: [Fence]? { model.status?.fences }
@@ -434,7 +439,7 @@ private struct ReconciliationCard: View {
           let active = fences.count + (model.status?.entryStop == true ? 1 : 0)
           FooterDetail(L10n.Risk.safetyStops,
             summary: String(localized: active == 0 ? L10n.Risk.noneActive : L10n.Common.fences(active)),
-            summaryColor: active == 0 ? Palette.profitText : Palette.warningText) {
+            summaryColor: active > 0 ? Palette.warningText : stands ? Palette.profitText : Palette.textQuaternary) {
             groups(fences)
           }
         } else {
@@ -492,12 +497,15 @@ private struct ReconciliationCard: View {
   @ViewBuilder private var checks: some View {
     if let response = model.account {
       let matches = response.account.matchesRecords
+      // A match in an old read may no longer hold; a mismatch stays one until a read says otherwise.
+      let unknown = matches && !stands
+      let color = unknown ? Palette.textQuaternary : matches ? Palette.profitText : Palette.lossText
       // The verdict big, in its colour, then what it covers.
       HStack(spacing: Tokens.Space.s) {
-        glyph(matches ? Self.checkSymbol : Self.crossSymbol, color: matches ? Palette.profitText : Palette.lossText)
-        Text(matches ? L10n.Risk.matches : L10n.Risk.mismatch)
+        glyph(unknown ? Self.clockSymbol : matches ? Self.checkSymbol : Self.crossSymbol, color: color)
+        Text(unknown ? L10n.Risk.entriesUnknown : matches ? L10n.Risk.matches : L10n.Risk.mismatch)
           .font(Tokens.Typography.figure)
-          .foregroundStyle(matches ? Palette.profitText : Palette.lossText)
+          .foregroundStyle(color)
       }
       .accessibilityElement(children: .combine)
       Text(L10n.Risk.checkCovers)
@@ -513,8 +521,10 @@ private struct ReconciliationCard: View {
       check(nil, Text(model.accountError == nil ? L10n.Risk.accountReading : L10n.Risk.accountUnavailable))
     }
     if let status = model.status, !status.positions.isEmpty {
-      let covered = status.positions.filter { $0.stop.state.isProtected }.count
-      check(covered == status.positions.count, Text(L10n.Risk.stopsCover(covered, status.positions.count)))
+      // A position the bot is selling counts as looked after: its stop is off on purpose.
+      let covered = status.positions.filter { status.isCovered($0) }.count
+      let all = covered == status.positions.count
+      check(all && !stands ? nil : all, Text(L10n.Risk.stopsCover(covered, status.positions.count)))
     }
     HStack(spacing: Tokens.Space.s) {
       glyph(Self.clockSymbol, color: Palette.infoText)
@@ -572,10 +582,12 @@ private struct ReconciliationCard: View {
     .animation(Tokens.Motion.standard, value: fences)
   }
 
-  /// A fence group's row; a `switched` one (the operator's stop) reads on or off, grey when off.
+  /// A fence group's row; a `switched` one (the operator's stop) reads on or off, grey when off; so does
+  /// every calm row while the bot is silent.
   private func fenceRow(_ title: Text, active: [Fence], extra: Bool, switched: Bool = false) -> some View {
     let on = !active.isEmpty || extra
-    let calm = switched ? Palette.textQuaternary : Palette.profit
+    let quiet = switched || !stands
+    let calm = quiet ? Palette.textQuaternary : Palette.profit
     return HStack(spacing: Tokens.Space.s) {
       PulseDot(on ? Palette.warning : calm, size: Tokens.Size.dotSmall, pulsing: on, event: active)
       title
@@ -594,7 +606,7 @@ private struct ReconciliationCard: View {
         }
       }
       .font(Tokens.Typography.annotation)
-      .foregroundStyle(on ? Palette.warningText : switched ? Palette.textQuaternary : Palette.profitText)
+      .foregroundStyle(on ? Palette.warningText : quiet ? Palette.textQuaternary : Palette.profitText)
     }
     // What each active fence says, and since when, on hover: it often says what to do.
     .tip(Text(verbatim: active.map(detail).joined(separator: Format.lineSeparator)))

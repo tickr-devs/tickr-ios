@@ -425,6 +425,10 @@ public final class AppModel {
   // MARK: derived
 
   public var status: StatusV1? { response?.status }
+  /// The status while it still stands: the last read came through and the bot wrote it lately.
+  /// What says that something is allowed or in order now reads this one, never a silent bot's
+  /// last status.
+  var standingStatus: StatusV1? { response?.stale == false && fetchError == nil ? status : nil }
   public var headline: Headline {
     Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
@@ -488,7 +492,7 @@ public final class AppModel {
   public var shownDay: WireDate { selectedDay ?? today }
 
   /// The live day, with a status the app can trust (read without error and not stale).
-  public var isCurrent: Bool { isLive && status != nil && response?.stale == false && fetchError == nil }
+  public var isCurrent: Bool { isLive && standingStatus != nil }
 
   /// Today's trading as the Trades calendar's today tile marks it: a change (a trade closed, a
   /// position opened or closed) is one pulse of the tile; nil without a status.

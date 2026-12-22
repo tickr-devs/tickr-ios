@@ -8732,13 +8732,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Positions, orders and stops"
+            "value" : "Positions and orders"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posiciones, órdenes y stops"
+            "value" : "Posiciones y órdenes"
           }
         }
       }

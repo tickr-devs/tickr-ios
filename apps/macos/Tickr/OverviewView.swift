@@ -607,7 +607,7 @@ private struct LiveFlowCard: View {
         value: (status?.entryBlock?.attention == true ? String(localized: L10n.Flow.blocked) : nil)
           ?? count(.risk)
           ?? status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
-          ?? status.map { _ in String(localized: L10n.Flow.entriesAllowed) },
+          ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil),
         drop: refused > 0 ? String(localized: L10n.Flow.dropped(refused)) : nil,
         glyph: .risk, color: PipelineStage.risk.fill, text: PipelineStage.risk.text),
       .init(id: .order, name: L10n.Flow.order,
