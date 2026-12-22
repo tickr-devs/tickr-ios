@@ -10,6 +10,9 @@ extension L10n {
   static var buttonWaiting: LocalizedStringResource {
     LocalizedStringResource("kit.button.waiting", defaultValue: "Waiting for the bot", bundle: bundle)
   }
+  static var buttonConfirming: LocalizedStringResource {
+    LocalizedStringResource("kit.button.confirming", defaultValue: "Confirm it is you", bundle: bundle)
+  }
   static var buttonConfirmHint: LocalizedStringResource {
     LocalizedStringResource("kit.button.confirmHint", defaultValue: "Asks you to confirm first", bundle: bundle)
   }
@@ -32,6 +35,8 @@ public enum ButtonText {
   public static var hold: LocalizedStringResource { L10n.buttonHold }
   /// The consequence line while a sent command waits for the bot's answer.
   public static var waiting: LocalizedStringResource { L10n.buttonWaiting }
+  /// The consequence line while the device asks the owner first: nothing is sent yet.
+  public static var confirming: LocalizedStringResource { L10n.buttonConfirming }
   /// VoiceOver's hint on a held card: activating it asks first, with no hold.
   public static var confirmHint: LocalizedStringResource { L10n.buttonConfirmHint }
   /// The confirmation's way out.

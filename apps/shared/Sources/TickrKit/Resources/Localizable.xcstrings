@@ -2886,6 +2886,23 @@
         }
       }
     },
+    "kit.button.confirming" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm it is you"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirma que eres tú"
+          }
+        }
+      }
+    },
     "kit.button.hold" : {
       "extractionState" : "manual",
       "localizations" : {

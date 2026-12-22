@@ -151,12 +151,11 @@ public final class AppModel {
   /// address carry the access token `BotSession` keeps (never in the demo day).
   public private(set) var signedIn: Bool
   /// Proves the owner is the one pressing before a command is sent, `nil` for starting the bot,
-  /// with the command's title as the reason; false refuses the command and sends nothing. The
-  /// iPad asks Face ID or the passcode for every command but pausing; the Mac asks Touch ID or
-  /// the password only where `needsOwner` says so (`MacOwner`).
+  /// with the command's title as the reason; false refuses the command and sends nothing. It asks
+  /// only where `needsOwner` says so (`protect`).
   @ObservationIgnored public var ownerCheck: (@MainActor (OperatorCommand?, String) async -> Bool)?
-  /// The check the Mac asks after a card's hold where `needsOwner` says so ("Touch ID"), named on
-  /// the card; nil where the cards name none (the iPad).
+  /// The check asked after a card's hold where `needsOwner` says so ("Touch ID"), named on the
+  /// card; nil until one is set.
   @ObservationIgnored public var ownerName: String?
   /// The bot's own endpoint while the tour shows the demo day (`TourWatch`); nil when the
   /// "Demo day" switch is on, and the app shows no bot.
@@ -1731,7 +1730,7 @@ public final class AppModel {
     return environment == .production
   }
 
-  /// Whether `command` (nil: starting the bot) needs the owner's check after its hold on the Mac:
+  /// Whether `command` (nil: starting the bot) needs the owner's check after its hold:
   /// only what lets the bot trade real money again, resuming entries or starting it, while it
   /// trades live. Stopping, closing (also closing a trade sold by hand) and cancelling lower the risk,
   /// and their hold confirms them.

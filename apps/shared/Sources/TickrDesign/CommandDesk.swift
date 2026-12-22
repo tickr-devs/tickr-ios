@@ -12,6 +12,8 @@ public final class CommandDesk {
   private var follow = CommandFollow()
   /// The press whose card shows done, for `Tokens.Hold.doneSeconds`.
   public private(set) var done: CommandPress?
+  /// The press whose owner is being asked (Face ID, Touch ID or the passcode): nothing is sent yet.
+  public var asking: CommandPress?
   /// Why a press was not carried out, in the person's language, by press.
   private var notes: [CommandPress: String] = [:]
   /// How many views on screen show each press's card: what they tell needs no notice.
@@ -27,13 +29,13 @@ public final class CommandDesk {
 
   /// The phase of a press's card; `sending` while its send has no answer yet.
   public func phase(_ press: CommandPress, sending: Bool) -> ActionCard.Phase {
-    if sending || follow.step(press) != nil { return .loading }
+    if sending || asking == press || follow.step(press) != nil { return .loading }
     return done == press ? .done : .ready
   }
 
-  /// The line of a card on its way: what the bot does now.
+  /// The line of a card on its way: what the bot does now, or that the owner is asked first.
   public func line(_ press: CommandPress) -> LocalizedStringResource {
-    follow.step(press)?.line ?? ButtonText.waiting
+    asking == press ? ButtonText.confirming : follow.step(press)?.line ?? ButtonText.waiting
   }
 
   /// Start's card: followed from this app, or starting by the bot's own status (its schedule, or

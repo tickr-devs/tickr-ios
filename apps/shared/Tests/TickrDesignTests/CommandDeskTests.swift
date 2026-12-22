@@ -43,6 +43,19 @@ import TickrKit
     #expect(desk.note(press) == nil)
   }
 
+  @Test("While the owner is asked the card says so, not that it waits for the bot")
+  func asking() {
+    let desk = CommandDesk()
+    let press = CommandPress.command(.entryStop(on: false))
+    desk.asking = press
+    #expect(desk.phase(press, sending: true) == .loading)
+    #expect(desk.line(press).key == ButtonText.confirming.key)
+    #expect(desk.line(.start).key == ButtonText.waiting.key)
+    desk.asking = nil
+    #expect(desk.line(press).key == ButtonText.waiting.key)
+    #expect(desk.phase(press, sending: false) == .ready)
+  }
+
   @Test("A card tells its outcome only while it is on screen")
   func onScreen() {
     let desk = CommandDesk()
