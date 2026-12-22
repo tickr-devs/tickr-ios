@@ -306,8 +306,7 @@ extension StageDetail {
   /// (live from the status, else the flow's), each missing part with the bot's cause.
   static func reconcile(_ sources: StageSources) -> ([Fact], [Group]) {
     guard let latest = sources.flow?.reconcile else {
-      guard let status = sources.status, !status.fences.blocks.isEmpty else { return ([], []) }
-      let blocks = status.fences.blocks
+      guard let status = sources.status, case let blocks = status.fences.blocks, !blocks.isEmpty else { return ([], []) }
       return ([fact(L10n.stageFences, String(blocks.count), .amber)], [fences(blocks, status: status)])
     }
     var facts: [Fact] = []
