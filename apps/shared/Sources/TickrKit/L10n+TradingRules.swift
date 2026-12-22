@@ -156,6 +156,10 @@ public enum TradingRulesText {
   public static func now(_ value: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.now", defaultValue: "now \(value)", bundle: L10n.bundle)
   }
+  /// The same when the rule is off.
+  public static var nowOff: LocalizedStringResource {
+    LocalizedStringResource("kit.tradingRules.nowOff", defaultValue: "now off", bundle: L10n.bundle)
+  }
   /// The most every open trade together may lose with the edited value; argument: dollars.
   public static func openRisk(_ value: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.openRisk",
@@ -180,7 +184,7 @@ public enum TradingRulesText {
   /// A session turned on; argument: when.
   public static func hoursLooser(_ day: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.hoursLooser",
-      defaultValue: "More hours. Starts \(day)", bundle: L10n.bundle)
+      defaultValue: "More hours from \(day)", bundle: L10n.bundle)
   }
   /// Argument: this device's check.
   public static func hoursLooserNote(_ check: String) -> LocalizedStringResource {
@@ -199,6 +203,11 @@ public enum TradingRulesText {
   public static var limitStartsNote: LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.limitStartsNote",
       defaultValue: "Today keeps the present limit.", bundle: L10n.bundle)
+  }
+  /// Why nothing was sent when this device's check broke before the owner could answer; argument: the check.
+  public static func checkFailed(_ check: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.tradingRules.checkFailed",
+      defaultValue: "\(check) did not answer. Try again.", bundle: L10n.bundle)
   }
   /// The key over the number pad that ends typing.
   public static var typed: LocalizedStringResource {

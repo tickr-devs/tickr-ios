@@ -24874,6 +24874,23 @@
         }
       }
     },
+    "kit.tradingRules.checkFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ did not answer. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no respondió. Vuelve a intentarlo."
+          }
+        }
+      }
+    },
     "kit.tradingRules.dailyLoss" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25016,13 +25033,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "More hours. Starts %@"
+            "value" : "More hours from %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Más horas. Empieza %@"
+            "value" : "Más horas desde %@"
           }
         }
       }
@@ -25452,6 +25469,23 @@
         }
       }
     },
+    "kit.tradingRules.nowOff" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "now off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ahora desactivada"
+          }
+        }
+      }
+    },
     "kit.tradingRules.off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25464,7 +25498,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No"
+            "value" : "Desactivada"
           }
         }
       }
@@ -25481,7 +25515,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sí"
+            "value" : "Activada"
           }
         }
       }
@@ -26093,7 +26127,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ espera a %2$@"
+            "value" : "%1$@: empieza %2$@"
           }
         }
       }
