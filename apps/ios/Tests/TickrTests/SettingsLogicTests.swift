@@ -49,7 +49,9 @@ import TickrKit
     try decode(MorningCheckV1.self, [
       "job": "preflight", "started_at": "2026-11-16T09:00:00.000Z", "finished_at": "2026-11-16T09:05:00.000Z",
       "day": "2026-11-16", "outcome": outcome, "blocks_start": false, "cause": NSNull(),
-      "checks": passed.enumerated().map { ["name": "check\($0.offset)", "passed": $0.element, "cause": NSNull()] as [String: Any] },
+      "checks": passed.enumerated().map {
+        ["name": "check\($0.offset)", "passed": $0.element, "cause": NSNull()] as [String: Any]
+      },
     ] as [String: Any])
   }
 

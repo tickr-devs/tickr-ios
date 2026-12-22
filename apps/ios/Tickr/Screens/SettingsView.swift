@@ -111,7 +111,8 @@ struct SettingsView: View {
         }
       }
       .foregroundStyle(Palette.textPrimary)
-      row(L10n.Settings.about, Self.aboutSymbol, .accent, id: Self.aboutID, value: updates.shownBuild.map { Text(verbatim: $0) }) {
+      row(L10n.Settings.about, Self.aboutSymbol, .accent, id: Self.aboutID,
+        value: updates.shownBuild.map { Text(verbatim: $0) }) {
         AboutScreen()
       }
     }

@@ -33,7 +33,9 @@ final class ScreenTourUITests: XCTestCase {
     /// Settings' rows, in the menu's order (the app's `SettingsView`).
     static let settingsAccount = "settings.account"
     static let settingsStatus = "settings.status"
-    static let settingsPages = ["settings.mode", "settings.notifications", "settings.history", "settings.advanced", "settings.about"]
+    static let settingsPages = [
+      "settings.mode", "settings.notifications", "settings.history", "settings.advanced", "settings.about",
+    ]
     static let risk = "home.risk"
     static let botControlCancel = "botControl.cancel"
     /// Stop bot while positions are open, its two answers, and the command notice.
