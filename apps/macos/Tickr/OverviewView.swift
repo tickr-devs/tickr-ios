@@ -1189,6 +1189,9 @@ private struct PositionDetail: View {
         .contentTransition(.numericText())
         .hint(L10n.Position.unrealized)
       }
+      // The result is read whole; the steps beside it take what is left.
+      .fixedSize(horizontal: true, vertical: false)
+      .layoutPriority(1)
       Spacer(minLength: Tokens.Space.s)
       if let closing {
         // The close's steps stand where the stop's protection does: the close released it on purpose.
