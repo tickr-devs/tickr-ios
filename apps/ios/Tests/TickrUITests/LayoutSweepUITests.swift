@@ -175,11 +175,13 @@ final class LayoutSweepUITests: XCTestCase {
     return onScreen(element, in: app)
   }
 
-  /// Whether `element` exists inside the window (a scrolled-away one has no point to tap).
+  /// Whether `element` can be tapped inside the window: a scrolled-away one has no point to tap, and
+  /// one that stopped under the status bar is in the window but gets no touch.
   private func onScreen(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
     guard element.exists else { return false }
     let frame = element.frame
-    return !frame.isEmpty && app.windows.firstMatch.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+    let inWindow = !frame.isEmpty && app.windows.firstMatch.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+    return inWindow && element.isHittable
   }
 
   /// Each of Activity's panes, scrolled through.
@@ -187,7 +189,10 @@ final class LayoutSweepUITests: XCTestCase {
     let panes = app.buttons.matching(identifier: Self.activitySection)
     for index in 0..<panes.count {
       let pane = panes.element(boundBy: index)
-      guard reach(pane, in: app) else { continue }
+      guard reach(pane, in: app) else {
+        XCTFail("Activity's pane \(index) cannot be tapped (\(prefix))")
+        continue
+      }
       pane.tap()
       sleep(Self.settle)
       capture(app, "\(prefix)-tab3-section\(index)")
