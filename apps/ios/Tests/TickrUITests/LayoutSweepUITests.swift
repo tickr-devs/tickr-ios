@@ -10,7 +10,8 @@ import XCTest
 ///     -destination 'platform=iOS Simulator,name=iPhone 17' \
 ///     -only-testing:TickrUITests/LayoutSweepUITests -resultBundlePath sweep.xcresult
 ///   xcrun xcresulttool export attachments --path sweep.xcresult --output-path sweep
-/// Skipped unless SWEEP_API is set (the demo's API, http://127.0.0.1:8776). Sends no command.
+/// Skipped unless SWEEP_API is set (the demo's API, http://127.0.0.1:8776). SWEEP_LANGUAGE keeps the
+/// sweep to one language ("en" or "es"). Sends no command.
 @MainActor
 final class LayoutSweepUITests: XCTestCase {
   /// Languages of the sweep: English, and Spanish, whose texts are the longest.
@@ -60,7 +61,8 @@ final class LayoutSweepUITests: XCTestCase {
 
   func testSweep() {
     let api = ProcessInfo.processInfo.environment["SWEEP_API"] ?? ""
-    for language in Self.languages {
+    let only = ProcessInfo.processInfo.environment["SWEEP_LANGUAGE"]
+    for language in Self.languages where only == nil || only == language {
       for size in Self.textSizes {
         let app = XCUIApplication()
         app.launchArguments = [
