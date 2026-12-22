@@ -30,7 +30,7 @@ enum L10n {
   }
   /// Event tag: the bot raised a fence (a block on new entries).
   static var tagFence: LocalizedStringResource {
-    LocalizedStringResource("kit.event.fence", defaultValue: "FENCE", bundle: bundle)
+    LocalizedStringResource("kit.event.fence", defaultValue: "ENTRIES BLOCKED", bundle: bundle)
   }
   /// Event tag: an operator command was carried out.
   static var tagDone: LocalizedStringResource {

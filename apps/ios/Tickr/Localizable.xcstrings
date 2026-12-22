@@ -1593,6 +1593,23 @@
         }
       }
     },
+    "app.overview" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overview"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumen"
+          }
+        }
+      }
+    },
     "app.positions" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5313,13 +5330,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld fence"
+                  "value" : "%lld block"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld fences"
+                  "value" : "%lld blocks"
                 }
               }
             }

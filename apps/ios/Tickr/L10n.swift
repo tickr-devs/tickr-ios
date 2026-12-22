@@ -17,6 +17,10 @@ enum L10n {
     static var home: LocalizedStringResource {
       LocalizedStringResource("app.home", defaultValue: "Home", bundle: L10n.bundle)
     }
+    /// The iPad's first section, which Settings returns to there.
+    static var overview: LocalizedStringResource {
+      LocalizedStringResource("app.overview", defaultValue: "Overview", bundle: L10n.bundle)
+    }
     static var positions: LocalizedStringResource {
       LocalizedStringResource("app.positions", defaultValue: "Positions", bundle: L10n.bundle)
     }
@@ -1146,7 +1150,7 @@ enum L10n {
     }
     /// Reconcile stage value: entry fences up now.
     static func fences(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flowStages.fences", defaultValue: "\(count) fences", bundle: L10n.bundle)
+      LocalizedStringResource("flowStages.fences", defaultValue: "\(count) blocks", bundle: L10n.bundle)
     }
     /// Accessibility hint of a funnel stage that opens the Symbols screen.
     static var symbolsHint: LocalizedStringResource {

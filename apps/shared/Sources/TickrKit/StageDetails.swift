@@ -306,8 +306,9 @@ extension StageDetail {
   /// (live from the status, else the flow's), each missing part with the bot's cause.
   static func reconcile(_ sources: StageSources) -> ([Fact], [Group]) {
     guard let latest = sources.flow?.reconcile else {
-      guard let status = sources.status, !status.fences.isEmpty else { return ([], []) }
-      return ([fact(L10n.stageFences, String(status.fences.count), .amber)], [fences(status.fences, status: status)])
+      guard let status = sources.status, !status.fences.blocks.isEmpty else { return ([], []) }
+      let blocks = status.fences.blocks
+      return ([fact(L10n.stageFences, String(blocks.count), .amber)], [fences(blocks, status: status)])
     }
     var facts: [Fact] = []
     switch latest.agreement {
@@ -317,7 +318,7 @@ extension StageDetail {
     }
     if let read = latest.readAt { facts.append(fact(L10n.stageReadAt, FlowBoard.newYorkMinute(read.date))) }
     if let mismatch = latest.mismatch { facts.append(fact(L10n.stageMismatchDetail, mismatch, .red)) }
-    let fences = sources.status?.fences ?? latest.fences
+    let fences = (sources.status?.fences ?? latest.fences)?.blocks
     if let fences {
       facts.append(fact(L10n.stageFences, String(fences.count), fences.isEmpty ? .green : .amber))
     } else {

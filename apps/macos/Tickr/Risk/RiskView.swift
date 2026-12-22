@@ -11,20 +11,20 @@ import TickrKit
 struct RiskView: View {
   /// Entrance order of the cards.
   private enum Order: Int {
-    case lossRoom = 0, slots, limits, account, session, fences, budget, stream
+    case lossRoom = 0, slots, limits, account, session, fences
   }
 
   /// Positions of the cards in the screen's `CardGrid`.
-  private enum Slot: Int { case lossRoom = 0, session, budget, slots, limits, fences, account, stream }
+  private enum Slot: Int { case lossRoom = 0, session, slots, limits, fences, account }
 
   /// The design's three columns; a screen too narrow for three columns of the least width gets
   /// two. The same cards in both: a resize moves them and never makes them anew.
   static let arrangements: [CardArrangement] = [
     CardArrangement(minWidth: CardArrangement.columnsMinWidth(CardArrangement.wideColumns), rows: [
-      columns([[.lossRoom, .session, .budget], [.slots, .limits, .fences], [.account, .stream]])
+      columns([[.lossRoom, .session], [.slots, .limits, .fences], [.account]])
     ]),
     CardArrangement(minWidth: 0, rows: [
-      columns([[.lossRoom, .session, .slots, .limits, .budget], [.account, .fences, .stream]])
+      columns([[.lossRoom, .session, .slots, .limits], [.account, .fences]])
     ]),
   ]
 
@@ -37,12 +37,10 @@ struct RiskView: View {
       CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
         lossRoom.hugging()
         session.hugging()
-        budget.hugging()
         slots.hugging()
         limits.hugging()
         fences.hugging()
         account.hugging()
-        stream.hugging()
       }
       .padding(Tokens.Space.l)
     }
@@ -56,12 +54,6 @@ struct RiskView: View {
   // The New York clock is this Mac's own: it stays while the link is down.
   private var session: some View { SessionCard().keepsContentOffline().rise(step: Order.session.rawValue) }
   private var fences: some View { ReconciliationCard().rise(step: Order.fences.rawValue) }
-  private var budget: some View {
-    PlannedCard(title: L10n.Risk.budget, note: L10n.Risk.budgetNote).keepsContentOffline().rise(step: Order.budget.rawValue)
-  }
-  private var stream: some View {
-    PlannedCard(title: L10n.Risk.stream, note: L10n.Risk.streamNote).keepsContentOffline().rise(step: Order.stream.rawValue)
-  }
 }
 
 extension View {
@@ -69,29 +61,11 @@ extension View {
   fileprivate func hugging() -> some View { fixedSize(horizontal: false, vertical: true) }
 }
 
-/// A card the design draws for data the bot does not serve yet: its title, the BACKLOG tag and
-/// what it will show. No sample figures.
-private struct PlannedCard: View {
-  let title: LocalizedStringResource
-  let note: LocalizedStringResource
-
-  var body: some View {
-    Card(title, tone: .highlight, trailing: {
-      Badge.backlog
-    }, content: {
-      Text.joined(Text(L10n.Risk.notServed), Text(verbatim: Format.itemSeparator), Text(note))
-        .font(Tokens.Typography.caption)
-        .foregroundStyle(Palette.textTertiary)
-        .fixedSize(horizontal: false, vertical: true)
-    })
-  }
-}
-
 /// Whether the bot may open a position now: allowed; waiting for an ordinary reason that passes
-/// on its own (calm); blocked for a reason the operator should look at; or unknown, since a silent
-/// bot's last status allows nothing now. Read by the loss card's pill.
+/// on its own (calm); blocked for a reason the operator should look at; paused by the operator; or unknown,
+/// since a silent bot's last status allows nothing now. Read by the loss card's pill.
 private enum EntryGate: Hashable {
-  case allowed, waiting, blocked, unknown
+  case allowed, waiting, paused, blocked, unknown
 
   /// `stands`: the bot wrote the status lately; `rests`: it is off by its schedule, so an old
   /// status is expected and entries wait for the next start.
@@ -102,8 +76,10 @@ private enum EntryGate: Hashable {
     }
     if rests {
       self = .waiting
-    } else if status.botState == .stopped || status.entryStop || !status.tradingGate.open {
+    } else if status.botState == .stopped || !status.tradingGate.open {
       self = .blocked
+    } else if status.entryStop {
+      self = .paused
     } else if let block = status.entryBlock {
       self = block.attention ? .blocked : stands ? .waiting : .unknown
     } else {
@@ -115,7 +91,7 @@ private enum EntryGate: Hashable {
     switch self {
     case .allowed: .accent
     case .waiting: .neutral
-    case .blocked, .unknown: .warning
+    case .paused, .blocked, .unknown: .warning
     }
   }
 
@@ -124,6 +100,7 @@ private enum EntryGate: Hashable {
     switch self {
     case .allowed: L10n.Risk.entriesOpen
     case .waiting: L10n.Risk.entriesWaiting
+    case .paused: L10n.Risk.entriesPaused
     case .blocked: L10n.Risk.entriesBlocked
     case .unknown: L10n.Risk.entriesUnknown
     }
@@ -257,7 +234,7 @@ private struct LossRoomCard: View {
 
   /// What keeps entries from opening: the operator stop, a closed gate, or the bot's block.
   private static func gateCause(_ status: StatusV1) -> String {
-    if status.entryStop { return String(localized: L10n.Risk.fenceOperator) }
+    if status.entryStop { return String(localized: BlockCode.entryStop.title) }
     if !status.tradingGate.open { return ApiText.gate(status.tradingGate) }
     return status.entryBlock.map(ApiText.entryBlock) ?? String(localized: L10n.Risk.entriesOpen)
   }
