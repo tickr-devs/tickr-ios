@@ -1,0 +1,99 @@
+name: apps-queue
+# The required app checks in the merge queue: both apps are built and tested on the queued change on
+# top of the newest main (and of the changes queued ahead of it), so two separately green pull
+# requests cannot break main. The steps are those of macos-app and ios-app, run one after the other
+# on ONE machine: macOS runners are scarce, and an entry that needs two at once is dropped from the
+# queue when either job gets none.
+on:
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      macos: ${{ steps.macos.outputs.app }}
+      ios: ${{ steps.ios.outputs.app }}
+    env:
+      EVENT: ${{ github.event_name }}
+      QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
+      QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: macos
+        run: .github/scripts/app_changes.sh macos >> "$GITHUB_OUTPUT"
+      - id: ios
+        run: .github/scripts/app_changes.sh ios >> "$GITHUB_OUTPUT"
+  apps:
+    needs: changes
+    # Runs also when `changes` failed, so a broken diff never skips the build into a pass.
+    if: >-
+      ${{ !cancelled() && (needs.changes.result != 'success'
+      || needs.changes.outputs.macos == 'true' || needs.changes.outputs.ios == 'true') }}
+    runs-on: xcode-27
+    # The limits of the two separate jobs, added up (20 + 25).
+    timeout-minutes: 45
+    steps: &app-steps
+      - uses: actions/checkout@v7
+      - if: needs.changes.result != 'success' || needs.changes.outputs.macos == 'true'
+        uses: ./.github/actions/macos-app
+      - if: needs.changes.result != 'success' || needs.changes.outputs.ios == 'true'
+        uses: ./.github/actions/ios-app
+  no-machine:
+    # Says whether GitHub gave `apps` no machine at all: no step ran, and GitHub's own note on the
+    # job says so. Any other end (a failed test, a time limit, a cancel) is final.
+    needs: apps
+    if: ${{ always() && needs.apps.result != 'success' && needs.apps.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      checks: read
+    outputs:
+      again: ${{ steps.look.outputs.again }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          job=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.name == "apps" and (.steps | length) == 0) | .id')
+          again=false
+          if [ -n "$job" ]; then
+            notes=$(gh api "repos/$REPO/check-runs/$job/annotations" --jq '.[].message')
+            if grep -q "job was not acquired by Runner" <<< "$notes"; then again=true; fi
+          fi
+          echo "again=$again" >> "$GITHUB_OUTPUT"
+  apps-second-machine:
+    # Asks for a machine once more. No test ran before it, so no test result is replaced.
+    needs: [changes, no-machine]
+    if: ${{ always() && needs.no-machine.outputs.again == 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps: *app-steps
+  required:
+    # Reports the two required checks of main under the names the pull request jobs use.
+    needs: [changes, apps, apps-second-machine]
+    if: always()
+    strategy:
+      matrix:
+        check: [macos-build-and-test, ios-build-and-test]
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          APPS: ${{ needs.apps.result }}
+          SECOND: ${{ needs.apps-second-machine.result }}
+        run: |
+          echo "changes: $CHANGES, apps: $APPS, second machine: $SECOND"
+          # Skipped passes only when the diff was read and touches neither app.
+          [ "$APPS" = success ] || [ "$SECOND" = success ] \
+            || { [ "$CHANGES" = success ] && [ "$APPS" = skipped ]; }
