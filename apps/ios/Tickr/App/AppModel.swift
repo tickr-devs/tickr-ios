@@ -252,8 +252,12 @@ final class AppModel {
     return Unattended.make(response)
   }
 
-  /// The bot stopped or went silent with positions open: no price moves on, so nothing is "live".
-  var pricesStand: Bool { unattended.map { $0.reason != .unknown } ?? false }
+  /// The bot stopped or went silent with positions open, or answers without a status: no price is
+  /// known to move on, so nothing is "live".
+  var pricesStand: Bool {
+    if isLive, let response, response.status == nil { return true }
+    return unattended.map { $0.reason != .unknown } ?? false
+  }
 
   /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
   /// schedule is unknown or the last status holds a position or an entry order.

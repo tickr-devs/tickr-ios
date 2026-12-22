@@ -515,6 +515,13 @@ public final class AppModel {
   /// Open positions with no running bot behind them (TickrKit `Unattended`).
   public var unattendedPositions: Unattended? { Unattended.make(response) }
 
+  /// The bot stopped or went silent with positions open, or answers without a status: no price is
+  /// known to move on, so nothing is "live".
+  public var pricesStand: Bool {
+    if isLive, let response, response.status == nil { return true }
+    return unattendedPositions.map { $0.reason != .unknown } ?? false
+  }
+
   /// What is left of today's daily loss limit after realized losses and open reservations, as
   /// the bot computes it; nil while the status is unknown or the bot cannot compute it.
   public var dailyRoom: Decimal? { status?.dailyRoomUsd?.value }

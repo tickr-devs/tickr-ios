@@ -494,7 +494,8 @@ private struct DayBar: View {
         quote
       }
       // Never "Live" while the link to the bot is down: the price then stands still, and the
-      // header's connection state says why; nor while the bot is down with a position open.
+      // header's connection state says why; nor while the bot is down with a position open or has no
+      // status.
       if chart.isToday, readContext?.connectionDown != true, !app.pricesStand { live }
     }
   }
