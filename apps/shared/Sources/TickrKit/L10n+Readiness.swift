@@ -1,6 +1,6 @@
 import Foundation
 
-/// The live-trading readiness card's words (boards MacGateAlerts and IOSGateAlerts), in English
+/// The words of Settings' trading mode card and its checks before live trading, in English
 /// with their Spanish translation in Resources/Localizable.xcstrings. Both apps show the same words.
 public enum ReadinessText {
   static var bundle: LocalizedStringResource.BundleDescription { L10n.bundle }
@@ -12,9 +12,16 @@ public enum ReadinessText {
   public static func count(_ passed: Int, _ total: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.readiness.count", defaultValue: "\(passed) of \(total)", bundle: bundle)
   }
-  /// Opens every check; argument: how many there are.
-  public static func showAll(_ count: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.readiness.showAll", defaultValue: "Show all \(count)", bundle: bundle)
+  /// Folds the list of checks back.
+  public static var showFewer: LocalizedStringResource {
+    LocalizedStringResource("kit.readiness.showFewer", defaultValue: "Show fewer", bundle: bundle)
+  }
+  /// Title of what a press on the locked live segment opens.
+  public static var lockedTitle: LocalizedStringResource {
+    LocalizedStringResource("kit.readiness.lockedTitle", defaultValue: "Live trading is locked", bundle: bundle)
+  }
+  public static var lockedBody: LocalizedStringResource {
+    LocalizedStringResource("kit.readiness.lockedBody", defaultValue: "These checks must pass first.", bundle: bundle)
   }
   /// Before the title of the first check that has not passed.
   public static var next: LocalizedStringResource {
@@ -50,7 +57,7 @@ public enum ReadinessText {
       bundle: bundle)
   }
   public static var authorization: LocalizedStringResource {
-    LocalizedStringResource("kit.readiness.authorization", defaultValue: "Approval matches config", bundle: bundle)
+    LocalizedStringResource("kit.readiness.authorization", defaultValue: "Approval file", bundle: bundle)
   }
   /// A check newer than the app.
   public static var otherCheck: LocalizedStringResource {
@@ -103,30 +110,5 @@ public enum ReadinessText {
   /// Last seen on an earlier day, so it says nothing about today; argument: the day ("Nov 13").
   public static func last(_ day: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.readiness.last", defaultValue: "last \(day)", bundle: bundle)
-  }
-
-  // MARK: approval
-
-  public static var approval: LocalizedStringResource {
-    LocalizedStringResource("kit.readiness.approval", defaultValue: "Your approval", bundle: bundle)
-  }
-  public static var approvalInfo: LocalizedStringResource {
-    LocalizedStringResource("kit.readiness.approvalInfo",
-      defaultValue: "Live trading needs your approval of this exact configuration. The code names it.", bundle: bundle)
-  }
-  public static var approvalSigned: LocalizedStringResource {
-    LocalizedStringResource("kit.readiness.approvalSigned", defaultValue: "Signed", bundle: bundle)
-  }
-  public static var approvalNotSigned: LocalizedStringResource {
-    LocalizedStringResource("kit.readiness.approvalNotSigned", defaultValue: "Not signed", bundle: bundle)
-  }
-  public static var approvalNotValid: LocalizedStringResource {
-    LocalizedStringResource("kit.readiness.approvalNotValid", defaultValue: "Not valid", bundle: bundle)
-  }
-  public static var copyCode: LocalizedStringResource {
-    LocalizedStringResource("kit.readiness.copyCode", defaultValue: "Copy code to sign", bundle: bundle)
-  }
-  public static var codeCopied: LocalizedStringResource {
-    LocalizedStringResource("kit.readiness.codeCopied", defaultValue: "Code copied", bundle: bundle)
   }
 }

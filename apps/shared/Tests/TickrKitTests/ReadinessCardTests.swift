@@ -71,17 +71,17 @@ import Testing
     #expect(card.rows.allSatisfy { $0.progress == nil })
   }
 
-  @Test("The approval is signed only when the bot's gate takes it")
+  @Test("An approval that is missing and one the gate refuses read apart")
   func approvals() throws {
-    guard case .notValid(let cause) = try Self.card().approval else {
-      Issue.record("a record of another configuration must not read as signed")
-      return
-    }
-    #expect(!cause.isEmpty)
-    let valid = try Self.card { Self.approval(&$0) { $0["valid"] = true } }
-    #expect(valid.approval == .signed(try WireDate("2026-11-20")))
+    #expect(try Self.card().rows.last?.value() == "not valid")
     let missing = try Self.card { Self.approval(&$0) { $0["present"] = false } }
-    #expect(missing.approval == .notSigned)
     #expect(missing.rows.last?.value() == "not signed")
+  }
+
+  @Test("The open checks are the ones that did not pass, in the bot's order")
+  func open() throws {
+    let card = try Self.card()
+    #expect(card.open.count == card.rows.count - card.passed)
+    #expect(card.open.first == card.next)
   }
 }

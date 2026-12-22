@@ -18108,104 +18108,19 @@
         }
       }
     },
-    "kit.readiness.approval" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your approval"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu aprobación"
-          }
-        }
-      }
-    },
-    "kit.readiness.approvalInfo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live trading needs your approval of this exact configuration. The code names it."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El trading real necesita tu aprobación de esta configuración exacta. El código la identifica."
-          }
-        }
-      }
-    },
-    "kit.readiness.approvalNotSigned" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not signed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin firmar"
-          }
-        }
-      }
-    },
-    "kit.readiness.approvalNotValid" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not valid"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No válida"
-          }
-        }
-      }
-    },
-    "kit.readiness.approvalSigned" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firmada"
-          }
-        }
-      }
-    },
     "kit.readiness.authorization" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Approval matches config"
+            "value" : "Approval file"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aprobación acorde a la configuración"
+            "value" : "Archivo de aprobación"
           }
         }
       }
@@ -18223,40 +18138,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Días simulados limpios"
-          }
-        }
-      }
-    },
-    "kit.readiness.codeCopied" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Code copied"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Código copiado"
-          }
-        }
-      }
-    },
-    "kit.readiness.copyCode" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copy code to sign"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiar código para firmar"
           }
         }
       }
@@ -18359,6 +18240,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "último: %@"
+          }
+        }
+      }
+    },
+    "kit.readiness.lockedBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These checks must pass first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero deben superarse estas verificaciones."
+          }
+        }
+      }
+    },
+    "kit.readiness.lockedTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live trading is locked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El trading real está bloqueado"
           }
         }
       }
@@ -18584,19 +18499,19 @@
         }
       }
     },
-    "kit.readiness.showAll" : {
+    "kit.readiness.showFewer" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show all %lld"
+            "value" : "Show fewer"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar todo: %lld"
+            "value" : "Mostrar menos"
           }
         }
       }

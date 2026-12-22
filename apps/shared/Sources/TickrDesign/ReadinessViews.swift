@@ -1,13 +1,12 @@
 import SwiftUI
 import TickrKit
 
-// The live-trading readiness card's pieces on both apps (GET /readiness, boards MacGateAlerts and
-// IOSGateAlerts). Each app puts them in its own card; everything they say comes from
-// `ReadinessCard`. They show, and turn nothing on.
+// The checks before live trading as both apps' Settings draw them (GET /readiness): the content of the
+// trading mode card. Everything they say comes from `ReadinessCard`. They show, and turn nothing on.
 
 extension ReadinessCard {
   /// Amber while a check is left, green once every one passed.
-  public var tone: Tone { ready ? .profit : .warning }
+  var tone: Tone { ready ? .profit : .warning }
 }
 
 extension ReadinessCard.Row {
@@ -34,47 +33,102 @@ extension ReadinessCard.Row {
   static let unknownSymbol = "questionmark.circle.fill"
 }
 
-/// Paper | live with the bot's environment raised; the other mode is locked, as nothing in the
-/// apps changes it. The demo day and an unknown name raise neither.
-public struct TradingModeSwitch: View {
+/// The trading mode card's content: paper | live with the bot's environment raised, how many of the
+/// checks passed, the next one, and "Show all" which unfolds every check in place. The other mode
+/// is locked, as nothing in the apps changes it; a press on locked live says which checks are left.
+/// A bot that serves no checks leaves the switch alone.
+public struct TradingModePanel: View {
+  /// Accessibility id of "Show all", for the UI tests.
+  public static let showAllID = "settings-readiness-show-all"
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let current: BotEnvironment?
+  let card: ReadinessCard?
+  let error: String?
+  @State private var showsAll = false
+  @State private var explains = false
 
-  public init(_ current: BotEnvironment?) { self.current = current }
+  /// `current`: nil for an environment the app does not know, which raises neither mode.
+  /// `error`: why the checks could not be read, if they could not.
+  public init(_ current: BotEnvironment?, card: ReadinessCard?, error: String?) {
+    self.current = current
+    self.card = card
+    self.error = error
+  }
 
   public var body: some View {
-    SegmentSwitch<BotEnvironment?>(options: [
-      .init(BotEnvironment.sandbox, title: Text(BotEnvironment.sandbox.title), locked: current == .production),
-      .init(BotEnvironment.production, title: Text(BotEnvironment.production.title), locked: current != .production),
-    ], shown: current)
-    .accessibilityLabel(Text(ReadinessText.tradingMode))
+    VStack(alignment: .leading, spacing: Tokens.Space.m) {
+      SegmentSwitch<BotEnvironment?>(options: [
+        .init(BotEnvironment.sandbox, title: Text(BotEnvironment.sandbox.title), locked: current == .production),
+        .init(BotEnvironment.production, title: Text(BotEnvironment.production.title), locked: current != .production),
+      ], shown: current, onLocked: explain)
+      .accessibilityLabel(Text(ReadinessText.tradingMode))
+      if let card {
+        ReadinessSummary(card)
+        if showsAll { ReadinessRows(card.rows) }
+        toggle(card.rows.count)
+      } else if let error {
+        ReadFailureNote(ReadinessText.readFailed, detail: error)
+      }
+    }
+    .sheet(isPresented: $explains) {
+      CardSheet(title: ReadinessText.lockedTitle, subtitle: ReadinessText.lockedBody, close: { explains = false }) {
+        ReadinessRows(card?.open ?? [])
+      }
+    }
+  }
+
+  /// Only locked live, with a check left, has something to explain.
+  private var explain: (() -> Void)? {
+    guard current != .production, let card, !card.open.isEmpty else { return nil }
+    return { explains = true }
+  }
+
+  private func toggle(_ count: Int) -> some View {
+    Button {
+      withAnimation(reduceMotion ? nil : Tokens.Motion.quick) { showsAll.toggle() }
+    } label: {
+      HStack(spacing: Tokens.Space.xs) {
+        if showsAll {
+          Text(ReadinessText.showFewer)
+        } else {
+          Text(ListWords.showAll)
+          Text(count, format: .number)
+        }
+        Chevron()
+      }
+      .font(Tokens.Typography.footerLink)
+      .foregroundStyle(Palette.infoText)
+      .frame(maxWidth: .infinity, minHeight: Tokens.Size.footerLink, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier(Self.showAllID)
   }
 }
 
-/// The card's figure: "1 of 6".
-public struct ReadinessCount: View {
-  let card: ReadinessCard
-
-  public init(_ card: ReadinessCard) { self.card = card }
-
-  public var body: some View {
-    Text(ReadinessText.count(card.passed, card.rows.count))
-      .font(Tokens.Typography.heading)
-      .monospacedDigit()
-      .foregroundStyle(card.tone.text)
-      .contentTransition(.numericText())
-      .fixedSize()
-  }
-}
-
-/// How far the checks are as a bar and, under it, the first one that has not passed.
-public struct ReadinessNext: View {
+/// "Ready for live trading", "1 of 6", how far that is as a bar and the first check that has not
+/// passed.
+struct ReadinessSummary: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   let card: ReadinessCard
 
-  public init(_ card: ReadinessCard) { self.card = card }
+  init(_ card: ReadinessCard) { self.card = card }
 
-  public var body: some View {
+  var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        Text(ReadinessText.title)
+          .font(Tokens.Typography.caption)
+          .foregroundStyle(Palette.textTertiary)
+        Text(ReadinessText.count(card.passed, card.rows.count))
+          .font(Tokens.Typography.heading)
+          .monospacedDigit()
+          .foregroundStyle(card.tone.text)
+          .contentTransition(.numericText())
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityElement(children: .combine)
       MeterBar(fraction: card.fraction, tone: card.tone)
       if let next = card.next {
         let layout = typeSize.stacksRows
@@ -102,20 +156,20 @@ public struct ReadinessNext: View {
   }
 }
 
-/// Every check in the bot's order: its state as a tile, its name and what the bot found.
-public struct ReadinessRows: View {
+/// Checks in the bot's order: each one's state as a tile, its name and what the bot found.
+struct ReadinessRows: View {
   /// Width of a counted check's own bar, in points; it stands only where the row is not stacked.
   static let barWidth: CGFloat = 56
 
   @Environment(\.dynamicTypeSize) private var typeSize
-  let card: ReadinessCard
+  let rows: [ReadinessCard.Row]
 
-  public init(_ card: ReadinessCard) { self.card = card }
+  init(_ rows: [ReadinessCard.Row]) { self.rows = rows }
 
-  public var body: some View {
+  var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      ForEach(card.rows) { row in
-        if row.id > 0 { Divider().overlay(Palette.separator) }
+      ForEach(rows) { row in
+        if row.id != rows.first?.id { Divider().overlay(Palette.separator) }
         SystemRow(row.title, symbol: row.symbol, health: .unknown, tone: row.tone, note: nil) {
           HStack(spacing: Tokens.Space.s) {
             if let progress = row.progress, !typeSize.stacksRows {
@@ -127,66 +181,6 @@ public struct ReadinessRows: View {
           }
         }
       }
-    }
-  }
-}
-
-/// The owner's approval as a tile and a word, with the day it was signed or why it is refused.
-public struct ApprovalState: View {
-  let approval: ReadinessCard.Approval
-
-  /// Symbol of an approval not signed yet.
-  static let notSignedSymbol = "minus"
-
-  public init(_ approval: ReadinessCard.Approval) { self.approval = approval }
-
-  public var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.m) {
-      SymbolTile(symbol, ink: tone.text, fill: tone.fill.opacity(Tokens.Opacity.wash))
-      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(title)
-          .font(Tokens.Typography.heading)
-          .foregroundStyle(Palette.textPrimary)
-        if let line {
-          Text(verbatim: line)
-            .font(Tokens.Typography.callout)
-            .foregroundStyle(Palette.textTertiary)
-        }
-      }
-      .fixedSize(horizontal: false, vertical: true)
-    }
-    .accessibilityElement(children: .combine)
-  }
-
-  private var tone: Tone {
-    switch approval {
-    case .notSigned: .neutral
-    case .signed: .profit
-    case .notValid: .loss
-    }
-  }
-
-  private var symbol: String {
-    switch approval {
-    case .notSigned: Self.notSignedSymbol
-    case .signed: Symbols.passed
-    case .notValid: Symbols.failed
-    }
-  }
-
-  private var title: LocalizedStringResource {
-    switch approval {
-    case .notSigned: ReadinessText.approvalNotSigned
-    case .signed: ReadinessText.approvalSigned
-    case .notValid: ReadinessText.approvalNotValid
-    }
-  }
-
-  private var line: String? {
-    switch approval {
-    case .notSigned: nil
-    case .signed(let day): day?.dayText()
-    case .notValid(let cause): cause
     }
   }
 }

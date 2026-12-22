@@ -947,6 +947,10 @@ enum L10n {
         defaultValue: "The app shows the environment the bot trades in.",
         bundle: L10n.bundle)
     }
+    /// The card with the trading gate and new entries.
+    static var rightNow: LocalizedStringResource {
+      LocalizedStringResource("settings.rightNow", defaultValue: "Right now", bundle: L10n.bundle)
+    }
     static var recordedDays: LocalizedStringResource {
       LocalizedStringResource("settings.recordedDays", defaultValue: "Recorded days", bundle: L10n.bundle)
     }
