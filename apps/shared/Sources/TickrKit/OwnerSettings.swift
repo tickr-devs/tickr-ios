@@ -150,10 +150,14 @@ public struct SettingValueV1: Codable, Hashable, Sendable {
 public struct SettingsValuesV1: Codable, Hashable, Sendable {
   public let files: [SettingsFileV1]
   public let values: [SettingValueV1]
+  /// When the bot's next trading day opens: a change made now that waits for the next session
+  /// works from then. Nil when the bot cannot say, and from an older bot.
+  public let nextDayOpensAt: WireTime?
   public let apiVersion: Int
 
   enum CodingKeys: String, CodingKey {
     case files, values
+    case nextDayOpensAt = "next_day_opens_at"
     case apiVersion = "api_version"
   }
 
@@ -162,6 +166,7 @@ public struct SettingsValuesV1: Codable, Hashable, Sendable {
     apiVersion = try c.decodeVersion(forKey: .apiVersion, expected: Wire.apiVersion)
     files = try c.decode([SettingsFileV1].self, forKey: .files)
     values = try c.decode([SettingValueV1].self, forKey: .values)
+    nextDayOpensAt = try c.decodeIfPresent(WireTime.self, forKey: .nextDayOpensAt)
   }
 }
 
