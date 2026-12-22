@@ -69,6 +69,13 @@ struct PositionsView: View {
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)
+      } else if model.response != nil || model.fetchError != nil {
+        // No status to read positions from: why, in Home's words; the quiet outline while the link
+        // is down, when the connection's own state speaks.
+        UnavailableState(L10n.App.positions, message: L10n.Control.unknown, cause: model.headline.text)
+          .padding(Tokens.Space.l)
+          .tickrCard()
+          .rise()
       }
     }
     .animation(Tokens.Motion.standard, value: model.selectedSymbol)
