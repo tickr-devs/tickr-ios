@@ -196,18 +196,22 @@ private struct LossRoomCard: View {
 
   var body: some View {
     Card(L10n.Risk.lossRoom, trailing: {
-      // How the room works, on hover: profits, open orders, sizing down, the minimum room.
-      Image(systemName: Self.infoSymbol)
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textQuaternary)
-        .tip(Text(L10n.Risk.lossRoomNote))
-        .accessibilityLabel(Text(L10n.Risk.lossRoomNote))
+      // One view: the header's layout places a title and one accessory, and left the second in
+      // the middle, over the title.
       let gate = EntryGate(model.status, stands: model.standingStatus != nil, rests: model.restsBySchedule)
-      // Why entries wait or are blocked, in the bot's words, on hover; with no status of now, why
-      // there is none.
-      StatusPill(gate.entriesTitle, tone: gate.tone, live: gate == .allowed, event: gate)
-        .tip(Text(verbatim: model.standingStatus.map { Self.gateCause($0) }
-          ?? model.fetchError ?? model.response?.unavailableCauseText ?? model.headline.text))
+      HStack(spacing: Tokens.Space.s) {
+        // How the room works, on hover: profits, open orders, sizing down, the minimum room.
+        Image(systemName: Self.infoSymbol)
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.textQuaternary)
+          .tip(Text(L10n.Risk.lossRoomNote))
+          .accessibilityLabel(Text(L10n.Risk.lossRoomNote))
+        // Why entries wait or are blocked, in the bot's words, on hover; with no status of now, why
+        // there is none.
+        StatusPill(gate.entriesTitle, tone: gate.tone, live: gate == .allowed, event: gate)
+          .tip(Text(verbatim: model.standingStatus.map { Self.gateCause($0) }
+            ?? model.fetchError ?? model.response?.unavailableCauseText ?? model.headline.text))
+      }
     }, content: {
       VStack(spacing: Tokens.Space.m) {
         if !model.isLive {
@@ -957,7 +961,8 @@ private struct AccountCard: View {
       SectionHeader(Text(L10n.Risk.fillsToday)) { EmptyView() }
         .padding(.top, Tokens.Space.xs)
       if account.fills.isEmpty {
-        empty
+        // Not read yet is not none.
+        nothing(account.fillsRead ? Text(L10n.Risk.none) : Text(verbatim: Format.missing))
       }
       // The latest fills, then "Show all N ›" on the card's bottom edge: the list grows all day.
       CappedList(account.fillsLatestFirst, id: \.self, title: L10n.Risk.fillsToday) { _, fill in fillRow(fill) }
@@ -1058,8 +1063,10 @@ private struct AccountCard: View {
     .fixedSize()
   }
 
-  private var empty: some View {
-    Text(L10n.Risk.none)
+  private var empty: some View { nothing(Text(L10n.Risk.none)) }
+
+  private func nothing(_ words: Text) -> some View {
+    words
       .font(Tokens.Typography.callout)
       .foregroundStyle(Palette.textQuaternary)
   }
