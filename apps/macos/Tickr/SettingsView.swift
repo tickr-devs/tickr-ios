@@ -443,7 +443,7 @@ private struct EnvironmentSettings: View {
       }
       if let status = model.status {
         let gate = status.tradingGate
-        let entries = NewEntries.of(status)
+        let entries = NewEntries.of(status, stands: model.standingStatus != nil)
         WrappingRow(L10n.Settings.tradingGate,
           value: String(localized: gate.open ? L10n.Settings.gateOpen : L10n.Settings.gateClosed)
             + Format.itemSeparator + ApiText.gate(gate),
@@ -455,15 +455,16 @@ private struct EnvironmentSettings: View {
 }
 
 /// Whether the bot may open new positions: off while the gate is closed, paused by the
-/// operator's entry-stop, else allowed.
+/// operator's entry-stop, else allowed; off too under a stopped bot, unknown under a silent one.
 enum NewEntries: Equatable {
-  case allowed, paused, off
+  case allowed, paused, off, unknown
 
   var title: LocalizedStringResource {
     switch self {
     case .allowed: L10n.Settings.entriesAllowed
     case .paused: L10n.Settings.entriesPaused
     case .off: L10n.Settings.entriesOff
+    case .unknown: L10n.Risk.entriesUnknown
     }
   }
 
@@ -472,13 +473,15 @@ enum NewEntries: Equatable {
     case .allowed: Palette.profitText
     case .paused: Palette.warningText
     case .off: Palette.lossText
+    case .unknown: Palette.textQuaternary
     }
   }
 
-  /// The state of `status`.
-  static func of(_ status: StatusV1) -> NewEntries {
-    guard status.tradingGate.open else { return .off }
-    return status.entryStop ? .paused : .allowed
+  /// The state of `status`; `stands`: the bot wrote it lately, so what it allows still holds.
+  static func of(_ status: StatusV1, stands: Bool) -> NewEntries {
+    guard status.tradingGate.open, status.botState != .stopped else { return .off }
+    if status.entryStop { return .paused }
+    return stands ? .allowed : .unknown
   }
 }
 

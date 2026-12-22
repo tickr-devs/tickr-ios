@@ -34,15 +34,21 @@ struct SettingsStatesTests {
 
   @Test("New entries are off with the gate closed, paused by the entry-stop, else allowed")
   func newEntries() throws {
-    #expect(NewEntries.of(try status { _ in }) == .allowed)
-    #expect(NewEntries.of(try status { $0["entry_stop"] = true }) == .paused)
+    #expect(NewEntries.of(try status { _ in }, stands: true) == .allowed)
+    #expect(NewEntries.of(try status { $0["entry_stop"] = true }, stands: true) == .paused)
     let closed = try status { object in
       var gate = object["trading_gate"] as? [String: Any] ?? [:]
       gate["open"] = false
       object["trading_gate"] = gate
       object["entry_stop"] = true
     }
-    #expect(NewEntries.of(closed) == .off)
+    #expect(NewEntries.of(closed, stands: true) == .off)
+  }
+
+  @Test("A silent bot's last status allows nothing, and a stopped bot opens nothing")
+  func newEntriesWithoutABot() throws {
+    #expect(NewEntries.of(try status { _ in }, stands: false) == .unknown)
+    #expect(NewEntries.of(try status { $0["bot_state"] = "stopped" }, stands: true) == .off)
   }
 
   /// The passing morning check of `system-v1.json`, changed by `edit`.
