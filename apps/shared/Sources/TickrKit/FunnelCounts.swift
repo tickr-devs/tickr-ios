@@ -52,6 +52,9 @@ public struct FunnelCounts: Sendable {
     return parts.isEmpty ? nil : parts.joined(separator: Self.separator)
   }
 
+  /// The shortest note, for the room a stage without one keeps.
+  public static var sampleNote: String { String(localized: L10n.funnelDropped(0)) }
+
   static let separator = " · "
 
   private func ended(at stage: SymbolStage, where matches: (SymbolRowV1) -> Bool) -> Int? {
