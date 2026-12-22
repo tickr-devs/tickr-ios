@@ -59,8 +59,7 @@ public struct DayPartsLine: View {
   public var body: some View {
     if let waiting, waiting.open != 0 {
       let shown = parts ?? waiting
-      let words = [L10n.dayPartsClosed(Self.amount(shown.closed)), L10n.dayPartsOpen(Self.amount(shown.open))]
-      Text(verbatim: words.map { String(localized: $0) }.joined(separator: Self.separator))
+      Text(verbatim: shown.words(Self.amount).joined(separator: Self.separator))
         .font(Tokens.Typography.caption)
         .monospacedDigit()
         .foregroundStyle(Palette.textTertiary)
