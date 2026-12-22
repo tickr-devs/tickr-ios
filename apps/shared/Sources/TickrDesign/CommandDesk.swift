@@ -56,6 +56,40 @@ public final class CommandDesk {
     return (press, .loading, CommandFollow.Step.finishing.line)
   }
 
+  /// The close card of the position on screen. It keeps its place from the press until the position
+  /// is sold: if it left earlier, the next close card would slide under the finger that repeats the
+  /// hold, and sell something else.
+  public struct CloseCard: Equatable {
+    /// The position the card names: the one on screen, or the one just sold while its done shows.
+    public let symbol: String
+    public let phase: ActionCard.Phase
+    public let line: LocalizedStringResource
+    /// The close is stuck: its steps say why, and a second close would only be refused.
+    public let rests: Bool
+  }
+
+  /// The close card of `symbol`: followed from this app, or being closed by the bot's own status
+  /// (its stop, Close all, or another device).
+  public func close(of symbol: String, sending: OperatorCommand?, _ response: StatusResponseV1?) -> CloseCard {
+    if let sold = justSold, sold != symbol, response?.status?.positions.contains(where: { $0.symbol == sold }) != true {
+      return CloseCard(symbol: sold, phase: .done, line: CommandCardText.closeDoneLine, rests: false)
+    }
+    let press = CommandPress.command(.flattenSymbol(symbol))
+    let close = response?.status?.close(of: symbol)
+    if let close, close.step.stuck { return CloseCard(symbol: symbol, phase: .ready, line: line(press), rests: true) }
+    let phase = phase(press, sending: sending == .flattenSymbol(symbol))
+    guard phase == .ready, close != nil else {
+      return CloseCard(symbol: symbol, phase: phase, line: line(press), rests: false)
+    }
+    return CloseCard(symbol: symbol, phase: .loading, line: CommandCardText.selling, rests: false)
+  }
+
+  /// The position whose close shows done.
+  private var justSold: String? {
+    guard case .command(.flattenSymbol(let symbol)) = done else { return nil }
+    return symbol
+  }
+
   /// Which of the bot's cards a screen shows, so none ever stands there dead: Start of a bot that
   /// can be started, Pause (or Resume) with Stop of one that runs, Stop alone while it stops.
   public enum Cards: Equatable, Sendable {
@@ -165,7 +199,7 @@ public final class CommandDesk {
     }
   }
 
-  private func finish(_ press: CommandPress) {
+  func finish(_ press: CommandPress) {
     doneClear?.cancel()
     done = press
     doneClear = Task { [weak self] in

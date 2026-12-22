@@ -1088,6 +1088,9 @@ final class AppModel {
     desk.cards(response, sending: inFlight, starting: botStarting, canStart: canStartBot)
   }
 
+  /// The close card of the position `symbol` on screen.
+  func closeCard(_ symbol: String) -> CommandDesk.CloseCard { desk.close(of: symbol, sending: inFlight, response) }
+
   /// The bot trades real money: its status names Production, or an environment the app does not
   /// know, or there is no status to say (never taken for paper).
   var tradesLive: Bool {

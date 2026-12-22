@@ -3131,6 +3131,23 @@
         }
       }
     },
+    "kit.card.closeDoneLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sold at market"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vendida a mercado"
+          }
+        }
+      }
+    },
     "kit.card.closeLine" : {
       "extractionState" : "manual",
       "localizations" : {

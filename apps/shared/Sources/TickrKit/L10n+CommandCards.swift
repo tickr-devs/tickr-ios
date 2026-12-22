@@ -69,6 +69,10 @@ public enum CommandCardText {
     LocalizedStringResource("kit.card.closeLine",
       defaultValue: "Sells \(quantity) shares at market · stop cancelled first", bundle: L10n.bundle)
   }
+  /// Under "ABCD closed".
+  public static var closeDoneLine: LocalizedStringResource {
+    LocalizedStringResource("kit.card.closeDoneLine", defaultValue: "Sold at market", bundle: L10n.bundle)
+  }
   public static func closeAllTitle(_ count: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.closeAllTitle", defaultValue: "Close all \(count) positions", bundle: L10n.bundle)
   }
