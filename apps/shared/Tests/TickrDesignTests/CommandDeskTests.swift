@@ -54,6 +54,7 @@ import TickrKit
     let sold = try response("running") { $0["positions"] = [Any]() }
     let next = desk.close(of: "NEXT", sending: nil, sold)
     #expect(next.symbol == symbol && next.phase == .done)
+    #expect(try desk.closeAllRests(sending: nil, response("running")), "Close all may have just moved under the finger")
     #expect(desk.close(of: "NEXT", sending: nil, open).symbol == "NEXT", "still open: not sold")
   }
 
