@@ -72,9 +72,8 @@ public struct TradingModePanel: View {
       }
     }
     .sheet(isPresented: $explains) {
-      CardSheet(title: ReadinessText.lockedTitle, subtitle: ReadinessText.lockedBody, close: { explains = false }) {
-        ReadinessRows(card?.open ?? [])
-      }
+      CardSheet(title: ReadinessText.lockedTitle, subtitle: ReadinessText.lockedBody, close: { explains = false },
+        rows: { ReadinessRows(card?.open ?? []) })
     }
   }
 
