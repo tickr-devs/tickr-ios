@@ -61,8 +61,8 @@ struct ChartTab: View {
     .scrollContentBackground(.hidden)
     .safeAreaInset(edge: .trailing, spacing: .zero) {
       if full {
-        FullChartSide(quote: chart.quote, position: chart.openPosition, trades: chart.trades,
-          today: chart.isToday, open: sideOpen) { sideChoice = !sideOpen }
+        FullChartSide(quote: chart.quote, position: chart.openPosition,
+          trades: chart.day == nil ? nil : chart.trades, today: chart.isToday, open: sideOpen) { sideChoice = !sideOpen }
           .dynamicTypeSize(...CandleChart.largestText)
       }
     }

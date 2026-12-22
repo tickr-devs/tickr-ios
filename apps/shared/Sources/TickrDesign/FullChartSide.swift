@@ -11,14 +11,15 @@ public struct FullChartSide: View {
   @ScaledMetric(relativeTo: .caption) private var width = Tokens.FullChart.side
   let quote: LivePrice?
   let position: Position?
-  let trades: [DayTrade]
+  /// The day's trades; nil while the day is being read.
+  let trades: [DayTrade]?
   /// The day shown is today.
   let today: Bool
   let open: Bool
   let toggle: @MainActor () -> Void
 
   public init(
-    quote: LivePrice?, position: Position?, trades: [DayTrade], today: Bool, open: Bool,
+    quote: LivePrice?, position: Position?, trades: [DayTrade]?, today: Bool, open: Bool,
     toggle: @escaping @MainActor () -> Void
   ) {
     self.quote = quote
@@ -131,16 +132,17 @@ public struct FullChartSide: View {
   /// Each fill on its own row, newest first: the open position's purchase, then every closed trade's
   /// sale, its result and its purchase.
   @ViewBuilder private var tradeRows: some View {
-    if trades.isEmpty && position == nil {
+    if trades?.isEmpty != false && position == nil {
       Text(FullChartWords.noTrades)
         .font(Tokens.Typography.caption)
         .foregroundStyle(Palette.textTertiary)
+        .skeleton(trades == nil)
     }
     if let position {
       row(FullChartWords.bought(ClockText.minutes((position.entry.filledAt ?? position.openedAt).date)),
         FullChartWords.sharesAt(position.quantity.text, Money.price(position.entryPrice.value)))
     }
-    ForEach(trades.sorted { $0.closedAt.date > $1.closedAt.date }) { trade in
+    ForEach((trades ?? []).sorted { $0.closedAt.date > $1.closedAt.date }) { trade in
       row(FullChartWords.sold(ClockText.minutes(trade.closedAt.date)),
         FullChartWords.sharesAt(trade.quantity.text, Money.price(trade.exitPrice.value)))
       row(FullChartWords.tradeResult, Money.signedUSD(trade.resultUsd.value), Palette.result(trade.resultUsd.value))

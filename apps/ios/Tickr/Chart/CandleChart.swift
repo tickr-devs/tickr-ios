@@ -276,11 +276,10 @@ struct CandleChart: View {
           .frame(height: heights.pane)
           // Clear of the × and the scale, whatever the text size.
           .overlay(alignment: .topLeading) {
-            legend(paneLegend(pane))
-              // In a pane fitted smaller than its standard height the lines reach the names: they
-              // stay readable on the surface.
-              .background(Palette.surface.opacity(heights.isSmall ? Tokens.Opacity.overlay : 0),
-                in: .rect(cornerRadius: Tokens.Radius.small))
+            // In a pane fitted smaller than its standard height the lines reach the names: they
+            // stand on a plate, at a size that keeps them on one line, inside their pane.
+            Self.legend(paneLegend(pane), plate: heights.isSmall)
+              .dynamicTypeSize(...(heights.isSmall ? .large : Self.largestText))
               .padding(.trailing, axisWidth + (closePane == nil ? 0 : Tokens.Size.iconButtonCompact))
           }
           .overlay(alignment: .topTrailing) { closeButton(pane) }
@@ -777,7 +776,7 @@ struct CandleChart: View {
           crosshair(candle)
         }
       }
-      .chartYScale(domain: macdDomain)
+      .chartYScale(domain: macdDomain, range: .plotDimension(padding: paneInset))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks)))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     case .stochastic:
@@ -813,7 +812,7 @@ struct CandleChart: View {
           crosshair(candle)
         }
       }
-      .chartYScale(domain: Self.paneDomain(atr.compactMap { $0 }, foot: paneFoot))
+      .chartYScale(domain: Self.paneDomain(atr.compactMap { $0 }), range: .plotDimension(padding: paneInset))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks)))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     case .obv:
@@ -824,7 +823,7 @@ struct CandleChart: View {
           crosshair(candle)
         }
       }
-      .chartYScale(domain: Self.paneDomain(studies.obv.compactMap { $0 }, foot: paneFoot))
+      .chartYScale(domain: Self.paneDomain(studies.obv.compactMap { $0 }), range: .plotDimension(padding: paneInset))
       .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks), format: Volume.signedCompact))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     }
@@ -833,10 +832,9 @@ struct CandleChart: View {
   /// An oscillator's labelled levels: both, or the upper one where the pane is too low for two.
   private func levels(low: Double, high: Double) -> [Double] { heights.isSmall ? [high] : [low, high] }
 
-  /// Half a scale label's height as a share of a study pane's: the room under its lowest value.
-  private var paneFoot: Double {
-    heights.pane > 0 ? Double(labelRoom / heights.pane) * (1 + Self.legendHeadroom) / 2 : 0
-  }
+  /// The room a fitted study pane keeps above and below its values, half a scale label's height, so
+  /// a label at either end of its scale stands whole. None in the card's standard panes.
+  private var paneInset: CGFloat { framed ? .zero : labelRoom / 2 }
 
   /// Value labels a study pane's scale has room for.
   private var paneMarks: Int { heights.isSmall ? 1 : Self.paneAxisMarks }
@@ -853,13 +851,12 @@ struct CandleChart: View {
 
   /// MACD's value range on the whole day, with room above for the legend.
   private var macdDomain: ClosedRange<Double> {
-    Self.paneDomain(studies.macd.compactMap { $0 }.flatMap { [$0.macd, $0.signal, $0.histogram] }, foot: paneFoot)
+    Self.paneDomain(studies.macd.compactMap { $0 }.flatMap { [$0.macd, $0.signal, $0.histogram] })
   }
 
   /// A study line's value range on the whole day, with room above for the legend: the scale's
-  /// top label then sits below the pane's top edge, clear of the pane above. `foot`: room under
-  /// the lowest value, as a share of the range, for the lowest label to stand whole.
-  static func paneDomain(_ values: [Double], foot: Double = 0) -> ClosedRange<Double> {
+  /// top label then sits below the pane's top edge, clear of the pane above.
+  static func paneDomain(_ values: [Double]) -> ClosedRange<Double> {
     guard let low = values.min(), let high = values.max() else { return -1...1 }
     guard high > low else {
       // One value, or all equal (the first ATR of a day, a flat OBV): a range around it, so the
@@ -869,7 +866,7 @@ struct CandleChart: View {
       let top = low + pad
       return bottom...(top + (top - bottom) * legendHeadroom)
     }
-    return (low - (high - low) * foot)...(high + (high - low) * legendHeadroom)
+    return low...(high + (high - low) * legendHeadroom)
   }
 
   // MARK: legends
@@ -992,13 +989,16 @@ struct CandleChart: View {
 
   /// A legend row; the loading chart lays out the price legend's names with it (`LoadingChart`).
   /// One line where it fits across, its gaps tightened first; else one line per line, on a
-  /// plate so the lines under it do not read through. Words are never broken or cut.
+  /// plate so the lines under it do not read through; `plate` puts the one line on it too. Words
+  /// are never broken or cut.
   @ViewBuilder
-  static func legend(_ items: [LegendItem]) -> some View {
+  static func legend(_ items: [LegendItem], plate: Bool = false) -> some View {
     if !items.isEmpty {
       OneLineFit(font: Tokens.Typography.annotation, compactFont: Tokens.Typography.annotation,
         spacing: Tokens.Space.s, tightSpacing: Tokens.Space.xs) { spacing in
         HStack(spacing: spacing) { legendItems(items) }
+          .background(Palette.surface.opacity(plate ? Tokens.Opacity.overlay : 0),
+            in: .rect(cornerRadius: Tokens.Radius.small))
       } wrapped: { _ in
         VStack(alignment: .leading, spacing: 0) { legendItems(items) }
           .padding(.trailing, Tokens.Space.xxs)
