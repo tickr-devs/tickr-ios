@@ -24,6 +24,25 @@ extension L10n {
 }
 
 extension StopText {
+  /// What nobody does for the one position of a stopped bot (`stoppedBody` for several).
+  public static var stoppedBodyOne: LocalizedStringResource {
+    LocalizedStringResource("kit.stop.stoppedBodyOne",
+      // swiftlint:disable:next line_length
+      defaultValue: "The bot no longer watches this position. It closes only at the broker, by its stop or your own order. Broker stops are day orders and expire at 4:00 PM ET, so a position can stay overnight without a stop.",
+      bundle: L10n.bundle)
+  }
+  /// `lastKnown` over one position.
+  public static func lastKnownOne(_ time: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.stop.lastKnownOne",
+      defaultValue: "Last known from the broker at \(time) ET. On start the bot reads the broker again and takes it back.",
+      bundle: L10n.bundle)
+  }
+  /// `lastKnownUnknown` over one position.
+  public static var lastKnownUnknownOne: LocalizedStringResource {
+    LocalizedStringResource("kit.stop.lastKnownUnknownOne",
+      defaultValue: "The bot's last status has no broker read time. On start the bot reads the broker again and takes it back.",
+      bundle: L10n.bundle)
+  }
   /// What nobody may be doing for the position of a bot that stopped answering.
   public static var silentBodyOne: LocalizedStringResource {
     LocalizedStringResource("kit.stop.silentBodyOne",

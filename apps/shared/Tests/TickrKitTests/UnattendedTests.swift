@@ -112,7 +112,11 @@ import Testing
   @Test("The panel says why nobody watches, and offers a start only where it helps")
   func panel() throws {
     let stopped = try #require(StoppedPositions.make(unattended: Self.response()))
-    #expect(stopped.body.key == StopText.stoppedBody.key)
+    #expect(stopped.body.key == StopText.stoppedBodyOne.key)
+    #expect(stopped.note?.key == "kit.stop.lastKnownOne")
+    let several = try #require(StoppedPositions.make(unattended: Self.response(positions: 2)))
+    #expect(several.body.key == StopText.stoppedBody.key)
+    #expect(several.note?.key == "kit.stop.lastKnown")
     #expect(stopped.offersStart)
     let one = try #require(StoppedPositions.make(unattended: Self.response(state: "running")))
     #expect(one.body.key == StopText.silentBodyOne.key)

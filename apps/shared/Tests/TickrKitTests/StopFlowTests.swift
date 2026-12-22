@@ -116,6 +116,6 @@ import Testing
     }
     let panel = try #require(StoppedPositions.make(status))
     #expect(panel.readAt == nil)
-    #expect(panel.note?.key == StopText.lastKnownUnknown.key)
+    #expect(panel.note?.key == StopText.lastKnownUnknownOne.key)
   }
 }

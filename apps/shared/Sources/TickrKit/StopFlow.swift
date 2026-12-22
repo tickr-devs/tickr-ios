@@ -165,11 +165,14 @@ public struct StoppedPositions: Equatable, Sendable {
   /// The line under the title: "stopped at 10:48:02 ET".
   public var since: LocalizedStringResource { StopText.stoppedAt(ClockText.seconds(stoppedAt)) }
 
+  /// One position: the sentences say "this position" and "it".
+  private var isOne: Bool { rows.count == 1 }
+
   /// What nobody does for these positions now.
   public var body: LocalizedStringResource {
     switch reason {
-    case .stopped: StopText.stoppedBody
-    case .silent: rows.count == 1 ? StopText.silentBodyOne : StopText.silentBody
+    case .stopped: isOne ? StopText.stoppedBodyOne : StopText.stoppedBody
+    case .silent: isOne ? StopText.silentBodyOne : StopText.silentBody
     case .unknown: StopText.unknownBody
     }
   }
@@ -181,6 +184,8 @@ public struct StoppedPositions: Equatable, Sendable {
   /// about it; nil where no start is offered and no time is known.
   public var note: LocalizedStringResource? {
     guard offersStart else { return readAt.map { StopText.lastKnownTime(ClockText.seconds($0)) } }
-    return readAt.map { StopText.lastKnown(ClockText.seconds($0)) } ?? StopText.lastKnownUnknown
+    guard let readAt else { return isOne ? StopText.lastKnownUnknownOne : StopText.lastKnownUnknown }
+    let time = ClockText.seconds(readAt)
+    return isOne ? StopText.lastKnownOne(time) : StopText.lastKnown(time)
   }
 }
