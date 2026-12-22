@@ -419,28 +419,39 @@ private struct NotificationSettings: View {
 
 // MARK: - Environment
 
-/// The design's "Environment": the environment the bot runs in, big with a dot in its badge's
-/// colour, then the trading gate with its cause and whether new entries are allowed. A status,
-/// never a picker: config/bot.toml sets it, the app never does.
+/// The Environment pane (board MacGateAlerts): the trading mode with the gate and new entries, the
+/// bot's checks before live trading, and the owner's approval. A status, never a picker: the
+/// bot's config sets the environment, and nothing here turns live trading on. A bot that serves no
+/// checks shows the trading mode alone.
 private struct EnvironmentSettings: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
-    let raw = model.status?.environment ?? model.settings?.environment
-    SettingsCard(L10n.Settings.environment, info: L10n.Settings.environmentFixed) {
-      HStack(spacing: Tokens.Space.s) {
-        if let raw {
-          PulseDot(EnvironmentBadge.Kind(raw: raw).tone.fill, pulsing: false)
-          Text(verbatim: ApiText.environment(raw))
-            .font(Tokens.Typography.heading)
-            .foregroundStyle(Palette.textPrimary)
-            .accessibilityLabel(Text(verbatim: ApiText.environmentLabel(raw)))
-        } else {
-          Text(verbatim: Format.missing)
-            .font(Tokens.Typography.heading)
-            .foregroundStyle(Palette.textQuaternary)
+    Group {
+      tradingMode
+      if let document = model.readiness {
+        let card = ReadinessCard(document)
+        SettingsCard(ReadinessText.title) {
+          MeterBar(fraction: card.fraction, tone: card.tone)
+          ReadinessRows(card)
+        } trailing: {
+          ReadinessCount(card)
         }
+        if let approval = card.approval {
+          ApprovalCard(approval: approval, code: card.codeToSign)
+        }
+      } else if let error = model.readinessError {
+        SettingsCard(ReadinessText.title) { ReadFailureNote(ReadinessText.readFailed, detail: error) }
       }
+    }
+    .task(id: model.endpoint) { await model.refreshReadiness() }
+  }
+
+  private var tradingMode: some View {
+    let raw = model.status?.environment ?? model.settings?.environment
+    let current = raw.flatMap(BotEnvironment.init(rawValue:))
+    return SettingsCard(ReadinessText.tradingMode, info: L10n.Settings.environmentFixed) {
+      TradingModeSwitch(current)
       if let status = model.status {
         let gate = status.tradingGate
         let entries = NewEntries.of(status)
@@ -450,7 +461,47 @@ private struct EnvironmentSettings: View {
           color: gate.open ? Palette.profitText : Palette.lossText)
         WrappingRow(L10n.Settings.newEntries, value: String(localized: entries.title), color: entries.color)
       }
+    } trailing: {
+      // The demo day or a name newer than the app raises neither segment: its badge names it.
+      if let raw, current != .sandbox, current != .production {
+        EnvironmentBadge(ApiText.environment(raw), raw: raw, accessibilityLabel: ApiText.environmentLabel(raw))
+      }
     }
+  }
+}
+
+/// The owner's approval of live trading: signed, not signed or refused by the bot's gate with why,
+/// and the configuration's code to put in the approval. The app never signs.
+private struct ApprovalCard: View {
+  /// Symbol of the copy button.
+  static let copySymbol = "doc.on.doc"
+
+  let approval: ReadinessCard.Approval
+  let code: String
+  /// The code last copied; another configuration's code is not copied yet.
+  @State private var copied: String?
+
+  var body: some View {
+    SettingsCard(ReadinessText.approval, info: ReadinessText.approvalInfo) {
+      ApprovalState(approval)
+      if !signed {
+        Button {
+          NSPasteboard.general.clearContents()
+          NSPasteboard.general.setString(code, forType: .string)
+          copied = code
+        } label: {
+          Label { Text(copied == code ? ReadinessText.codeCopied : ReadinessText.copyCode) } icon: {
+            Image(systemName: copied == code ? Symbols.passed : Self.copySymbol)
+          }
+        }
+        .buttonStyle(.action(.secondary, size: .compact))
+      }
+    }
+  }
+
+  private var signed: Bool {
+    if case .signed = approval { return true }
+    return false
   }
 }
 

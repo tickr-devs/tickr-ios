@@ -65,7 +65,8 @@ struct SettingsView: View {
         NotificationsSection().cardTour(.alerts).cardRise(step: Order.notifications.rawValue)
 
         if let status = model.status {
-          EnvironmentSection(status: status).cardTour(.settings).cardRise(step: Order.environment.rawValue)
+          EnvironmentSection(status: status, readiness: model.readiness.map(ReadinessCard.init), error: model.readinessError)
+            .cardTour(.settings).cardRise(step: Order.environment.rawValue)
         }
         if model.isConfigured {
           SessionSection(session: model.settings?.session, times: model.jobs?.session,
@@ -115,6 +116,7 @@ struct SettingsView: View {
     .task(id: model.connection.url) { if !prewarming { await model.followJobs() } }
     .task(id: model.connection.url) { if !prewarming { await model.followBrokerAccounts() } }
     .task(id: model.connection.url) { if !prewarming { await model.refreshConfig() } }
+    .task(id: model.connection.url) { if !prewarming { await model.refreshReadiness() } }
     .botControl(isPresented: $showControl)
     .confirmationDialog(Text(Self.isPad ? L10n.SignIn.signOutIPad : L10n.SignIn.signOutIPhone),
       isPresented: $confirmSignOut, titleVisibility: .visible) {

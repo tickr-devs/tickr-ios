@@ -2,24 +2,30 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Where the bot trades, as the iOS Settings board draws it: Sandbox | Production with the bot's
-/// environment raised and Production locked. The phone only shows it: Sandbox or Production is set
-/// in config on the Mac, and Production also needs the owner's authorization file there, so
-/// nothing here can be tapped. Another environment (the demo day, a name set in config) raises
-/// no segment and is named by its badge above them. A section of its own, as is
-/// `NotificationsSection`, so the Safety screen (IOSGateAlerts, still a backlog board with no screen
-/// in the app) shows the same one.
+/// Where the bot trades and what still stands before live trading (board IOSGateAlerts): how many of
+/// the bot's checks passed, paper | live with the bot's environment raised, the next check to
+/// pass, and "Show all" with every check in a sheet. The phone only shows it: the environment is set
+/// in the bot's config and live trading also needs the owner's signed approval, so nothing here
+/// changes it. Another environment (the demo day, a name set in config) raises no segment and is
+/// named by its badge above them. A bot that serves no checks leaves the environment alone.
 struct EnvironmentSection: View {
   /// Symbol of the environment row.
   static let symbol = "server.rack"
+  /// Accessibility id of "Show all", for the UI tests.
+  static let showAllID = "settings-readiness-show-all"
 
   let status: StatusV1
+  /// The bot's checks before live trading; nil before they are read and from a bot without them.
+  let readiness: ReadinessCard?
+  /// Why the checks could not be read, if they could not.
+  let error: String?
+  @State private var showsAll = false
 
   var body: some View {
     let current = BotEnvironment(rawValue: status.environment)
-    SettingsCard(L10n.Settings.environment, note: L10n.Settings.environmentFooter) {
-      // The board's tag: the Production gate's readiness checks come later.
-      Badge(L10n.Settings.productionGateBacklog, tone: .highlight, planned: true)
+    SettingsCard(readiness == nil ? L10n.Settings.environment : ReadinessText.title,
+      note: L10n.Settings.environmentFooter) {
+      if let readiness { ReadinessCount(readiness) }
     } content: {
       if current != .sandbox && current != .production {
         SettingsRow(L10n.Settings.environment, systemImage: Self.symbol,
@@ -28,13 +34,28 @@ struct EnvironmentSection: View {
             accessibilityLabel: ApiText.environmentLabel(status.environment))
         }
       }
-      SegmentSwitch<BotEnvironment?>(options: [
-        .init(BotEnvironment.sandbox, title: Text(BotEnvironment.sandbox.title)),
-        .init(BotEnvironment.production, title: Text(BotEnvironment.production.title), locked: true),
-      ], shown: current)
-      .accessibilityLabel(Text(L10n.Settings.environment))
-      .accessibilityHint(Text(L10n.Settings.environmentFooter))
-      .padding(.vertical, Tokens.Space.xs)
+      TradingModeSwitch(current)
+        .accessibilityHint(Text(L10n.Settings.environmentFooter))
+        .padding(.vertical, Tokens.Space.xs)
+      if let readiness {
+        ReadinessNext(readiness)
+        Button { showsAll = true } label: {
+          HStack(spacing: Tokens.Space.s) {
+            Text(ReadinessText.showAll(readiness.rows.count))
+            Spacer(minLength: Tokens.Space.s)
+            Chevron()
+          }
+          .font(Tokens.Typography.footerLink)
+          .foregroundStyle(Palette.infoText)
+        }
+        .accessibilityIdentifier(Self.showAllID)
+        .sheet(isPresented: $showsAll) {
+          CardSheet(title: ReadinessText.title, subtitle: ReadinessText.count(readiness.passed, readiness.rows.count),
+            close: { showsAll = false }, rows: { ReadinessRows(readiness) })
+        }
+      } else if let error {
+        ReadFailureNote(ReadinessText.readFailed, detail: error)
+      }
     }
   }
 }
