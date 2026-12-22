@@ -1,5 +1,6 @@
 #if os(macOS)
 import LocalAuthentication
+import TickrDesign
 import TickrKit
 
 /// Touch ID or the Mac's password after a card's hold, before a command that lets the bot trade
