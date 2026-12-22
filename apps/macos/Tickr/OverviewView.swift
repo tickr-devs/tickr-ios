@@ -333,7 +333,7 @@ private struct Header: View {
   }
 }
 
-/// Opens the app's Settings (the Mac's Settings window at a page, the iPad's settings sheet). A struct, not
+/// Opens the app's Settings (the Mac's Settings window at a page, the iPad's Settings sheet at the same page). A struct, not
 /// a bare closure, so the environment entry does not invalidate its readers on every update.
 struct OpenAppSettingsAction {
   let run: @MainActor (SettingsTab) -> Void

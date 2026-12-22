@@ -1,6 +1,9 @@
 import SwiftUI
 import TickrDesign
 import TickrKit
+#if os(iOS)
+import UIKit
+#endif
 
 /// The account's first letter in a round tinted tile: at the sidebar's foot, in the Settings list
 /// and on the account's page. An amber dot on it says the account needs a decision.
@@ -43,9 +46,15 @@ struct AccountAvatar: View {
 }
 
 extension AppModel {
-  /// The email signed in at the bot's own address; nil at another address, where nobody is.
+  /// Whether an account is signed in: at the bot's own address, and on the iPad's demo day, whose
+  /// address stands in the bot's place while the sign-in is kept. Nobody is at another address.
+  func accountSignedIn(_ signIn: SignInState) -> Bool {
+    address == BotAddress.url ? signedIn : DemoDay.isDemo(address) && signIn.signedIn
+  }
+
+  /// The signed-in email; nil when nobody is signed in or it is not known.
   func signedInAccount(_ signIn: SignInState) -> String? {
-    address == BotAddress.url && signedIn ? signIn.email : nil
+    accountSignedIn(signIn) ? signIn.email : nil
   }
 }
 
@@ -68,7 +77,16 @@ struct AccountSettings: View {
   static let brokerID = "settings-broker"
   static let signOutID = "settings-sign-out"
 
-  private var signedIn: Bool { model.address == BotAddress.url && model.signedIn }
+  /// Which device Sign Out signs out.
+  #if os(macOS)
+  private static var outHint: LocalizedStringResource { L10n.SignIn.outHintMac }
+  #else
+  private static var outHint: LocalizedStringResource {
+    UIDevice.current.userInterfaceIdiom == .pad ? L10n.SignIn.outHintIPad : L10n.SignIn.outHintIPhone
+  }
+  #endif
+
+  private var signedIn: Bool { model.accountSignedIn(signIn) }
 
   var body: some View {
     identity
@@ -102,7 +120,7 @@ struct AccountSettings: View {
   /// it does.
   private var signOut: some View {
     HStack(spacing: Tokens.Space.m) {
-      ActionCard(Text(L10n.SignIn.signOut), done: Text(L10n.SignIn.signOut), consequence: Text(L10n.SignIn.outHintMac),
+      ActionCard(Text(L10n.SignIn.signOut), done: Text(L10n.SignIn.signOut), consequence: Text(Self.outHint),
         symbol: Self.signOutSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds),
         phase: signingOut ? .loading : .ready, busy: Text(L10n.Account.signingOut)) {
         signingOut = true
@@ -114,7 +132,7 @@ struct AccountSettings: View {
       .commandLineBeside()
       .fixedSize()
       .accessibilityIdentifier(Self.signOutID)
-      Text(L10n.SignIn.outHintMac)
+      Text(Self.outHint)
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)

@@ -580,7 +580,9 @@ The sheet's scroll view (with `scrollEdgeHints()` or `scrollEdgeFades()`) report
 content runs past its visible height, and the sheet takes its own height plus that as its one
 detent. Only content taller than the screen stops at full height and scrolls, with the edge hints.
 Its background is the surface through `presentationSurface()`, never a `presentationBackground` of
-the app's own (`sheets` rule).
+the app's own (`sheets` rule). A sheet that holds cards of its own (Settings on the iPad and the
+unfolded Duo) takes the screens' ground instead, through `presentationGround()`, at one size on
+every page.
 On the Mac a sheet already takes its content's size. The `sheets` rule of `check_swift_rules.py`
 rejects a `presentationDetents` of an app's own.
 

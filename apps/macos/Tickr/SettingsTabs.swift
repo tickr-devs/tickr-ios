@@ -28,7 +28,11 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     case .notifications: L10n.Settings.notifications
     case .storage: L10n.Settings.historyBackups
     case .advanced: L10n.Settings.advanced
+    #if os(macOS)
     case .app: L10n.Settings.look
+    #else
+    case .app: L10n.Settings.appearance
+    #endif
     }
   }
 
@@ -72,13 +76,24 @@ struct SettingsList: View {
   @State private var signIn = Container.shared.signInState()
   @FocusState private var focused: Bool
 
-  /// Width of the list, and the room its first row leaves for the window's buttons, in points.
+  /// Width of the list, in points.
   static let width: CGFloat = 224
+  #if os(macOS)
+  /// Room over the first row for the window's buttons, in points.
   static let topRoom: CGFloat = 40
+  #else
+  /// Room over the first row, in points.
+  static let topRoom: CGFloat = 14
+  #endif
   /// Side of the account's avatar in its row, in points.
   static let avatar: CGFloat = 36
+  #if os(macOS)
   /// Least height of a row, in points.
   static let rowHeight: CGFloat = 36
+  #else
+  /// Least height of a row, in points: a finger's.
+  static let rowHeight = Tokens.Size.touchTarget
+  #endif
 
   var body: some View {
     ScrollView {

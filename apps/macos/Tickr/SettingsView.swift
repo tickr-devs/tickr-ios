@@ -1,38 +1,111 @@
 #if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// The Settings window (⌘,) as the design draws it: the list of pages at the leading edge (the
-/// account, the bot's pages, this app's), and beside it the chosen page's name over its cards. The
-/// app's own preferences are editable; the bot's configuration is shown read-only because it lives
-/// in config/bot.toml, not in the app.
+#if os(macOS)
+/// The Settings window (⌘,): `SettingsPages` at one size, drawn up into the window's title bar.
 struct SettingsView: View {
   @Environment(AppModel.self) private var model
   @State private var tab: SettingsTab
-  /// Where the page is scrolled; back to the top on each page, never the last one's offset.
-  @State private var scroll = ScrollPosition(edge: .top)
+  @AppStorage(Defaults.demoDay) private var demoDay = false
   /// Height of the title bar the window still reserves above the content (measured): the list and
   /// the page's name are drawn into it, so the content asks for that much less height.
   @State private var titleInset: CGFloat = 0
-  /// The first-run tour: its Settings tips show their page here, and the window closes after them.
-  @State private var tour = Container.shared.tour()
   @Environment(\.dismissWindow) private var dismissWindow
 
   /// Size of the Settings window, in points: one size for every page, so choosing another never
   /// resizes the window; a longer page scrolls inside it.
   static let width: CGFloat = 900
   static let height: CGFloat = 640
-  /// Height of the row with the page's name, in points.
-  static let headerHeight: CGFloat = 52
-  /// The page's name: 17-point bold on the Mac.
-  static let nameFont = Font.system(.title2, weight: .bold)
 
   /// The window opens on the bot's status; previews and the layout checks open another page.
   init(tab: SettingsTab = .status) {
     _tab = State(initialValue: tab)
   }
+
+  var body: some View {
+    SettingsPages(tab: $tab, demoDay: Binding(get: { model.demoSwitch }, set: { on in
+      demoDay = on
+      model.setDemoDay(on)
+    }), tourLeft: { dismissWindow() })
+    .frame(width: Self.width, height: Self.height)
+    .background(Palette.background)
+    // The window still adds the title bar's height below a view drawn up into it; the view asks
+    // for that much less, so the window ends where the page does, with no empty band.
+    .padding(.bottom, -titleInset)
+    // No title bar of its own: the window buttons stand over the list, and the page's name is in
+    // the page. The window keeps that name for the Window menu.
+    .ignoresSafeArea(.container, edges: .top)
+    .navigationTitle(Text(tab.title))
+    .toolbar(removing: .title)
+    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+    // Read once: the title bar's height does not change, and following it while the window
+    // resizes would feed the window's own resizing back into its size (a layout loop).
+    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { inset in
+      if titleInset == 0 { titleInset = inset }
+    }
+  }
+}
+#else
+/// Settings on an iPad and on the unfolded iPhone Duo in landscape (boards PAccIPad, PAccDuo): the
+/// Mac's `SettingsPages` as a sheet over the screens, closed by its ✕. It takes the design's size
+/// where the window has the room and the window's own where it has not.
+struct SettingsSheet: View {
+  @State private var tab = SettingsTab.status
+  @Environment(\.dismiss) private var dismiss
+  /// The iPad's "Demo day" switch (`RegularScreens.demoDay`).
+  let demoDay: Binding<Bool>
+
+  /// Size of the sheet, in points, on every page: a longer page scrolls inside it.
+  static let width: CGFloat = 900
+  static let height: CGFloat = 680
+
+  var body: some View {
+    SettingsPages(tab: $tab, demoDay: demoDay, close: { dismiss() }, tourLeft: { dismiss() })
+      .frame(minWidth: 0, idealWidth: Self.width, maxWidth: .infinity,
+        minHeight: 0, idealHeight: Self.height, maxHeight: .infinity)
+      .background(Palette.background)
+      .presentationSizing(.fitted)
+      .presentationGround()
+      .hintHost()
+      // The tour's Settings tips stand over the sheet, which covers the screens' own host.
+      .tourHost(.settings)
+      .tourRegularScreens()
+  }
+}
+#endif
+
+/// Settings as the design draws it on the Mac, the iPad and the unfolded Duo: the list of pages at
+/// the leading edge (the account, the bot's pages, this app's), and beside it the chosen page's name
+/// over its cards. The app's own preferences are editable; the bot's configuration is shown
+/// read-only because it lives in config/bot.toml, not in the app.
+struct SettingsPages: View {
+  @Environment(AppModel.self) private var model
+  @Binding var tab: SettingsTab
+  /// The "Demo day" switch, which each app keeps in its own place.
+  let demoDay: Binding<Bool>
+  /// Closes Settings; nil where the window has its own close button.
+  var close: (() -> Void)?
+  /// The first-run tour left its Settings tips: what it opened for them goes.
+  let tourLeft: () -> Void
+  /// Where the page is scrolled; back to the top on each page, never the last one's offset.
+  @State private var scroll = ScrollPosition(edge: .top)
+  /// The first-run tour: its Settings tips show their page here.
+  @State private var tour = Container.shared.tour()
+
+  /// Height of the row with the page's name, in points.
+  static let headerHeight: CGFloat = 52
+  /// The page's name: 17-point bold on the Mac.
+  static let nameFont = Font.system(.title2, weight: .bold)
+  /// SF Symbol of the close button.
+  static let closeSymbol = "xmark"
+  /// Accessibility id of the close button, for the UI tests.
+  static let closeID = "settings-close"
 
   var body: some View {
     HStack(spacing: 0) {
@@ -53,22 +126,6 @@ struct SettingsView: View {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .frame(width: Self.width, height: Self.height)
-    .background(Palette.background)
-    // The window still adds the title bar's height below a view drawn up into it; the view asks
-    // for that much less, so the window ends where the page does, with no empty band.
-    .padding(.bottom, -titleInset)
-    // No title bar of its own: the window buttons stand over the list, and the page's name is in
-    // the page. The window keeps that name for the Window menu.
-    .ignoresSafeArea(.container, edges: .top)
-    .navigationTitle(Text(tab.title))
-    .toolbar(removing: .title)
-    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-    // Read once: the title bar's height does not change, and following it while the window
-    // resizes would feed the window's own resizing back into its size (a layout loop).
-    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { inset in
-      if titleInset == 0 { titleInset = inset }
-    }
     // A stop with positions open asks over the window it was pressed in.
     .botCommandQuestions(in: .settings)
     // A press elsewhere asked for a page (the sidebar's foot, the headline): show it.
@@ -83,8 +140,7 @@ struct SettingsView: View {
       case .settings: tab = .trading
       case .alerts: tab = .notifications
       default:
-        // The tour left its Settings tips: the window it opened for them goes.
-        if old?.screen == .settings { dismissWindow() }
+        if old?.screen == .settings { tourLeft() }
       }
     }
   }
@@ -103,8 +159,18 @@ struct SettingsView: View {
         .font(Self.nameFont)
         .foregroundStyle(Palette.textPrimary)
         .accessibilityAddTraits(.isHeader)
+      if let close {
+        Spacer(minLength: Tokens.Space.s)
+        Button(action: close) {
+          Label { Text(ListWords.close) } icon: { Image(systemName: Self.closeSymbol) }
+        }
+        .buttonStyle(.icon())
+        .keyboardShortcut(tab.parent == nil ? .cancelAction : nil)
+        .accessibilityIdentifier(Self.closeID)
+      }
     }
-    .padding(.horizontal, Tokens.Space.l)
+    .padding(.leading, Tokens.Space.l)
+    .padding(.trailing, close == nil ? Tokens.Space.l : Tokens.Space.m)
     .frame(height: Self.headerHeight)
   }
 
@@ -132,7 +198,7 @@ struct SettingsView: View {
     case .notifications: NotificationSettings()
     case .storage: StorageSettings()
     case .advanced: AdvancedSettings()
-    case .app: AppSettings()
+    case .app: AppSettings(demoDay: demoDay)
     }
   }
 }
@@ -152,12 +218,18 @@ private struct StatusSettings: View {
     SystemSection()
   }
 
+  /// The bot's address; the demo day by its name (on the iPad it stands in the address's place).
+  private var address: Text {
+    DemoDay.isDemo(model.address) ? Text(L10n.Settings.demoDay)
+      : Text(verbatim: model.address.host() ?? model.address.absoluteString)
+  }
+
   /// "api.tickr.bot · ● Connected": the address in mono, the state in the body font. One pulse
   /// when the bot becomes reachable or unreachable, never per read.
   private var linkLine: some View {
     let reachable = model.fetchError == nil
     return HStack(spacing: Tokens.Space.s) {
-      Text(verbatim: model.address.host() ?? model.address.absoluteString)
+      address
         .font(Tokens.Typography.calloutMono)
         .foregroundStyle(Palette.textSecondary)
         .textSelection(.enabled)
@@ -179,11 +251,19 @@ private struct StatusSettings: View {
 
 // MARK: - This app
 
-/// What belongs to this Mac's app alone: the menu bar, the appearance, the demo day and the version.
+/// What belongs to this app alone: on the Mac the menu bar, everywhere the appearance, the demo day
+/// and the version. The iPad has no Help menu, so the way back to the first-run tour is here.
 private struct AppSettings: View {
+  let demoDay: Binding<Bool>
+  #if os(macOS)
   @AppStorage(Defaults.showMenuBarExtra) private var showMenuBarExtra = true
+  #else
+  @State private var tour = Container.shared.tour()
+  @Environment(\.dismiss) private var dismiss
+  #endif
 
   var body: some View {
+    #if os(macOS)
     HStack(alignment: .top, spacing: Tokens.Space.s) {
       SettingsCard(L10n.Settings.menuBar) {
         SwitchRow(L10n.Settings.showInMenuBar, isOn: $showMenuBarExtra)
@@ -191,7 +271,28 @@ private struct AppSettings: View {
       ThemeCard()
     }
     .fixedSize(horizontal: false, vertical: true)
-    DemoDaySection()
+    #else
+    ThemeCard()
+    #endif
+    DemoDaySection(isOn: demoDay)
+    #if os(iOS)
+    SettingsCard(TourWords.help) {
+      Button {
+        dismiss()
+        tour.replay()
+      } label: {
+        HStack(spacing: Tokens.Space.s) {
+          Text(TourWords.replay)
+            .font(Tokens.Typography.body)
+            .foregroundStyle(Palette.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          Chevron().foregroundStyle(Palette.textQuaternary)
+        }
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+    }
+    #endif
     // This build, and "Update available ›" when the App Store has a newer one (board MacUpdates).
     SettingsCard(L10n.Settings.about) {
       SettingsRow(L10n.Updates.version) { AppVersionValue() }
@@ -254,17 +355,19 @@ private struct ThemeCard: View {
   /// delays the new colours.
   private func choose(_ value: String) {
     appearance = value
+    #if os(macOS)
     NSApplication.shared.appearance = TickrMacApp.appearance(value)
+    #else
+    DeviceAppearance.apply()
+    #endif
   }
 }
 
 /// The "Demo day" switch as a card: the name with a one-line explanation, the demo chip while it
-/// is on, and the switch in the Sandbox badge's colour. On, the app shows the demo day behind
-/// the bot's address (AppModel.setDemoDay) and remembers the choice; the address above is
-/// untouched.
+/// is on, and the switch in the Sandbox badge's colour. On, the app shows the demo day in place of
+/// the bot and remembers the choice; the address and the sign-in are untouched.
 private struct DemoDaySection: View {
-  @Environment(AppModel.self) private var model
-  @AppStorage(Defaults.demoDay) private var demoDay = false
+  @Binding var isOn: Bool
 
   /// Accessibility id of the switch, for the UI tests.
   static let id = "settings-demo-day"
@@ -272,10 +375,7 @@ private struct DemoDaySection: View {
   var body: some View {
     SettingsCard(L10n.Settings.demoDay, footnote: Text(L10n.Settings.demoDayExplanation)) {
       HStack(spacing: Tokens.Space.m) {
-        Toggle(isOn: Binding(get: { model.demoSwitch }, set: { on in
-          demoDay = on
-          model.setDemoDay(on)
-        })) {
+        Toggle(isOn: $isOn) {
           Text(L10n.Settings.demoDay)
         }
         .labelsHidden()
@@ -289,11 +389,11 @@ private struct DemoDaySection: View {
       }
     } trailing: {
       // On: the demo day's own environment badge (dashed violet), the one look of the demo.
-      if model.demoSwitch {
+      if isOn {
         EnvironmentBadge.demoDay
       }
     }
-    .animation(Tokens.Motion.quick, value: model.demoSwitch)
+    .animation(Tokens.Motion.quick, value: isOn)
   }
 }
 
@@ -360,11 +460,18 @@ private struct NotificationSettings: View {
   @Environment(AppModel.self) private var model
   @State private var permission = Container.shared.notificationPermission()
 
+  /// What the "off" card is about: this Mac, or the app on a device.
+  #if os(macOS)
+  private static var device: LocalizedStringResource { SystemText.thisMac }
+  #else
+  private static var device: LocalizedStringResource { L10n.Settings.thisApp }
+  #endif
+
   var body: some View {
     let routing = model.alertRouting
-    // Off on this Mac: said first, since no choice below reaches it until they are on.
+    // Off on this device: said first, since no choice below reaches it until they are on.
     if permission.state == .notAsked || permission.state == .denied {
-      SettingsCard(SystemText.thisMac) { NotificationsOffRow(permission: permission) }
+      SettingsCard(Self.device) { NotificationsOffRow(permission: permission) }
     }
     Group {
       if let alerts = routing.alerts {
@@ -1032,4 +1139,3 @@ struct BackupSection: View {
     DayText.day(WireDate(newYorkDateOf: date)) + dayTimeSeparator + Format.marketMinute(date)
   }
 }
-#endif
