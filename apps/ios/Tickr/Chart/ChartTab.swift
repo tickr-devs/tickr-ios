@@ -62,6 +62,7 @@ struct ChartTab: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
         ConnectionPrompt()
+        BotDownPill()
         if let url = app.connection.url {
           content(url)
         }
@@ -238,7 +239,7 @@ struct ChartTab: View {
     let times = chart.times, studies = chart.studies, readoutShapes = chart.readoutShapes, atr = chart.atr
     let trades = oneDay ? chart.trades : [], position = oneDay ? chart.openPosition : nil
     let events = oneDay ? chart.events : [], livePrice = oneDay ? chart.livePrice : nil
-    let closesAt = chart.formingClosesAt, botClockOffset = app.botClockOffset
+    let closesAt = app.pricesStand ? nil : chart.formingClosesAt, botClockOffset = app.botClockOffset
     return LoadingSlot(drawn) { series in
       CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
         atr: atr, trades: trades, position: position, events: events, lines: lines,
@@ -493,8 +494,8 @@ private struct DayBar: View {
         quote
       }
       // Never "Live" while the link to the bot is down: the price then stands still, and the
-      // header's connection state says why.
-      if chart.isToday, readContext?.connectionDown != true { live }
+      // header's connection state says why; nor while the bot is down with a position open.
+      if chart.isToday, readContext?.connectionDown != true, !app.pricesStand { live }
     }
   }
 
