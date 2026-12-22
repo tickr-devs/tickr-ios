@@ -106,6 +106,9 @@ public struct FullChartBar<Quote: View, Panel: View, Status: View>: View {
         row([stats.highLow])
         row([])
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      // Outside the row that drops figures, so a sheet it opened stays while they change.
+      status.fixedSize()
     }
     .frame(maxWidth: .infinity)
     .fixedSize(horizontal: false, vertical: true)
@@ -152,8 +155,6 @@ public struct FullChartBar<Quote: View, Panel: View, Status: View>: View {
         }
         .fixedSize()
       }
-      Spacer(minLength: .zero)
-      status.fixedSize()
     }
   }
 }

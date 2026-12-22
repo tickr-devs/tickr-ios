@@ -275,6 +275,10 @@ struct CandleChart: View {
           // Clear of the × and the scale, whatever the text size.
           .overlay(alignment: .topLeading) {
             legend(paneLegend(pane))
+              // In a pane fitted smaller than its standard height the lines reach the names: they
+              // stay readable on the surface.
+              .background(Palette.surface.opacity(heights.isSmall ? Tokens.Opacity.overlay : 0),
+                in: .rect(cornerRadius: Tokens.Radius.small))
               .padding(.trailing, axisWidth + (closePane == nil ? 0 : Tokens.Size.iconButtonCompact))
           }
           .overlay(alignment: .topTrailing) { closeButton(pane) }
@@ -772,7 +776,7 @@ struct CandleChart: View {
         }
       }
       .chartYScale(domain: macdDomain)
-      .modifier(PaneAxes(marks: .automatic(desiredCount: Self.paneAxisMarks)))
+      .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks)))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     case .stochastic:
       Chart {
@@ -785,7 +789,7 @@ struct CandleChart: View {
         }
       }
       .chartYScale(domain: 0...(Studies.oscillatorScale * (1 + Self.legendHeadroom)))
-      .modifier(PaneAxes(marks: .values([Studies.stochasticLow, Studies.stochasticHigh])))
+      .modifier(PaneAxes(marks: .values(levels(low: Studies.stochasticLow, high: Studies.stochasticHigh))))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     case .rsi:
       Chart {
@@ -797,7 +801,7 @@ struct CandleChart: View {
         }
       }
       .chartYScale(domain: 0...(Studies.oscillatorScale * (1 + Self.legendHeadroom)))
-      .modifier(PaneAxes(marks: .values([Studies.rsiLow, Studies.rsiHigh])))
+      .modifier(PaneAxes(marks: .values(levels(low: Studies.rsiLow, high: Studies.rsiHigh))))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     case .atr:
       Chart {
@@ -808,7 +812,7 @@ struct CandleChart: View {
         }
       }
       .chartYScale(domain: Self.paneDomain(atr.compactMap { $0 }))
-      .modifier(PaneAxes(marks: .automatic(desiredCount: Self.paneAxisMarks)))
+      .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks)))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     case .obv:
       Chart {
@@ -819,10 +823,16 @@ struct CandleChart: View {
         }
       }
       .chartYScale(domain: Self.paneDomain(studies.obv.compactMap { $0 }))
-      .modifier(PaneAxes(marks: .automatic(desiredCount: Self.paneAxisMarks), format: Volume.signedCompact))
+      .modifier(PaneAxes(marks: .automatic(desiredCount: paneMarks), format: Volume.signedCompact))
       .modifier(Scrolling(window: window, domain: timeDomain, scroll: $viewport.scroll))
     }
   }
+
+  /// An oscillator's labelled levels: both, or the upper one where the pane is too low for two.
+  private func levels(low: Double, high: Double) -> [Double] { heights.isSmall ? [high] : [low, high] }
+
+  /// Value labels a study pane's scale has room for.
+  private var paneMarks: Int { heights.isSmall ? 1 : Self.paneAxisMarks }
 
   /// Dashed lines at an oscillator's overbought and oversold levels.
   @ChartContentBuilder

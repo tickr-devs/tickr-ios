@@ -46,7 +46,8 @@ struct ChartTab: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        ConnectionPrompt()
+        // On the whole screen the top line says it (`FullChartTopLine`).
+        if !full { ConnectionPrompt() }
         if let url = app.connection.url {
           content(url)
         }

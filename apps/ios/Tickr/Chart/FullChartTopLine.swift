@@ -12,6 +12,11 @@ struct PaneHeights: Equatable {
   var price = Self.standardPrice
   var pane = Self.standardPane
 
+  /// Height a study pane needs for its names and two labels on its scale.
+  static let roomyPane: CGFloat = 56
+  /// The study panes are too low for their names above the lines and two labels on the scale.
+  var isSmall: Bool { pane < Self.roomyPane }
+
   /// The price pane and `panes` study panes together.
   func total(panes: Int) -> CGFloat { price + pane * CGFloat(panes) }
 }
@@ -63,6 +68,8 @@ struct FullChartTopLine: View {
       }, close: { choosing = false })
     } status: {
       HStack(spacing: Tokens.Space.s) {
+        // The link's state stands here, never over the chart, which is fitted to the height.
+        ConnectionPrompt()
         // Never "Live" while the link to the bot is down: the price then stands still.
         if chart.isToday, readContext?.connectionDown != true { ChartLiveMark(chart: chart, clock: true) }
         if app.connection.showsDemo { EnvironmentBadge.demoDay }
