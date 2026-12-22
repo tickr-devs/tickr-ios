@@ -927,7 +927,10 @@ final class AppModel {
       keyStore.end(command)
     }
     if let confirmOwner {
-      switch await confirmOwner() {
+      desk.asking = press
+      let answer = await confirmOwner()
+      desk.asking = nil
+      switch answer {
       case .confirmed: break
       case .declined: return
       case .unavailable(let cause):
@@ -1037,7 +1040,10 @@ final class AppModel {
     defer { botStarting = false }
     stopWatch.forget()
     if let confirmOwner {
-      switch await confirmOwner() {
+      desk.asking = .start
+      let answer = await confirmOwner()
+      desk.asking = nil
+      switch answer {
       case .confirmed: break
       case .declined: return
       case .unavailable(let cause):
