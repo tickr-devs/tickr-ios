@@ -152,8 +152,13 @@ struct SymbolsView: View {
 
   // MARK: table
 
+  /// The symbols held now, none on a recorded day; nil while the bot's status is not read.
+  private var held: Set<String>? {
+    model.isLive && model.status == nil ? nil : Set(model.positionSymbols)
+  }
+
   private var lines: [SymbolsLine] {
-    SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: Set(model.positions.map(\.id)),
+    SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: held,
       query: SymbolsQuery(filter: filter, search: search, order: shownOrder))
   }
 
@@ -267,7 +272,7 @@ struct SymbolsView: View {
       let line = shown.first { $0.symbol == symbol }
         ?? SymbolsLine(symbol: symbol, row: model.symbols?.rows.first { $0.symbol == symbol },
           mover: model.movers?.movers.first { $0.symbol == symbol },
-          position: model.positions.contains { $0.id == symbol })
+          positions: held)
       SymbolsDetailPanel(line: line)
     } else {
       Footnote(L10n.Symbols.selectHint)
@@ -503,7 +508,7 @@ private struct SymbolsGrid: View {
       dash
     case .stage:
       if let row {
-        StageTrack(colors: row.trackColors, title: row.furthest.title)
+        StageTrack(colors: row.trackColors, title: line.stageTitle ?? row.furthest.title)
       } else {
         dash
       }
@@ -686,7 +691,7 @@ private struct SymbolsDetailPanel: View {
         DayLine(closes: plotted.closes, previousClose: plotted.previousClose)
       }
       if let row {
-        let headline = SymbolsBoard.headline(row, stops: model.flow?.stops ?? [])
+        let headline = SymbolsBoard.headline(row, stops: model.flow?.stops ?? [], sold: line.sold)
         SymbolHeadline(headline.title, caption: headline.caption, color: SymbolsOutcome(row).headlineColor)
       }
       if let mover = line.mover {
