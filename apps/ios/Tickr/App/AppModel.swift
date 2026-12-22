@@ -687,7 +687,7 @@ final class AppModel {
     startWatch?.cancel()
     startWatch = Task { [weak self] in
       if let socket = self?.liveSocket {
-        await socket.follow(LiveOwner.start, { [weak self] in self.map { [$0.client.systemWatch] } ?? [] },
+        await socket.follow(LiveOwner.start, { [weak self] in await self?.startWatches() ?? [] },
           read: { [weak self] in await self?.readStart() })
         return
       }
@@ -697,6 +697,8 @@ final class AppModel {
       }
     }
   }
+
+  private func startWatches() -> [LiveSocket.Watch] { [client.systemWatch] }
 
   /// One read for `followStart`, which ends once the start is no longer followed.
   private func readStart() async {
