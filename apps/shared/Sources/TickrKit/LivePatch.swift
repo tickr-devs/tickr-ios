@@ -11,6 +11,7 @@ public struct LivePatchV1: Codable, Hashable, Sendable {
   public let builtAt: WireTime
   public let base: String
   public let sha256: String
+  /// `unreadable` when a newer bot wrote it in a form this app does not know.
   public let change: LiveChange
 
   enum CodingKeys: String, CodingKey {
@@ -27,7 +28,7 @@ public struct LivePatchV1: Codable, Hashable, Sendable {
     builtAt = try c.decode(WireTime.self, forKey: .builtAt)
     base = try c.decode(String.self, forKey: .base)
     sha256 = try c.decode(String.self, forKey: .sha256)
-    change = try c.decode(LiveChange.self, forKey: .change)
+    change = (try? c.decode(LiveChange.self, forKey: .change)) ?? .unreadable
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -51,6 +52,8 @@ public indirect enum LiveChange: Codable, Hashable, Sendable {
   case keys([String: LiveChange], gone: [String])
   /// An array, written anew from its parts in order.
   case items([Part])
+  /// A form this app does not know: it fits no document.
+  case unreadable
 
   /// One part of the new array.
   public enum Part: Codable, Hashable, Sendable {
@@ -125,6 +128,8 @@ public indirect enum LiveChange: Codable, Hashable, Sendable {
       if !gone.isEmpty { try c.encode(gone, forKey: .gone) }
     case .items(let parts):
       try c.encode(parts, forKey: .items)
+    case .unreadable:
+      break
     }
   }
 
@@ -141,6 +146,8 @@ public indirect enum LiveChange: Codable, Hashable, Sendable {
     case .items(let parts):
       guard case .array(let items) = old else { throw Misfit() }
       return .array(try parts.flatMap { try $0.items(of: items) })
+    case .unreadable:
+      throw Misfit()
     }
   }
 }

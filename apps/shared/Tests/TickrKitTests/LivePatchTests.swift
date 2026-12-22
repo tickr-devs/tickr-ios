@@ -33,6 +33,15 @@ import Testing
     #expect(throws: LiveChange.Misfit.self) { try applied(change, to: old) }
   }
 
+  @Test(arguments: [#"{"moved":[0,1]}"#, #"{"items":[{"moved":1}]}"#, "[]"])
+  func aChangeInAnUnknownFormKeepsItsPatchReadable(change: String) throws {
+    var frame = try #require(try JSONSerialization.jsonObject(with: try fixture("live-patch-v1.json")) as? [String: Any])
+    frame["change"] = try JSONSerialization.jsonObject(with: Data(change.utf8))
+    let patch = try Wire.decoder().decode(LivePatchV1.self, from: try JSONSerialization.data(withJSONObject: frame))
+    #expect(patch.watch == "pending" && patch.change == .unreadable)
+    #expect(throws: LiveChange.Misfit.self) { try patch.change.applied(to: .null) }
+  }
+
   @Test func aWatchFrameNamesPatchesOnlyWhenAskedFor() throws {
     func keys(_ patches: Bool) throws -> [String] {
       let data = try Wire.encoder().encode(LiveWatchV1(id: "w-1", watches: [], patches: patches))
@@ -62,27 +71,44 @@ extension LiveSocketTests {
     wire.push(.success(try text("live-patch-v1.json")))
     try await until { await socket.builtAt("pending") == patch.builtAt.date }
     #expect(try commands(try await socket.response(to: get("/commands/pending"))) == 2)
-    let held = await socket.docs["pending"]?.doc.sha256
-    #expect(held == patch.sha256)
+    let docs = await socket.docs
+    #expect(docs["pending"]?.doc.sha256 == patch.sha256)
     #expect(wire.sent(LiveRequestV1.self).isEmpty)
     await socket.stop()
   }
 
-  @Test func aPatchOfADocumentNotHeldAsksForTheWholeOne() async throws {
+  /// The fixture's patch with another `base` or `change`.
+  func patch(_ key: String, _ value: String) throws -> String {
+    var frame = try #require(try JSONSerialization.jsonObject(with: try fixture("live-patch-v1.json")) as? [String: Any])
+    frame[key] = try JSONSerialization.jsonObject(with: Data(value.utf8), options: .fragmentsAllowed)
+    return try #require(String(bytes: try JSONSerialization.data(withJSONObject: frame), encoding: .utf8))
+  }
+
+  @Test(arguments: [
+    ("base", #""another document""#),
+    ("change", #"{"keys":{"commands":{"keys":{}}}}"#),
+    ("change", #"{"moved":[0,1]}"#),
+    ("change", #"{"keys":{"commands":{"items":[{"moved":1}]}}}"#),
+  ])
+  func aPatchThatDoesNotApplyAsksForTheWholeDocument(key: String, value: String) async throws {
     let (socket, wire) = try await holding(try text("live-hello-v1.json"))
     let before = wire.sent(LiveWatchV1.self).count
-    let sha256 = await socket.docs["pending"]?.doc.sha256
-    let held = try #require(sha256)
-    wire.push(.success(try text("live-patch-v1.json").replacingOccurrences(of: held, with: "another")))
-    try await until { wire.sent(LiveWatchV1.self).count == before + 2 }
-    let frames = wire.sent(LiveWatchV1.self).suffix(2)
-    #expect(frames.first?.watches.isEmpty == true)
-    #expect(frames.last?.watches.map(\.watch) == ["pending"] && frames.last?.watches.first?.have == nil)
-    // A read waits for the whole document instead of showing the one held.
+    let refused = try patch(key, value)
+    wire.push(.success(refused))
+    wire.push(.success(refused)) // one more in flight asks nothing more
+    try await until { wire.sent(LiveWatchV1.self).count >= before + 2 }
     let read = Task { try await socket.response(to: get("/commands/pending")) }
     try await until { await socket.awaitingDoc["pending"]?.isEmpty == false }
+    let frames = wire.sent(LiveWatchV1.self).dropFirst(before)
+    #expect(frames.map { $0.watches.map(\.watch) } == [[], ["pending"]])
+    let asked = try #require(frames.last)
+    #expect(asked.watches.first?.have == nil)
+    // A beat sent before the bot read those frames still names the watch; the read waits on.
+    wire.push(.success(try text("live-beat-v1.json").replacingOccurrences(of: "\"status\"", with: "\"pending\"")))
+    wire.push(.success(try text("live-reply-v1.json").replacingOccurrences(of: "\"r-41\"", with: "\"\(asked.id)\"")))
     wire.push(.success(try pendingDoc(rev: 1, empty: true)))
     #expect(try commands(try await read.value) == .zero)
+    #expect(wire.sent(LiveRequestV1.self).isEmpty)
     await socket.stop()
   }
 
