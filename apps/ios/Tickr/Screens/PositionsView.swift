@@ -439,12 +439,14 @@ private struct LevelsCard: View {
             price(marks, width: width, height: height)
           }
           line(L10n.Positions.entryLevel(Money.price(entry)), color: Palette.textQuaternary,
-            textColor: Palette.textTertiary, y: height * level(of: entry), width: width)
+            textColor: Palette.textTertiary, y: height * level(of: entry), width: width,
+            below: stop.map { $0 > entry } ?? false)
           if let stop {
-            // The lower level's label hangs under its line, so the two labels never meet.
+            // The upper level's label stands on its line and the lower one's hangs under its own, so
+            // the two labels never meet, however close the levels are.
             let label = watched ? L10n.Home.stopWatched(Money.price(stop)) : L10n.Positions.stopLevel(Money.price(stop))
             line(label, color: Palette.loss, textColor: Palette.lossText,
-              y: height * level(of: stop), width: width, below: stop < entry)
+              y: height * level(of: stop), width: width, below: stop <= entry)
           }
         }
       }
@@ -492,14 +494,15 @@ private struct LevelsCard: View {
   private func line(
     _ text: LocalizedStringResource, color: Color, textColor: Color, y: CGFloat, width: CGFloat, below: Bool = false
   ) -> some View {
-    ZStack(alignment: .leading) {
-      Path { path in
-        path.move(to: .zero)
-        path.addLine(to: CGPoint(x: width, y: 0))
-      }
-      .stroke(color, style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
-      .frame(height: Tokens.Stroke.thin)
-      .clipped()
+    Path { path in
+      path.move(to: .zero)
+      path.addLine(to: CGPoint(x: width, y: 0))
+    }
+    .stroke(color, style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
+    .frame(height: Tokens.Stroke.thin)
+    .clipped()
+    // Over the line, not stacked with it: a label takes no room, so the line stays at its price.
+    .overlay(alignment: .leading) {
       Text(text)
         .font(Tokens.Typography.annotation)
         .foregroundStyle(textColor)
