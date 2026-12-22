@@ -17,6 +17,8 @@ public extension Tokens {
     public static let closeAllSeconds = 2.0
     /// Turn live trading on, before Face ID or Touch ID.
     public static let liveOnSeconds = 2.0
+    /// Change a trading rule: it opens and closes nothing by itself, so the short hold.
+    public static let ruleSeconds = 1.0
     /// How long a hold released early takes to empty, in seconds.
     public static let rollbackSeconds = 0.2
     /// How long a card shows its done state (a checkmark and the result title) once the bot

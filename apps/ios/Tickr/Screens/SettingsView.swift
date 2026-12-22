@@ -18,6 +18,8 @@ struct SettingsView: View {
   static let helpSymbol = "questionmark.circle.fill"
   /// Accessibility id of the demo day switch, for the UI tests.
   static let demoDayID = "settings-demo-day"
+  /// The "Trading rules" row's accessibility identifier, for the UI tests.
+  static let tradingRulesID = "settings.tradingRules"
 
   /// Order in which the cards rise in (`cardRise(step:)`), as on the design.
   private enum Order: Int {
@@ -115,6 +117,7 @@ struct SettingsView: View {
     .task(id: model.connection.url) { if !prewarming { await model.followJobs() } }
     .task(id: model.connection.url) { if !prewarming { await model.followBrokerAccounts() } }
     .task(id: model.connection.url) { if !prewarming { await model.refreshConfig() } }
+    .task(id: model.connection.url) { if !prewarming { await model.refreshTradingRules() } }
     .botControl(isPresented: $showControl)
     .confirmationDialog(Text(Self.isPad ? L10n.SignIn.signOutIPad : L10n.SignIn.signOutIPhone),
       isPresented: $confirmSignOut, titleVisibility: .visible) {
@@ -179,6 +182,19 @@ struct SettingsView: View {
             }
           }
         }
+      }
+      // Only a bot that serves its settings has the row (an older bot and the demo day do not).
+      if model.tradingRules.served, model.tradingRules.rules != nil || model.tradingRules.readError != nil {
+        NavigationLink {
+          TradingRulesScreen().pushedScreen()
+        } label: {
+          SettingsRow(TradingRulesText.title, systemImage: TradingRulesRowLine.symbol, tone: .accent) {
+            EmptyView()
+          } subtitle: {
+            TradingRulesRowLine(model.tradingRules)
+          }
+        }
+        .accessibilityIdentifier(Self.tradingRulesID)
       }
       // As on the design the card holds the bot and its file; a closed trading gate is the one
       // exception, as it stops every entry (the open gate and the strategy are on Home and Lab).

@@ -17,6 +17,27 @@ enum Biometrics {
     }
   }
 
+  /// That check's symbol, on the tile of a card that asks for it.
+  static var symbol: String {
+    let context = LAContext()
+    guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else { return passcodeSymbol }
+    switch context.biometryType {
+    case .faceID: return faceIDSymbol
+    case .touchID: return touchIDSymbol
+    case .opticID: return opticIDSymbol
+    default: return passcodeSymbol
+    }
+  }
+
+  /// The checks' symbols: Face ID.
+  private static let faceIDSymbol = "faceid"
+  /// Touch ID.
+  private static let touchIDSymbol = "touchid"
+  /// Optic ID.
+  private static let opticIDSymbol = "opticid"
+  /// The passcode.
+  private static let passcodeSymbol = "lock.fill"
+
   enum Outcome: Equatable {
     case confirmed
     case declined

@@ -42,14 +42,16 @@ public struct ActionCard: View {
   ///   - title: the command, as "Stop the bot".
   ///   - done: the title once the bot carried it out, as "Bot stopped".
   ///   - consequence: one line on what it does, as "Positions stay at the broker with their stops".
+  ///   - consequenceShown: false where the screen says the consequence right above the card (a
+  ///     trading rule's sheet): the card then holds its title alone, and VoiceOver still reads the line.
   ///   - symbol: the SF Symbol on the tile.
   ///   - tone: the card's colour, by meaning (see the type's description).
   public init(
-    _ title: Text, done: Text, consequence: Text, symbol: String, tone: Tone, press: Press = .tap,
-    phase: Phase = .ready, action: @escaping () -> Void
+    _ title: Text, done: Text, consequence: Text, consequenceShown: Bool = true, symbol: String, tone: Tone,
+    press: Press = .tap, phase: Phase = .ready, action: @escaping () -> Void
   ) {
-    content = ActionCardContent(title: title, done: done, consequence: consequence, symbol: symbol, tone: tone,
-      held: press != .tap)
+    content = ActionCardContent(title: title, done: done, consequence: consequence,
+      consequenceShown: consequenceShown, symbol: symbol, tone: tone, held: press != .tap)
     self.press = press
     self.phase = phase
     self.action = action
@@ -113,6 +115,7 @@ struct ActionCardContent {
   let title: Text
   let done: Text
   let consequence: Text
+  let consequenceShown: Bool
   let symbol: String
   let tone: Tone
   let held: Bool
@@ -307,11 +310,13 @@ private struct ActionCardFace: View {
   private var words: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       title.fixedSize(horizontal: false, vertical: true)
-      (phase == .loading ? Text(ButtonText.sentOnce) : content.consequence)
-        .font(Tokens.ActionCard.consequence)
-        .foregroundStyle(Palette.textSecondary)
-        .fixedSize(horizontal: false, vertical: true)
-        .contentTransition(.opacity)
+      if content.consequenceShown {
+        (phase == .loading ? Text(ButtonText.sentOnce) : content.consequence)
+          .font(Tokens.ActionCard.consequence)
+          .foregroundStyle(Palette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+          .contentTransition(.opacity)
+      }
     }
     .multilineTextAlignment(.leading)
     .frame(maxWidth: .infinity, alignment: .leading)

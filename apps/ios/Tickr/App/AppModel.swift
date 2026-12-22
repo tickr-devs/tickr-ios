@@ -85,6 +85,8 @@ final class AppModel {
   /// The notification settings (GET /alerts) and the owner's changes on their way, read while
   /// Settings is on screen.
   let alertRouting = AlertRouting()
+  /// The bot's trading rules and the owner's change on its way ("Trading rules").
+  let tradingRules = TradingRulesStore()
   /// The bot day whose jobs were read for the headline's countdown (today's session); nil until
   /// they are, so a failed read is tried again at the next status.
   @ObservationIgnored private var jobsReadDay: WireDate?
@@ -375,6 +377,7 @@ final class AppModel {
     system = nil
     systemError = nil
     alertRouting.clear()
+    tradingRules.clear()
     config = nil
     configError = nil
     flow = nil
@@ -642,6 +645,37 @@ final class AppModel {
   func setAlertRoutes(_ cells: [AlertCell], on: Bool) async {
     guard let url = connection.url else { return }
     await alertRouting.set(all: cells, on: on, client: Container.shared.apiClient(connection.endpoint(for: url)))
+  }
+
+  /// Reads the trading rules.
+  func refreshTradingRules() async {
+    guard let url = connection.url else { return }
+    await tradingRules.refresh(Container.shared.apiClient(connection.endpoint(for: url)))
+  }
+
+  /// What the "Trading rules" screens ask for, each sent once to the bot; a looser rule asks for
+  /// Face ID (or the passcode) first.
+  var tradingRulesActions: TradingRulesActions {
+    TradingRulesActions { [weak self] rule, value in
+      guard let self, let url = connection.url else { return false }
+      return await tradingRules.set(rule, to: value, client: Container.shared.apiClient(connection.endpoint(for: url)),
+        confirm: Self.confirmLooserRule)
+    } cancelWaiting: { [weak self] rule in
+      guard let self, let url = connection.url else { return false }
+      return await tradingRules.cancelWaiting(rule, client: Container.shared.apiClient(connection.endpoint(for: url)))
+    } putBack: { [weak self] plan in
+      guard let self, let url = connection.url else { return false }
+      return await tradingRules.putBack(plan, client: Container.shared.apiClient(connection.endpoint(for: url)),
+        confirm: Self.confirmLooserRule)
+    }
+  }
+
+  private static func confirmLooserRule() async -> OwnerCheck {
+    switch await Biometrics.confirm(String(localized: TradingRulesText.reason)) {
+    case .confirmed: .confirmed
+    case .declined: .declined
+    case .unavailable(let why): .unavailable(why)
+    }
   }
 
   func refreshConfig() async {

@@ -1,0 +1,37 @@
+import Foundation
+import SwiftUI
+import Testing
+import TickrKit
+@testable import TickrDesign
+
+@MainActor struct TradingRuleLookTests {
+  @Test func amountsReadInTheirUnit() {
+    #expect(TradingRule.dailyLoss.words(RuleValue(amount: 5000)) == "$5,000")
+    #expect(TradingRule.openPositions.words(RuleValue(amount: 20)) == "20")
+    #expect(TradingRule.lossPause.words(RuleValue(amount: 30)) == "30\u{00A0}min")
+  }
+
+  @Test func aRuleThatIsOffShowsNoAmount() {
+    let off = TradingRule.premarket.words(RuleValue(amount: nil, isOn: false))
+    #expect(TradingRule.weeklyLoss.words(RuleValue(amount: 0, isOn: false)) == off)
+    #expect(TradingRule.lossPause.words(RuleValue(amount: 30, isOn: false)) == off)
+    #expect(TradingRule.premarket.words(RuleValue(amount: nil)) != off)
+  }
+
+  @Test func aLimitWithCentsIsNeverRounded() {
+    #expect(Money.wholeUSD(Decimal(string: "50.5") ?? 0) == "$50.50")
+    #expect(Money.wholeUSD(1000) == "$1,000")
+  }
+
+  /// Amber is only for more risk; a change that waits without loosening stays calm.
+  @Test func onlyMoreRiskIsAmber() {
+    #expect(RuleEffect.nextDay(loosens: true).tone == .warning)
+    #expect(RuleEffect.nextDay(loosens: false).tone == .accent)
+    #expect(RuleEffect.atOnce.tone == .accent)
+    #expect(RuleEffect.same.tone == .neutral)
+  }
+
+  @Test func everyRuleHasItsOwnSymbol() {
+    #expect(Set(TradingRule.allCases.map(\.symbol)).count == TradingRule.allCases.count)
+  }
+}
