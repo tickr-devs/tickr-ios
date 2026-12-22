@@ -8,39 +8,37 @@ extension FunnelStops.Kind {
   public static let botSymbol = "eye"
   /// The broker refused the stop: a warning triangle.
   public static let refusedSymbol = "exclamationmark.triangle"
-  /// The trade closed before its stop was confirmed: a clock.
-  public static let closedUnconfirmedSymbol = "clock"
+  /// No stop to speak of (nothing open, or nothing said of it): a plain check, never a shield.
+  public static let noneSymbol = "checkmark"
 
   /// The chip's and the headline's symbol: the broker's shield with a check, the bot's eye, a
-  /// refused stop's triangle, the waiting hourglass, a clock for a trade that closed unconfirmed,
-  /// the unknown shield.
+  /// refused stop's triangle, the waiting hourglass, the unknown shield.
   public var symbol: String {
     switch self {
     case .broker: StopState.verifiedSymbol
     case .bot: Self.botSymbol
     case .refused: Self.refusedSymbol
     case .waiting: StopState.pendingSymbol
-    case .closedUnconfirmed: Self.closedUnconfirmedSymbol
     case .unknown: StopState.unknownSymbol
     }
   }
 
-  /// Green at the broker, teal by the bot, red refused or unknown, amber waiting or unconfirmed.
+  /// Green at the broker, teal by the bot, red refused or unknown, amber waiting.
   public var tone: Tone {
     switch self {
     case .broker: .profit
     case .bot: .accent
     case .refused, .unknown: .loss
-    case .waiting, .closedUnconfirmed: .warning
+    case .waiting: .warning
     }
   }
 }
 
 // MARK: - the line
 
-/// The funnel's line on the day's stops (board PFunnelStops, variant A): a short headline with its
-/// symbol ("9 bought · all protected" in green, or the worst problem in its colour), and under it
-/// a chip per kind of stop, a problem's first, followed by `footnote` ("from 2,659 found today").
+/// The funnel's line on the day's buys and open stops: a short headline with its symbol
+/// ("11 bought · 1 open, protected", or the worst problem in its colour), and under it a chip per
+/// kind of open position's stop, a problem's first, followed by `footnote` ("from 2,659 found today").
 /// The chips wrap; no text is cut. iPhone Home's funnel uses it; the Mac and wide-iPad flow card
 /// puts the same line in its title row (`FunnelStopTitleLine`).
 public struct FunnelStopLine: View {
@@ -74,8 +72,8 @@ public struct FunnelStopLine: View {
   }
 }
 
-/// The stop line's headline: the worst problem's symbol and words in its colour, or the shield
-/// and "9 bought · all protected".
+/// The stop line's headline: the worst problem's symbol and words in its colour, the shield and
+/// "11 bought · 1 open, protected", or a plain check and "8 bought · none open now".
 struct FunnelStopHeadline: View {
   let stops: FunnelStops
 
@@ -90,7 +88,7 @@ struct FunnelStopHeadline: View {
       Text(stops.headline)
         .foregroundStyle(problem == nil ? Palette.textPrimary : tone.text)
     } icon: {
-      Image(systemName: problem?.kind.symbol ?? StopState.verifiedSymbol)
+      Image(systemName: problem?.kind.symbol ?? (stops.chips.isEmpty ? FunnelStops.Kind.noneSymbol : StopState.verifiedSymbol))
         .foregroundStyle(tone.text)
     }
     .font(Tokens.Typography.subheadline.weight(.semibold))
