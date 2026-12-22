@@ -10124,13 +10124,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "net day result"
+            "value" : "day result"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "resultado neto del día"
+            "value" : "resultado del día"
           }
         }
       }
@@ -16214,13 +16214,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Result"
+            "value" : "Closed trades"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resultado"
+            "value" : "Operaciones cerradas"
           }
         }
       }

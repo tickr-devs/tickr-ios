@@ -129,7 +129,7 @@ public enum RiskRoomText {
   }
   /// Today's net result, fees included.
   public static var netResult: LocalizedStringResource {
-    LocalizedStringResource("kit.riskRoom.netResult", defaultValue: "Net day result", bundle: L10n.bundle)
+    LocalizedStringResource("kit.riskRoom.netResult", defaultValue: "Day result", bundle: L10n.bundle)
   }
   /// What open orders reserve of the daily room.
   public static var reservations: LocalizedStringResource {

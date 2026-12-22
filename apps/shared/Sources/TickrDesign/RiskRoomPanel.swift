@@ -27,11 +27,12 @@ public struct RiskFact: Identifiable {
   let color: Color
   let badge: Bool
   let help: String?
+  let parts: DayPartsLine?
 
-  /// `badge` draws the value as a badge in `color`.
+  /// `badge` draws the value as a badge in `color`; `parts` stands under a day's result.
   public init(
     _ id: Place, _ label: LocalizedStringResource, value: String, color: Color = Palette.textPrimary,
-    badge: Bool = false, help: String? = nil
+    badge: Bool = false, help: String? = nil, parts: DayPartsLine? = nil
   ) {
     self.id = id
     self.label = label
@@ -39,6 +40,7 @@ public struct RiskFact: Identifiable {
     self.color = color
     self.badge = badge
     self.help = help
+    self.parts = parts
   }
 }
 
@@ -173,6 +175,7 @@ private struct FactCell: View {
           .contentTransition(.numericText())
           .fixedSize(horizontal: false, vertical: true)
       }
+      fact.parts
     }
     .help(fact.help.map { Text(verbatim: $0) } ?? Text(fact.label))
     .accessibilityElement(children: .combine)
