@@ -18,14 +18,17 @@ extension AppModel {
   }
 }
 
-/// Settings' account page: who is signed in, the way to the broker's page, and Sign Out. The bot's
+/// Settings' account page: who is signed in, the ways to the broker's and the devices' pages, and
+/// Sign Out. The bot's
 /// address and controls are under "Status and control", not here.
 struct AccountSettings: View {
   @Environment(AppModel.self) private var model
   @State private var signIn = Container.shared.signInState()
   @State private var signingOut = false
-  /// Opens the broker's page.
+  @State private var signedInDevices = Container.shared.signedInDevices()
+  /// Opens the broker's page and the devices' page.
   let openBroker: () -> Void
+  let openDevices: () -> Void
 
   /// Side of the avatar, in points.
   static let avatar: CGFloat = 52
@@ -35,6 +38,8 @@ struct AccountSettings: View {
   static let signOutSymbol = "rectangle.portrait.and.arrow.right"
   /// Accessibility ids of the broker row and Sign Out, for the UI tests.
   static let brokerID = "settings-broker"
+  /// Accessibility id of the devices row, for the UI tests.
+  static let devicesID = "settings-devices"
   static let signOutID = "settings-sign-out"
 
   /// Which device Sign Out signs out.
@@ -49,9 +54,12 @@ struct AccountSettings: View {
   private var signedIn: Bool { model.accountSignedIn(signIn) }
 
   var body: some View {
-    identity
+    identity.task(id: model.endpoint) { await signedInDevices.follow(model.devicesClient) }
     BrokerRow(action: openBroker)
-    if signedIn { signOut }
+    if signedIn {
+      if signedInDevices.exists { devices }
+      signOut
+    }
   }
 
   private var identity: some View {
@@ -76,10 +84,33 @@ struct AccountSettings: View {
     .tickrCard(radius: Tokens.Notifications.cardRadius)
   }
 
+  private var devices: some View {
+    Button(action: openDevices) {
+      HStack(spacing: Tokens.Space.m) {
+        SettingsTile(systemImage: SettingsTab.devicesSymbol)
+        Text(DeviceText.title)
+          .font(Tokens.Typography.body.weight(.semibold))
+          .foregroundStyle(Palette.textPrimary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        if let count = signedInDevices.count {
+          Text(verbatim: String(count))
+            .font(Tokens.Typography.callout)
+            .foregroundStyle(Palette.textTertiary)
+        }
+        Chevron().foregroundStyle(Palette.textQuaternary)
+      }
+      .padding(Tokens.Space.m)
+      .contentShape(Rectangle())
+      .tickrCard(radius: Tokens.Notifications.cardRadius)
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier(Self.devicesID)
+  }
+
   /// Held, not asked about twice: the hold is the confirmation, and the line beside it says what
   /// it does.
   private var signOut: some View {
-    HStack(spacing: Tokens.Space.m) {
+    LineBeside(Text(Self.outHint)) {
       ActionCard(Text(L10n.SignIn.signOut), done: Text(L10n.SignIn.signOut), consequence: Text(Self.outHint),
         symbol: Self.signOutSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds),
         phase: signingOut ? .loading : .ready, busy: Text(L10n.Account.signingOut)) {
@@ -89,18 +120,55 @@ struct AccountSettings: View {
           signingOut = false
         }
       }
-      .commandLineBeside()
-      .fixedSize()
       .accessibilityIdentifier(Self.signOutID)
-      Text(Self.outHint)
-        .font(Tokens.Typography.callout)
-        .foregroundStyle(Palette.textTertiary)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityHidden(true)
     }
     .padding(Tokens.Space.m)
     .frame(maxWidth: .infinity, alignment: .leading)
     .tickrCard(radius: Tokens.Notifications.cardRadius)
+  }
+}
+
+/// A command with its line beside it instead of under it.
+struct LineBeside<Card: View>: View {
+  let line: Text
+  let tone: Color
+  let card: Card
+
+  init(_ line: Text, tone: Color = Palette.textTertiary, @ViewBuilder card: () -> Card) {
+    self.line = line
+    self.tone = tone
+    self.card = card()
+  }
+
+  var body: some View {
+    HStack(spacing: Tokens.Space.m) {
+      card
+        .commandLineBeside()
+        .fixedSize()
+      line
+        .font(Tokens.Typography.callout)
+        .foregroundStyle(tone)
+        .fixedSize(horizontal: false, vertical: true)
+        // The button's value already says it.
+        .accessibilityHidden(true)
+    }
+  }
+}
+
+/// The symbol at the head of a row that opens something, on a tile of its colour.
+struct SettingsTile: View {
+  let systemImage: String
+
+  /// Side of the tile, in points.
+  static let side: CGFloat = 32
+
+  var body: some View {
+    Image(systemName: systemImage)
+      .foregroundStyle(Palette.infoText)
+      .frame(width: Self.side, height: Self.side)
+      .background(Palette.info.opacity(Tokens.Opacity.glow),
+        in: RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous))
+      .accessibilityHidden(true)
   }
 }
 
@@ -110,18 +178,10 @@ private struct BrokerRow: View {
   @Environment(AppModel.self) private var model
   let action: () -> Void
 
-  /// Side of the symbol's tile, in points.
-  static let tile: CGFloat = 32
-
   var body: some View {
     Button(action: action) {
       HStack(spacing: Tokens.Space.m) {
-        Image(systemName: SettingsTab.brokerSymbol)
-          .foregroundStyle(Palette.infoText)
-          .frame(width: Self.tile, height: Self.tile)
-          .background(Palette.info.opacity(Tokens.Opacity.glow),
-            in: RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous))
-          .accessibilityHidden(true)
+        SettingsTile(systemImage: SettingsTab.brokerSymbol)
         VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
           Text(L10n.Account.broker)
             .font(Tokens.Typography.body.weight(.semibold))

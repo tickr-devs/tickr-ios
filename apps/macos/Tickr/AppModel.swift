@@ -169,6 +169,8 @@ public final class AppModel {
     APIClient.Endpoint(baseURL: baseURL, token: token, signedIn: signedIn && !demoDay && address == BotAddress.url)
   }
   @ObservationIgnored private var client: APIClient
+  /// What the account's devices are read and signed out with.
+  var devicesClient: APIClient { client }
   /// The current moment (Container.now; tests pin it).
   @ObservationIgnored @Injected(\.now) private var now
   /// The bot's live quotes (GET /quotes), read every `settings.quotes_poll_seconds`: every live

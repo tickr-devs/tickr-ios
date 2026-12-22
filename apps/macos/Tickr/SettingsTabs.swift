@@ -3,9 +3,10 @@ import TickrDesign
 import TickrKit
 
 /// The pages of Settings, in the design's order: the account, then what belongs to the bot, then
-/// what belongs to this app. The broker page opens from the account's and has no row of its own.
+/// what belongs to this app. The broker's and the
+/// devices' pages open from the account's and have no row of their own.
 enum SettingsTab: String, CaseIterable, Identifiable {
-  case account, broker, status, trading, environment, notifications, storage, advanced, app
+  case account, broker, devices, status, trading, environment, notifications, storage, advanced, app
 
   var id: String { rawValue }
 
@@ -16,12 +17,13 @@ enum SettingsTab: String, CaseIterable, Identifiable {
   static let rows: [Self] = [.account] + botTabs + appTabs
 
   /// The page this one opens from, whose row stays chosen; nil for a page with a row.
-  var parent: Self? { self == .broker ? .account : nil }
+  var parent: Self? { self == .broker || self == .devices ? .account : nil }
 
   var title: LocalizedStringResource {
     switch self {
     case .account: L10n.Account.title
     case .broker: L10n.Account.broker
+    case .devices: DeviceText.title
     case .status: L10n.Settings.status
     case .trading: L10n.Settings.rules
     case .environment: L10n.Settings.mode
@@ -39,6 +41,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
   /// The SF Symbols closest to the design's thin line icons.
   static let accountSymbol = "person"
   static let brokerSymbol = "building.columns"
+  static let devicesSymbol = "laptopcomputer.and.iphone"
   static let statusSymbol = "power"
   static let tradingSymbol = "chart.xyaxis.line"
   static let environmentSymbol = "shield" // symbol: the environment (Sandbox, Production), not a stop
@@ -51,6 +54,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     switch self {
     case .account: Self.accountSymbol
     case .broker: Self.brokerSymbol
+    case .devices: Self.devicesSymbol
     case .status: Self.statusSymbol
     case .trading: Self.tradingSymbol
     case .environment: Self.environmentSymbol

@@ -190,8 +190,9 @@ struct SettingsPages: View {
 
   @ViewBuilder private var paneCards: some View {
     switch tab {
-    case .account: AccountSettings { tab = .broker }
+    case .account: AccountSettings(openBroker: { tab = .broker }, openDevices: { tab = .devices })
     case .broker: BrokerAccountSection()
+    case .devices: DevicesList(client: model.devicesClient, wide: true)
     case .status: StatusSettings()
     case .trading: TradingSettings()
     case .environment: EnvironmentSettings()
