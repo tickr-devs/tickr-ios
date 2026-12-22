@@ -48,14 +48,14 @@ public struct FullChartStats: Equatable, Sendable {
   var highLow: [Figure] { [(FullChartWords.high, Self.price(high)), (FullChartWords.low, Self.price(low))] }
   var opened: [Figure] {
     [(FullChartWords.opening, Self.price(opening)),
-      (FullChartWords.previousClose, previousClose.map { Money.price($0) } ?? Format.missing)]
+      (FullChartWords.previousClose, previousClose.map { Money.price($0) } ?? Money.missing)]
   }
   var traded: [Figure] {
-    [(FullChartWords.volume, volume.map(Volume.compact) ?? Format.missing),
-      (FullChartWords.spread, spread.map { Percent.plain(fraction: $0, fractionDigits: Percent.changeDigits) } ?? Format.missing)]
+    [(FullChartWords.volume, volume.map(Volume.compact) ?? Money.missing),
+      (FullChartWords.spread, spread.map { Percent.plain(fraction: $0, fractionDigits: Percent.changeDigits) } ?? Money.missing)]
   }
 
-  private static func price(_ value: Double?) -> String { value.map { Money.price($0) } ?? Format.missing }
+  private static func price(_ value: Double?) -> String { value.map { Money.price($0) } ?? Money.missing }
 }
 
 /// The top line of the chart on the whole screen: ×, the symbol over its price (a tap opens the

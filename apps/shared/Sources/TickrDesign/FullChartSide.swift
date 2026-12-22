@@ -102,7 +102,7 @@ public struct FullChartSide: View {
     VStack(alignment: .leading, spacing: .zero) {
       Text(name)
         .font(Tokens.Typography.caption)
-      Text(verbatim: price.map { Money.price($0) } ?? Format.missing)
+      Text(verbatim: price.map { Money.price($0) } ?? Money.missing)
         .font(Tokens.Typography.captionMono.weight(.semibold))
         .fixedSize()
     }
@@ -123,7 +123,7 @@ public struct FullChartSide: View {
         let result = quote.unrealized(entry: entry, quantity: position.quantity.value)
         row(FullChartWords.now, Money.signedUSD(result), Palette.result(result))
       }
-      row(FullChartWords.stop, position.stop.price.map { Money.price($0.value) } ?? Format.missing,
+      row(FullChartWords.stop, position.stop.price.map { Money.price($0.value) } ?? Money.missing,
         position.stop.state.tone.text)
     }
   }
