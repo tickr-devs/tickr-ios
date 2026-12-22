@@ -565,8 +565,7 @@ private struct DayBar: View {
     return candles
   }
 
-  /// The last price and its change: on today's one-day chart from the previous close
-  /// (`DayChange`, as Webull shows a day's change), else from the shown range's first open.
+  /// The last price, its change and the time that change covers (`ChartChange`).
   @ViewBuilder
   private var quote: some View {
     if let candles = drawnCandles, let first = candles.first, let last = candles.last {
@@ -574,18 +573,26 @@ private struct DayBar: View {
       let price = chart.livePrice ?? last.close
       let day = chart.range == .oneDay
         ? DayChange.fraction(price: Money.decimal(price), previousClose: chart.previousClose) : nil
-      let fromOpen = first.open == 0 ? 0 : Money.decimal((price - first.open) / first.open)
-      let change = day ?? fromOpen
+      let change = ChartChange(price: price, first: first, day: day, oneDay: chart.range == .oneDay)
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
         Text(verbatim: Money.price(price))
           .font(Tokens.Typography.figure)
           .contentTransition(.numericText(value: price))
-        Text(verbatim: Percent.signed(fraction: change))
-          .font(Tokens.Typography.captionMono)
+        if let change {
+          Text(verbatim: Percent.signed(fraction: change.fraction))
+            .font(Tokens.Typography.captionMono)
+        }
       }
       .fixedSize()
-      .foregroundStyle(Palette.result(change))
+      .foregroundStyle(Palette.result(change?.fraction ?? 0))
       .accessibilityElement(children: .combine)
+      // At the largest text sizes the words take their own line (`RowStack`).
+      if let change {
+        Text(change.words())
+          .font(Tokens.Typography.caption)
+          .foregroundStyle(Palette.textTertiary)
+          .fixedSize()
+      }
     } else {
       // The price and change in their own fonts, as skeleton: the same height and place.
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
@@ -597,6 +604,10 @@ private struct DayBar: View {
           .skeleton(true)
       }
       .fixedSize()
+      Text(L10n.chartChangeToday)
+        .font(Tokens.Typography.caption)
+        .fixedSize()
+        .skeleton(true)
     }
   }
 }

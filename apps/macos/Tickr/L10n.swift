@@ -1406,6 +1406,10 @@ enum L10n {
       LocalizedStringResource("chart.dayChangeHelp", defaultValue: "Change from the previous close, as the screeners report it",
         bundle: L10n.bundle)
     }
+    static var rangeChangeHelp: LocalizedStringResource {
+      LocalizedStringResource("chart.rangeChangeHelp", defaultValue: "Change from the first candle of this chart",
+        bundle: L10n.bundle)
+    }
     /// The right rail's symbol list: the open positions, the waiting symbols and the screeners'.
     static var rail: LocalizedStringResource {
       LocalizedStringResource("chart.rail", defaultValue: "Symbols", bundle: L10n.bundle)

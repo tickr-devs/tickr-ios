@@ -1,0 +1,38 @@
+import Foundation
+import Testing
+
+@testable import TickrKit
+
+@Suite("Chart change")
+struct ChartChangeTests {
+  /// Jun 22, 2026, 09:30 in New York.
+  private let start = Date(timeIntervalSince1970: 1_782_135_000)
+
+  private func candle(open: Double) -> Candle {
+    Candle(start: start, end: start.addingTimeInterval(60), open: open, high: open, low: open, close: open, volume: 0)
+  }
+
+  private func words(_ change: ChartChange, now: Date) -> String {
+    var resource = change.words(now: now, locale: Locale(identifier: "en_US"))
+    resource.locale = Locale(identifier: "en_US")
+    return String(localized: resource)
+  }
+
+  @Test("From the previous close it is today's; else it counts from the first candle and says since when")
+  func periods() throws {
+    let first = candle(open: 20)
+    let today = try #require(ChartChange(price: 25, first: first, day: Decimal(string: "-0.02"), oneDay: true))
+    #expect(today.fraction == Decimal(string: "-0.02") && words(today, now: start) == "today")
+    let day = try #require(ChartChange(price: 25, first: first, day: nil, oneDay: true))
+    #expect(day.fraction == Decimal(string: "0.25") && words(day, now: start) == "since 09:30")
+    let range = try #require(ChartChange(price: 25, first: first, day: nil, oneDay: false))
+    #expect(words(range, now: start) == "since Jun 22")
+    let nextYear = start.addingTimeInterval(365 * 24 * 60 * 60)
+    #expect(words(range, now: nextYear) == "since Jun 22, 2026")
+  }
+
+  @Test("No open to count from, no percent")
+  func noOpen() {
+    #expect(ChartChange(price: 25, first: candle(open: 0), day: nil, oneDay: false) == nil)
+  }
+}
