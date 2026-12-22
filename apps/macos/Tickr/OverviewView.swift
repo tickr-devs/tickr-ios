@@ -889,7 +889,7 @@ private struct Pipeline: View {
   @ViewBuilder
   private func outLine(_ stage: Stage) -> some View {
     let out = stage.id.flowStage.map { flowStage in marks.filter { $0.stage == flowStage && $0.refused } } ?? []
-    let line = Text(verbatim: stage.drop ?? String(localized: L10n.funnelDropped(0)))
+    let line = Text(verbatim: stage.drop ?? FunnelCounts.sampleNote)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
       .contentTransition(.numericText())
