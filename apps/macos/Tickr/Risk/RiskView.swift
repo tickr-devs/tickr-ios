@@ -192,19 +192,23 @@ private struct LossRoomCard: View {
   var body: some View {
     let gate = EntryGate(model.status)
     Card(L10n.Risk.lossRoom, trailing: {
-      // How the room works, on hover: profits, open orders, sizing down, the minimum room.
-      Image(systemName: Self.infoSymbol)
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textQuaternary)
-        .tip(Text(L10n.Risk.lossRoomNote))
-        .accessibilityLabel(Text(L10n.Risk.lossRoomNote))
-      if let status = model.status {
-        // Why entries wait or are blocked, in the bot's words, on hover.
-        StatusPill(gate.entriesTitle, tone: gate.tone, live: gate == .allowed, event: gate)
-          .tip(Text(verbatim: Self.gateCause(status)))
-      } else {
-        StatusPill(L10n.Risk.entriesUnknown, tone: .warning)
-          .tip(Text(verbatim: model.fetchError ?? model.response?.unavailableCauseText ?? String()))
+      // One view: the header's layout places a title and one accessory, and left the second in
+      // the middle, over the title.
+      HStack(spacing: Tokens.Space.s) {
+        // How the room works, on hover: profits, open orders, sizing down, the minimum room.
+        Image(systemName: Self.infoSymbol)
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.textQuaternary)
+          .tip(Text(L10n.Risk.lossRoomNote))
+          .accessibilityLabel(Text(L10n.Risk.lossRoomNote))
+        if let status = model.status {
+          // Why entries wait or are blocked, in the bot's words, on hover.
+          StatusPill(gate.entriesTitle, tone: gate.tone, live: gate == .allowed, event: gate)
+            .tip(Text(verbatim: Self.gateCause(status)))
+        } else {
+          StatusPill(L10n.Risk.entriesUnknown, tone: .warning)
+            .tip(Text(verbatim: model.fetchError ?? model.response?.unavailableCauseText ?? String()))
+        }
       }
     }, content: {
       VStack(spacing: Tokens.Space.m) {
