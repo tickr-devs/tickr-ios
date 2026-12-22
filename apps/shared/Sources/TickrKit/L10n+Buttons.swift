@@ -7,11 +7,8 @@ extension L10n {
   static var buttonHold: LocalizedStringResource {
     LocalizedStringResource("kit.button.hold", defaultValue: "HOLD", bundle: bundle)
   }
-  static var buttonTap: LocalizedStringResource {
-    LocalizedStringResource("kit.button.tap", defaultValue: "TAP", bundle: bundle)
-  }
-  static var buttonSentOnce: LocalizedStringResource {
-    LocalizedStringResource("kit.button.sentOnce", defaultValue: "Sent once · waiting for the broker", bundle: bundle)
+  static var buttonWaiting: LocalizedStringResource {
+    LocalizedStringResource("kit.button.waiting", defaultValue: "Waiting for the bot", bundle: bundle)
   }
   static var buttonConfirmHint: LocalizedStringResource {
     LocalizedStringResource("kit.button.confirmHint", defaultValue: "Asks you to confirm first", bundle: bundle)
@@ -31,11 +28,10 @@ extension L10n {
 
 /// The button library's words, for the design package's controls.
 public enum ButtonText {
-  /// The tag of a card acted on by a press-and-hold, and of one acted on by a tap.
+  /// The tag of a card acted on by a press-and-hold. A plain press carries no tag.
   public static var hold: LocalizedStringResource { L10n.buttonHold }
-  public static var tap: LocalizedStringResource { L10n.buttonTap }
   /// The consequence line while a sent command waits for the bot's answer.
-  public static var sentOnce: LocalizedStringResource { L10n.buttonSentOnce }
+  public static var waiting: LocalizedStringResource { L10n.buttonWaiting }
   /// VoiceOver's hint on a held card: activating it asks first, with no hold.
   public static var confirmHint: LocalizedStringResource { L10n.buttonConfirmHint }
   /// The confirmation's way out.

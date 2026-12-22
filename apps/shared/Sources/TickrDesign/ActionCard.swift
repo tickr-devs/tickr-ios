@@ -5,7 +5,7 @@ import TickrKit
 
 /// A bot command as the button library's action card (mockup page "common", board ButtonLib): a
 /// card tinted in its tone with a filled tile holding the command's symbol, the title, a line on
-/// what it does, and a TAP or HOLD tag at the trailing end. Tones carry one meaning each: `loss`
+/// what it does, and a HOLD tag at the trailing end where a hold is needed. Tones carry one meaning each: `loss`
 /// (red) cannot be undone, `accent` (teal) starts or resumes, `warning` (amber) pauses,
 /// `highlight` (violet) turns live trading on.
 ///
@@ -17,9 +17,9 @@ import TickrKit
 /// same consequence line, and acts on the answer. With Reduce Motion the card fills without
 /// shrinking.
 ///
-/// The card never sends twice: once it acted, the screen shows it `loading` ("Sent once · waiting
-/// for the broker", a spinner on the tile) until the bot answers, then `done` (a checkmark and
-/// the result title). Neither state answers a press.
+/// The card never sends twice: once it acted, the screen shows it `loading` (a spinner on the tile,
+/// what is under way and what it waits for: "Stopping the bot", "Waiting for the bot") until the
+/// bot answers, then `done` (a checkmark and the result title). Neither state answers a press.
 public struct ActionCard: View {
   /// How the card is pressed: a tap, or a press held for a number of seconds
   /// (`Tokens.Hold`).
@@ -44,12 +44,17 @@ public struct ActionCard: View {
   ///   - consequence: one line on what it does, as "Positions stay at the broker with their stops".
   ///   - symbol: the SF Symbol on the tile.
   ///   - tone: the card's colour, by meaning (see the type's description).
+  ///   - doneLine: the line under `done`; nil keeps `consequence`.
+  ///   - busy: the title while loading, as "Stopping the bot"; nil keeps `title`.
+  ///   - busyLine: the line while loading; nil says it waits for the bot.
   public init(
     _ title: Text, done: Text, consequence: Text, symbol: String, tone: Tone, press: Press = .tap,
-    phase: Phase = .ready, action: @escaping () -> Void
+    phase: Phase = .ready, doneLine: Text? = nil, busy: Text? = nil, busyLine: Text? = nil,
+    action: @escaping () -> Void
   ) {
     content = ActionCardContent(title: title, done: done, consequence: consequence, symbol: symbol, tone: tone,
-      held: press != .tap)
+      held: press != .tap, doneLine: doneLine ?? consequence, busy: busy ?? title,
+      busyLine: busyLine ?? Text(ButtonText.waiting))
     self.press = press
     self.phase = phase
     self.action = action
@@ -59,7 +64,9 @@ public struct ActionCard: View {
     Group {
       switch press {
       case .tap:
-        Button { Self.act(phase, action) } label: { content.title }
+        Button { Self.act(phase, action) } label: { content.title(in: phase) }
+          .accessibilityLabel(content.title(in: phase))
+          .accessibilityValue(content.line(in: phase))
           .buttonStyle(ActionCardTap(content: content, phase: phase))
       case .hold(let seconds):
         ActionCardHold(content: content, phase: phase, seconds: seconds, action: action)
@@ -116,6 +123,28 @@ struct ActionCardContent {
   let symbol: String
   let tone: Tone
   let held: Bool
+  let doneLine: Text
+  let busy: Text
+  let busyLine: Text
+
+  func title(in phase: ActionCard.Phase) -> Text {
+    switch phase {
+    case .ready: title
+    case .loading: busy
+    case .done: done
+    }
+  }
+
+  func line(in phase: ActionCard.Phase) -> Text {
+    switch phase {
+    case .ready: consequence
+    case .loading: busyLine
+    case .done: doneLine
+    }
+  }
+
+  /// HOLD tells how to press, so it shows only while the card can be pressed.
+  func showsHold(in phase: ActionCard.Phase) -> Bool { held && phase == .ready }
 }
 
 /// A tap card: the face, pressed while the finger or the pointer is down.
@@ -173,8 +202,8 @@ private struct ActionCardHold: View {
       .focusable(enabled && phase == .ready)
       .holdKeys([.space, .return], count)
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(content.title)
-      .accessibilityValue(content.consequence)
+      .accessibilityLabel(content.title(in: phase))
+      .accessibilityValue(content.line(in: phase))
       .accessibilityHint(Text(ButtonText.confirmHint))
       .accessibilityAddTraits(.isButton)
       // VoiceOver and Switch Control skip the hold: the card asks once, then acts.
@@ -307,7 +336,7 @@ private struct ActionCardFace: View {
   private var words: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       title.fixedSize(horizontal: false, vertical: true)
-      (phase == .loading ? Text(ButtonText.sentOnce) : content.consequence)
+      content.line(in: phase)
         .font(Tokens.ActionCard.consequence)
         .foregroundStyle(Palette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
@@ -317,17 +346,19 @@ private struct ActionCardFace: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  /// HOLD or TAP at the trailing end.
-  private var tag: some View {
-    Text(content.held ? ButtonText.hold : ButtonText.tap)
-      .font(Tokens.Typography.badge)
-      // A disabled card's tag is as quiet as TAP: a bright HOLD would invite a press that does nothing.
-      .foregroundStyle(content.held && enabled ? content.tone.text : Palette.textTertiary)
-      .fixedSize()
+  /// HOLD at the trailing end of a card that is ready to be held.
+  @ViewBuilder private var tag: some View {
+    if content.showsHold(in: phase) {
+      Text(ButtonText.hold)
+        .font(Tokens.Typography.badge)
+        // A disabled card's tag is quiet: a bright HOLD would invite a press that does nothing.
+        .foregroundStyle(enabled ? content.tone.text : Palette.textTertiary)
+        .fixedSize()
+    }
   }
 
   private var title: some View {
-    (phase == .done ? content.done : content.title)
+    content.title(in: phase)
       .font(Tokens.ActionCard.title)
       .foregroundStyle(Palette.textPrimary)
       .contentTransition(.opacity)
@@ -377,8 +408,8 @@ private struct ActionCardFace: View {
 
 #Preview {
   // Every tone, press and phase; the library's own words stand in for a command's.
-  let title = Text(ButtonText.tap)
-  let line = Text(ButtonText.sentOnce)
+  let title = Text(ButtonText.hold)
+  let line = Text(ButtonText.waiting)
   VStack(spacing: Tokens.Space.s) {
     ActionCard(title, done: title, consequence: line, symbol: "pause.fill", tone: .warning) {}
     ActionCard(title, done: title, consequence: line, symbol: "play.fill", tone: .accent,

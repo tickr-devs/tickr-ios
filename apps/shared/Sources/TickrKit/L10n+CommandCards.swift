@@ -32,7 +32,7 @@ public enum CommandCardText {
     LocalizedStringResource("kit.card.startTitle", defaultValue: "Start the bot", bundle: L10n.bundle)
   }
   public static var startDone: LocalizedStringResource {
-    LocalizedStringResource("kit.card.startDone", defaultValue: "Bot starting", bundle: L10n.bundle)
+    LocalizedStringResource("kit.card.startDone", defaultValue: "Bot running", bundle: L10n.bundle)
   }
   public static var startLine: LocalizedStringResource {
     LocalizedStringResource("kit.card.startLine",
@@ -63,7 +63,7 @@ public enum CommandCardText {
     LocalizedStringResource("kit.card.closeTitle", defaultValue: "Close \(symbol)", bundle: L10n.bundle)
   }
   public static func closeDone(_ symbol: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.card.closeDone", defaultValue: "Closing \(symbol)…", bundle: L10n.bundle)
+    LocalizedStringResource("kit.card.closeDone", defaultValue: "\(symbol) closed", bundle: L10n.bundle)
   }
   public static func closeLine(_ quantity: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.closeLine",
@@ -72,8 +72,8 @@ public enum CommandCardText {
   public static func closeAllTitle(_ count: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.closeAllTitle", defaultValue: "Close all \(count) positions", bundle: L10n.bundle)
   }
-  public static func closeAllDone(_ count: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.card.closeAllDone", defaultValue: "Closing \(count) positions…", bundle: L10n.bundle)
+  public static var closeAllDone: LocalizedStringResource {
+    LocalizedStringResource("kit.card.allClosed", defaultValue: "Positions closed", bundle: L10n.bundle)
   }
   public static func closeAllLine(_ amount: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.closeAllLine", defaultValue: "Sells everything at market · ≈ \(amount)",
@@ -97,5 +97,58 @@ public enum CommandCardText {
   }
   public static var password: LocalizedStringResource {
     LocalizedStringResource("kit.card.password", defaultValue: "your password", bundle: L10n.bundle)
+  }
+  /// Under "Bot running".
+  public static var startDoneLine: LocalizedStringResource {
+    LocalizedStringResource("kit.card.startDoneLine", defaultValue: "It may trade now", bundle: L10n.bundle)
+  }
+  /// Under "Bot stopped".
+  public static var stopDoneLine: LocalizedStringResource {
+    LocalizedStringResource("kit.card.stopDoneLine", defaultValue: "No new trades until you start it", bundle: L10n.bundle)
+  }
+  /// A close the bot took.
+  public static var selling: LocalizedStringResource {
+    LocalizedStringResource("kit.card.selling", defaultValue: "Selling at market", bundle: L10n.bundle)
+  }
+  /// A stop the bot took.
+  public static var finishing: LocalizedStringResource {
+    LocalizedStringResource("kit.card.finishing", defaultValue: "The bot is finishing its orders", bundle: L10n.bundle)
+  }
+  /// A start whose checks run on the bot's host.
+  public static var checking: LocalizedStringResource {
+    LocalizedStringResource("kit.card.checking", defaultValue: "Checks before the start", bundle: L10n.bundle)
+  }
+  /// A start whose bot is up and not trading yet.
+  public static var recovering: LocalizedStringResource {
+    LocalizedStringResource("kit.card.recovering", defaultValue: "Reading positions at the broker", bundle: L10n.bundle)
+  }
+  /// Causes for the notes below.
+  public static var noAnswer: LocalizedStringResource {
+    LocalizedStringResource("kit.card.noAnswer", defaultValue: "the bot did not answer", bundle: L10n.bundle)
+  }
+  public static var noCause: LocalizedStringResource {
+    LocalizedStringResource("kit.card.noCause", defaultValue: "no cause given", bundle: L10n.bundle)
+  }
+  public static var stoppedAgain: LocalizedStringResource {
+    LocalizedStringResource("kit.card.stoppedAgain", defaultValue: "the bot stopped again", bundle: L10n.bundle)
+  }
+  /// Under a card whose command was not carried out; argument: the cause.
+  public static func notPaused(_ cause: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.notPaused", defaultValue: "Not paused: \(cause)", bundle: L10n.bundle)
+  }
+  public static func notResumed(_ cause: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.notResumed", defaultValue: "Not resumed: \(cause)", bundle: L10n.bundle)
+  }
+  public static func notStopped(_ cause: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.notStopped", defaultValue: "Not stopped: \(cause)", bundle: L10n.bundle)
+  }
+  public static func notStarted(_ cause: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.notStarted", defaultValue: "Not started: \(cause)", bundle: L10n.bundle)
+  }
+  public static func notClosed(_ cause: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.notClosed", defaultValue: "Not closed: \(cause)", bundle: L10n.bundle)
+  }
+  public static func notDone(_ cause: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.notDone", defaultValue: "Not done: \(cause)", bundle: L10n.bundle)
   }
 }

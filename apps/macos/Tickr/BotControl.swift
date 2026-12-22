@@ -193,7 +193,7 @@ struct PendingConfirmation: Identifiable, Equatable {
 }
 
 /// The Safety card's two commands side by side, as the design draws them: Pause entries (Resume
-/// entries while paused) and Stop bot. Closing positions lives on the Positions card (each
+/// entries while paused) and Stop bot, or Start the bot once it is stopped. Closing positions lives on the Positions card (each
 /// position's Close and Close all in its header). A press that asks first opens its question in
 /// the model (`AppModel.press`); the window around them shows it (`botCommandQuestions(in:)`). No
 /// title is ever cut: the two go one under the other when their titles do not fit side by side,
@@ -206,9 +206,16 @@ struct BotControls: View {
 
   var body: some View {
     CommandColumns(columns: Self.columns) {
-      BotCommandCard(action: model.shownPauseAction, place: .window)
-      if model.status?.botState == .running || model.phase(.stopBot) != .ready {
-        BotCommandCard(action: .stopBot, place: .window)
+      // A stopped bot has nothing to pause: Start stands there. A recorded day keeps the two
+      // cards, off.
+      switch model.botCards {
+      case .start: OverviewStartButton()
+      case .stop: BotCommandCard(action: .stopBot, place: .window)
+      // Stopped, and the link is down: Start waits for it, off.
+      case .none where model.isLive && model.status?.botState == .stopped: OverviewStartButton()
+      case .entriesAndStop, .none:
+        BotCommandCard(action: model.shownPauseAction, place: .window)
+        if model.status?.botState == .running { BotCommandCard(action: .stopBot, place: .window) }
       }
     }
   }
@@ -234,7 +241,7 @@ struct CancelEntryButton: View {
 
 /// One bot command as the button library's action card. Its hold, or its tap for the protective ones, is the confirmation
 /// (`AppModel.press(_:in:held:)`); Stop the bot with positions open then asks what happens to
-/// them. The card shows the send in flight, then done for a moment once the bot accepted it.
+/// them. The card follows the command until the bot answers (`CommandDesk`).
 struct BotCommandCard: View {
   @Environment(AppModel.self) private var model
   let action: BotAction
@@ -243,14 +250,25 @@ struct BotCommandCard: View {
   var identifier: String?
 
   var body: some View {
-    let phase = model.phase(action)
     let words = words
-    ActionCard(Text(words.title), done: Text(words.done), consequence: Text(words.line), symbol: action.symbol,
-      tone: action.tone, press: action.press, phase: phase) {
-      model.press(action, in: place, held: true)
+    let stop = action == .stopBot ? model.stopCard : nil
+    let sent = stop?.press ?? .command(action.command)
+    let phase = stop?.phase ?? model.phase(action)
+    FollowedCard(sent) {
+      ActionCard(Text(words.title), done: Text(words.done), consequence: Text(words.line), symbol: action.symbol,
+        tone: action.tone, press: action.press, phase: phase,
+        doneLine: stop == nil ? nil : Text(CommandCardText.stopDoneLine), busy: Text(sent.busyTitle),
+        busyLine: Text(stop?.line ?? model.desk.line(sent))) {
+        model.press(action, in: place, held: true)
+      }
+      .disabled(phase == .ready && (!model.commandsEnabled || restsWhileStopping))
+      .accessibilityIdentifier(identifier ?? action.id)
     }
-    .disabled(phase == .ready && !model.commandsEnabled)
-    .accessibilityIdentifier(identifier ?? action.id)
+  }
+
+  /// A bot told to stop takes no pause or resume.
+  private var restsWhileStopping: Bool {
+    (action == .pauseEntries || action == .resumeEntries) && model.stopCard.phase != .ready
   }
 
   /// The card's title, its title once done, and its consequence line.
@@ -268,7 +286,7 @@ struct BotCommandCard: View {
       return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol), CommandCardText.closeLine(quantity))
     case .closeAll:
       let rows = model.positions
-      return (CommandCardText.closeAllTitle(rows.count), CommandCardText.closeAllDone(rows.count),
+      return (CommandCardText.closeAllTitle(rows.count), CommandCardText.closeAllDone,
         CommandCardText.closeAllLine(Money.usd(Self.worth(rows))))
     case .cancelEntry(let row):
       return (CommandCardText.cancelTitle(row.symbol), CommandCardText.cancelDone, CommandCardText.cancelLine)

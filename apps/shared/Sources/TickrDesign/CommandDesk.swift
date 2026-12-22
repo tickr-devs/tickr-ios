@@ -1,0 +1,225 @@
+import Observation
+import SwiftUI
+import TickrKit
+
+/// What the action cards show of the commands sent from this app: on its way (`CommandFollow`),
+/// done for a moment once the bot said so, or not carried out, with the cause under the card until
+/// the next press. One per app run (`Container.commandDesk`): on iPad both layouts' models feed and
+/// show the same one.
+@MainActor
+@Observable
+public final class CommandDesk {
+  private var follow = CommandFollow()
+  /// The press whose card shows done, for `Tokens.Hold.doneSeconds`.
+  public private(set) var done: CommandPress?
+  /// Why a press was not carried out, in the person's language, by press.
+  private var notes: [CommandPress: String] = [:]
+  /// How many views on screen show each press's card: what they tell needs no notice.
+  @ObservationIgnored private var shown: [CommandPress: Int] = [:]
+  /// Commands whose outcome their card tells, by id.
+  @ObservationIgnored private var told: Set<String> = []
+  @ObservationIgnored private var doneClear: Task<Void, Never>?
+  @ObservationIgnored private var lapses: [CommandPress: Task<Void, Never>] = [:]
+
+  nonisolated public init() {}
+
+  // MARK: what the cards show
+
+  /// The phase of a press's card; `sending` while its send has no answer yet.
+  public func phase(_ press: CommandPress, sending: Bool) -> ActionCard.Phase {
+    if sending || follow.step(press) != nil { return .loading }
+    return done == press ? .done : .ready
+  }
+
+  /// The line of a card on its way: what the bot does now.
+  public func line(_ press: CommandPress) -> LocalizedStringResource {
+    follow.step(press)?.line ?? ButtonText.waiting
+  }
+
+  /// Start's card: followed from this app, or starting by the bot's own status (its schedule, or
+  /// another device).
+  public func start(sending: Bool, _ response: StatusResponseV1?) -> (phase: ActionCard.Phase, line: LocalizedStringResource) {
+    let phase = phase(.start, sending: sending)
+    guard phase == .ready, Self.state(response) == .starting else { return (phase, line(.start)) }
+    return (.loading, CommandFollow.Step.recovering.line)
+  }
+
+  /// Stop's card, in whichever mode it was sent (`press`), or stopping by the bot's own status.
+  public func stop(sending: OperatorCommand?, _ response: StatusResponseV1?)
+    -> (press: CommandPress, phase: ActionCard.Phase, line: LocalizedStringResource) {
+    let sent = sending.flatMap { $0.kind == .stopBot ? CommandPress.command($0) : nil }
+    let press = sent ?? stopPressed ?? .command(.stopBot)
+    let phase = phase(press, sending: sent != nil)
+    guard phase == .ready, Self.state(response) == .stopping else { return (press, phase, line(press)) }
+    return (press, .loading, CommandFollow.Step.finishing.line)
+  }
+
+  /// Which of the bot's cards a screen shows, so none ever stands there dead: Start of a bot that
+  /// can be started, Pause (or Resume) with Stop of one that runs, Stop alone while it stops.
+  public enum Cards: Equatable, Sendable {
+    case start, entriesAndStop, stop, none
+  }
+
+  public func cards(_ response: StatusResponseV1?, sending: OperatorCommand?, starting: Bool, canStart: Bool) -> Cards {
+    let running = response?.status?.botState == .running
+    if start(sending: starting, response).phase != .ready { return .start }
+    if stop(sending: sending, response).phase != .ready { return running ? .entriesAndStop : .stop }
+    if canStart { return .start }
+    return running ? .entriesAndStop : .none
+  }
+
+  /// The bot's state by a current status; nil when it proves nothing.
+  private static func state(_ response: StatusResponseV1?) -> BotState? {
+    response?.stale == false ? response?.status?.botState : nil
+  }
+
+  /// "Not closed: …" under the press's card; nil when nothing went wrong.
+  public func note(_ press: CommandPress) -> String? { notes[press] }
+
+  /// The stop on its way, whichever mode it was sent with, or the one just done or not carried out.
+  private var stopPressed: CommandPress? {
+    let modes: [OperatorCommand] = [.stopBot, .stopBotMode(.leaveOpen), .stopBotMode(.closeAndStop)]
+    return modes.map(CommandPress.command).first { follow.step($0) != nil || done == $0 || notes[$0] != nil }
+  }
+
+  /// Whether anything is on its way.
+  public var busy: Bool { follow.busy }
+
+  /// Whether a start is still followed: the System card then says what its checks found.
+  public var followsStart: Bool { follow.followsStart }
+
+  /// Whether the card of `press` is on screen.
+  public func shows(_ press: CommandPress) -> Bool { shown[press, default: 0] > 0 }
+
+  /// Whether the outcome of the command `id` is told by its card on screen.
+  public func tells(_ id: String) -> Bool { told.contains(id) || follow.press(id).map(shows) == true }
+
+  func appeared(_ press: CommandPress) { shown[press, default: 0] += 1 }
+  func disappeared(_ press: CommandPress) { shown[press] = max(shown[press, default: 0] - 1, 0) }
+
+  // MARK: what the models report
+
+  /// A new press: what an earlier one could not do is no longer the news.
+  public func pressed() { notes = [:] }
+
+  /// The API queued `command`. The bot refuses one older than `maxAge` seconds (its settings), so
+  /// one it did not take by then is not carried out; nil (settings unread) waits for its answer.
+  public func queued(_ command: OperatorCommand, _ record: CommandV1, maxAge: Decimal?) {
+    let press = CommandPress.command(command)
+    notes[press] = nil
+    guard CommandFollow.follows(command) else { return finish(press) }
+    clearDone()
+    follow.queued(command, record)
+    watch(press, id: record.commandId, maxAge: maxAge)
+  }
+
+  /// The API passed Start on to the bot's host.
+  public func started(_ answer: BotStartV1, maxAge: Decimal?) {
+    notes[.start] = nil
+    clearDone()
+    follow.started(answer)
+    watch(.start, id: nil, maxAge: maxAge)
+  }
+
+  /// `press` was not sent, or its outcome is not known: `text` says so in full.
+  public func failed(_ press: CommandPress, _ text: String) { notes[press] = text }
+
+  public func read(_ response: StatusResponseV1) { take(follow.read(response)) }
+
+  public func read(_ system: SystemV1) { take(follow.read(system)) }
+
+  /// The app switched to another bot.
+  public func forget() {
+    follow.forget()
+    notes = [:]
+    told = []
+    clearDone()
+    lapses.values.forEach { $0.cancel() }
+    lapses = [:]
+  }
+
+  private func take(_ ended: [CommandFollow.Ended]) {
+    for end in ended {
+      if let id = end.id, shows(end.press) { told.insert(id) }
+      lapses.removeValue(forKey: end.press)?.cancel()
+      switch end.result {
+      case .done:
+        notes[end.press] = nil
+        finish(end.press)
+      case .refused(let cause): notes[end.press] = String(localized: end.press.note(cause))
+      case .gone: break
+      }
+    }
+  }
+
+  private func watch(_ press: CommandPress, id: String?, maxAge: Decimal?) {
+    lapses.removeValue(forKey: press)?.cancel()
+    guard let maxAge else { return }
+    let seconds = NSDecimalNumber(decimal: maxAge).doubleValue
+    lapses[press] = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(seconds))
+      guard !Task.isCancelled, let self, let end = follow.lapse(press, id: id) else { return }
+      take([end])
+    }
+  }
+
+  private func finish(_ press: CommandPress) {
+    doneClear?.cancel()
+    done = press
+    doneClear = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(Tokens.Hold.doneSeconds))
+      guard !Task.isCancelled else { return }
+      self?.done = nil
+    }
+  }
+
+  private func clearDone() {
+    doneClear?.cancel()
+    done = nil
+  }
+}
+
+extension Container {
+  /// The commands on their way, for every card of both apps (`CommandDesk`). Tests get a fresh one
+  /// under `@Suite(.container)`.
+  @MainActor
+  public var commandDesk: Factory<CommandDesk> {
+    self { CommandDesk() }.cached
+  }
+}
+
+/// A command's action card with, under it, why its last press was not carried out.
+public struct FollowedCard<Card: View>: View {
+  @State private var desk = Container.shared.commandDesk()
+  let press: CommandPress
+  let card: Card
+
+  public init(_ press: CommandPress, @ViewBuilder card: () -> Card) {
+    self.press = press
+    self.card = card()
+  }
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      card
+      if let note = desk.note(press) {
+        Text(verbatim: note)
+          .font(Tokens.Typography.footnote)
+          .foregroundStyle(Palette.lossText)
+          .fixedSize(horizontal: false, vertical: true)
+          .transition(.opacity)
+      }
+    }
+    .animation(Tokens.Motion.standard, value: desk.note(press))
+    .onChange(of: desk.note(press)) { _, note in
+      if let note { AccessibilityNotification.Announcement(note).post() }
+    }
+    .onAppear { desk.appeared(press) }
+    .onDisappear { desk.disappeared(press) }
+    // One view can turn to another press (Pause to Resume) without leaving the screen.
+    .onChange(of: press) { old, new in
+      desk.disappeared(old)
+      desk.appeared(new)
+    }
+  }
+}

@@ -46,12 +46,13 @@ struct StopChoicePane: View {
       answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen, done: CommandCardText.stopDone,
         detail: StopText.leaveOpenDetail, symbol: Self.leaveSymbol, tone: .warning, press: .tap)
         .accessibilityIdentifier(AccessibilityID.stopLeaveOpen)
-      answer(.stopBotMode(.closeAndStop), title: StopText.closeAndStop, done: CommandCardText.closeAllDone(symbols.count),
+      answer(.stopBotMode(.closeAndStop), title: StopText.closeAndStop, done: CommandCardText.stopDone,
         detail: StopText.closeAndStopDetail(list), symbol: Self.closeSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.closeAllSeconds))
         .accessibilityIdentifier(AccessibilityID.stopCloseAndStop)
       Button(role: .cancel, action: cancel) {
-        Text(L10n.Common.cancel)
+        // The answer goes on whatever the sheet does: "Cancel" would promise otherwise.
+        Text(model.stopCard.phase == .ready ? L10n.Common.cancel : L10n.Control.done)
           .frame(maxWidth: .infinity)
       }
       .buttonStyle(.action(.secondary, size: .large))
@@ -64,9 +65,14 @@ struct StopChoicePane: View {
     detail: LocalizedStringResource, symbol: String, tone: Tone, press: ActionCard.Press
   ) -> some View {
     let phase = model.phase(command)
-    return ActionCard(Text(title), done: Text(done), consequence: Text(detail), symbol: symbol, tone: tone,
-      press: press, phase: phase) { send(command) }
-      .disabled(phase == .ready && !model.canCommand)
+    let sent = CommandPress.command(command)
+    return FollowedCard(sent) {
+      ActionCard(Text(title), done: Text(done), consequence: Text(detail), symbol: symbol, tone: tone,
+        press: press, phase: phase, doneLine: Text(CommandCardText.stopDoneLine), busy: Text(sent.busyTitle),
+        busyLine: Text(model.desk.line(sent))) { send(command) }
+        // The other answer rests once one is on its way.
+        .disabled(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready))
+    }
   }
 }
 
@@ -104,21 +110,25 @@ struct StartBotCard: View {
 
   var body: some View {
     let live = BotControl.needsOwnerToStart(live: model.tradesLive)
-    let phase = model.startPhase
-    ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
-      consequence: Text(live
-        ? CommandCardText.thenBiometry(String(localized: CommandCardText.startLine), Biometrics.name)
-        : CommandCardText.startLine),
-      symbol: BotControl.resumeSymbol, tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds), phase: phase) {
-      Task {
-        if live {
-          let reason = String(localized: L10n.Control.reason(String(localized: L10n.Control.startBot)))
-          await model.startBot(confirmOwner: { await Biometrics.confirm(reason) })
-        } else {
-          await model.startBot()
+    let card = model.startCard
+    FollowedCard(.start) {
+      ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
+        consequence: Text(live
+          ? CommandCardText.thenBiometry(String(localized: CommandCardText.startLine), Biometrics.name)
+          : CommandCardText.startLine),
+        symbol: BotControl.resumeSymbol, tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds),
+        phase: card.phase, doneLine: Text(CommandCardText.startDoneLine), busy: Text(CommandPress.start.busyTitle),
+        busyLine: Text(card.line)) {
+        Task {
+          if live {
+            let reason = String(localized: L10n.Control.reason(String(localized: L10n.Control.startBot)))
+            await model.startBot(confirmOwner: { await Biometrics.confirm(reason) })
+          } else {
+            await model.startBot()
+          }
         }
       }
+      .disabled(card.phase == .ready && !model.canStartBot)
     }
-    .disabled(phase == .ready && !model.canStartBot)
   }
 }

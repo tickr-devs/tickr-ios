@@ -764,19 +764,6 @@ enum L10n {
     static var serviceFlat: LocalizedStringResource {
       LocalizedStringResource("settings.serviceFlat", defaultValue: "flat, nothing open", bundle: L10n.bundle)
     }
-    static func startRefused(_ cause: String) -> LocalizedStringResource {
-      LocalizedStringResource("settings.startRefused", defaultValue: "Not started: \(cause)", bundle: L10n.bundle)
-    }
-    static var startAcceptedCleared: LocalizedStringResource {
-      LocalizedStringResource("settings.startAcceptedCleared",
-        defaultValue: "Start requested; your earlier Stop was cleared, so scheduled starts run again.",
-        bundle: L10n.bundle)
-    }
-    static var startAccepted: LocalizedStringResource {
-      LocalizedStringResource("settings.startAccepted",
-        defaultValue: "Start requested: the bot runs its preflight first.",
-        bundle: L10n.bundle)
-    }
     static var startBotHint: LocalizedStringResource {
       LocalizedStringResource("settings.startBotHint",
         defaultValue: "Runs the morning check, then starts the bot",

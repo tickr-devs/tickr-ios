@@ -767,7 +767,8 @@ struct AppModelTests {
     await model.refreshStatus()
     #expect(model.canStartBot && !model.canStopBot)
     await model.startBot()
-    #expect(model.botStart == .accepted(stopCleared: true))
+    #expect(model.startCard.phase == .loading, "accepted is not started: the bot has not said it runs")
+    #expect(!model.canStartBot, "a start on its way is not asked again")
     #expect(RouteProtocol.routes.withLock { $0.idempotencyKeys }.count == 1)
   }
 

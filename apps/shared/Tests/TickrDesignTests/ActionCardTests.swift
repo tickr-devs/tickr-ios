@@ -6,14 +6,15 @@ import TickrKit
 /// The button library's action card and hold policy.
 @MainActor
 @Suite struct ActionCardTests {
-  @Test("A hold card shows HOLD, a tap card TAP")
+  @Test("Only a card that must be held, and can be now, shows HOLD")
   func pressTag() {
-    let text = Text(ButtonText.tap)
+    let text = Text(ButtonText.hold)
     let held = ActionCard(text, done: text, consequence: text, symbol: Symbols.passed, tone: .accent,
       press: .hold(seconds: Tokens.Hold.startSeconds)) {}
     let tapped = ActionCard(text, done: text, consequence: text, symbol: Symbols.passed, tone: .warning) {}
-    #expect(held.content.held)
-    #expect(!tapped.content.held)
+    #expect(held.content.showsHold(in: .ready))
+    #expect(!held.content.showsHold(in: .loading) && !held.content.showsHold(in: .done))
+    #expect(!tapped.content.showsHold(in: .ready))
   }
 
   /// VoiceOver, Switch Control and the keyboard reach a card that hit testing has turned off:

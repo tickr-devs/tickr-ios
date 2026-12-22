@@ -61,13 +61,17 @@ struct OverviewStartButton: View {
   static let id = "start-bot"
 
   var body: some View {
-    let phase = model.startPhase
-    ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
-      consequence: Text(model.cardLine(CommandCardText.startLine, for: nil)), symbol: BotAction.resumeSymbol, tone: .accent,
-      press: .hold(seconds: Tokens.Hold.startSeconds), phase: phase) {
-      Task { await model.startBot() }
+    let card = model.startCard
+    FollowedCard(.start) {
+      ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
+        consequence: Text(model.cardLine(CommandCardText.startLine, for: nil)), symbol: BotAction.resumeSymbol,
+        tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds), phase: card.phase,
+        doneLine: Text(CommandCardText.startDoneLine), busy: Text(CommandPress.start.busyTitle),
+        busyLine: Text(card.line)) {
+        Task { await model.startBot() }
+      }
+      .disabled(card.phase == .ready && !model.canStartBot)
+      .accessibilityIdentifier(Self.id)
     }
-    .disabled(phase == .ready && !model.canStartBot)
-    .accessibilityIdentifier(Self.id)
   }
 }
