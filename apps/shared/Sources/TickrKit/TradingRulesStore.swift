@@ -97,9 +97,9 @@ public final class TradingRulesStore {
   /// so nothing is asked.
   public func cancelWaiting(_ rule: TradingRule, client: APIClient) async -> Bool {
     guard let rules, phase == .ready, rules.waitingValue(rule) != nil, let present = rules.value(rule) else { return false }
-    return await send([rule], needsOwner: false, client: client, confirm: { .confirmed }) {
+    return await send([rule], needsOwner: false, client: client, confirm: { .confirmed }, request: {
       try await $0.applySettings(rules.drafts(rule, present), base: rules.base, confirmed: $1)
-    }
+    })
   }
 
   /// Put the rules back as `plan` says, asking the owner as `set` does.
