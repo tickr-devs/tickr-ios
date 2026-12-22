@@ -19,6 +19,24 @@
         }
       }
     },
+    "kit.alert.auth-authority" : {
+      "comment" : "An alert the owner can receive: auth-authority",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot's check of tickr.bot sign-ins changed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambió la comprobación del bot de los inicios de sesión de tickr.bot"
+          }
+        }
+      }
+    },
     "kit.alert.bot-crashed" : {
       "comment" : "An alert the owner can receive: bot-crashed",
       "extractionState" : "manual",

@@ -28,6 +28,7 @@ import Testing
     #expect(AlertTheme.of(AlertKindCode.botDownWithOpenTrade.rawValue) == .bot)
     #expect(AlertTheme.of(AlertKindCode.watchdogRestartFailed.rawValue) == .watchdog)
     #expect(AlertTheme.of(AlertKindCode.deviceSession.rawValue) == .security)
+    #expect(AlertTheme.of(AlertKindCode.authAuthority.rawValue) == .security)
   }
 
   @Test func anUnknownKindIsOther() {
