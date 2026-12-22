@@ -497,9 +497,7 @@ private struct DayBar: View {
       // header's connection state says why; nor while the bot is down with a position open.
       if chart.followsLive, readContext?.connectionDown != true, !app.pricesStand {
         // It keeps its place while no candle is drawn: nothing on screen is live then.
-        live
-          .opacity(drawnCandles == nil ? 0 : 1)
-          .accessibilityHidden(drawnCandles == nil)
+        if drawnCandles == nil { live.hidden() } else { live }
       }
     }
   }
