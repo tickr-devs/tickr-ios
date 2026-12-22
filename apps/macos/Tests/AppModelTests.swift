@@ -939,6 +939,7 @@ struct AppModelTests {
     #expect(chart.plot(timeframe: .m1) == nil)
     await chart.load(endpoint: APIClient.Endpoint(baseURL: APIClient.defaultBaseURL), symbol: "ABCD", day: day)
     let first = try #require(chart.plot(timeframe: .m1))
+    #expect(chart.holds("ABCD") && !chart.holds("WXYZ"), "one symbol's candles under another's name")
     #expect(chart.plot(timeframe: .m1)?.revision == first.revision)
     await chart.load(endpoint: APIClient.Endpoint(baseURL: APIClient.defaultBaseURL), symbol: "ABCD", day: day)
     #expect(chart.revision == first.revision, "the same bars read again must not redraw the chart")
