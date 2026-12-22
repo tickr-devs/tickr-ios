@@ -1079,11 +1079,13 @@ struct AppModelTests {
 
   @Test("Reads start on the live socket after sign-in, none as plain HTTP, and stop on sign-out")
   func readsFollowTheSignIn() async throws {
+    let network = RouteProtocol.session()
+    Container.shared.urlSession.register { network }
     try await Self.signInHeld()
     let dialer = CountingDialer()
     Container.shared.liveSocket.register {
       LiveSocket(baseURL: BotAddress.url, session: Container.shared.botSession(), dialer: dialer,
-        http: RouteProtocol.session())
+        http: network)
     }
     let model = AppModel(baseURL: BotAddress.url)
     model.start()
@@ -1094,6 +1096,9 @@ struct AppModelTests {
     #expect(upgrade.value(forHTTPHeaderField: "Authorization") == "Bearer a1")
     #expect(!Self.asked().contains("/status"))
     model.use(signedIn: false)
+    // A request sent before the sign-out may still be on its way to the stub, which records it
+    // only when it loads: it must land before the count starts over.
+    while await !network.allTasks.isEmpty { try await Task.sleep(for: Self.pollPause) }
     Self.forgetPaths()
     await Self.readEverything(model)
     model.stop()
