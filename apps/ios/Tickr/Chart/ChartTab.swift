@@ -303,7 +303,7 @@ struct ChartTab: View {
   /// chart moves between candles, loading and these states.
   @ViewBuilder
   private var notDrawn: some View {
-    if chart.range != .oneDay, let failure = chart.rangeFailure {
+    if let failure = chart.range == .oneDay ? chart.barsFailure : chart.rangeFailure {
       inSlot { UnavailableState(ChartText.barsUnavailable, message: ChartText.candlesUnavailable, cause: failure) }
     } else if chart.range != .oneDay, let answer = chart.rangeChart, answer.symbol == chart.symbol,
       answer.range == chart.range, answer.interval == chart.timeframe {
