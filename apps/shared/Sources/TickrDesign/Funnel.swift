@@ -41,8 +41,10 @@ public struct FunnelStage: Identifiable, Hashable, Sendable {
 
   public var id: PipelineStage { stage }
 
-  public init(stage: PipelineStage, color: Color, text: Color, count: Int?, value: String?, note: String? = nil,
-    drops: Bool = false) {
+  public init(
+    stage: PipelineStage, color: Color, text: Color, count: Int?, value: String?, note: String? = nil,
+    drops: Bool = false
+  ) {
     self.stage = stage
     self.color = color
     self.text = text
