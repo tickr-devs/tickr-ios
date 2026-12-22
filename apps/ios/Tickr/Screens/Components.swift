@@ -408,10 +408,20 @@ extension View {
       // The tour's bar stands in the room above the tab bar, which ends at the bar's own top.
       .modifier(TabTourRoom(tab: tab))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
-      .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar().reportsTop(of: tab) }
+      // Only the bar's room and that edge: the bar itself reaches into the home indicator's strip,
+      // where nothing drawn in this inset gets a touch. The copy marks nothing for the tour.
+      .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar(fromEdge: false).hidden().environment(\.prewarming, true) }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
       .contentMargins(.bottom, Tokens.Space.l, for: .scrollContent)
+      // The bar in the same place, in a layer that reaches the screen's edge: each tab takes a
+      // touch over its whole height.
+      .overlay {
+        TickrTabBar(fromEdge: true)
+          .reportsTop(of: tab)
+          .frame(maxHeight: .infinity, alignment: .bottom)
+          .ignoresSafeArea(.container, edges: .bottom)
+      }
   }
 }
 
@@ -566,6 +576,9 @@ struct TickrTabBar: View {
   static let compactBottomGap: CGFloat = 4
 
   @Environment(AppModel.self) private var model
+  /// Laid out down to the screen's edge; false where it stands above the home indicator's strip.
+  let fromEdge: Bool
+
   @Environment(\.screenBottomInset) private var bottomInset
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   /// The pill's one identity across the tabs, so a switch slides it instead of fading.
@@ -598,7 +611,7 @@ struct TickrTabBar: View {
     .glassEffect(.regular, in: Capsule())
     .padding(.horizontal, Self.sideInset)
     // From the screen's bottom edge, not from the top of the home indicator's strip.
-    .padding(.bottom, (compact ? Self.compactBottomGap : Self.bottomGap) - bottomInset)
+    .padding(.bottom, (compact ? Self.compactBottomGap : Self.bottomGap) - (fromEdge ? 0 : bottomInset))
     // As the system tab bar: its names keep the tab label's fixed size (`Typography.tabLabel`),
     // and a long press shows a tab's name in the large-content viewer at accessibility sizes.
     .dynamicTypeSize(...Self.largestText)
