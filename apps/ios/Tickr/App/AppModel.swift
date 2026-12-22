@@ -671,11 +671,7 @@ final class AppModel {
   }
 
   private static func confirmLooserRule() async -> OwnerCheck {
-    switch await Biometrics.confirm(String(localized: TradingRulesText.reason)) {
-    case .confirmed: .confirmed
-    case .declined: .declined
-    case .unavailable(let why): .unavailable(why)
-    }
+    await Biometrics.confirm(String(localized: TradingRulesText.reason))
   }
 
   func refreshConfig() async {
@@ -913,7 +909,7 @@ final class AppModel {
   /// dialog or Face ID, or a read that failed, never gets the command. The send carries one
   /// idempotency key per decision; a lost answer keeps it, says the outcome is unknown and is
   /// settled by the API's receipt, never by a send under a new key (backlog A3).
-  func send(_ command: OperatorCommand, confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
+  func send(_ command: OperatorCommand, confirmOwner: (() async -> OwnerCheck)? = nil) async {
     let title = Board.commandTitle(command.kind)
     guard !sending else {
       notice = Notice(L10n.Notice.busy(title), tone: .failure)
@@ -1034,7 +1030,7 @@ final class AppModel {
   /// Asks the API to start the bot job on its host (POST /commands/start-bot), once, after the
   /// owner's Face ID when `confirmOwner` is given (live trading, `BotControl.needsOwnerToStart`): Start
   /// clears an operator stop and lets the bot trade again.
-  func startBot(confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
+  func startBot(confirmOwner: (() async -> OwnerCheck)? = nil) async {
     let title = String(localized: L10n.Control.startBot)
     guard canStartBot, let url = connection.url else {
       notice = Notice(L10n.Notice.notCurrent(title), tone: .failure)
