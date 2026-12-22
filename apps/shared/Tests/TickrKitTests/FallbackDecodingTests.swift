@@ -37,9 +37,9 @@ struct FallbackDecodingTests {
     #expect(try decode(Verdict.self) == .other)
     #expect(try decode(WhatIfExit.self) == .other)
     #expect(try decode(AlertGroup.self) == .day)
-    #expect(try decode(AlertChannelCause.self) == .notConfigured)
+    #expect(try decode(AlertChannelCause.self) == .other)
     #expect(try decode(LabVersionRole.self) == .candidate)
-    #expect(try decode(PreflightJobName.self) == .preflight)
+    #expect(try decode(PreflightJobName.self) == .other)
     #expect(try decode(ReadinessCode.self) == .other)
     #expect(try decode(NextSessionV1.Kind.self) == .regular)
   }
@@ -81,17 +81,75 @@ struct FallbackDecodingTests {
     ])
     #expect(newer.chips.map(\.symbol) == known.chips.map(\.symbol))
     #expect(newer.chips.allSatisfy { !$0.sources.contains(.gainers) })
+    #expect(newer.chips.map(\.ranks) == known.chips.map { $0.ranks.filter { $0.kind != .gainers } })
     #expect(newer.stages.map(\.stage) == known.stages.map(\.stage).filter { $0 != .risk })
     #expect(newer.reconcile.agreement == nil)
   }
 
-  @Test("A symbol at a newer stage stays on the board at the first stage")
+  @Test("A symbol at a newer stage reads as standing there, in every tab of the stages it reached")
   func symbolsWithNewerStage() throws {
     let known = try Wire.decoder().decode(SymbolsV1.self, from: fixture("symbols-v1.json"))
-    let newer = try document(SymbolsV1.self, "symbols-v1.json", [(#""stage": "strategy""#, #""stage": "model""#)])
+    let newer = try document(SymbolsV1.self, "symbols-v1.json", [
+      (#""stage": "strategy""#, #""stage": "model""#), (#""furthest": "strategy""#, #""furthest": "model""#),
+      (#""kind": "GAINERS""#, #""kind": "HALTED""#),
+    ])
     #expect(newer.rows.map(\.symbol) == known.rows.map(\.symbol))
     #expect(!newer.stages.map(\.stage).contains(.strategy))
-    #expect(newer.rows.allSatisfy { $0.stage != .strategy })
+    #expect(newer.rows.map(\.sources) == known.rows.map { $0.sources.filter { $0.kind != .gainers } })
+    let row = try #require(newer.rows.first { $0.symbol == "QRST" })
+    #expect(row.stage == .other)
+    #expect(row.furthest == .other)
+    #expect(row.reached.map(\.stage) == [.screeners, .universe, .quote, .bars])
+    for (stage, shown) in [(SymbolStage.screeners, true), (.bars, true), (.strategy, false)] {
+      for filter in [SymbolsFilter.all, .passed] {
+        let rows = SymbolsBoard.rows(newer.rows, stage: stage, filter: filter, sort: .furthest)
+        #expect(rows.contains(row) == shown, "\(stage) \(filter)")
+      }
+    }
+    #expect(SymbolsBoard.path(row).map(\.mark) == SymbolStage.allCases.map { row.reached.map(\.stage).contains($0)
+      ? .passed : .ahead })
+    #expect(SymbolsBoard.reason(row) == String(localized: L10n.reasonOther))
+  }
+
+  @Test("Notification settings with a newer channel keep the ones the app knows")
+  func alertsWithNewerChannel() throws {
+    let newer = try document(AlertsV1.self, "alerts-v1.json", [(#""channel": "telegram""#, #""channel": "watch""#)])
+    #expect(newer.channels.map(\.channel) == [.push])
+    #expect(!newer.kinds.isEmpty)
+  }
+
+  @Test("A candle in a newer part of the day keeps its prices, without the part")
+  func chartWithNewerSession() throws {
+    let known = try Wire.decoder().decode(ChartV1.self, from: fixture("chart-v1.json"))
+    let newer = try document(ChartV1.self, "chart-v1.json", [(#""session": "pre""#, #""session": "overnight""#)])
+    #expect(newer.bars.map(\.close) == known.bars.map(\.close))
+    #expect(newer.bars.map(\.session) == known.bars.map { $0.session == .pre ? nil : $0.session })
+  }
+
+  @Test("A stop in a newer mode keeps its step and its command, without the mode")
+  func stopWithNewerMode() throws {
+    let change = [(#""mode": "close_and_stop""#, #""mode": "hand_over""#)]
+    let response = try document(StatusResponseV1.self, "status-response-v1.closing.json", change)
+    let progress = try #require(response.status?.stopProgress)
+    #expect(progress.mode == nil)
+    #expect(progress.step == .closingPositions)
+    let accepted = try document(CommandAcceptedV1.self, "command-accepted-v1.stop-close-and-stop.json", change)
+    #expect(accepted.command.mode == nil)
+    #expect(accepted.command.kind == .stopBot)
+  }
+
+  @Test("An entry size bound by a newer limit keeps the size and the limits the app knows")
+  func sizeWithNewerLimit() throws {
+    let limit = #"{"limit": "%@", "limit_usd": "1000", "per_share_usd": "5", "shares": "200"}"#
+    let limits = ["planned_loss", "sector_cap"].map { limit.replacingOccurrences(of: "%@", with: $0) }
+    let newer = try document(WatchingV1.self, "watching-v1.json", [
+      (#""binding": null"#, #""binding": "sector_cap""#),
+      (#""limits": []"#, #""limits": [\#(limits.joined(separator: ","))]"#),
+    ])
+    let size = try #require(newer.latestSize)
+    #expect(size.binding == nil)
+    #expect(size.quantity.text == "200")
+    #expect(size.limits.map(\.limit) == [.plannedLoss])
   }
 
   @Test("Jobs with a newer kind of day boundary read whole, without the countdown")

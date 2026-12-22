@@ -62,9 +62,10 @@ public enum PreflightOutcome: String, Codable, Sendable {
 public enum PreflightJobName: String, FallbackDecodable, Codable, Sendable {
   case preflight
   case botStart = "bot-start"
+  /// A job newer than the app.
+  case other
 
-  /// A job newer than the app reads as `preflight`: a preflight run, whichever started it.
-  public static let fallback = Self.preflight
+  public static let fallback = Self.other
 }
 
 /// One preflight check: a check code and, when it failed, its cause code.

@@ -11,6 +11,7 @@ KIT = Path(__file__).resolve().parents[1] / "apps" / "shared" / "Sources" / "Tic
 
 ENUM = re.compile(r"\benum (\w+): String\b([^{]*)\{")
 EXTENSION = re.compile(r"\bextension ([\w.]+): [^{]*\b(?:Fallback|Known)Decodable\b")
+TYPE = re.compile(r"\b(?:struct|class|actor|enum|extension|protocol) ([A-Z][\w.]*)[^{}\n]*\{")
 TOLERANT = re.compile(r"\b(?:Fallback|Known)Decodable\b")
 OWN_DECODER = "init(from decoder: Decoder)"
 DECODES = re.compile(r"\b(?:Codable|Decodable)\b")
@@ -29,11 +30,22 @@ def body(text, start):
     return text[start:]
 
 
+def qualified(text, match):
+    """The enum's name as an extension writes it: the types it is declared in, then its own."""
+    enclosing = [
+        outer.group(1)
+        for outer in TYPE.finditer(text, 0, match.start())
+        if outer.end() + len(body(text, outer.end())) > match.start()
+    ]
+    return ".".join([*enclosing, match.group(1)])
+
+
 def strict_enums(sources):
-    tolerant = {name.split(".")[-1] for text in sources for name in EXTENSION.findall(text)}
+    tolerant = {name for text in sources for name in EXTENSION.findall(text)}
     for text in sources:
         for match in ENUM.finditer(text):
-            name, conformances = match.groups()
+            conformances = match.group(2)
+            name = qualified(text, match)
             # An enum with its own `init(from:)` says there how it reads a newer value.
             if OWN_DECODER in body(text, match.end()):
                 continue
@@ -53,4 +65,8 @@ def test_the_check_sees_a_strict_enum():
     assert not list(strict_enums(["enum A: String { case b }"]))
     own = "enum A: String, Codable { case b\n init(from decoder: Decoder) throws { self = .b } }"
     assert not list(strict_enums([own]))
+    # Two nested enums of one name: the extension of one says nothing about the other.
+    nested = "public struct {}: Codable {{\n enum Kind: String, Codable {{ case b }}\n}}"
+    kinds = [nested.format("A"), nested.format("B"), "extension A.Kind: KnownDecodable {}"]
+    assert list(strict_enums(kinds)) == ["B.Kind"]
     assert list(strict_enums([own + " enum C: String, Codable { case d }"])) == ["C"]

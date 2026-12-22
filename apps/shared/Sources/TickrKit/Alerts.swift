@@ -23,9 +23,13 @@ public enum AlertChannelCause: String, FallbackDecodable, Codable, Sendable {
   case checkFailed = "check-failed"
   case notBuilt = "not-built"
   case notConfigured = "not-configured"
+  /// A cause newer than the app.
+  case other
 
-  /// A cause newer than the app reads as `notConfigured`: the channel does not work yet.
-  public static let fallback = Self.notConfigured
+  public static let fallback = Self.other
+
+  /// How `other` reads: "Other reason (update the app to see it)".
+  public static var otherTitle: LocalizedStringResource { L10n.reasonOther }
 }
 
 /// One channel: whether the latest preflight proved it works, else why not.

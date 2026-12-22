@@ -12,6 +12,12 @@ public struct SymbolSourceV1: Codable, Hashable, Sendable {
 /// The pipeline a screened symbol goes through, in order.
 public enum SymbolStage: String, KnownDecodable, Codable, Sendable, CaseIterable {
   case screeners, universe, quote, bars, strategy, risk, order, stop
+  /// Where a row stands when the bot names a stage newer than the app; never a place in the
+  /// pipeline, so it is not in `allCases`.
+  case other
+
+  /// The pipeline's stages in order.
+  public static let allCases: [Self] = [.screeners, .universe, .quote, .bars, .strategy, .risk, .order, .stop]
 }
 
 /// Where a symbol stands now at its current stage.
@@ -97,10 +103,8 @@ public struct SymbolRowV1: Codable, Hashable, Sendable {
     sources = try c.decodeEachKnown(SymbolSourceV1.self, forKey: .sources)
     changePct = try c.decodeNullable(DecimalString.self, forKey: .changePct)
     firstSeen = try c.decodeNullable(WireTime.self, forKey: .firstSeen)
-    // A stage newer than the app reads as the first one: the row stays on the board and claims
-    // no progress the app cannot name.
-    furthest = try c.decodeKnown(SymbolStage.self, forKey: .furthest) ?? .screeners
-    stage = try c.decodeKnown(SymbolStage.self, forKey: .stage) ?? .screeners
+    furthest = try c.decodeKnown(SymbolStage.self, forKey: .furthest) ?? .other
+    stage = try c.decodeKnown(SymbolStage.self, forKey: .stage) ?? .other
     state = try c.decode(SymbolState.self, forKey: .state)
     cause = try c.decodeNullable(String.self, forKey: .cause)
     check = try c.decodeNullable(CheckV1.self, forKey: .check)
