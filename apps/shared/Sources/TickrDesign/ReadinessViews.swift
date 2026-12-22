@@ -63,18 +63,25 @@ public struct TradingModePanel: View {
         .init(BotEnvironment.production, title: Text(BotEnvironment.production.title), locked: current != .production),
       ], shown: current, onLocked: explain)
       .accessibilityLabel(Text(ReadinessText.tradingMode))
+      #if os(macOS)
+      .popover(isPresented: $explains, arrowEdge: .bottom) { lockedSheet.inPopover() }
+      #else
+      .sheet(isPresented: $explains) { lockedSheet }
+      #endif
       if let card {
-        ReadinessSummary(card)
+        ReadinessSummary(card, namesNext: !showsAll)
         if showsAll { ReadinessRows(card.rows) }
         toggle(card.rows.count)
       } else if let error {
         ReadFailureNote(ReadinessText.readFailed, detail: error)
       }
     }
-    .sheet(isPresented: $explains) {
-      CardSheet(title: ReadinessText.lockedTitle, subtitle: ReadinessText.lockedBody, close: { explains = false },
-        rows: { ReadinessRows(card?.open ?? []) })
-    }
+  }
+
+  /// Why live is locked: the open checks. A popover on the Mac, a sheet on iOS, as `FooterDetail`.
+  private var lockedSheet: CardSheet<ReadinessRows> {
+    CardSheet(title: ReadinessText.lockedTitle, subtitle: ReadinessText.lockedBody, close: { explains = false },
+      rows: { ReadinessRows(card?.open ?? []) })
   }
 
   /// Only locked live, with a check left, has something to explain.
@@ -87,14 +94,14 @@ public struct TradingModePanel: View {
     Button {
       withAnimation(reduceMotion ? nil : Tokens.Motion.quick) { showsAll.toggle() }
     } label: {
-      HStack(spacing: Tokens.Space.xs) {
+      HStack(spacing: Tokens.Space.s) {
         if showsAll {
           Text(ReadinessText.showFewer)
         } else {
           Text(ListWords.showAll)
           Text(count, format: .number)
         }
-        Chevron()
+        ExpandChevron(open: showsAll)
       }
       .font(Tokens.Typography.footerLink)
       .foregroundStyle(Palette.infoText)
@@ -112,7 +119,13 @@ struct ReadinessSummary: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   let card: ReadinessCard
 
-  init(_ card: ReadinessCard) { self.card = card }
+  /// False while every check is unfolded under it, the next one among them.
+  let namesNext: Bool
+
+  init(_ card: ReadinessCard, namesNext: Bool) {
+    self.card = card
+    self.namesNext = namesNext
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
@@ -129,10 +142,10 @@ struct ReadinessSummary: View {
       .fixedSize(horizontal: false, vertical: true)
       .accessibilityElement(children: .combine)
       MeterBar(fraction: card.fraction, tone: card.tone)
-      if let next = card.next {
+      if namesNext, let next = card.next {
         let layout = typeSize.stacksRows
           ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
-          : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Tokens.Space.s))
+          : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: Tokens.Space.s))
         layout {
           VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
             Text(ReadinessText.next)
@@ -178,6 +191,8 @@ struct ReadinessRows: View {
             }
             Text(verbatim: row.value()).foregroundStyle(row.tone.text)
           }
+          // Beside its name the value keeps one line; the name wraps in what is left.
+          .fixedSize(horizontal: !typeSize.stacksRows, vertical: true)
         }
       }
     }

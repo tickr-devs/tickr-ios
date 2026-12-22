@@ -359,7 +359,8 @@ struct SystemRow<Value: View>: View {
   }
 
   var body: some View {
-    HStack(alignment: .top, spacing: Tokens.Space.m) {
+    // A row of one line stands on its tile's middle; one with more under its title starts at its top.
+    HStack(alignment: note == nil && !typeSize.stacksRows ? .center : .top, spacing: Tokens.Space.m) {
       SymbolTile(symbol, ink: tone == .neutral ? Palette.textTertiary : tone.text,
         fill: tone.fill.opacity(Tokens.Opacity.wash))
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {

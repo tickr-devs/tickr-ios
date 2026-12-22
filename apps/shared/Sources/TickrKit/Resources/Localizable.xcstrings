@@ -18375,7 +18375,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "no válida"
+            "value" : "no válido"
           }
         }
       }
@@ -18528,7 +18528,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "firmada"
+            "value" : "firmado"
           }
         }
       }
