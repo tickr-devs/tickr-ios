@@ -5255,23 +5255,6 @@
         }
       }
     },
-    "flow.dropped" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%lld out"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%lld fuera"
-          }
-        }
-      }
-    },
     "flow.entriesAllowed" : {
       "extractionState" : "manual",
       "localizations" : {
