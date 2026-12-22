@@ -244,6 +244,8 @@ public final class AppModel {
   /// The notification settings (GET /alerts) and the owner's changes on their way, read when
   /// Settings › Notifications opens.
   public let alertRouting = AlertRouting()
+  /// The bot's trading rules and the owner's change on its way (Settings › Trading).
+  public let tradingRules = TradingRulesStore()
   /// The bot day whose jobs were read for the headline's countdown (today's session); nil until
   /// they are, so a failed read is tried again at the next status.
   private var jobsReadDay: WireDate?
@@ -902,6 +904,7 @@ public final class AppModel {
     system = nil
     systemError = nil
     alertRouting.clear()
+    tradingRules.clear()
     config = nil
     configError = nil
     botStart = nil
@@ -1189,6 +1192,26 @@ public final class AppModel {
   /// /alerts/routing with an array): all or nothing.
   public func setAlertRoutes(_ cells: [AlertCell], on: Bool) async {
     await alertRouting.set(all: cells, on: on, client: client)
+  }
+
+  /// Reads the trading rules.
+  public func refreshTradingRules() async {
+    await tradingRules.refresh(client)
+  }
+
+  /// What the trading rules' cards ask for, each sent once to the bot; `confirm` is this Mac's check
+  /// of the owner before a looser rule.
+  func tradingRulesActions(confirm: @escaping @MainActor () async -> OwnerCheck) -> TradingRulesActions {
+    TradingRulesActions { [weak self] rule, value in
+      guard let self else { return false }
+      return await tradingRules.set(rule, to: value, client: client, confirm: confirm)
+    } cancelWaiting: { [weak self] rule in
+      guard let self else { return false }
+      return await tradingRules.cancelWaiting(rule, client: client)
+    } putBack: { [weak self] plan in
+      guard let self else { return false }
+      return await tradingRules.putBack(plan, client: client, confirm: confirm)
+    }
   }
 
   public func refreshConfig() async {

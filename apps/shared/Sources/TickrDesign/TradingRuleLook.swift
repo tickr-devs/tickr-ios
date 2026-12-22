@@ -161,9 +161,10 @@ public struct OwnerCheckLook: Hashable, Sendable {
   public let name: String
   public let symbol: String
 
-  public init(name: String, symbol: String) {
+  /// `symbol`: a lock where the device names none of its own.
+  public init(name: String, symbol: String? = nil) {
     self.name = name
-    self.symbol = symbol
+    self.symbol = symbol ?? RuleSymbol.lock
   }
 }
 

@@ -337,7 +337,51 @@ private struct DemoDaySection: View {
 
 // MARK: - Trading
 
+/// The bot's trading rules, changed here, with their history (mockup PRules, variant A); a bot that
+/// does not serve its settings (an older one, the demo day) shows the values it names, read-only.
 private struct TradingSettings: View {
+  @Environment(AppModel.self) private var model
+  @State private var showsHistory = false
+
+  var body: some View {
+    let store = model.tradingRules
+    Group {
+      if !store.served {
+        TradingValues()
+      } else if showsHistory {
+        VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          Button { showsHistory = false } label: { BackCapsule(TradingRulesText.title) }
+            .buttonStyle(.backCapsule)
+          Text(TradingRulesText.history)
+            .font(Tokens.Typography.heading)
+            .foregroundStyle(Palette.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+          TradingRulesHistoryView(store, reachable: reachable, owner: Self.owner, actions: actions)
+        }
+      } else {
+        TradingRulesView(store, hours: model.jobs?.session, reachable: reachable, owner: Self.owner, actions: actions) {
+          showsHistory = true
+        }
+      }
+    }
+    .task(id: model.endpoint) { await model.refreshTradingRules() }
+  }
+
+  private var reachable: Bool { model.fetchError == nil }
+
+  /// The check this Mac asks for before a looser rule.
+  private static var owner: OwnerCheckLook { OwnerCheckLook(name: MacOwner.name) }
+
+  /// A looser rule asks for Touch ID or the password first.
+  private var actions: TradingRulesActions {
+    model.tradingRulesActions {
+      await MacOwner.confirm(String(localized: TradingRulesText.reason)) ? .confirmed : .declined
+    }
+  }
+}
+
+/// The values the bot names, to read only.
+private struct TradingValues: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
