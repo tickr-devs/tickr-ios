@@ -2,8 +2,8 @@ import Foundation
 import LocalAuthentication
 import SwiftUI
 import Testing
-import TickrKit
 @testable import TickrDesign
+import TickrKit
 
 @MainActor struct TradingRuleLookTests {
   @Test func amountsReadInTheirUnit() {

@@ -45,10 +45,10 @@ public struct TradingRulesHistoryView: View {
         Skeleton(nil) { SkeletonRows(Self.outlineRows) }
       }
     }
-    .sheet(item: $opened, onDismiss: { store.settle() }) { entry in
+    .sheet(item: $opened, onDismiss: { store.settle() }, content: { entry in
       PutBackSheet(entry: entry, store: store, reachable: reachable, owner: owner, actions: actions) { opened = nil }
         .ruleSheet()
-    }
+    })
   }
 
   /// Rows of the outline while the history is read.
