@@ -61,8 +61,7 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "account-response-v1": { try roundTrip(AccountResponseV1.self, $0) },
   "chart-v1": { try roundTrip(ChartV1.self, $0) }, "chart-live-response-v1": { try roundTrip(ChartLiveResponseV1.self, $0) },
   "jobs-v1": { try roundTrip(JobsV1.self, $0) }, "broker-accounts-v1": { try roundTrip(BrokerAccountsV1.self, $0) },
-  "journal-v1": { try roundTrip(JournalV1.self, $0) },
-  "devices-v1": { try roundTrip(DevicesV1.self, $0) },
+  "journal-v1": { try roundTrip(JournalV1.self, $0) }, "devices-v1": { try roundTrip(DevicesV1.self, $0) },
   "system-v1": { try roundTrip(SystemV1.self, $0) },
   "readiness-v1": { try roundTrip(ReadinessV1.self, $0) },
   "alerts-v1": { try roundTrip(AlertsV1.self, $0) },
@@ -107,12 +106,11 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       "days-v1", "day-v1", "bars-v1", "settings-v1", "explain-v1", "decisions-v1", "skipped-v1", "performance-v1",
       "flow-v1", "watching-v1", "symbols-v1", "movers-v1", "account-v1", "account-response-v1",
       "chart-v1", "chart-live-response-v1", "jobs-v1", "journal-v1", "lab-replay-v1", "bot-start-v1", "config-v1",
-      "trade-whatif-v1", "quotes-v1", "quotes-response-v1", "day-events-v1", "system-v1",
+      "trade-whatif-v1", "quotes-v1", "quotes-response-v1", "day-events-v1", "system-v1", "devices-v1",
       "settings-schema-v1", "settings-values-v1", "settings-draft-v1", "settings-history-v1",
       "settings-applied-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1",
       "broker-v1", "broker-accounts-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
-      "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-beat-v1", "live-request-v1", "live-watch-v1",
-      "devices-v1"])
+      "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-beat-v1", "live-request-v1", "live-watch-v1"])
   }
 
   @Test func flowStagesChipsAndCauses() throws {
