@@ -188,11 +188,7 @@ public actor LiveSocket {
     }
     let names = Set(owners.flatMap { self.owners[$0] ?? [] }.map(\.name))
     guard !names.isEmpty else { return }
-    confirmed.subtract(names)
-    let frames = [watchFrame(without: names), watchFrame(asking: names)].compactMap { $0 }
-    Task {
-      for frame in frames { await self.transmit(frame, failing: nil) }
-    }
+    askAgain(names)
   }
 
   /// Whether the socket is open and the bot said hello.
