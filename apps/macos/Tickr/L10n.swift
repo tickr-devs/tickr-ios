@@ -463,23 +463,15 @@ enum L10n {
       // swiftlint:disable:next line_length
       LocalizedStringResource("flow.stageDetailsHint", defaultValue: "Shows every symbol at this stage today", bundle: L10n.bundle)
     }
-    /// Pipeline stage: a fresh quote and the strategy's spread rule.
-    static var quote: LocalizedStringResource {
-      LocalizedStringResource("flow.quote", defaultValue: "Quote", bundle: L10n.bundle)
-    }
-    /// Pipeline stage: minute bars and the strategy's dollar volume rule.
-    static var bars: LocalizedStringResource {
-      LocalizedStringResource("flow.bars", defaultValue: "Bars", bundle: L10n.bundle)
-    }
     static var title: LocalizedStringResource {
       LocalizedStringResource("flow.title",
-        defaultValue: "Live flow · screeners → strategy → risk → order → broker stop",
+        defaultValue: "Live flow · found → model → risk → bought → protected",
         bundle: L10n.bundle)
     }
     /// The flow card's title on a recorded day: nothing on it is live.
     static var titleRecorded: LocalizedStringResource {
       LocalizedStringResource("flow.titleRecorded",
-        defaultValue: "Flow · screeners → strategy → risk → order → broker stop",
+        defaultValue: "Flow · found → model → risk → bought → protected",
         bundle: L10n.bundle)
     }
     static var recorded: LocalizedStringResource {
@@ -490,21 +482,6 @@ enum L10n {
     }
     static var nothingYet: LocalizedStringResource {
       LocalizedStringResource("flow.nothingYet", defaultValue: "nothing recorded yet today", bundle: L10n.bundle)
-    }
-    static var screeners: LocalizedStringResource {
-      LocalizedStringResource("flow.screeners", defaultValue: "Screeners", bundle: L10n.bundle)
-    }
-    static var universe: LocalizedStringResource {
-      LocalizedStringResource("flow.universe", defaultValue: "Universe", bundle: L10n.bundle)
-    }
-    static var order: LocalizedStringResource {
-      LocalizedStringResource("flow.order", defaultValue: "Order", bundle: L10n.bundle)
-    }
-    static var brokerStop: LocalizedStringResource {
-      LocalizedStringResource("flow.brokerStop", defaultValue: "Broker stop", bundle: L10n.bundle)
-    }
-    static var reconcile: LocalizedStringResource {
-      LocalizedStringResource("flow.reconcile", defaultValue: "Reconcile", bundle: L10n.bundle)
     }
     static var entriesAllowed: LocalizedStringResource {
       LocalizedStringResource("flow.entriesAllowed", defaultValue: "entries allowed", bundle: L10n.bundle)

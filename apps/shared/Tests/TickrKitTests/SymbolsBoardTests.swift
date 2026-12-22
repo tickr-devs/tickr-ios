@@ -63,7 +63,7 @@ struct SymbolsBoardTests {
     let wxyz = try #require(rows["WXYZ"])
     let spread = SymbolsBoard.checkText(try #require(wxyz.check))
     #expect(SymbolsBoard.outcome(wxyz).badge
-      == String(localized: L10n.symbolsDropped(String(localized: L10n.symbolStageQuote))))
+      == String(localized: L10n.symbolsDropped(String(localized: SymbolStage.quote.title))))
     #expect(SymbolsBoard.outcome(wxyz).detail == spread)
     #expect(spread.contains("0.0031") && spread.contains("0.002"))
     // A failed check never reads as a comparison it failed.
@@ -217,10 +217,26 @@ struct SymbolsBoardTests {
     #expect(plotted.closes == [10, 11] && plotted.previousClose == 10)
   }
 
+  @Test("Every stage has the funnel's name; a bought symbol no longer held reads Sold, once that is known")
+  func stageNames() throws {
+    for stage in PipelineStage.allCases where stage != .reconcile {
+      let symbolStage = try #require(SymbolStage(rawValue: stage.rawValue))
+      #expect(String(localized: symbolStage.title) == String(localized: stage.title))
+    }
+    let row = try #require(symbols.rows.first { $0.symbol == "ABCD" })
+    func title(_ held: Set<String>?) -> String? {
+      SymbolsLine(symbol: "ABCD", row: row, mover: nil, positions: held).stageTitle.map { String(localized: $0) }
+    }
+    #expect(title(["ABCD"]) == String(localized: row.furthest.title))
+    #expect(title(nil) == String(localized: row.furthest.title))
+    #expect(title([]) == String(localized: L10n.symbolSold))
+    #expect(SymbolsBoard.headline(row, sold: true).caption == String(localized: L10n.symbolSold))
+  }
+
   @Test("A symbol on the bot's quote stream shows its live bid and the change it makes; others the screener's")
   func livePrice() throws {
     let row = try #require(symbols.rows.first { $0.symbol == "ABCD" })
-    let line = SymbolsLine(symbol: "ABCD", row: row, mover: nil, position: false)
+    let line = SymbolsLine(symbol: "ABCD", row: row, mover: nil, positions: [])
     let screener = SymbolsBoard.shown(line, live: nil)
     #expect(screener == SymbolsPrice(price: Decimal(string: "4.12"), changePct: Decimal(string: "18.20"), isLive: false))
     let quotes = try Wire.decoder().decode(QuotesResponseV1.self, from: fixture("quotes-response-v1.json"))
