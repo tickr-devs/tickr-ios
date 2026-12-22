@@ -1,4 +1,5 @@
 import Foundation
+import LocalAuthentication
 import SwiftUI
 import Testing
 import TickrKit
@@ -33,5 +34,16 @@ import TickrKit
 
   @Test func everyRuleHasItsOwnSymbol() {
     #expect(Set(TradingRule.allCases.map(\.symbol)).count == TradingRule.allCases.count)
+  }
+
+  /// A check the owner cancelled ends quietly; one that broke says so, whatever the error is.
+  @Test func aBrokenCheckOfTheOwnerSaysWhy() {
+    let check = "Face ID"
+    for no in [LAError.userCancel, .appCancel, .userFallback, .authenticationFailed] {
+      #expect(OwnerCheck(failure: LAError(no), check: check) == .declined)
+    }
+    let failed = OwnerCheck.unavailable(String(localized: TradingRulesText.checkFailed(check)))
+    #expect(OwnerCheck(failure: LAError(.systemCancel), check: check) == failed)
+    #expect(OwnerCheck(failure: CocoaError(.featureUnsupported), check: check) == failed)
   }
 }

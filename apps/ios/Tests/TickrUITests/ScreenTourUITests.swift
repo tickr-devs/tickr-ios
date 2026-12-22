@@ -65,6 +65,7 @@ final class ScreenTourUITests: XCTestCase {
     static let less = "tradingRules.less"
     static let more = "tradingRules.more"
     static let figure = "tradingRules.figure"
+    static let typed = "tradingRules.typed"
     static let set = "tradingRules.set"
     static let cancelWaiting = "tradingRules.cancelWaiting"
     static let putBack = "tradingRules.putBack"
@@ -145,6 +146,7 @@ final class ScreenTourUITests: XCTestCase {
     shot("rules-weekly-on")
     XCTAssertTrue(tap(app.textFields[Rules.figure]))
     shot("rules-weekly-typing")
+    XCTAssertTrue(tap(app.buttons[Rules.typed]), "nothing ends typing on the number pad")
     closeSheet("the rule's sheet")
     XCTAssertTrue(tap(app.buttons[Rules.openPositions]))
     shot("rules-positions")

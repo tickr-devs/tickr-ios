@@ -142,7 +142,10 @@ public struct TradingRulesView: View {
         }
       } value: {
         if rule.unit == nil {
-          DesignSwitchFace(isOn: value.isOn, tint: Palette.accent).accessibilityHidden(true)
+          DesignSwitchFace(isOn: value.isOn, tint: Palette.accent)
+            // Without the bot nothing here can be changed, and the switch looks it.
+            .opacity(reachable ? 1 : Tokens.Opacity.border)
+            .accessibilityHidden(true)
         } else {
           Text(verbatim: rule.words(value)).foregroundStyle(value.isOn ? Palette.textPrimary : Palette.textQuaternary)
         }

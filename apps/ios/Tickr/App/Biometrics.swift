@@ -38,14 +38,9 @@ enum Biometrics {
   /// The passcode.
   private static let passcodeSymbol = "lock.fill"
 
-  enum Outcome: Equatable {
-    case confirmed
-    case declined
-    /// The phone has no passcode, so the owner cannot be proven; the command is refused.
-    case unavailable(String)
-  }
-
-  static func confirm(_ reason: String) async -> Outcome {
+  /// Asks for that check with `reason`. A phone with no passcode cannot prove the owner, and a
+  /// check that broke before the owner could answer proves nothing: both say why.
+  static func confirm(_ reason: String) async -> OwnerCheck {
     let context = LAContext()
     var error: NSError?
     guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
@@ -55,7 +50,7 @@ enum Biometrics {
       return try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
         ? .confirmed : .declined
     } catch {
-      return .declined
+      return OwnerCheck(failure: error, check: name)
     }
   }
 }

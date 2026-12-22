@@ -115,18 +115,11 @@ struct TradingRuleSheet: View {
           .textFieldStyle(.plain)
           .multilineTextAlignment(.center)
           .font(Tokens.Rules.figure)
-          .foregroundStyle(Palette.textPrimary)
+          .foregroundStyle(isOn ? Palette.textPrimary : Palette.textTertiary)
           .focused($typing)
           .onSubmit { typing = false }
           #if os(iOS)
           .keyboardType(.numberPad)
-          .toolbar {
-            // The number pad has no return key.
-            ToolbarItemGroup(placement: .keyboard) {
-              Spacer()
-              Button { typing = false } label: { Text(TradingRulesText.typed) }
-            }
-          }
           #endif
           .accessibilityIdentifier(Self.figureID)
         stepButton(RuleSymbol.more, TradingRulesText.more, up: true, rules)
@@ -137,9 +130,16 @@ struct TradingRuleSheet: View {
         .foregroundStyle(Palette.textTertiary)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
+      #if os(iOS)
+      // The number pad has no return key, and a sheet without a navigation bar shows no bar over it.
+      if typing {
+        Button { typing = false } label: { Text(TradingRulesText.typed).frame(maxWidth: .infinity) }
+          .buttonStyle(.action(.secondary))
+          .accessibilityIdentifier(Self.typedID)
+      }
+      #endif
     }
     .frame(maxWidth: .infinity)
-    .opacity(isOn ? 1 : Tokens.Opacity.faint)
     .disabled(!isOn || store.phase != .ready)
     .onChange(of: typing) { _, now in
       if now {
@@ -155,7 +155,9 @@ struct TradingRuleSheet: View {
     }
   }
 
-  /// The figure's field, for the UI tests.
+  /// The button that ends typing, for the UI tests.
+  static let typedID = "tradingRules.typed"
+  /// The figure's field.
   static let figureID = "tradingRules.figure"
   /// Its two buttons.
   static let lessID = "tradingRules.less"
@@ -178,7 +180,7 @@ struct TradingRuleSheet: View {
   }
 
   private func line(_ rules: TradingRules, _ present: RuleValue) -> String {
-    var facts = [String(localized: TradingRulesText.now(rule.words(present)))]
+    var facts = [String(localized: present.isOn ? TradingRulesText.now(rule.words(present)) : TradingRulesText.nowOff)]
     if let risk = rules.openRisk(rule, at: amount) {
       facts.append(String(localized: TradingRulesText.openRisk(Money.wholeUSD(risk))))
     }

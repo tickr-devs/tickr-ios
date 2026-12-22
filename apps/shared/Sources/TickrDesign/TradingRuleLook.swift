@@ -126,7 +126,7 @@ enum RuleSymbol {
   /// A stricter value.
   static let stricter = "checkmark.shield"
   /// The present value: no change.
-  static let same = "equal"
+  static let same = "equal.circle"
   /// The hold card's tile when no check of the owner follows.
   static let set = "checkmark"
   /// The figure's button that lowers it.
