@@ -229,6 +229,8 @@ struct ScreenColumn: View {
       }
       #if os(iOS)
       .floatingNotice($toastTouch)
+      #else
+      .clickableNotice { model.dismissToasts() }
       #endif
       .padding(.bottom, Tokens.Space.xl)
     }

@@ -37,7 +37,7 @@ extension View {
   /// Put on a screen under a floating notice: a touch that begins on the notice dismisses it with a
   /// tap or a swipe down, and a swipe scrolls what is under it as if the notice were not there. No
   /// control under the notice ever gets that touch. The notice itself takes no touches
-  /// (`floatingNotice(_:)`). The Mac's notices take no touches either way.
+  /// (`floatingNotice(_:)`). On the Mac the notice takes the click itself (`clickableNotice(dismiss:)`).
   @ViewBuilder
   public func noticeTouches(_ touch: Binding<NoticeTouch>, dismiss: @escaping @MainActor () -> Void) -> some View {
     #if canImport(UIKit)
@@ -52,6 +52,13 @@ extension View {
     onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { touch.wrappedValue.frame = $0 }
       .offset(y: touch.wrappedValue.offset)
       .allowsHitTesting(false)
+  }
+
+  /// The Mac's notices: a click on one dismisses it, and neither a click nor a hold there reaches
+  /// a control under it, a hold card's hold included.
+  public func clickableNotice(dismiss: @escaping @MainActor () -> Void) -> some View {
+    contentShape(Rectangle())
+      .onTapGesture { dismiss() }
   }
 }
 
