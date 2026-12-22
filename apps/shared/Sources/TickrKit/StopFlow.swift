@@ -116,7 +116,8 @@ public struct StopWatch: Equatable, Sendable {
 }
 
 /// The panel of a bot stopped with positions open (boards Main and IOSHome, "Bot stopped · N
-/// positions open"): what the stopped bot's last status says, with that status's times.
+/// positions open"; PUnattended for a silent bot or one in an unknown state): what the bot's last
+/// status says, with that status's times.
 public struct StoppedPositions: Equatable, Sendable {
   /// One position as the stopped bot last knew it.
   public struct Row: Equatable, Sendable, Identifiable {
@@ -127,6 +128,8 @@ public struct StoppedPositions: Equatable, Sendable {
     public var id: String { symbol }
   }
 
+  /// Why nobody watches them.
+  public let reason: Unattended.Reason
   public let rows: [Row]
   /// When the bot stopped: its stop step's start, else when it wrote its last status.
   public let stoppedAt: Date
@@ -136,21 +139,48 @@ public struct StoppedPositions: Equatable, Sendable {
   /// The panel while `status` says the bot is stopped with positions open; nil otherwise.
   public static func make(_ status: StatusV1?) -> StoppedPositions? {
     guard let status, status.botState == .stopped, !status.positions.isEmpty else { return nil }
-    let stop = status.stopProgress.flatMap { $0.step == .stopped ? $0.since.date : nil }
-    return StoppedPositions(
+    return make(status, reason: .stopped)
+  }
+
+  /// The panel while the positions of `response` are unattended, whatever the reason; nil otherwise.
+  public static func make(unattended response: StatusResponseV1?) -> StoppedPositions? {
+    guard let status = response?.status, let unattended = Unattended.make(response) else { return nil }
+    return make(status, reason: unattended.reason)
+  }
+
+  private static func make(_ status: StatusV1, reason: Unattended.Reason) -> StoppedPositions {
+    StoppedPositions(
+      reason: reason,
       rows: status.positions.map { Row(symbol: $0.symbol, quantity: $0.quantity.value, stop: $0.stop.price?.value) },
-      stoppedAt: stop ?? status.writtenAt.date,
+      stoppedAt: status.downSince,
       readAt: status.freshness.lastBrokerReadAt?.date)
   }
 
   /// The panel's title: "Bot stopped · 2 positions open".
   public var title: LocalizedStringResource { StopText.stoppedOpen(rows.count) }
 
+  /// "2 positions open", the panel's name where the screen's headline says why they are unattended.
+  public var openCount: LocalizedStringResource { L10n.unattendedOpen(rows.count) }
+
   /// The line under the title: "stopped at 10:48:02 ET".
   public var since: LocalizedStringResource { StopText.stoppedAt(ClockText.seconds(stoppedAt)) }
 
-  /// The line under the rows: the broker read time, or that it is not known.
-  public var note: LocalizedStringResource {
-    readAt.map { StopText.lastKnown(ClockText.seconds($0)) } ?? StopText.lastKnownUnknown
+  /// What nobody does for these positions now.
+  public var body: LocalizedStringResource {
+    switch reason {
+    case .stopped: StopText.stoppedBody
+    case .silent: rows.count == 1 ? StopText.silentBodyOne : StopText.silentBody
+    case .unknown: StopText.unknownBody
+    }
+  }
+
+  /// Whether starting the bot helps: not when it runs in a state this app does not know.
+  public var offersStart: Bool { reason != .unknown }
+
+  /// The line under the rows: the broker read time, or that it is not known, and what a start does
+  /// about it; nil where no start is offered and no time is known.
+  public var note: LocalizedStringResource? {
+    guard offersStart else { return readAt.map { StopText.lastKnownTime(ClockText.seconds($0)) } }
+    return readAt.map { StopText.lastKnown(ClockText.seconds($0)) } ?? StopText.lastKnownUnknown
   }
 }

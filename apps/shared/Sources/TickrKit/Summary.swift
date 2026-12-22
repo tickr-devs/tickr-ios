@@ -33,6 +33,9 @@ public struct Headline: Equatable, Sendable {
   /// The chosen broker account is missing and entries are stopped: a press on the headline opens
   /// Settings at the broker account card (board PBrokerAccount).
   public let choosesAccount: Bool
+  /// The bot is stopped, silent or in an unknown state and the headline says since when (`botDown`):
+  /// its last status's age and gate are not said beside it.
+  public let botDown: Bool
 
   /// The event key of `Headline.pulse`.
   public enum Pulse: Hashable, Sendable {
@@ -45,8 +48,9 @@ public struct Headline: Equatable, Sendable {
   /// `pulse` defaults to the text.
   public init(
     text: String, severity: Severity, calm: Bool = false, pulse: Pulse? = nil, detail: String? = nil,
-    saysEntryBlock: Bool = false, choosesAccount: Bool = false
+    saysEntryBlock: Bool = false, choosesAccount: Bool = false, botDown: Bool = false
   ) {
+    self.botDown = botDown
     self.saysEntryBlock = saysEntryBlock
     self.choosesAccount = choosesAccount
     self.text = text

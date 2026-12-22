@@ -83,7 +83,7 @@ extension BotRun {
       let last = lastAnswer.map(ClockText.minutes) ?? ApiText.missing
       let detail = start.map { L10n.botShouldRunSince(ClockText.minutes($0), last) } ?? L10n.botShouldRun(last)
       return Headline(text: String(localized: L10n.botNotAnswering), severity: .alarm, pulse: .stale,
-        detail: String(localized: detail))
+        detail: String(localized: detail), botDown: true)
     case .running:
       return nil
     }
