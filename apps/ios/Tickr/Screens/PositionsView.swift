@@ -141,7 +141,7 @@ struct PositionsCloseAll: View {
       }
       // It stays where it is while the bot already sells every position, and rests: a second close
       // of them all would only be refused.
-      .disabled(phase == .ready && (!model.canCommand || positions.allSatisfy { model.status?.isClosing($0.symbol) ?? false }))
+      .disabled(phase == .ready && (!model.canCommand || model.closeAllRests))
     }
   }
 }

@@ -64,7 +64,8 @@ public final class CommandDesk {
     public let symbol: String
     public let phase: ActionCard.Phase
     public let line: LocalizedStringResource
-    /// The close is stuck: its steps say why, and a second close would only be refused.
+    /// The close is stuck (its steps say why) or Close all already covers it: a second close would
+    /// only be refused, or sell twice.
     public let rests: Bool
   }
 
@@ -79,9 +80,20 @@ public final class CommandDesk {
     if let close, close.step.stuck { return CloseCard(symbol: symbol, phase: .ready, line: line(press), rests: true) }
     let phase = phase(press, sending: sending == .flattenSymbol(symbol))
     guard phase == .ready, close != nil else {
-      return CloseCard(symbol: symbol, phase: phase, line: line(press), rests: false)
+      let all = self.phase(.command(.emergency), sending: sending == .emergency)
+      return CloseCard(symbol: symbol, phase: phase, line: line(press), rests: all == .loading)
     }
     return CloseCard(symbol: symbol, phase: .loading, line: CommandCardText.selling, rests: false)
+  }
+
+  /// Whether Close all rests: every open position is already being closed, by the bot's own status
+  /// or by a close sent from this app that the bot has not taken yet.
+  public func closeAllRests(sending: OperatorCommand?, _ response: StatusResponseV1?) -> Bool {
+    guard let status = response?.status else { return false }
+    return status.positions.allSatisfy { position in
+      let close = OperatorCommand.flattenSymbol(position.symbol)
+      return status.isClosing(position.symbol) || phase(.command(close), sending: sending == close) == .loading
+    }
   }
 
   /// The position whose close shows done.
