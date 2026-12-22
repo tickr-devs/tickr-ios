@@ -195,6 +195,15 @@ public enum TradingRulesText {
     LocalizedStringResource("kit.tradingRules.startsNote",
       defaultValue: "Today’s hours stay as they are.", bundle: L10n.bundle)
   }
+  /// Under a stricter limit that still waits for the next trading day.
+  public static var limitStartsNote: LocalizedStringResource {
+    LocalizedStringResource("kit.tradingRules.limitStartsNote",
+      defaultValue: "Today keeps the present limit.", bundle: L10n.bundle)
+  }
+  /// The key over the number pad that ends typing.
+  public static var typed: LocalizedStringResource {
+    LocalizedStringResource("kit.tradingRules.typed", defaultValue: "Done", bundle: L10n.bundle)
+  }
   public static var noChange: LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.noChange", defaultValue: "No change", bundle: L10n.bundle)
   }

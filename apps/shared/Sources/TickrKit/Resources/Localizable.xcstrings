@@ -25078,6 +25078,23 @@
         }
       }
     },
+    "kit.tradingRules.limitStartsNote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today keeps the present limit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy sigue el límite actual."
+          }
+        }
+      }
+    },
     "kit.tradingRules.lineAtOnce" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25975,6 +25992,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activar"
+          }
+        }
+      }
+    },
+    "kit.tradingRules.typed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listo"
           }
         }
       }

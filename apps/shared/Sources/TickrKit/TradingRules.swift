@@ -111,6 +111,13 @@ public struct TradingRules: Sendable {
     return most(rule).map { min(low, $0) } ?? low
   }
 
+  /// The amount a person typed ("$5,000", "30"); nil without a digit. Cents are left out, as the
+  /// bot counts these rules in whole dollars; `clamped` brings it within bounds.
+  public static func typed(_ text: String) -> Decimal? {
+    let whole = text.prefix { String($0) != decimalMark }.filter { $0.isASCII && $0.isNumber }
+    return whole.isEmpty ? nil : decimal(String(whole))
+  }
+
   /// What setting `rule` to `new` means, by the bot's rules for each setting it changes.
   public func effect(_ rule: TradingRule, _ new: RuleValue) -> RuleEffect {
     .together(drafts(rule, new).map(effect))
@@ -157,11 +164,11 @@ public struct TradingRules: Sendable {
 
 // MARK: - the history
 
-/// One rule a change moved: `rule` nil for a setting the screen does not offer, whose own words
-/// are then in `other`.
+/// One rule a change moved: `rule` nil for a setting the screen does not offer, whose own words (its
+/// key when the bot no longer describes it) are then in `other`.
 public struct RuleChangeLine: Hashable, Sendable {
   public let rule: TradingRule?
-  public let other: SettingSpecV1?
+  public let other: String?
   public let before: RuleValue
   public let after: RuleValue
 }
@@ -215,7 +222,7 @@ extension TradingRules {
     var seen: Set<TradingRule> = []
     for change in changes {
       guard change.owner == SettingKey.owner, let rule = TradingRule.holding(change.key) else {
-        lines.append(RuleChangeLine(rule: nil, other: specs[change.key],
+        lines.append(RuleChangeLine(rule: nil, other: specs[change.key]?.words ?? change.key,
           before: Self.plain(change.before), after: Self.plain(change.after)))
         continue
       }
@@ -289,6 +296,8 @@ extension TradingRules {
   static let notWritten = "not_written"
   static let done = "done"
   static let pending = "pending"
+  /// Before the cents of a typed amount.
+  static let decimalMark = "."
   /// A weekly limit turned on starts at this many daily limits.
   static let weekStartsAtDays: Decimal = 2
   /// Losses in a row the stop starts at when it is turned on.
@@ -331,6 +340,11 @@ extension TradingRules {
   private static func smaller(_ factor: Decimal) -> Decimal {
     roundFactors.last { $0 < factor } ?? 1
   }
+}
+
+private extension SettingSpecV1 {
+  /// The bot's words for the setting, in the app's language.
+  var words: String { Locale.current.language.languageCode == .spanish ? descriptionEs : descriptionEn }
 }
 
 private extension SettingsVersionV1 {

@@ -1,6 +1,15 @@
 import Foundation
 import Observation
 
+/// The device's answer to "is this the owner" (Face ID, Touch ID, the passcode or password).
+public enum OwnerCheck: Hashable, Sendable {
+  case confirmed
+  /// Declined or cancelled: nothing is sent and nothing more is said.
+  case declined
+  /// The device cannot ask (no passcode is set); why, in words.
+  case unavailable(String)
+}
+
 /// The trading rules read from the bot and the owner's change on its way: the logic of the
 /// "Trading rules" screens, one for every app. One change at a time, sent once; after it, and
 /// after a failure, the rules are read again, so the screen shows what the bot holds.
@@ -72,9 +81,9 @@ public final class TradingRulesStore {
   }
 
   /// Set `rule` to `value`. `confirm` asks the owner (Face ID, Touch ID, passcode) and is called
-  /// only for a change that needs it; a "no" sends nothing. True once the bot took the change.
+  /// only for a change that needs it; without a yes nothing is sent. True once the bot took the change.
   public func set(
-    _ rule: TradingRule, to value: RuleValue, client: APIClient, confirm: () async -> Bool
+    _ rule: TradingRule, to value: RuleValue, client: APIClient, confirm: () async -> OwnerCheck
   ) async -> Bool {
     guard let rules, phase == .ready else { return false }
     let effect = rules.effect(rule, value)
@@ -88,13 +97,13 @@ public final class TradingRulesStore {
   /// so nothing is asked.
   public func cancelWaiting(_ rule: TradingRule, client: APIClient) async -> Bool {
     guard let rules, phase == .ready, rules.waitingValue(rule) != nil, let present = rules.value(rule) else { return false }
-    return await send([rule], needsOwner: false, client: client, confirm: { true }) {
+    return await send([rule], needsOwner: false, client: client, confirm: { .confirmed }) {
       try await $0.applySettings(rules.drafts(rule, present), base: rules.base, confirmed: $1)
     }
   }
 
   /// Put the rules back as `plan` says, asking the owner as `set` does.
-  public func putBack(_ plan: PutBackPlan, client: APIClient, confirm: () async -> Bool) async -> Bool {
+  public func putBack(_ plan: PutBackPlan, client: APIClient, confirm: () async -> OwnerCheck) async -> Bool {
     guard let rules, phase == .ready else { return false }
     return await send(Set(plan.lines.map(\.rule)), needsOwner: plan.effect.needsOwner, client: client, confirm: confirm) {
       try await $0.rollbackSettings(to: plan.version, base: rules.base, confirmed: $1)
@@ -108,16 +117,17 @@ public final class TradingRulesStore {
   }
 
   private func send(
-    _ moved: Set<TradingRule>, needsOwner: Bool, client: APIClient, confirm: () async -> Bool,
+    _ moved: Set<TradingRule>, needsOwner: Bool, client: APIClient, confirm: () async -> OwnerCheck,
     request: (APIClient, Bool) async throws -> SettingsAppliedV1
   ) async -> Bool {
     let asked = generation
     phase = .sending
     changeError = nil
-    let confirmed = needsOwner ? await confirm() : true
+    let owner = needsOwner ? await confirm() : .confirmed
     guard asked == generation else { return false }
-    guard confirmed else {
+    guard owner == .confirmed else {
       phase = .ready
+      if case .unavailable(let why) = owner { changeError = why }
       return false
     }
     changes += 1

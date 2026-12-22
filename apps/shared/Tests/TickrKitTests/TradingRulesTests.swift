@@ -81,6 +81,19 @@ private enum Rules {
 
 /// What the "Trading rules" screens show and offer, from the bot's settings.
 @Suite struct TradingRulesTests {
+  @Test(arguments: [("$5,000", 5000), ("30", 30), ("30\u{00A0}min", 30), ("50.75", 50), ("", nil), ("min", nil), (".5", nil)] as [(String, Int?)])
+  func aTypedFigureIsItsWholeDigits(text: String, amount: Int?) {
+    #expect(TradingRules.typed(text) == amount.map { Decimal($0) })
+  }
+
+  @Test func aNearMomentNamesItsNewYorkWeekday() {
+    // 09:00 UTC on Tuesday 17 November 2026: 04:00 in New York.
+    let date = Date(timeIntervalSince1970: 1_794_906_000)
+    let text = ClockText.weekdayMinutes(date, locale: Locale(identifier: "en_US"))
+    #expect(text.hasPrefix("Tue"))
+    #expect(text.hasSuffix("04:00"))
+  }
+
   @Test func everyRuleReadsItsPresentValue() throws {
     let rules = try Rules.read()
     #expect(TradingRule.allCases.allSatisfy(rules.offers))
@@ -287,7 +300,7 @@ private final class RulesAnswers: APITransport {
     var asked = 0
     let took = await store.set(.dailyLoss, to: RuleValue(amount: 4000), client: try client(bot)) {
       asked += 1
-      return true
+      return .confirmed
     }
     #expect(took)
     #expect(asked == 0)
@@ -310,20 +323,31 @@ private final class RulesAnswers: APITransport {
     let bot = RulesAnswers()
     let store = TradingRulesStore()
     await store.refresh(try client(bot))
-    let declined = await store.set(.dailyLoss, to: RuleValue(amount: 6000), client: try client(bot)) { false }
+    let declined = await store.set(.dailyLoss, to: RuleValue(amount: 6000), client: try client(bot)) { .declined }
     #expect(!declined)
     #expect(bot.writes.isEmpty)
     #expect(store.phase == .ready)
-    let took = await store.set(.dailyLoss, to: RuleValue(amount: 6000), client: try client(bot)) { true }
+    let took = await store.set(.dailyLoss, to: RuleValue(amount: 6000), client: try client(bot)) { .confirmed }
     #expect(took)
     #expect(try body(bot.writes.first)["biometric_confirmed"] as? Bool == true)
+  }
+
+  @Test func aDeviceThatCannotAskSaysWhyAndSendsNothing() async throws {
+    let bot = RulesAnswers()
+    let store = TradingRulesStore()
+    await store.refresh(try client(bot))
+    let took = await store.set(.dailyLoss, to: RuleValue(amount: 6000), client: try client(bot)) { .unavailable("no passcode") }
+    #expect(!took)
+    #expect(bot.writes.isEmpty)
+    #expect(store.changeError == "no passcode")
+    #expect(store.phase == .ready)
   }
 
   @Test func theValueTheBotHoldsIsNoChange() async throws {
     let bot = RulesAnswers()
     let store = TradingRulesStore()
     await store.refresh(try client(bot))
-    let took = await store.set(.dailyLoss, to: RuleValue(amount: 5000), client: try client(bot)) { true }
+    let took = await store.set(.dailyLoss, to: RuleValue(amount: 5000), client: try client(bot)) { .confirmed }
     #expect(!took)
     #expect(bot.writes.isEmpty)
   }
@@ -341,7 +365,7 @@ private final class RulesAnswers: APITransport {
       $0.refusal = data
       $0.values = ["risk.max_daily_loss_usd": "3000"]
     }
-    let took = await store.set(.dailyLoss, to: RuleValue(amount: 4000), client: try client(bot)) { true }
+    let took = await store.set(.dailyLoss, to: RuleValue(amount: 4000), client: try client(bot)) { .confirmed }
     #expect(!took)
     #expect(store.changeError != nil)
     #expect(store.phase == .ready)
@@ -370,7 +394,7 @@ private final class RulesAnswers: APITransport {
     let bot = RulesAnswers()
     let store = TradingRulesStore()
     await store.refresh(try client(bot))
-    let took = await store.putBack(plan, client: try client(bot)) { true }
+    let took = await store.putBack(plan, client: try client(bot)) { .confirmed }
     #expect(took)
     #expect(bot.writes.first?.url?.path == APIClient.settingsRollbackPath)
     #expect(try body(bot.writes.first)["version"] as? Int == 0)
