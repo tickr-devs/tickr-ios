@@ -10151,6 +10151,35 @@
         }
       }
     },
+    "kit.funnelStops.chip.missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**%lld** missing"
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "**%lld** sin stop"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "**%lld** sin stop"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "kit.funnelStops.chip.refused" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -31,6 +31,7 @@ import Testing
 
   @Test("The worst problem takes the headline, counted against the open positions", arguments: [
     ([FunnelStops.Kind.broker, .refused, .broker], "1 of 3 stops refused by the broker"),
+    ([FunnelStops.Kind.waiting, .broker, .missing], "1 of 3 positions has no stop"),
     ([FunnelStops.Kind.waiting, .broker], "1 of 2 stops waiting for the broker"),
     ([FunnelStops.Kind.broker, .unknown, .bot], "1 of 3 positions has no stop"),
   ])
