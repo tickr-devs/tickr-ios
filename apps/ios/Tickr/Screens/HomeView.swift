@@ -446,8 +446,8 @@ private struct Summary: View {
   static let ringLine: CGFloat = 10
   /// Clear share of the circumference between the ring's closed and open parts (board PTodayRing).
   static let partGap = 0.012
-  /// Width of the ring's figures as a share of its side: the square inside the circle.
-  static let innerShare: CGFloat = 0.7
+  /// Width of the ring's figures as a share of its side: the opening at the result's height.
+  static let innerShare: CGFloat = 0.8
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -616,7 +616,7 @@ private struct Summary: View {
       }
       .font(font)
       .foregroundStyle(Palette.result(parts.total))
-      // One line at its full size; the ring (or the column) grows around it.
+      // One line, whole; the ring picks a font it fits at (`RingFigure`).
       .fixedSize()
     } else {
       Text(verbatim: Format.missing)
@@ -646,7 +646,7 @@ private struct Summary: View {
       halo: Tone.result(parts?.total ?? 0).fill, lineWidth: Self.ringLine, gap: Self.partGap) {
       VStack(spacing: Tokens.Space.xxs) {
         CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
-        figure(parts: parts, font: Tokens.Typography.ringFigure)
+        RingFigure(parts.map { Money.signedUSD($0.total) } ?? Format.missing) { figure(parts: parts, font: $0) }
       }
       // Inside the ring's opening at every text size.
       .frame(minWidth: 0, maxWidth: ringSide * Self.innerShare)
