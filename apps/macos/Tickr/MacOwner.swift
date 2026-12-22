@@ -22,7 +22,7 @@ enum MacOwner {
     await check(reason) == .confirmed
   }
 
-  /// The same check, with why when it could not be asked or broke before the owner answered.
+  /// The same check, with the cause when it could not be shown or broke before an answer.
   static func check(_ reason: String) async -> OwnerCheck {
     let context = LAContext()
     do {
