@@ -14,8 +14,10 @@ import Testing
   @Test(arguments: [
     (#"{"a":1,"b":[1]}"#, #"{"keys":{"b":{"items":[]},"c":{"set":null}},"gone":["a"]}"#, #"{"b":[],"c":null}"#),
     (#"[1,2,3,4]"#, #"{"items":[[2,2],{"add":[null,{"n":5}]},[0,1]]}"#, #"[3,4,null,{"n":5},1]"#),
-    (#"[{"s":"A","p":"1"},{"s":"B","p":"1"}]"#, #"{"items":[[1,{"keys":{"p":{"set":"2"}}}],[0,1]]}"#,
-     #"[{"s":"B","p":"2"},{"s":"A","p":"1"}]"#),
+    (
+      #"[{"s":"A","p":"1"},{"s":"B","p":"1"}]"#, #"{"items":[[1,{"keys":{"p":{"set":"2"}}}],[0,1]]}"#,
+      #"[{"s":"B","p":"2"},{"s":"A","p":"1"}]"#
+    ),
     (#"{"a":{"b":true}}"#, #"{"set":[1]}"#, "[1]"),
   ])
   func aChangeGivesTheNewDocument(old: String, change: String, new: String) throws {

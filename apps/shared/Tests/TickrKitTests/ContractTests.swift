@@ -75,10 +75,9 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "command-challenge-v1": { try roundTrip(CommandChallengeV1.self, $0) },
   "push-token-v1": { try roundTrip(PushTokenV1.self, $0) },
   "app-support-v1": { try roundTrip(AppSupportV1.self, $0) },
-  "live-activity-v1": { try roundTrip(LiveActivityV1.self, $0) },
   "live-hello-v1": { try roundTrip(LiveHelloV1.self, $0) }, "live-reply-v1": { try roundTrip(LiveReplyV1.self, $0) },
   "live-doc-v1": { try roundTrip(LiveDocV1.self, $0) }, "live-beat-v1": { try roundTrip(LiveBeatV1.self, $0) },
-  "live-patch-v1": { try roundTrip(LivePatchV1.self, $0) },
+  "live-patch-v1": { try roundTrip(LivePatchV1.self, $0) }, "live-activity-v1": { try roundTrip(LiveActivityV1.self, $0) },
   "live-request-v1": { try roundTrip(LiveRequestV1.self, $0) }, "live-watch-v1": { try roundTrip(LiveWatchV1.self, $0) },
 ]
 
@@ -109,10 +108,9 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       "chart-v1", "chart-live-response-v1", "jobs-v1", "journal-v1", "lab-replay-v1", "bot-start-v1", "config-v1",
       "trade-whatif-v1", "quotes-v1", "quotes-response-v1", "day-events-v1", "system-v1",
       "settings-schema-v1", "settings-values-v1", "settings-draft-v1", "settings-history-v1",
-      "settings-applied-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1",
+      "settings-applied-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1", "live-watch-v1",
       "broker-v1", "broker-accounts-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
-      "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-patch-v1", "live-beat-v1", "live-request-v1",
-      "live-watch-v1"])
+      "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-patch-v1", "live-beat-v1", "live-request-v1"])
   }
 
   @Test func flowStagesChipsAndCauses() throws {
