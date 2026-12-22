@@ -44,7 +44,9 @@ public struct LivePatchV1: Codable, Hashable, Sendable {
   }
 }
 
-/// The change of one JSON value; it nests as the value does.
+/// The change of one JSON value; it nests as the value does. It is read strictly: a form with
+/// anything this app does not know is refused as a whole, since the result of applying only the
+/// known part cannot be checked and would be held as the bot's current document.
 public indirect enum LiveChange: Codable, Hashable, Sendable {
   /// The value is replaced.
   case set(JSONValue)
@@ -68,12 +70,17 @@ public indirect enum LiveChange: Codable, Hashable, Sendable {
       case add
     }
 
+    /// Elements of a part that takes old items: the index, then the count or the change.
+    private static let oldItemElements = 2
+
     public init(from decoder: Decoder) throws {
       if let c = try? decoder.container(keyedBy: CodingKeys.self) {
+        try decoder.expectKeys([[CodingKeys.add.rawValue]])
         self = .added(try c.decode([JSONValue].self, forKey: .add))
         return
       }
       var c = try decoder.unkeyedContainer()
+      guard c.count == Self.oldItemElements else { throw Misfit() }
       let from = try c.decode(Int.self)
       if let count = try? c.decode(Int.self) {
         self = .held(from: from, count: count)
@@ -106,7 +113,14 @@ public indirect enum LiveChange: Codable, Hashable, Sendable {
     case set, keys, gone, items
   }
 
+  /// The key sets of the known forms.
+  private static let forms: [Set<String>] = [
+    [CodingKeys.set.rawValue], [CodingKeys.keys.rawValue],
+    [CodingKeys.keys.rawValue, CodingKeys.gone.rawValue], [CodingKeys.items.rawValue],
+  ]
+
   public init(from decoder: Decoder) throws {
+    try decoder.expectKeys(Self.forms)
     let c = try decoder.container(keyedBy: CodingKeys.self)
     if c.contains(.keys) {
       self = .keys(try c.decode([String: LiveChange].self, forKey: .keys),
@@ -150,6 +164,23 @@ public indirect enum LiveChange: Codable, Hashable, Sendable {
       throw Misfit()
     }
   }
+}
+
+extension Decoder {
+  /// Throws unless the object's keys, known to its type or not, are exactly one of `forms`.
+  fileprivate func expectKeys(_ forms: [Set<String>]) throws {
+    let keys = Set(try container(keyedBy: AnyKey.self).allKeys.map(\.stringValue))
+    guard forms.contains(keys) else { throw LiveChange.Misfit() }
+  }
+}
+
+/// Any key of a JSON object.
+private struct AnyKey: CodingKey {
+  let stringValue: String
+  var intValue: Int? { nil }
+
+  init(stringValue: String) { self.stringValue = stringValue }
+  init?(intValue: Int) { nil }
 }
 
 extension LiveChange.Part {

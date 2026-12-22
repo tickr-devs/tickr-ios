@@ -33,7 +33,12 @@ import Testing
     #expect(throws: LiveChange.Misfit.self) { try applied(change, to: old) }
   }
 
-  @Test(arguments: [#"{"moved":[0,1]}"#, #"{"items":[{"moved":1}]}"#, "[]"])
+  @Test(arguments: [
+    #"{"moved":[0,1]}"#, #"{"items":[{"moved":1}]}"#, "[]", "{}", #"{"gone":["a"]}"#,
+    #"{"keys":{},"items":[]}"#, #"{"keys":{},"moved":[0,1]}"#, #"{"set":1,"keys":{}}"#,
+    #"{"items":[],"moved":[0,1]}"#, #"{"set":1,"other":2}"#, #"{"keys":{"a":{"set":1,"other":2}}}"#,
+    #"{"items":[[0]]}"#, #"{"items":[[0,2,1]]}"#, #"{"items":[[0,{"set":1},2]]}"#, #"{"items":[{"add":[],"at":3}]}"#,
+  ])
   func aChangeInAnUnknownFormKeepsItsPatchReadable(change: String) throws {
     var frame = try #require(try JSONSerialization.jsonObject(with: try fixture("live-patch-v1.json")) as? [String: Any])
     frame["change"] = try JSONSerialization.jsonObject(with: Data(change.utf8))
@@ -89,6 +94,7 @@ extension LiveSocketTests {
     ("change", #"{"keys":{"commands":{"keys":{}}}}"#),
     ("change", #"{"moved":[0,1]}"#),
     ("change", #"{"keys":{"commands":{"items":[{"moved":1}]}}}"#),
+    ("change", #"{"keys":{"commands":{"set":[]}},"moved":[0,1]}"#),
   ])
   func aPatchThatDoesNotApplyAsksForTheWholeDocument(key: String, value: String) async throws {
     let (socket, wire) = try await holding(try text("live-hello-v1.json"))
