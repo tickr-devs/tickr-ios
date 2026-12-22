@@ -16,4 +16,15 @@ import Testing
     let older = #"{"symbol":"A","last":"1","stop":"0.9","target":null,"unrealized_cents":5,"stop_verified":true}"#
     #expect(try JSONDecoder().decode(ActivityPosition.self, from: Data(older.utf8)).stopWatched == nil)
   }
+
+  @Test func aCardTheAppStartsListensOnTheLiveCardsChannelOfItsEnvironment() throws {
+    let live = try Wire.decoder().decode(LiveActivityV1.self, from: fixture("live-activity-v1.json"))
+    #expect(live.channel(for: .development) == "dHN0LXNyY2gtY2hubA==")
+    #expect(live.channel(for: .production) == nil)
+    #expect(live.channel(for: nil) == nil)
+    let none = try Wire.decoder().decode(LiveActivityV1.self, from: fixture("live-activity-v1.none.json"))
+    #expect(none.channels.isEmpty && none.channel(for: .development) == nil)
+    let older = #"{"active":false,"content":null,"api_version":1}"#
+    #expect(try Wire.decoder().decode(LiveActivityV1.self, from: Data(older.utf8)).channels.isEmpty)
+  }
 }
