@@ -32,7 +32,7 @@ public struct FollowedCard<Card: View>: View {
     .onChange(of: desk.note(press)) { _, note in
       if let note { AccessibilityNotification.Announcement(note).post() }
     }
-    .onGeometryChange(for: Bool.self) { Self.isInView($0) } action: { seen in
+    .onGeometryChange(for: Bool.self) { $0.isInView } action: { seen in
       inView = seen
       count()
     }
@@ -48,13 +48,6 @@ public struct FollowedCard<Card: View>: View {
     .onChange(of: press) { count() }
   }
 
-  /// Whether the card's middle is inside the visible part of the page that scrolls it; always
-  /// where nothing scrolls.
-  private nonisolated static func isInView(_ card: GeometryProxy) -> Bool {
-    let middle = CGPoint(x: card.size.width / 2, y: card.size.height / 2)
-    return card.bounds(of: .scrollView)?.contains(middle) ?? true
-  }
-
   /// Tells the desk which press this card shows now, if any.
   private func count() {
     let shown = appeared && inView ? press : nil
@@ -62,6 +55,15 @@ public struct FollowedCard<Card: View>: View {
     if let counted { desk.disappeared(counted) }
     if let shown { desk.appeared(shown) }
     counted = shown
+  }
+}
+
+private extension GeometryProxy {
+  /// Whether the view's middle is inside the visible part of the page that scrolls it; always
+  /// where nothing scrolls.
+  var isInView: Bool {
+    let middle = CGPoint(x: size.width / 2, y: size.height / 2)
+    return bounds(of: .scrollView)?.contains(middle) ?? true
   }
 }
 
