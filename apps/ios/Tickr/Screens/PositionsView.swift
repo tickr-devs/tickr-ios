@@ -53,11 +53,8 @@ struct PositionsView: View {
           .tourTarget(.position)
           .rise()
         } else {
-          // One position needs no choice: its chip would repeat the card's own title.
-          if positions.count > 1 {
-            PositionChips(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
-              .rise(step: PositionDetail.Order.chips.rawValue)
-          }
+          PositionChips(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
+            .rise(step: PositionDetail.Order.chips.rawValue)
           if let position = positions.first(where: { $0.symbol == model.selectedSymbol }) ?? positions.first {
             PositionDetail(position: position, marks: prices.marks[position.symbol])
               .id(position.symbol)
