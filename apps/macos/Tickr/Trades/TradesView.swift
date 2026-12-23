@@ -85,15 +85,24 @@ struct TradesView: View {
     }
     .onGeometryChange(for: CGSize.self) { $0.size } action: { screenSize = $0 }
     .plainCardLabels()
-    // The first trade of the day is selected until another is picked, so its details show at once.
+    // The first trade of the day is selected until another is picked, so its details show at once;
+    // the one opened on the iPhone screens as soon as the list holds it.
     .onChange(of: model.shownTrades.map(\.id), initial: true) { _, ids in
-      if selection.map({ !ids.contains($0) }) ?? true { selection = openTrade ?? ids.first }
+      if let openTrade {
+        selection = openTrade
+      } else if selection.map({ !ids.contains($0) }) ?? true {
+        selection = ids.first
+      }
     }
-    // A trade opened on the iPhone screens stays the open one: another picked here takes its place.
-    .onChange(of: selection) { _, picked in
-      guard places.trade != nil, let trade = model.shownTrades.first(where: { $0.id == picked }) else { return }
-      places.trade = trade.key
-    }
+  }
+
+  /// The table's selection, as the person picks it: while a trade is open (`OpenPlaces`), the one
+  /// picked here takes its place. A trade selected by itself never does.
+  private var picked: Binding<DayTrade.ID?> {
+    Binding(get: { selection }, set: { id in
+      selection = id
+      if places.trade != nil { places.trade = model.shownTrades.first { $0.id == id }?.key }
+    })
   }
 
   /// The shown day's trade that was open on the iPhone screens (`OpenPlaces`).
@@ -184,7 +193,7 @@ struct TradesView: View {
       case .live, .loaded:
         DayStatsRow()
           .rise(step: Order.stats.rawValue)
-        TradesTable(selection: $selection, showOnChart: showOnChart)
+        TradesTable(selection: picked, showOnChart: showOnChart)
           .rise(step: Order.trades.rawValue)
         selectedAndNotTaken
       }

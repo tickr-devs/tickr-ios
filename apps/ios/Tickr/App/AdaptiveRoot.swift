@@ -56,6 +56,50 @@ enum ScreenLayout: Equatable {
   }
 }
 
+/// What one set of screens hands to the other as the layout changes (a Duo folds or unfolds, an
+/// iPad window is resized), each side with its own names for it.
+struct CarriedPlaces: Equatable {
+  /// The iPhone screens' tab, shown day (nil: today) and symbol.
+  var tab: AppTab
+  var tabDay: WireDate?
+  var tabSymbol: String?
+  /// The Mac screens' section, shown day and chart symbol (empty: none picked yet).
+  var section: AppSection
+  var sectionDay: WireDate?
+  var sectionSymbol: String
+  /// Open in either: Settings, the Symbols screen, a closed trade.
+  var settingsShown: Bool
+  var symbolsTab: SymbolsTab?
+  var trade: OpenPlaces.TradeKey?
+
+  /// The same once `layout` shows: its own side set from the other's, and closed what it has no
+  /// place for.
+  func carried(to layout: ScreenLayout) -> CarriedPlaces {
+    var next = self
+    switch layout {
+    case .regular:
+      // A section the tab stands for as well (Risk for Home) is kept.
+      if AppTab(section) != tab { next.section = AppSection(tab) }
+      if let tabSymbol { next.sectionSymbol = tabSymbol }
+      next.sectionDay = tabDay
+      // Pushed on Home behind another tab, Settings closes rather than cover the section shown.
+      if tab != .home { next.settingsShown = false }
+    case .compact:
+      // The iPhone's Settings is pushed on Home, alone.
+      if settingsShown {
+        next.section = .overview
+        next.symbolsTab = nil
+      }
+      // A trade is open on its own screen only, never later on another visit to it.
+      if next.section != .trades { next.trade = nil }
+      if AppSection(tab) != next.section { next.tab = AppTab(next.section) }
+      next.tabDay = sectionDay
+      if !sectionSymbol.isEmpty { next.tabSymbol = sectionSymbol }
+    }
+    return next
+  }
+}
+
 /// The app's root: the iPhone screens or the Mac screens by `ScreenLayout`, with what both need
 /// (pairing links, notices). Only the layout shown reads the bot, and only while the app is in
 /// front: the bot never depends on the phone or the iPad.
@@ -137,25 +181,7 @@ struct AdaptiveRoot: View {
     // So do the open calendar, Symbols screen and trade (`OpenPlaces`).
     .onChange(of: layout, initial: true) { _, new in
       places.layout = new == .regular ? .wide : .phone
-      switch new {
-      case .regular:
-        if AppTab(section) != model.selectedTab { section = AppSection(model.selectedTab) }
-        if let symbol = model.selectedSymbol { regularSymbol = symbol }
-        day = model.selectedDay
-        // Pushed on Home behind another tab, Settings closes rather than cover the section shown.
-        if model.selectedTab != .home { model.settingsShown = false }
-      case .compact:
-        // The iPhone's Settings is pushed on Home, alone.
-        if model.settingsShown {
-          section = .overview
-          places.symbolsTab = nil
-        }
-        // A trade is open on its own screen only, never later on another visit to it.
-        if section != .trades { places.trade = nil }
-        if AppSection(model.selectedTab) != section { model.selectedTab = AppTab(section) }
-        model.selectedDay = day
-        if !regularSymbol.isEmpty { model.selectedSymbol = regularSymbol }
-      }
+      carry(to: new)
     }
     // The iPhone screens' model reads the bot only while its screens are shown and the app is in
     // front (`RegularScreens` does the same for its own): the iPhone screens, or the Settings
@@ -163,6 +189,25 @@ struct AdaptiveRoot: View {
     .onChange(of: layout.readsAppModel(active: active, settingsShown: model.settingsShown), initial: true) { _, on in
       if on { model.start() } else { model.stop() }
     }
+  }
+
+  /// Hands what is open to the screens of `layout` (`CarriedPlaces`).
+  private func carry(to layout: ScreenLayout) {
+    let next = CarriedPlaces(
+      tab: model.selectedTab, tabDay: model.selectedDay, tabSymbol: model.selectedSymbol,
+      section: section, sectionDay: day, sectionSymbol: regularSymbol,
+      settingsShown: model.settingsShown, symbolsTab: places.symbolsTab, trade: places.trade
+    ).carried(to: layout)
+    section = next.section
+    day = next.sectionDay
+    regularSymbol = next.sectionSymbol
+    model.settingsShown = next.settingsShown
+    places.symbolsTab = next.symbolsTab
+    places.trade = next.trade
+    // Setting the tab marks a ticker's line as seen, so only a change of it is set.
+    if model.selectedTab != next.tab { model.selectedTab = next.tab }
+    model.selectedDay = next.tabDay
+    model.selectedSymbol = next.tabSymbol
   }
 
   /// Settings as the Mac screens' sheet. Leaving their layout takes the sheet away without closing

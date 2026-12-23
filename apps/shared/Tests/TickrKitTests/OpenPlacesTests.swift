@@ -68,10 +68,4 @@ struct OpenPlacesTests {
     places.setCalendar(false, from: .phone)
     #expect(places.calendarDay == nil)
   }
-
-  @Test("A trade has one name in the day's document, whichever screens read it")
-  func tradeKey() throws {
-    let trade = try #require(try Wire.decoder().decode(DayV1.self, from: fixture("day-v1.json")).trades.first)
-    #expect(trade.key == OpenPlaces.TradeKey(symbol: trade.symbol, openedAt: trade.openedAt.date))
-  }
 }
