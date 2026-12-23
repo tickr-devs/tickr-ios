@@ -104,7 +104,7 @@ public final class HoldGuard {
   /// the card is large, and a quick answer there is meant. An answer by a key has no place and
   /// counts as a repeat. Such an answer is meant only after `Tokens.Hold.repeatSeconds` without
   /// another try, and at the latest `Tokens.Hold.repeatLimitSeconds` after the lift: whoever keeps
-  /// choosing it gets through.
+  /// choosing it gets through. A lift nobody told of (`fingerCancelled`) counts from the hold's end.
   public func repeatsHold(at now: Date) -> Bool {
     guard let last else { return false }
     let answer = landing.flatMap { $0.at > last.ended ? $0 : nil }
@@ -112,7 +112,7 @@ public final class HoldGuard {
       guard let from = last.point, let to = answer.point,
         hypot(to.x - from.x, to.y - from.y) <= Tokens.Hold.samePlace else { return false }
     }
-    guard let lifted = last.lifted else { return true }
+    let lifted = last.lifted ?? last.ended
     let pressed = answer?.at ?? now
     guard pressed.timeIntervalSince(max(last.touched, lifted)) < Tokens.Hold.repeatSeconds,
       pressed.timeIntervalSince(lifted) < Tokens.Hold.repeatLimitSeconds
