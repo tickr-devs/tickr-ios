@@ -2,61 +2,64 @@ import Foundation
 import Testing
 @testable import TickrKit
 
-/// The funnel's stop line (board PFunnelStops, variant A): chips by kind, a problem's first, and the
-/// headline that names the worst problem.
+/// The funnel's stop line: the open positions' stops by kind, a problem's first, and the headline.
 @Suite struct FunnelStopsTests {
+  func headline(_ stops: FunnelStops) -> String { String(localized: stops.headline) }
+
   @Test("No buy, no line")
   func none() {
-    #expect(FunnelStops(stops: [], bought: 0) == nil)
-    #expect(FunnelStops(stops: [], bought: nil) == nil)
+    #expect(FunnelStops([], bought: 0) == nil)
+    #expect(FunnelStops([], bought: nil) == nil)
   }
 
-  @Test("Every stop at the broker: one chip, all protected")
-  func allBroker() throws {
-    let stops = try #require(FunnelStops(stops: Array(repeating: .verified, count: 9), bought: 9))
-    #expect(stops.chips == [.init(kind: .broker, count: 9)])
-    #expect(stops.problem == nil)
-    #expect(String(localized: stops.headline) == "9 bought · all protected")
+  @Test("Every trade closed: bought, none open, no chip and no word of protection")
+  func noneOpen() throws {
+    let stops = try #require(FunnelStops([], bought: 8))
+    #expect(stops.chips.isEmpty && stops.problem == nil)
+    #expect(headline(stops) == "8 bought · none open now")
   }
 
-  @Test("Broker and bot: two chips that sum to the trades bought")
-  func mixed() throws {
-    let states: [FlowStopState] = Array(repeating: .verified, count: 8) + [.watched]
-    let stops = try #require(FunnelStops(stops: states, bought: 9))
-    #expect(stops.chips == [.init(kind: .broker, count: 8), .init(kind: .bot, count: 1)])
-    #expect(stops.chips.map(\.count).reduce(0, +) == stops.bought)
+  @Test("Only the open positions' stops are counted")
+  func open() throws {
+    let stops = try #require(FunnelStops([.broker], bought: 11))
+    #expect(stops.chips == [.init(kind: .broker, count: 1)])
+    #expect(headline(stops) == "11 bought · 1 open, protected")
+    let both = try #require(FunnelStops([.broker, .bot, .broker], bought: 11))
+    #expect(both.chips == [.init(kind: .broker, count: 2), .init(kind: .bot, count: 1)])
+    #expect(headline(both) == "11 bought · 3 open, protected")
   }
 
-  @Test("A refused stop leads: its chip first and the headline names it")
-  func refused() throws {
-    let stops = try #require(FunnelStops(stops: [.verified, .refused, .verified], bought: 3))
-    #expect(stops.chips.first == .init(kind: .refused, count: 1))
-    #expect(String(localized: stops.headline) == "1 of 3 stops refused by the broker")
-  }
-
-  @Test("The worst problem wins the headline", arguments: [
-    ([FlowStopState.pending, .neverVerified], "1 of 2 stops waiting for the broker"),
-    ([FlowStopState.neverVerified, .verified], "1 closed before its stop was confirmed"),
-    ([FlowStopState.unknown, .verified], "1 of 2 positions has no stop"),
+  @Test("The worst problem takes the headline, counted against the open positions", arguments: [
+    ([FunnelStops.Kind.broker, .refused, .broker], "1 of 3 stops refused by the broker"),
+    ([FunnelStops.Kind.waiting, .broker, .missing], "1 of 3 positions has no stop"),
+    ([FunnelStops.Kind.waiting, .broker], "1 of 2 stops waiting for the broker"),
+    ([FunnelStops.Kind.broker, .unknown, .bot], "1 of 3 positions has no stop"),
   ])
-  func worst(_ states: [FlowStopState], _ headline: String) throws {
-    let stops = try #require(FunnelStops(stops: states, bought: states.count))
-    #expect(String(localized: stops.headline) == headline)
+  func worst(_ kinds: [FunnelStops.Kind], _ words: String) throws {
+    let stops = try #require(FunnelStops(kinds, bought: 9))
+    #expect(stops.chips.first?.kind.isProblem == true)
+    #expect(headline(stops) == words)
   }
 
-  @Test("Bought never counts fewer trades than stops read")
-  func boughtAtLeastStops() throws {
-    let stops = try #require(FunnelStops(stops: [.verified, .verified], bought: 1))
-    #expect(stops.bought == 2)
+  @Test("Bought never counts fewer trades than positions open")
+  func boughtAtLeastOpen() throws {
+    #expect(try #require(FunnelStops([.broker, .broker], bought: 1)).bought == 2)
   }
 
-  @Test("A trade bought without a stop record counts as unknown, never as protected")
-  func unrecordedTradeIsUnknown() throws {
-    let stops = try #require(FunnelStops(stops: Array(repeating: .verified, count: 8), bought: 9))
-    #expect(stops.bought == 9)
-    #expect(stops.chips.map(\.kind) == [.unknown, .broker])
-    #expect(stops.chips.map(\.count) == [1, 8])
-    #expect(stops.problem?.kind == .unknown)
+  @Test("A recorded day, or a status not read, says how many were bought and nothing of the open ones")
+  func unsaid() throws {
+    let stops = try #require(FunnelStops(status: nil, flow: nil, bought: 8))
+    #expect(stops.open == nil)
+    #expect(headline(stops) == "8 bought")
+  }
+
+  @Test("From the status: the open position's own stop, whatever the day's trades had")
+  func fromStatus() throws {
+    let flow = try Wire.decoder().decode(FlowV1.self, from: fixture("flow-v1.refused.json"))
+    let read = try Wire.decoder().decode(StatusResponseV1.self, from: fixture("status-response-v1.watched-stop.json"))
+    let stops = try #require(FunnelStops(status: try #require(read.status), flow: flow, bought: 3))
+    #expect(stops.chips == [.init(kind: .bot, count: 1)])
+    #expect(headline(stops) == "3 bought · 1 open, protected")
   }
 
   @Test("A chip's words carry the count in bold")
@@ -77,13 +80,5 @@ import Testing
   func newerStateIsUnknown() throws {
     let states = try Wire.decoder().decode([FlowStopState].self, from: Data(#"["refused","held_by_moon"]"#.utf8))
     #expect(states == [.refused, .unknown])
-  }
-
-  @Test("Open positions: a missing stop shows as unknown and leads, counted against the positions")
-  func open() throws {
-    let stops = try #require(FunnelStops(open: [.verified, .missing, .watched]))
-    #expect(stops.chips.map(\.kind) == [.unknown, .broker, .bot])
-    #expect(String(localized: stops.headline) == "1 of 3 positions has no stop")
-    #expect(FunnelStops(open: []) == nil)
   }
 }
