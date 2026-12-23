@@ -22,18 +22,20 @@ import Testing
     let tapped = HoldGuard()
     tapped.fingerLanded(at: at(0), on: point)
     tapped.fingerLifted(at: at(0.1))
-    #expect(tapped.movedByPerson(at: at(0.3)))
+    #expect(tapped.movedByPerson(at: at(0.3)) && tapped.tapped(at: at(0.3)))
     #expect(!tapped.movedByPerson(at: at(2)))
     let scrolled = HoldGuard()
     scrolled.fingerLanded(at: at(0), on: point)
     scrolled.fingerMoved(to: CGPoint(x: point.x, y: point.y + Tokens.Hold.slop + 1))
     #expect(scrolled.movedByPerson(at: at(1)))
     scrolled.fingerLifted(at: at(1.1))
-    for tick in 12...30 { #expect(scrolled.movedByPerson(at: at(Double(tick) / 10)), "it glides on") }
-    #expect(!scrolled.movedByPerson(at: at(3.5)))
+    for tick in 56...100 { #expect(scrolled.movedByPerson(at: at(Double(tick) / 50)), "it glides on") }
+    #expect(!scrolled.tapped(at: at(1.2)), "a scroll brings no other card")
+    #expect(!scrolled.movedByPerson(at: at(2.2)), "a jump just after the scroll ended")
     let wheel = HoldGuard()
     wheel.scrolled(at: at(0))
-    #expect(wheel.movedByPerson(at: at(0.1)))
+    #expect(wheel.movedByPerson(at: at(Tokens.Hold.glideSeconds / 2)))
+    #expect(!wheel.movedByPerson(at: at(1)))
   }
 
   @Test("The finger's place is known while it is down and just after a tap, never for a key or a cancelled touch")

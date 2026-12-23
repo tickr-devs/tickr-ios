@@ -49,7 +49,7 @@ public final class HoldGuard {
   /// presses the same place again. The held card that goes by itself (its position is sold) gives
   /// its place to another: the pause there starts anew.
   func vanished(_ card: UUID, at now: Date) {
-    if last?.card == card, !movedByPerson(at: now) { last?.touched = now }
+    if last?.card == card, !tapped(at: now) { last?.touched = now }
     guard fingerDown, let pressed, pressed.card == card, last?.card != card else { return }
     held(card, in: pressed.frame, of: pressed.window, at: now)
   }
@@ -100,17 +100,27 @@ public final class HoldGuard {
     return (landing.at, point)
   }
 
-  /// Whether the cards that move, come or go now do so by a person's hand: a scroll, also while it
-  /// glides on after the lift, or a tap. Otherwise the page moved by itself, also under a finger
-  /// that rests on it.
+  /// Whether the cards that move now do so by a person's hand: a scroll, also while it glides on
+  /// after the lift, or a tap. Otherwise the page moved by itself, also under a finger that rests
+  /// on it or just after a scroll ended.
   func movedByPerson(at now: Date) -> Bool {
-    var own = Self.just(scrolledAt, now) || (fingerDown && dragged)
-    if !fingerDown, Self.just(liftedAt, now), let liftedAt {
-      own = own || dragged || Self.just(landing?.at, liftedAt)
-    }
-    if let move, move.byPerson, now.timeIntervalSince(move.at) < Tokens.Hold.glideSeconds { own = true }
+    let glidesOn = move?.byPerson == true && Self.glides(move?.at, now)
+    let scrolls = (dragged && (fingerDown || Self.glides(liftedAt, now))) || Self.glides(scrolledAt, now) || glidesOn
+    let own = scrolls || tapped(at: now)
     move = (now, own)
     return own
+  }
+
+  /// Whether a card that comes or goes now does so by a person's tap (a tab, a sheet, another
+  /// position's chip). A scroll brings no other card to a place.
+  func tapped(at now: Date) -> Bool {
+    guard !fingerDown, !dragged, Self.just(liftedAt, now), let liftedAt else { return false }
+    return Self.just(landing?.at, liftedAt)
+  }
+
+  /// Whether a scroll that moved the page at `then` can still move it at `now`.
+  private static func glides(_ then: Date?, _ now: Date) -> Bool {
+    then.map { now.timeIntervalSince($0) < Tokens.Hold.glideSeconds } ?? false
   }
 
   /// Whether `then` was less than `Tokens.Hold.settleSeconds` before `now`.
@@ -199,19 +209,25 @@ final class HoldPlace {
 
   func moved(to new: CGRect) {
     guard new != frame else { return }
-    came(from: frame == .zero ? nil : frame)
+    let now = Date.now
+    let moved = holds.movedByPerson(at: now)
+    // Its first frame: the card comes, it does not move.
+    let came = frame == .zero
+    self.came(from: came ? nil : frame, byPerson: came ? holds.tapped(at: now) : moved, at: now)
     frame = new
   }
 
   /// The card came to the screen just now.
-  func appeared() { came(from: nil) }
+  func appeared() {
+    let now = Date.now
+    came(from: nil, byPerson: holds.tapped(at: now), at: now)
+  }
 
   /// The card came to where it stands just now.
-  private func came(from: CGRect?) {
-    let now = Date.now
+  private func came(from: CGRect?, byPerson: Bool, at now: Date) {
     placed = now
     since = now
-    aim.changed(from: from, byPerson: holds.movedByPerson(at: now), at: now)
+    aim.changed(from: from, byPerson: byPerson, at: now)
   }
 
   /// The card became ready just now.
