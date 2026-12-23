@@ -559,9 +559,7 @@ private struct TradesList: View {
   private func openRow(_ position: Position) -> some View {
     let mark = marks[position.symbol]
     let result = mark.flatMap { mark in
-      mark.resultR.flatMap { r in
-        mark.unrealized.map { resultText(Risk.text(r), tone: Tone.result($0)) }
-      }
+      mark.resultR.map { resultText(Risk.text($0), tone: Tone.result(mark.unrealized)) }
     }
     return HStack(spacing: Tokens.Space.s) {
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
