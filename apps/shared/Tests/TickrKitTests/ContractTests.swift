@@ -17,8 +17,10 @@ func fixture(_ name: String) throws -> Data {
 
 /// Schemas the apps never read, so they keep no Swift model of them: the shadow strategies' day and the AI
 /// advisor's runs (endpoints the apps no longer call, re-scoped to the trained model, docs/backlog.md), and the
+/// answers to a key change on tickr.bot (`broker-key-answer-v1`: the apps never change a key), and
 /// files only the API reads: the bot's run facts (served inside `status`) and its chart minutes (GET /chart/live).
-let unmirroredSchemas: Set<String> = ["observers-v1", "advisor-runs-v1", "run-facts-v1", "chart-live-v1", "chart-wants-v1"]
+let unmirroredSchemas: Set<String> = ["observers-v1", "advisor-runs-v1", "run-facts-v1", "chart-live-v1", "chart-wants-v1",
+  "broker-key-answer-v1"]
 
 /// Decode with the Swift model, encode again, and compare as JSON values.
 /// Equality proves every key and value of the fixture is modelled, including nulls.
@@ -71,7 +73,7 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "quotes-v1": { try roundTrip(QuotesV1.self, $0) },
   "quotes-response-v1": { try roundTrip(QuotesResponseV1.self, $0) },
   "session-v1": { try roundTrip(SessionV1.self, $0) },
-  "broker-v1": { try roundTrip(BrokerV1.self, $0) },
+  "broker-v1": { try roundTrip(BrokerV1.self, $0) }, "live-intent-v1": { try roundTrip(LiveIntentV1.self, $0) },
   "command-challenge-v1": { try roundTrip(CommandChallengeV1.self, $0) },
   "push-token-v1": { try roundTrip(PushTokenV1.self, $0) },
   "app-support-v1": { try roundTrip(AppSupportV1.self, $0) },
@@ -109,7 +111,7 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       "trade-whatif-v1", "quotes-v1", "quotes-response-v1", "day-events-v1", "system-v1", "devices-v1",
       "settings-schema-v1", "settings-values-v1", "settings-draft-v1", "settings-history-v1",
       "settings-applied-v1", "onboarding-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1", "live-watch-v1",
-      "broker-v1", "broker-accounts-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
+      "broker-v1", "broker-accounts-v1", "live-intent-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
       "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-patch-v1", "live-beat-v1", "live-request-v1"])
   }
 

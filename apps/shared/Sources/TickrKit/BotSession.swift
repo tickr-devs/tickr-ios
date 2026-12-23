@@ -15,9 +15,12 @@ public struct SessionV1: Codable, Hashable, Sendable {
   /// Whether this device has a Face ID or Touch ID key registered for live-on; nil from an older
   /// API.
   public let stepUpKey: Bool?
+  /// Whether Apple confirmed that key, which turning live trading on asks for; nil from an older API.
+  public let stepUpAttested: Bool?
 
   enum CodingKeys: String, CodingKey {
     case stepUpKey = "step_up_key"
+    case stepUpAttested = "step_up_attested"
     case accessToken = "access_token"
     case accessExpiresIn = "access_expires_in"
     case refreshToken = "refresh_token"
@@ -33,6 +36,7 @@ public struct SessionV1: Codable, Hashable, Sendable {
     refreshToken = try c.decode(String.self, forKey: .refreshToken)
     refreshExpiresIn = try c.decode(Int.self, forKey: .refreshExpiresIn)
     stepUpKey = try c.decodeIfPresent(Bool.self, forKey: .stepUpKey)
+    stepUpAttested = try c.decodeIfPresent(Bool.self, forKey: .stepUpAttested)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -43,6 +47,7 @@ public struct SessionV1: Codable, Hashable, Sendable {
     try c.encode(refreshExpiresIn, forKey: .refreshExpiresIn)
     try c.encode(apiVersion, forKey: .apiVersion)
     if let stepUpKey { try c.encode(stepUpKey, forKey: .stepUpKey) }
+    if let stepUpAttested { try c.encode(stepUpAttested, forKey: .stepUpAttested) }
   }
 }
 

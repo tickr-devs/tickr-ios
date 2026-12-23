@@ -12,15 +12,24 @@ public enum ApiText {
   /// Between a fence's title and the bot's detail.
   static let detailSeparator = ": "
 
+  /// The value a block's sentence can name (`EntryBlock.params`), and how the sentence writes it.
+  static let symbolsParam = "symbols"
+  static let symbolsToken = "\(ReasonParam.tokenStart)\(symbolsParam)\(ReasonParam.tokenEnd)"
+
   /// Why entries are blocked.
   public static func entryBlock(_ block: EntryBlock) -> String {
-    blockCause(block.cause) ?? block.text
+    blockCause(block.cause, params: block.params) ?? block.text
   }
 
   /// An entry block's cause code (`EntryBlock.cause`: a block code or the fence that blocks) in
-  /// words; nil for a code this app does not know.
-  public static func blockCause(_ cause: String) -> String? {
-    if let code = BlockCode(rawValue: cause) { return String(localized: code.title) }
+  /// words; nil for a code this app does not know, or when `params` lacks the value its
+  /// sentence names.
+  public static func blockCause(_ cause: String, params: [String: String] = [:]) -> String? {
+    if let code = BlockCode(rawValue: cause) {
+      let words = String(localized: code.title)
+      guard words.contains(symbolsToken) else { return words }
+      return params[symbolsParam].map { words.replacing(symbolsToken, with: $0) }
+    }
     if let kind = FenceKind(rawValue: cause) { return String(localized: kind.title) }
     return nil
   }

@@ -92,6 +92,16 @@ for code, en, es in [
         "Too many stop-outs in a row today: no new entries until tomorrow.",
         "Demasiados stops ejecutados seguidos hoy: sin nuevas entradas hasta mañana.",
     ),
+    (
+        "model_no_scores",
+        "The model can’t rate stocks right now.",
+        "El modelo no puede evaluar acciones ahora.",
+    ),
+    (
+        "model_version_open",
+        "Waiting for other trades to close ({symbols}).",
+        "A la espera de que se cierren otras operaciones ({symbols}).",
+    ),
 ]:
     add("block_" + code, "kit.block." + code, en, es, B + code)
 
