@@ -92,6 +92,7 @@ private struct HistoryRow: View {
     VStack(alignment: .trailing, spacing: Tokens.Space.xs) {
       if entry.notSaved { Badge(TradingRulesText.notSavedBadge, tone: .loss) }
       if entry.waits { Badge(TradingRulesText.waits, tone: .warning) }
+      if entry.dropped { Badge(TradingRulesText.droppedBadge, tone: .neutral) }
       if entry.putBack { Badge(TradingRulesText.putBackBadge, tone: .info) }
     }
   }
