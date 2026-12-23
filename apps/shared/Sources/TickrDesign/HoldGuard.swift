@@ -327,11 +327,14 @@ final class HoldPlace {
     let isShortTap = finger != nil && now.timeIntervalSince(pressed) < Tokens.Hold.shortTapSeconds
     let isAnswer = afterHold == .takesShortTap && isShortTap
       || afterHold != .waits && holds.landedAwayFromHold(finger, of: window)
+    // Asked for an answer too: when its press goes down, the pause before it can still be told. The
+    // press then counts as a touch of the place itself, and its end, asked again, may be a long press.
+    let isMeant = aim.takes(point, in: frame, at: pressed)
+      && holds.allows(card, in: frame, of: window, placed: placed, since: since, at: pressed)
     if isAnswer {
       return point.map(frame.contains) != false && pressed.timeIntervalSince(since) >= Tokens.Hold.settleSeconds
     }
-    return aim.takes(point, in: frame, at: pressed)
-      && holds.allows(card, in: frame, of: window, placed: placed, since: since, at: pressed)
+    return isMeant
   }
   /// The finger of the press that begins now on this card.
   private func finger(at now: Date) -> (at: Date, point: CGPoint)? {

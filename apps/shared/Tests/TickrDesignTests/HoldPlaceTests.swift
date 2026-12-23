@@ -117,19 +117,20 @@ import TickrKit
       holds.fingerLifted(at: at(Self.later + 1))
       asked.vanished(at: at(Self.later + 1))
       let answer = card(since: Self.later + 1)
-      let tries = keepsPressing ? Array(stride(from: 2, to: 1 + Tokens.Hold.repeatLimitSeconds, by: 1)) : []
-      for seconds in tries {
-        let press = at(Self.later + seconds)
+      /// A long press as the card asks: when the finger lands, before that counts as a touch, and at its end.
+      func isTaken(at seconds: Double) -> Bool {
+        let (press, end) = (at(Self.later + seconds), at(Self.later + seconds + Tokens.Hold.shortTapSeconds))
         holds.fingerLanded(at: press, on: point())
+        let begins = answer.allows(.takesShortTap, at: press)
         answer.touched(down: true, at: press)
-        #expect(!answer.allows(.takesShortTap, at: press.addingTimeInterval(Tokens.Hold.shortTapSeconds)))
-        holds.fingerLifted(at: press.addingTimeInterval(Tokens.Hold.shortTapSeconds))
+        let ends = answer.allows(.takesShortTap, at: end)
+        holds.fingerLifted(at: end)
+        answer.touched(down: false, at: end)
+        return begins && ends
       }
-      let pause = keepsPressing ? Tokens.Hold.repeatLimitSeconds : Tokens.Hold.repeatSeconds
-      let press = at(Self.later + 1 + pause)
-      holds.fingerLanded(at: press, on: point())
-      #expect(answer.allows(.takesShortTap, at: press.addingTimeInterval(Tokens.Hold.shortTapSeconds)))
-      holds.fingerLifted(at: press.addingTimeInterval(1))
+      let tries = keepsPressing ? Array(stride(from: 2, to: 1 + Tokens.Hold.repeatLimitSeconds, by: 1)) : []
+      for seconds in tries { #expect(!isTaken(at: seconds)) }
+      #expect(isTaken(at: 1 + (keepsPressing ? Tokens.Hold.repeatLimitSeconds : Tokens.Hold.repeatSeconds)))
     }
   }
 
