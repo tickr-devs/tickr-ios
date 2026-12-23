@@ -4,6 +4,11 @@ name: apps-queue
 # requests cannot break main. The steps are those of macos-app and ios-app, run one after the other
 # on ONE machine: macOS runners are scarce, and an entry that needs two at once is dropped from the
 # queue when either job gets none.
+#
+# Entries that wait together share one build (.github/scripts/queue_group.py): the last one holds the
+# changes of those ahead, so it alone asks for a machine and they take its result. When that build
+# fails, each entry builds itself, and only the first that fails reports it. The queue's setting "build
+# concurrency" is the most entries that can share a build.
 on:
   merge_group:
 permissions:
@@ -27,12 +32,39 @@ jobs:
         run: .github/scripts/app_changes.sh macos >> "$GITHUB_OUTPUT"
       - id: ios
         run: .github/scripts/app_changes.sh ios >> "$GITHUB_OUTPUT"
-  apps:
+  plan:
+    # Does this entry build, or does the build of an entry behind it cover it. Ends when that is known,
+    # so it can last as long as the queue lets an entry wait (60 minutes).
     needs: changes
-    # Runs also when `changes` failed, so a broken diff never skips the build into a pass.
+    if: ${{ needs.changes.outputs.macos == 'true' || needs.changes.outputs.ios == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      macos: ${{ steps.plan.outputs.macos }}
+      ios: ${{ steps.plan.outputs.ios }}
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: plan
+        run: |
+          python3 .github/scripts/queue_group.py plan > plan.txt
+          cat plan.txt >> "$GITHUB_OUTPUT"
+  apps:
+    needs: [changes, plan]
+    # Runs also when `changes` or `plan` failed, so a broken diff never skips the build into a pass and
+    # an entry that cannot read the queue builds itself.
     if: >-
-      ${{ !cancelled() && (needs.changes.result != 'success'
-      || needs.changes.outputs.macos == 'true' || needs.changes.outputs.ios == 'true') }}
+      ${{ !cancelled() && (needs.changes.result != 'success' || needs.plan.result == 'failure'
+      || needs.plan.outputs.mode == 'build') }}
     runs-on: xcode-27
     # The limits of the two separate jobs, added up (20 + 25).
     timeout-minutes: 45
@@ -43,18 +75,38 @@ jobs:
       - id: checkout
         uses: actions/checkout@v7
       - id: macos
-        if: needs.changes.result != 'success' || needs.changes.outputs.macos == 'true'
+        if: needs.plan.result != 'success' || needs.plan.outputs.macos == 'true'
         uses: ./.github/actions/macos-app
       # Runs after a failed macOS build too, so each check tells the result of its own app.
       - id: ios
         if: >-
           ${{ !cancelled() && steps.checkout.outcome == 'success'
-          && (needs.changes.result != 'success' || needs.changes.outputs.ios == 'true') }}
+          && (needs.plan.result != 'success' || needs.plan.outputs.ios == 'true') }}
         uses: ./.github/actions/ios-app
+  settle:
+    # A failed build may be the fault of an entry ahead, which now builds itself. This entry reports
+    # its failure only when the one ahead has passed; otherwise it leaves the queue with it and comes
+    # back on a new commit.
+    needs: [plan, apps]
+    if: ${{ !cancelled() && needs.apps.result == 'failure' && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: python3 .github/scripts/queue_group.py settle
   required:
     # Reports the two required checks of main under the names the pull request jobs use, each with
     # the outcome of its own app.
-    needs: [changes, apps]
+    needs: [changes, plan, apps, settle]
     if: always()
     strategy:
       fail-fast: false
@@ -72,7 +124,10 @@ jobs:
           DIFF: ${{ needs.changes.result }}
           TOUCHED: ${{ needs.changes.outputs[matrix.app] }}
           OUTCOME: ${{ needs.apps.outputs[matrix.app] }}
+          MODE: ${{ needs.plan.outputs.mode }}
         run: |
-          echo "diff: $DIFF, app touched: $TOUCHED, build and test: ${OUTCOME:-did not run}"
-          # Without a build it passes only when the diff was read and does not touch this app.
-          [ "$OUTCOME" = success ] || { [ "$DIFF" = success ] && [ "$TOUCHED" = false ]; }
+          echo "diff: $DIFF, app touched: $TOUCHED, plan: ${MODE:-none}, build and test: ${OUTCOME:-did not run}"
+          # Without a build of its own it passes only when the build of an entry behind it passed with
+          # this change in it, or when the diff was read and does not touch this app.
+          [ "$OUTCOME" = success ] || [ "$MODE" = covered ] \
+            || { [ "$DIFF" = success ] && [ "$TOUCHED" = false ]; }
