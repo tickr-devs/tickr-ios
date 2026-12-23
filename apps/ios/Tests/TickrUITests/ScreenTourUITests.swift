@@ -48,8 +48,10 @@ final class ScreenTourUITests: XCTestCase {
     static let funnelStage = "funnel.stage"
     /// Home's day capsule ("Today ▾"), a button only where the day can change.
     static let daySwitch = "home.daySwitch"
-    /// The Chart top bar's button for the "Chart options" sheet, there only in landscape.
-    static let chartOptions = "chart.options"
+    /// The whole-screen chart's symbol, which opens the day's symbols, and its side column's
+    /// handle (`FullChartID`).
+    static let fullChartSymbol = "chart.full.symbol"
+    static let fullChartSide = "chart.full.side"
     /// The X of every card sheet (TickrDesign's `ListCap.closeID`).
     static let sheetClose = "card-sheet.close"
   }
@@ -216,8 +218,9 @@ final class ScreenTourUITests: XCTestCase {
     back()
   }
 
-  /// Home and Chart in landscape (two columns, the landscape tab bar), and the chart's options
-  /// sheet, which only landscape has; the device is turned back to portrait after.
+  /// Home in landscape (two columns, the landscape tab bar) and the chart on the whole screen: as it
+  /// opens, with its side column the other way, and its symbols; the device is turned back to
+  /// portrait after.
   private func landscape() {
     XCUIDevice.shared.orientation = .landscapeLeft
     defer {
@@ -230,9 +233,12 @@ final class ScreenTourUITests: XCTestCase {
     }
     guard tap(app.buttons[Identifier.tabs[Self.chartTab]]) else { return }
     capture(screen: "landscape-tab\(Self.chartTab)")
-    if tap(app.buttons[Identifier.chartOptions]) {
-      shot("landscape-tab\(Self.chartTab)-options")
-      closeSheet("the chart options sheet")
+    if tap(app.buttons[Identifier.fullChartSide]) {
+      shot("landscape-tab\(Self.chartTab)-side")
+    }
+    if tap(app.buttons[Identifier.fullChartSymbol]) {
+      shot("landscape-tab\(Self.chartTab)-symbols")
+      closeSheet("the chart's symbols")
     }
   }
 
