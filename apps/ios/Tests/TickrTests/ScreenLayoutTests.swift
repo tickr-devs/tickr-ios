@@ -135,6 +135,13 @@ import TickrScreens
   @Test func gapUnderTheBarDoesNotShrink() {
     #expect(ScreenBarMetrics.systemMargin + ScreenBarMetrics.gapBelow >= ScreenBarMetrics.oldGap)
   }
+
+  /// Only a pushed screen at an accessibility text size takes its title out of the bar.
+  @Test func aPushedScreensLargestTitleWraps() {
+    #expect(ScreenBarMetrics.titleWraps(pushed: true, at: .accessibility1))
+    #expect(!ScreenBarMetrics.titleWraps(pushed: true, at: .xxxLarge))
+    #expect(!ScreenBarMetrics.titleWraps(pushed: false, at: .accessibility5))
+  }
 }
 
 @MainActor @Suite struct LaunchLandingTests {
