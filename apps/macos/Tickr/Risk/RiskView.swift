@@ -992,7 +992,8 @@ private struct AccountCard: View {
       SectionHeader(Text(L10n.Risk.fillsToday)) { EmptyView() }
         .padding(.top, Tokens.Space.xs)
       if account.fills.isEmpty {
-        empty
+        // Not read yet is not none.
+        nothing(account.fillsRead ? Text(L10n.Risk.none) : Text(verbatim: Format.missing))
       }
       // The latest fills, then "Show all N ›" on the card's bottom edge: the list grows all day.
       CappedList(account.fillsLatestFirst, id: \.self, title: L10n.Risk.fillsToday) { _, fill in fillRow(fill) }
@@ -1093,8 +1094,10 @@ private struct AccountCard: View {
     .fixedSize()
   }
 
-  private var empty: some View {
-    Text(L10n.Risk.none)
+  private var empty: some View { nothing(Text(L10n.Risk.none)) }
+
+  private func nothing(_ words: Text) -> some View {
+    words
       .font(Tokens.Typography.callout)
       .foregroundStyle(Palette.textQuaternary)
   }
