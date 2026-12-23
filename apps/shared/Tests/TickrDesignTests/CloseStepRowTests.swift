@@ -23,7 +23,7 @@ import TickrKit
       + Tokens.Space.s * 2
     let narrow = try Self.height(width: least.rounded(.down) - 1)
     let wide = try Self.height(width: least.rounded(.up) + 1)
-    // A stack has two more bars and two more lines than a row whose middle step takes two lines.
+    // A stack has two more bars, one more line and two more gaps than a row of two-line steps.
     #expect(narrow > wide + CloseProgress.barHeight)
   }
 
