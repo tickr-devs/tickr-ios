@@ -215,7 +215,7 @@ extension Card where Trailing == EmptyView {
 
 /// Content at its own height when the space offered holds it, else in a scroll view of that
 /// height: a card in a row of a fixed height (the Overview's middle row) scrolls inside instead
-/// of growing the row, and a popover in a low window loses none of its lines.
+/// of growing the row.
 struct ScrollsWhenTall<Content: View>: View {
   let content: Content
 
