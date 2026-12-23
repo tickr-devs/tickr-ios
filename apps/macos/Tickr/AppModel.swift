@@ -1878,7 +1878,7 @@ public final class AppModel {
         cause: String(localized: L10n.Bot.becameLive), warning: nil), of: command)
       return
     }
-    let key = keys.key(for: command, now: now(), keepSeconds: keepSeconds)
+    let key = keys.key(for: command, now: now(), settings: settings)
     // A kept key too old to reuse is left behind: this press is a new decision.
     if let old = keys.unknown[command]?.key, old != key { lostTitles[old] = nil }
     let sentAt = now()
@@ -1929,7 +1929,7 @@ public final class AppModel {
   private func settleLost() async {
     guard !sending, keyStore.sending.isEmpty else { return }
     let before = keys.unknown
-    for command in keys.expire(now: now(), keepSeconds: keepSeconds) {
+    for command in keys.expire(now: now(), settings: settings) {
       if let key = before[command]?.key { notKnown(command, key: key) }
     }
     let asked = link
