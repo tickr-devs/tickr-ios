@@ -208,11 +208,9 @@ private struct AccountCard: View {
           ForEach(account.positions, id: \.self) { positionRow($0) }
         }
         // The day's fills, latest first, in their sheet: the list grows all day.
-        let fillsCount = account.fillsRead ? String(account.fills.count) : Format.missing
-        FooterDetail(L10n.Risk.fillsToday, summary: fillsCount, endsCard: false) {
+        FooterDetail(L10n.Risk.fillsToday, summary: String(account.fills.count), endsCard: false) {
           if account.fills.isEmpty {
-            // Not read yet is not none.
-            nothing(account.fillsRead ? Text(L10n.Risk.none) : Text(verbatim: Format.missing))
+            none
           }
           ForEach(account.fillsLatestFirst, id: \.self) { fillRow($0) }
         }
@@ -243,10 +241,8 @@ private struct AccountCard: View {
       value: [price, fees].joined(separator: Format.separator), color: Palette.textPrimary)
   }
 
-  private var none: some View { nothing(Text(L10n.Risk.none)) }
-
-  private func nothing(_ words: Text) -> some View {
-    words
+  private var none: some View {
+    Text(L10n.Risk.none)
       .font(Tokens.Typography.callout)
       .foregroundStyle(Palette.textQuaternary)
   }
