@@ -315,6 +315,26 @@ struct ChartReadStub: APITransport {
     #expect(chart.rangeChart == nil, "Month kept Week's candles")
   }
 
+  @Test("Another symbol takes the last one's candles off at once, before its own are read")
+  func candlesStayWithTheirSymbol() async throws {
+    try answer(ChartAnswers.okStatus, "bars-v1.json")
+    let chart = ChartModel()
+    chart.selectedDay = try WireDate("2026-11-16")
+    chart.symbol = Self.symbol
+    await chart.reloadBars(Self.address)
+    #expect(chart.series != nil && chart.holdsDayBars)
+    chart.symbol = ChartOlderPagesTests.otherSymbol
+    #expect(chart.series == nil && !chart.holdsDayBars, "one symbol's candles under another's name")
+    try answer(ChartAnswers.unavailable, "error-v1.json")
+    await chart.show(symbol: ChartOlderPagesTests.otherSymbol, from: Self.address)
+    #expect(chart.series == nil && chart.barsFailure != nil)
+    // The failure stands in the chart's place only: the next reload takes it off.
+    #expect(chart.phase == .idle)
+    try answer(ChartAnswers.okStatus, "bars-v1.json")
+    await chart.show(symbol: Self.symbol, from: Self.address)
+    #expect(chart.series != nil && chart.barsFailure == nil)
+  }
+
   @Test("The minutes chosen last stay through the longer periods")
   func minutesStay() {
     let chart = ChartModel()
@@ -451,5 +471,45 @@ struct ChartReadStub: APITransport {
     let chart = await weekly()
     chart.choose(period: .minutes(.m1))
     #expect(!chart.hasOlder)
+  }
+}
+
+/// A device clock a test moves on by hand.
+final class MovingClock: Sendable {
+  /// A step the bot's clock takes notice of, inside the window its stamps count in, in seconds.
+  static let step = BotClock.windowSeconds / 2
+
+  private let time: Mutex<Date>
+
+  init(_ start: Date) { time = Mutex(start) }
+
+  var now: Date { time.withLock { $0 } }
+
+  func advance(_ seconds: TimeInterval) { time.withLock { $0 += seconds } }
+}
+
+/// The tour holds the demo day on one moment, and the app's copy of the bot's clock stands with it.
+@MainActor
+@Suite(.container, .serialized) struct TourClockTests {
+  @Test func theBotClockStandsWhileTheTourRuns() async throws {
+    let answers = ChartAnswers()
+    let body = try Data(contentsOf: fixturesDir.appending(path: "status-response-v1.json"))
+    answers.answer.withLock { $0 = (ChartAnswers.okStatus, body) }
+    Container.shared.apiClient.register { endpoint in
+      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: ChartReadStub(answers: answers))
+    }
+    let clock = MovingClock(try WireTime("2026-11-16T15:00:00.000Z").date)
+    Container.shared.now.register { { clock.now } }
+    let tour = Tour(enabled: false)
+    Container.shared.tour.register { tour }
+    tour.replay()
+    let model = AppModel()
+    model.connection.tour = true
+    await model.refresh()
+    #expect(model.response != nil)
+    let held = model.botNow
+    clock.advance(MovingClock.step)
+    await model.refresh()
+    #expect(abs(model.botNow.timeIntervalSince(held)) < 1)
   }
 }
