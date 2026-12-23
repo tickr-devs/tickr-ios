@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0053F15DE4FC863E9C8EE886 /* LabReplayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0AB47BADE76C9D8E1636BF /* LabReplayTests.swift */; };
+		048E633E9AB00012CDA06C32 /* RowPlaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E0961A20B4006ACB00480B5 /* RowPlaceTests.swift */; };
 		1705B6E6B9DB3B544EB8482D /* KeychainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8C246950A083E7740FFC9B3 /* KeychainTests.swift */; };
 		17FD67EC97472805AE7A778D /* TickrWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 79381C9DC1254BAB945131BA /* TickrWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1997DB604A67D62901E19A17 /* TickrScreens in Frameworks */ = {isa = PBXBuildFile; productRef = 9E9F98AAE447733501CB3D98 /* TickrScreens */; };
@@ -69,6 +70,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0E0961A20B4006ACB00480B5 /* RowPlaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RowPlaceTests.swift; sourceTree = "<group>"; };
 		18BB995A57154ACACE515962 /* ScreenLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenLayoutTests.swift; sourceTree = "<group>"; };
 		2333B15074A9795BD4D96432 /* BotDownModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotDownModelTests.swift; sourceTree = "<group>"; };
 		305EC8E6FFF84288AEEE3CA6 /* AfterLineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AfterLineTests.swift; sourceTree = "<group>"; };
@@ -182,6 +184,7 @@
 				A8C246950A083E7740FFC9B3 /* KeychainTests.swift */,
 				AA0AB47BADE76C9D8E1636BF /* LabReplayTests.swift */,
 				A0E977B53CF21942EADDAD4F /* OrnamentGateTests.swift */,
+				0E0961A20B4006ACB00480B5 /* RowPlaceTests.swift */,
 				18BB995A57154ACACE515962 /* ScreenLayoutTests.swift */,
 				60F5A42EE37116CEBED625E4 /* SettingsLogicTests.swift */,
 			);
@@ -421,6 +424,7 @@
 				1705B6E6B9DB3B544EB8482D /* KeychainTests.swift in Sources */,
 				0053F15DE4FC863E9C8EE886 /* LabReplayTests.swift in Sources */,
 				7CB084A02679E090C7142A0C /* OrnamentGateTests.swift in Sources */,
+				048E633E9AB00012CDA06C32 /* RowPlaceTests.swift in Sources */,
 				E514DEA6B04F48F81C1734E9 /* ScreenLayoutTests.swift in Sources */,
 				A5A0D3F103F66BB6EA29091C /* SettingsLogicTests.swift in Sources */,
 			);

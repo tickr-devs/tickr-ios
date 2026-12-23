@@ -34,7 +34,8 @@ struct SettingsView: View {
   @State private var notifications = Container.shared.notificationPermission()
   @State private var showControl = false
   @State private var tour = Container.shared.tour()
-  /// Keeps the demo day switch where it stood when it was turned.
+  /// Keeps the demo day switch under the finger as it is turned: the cards above it are the bot's or
+  /// the demo day's, and turning it takes some away and brings others.
   @State private var demoPlace = RowPlace()
   @Environment(\.dismiss) private var dismiss
   @Environment(\.prewarming) private var prewarming
@@ -60,7 +61,7 @@ struct SettingsView: View {
         // The demo day switch (#411), in the design's card style.
         SettingsCard(L10n.Settings.demoDay, note: L10n.Settings.demoDayFooter) {
           Toggle(isOn: Binding(get: { model.connection.demo }, set: {
-            demoPlace.hold()
+            demoPlace.keep()
             model.connection = model.connection.demo($0)
           })) {
             Label { Text(L10n.Settings.demoDay) } icon: { SettingsIcon(Self.demoSymbol, tone: .warning) }
@@ -112,11 +113,6 @@ struct SettingsView: View {
         .cardRise(step: Order.about.rawValue)
       }
       .tourScroll(reader, scrollView: true)
-      // The cards above the switch are the bot's or the demo day's: turning it takes some away
-      // and brings others, and the switch stays under the finger.
-      .onScrollPhaseChange { _, phase in
-        if phase == .interacting { demoPlace.release() }
-      }
     }
     .scrollEdgeFades()
     .scrollContentBackground(.hidden)
