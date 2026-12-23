@@ -19,6 +19,7 @@ struct ChartView: View {
   @AppStorage(Keys.symbol) private var picked = ""
   /// The symbol shown on a bot's day, kept while that day is shown.
   @State private var kept: ChartSymbol?
+  @State private var places = Container.shared.openPlaces()
   @AppStorage(Keys.timeframe) private var timeframe: Timeframe = ChartRange.oneDay.openingInterval
   @AppStorage(Keys.range) private var range: ChartRange = .oneDay
   /// The minutes chip's last choice, kept while a longer period is shown.
@@ -153,7 +154,10 @@ struct ChartView: View {
     // the minutes chip's choice instead.
     .onAppear {
       if period == nil { choose(.minutes(shownMinutes)) }
+      // Folding or unfolding a Duo keeps the period (`OpenPlaces`).
+      if let kept = places.chartOpens(with: period), kept != period { choose(kept) }
     }
+    .onChange(of: period) { _, shown in places.chartShows(shown) }
     // Back from a cut: a chart whose read failed while the link was down is read again at once
     // (a recorded day or a daily range has no next reload of its own).
     .onChange(of: model.connectionState.failure == nil) { _, up in
