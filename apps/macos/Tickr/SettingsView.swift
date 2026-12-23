@@ -586,7 +586,6 @@ private struct BotServiceCard: View {
         // Start is the card's main action; Stop is a destructive bot command, as on Overview.
         .buttonStyle(.action(.primary, size: .compact))
         .disabled(!model.canStartBot)
-        .inFlight(model.botStarting ? Text(InFlightText.startBot) : nil)
         .hint(L10n.Settings.startBotHint)
         Button(role: .destructive) { askingStop = true } label: {
           Label { Text(L10n.Settings.stopBotAction) } icon: { Image(systemName: BotAction.stopSymbol) }
@@ -594,27 +593,28 @@ private struct BotServiceCard: View {
         .buttonStyle(.command(.destructive))
         .fixedSize()
         .disabled(!model.canStopBot)
-        .inFlight(model.inFlight == .stopBot ? Text(OperatorCommand.stopBot.inFlightTitle) : nil)
         .hint(verbatim: BotAction.stopBot.explanation)
       }
       if askingStop {
         stopQuestion
       }
       // Pause new entries (or Resume) beside the bot's Start and Stop (board PCalSettings), the
-      // same card as Overview's Safety card, while the bot runs.
-      if model.status?.botState == .running || model.phase(model.shownPauseAction) != .ready {
+      // same card as Overview's Safety card, while the bot runs. A start or a stop on its way
+      // stands in its place, as on Overview; what went wrong stays under the buttons.
+      switch model.botCards {
+      case .start:
+        if model.startCard.phase == .ready { FollowedCard(.start) { EmptyView() } } else { OverviewStartButton() }
+      case .stop: BotCommandCard(action: .stopBot, place: .window)
+      case .entriesAndStop:
         BotCommandCard(action: model.shownPauseAction, place: .window, identifier: Self.pauseID)
-      }
-      if let outcome = model.botStart {
-        switch outcome {
-        case .accepted(let cleared):
-          Text(cleared ? L10n.Settings.startAcceptedCleared : L10n.Settings.startAccepted)
-            .font(Tokens.Typography.body).foregroundStyle(Palette.profitText)
-        case .refused(let cause):
-          Text(L10n.Settings.startRefused(cause))
-            .font(Tokens.Typography.body).foregroundStyle(Palette.lossText)
+        if model.stopCard.phase == .ready {
+          FollowedCard(model.stopCard.press) { EmptyView() }
+        } else {
+          BotCommandCard(action: .stopBot, place: .window)
         }
+      case .none: EmptyView()
       }
+      LeftNotes(besides: model.shownPresses)
     }
     .animation(Tokens.Motion.quick, value: askingStop)
     // The question is withdrawn when the state no longer allows a stop.

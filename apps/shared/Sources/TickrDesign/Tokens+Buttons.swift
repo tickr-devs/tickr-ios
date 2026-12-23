@@ -20,7 +20,7 @@ public extension Tokens {
     /// How long a hold released early takes to empty, in seconds.
     public static let rollbackSeconds = 0.2
     /// How long a card shows its done state (a checkmark and the result title) once the bot
-    /// accepted the command, in seconds, before it is ready again.
+    /// carried out the command, in seconds, before it is ready again.
     public static let doneSeconds = 2.0
     /// How long a card that appeared, moved or became ready takes no press, in seconds: the finger
     /// was there first.
@@ -81,7 +81,7 @@ public extension Tokens {
     public static let linkWashActive = 0.24
   }
 
-  /// The action card: a tinted card with a tile, the title, the consequence and a TAP or HOLD tag.
+  /// The action card: a tinted card with a tile, the title, the consequence and a HOLD tag.
   enum ActionCard {
     #if os(iOS)
     /// Least height of a card, in points.
