@@ -61,18 +61,21 @@ public struct ActionCard: View {
     Group {
       switch press {
       case .tap:
-        Button { Self.act(phase, action) } label: { content.title }
-          .buttonStyle(ActionCardTap(content: content, phase: phase))
+        ActionCardTap(content: content, phase: phase, action: action)
       case .hold(let seconds):
         ActionCardHold(content: content, phase: phase, seconds: seconds, action: action)
       }
     }
-    // Sent or done, the card answers nothing until the screen makes it ready again.
-    .allowsHitTesting(phase == .ready)
+    // Sent, done or dimmed, the card still takes the touch and does nothing with it: a card that
+    // let it through gave a finger near its edge to the live card beside it.
+    .background {
+      Color.clear.contentShape(Rectangle()).onTapGesture {}.environment(\.isEnabled, true)
+    }
   }
 
-  /// Runs `action` only while the card is ready. Hit testing stops a finger or the pointer, not
-  /// VoiceOver, Switch Control or the keyboard, so every way of acting goes through here.
+  /// Runs `action` only while the card is ready. A sent or done card still gets the finger, the
+  /// pointer, VoiceOver, Switch Control and the keyboard: this check, with `HoldCount.enabled` for
+  /// a hold, is all that keeps it from sending again, so every way of acting goes through here.
   static func act(_ phase: Phase, _ action: () -> Void) {
     guard phase == .ready else { return }
     action()
@@ -121,16 +124,6 @@ struct ActionCardContent {
   let held: Bool
 }
 
-/// A tap card: the face, pressed while the finger or the pointer is down.
-private struct ActionCardTap: ButtonStyle {
-  let content: ActionCardContent
-  let phase: ActionCard.Phase
-
-  func makeBody(configuration: Configuration) -> some View {
-    ActionCardFace(content: content, phase: phase, pressed: configuration.isPressed, progress: 0)
-  }
-}
-
 /// A hold card. The action runs once the press has lasted `seconds`; released early, or moved
 /// further than `Tokens.Hold.slop`, it is cancelled and nothing runs.
 private struct ActionCardHold: View {
@@ -145,34 +138,28 @@ private struct ActionCardHold: View {
   @State private var began = 0
   @State private var completed = 0
   @State private var refusals = 0
+  /// Where the card stands, for a hold meant for another card (`HoldGuard`).
+  @State private var place = HoldPlace()
   /// The refused hold's amber wash is draining.
   @State private var refused = false
   @State private var refusalNotice = Container.shared.holdRefusals()
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let content: ActionCardContent
   let phase: ActionCard.Phase
   let seconds: Double
   let action: () -> Void
 
   var body: some View {
-    // The animator's closure is Sendable: it takes the setting's value, not the view's property.
-    let still = reduceMotion
-    return ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress, refused: refused)
-      // A refused hold shakes the card, once (none with Reduce Motion).
-      .keyframeAnimator(initialValue: CGFloat.zero, trigger: refusals) { view, x in
-        view.offset(x: still ? 0 : x)
-      } keyframes: { _ in
-        let step = Tokens.Hold.refuseSeconds / Double(Tokens.Hold.refuseShake.count)
-        let shake = Tokens.Hold.refuseShake
-        KeyframeTrack {
-          LinearKeyframe(shake[0], duration: step)
-          LinearKeyframe(shake[1], duration: step)
-          LinearKeyframe(shake[2], duration: step)
-          LinearKeyframe(shake[3], duration: step)
-          LinearKeyframe(shake[4], duration: step)
-        }
-      }
+    ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress, refused: refused)
+      .modifier(RefusedShake(refusals: refusals))
+      // Dimmed or waiting, the card keeps the finger: only the look and VoiceOver know it is off.
+      .environment(\.isEnabled, enabled)
       .holdPress(count)
+      .environment(\.isEnabled, true)
+      .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place.moved(to: $0) }
+      .onAppear { place.appeared() }
+      .onDisappear { place.vanished() }
+      .watchesFingers(for: place)
+      .onChange(of: enabled && phase == .ready) { place.settle() }
       .focusable(enabled && phase == .ready)
       .holdKeys([.space, .return], count)
       .accessibilityElement(children: .ignore)
@@ -203,13 +190,15 @@ private struct ActionCardHold: View {
   }
 
   /// The shared hold: the wash runs while held, and the action runs once at its end (the card
-  /// then waits for the screen's new phase).
+  /// then waits for the screen's new phase). A hold meant for another card (`HoldGuard`) runs no
+  /// wash; held to its end the card shakes, so the person knows that nothing was sent.
   private var count: HoldCount {
     HoldCount(seconds: seconds, enabled: enabled && phase == .ready, progress: $progress, holding: $holding,
-      began: {
+      accepts: { place.allows() }, touched: { place.touched(down: $0) }, ignored: { refuse() }, began: {
         began += 1
         holdOnDemo = onDemo
       }, action: {
+        place.held()
         if let cause = ActionCard.fakesRefusal(Self.fakeRefusalAsked, onDemo: onDemo) ? .switched
           : ActionCard.actAfterHold(phase, began: holdOnDemo, now: onDemo, action) {
           refuse(cause)
@@ -228,24 +217,17 @@ private struct ActionCardHold: View {
   #endif
 
   /// Held to the end and nothing sent: the wash turns amber and drains back as the card shakes,
-  /// the window's notice says why, and the card is ready to hold again.
-  private func refuse(_ cause: HoldRefusal.Cause) {
+  /// the window's notice says why where there is a `cause`, and the card is ready to hold again.
+  private func refuse(_ cause: HoldRefusal.Cause? = nil) {
     refusals += 1
     refused = true
-    refusalNotice.report(cause)
-    var still = Transaction()
-    still.disablesAnimations = true
-    withTransaction(still) { progress = 1 }
-    withAnimation(.easeOut(duration: Tokens.Hold.refuseSeconds)) {
-      progress = 0
-    } completion: {
-      refused = false
-    }
+    if let cause { refusalNotice.report(cause) }
+    RefusedShake.drain($progress, $refused)
   }
 }
 
 /// How an action card looks in each state.
-private struct ActionCardFace: View {
+struct ActionCardFace: View {
   @Environment(\.isEnabled) private var enabled
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize

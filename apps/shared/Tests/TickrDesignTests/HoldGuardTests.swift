@@ -1,0 +1,169 @@
+import Foundation
+import Testing
+@testable import TickrDesign
+
+/// A repeated hold never acts on the card that came to stand under the finger.
+@MainActor
+@Suite struct HoldGuardTests {
+  static let start = Date(timeIntervalSince1970: 1_700_000_000)
+  static let place = CGRect(x: 0, y: 100, width: 300, height: 90)
+  private let close = UUID()
+  private let other = UUID()
+
+  private func at(_ seconds: Double) -> Date { Self.start.addingTimeInterval(seconds) }
+
+  @Test("A card that just appeared or moved takes no hold until it settled")
+  func settles() {
+    let holds = HoldGuard()
+    #expect(!holds.allows(close, in: Self.place, placed: at(0), since: at(0), at: at(Tokens.Hold.settleSeconds / 2)))
+    #expect(holds.allows(close, in: Self.place, placed: at(0), since: at(0), at: at(Tokens.Hold.settleSeconds)))
+  }
+
+  @Test("Another card in the place of a finished hold waits until the finger paused there; the same card does not")
+  func repeatedHold() {
+    let holds = HoldGuard()
+    holds.held(close, in: Self.place, at: at(0))
+    let moved = Self.place.offsetBy(dx: 0, dy: Self.place.height - 1)
+    let pause = Tokens.Hold.repeatSeconds
+    #expect(!holds.allows(other, in: moved, placed: at(-9), since: at(-9), at: at(pause - 1)))
+    #expect(holds.allows(close, in: Self.place, placed: at(-9), since: at(-9), at: at(pause - 1)))
+    holds.touched(other, in: moved, down: true, at: at(pause - 1))
+    #expect(!holds.allows(other, in: moved, placed: at(-9), since: at(-9), at: at(pause)),
+      "repeated without a pause it stays refused")
+    #expect(holds.allows(other, in: moved, placed: at(-9), since: at(-9), at: at(pause * 2 - 1)))
+  }
+
+  @Test("A card beside the place of a finished hold can be held at once")
+  func anotherPlace() {
+    let holds = HoldGuard()
+    holds.held(close, in: Self.place, at: at(0))
+    let below = Self.place.offsetBy(dx: 0, dy: Self.place.height + Tokens.Hold.touchReach + 1)
+    #expect(holds.allows(other, in: below, placed: at(-9), since: at(-9), at: at(1)))
+    holds.touched(other, in: below, down: true, at: at(2))
+    #expect(holds.allows(other, in: Self.place, placed: at(-9), since: at(-9), at: at(Tokens.Hold.repeatSeconds)),
+      "touched elsewhere")
+  }
+
+  @Test("Someone who keeps pressing gets through at the limit, counted from when the card stood there ready")
+  func limit() {
+    let holds = HoldGuard()
+    holds.held(close, in: Self.place, at: at(0))
+    let ready = 20.0
+    let end = ready + Tokens.Hold.repeatLimitSeconds
+    for second in stride(from: 1, to: end, by: 1) {
+      if second > ready { #expect(!holds.allows(other, in: Self.place, placed: at(ready), since: at(ready), at: at(second))) }
+      holds.touched(other, in: Self.place, down: true, at: at(second))
+    }
+    #expect(holds.allows(other, in: Self.place, placed: at(ready), since: at(ready), at: at(end)))
+  }
+
+  @Test("A card once pressed on purpose stays free: let go early, it can be held again at once")
+  func freed() {
+    let holds = HoldGuard()
+    holds.held(close, in: Self.place, at: at(0))
+    let paused = Tokens.Hold.repeatSeconds
+    #expect(holds.allows(other, in: Self.place, placed: at(0), since: at(0), at: at(paused)))
+    holds.touched(other, in: Self.place, down: true, at: at(paused))
+    #expect(holds.allows(other, in: Self.place, placed: at(0), since: at(0), at: at(paused + 1)))
+  }
+
+  @Test("A card that came near the held place after the hold waits too: a touch in the gap reaches it")
+  func gap() {
+    let holds = HoldGuard()
+    holds.held(close, in: Self.place, at: at(0))
+    let near = Self.place.offsetBy(dx: 0, dy: Self.place.height + 6)
+    #expect(!holds.allows(other, in: near, placed: at(1), since: at(1), at: at(2)), "it moved there")
+    #expect(holds.allows(other, in: near, placed: at(-9), since: at(1), at: at(2)), "it always stood there")
+  }
+
+  @Test("The wait starts when the finger leaves, however long it stayed after the hold's end")
+  func countsFromTheLift() {
+    let holds = HoldGuard()
+    let lift = Tokens.Hold.repeatLimitSeconds + 4
+    holds.fingerLanded(at: at(-2))
+    holds.held(close, in: Self.place, at: at(0))
+    func allowed(_ seconds: Double) -> Bool {
+      holds.allows(other, in: Self.place, placed: at(1), since: at(1), at: at(seconds))
+    }
+    #expect(!allowed(lift - 1), "the finger is still down")
+    holds.fingerLifted(at: at(lift))
+    #expect(!allowed(lift + Tokens.Hold.repeatSeconds - 1))
+    #expect(allowed(lift + Tokens.Hold.repeatSeconds))
+  }
+
+  @Test("A card that slides under a finger still down waits from the lift, not from when the held card left")
+  func cardRemovedUnderTheFinger() {
+    let holds = HoldGuard()
+    let (gone, lift) = (6.0, 9.0)
+    holds.fingerLanded(at: at(-1))
+    holds.touched(close, in: Self.place, down: true, at: at(-1))
+    holds.held(close, in: Self.place, at: at(0))
+    holds.touched(close, in: Self.place, down: false, at: at(gone))
+    holds.vanished(close, at: at(gone))
+    func allowed(_ seconds: Double) -> Bool {
+      holds.allows(other, in: Self.place, placed: at(gone), since: at(gone), at: at(seconds))
+    }
+    #expect(!allowed(lift - 0.1))
+    holds.fingerLifted(at: at(lift))
+    #expect(!allowed(lift + 0.5))
+    #expect(!allowed(lift + 2.8))
+    #expect(allowed(lift + Tokens.Hold.repeatSeconds))
+  }
+
+  @Test("A touch the system took away ends with the next landing, which starts the wait")
+  func cancelledTouch() {
+    let holds = HoldGuard()
+    holds.fingerLanded(at: at(-2))
+    holds.held(close, in: Self.place, at: at(0))
+    #expect(!holds.allows(other, in: Self.place, placed: at(1), since: at(1), at: at(20)))
+    holds.fingerLanded(at: at(20))
+    #expect(!holds.allows(other, in: Self.place, placed: at(1), since: at(1), at: at(21)))
+    holds.fingerLifted(at: at(21))
+    #expect(holds.allows(other, in: Self.place, placed: at(1), since: at(1), at: at(20 + Tokens.Hold.repeatSeconds)))
+  }
+
+  @Test("A card that leaves under the finger counts as held; one that leaves untouched does not")
+  func vanishes() {
+    let holds = HoldGuard()
+    func allowed(_ seconds: Double) -> Bool {
+      holds.allows(other, in: Self.place, placed: at(1), since: at(1), at: at(seconds))
+    }
+    holds.vanished(close, at: at(1))
+    #expect(allowed(2))
+    holds.fingerLanded(at: at(3))
+    holds.touched(close, in: Self.place, down: true, at: at(3))
+    holds.vanished(other, at: at(4))
+    #expect(allowed(4))
+    holds.vanished(close, at: at(4))
+    holds.fingerLifted(at: at(5))
+    #expect(!allowed(6))
+    #expect(allowed(5 + Tokens.Hold.repeatSeconds))
+  }
+
+  @Test("A card that leaves after the system took the touch away was not held: the next card is free")
+  func vanishesAfterACancel() {
+    let holds = HoldGuard()
+    holds.fingerLanded(at: at(0))
+    holds.touched(close, in: Self.place, down: true, at: at(0))
+    holds.fingerCancelled()
+    holds.vanished(close, at: at(1))
+    holds.fingerLanded(at: at(3))
+    #expect(holds.allows(other, in: Self.place, placed: at(1), since: at(1), at: at(3)))
+  }
+
+  @Test("A hold in one window says nothing about a card at the same frame of another")
+  func anotherWindow() {
+    let holds = HoldGuard()
+    let (first, second) = (HoldPlace(), HoldPlace())
+    let (panel, main) = (ObjectIdentifier(first), ObjectIdentifier(second))
+    func allowed(_ window: ObjectIdentifier, _ seconds: Double) -> Bool {
+      holds.allows(other, in: Self.place, of: window, placed: at(-9), since: at(-9), at: at(seconds))
+    }
+    let paused = Tokens.Hold.repeatSeconds
+    holds.held(close, in: Self.place, of: panel, at: at(0))
+    #expect(allowed(main, 1))
+    #expect(!allowed(panel, 1))
+    holds.touched(other, in: Self.place, of: main, down: true, at: at(paused - 1))
+    #expect(allowed(panel, paused), "a touch in the other window does not extend the wait")
+  }
+}
