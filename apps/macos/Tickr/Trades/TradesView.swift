@@ -446,7 +446,9 @@ private struct TradesTable: View {
     Card(L10n.Trades.tradesOfDay, trailing: { EmptyView() }, content: {
       if rows.isEmpty {
         Group {
-          if model.isLive {
+          if model.dayUnread {
+            unread
+          } else if model.isLive {
             EmptyState(L10n.Trades.noTradesToday)
           } else {
             EmptyState(L10n.Trades.noTradesOn(DayText.day(model.shownDay)), detail: L10n.Trades.noTradesOnDetail)
@@ -478,8 +480,24 @@ private struct TradesTable: View {
         .frame(height: tableHeight)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { cardWidth = $0 })
         #endif
+        // Only the open positions are known: the closed trades are missing from the table, not absent.
+        if let cause = model.dayUnreadCause {
+          ReadFailureNote(L10n.Trades.dayUnavailableDetail, detail: cause)
+        }
       }
     })
+  }
+
+  /// In place of the day's trades until they are read: a skeleton, or why they could not be read.
+  @ViewBuilder private var unread: some View {
+    if let cause = model.dayUnreadCause {
+      UnavailableState(L10n.Trades.dayUnavailable(DayText.day(model.shownDay)),
+        message: L10n.Trades.dayUnavailableDetail, cause: cause)
+    } else {
+      Skeleton(L10n.Trades.loadingDay(DayText.day(model.shownDay))) {
+        SkeletonRows(Tokens.Loading.manyRows, badge: true)
+      }
+    }
   }
 
   private var table: some View {
@@ -559,7 +577,7 @@ private struct TradesTable: View {
     // details could be read: a tap selects, and the chart is in the long-press menu.
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu)
     // iPadOS fills the selected row with the tint: at full strength it hid the row's own colours.
-    .tint(Palette.info.opacity(Tokens.Opacity.wash))
+    .tint(Palette.info.opacity(Tokens.Opacity.selectedRow))
     // As tall as every row: in the Mac's row height a trade was cut or left out with no sign of it.
     .onScrollGeometryChange(for: CGFloat.self) {
       $0.contentSize.height + $0.contentInsets.top + $0.contentInsets.bottom
@@ -583,7 +601,8 @@ private struct TradesTable: View {
   /// under the pointer, as the design's rows. Each cell's tint reaches half the gap to the next, so
   /// the row tints as one.
   private func cell(_ row: TradeRow, step: Int?, @ViewBuilder _ content: () -> some View) -> some View {
-    let lit = hovered == row.id
+    // The selected row has its own, stronger fill.
+    let lit = hovered == row.id && selection != row.id
     return content()
       #if os(iOS)
       // iPadOS writes a selected row's plain text in white, for a full tint; here the tint is a
