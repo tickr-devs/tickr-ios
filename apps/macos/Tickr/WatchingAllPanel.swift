@@ -39,6 +39,8 @@ private struct WatchingAllPresenter: ViewModifier {
         ZStack(alignment: .top) {
           if open {
             Palette.scrim.opacity(Tokens.Opacity.faint)
+              // To the screen's lower edge on an iPad, under its home indicator too.
+              .ignoresSafeArea(edges: .bottom)
               .contentShape(Rectangle())
               .onTapGesture { close() }
               .accessibilityHidden(true)
@@ -46,6 +48,7 @@ private struct WatchingAllPresenter: ViewModifier {
           }
           if open {
             WatchingAllPanel { close() }
+              .linkDownDimmed()
               .padding(.top, WatchingAllPanel.topInset)
               .padding([.horizontal, .bottom], Tokens.Space.l)
               .transition(AnyTransition.opacity
@@ -110,7 +113,11 @@ struct WatchingAllPanel: View {
     .frame(maxWidth: Self.width)
     // As tall as its rows up to the cap; the card hugs them, the rest above the cap scrolls.
     .tickrCard(radius: Tokens.Radius.large)
-    .shadow(color: Palette.scrim.opacity(Tokens.Opacity.border), radius: Self.shadowRadius, y: Self.shadowOffset)
+    // The panel's own shape casts the lift: a shadow on the content falls from every row and
+    // control inside it too, onto the panel.
+    .background(RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous)
+      .fill(Palette.surface)
+      .shadow(color: Palette.scrim.opacity(Tokens.Opacity.border), radius: Self.shadowRadius, y: Self.shadowOffset))
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
     .accessibilityLabel(Text(L10n.Watching.panelLabel))
