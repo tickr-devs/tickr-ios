@@ -78,6 +78,9 @@ import Testing
       """)
     #expect(sold.map(\.id) == ["journal-4"])
     #expect(sold.first?.text == "NVRA 40 @ 22.75" && sold.first?.note == nil && sold.first?.tone == .blue)
+    // Close all is the operator's own sale: nothing to explain. The bot's own forced one is.
+    #expect(Board.saleNote("operator-flatten") == nil)
+    #expect(Board.saleNote("session-flatten") != nil)
   }
 
   /// A sale still under way, or closed without a recorded fill, keeps each of its rows.

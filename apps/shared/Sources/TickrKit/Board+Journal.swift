@@ -64,10 +64,11 @@ extension Board {
       tone: exitKind(cause) == .ordinary ? .blue : closedTone(cause), sold: symbol, note: saleNote(cause))
   }
 
-  /// Why the shares were sold, in words; nil for an ordinary sale, which needs none.
+  /// Why the shares were sold, in words; nil for an ordinary sale (Close all is one too), which
+  /// needs none.
   static func saleNote(_ cause: String) -> String? {
     switch ExitReason(rawValue: cause) {
-    case .closed, .strategyExit, .operatorExit: nil
+    case .closed, .strategyExit, .operatorExit, .operatorFlatten: nil
     default: journalReason(cause)
     }
   }
