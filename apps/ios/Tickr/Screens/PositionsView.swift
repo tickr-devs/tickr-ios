@@ -532,8 +532,8 @@ private struct ProtectionCard: View {
         RowStack(alignment: .top, spacing: Tokens.Space.s) {
           figure(L10n.Positions.maxLoss,
             Risk.plannedLoss(entry: entry, stop: stop, quantity: position.quantity.value).map(Money.usd) ?? Format.missing)
-          figure(L10n.Positions.toStop, stop.map {
-            Percent.signed(fraction: ($0 - entry) / entry, fractionDigits: Self.percentDigits)
+          figure(L10n.Positions.toStop, Risk.toStop(last: marks?.last, stop: stop).map {
+            Percent.signed(fraction: $0, fractionDigits: Self.percentDigits)
           } ?? Format.missing)
           figure(L10n.Positions.excursion, excursion)
         }
