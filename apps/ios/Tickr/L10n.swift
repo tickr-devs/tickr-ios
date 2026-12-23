@@ -817,7 +817,7 @@ enum L10n {
       LocalizedStringResource("activity.notTaken", defaultValue: "Not taken", bundle: L10n.bundle)
     }
     static var journal: LocalizedStringResource {
-      LocalizedStringResource("activity.journal", defaultValue: "Activity", bundle: L10n.bundle)
+      LocalizedStringResource("activity.journal", defaultValue: "Events", bundle: L10n.bundle)
     }
     static var show: LocalizedStringResource {
       LocalizedStringResource("activity.show", defaultValue: "Show", bundle: L10n.bundle)
@@ -1950,6 +1950,9 @@ enum ChartText {
   static func rsi(_ period: Int) -> LocalizedStringResource {
     LocalizedStringResource("chart.indicator.rsi", defaultValue: "RSI\(period)")
   }
+  /// A study pane whose line has no value on the shown candles.
+  static let studyWaiting = LocalizedStringResource("chart.indicator.waiting",
+    defaultValue: "Not enough bars for this period")
   /// The line above the chart while no candle is read: how to move and read the chart.
   static let caption = LocalizedStringResource("chart.caption",
     defaultValue: "drag to scroll · pinch to zoom · touch and hold to read")

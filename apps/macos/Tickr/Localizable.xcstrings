@@ -3777,13 +3777,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not enough candles yet"
+            "value" : "Not enough bars for this period"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faltan velas"
+            "value" : "No hay velas suficientes para este período"
           }
         }
       }

@@ -654,13 +654,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activity"
+            "value" : "Events"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actividad"
+            "value" : "Eventos"
           }
         }
       }
@@ -3481,6 +3481,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VWAP"
+          }
+        }
+      }
+    },
+    "chart.indicator.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough bars for this period"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay velas suficientes para este período"
           }
         }
       }
