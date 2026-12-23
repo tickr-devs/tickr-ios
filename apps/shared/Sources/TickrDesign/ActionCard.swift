@@ -71,8 +71,9 @@ public struct ActionCard: View {
     }
   }
 
-  /// Runs `action` only while the card is ready. Hit testing stops a finger or the pointer, not
-  /// VoiceOver, Switch Control or the keyboard, so every way of acting goes through here.
+  /// Runs `action` only while the card is ready. A sent or done card still gets the finger, the
+  /// pointer, VoiceOver, Switch Control and the keyboard: this check, with `HoldCount.enabled` for
+  /// a hold, is all that keeps it from sending again, so every way of acting goes through here.
   static func act(_ phase: Phase, _ action: () -> Void) {
     guard phase == .ready else { return }
     action()
@@ -154,7 +155,7 @@ private struct ActionCardHold: View {
       .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place.moved(to: $0) }
       .onAppear { place.appeared() }
       .onDisappear { place.vanished() }
-      .watchesFingers()
+      .watchesFingers(for: place)
       .onChange(of: enabled && phase == .ready) { place.settle() }
       .focusable(enabled && phase == .ready)
       .holdKeys([.space, .return], count)

@@ -27,7 +27,7 @@ struct ActionCardTap: View {
       .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place.moved(to: $0) }
       .onAppear { place.appeared() }
       .onDisappear { place.vanished() }
-      .watchesFingers()
+      .watchesFingers(for: place)
       .onChange(of: enabled && phase == .ready) { place.settle() }
       #if os(iOS)
       .sensoryFeedback(.warning, trigger: refusals)
@@ -35,17 +35,23 @@ struct ActionCardTap: View {
   }
 
   private func tapped() {
-    guard phase == .ready else { return }
-    // A quick tap can act before the style reports it as pressed, so the place is asked here too.
-    let meant = !stray && place.allows()
+    let strayed = stray
     stray = false
-    guard meant else {
-      place.touched(down: false)
-      refusals += 1
-      refused = true
-      return RefusedShake.drain($progress, $refused)
-    }
+    // A quick tap can act before the style reports it as pressed, so the place is asked here too.
+    guard !Self.act(phase, stray: strayed, allowed: place.allows, action) else { return }
+    place.touched(down: false)
+    refusals += 1
+    refused = true
+    RefusedShake.drain($progress, $refused)
+  }
+
+  /// A tap that ended on a ready card: runs `action` unless the press began astray or its place
+  /// does not take it now. Returns false when it refused; a card that is not ready does neither.
+  static func act(_ phase: ActionCard.Phase, stray: Bool, allowed: () -> Bool, _ action: () -> Void) -> Bool {
+    guard phase == .ready else { return true }
+    guard !stray, allowed() else { return false }
     ActionCard.act(phase, action)
+    return true
   }
 }
 
