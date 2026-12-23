@@ -882,7 +882,7 @@ private struct Pipeline: View {
         Text(verbatim: Format.missing)
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
-          .tip(stage.note.map { Text(verbatim: $0) } ?? Text(L10n.Flow.notReported))
+          .plainTip(stage.note ?? String(localized: L10n.Flow.notReported))
       }
       outLine(stage)
       let here = stage.id.flowStage.map { flowStage in
@@ -1253,10 +1253,10 @@ private struct PositionDetail: View {
       tile(Text(L10n.Position.sharesTile),
         value: String(localized: L10n.Position.quantityAt(Format.quantity(row.quantity), Format.price(row.entry))))
       tile(nowCaption, value: [price, result].joined(separator: Format.itemSeparator), muted: stale)
-        .tip(stale ? row.lastBarAt.map { Text(L10n.Position.staleHelp(Format.marketMinute($0))) }
-          ?? Text(L10n.Position.lastBarClose) : Text(L10n.Position.now))
+        .plainTip(stale ? row.lastBarAt.map { L10n.Position.staleHelp(Format.marketMinute($0)) }
+          ?? L10n.Position.lastBarClose : L10n.Position.now)
       tile(Text(L10n.Position.maxLossTile), value: maxLoss ?? Format.missing)
-        .tip(Text(L10n.Position.maxLossHelp))
+        .plainTip(L10n.Position.maxLossHelp)
     }
   }
 
@@ -1540,7 +1540,7 @@ private struct RiskRoomCard: View {
         let records = model.shownReconcile
         StatLine(L10n.RiskRoom.recordsAgree, value: records.value ?? Format.missing,
           color: records.agrees.map { $0 ? Palette.profitText : Palette.warningText } ?? Palette.textQuaternary)
-          .tip(records.note.map { Text(verbatim: $0) } ?? Text(L10n.RiskRoom.recordsAgree))
+          .plainTip(records.note ?? String(localized: L10n.RiskRoom.recordsAgree))
       }
       if let size = model.watching?.latestSize {
         EntrySizingSummary(sizing: EntrySizing(size: size, configured: nil, text: .money))

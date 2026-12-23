@@ -3,31 +3,6 @@
 import Foundation
 
 extension L10n {
-  /// A cause the API writes itself (`<field>_codes`). nightly_refused (values: detail)
-  static var proseReasonNightlyRefused: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.nightly_refused",
-      defaultValue: "The nightly data refresh stopped: {detail}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). no_status_file
-  static var proseReasonNoStatusFile: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.no_status_file",
-      defaultValue: "The bot has not written its status yet", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). status_file_invalid (values: detail)
-  static var proseReasonStatusFileInvalid: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.status_file_invalid",
-      defaultValue: "The bot's status file is invalid: {detail}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). status_from_future
-  static var proseReasonStatusFromFuture: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.status_from_future",
-      defaultValue: "The bot's status is dated in the future", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). account_file_invalid (values: detail)
-  static var proseReasonAccountFileInvalid: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.account_file_invalid",
-      defaultValue: "The bot's account file is invalid: {detail}", bundle: bundle)
-  }
   /// A cause the API writes itself (`<field>_codes`). quotes_file_invalid (values: detail)
   static var proseReasonQuotesFileInvalid: LocalizedStringResource {
     LocalizedStringResource("kit.prose.quotes_file_invalid",
@@ -383,5 +358,30 @@ extension L10n {
   static var proseReasonIdeaNameWrong: LocalizedStringResource {
     LocalizedStringResource("kit.prose.idea_name_wrong",
       defaultValue: "The strategy idea's name {name} is not like name-v1", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). version_not_whole (values: version)
+  static var proseReasonVersionNotWhole: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.version_not_whole",
+      defaultValue: "A strategy's version {version} is not a whole number", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). no_strategy_named (values: strategy)
+  static var proseReasonNoStrategyNamed: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.no_strategy_named",
+      defaultValue: "No strategy folder named {strategy}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). advisor_refused (values: detail)
+  static var proseReasonAdvisorRefused: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.advisor_refused",
+      defaultValue: "The advisor's answer failed the checks: {detail}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). command_after_stop
+  static var proseReasonCommandAfterStop: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.command_after_stop",
+      defaultValue: "Read after the bot was told to stop: the bot is stopping", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). close_in_progress
+  static var proseReasonCloseInProgress: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.close_in_progress",
+      defaultValue: "A close is in progress; stop the bot again after it completes", bundle: bundle)
   }
 }
