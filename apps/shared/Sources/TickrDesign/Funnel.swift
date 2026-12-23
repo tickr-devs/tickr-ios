@@ -22,7 +22,7 @@ public extension PipelineStage {
   }
 }
 
-/// One stage of a funnel drawing: its colour, what it shows and what stands beside its count.
+/// One stage of a funnel drawing: its colour, what it shows and how many symbols it dropped.
 public struct FunnelStage: Identifiable, Hashable, Sendable {
   public let stage: PipelineStage
   /// Fill of its ring and bar: `stage.fill` while healthy, the state's tone otherwise
@@ -34,24 +34,18 @@ public struct FunnelStage: Identifiable, Hashable, Sendable {
   public let count: Int?
   /// What it shows ("412", "OK"); nil while the bot does not report it (a dash, the ring faint).
   public let value: String?
-  /// Beside the value, what explains the next count ("−7 · 5 wait", "8 buys"): pink where the
-  /// stage dropped symbols; nil when nothing does (`FunnelCounts.note`).
-  public let note: String?
-  public let drops: Bool
+  /// Symbols it dropped today ("−144", pink); nil when none.
+  public let dropped: Int?
 
   public var id: PipelineStage { stage }
 
-  public init(
-    stage: PipelineStage, color: Color, text: Color, count: Int?, value: String?, note: String? = nil,
-    drops: Bool = false
-  ) {
+  public init(stage: PipelineStage, color: Color, text: Color, count: Int?, value: String?, dropped: Int? = nil) {
     self.stage = stage
     self.color = color
     self.text = text
     self.count = count
     self.value = value
-    self.note = note
-    self.drops = drops
+    self.dropped = dropped
   }
 }
 
@@ -127,7 +121,7 @@ public struct FunnelRings: View {
 }
 
 /// A stage of the funnel sheet (IOS2Funnel): its name in its colour, its bar centred in the row and
-/// as wide as its count against the widest stage's, then its value and its note ("−144").
+/// as wide as its count against the widest stage's, then its value and what it dropped ("−144").
 /// The names and the values of every row of `stages` line up in columns as wide as the widest of
 /// each; at large text sizes the name takes a line over the bar. VoiceOver reads the row as one.
 public struct FunnelBarRow: View {
@@ -136,7 +130,8 @@ public struct FunnelBarRow: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var grown = false
 
-  /// Between the value and its note for VoiceOver.
+  /// Before a dropped count ("−144"), and between the value and it for VoiceOver.
+  static let minus = "\u{2212}"
   static let separator = ", "
 
   public init(_ stage: FunnelStage, in stages: [FunnelStage]) {
@@ -191,10 +186,10 @@ public struct FunnelBarRow: View {
         .font(Tokens.Typography.figure)
         .foregroundStyle(stage.value == nil ? Palette.textQuaternary : Palette.textPrimary)
         .contentTransition(.numericText())
-      if let note = stage.note {
-        Text(verbatim: note)
+      if let dropped = stage.dropped {
+        Text(verbatim: Self.minus + dropped.formatted())
           .font(Tokens.Typography.annotation)
-          .foregroundStyle(stage.drops ? Palette.droppedText : Palette.textTertiary)
+          .foregroundStyle(Palette.droppedText)
       }
     }
     .fixedSize()
@@ -227,6 +222,7 @@ public struct FunnelBarRow: View {
 
   private var accessibilityValue: String {
     let shown = stage.value ?? Money.missing
-    return [shown, stage.note].compactMap { $0 }.joined(separator: Self.separator)
+    guard let dropped = stage.dropped else { return shown }
+    return shown + Self.separator + Self.minus + dropped.formatted()
   }
 }

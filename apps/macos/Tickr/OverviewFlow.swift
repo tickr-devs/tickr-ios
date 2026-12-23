@@ -28,6 +28,16 @@ enum FlowStages {
     }
   }
 
+  /// How many symbols each stage of a funnel dropped of the one before it (`counts` in stage
+  /// order): nil for the first, for a stage whose count or whose previous count is not known, and
+  /// where nothing was dropped (a later read can count more than an earlier one).
+  static func dropped(_ counts: [Int?]) -> [Int?] {
+    counts.indices.map { index in
+      guard index > 0, let before = counts[index - 1], let count = counts[index], before > count else { return nil }
+      return before - count
+    }
+  }
+
   /// A recorded day's reconcile stage, from its clean-day verdict (the bot keeps only the latest
   /// reconciliation, so the day's flow has none): a mismatch the journal recorded, else a match
   /// when the day had reconciliation passes; unknown, with the cause, while the verdict is.
