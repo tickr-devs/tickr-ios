@@ -248,8 +248,10 @@ extension HomeView {
     if let stopped = model.stoppedPositions {
       // Positions open and nobody watching them (boards IOSHome, PUnattended): the bot's last
       // knowledge of them in place of the live rows, with Start bot. The headline above says why
-      // and since when; while the link is down there is none and the panel keeps its own heading.
-      StoppedPositionsPanel(stopped, showsHeading: model.fetchError != nil) { StartBotCard() }
+      // and since when. The panel keeps its own heading where the headline says something else:
+      // the link is down, or the stopped bot left a position without a verified stop.
+      let headlineSaysStopped = stopped.reason != .stopped || model.headline.botDown
+      StoppedPositionsPanel(stopped, showsHeading: model.fetchError != nil || !headlineSaysStopped) { StartBotCard() }
         .tourTarget(.position)
         .rise(step: Order.positions.rawValue)
     } else {

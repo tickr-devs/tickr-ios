@@ -6,7 +6,8 @@ import Testing
 @Suite struct UnattendedTests {
   /// The stopped-with-a-position fixture with its state, staleness and positions changed.
   private static func response(
-    state: String = "stopped", stale: Bool = true, positions: Int = 1, entries: Bool = false
+    state: String = "stopped", stale: Bool = true, positions: Int = 1, entries: Bool = false,
+    stop: String? = nil, runStartedAt: String? = nil
   ) throws -> StatusResponseV1 {
     var json = try #require(JSONSerialization.jsonObject(
       with: fixture("status-response-v1.stopped-left-open.json")) as? [String: Any])
@@ -14,7 +15,12 @@ import Testing
     let open = try #require((status["positions"] as? [[String: Any]])?.first)
     status["bot_state"] = state
     status["positions"] = (0..<positions).map { index in
-      open.merging(["symbol": index == 0 ? "ABCD" : "EFGH"]) { $1 }
+      var position = open.merging(["symbol": index == 0 ? "ABCD" : "EFGH"]) { $1 }
+      if let stop, var held = position["stop"] as? [String: Any] {
+        held["state"] = stop
+        position["stop"] = held
+      }
+      return position
     }
     if positions == 0 { status["position"] = NSNull() }
     if entries {
@@ -24,6 +30,10 @@ import Testing
     }
     json["status"] = status
     json["stale"] = stale
+    if let runStartedAt, var schedule = json["schedule"] as? [String: Any] {
+      schedule["run_started_at"] = runStartedAt
+      json["schedule"] = schedule
+    }
     return try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: json))
   }
 
@@ -42,6 +52,33 @@ import Testing
     #expect(try Self.response(stale: false, positions: positions).pricesStand)
     #expect(try Self.response(state: "running", positions: positions).pricesStand)
     #expect(try !Self.response(state: "running", stale: false, positions: positions).pricesStand)
+  }
+
+  @Test("Prices stand while the bot has no status")
+  func pricesStandWithoutStatus() throws {
+    let none = try Wire.decoder().decode(StatusResponseV1.self, from: fixture("status-response-v1.unavailable.json"))
+    #expect(none.status == nil && none.pricesStand)
+  }
+
+  @Test("A stopped bot that left a position without a verified stop: the missing stop's own alarm speaks",
+    arguments: ["missing", "unknown", "pending"])
+  func stoppedWithoutAStop(stop: String) throws {
+    let response = try Self.response(positions: 2, stop: stop)
+    let now = try Self.soon(response)
+    #expect(Headline.botDown(response: response, run: nil, now: now) == nil)
+    let headline = Headline.make(response: response, readFailed: false, now: now)
+    #expect(headline.severity == .alarm && headline.text.contains("ABCD"))
+    #expect(StoppedPositions.make(unattended: response)?.reason == .stopped, "the panel still says it stopped")
+  }
+
+  @Test("Stopped before a run that was due and did not start: the alarm stays", arguments: [0, 1])
+  func didNotStart(positions: Int) throws {
+    // The same New York day as the stop, a little after it.
+    let response = try Self.response(positions: positions, runStartedAt: "2026-11-16T15:30:00.000Z")
+    let now = try Self.soon(response)
+    #expect(response.silent)
+    #expect(Headline.botDown(response: response, run: .silent(start: nil), now: now) == nil)
+    #expect(Headline.make(response: response, readFailed: false, now: now).severity == .alarm)
   }
 
   @Test("Stopped with a position: amber, since when and how many, however old the status is", arguments: [false, true])
@@ -72,6 +109,7 @@ import Testing
     #expect(headline.severity == .alarm)
     #expect(headline.detail == "1 position open")
     #expect(!headline.saysEntryBlock)
+    #expect(!headline.botDown, "it gives no time, so the status's age stays beside it")
   }
 
   @Test("A running bot with a fresh status is not down")
@@ -96,7 +134,7 @@ import Testing
   @Test("Stopped today with nothing open: amber; its working entry orders are said")
   func stoppedFlat() throws {
     let flat = try Self.response(positions: 0)
-    let headline = try #require(Headline.botDown(response: flat, run: .silent(start: nil), now: Self.soon(flat)))
+    let headline = try #require(Headline.botDown(response: flat, run: nil, now: Self.soon(flat)))
     #expect(headline.severity == .attention)
     #expect(try headline.detail == "\(Self.since(flat)) · no open position")
     let entries = try Self.response(positions: 0, entries: true)

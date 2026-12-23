@@ -1,0 +1,150 @@
+import SwiftUI
+import TickrDesign
+import TickrKit
+
+/// Heights of the chart's panes, in points: the standard ones unless fitted to the screen.
+struct PaneHeights: Equatable {
+  /// The price pane's standard height.
+  static let standardPrice: CGFloat = 300
+  /// Each study pane's standard height.
+  static let standardPane: CGFloat = 72
+
+  var price = Self.standardPrice
+  var pane = Self.standardPane
+
+  /// Height a study pane needs for its names and two labels on its scale.
+  static let roomyPane: CGFloat = 56
+  /// The study panes are too low for their names above the lines and two labels on the scale.
+  var isSmall: Bool { pane < Self.roomyPane }
+
+  /// The price pane and `panes` study panes together.
+  func total(panes: Int) -> CGFloat { price + pane * CGFloat(panes) }
+}
+
+/// The whole-screen chart's sizes from the screen's.
+enum FullChartFit {
+  /// Most of the panes' room the study panes take together: the price keeps the rest.
+  static let paneShare = 0.4
+  /// Least room the panes are fitted to, in points: a turn may offer none on its way, and the
+  /// price scale divides by its pane's height.
+  static let leastRoom: CGFloat = 1
+  /// The side column opens by itself on a screen at least this long, in points: every iPhone but
+  /// a folded Duo and the smallest, where it would take a third of the chart.
+  static let sideLength: CGFloat = 700
+
+  /// The heights of the price pane and `panes` study panes that together fill `room`, never more.
+  static func heights(room: CGFloat, panes: Int) -> PaneHeights {
+    let room = max(leastRoom, room)
+    guard panes > 0 else { return PaneHeights(price: room) }
+    let pane = min(PaneHeights.standardPane, (room * paneShare / CGFloat(panes)).rounded(.down))
+    return PaneHeights(price: room - pane * CGFloat(panes), pane: pane)
+  }
+
+  /// Whether the side column is open on a screen `screenLength` points long until the person
+  /// chooses.
+  static func opensSide(screenLength: CGFloat) -> Bool { screenLength >= sideLength }
+}
+
+/// The whole-screen chart's top line on the iPhone: the ×, the symbol with its price (a tap opens
+/// the day's symbols), the shown candles' figures and the live mark.
+struct FullChartTopLine: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.readFailureContext) private var readContext
+  @State private var choosing = false
+  let chart: ChartModel
+  let url: URL?
+  let close: @MainActor () -> Void
+
+  var body: some View {
+    FullChartBar(
+      symbol: chart.symbol,
+      stats: FullChartStats(candles: chart.drawnCandles ?? [], previousClose: chart.previousClose, quote: chart.quote),
+      choosing: $choosing, close: close
+    ) {
+      ChartQuote(chart: chart, figure: Tokens.Typography.calloutMono.bold())
+    } symbols: { popover in
+      FullChartSymbolList(symbols: chart.symbols, selected: chart.symbol, open: Set(chart.openSymbols),
+        popover: popover, pick: { symbol in
+        if let url { Task { await chart.show(symbol: symbol, from: url) } }
+      }, close: { choosing = false })
+    } status: {
+      HStack(spacing: Tokens.Space.s) {
+        // The link's state stands here, never over the chart, which is fitted to the height.
+        ConnectionPrompt()
+        BotDownPill(saysDetail: false)
+        // Never "Live" while the link to the bot is down: the price then stands still.
+        // Nor while no candle is drawn or the bot is stopped or silent: nothing on screen is live then.
+        if chart.isToday, chart.drawnCandles != nil, !app.pricesStand, readContext?.connectionDown != true {
+          ChartLiveMark(chart: chart, clock: true)
+        }
+        if app.connection.showsDemo { EnvironmentBadge.demoDay }
+      }
+    }
+    .padding(.horizontal, Tokens.Space.s)
+    .overlay(alignment: .bottom) { FullChartRule() }
+  }
+}
+
+/// "● Live" while the shown day is today: one pulse per new minute bar of the shown symbol (a
+/// real read), still in between. With `clock`, New York's time after it, on the bot's clock.
+struct ChartLiveMark: View {
+  @Environment(AppModel.self) private var app
+  let chart: ChartModel
+  var clock = false
+
+  var body: some View {
+    HStack(spacing: Tokens.Space.xs) {
+      PulseDot(Palette.accent, size: Tokens.Size.dotSmall, event: chart.series?.candles.last?.start)
+      if clock {
+        TimelineView(.everyMinute) { tick in
+          Text(FullChartWords.liveAt(ClockText.minutes(app.botTime(tick.date))))
+        }
+      } else {
+        Text(ChartText.live)
+      }
+    }
+    .font(Tokens.Typography.annotation)
+    .foregroundStyle(Palette.textTertiary)
+    .fixedSize()
+  }
+}
+
+/// The last price and its change: on today's one-day chart from the previous close
+/// (`DayChange`, as Webull shows a day's change), else from the shown range's first open.
+struct ChartQuote: View {
+  let chart: ChartModel
+  /// The price's font.
+  let figure: Font
+
+  var body: some View {
+    if let candles = chart.drawnCandles, let first = candles.first, let last = candles.last {
+      // The live bid where the bot's quotes have one (today, one day shown), else the last close.
+      let price = (chart.range == .oneDay ? chart.livePrice : nil) ?? last.close
+      let day = chart.range == .oneDay
+        ? DayChange.fraction(price: Money.decimal(price), previousClose: chart.previousClose) : nil
+      let fromOpen = first.open == 0 ? 0 : Money.decimal((price - first.open) / first.open)
+      let change = day ?? fromOpen
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        Text(verbatim: Money.price(price))
+          .font(figure)
+          .contentTransition(.numericText(value: price))
+        Text(verbatim: Percent.signed(fraction: change))
+          .font(Tokens.Typography.captionMono)
+      }
+      .fixedSize()
+      .foregroundStyle(Palette.result(change))
+      .accessibilityElement(children: .combine)
+    } else {
+      // The price and change in their own fonts, as skeleton: the same height and place.
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        Text(verbatim: Money.price(SkeletonSample.price))
+          .font(figure)
+          .skeleton(true, .value)
+        Text(verbatim: Percent.signed(fraction: SkeletonSample.change))
+          .font(Tokens.Typography.captionMono)
+          .skeleton(true)
+      }
+      .fixedSize()
+    }
+  }
+}
