@@ -2,8 +2,8 @@ import FactoryTesting
 import Foundation
 import Synchronization
 import Testing
-import TickrKit
 @testable import TickrDesign
+import TickrKit
 @testable import TickrScreens
 
 /// A live socket's dialer that records each upgrade and answers none: every socket ends at once,
