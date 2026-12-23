@@ -66,7 +66,7 @@ struct FlowChips: View {
   var body: some View {
     ChipsMarquee(
       items: chips, moving: moving, leastChipWidth: Tokens.Size.flowChip, hint: { L10n.Common.openOnChart($0.symbol) },
-      help: { Text(verbatim: FlowChip.help($0)) },
+      help: { FlowChip.help($0) },
       // A symbol the universe left out has no chart to open.
       opens: { $0.excludedCause == nil },
       open: { chip in
@@ -241,7 +241,7 @@ struct WatchingRow: View {
             .font(Tokens.Typography.captionMono)
             .foregroundStyle(Palette.textPrimary)
             .contentTransition(.numericText())
-            .tip(Text(L10n.Position.bid))
+            .plainTip(L10n.Position.bid)
         }
         quoteAge
       }
@@ -267,7 +267,7 @@ struct WatchingRow: View {
               figures
             }
           }
-          .tip(Text(verbatim: check.note))
+          .plainTip(check.note)
         } else {
           // No failed check: what the record holds and lacks, in place of the check.
           Text(verbatim: state)
@@ -301,11 +301,11 @@ struct WatchingRow: View {
     return Group {
       if let age = row.quoteAgeSeconds?.value {
         Text(L10n.Format.seconds(Money.plain(age, fractionDigits: WatchingRow.ageDigits)))
-          .tip(Text(L10n.Watching.quoteAgeHelp(decided)))
+          .plainTip(L10n.Watching.quoteAgeHelp(decided))
       } else {
         Text(verbatim: Format.missing)
-          .tip(Text(verbatim: [row.quoteAgeCauseText, String(localized: L10n.Watching.decidedAt(decided))]
-            .compactMap { $0 }.joined(separator: Format.lineSeparator)))
+          .plainTip([row.quoteAgeCauseText, String(localized: L10n.Watching.decidedAt(decided))]
+            .compactMap { $0 }.joined(separator: Format.lineSeparator))
       }
     }
     .font(Tokens.Typography.annotation)
@@ -327,7 +327,7 @@ struct WatchingRow: View {
     }
     .frame(height: Tokens.Size.barThin)
     .animation(reduceMotion ? nil : Tokens.Motion.live, value: share)
-    .tip(WatchingCheck.scale(row, prices: .money).map { Text(verbatim: $0) } ?? Text(L10n.Watching.closeness))
+    .plainTip(WatchingCheck.scale(row, prices: .money) ?? String(localized: L10n.Watching.closeness))
     .accessibilityLabel(Text(L10n.Watching.closeness))
     .accessibilityValue(Text(share, format: .percent))
   }

@@ -269,6 +269,12 @@ GROUPS = [
                 "El stop de protección se rechazó tras los reintentos: cerrando la posición",
             ),
             (
+                "stops_refused",
+                "{broker} did not confirm stops on {trades} {trades#trade|trades} in a row",
+                "{broker} no confirmó los stops de {trades} "
+                "{trades#operación seguida|operaciones seguidas}",
+            ),
+            (
                 "exit_refused_no_stop",
                 "The close was refused and there is NO broker stop: "
                 "close the position in the {broker} app",
@@ -583,15 +589,6 @@ GROUPS = [
                 "PRICE_OUTSIDE_WINDOW",
                 "Ask {ask} outside the entry range {entry_low}–{limit}",
                 "Ask {ask} fuera del rango de entrada {entry_low}–{limit}",
-            ),
-            (
-                "PRICE_COLLAR_BREACH",
-                "Limit {limit} is {bar_distance} from the last bar's close {bar_close} (maximum "
-                "{bar_max}) and {quote_distance} from the previous ask {previous_ask} (maximum "
-                "{quote_max}); a maximum of 0 is off",
-                "El límite {limit} está a {bar_distance} del cierre de la última barra "
-                "{bar_close} (máximo {bar_max}) y a {quote_distance} del ask anterior "
-                "{previous_ask} (máximo {quote_max}); un máximo de 0 está desactivado",
             ),
             (
                 "QUANTITY_NOT_WHOLE",
@@ -1336,31 +1333,6 @@ GROUPS = [
                 "El registro del watchdog no se puede leer ({error})",
             ),
             (
-                "sleep_check_failed",
-                "The sleep check could not run ({error})",
-                "No se pudo comprobar el reposo ({error})",
-            ),
-            (
-                "sleep_check_exited",
-                "The sleep check ended with code {code}",
-                "La comprobación del reposo terminó con el código {code}",
-            ),
-            (
-                "restart_command_exited",
-                "The start command ended with code {code}",
-                "El comando de inicio terminó con el código {code}",
-            ),
-            (
-                "restart_command_failed",
-                "The start command failed ({error})",
-                "El comando de inicio falló ({error})",
-            ),
-            (
-                "restart_refused_operator_stop",
-                "You had stopped the bot: the watchdog never starts it then",
-                "Usted había detenido el bot: el watchdog nunca lo inicia entonces",
-            ),
-            (
                 "nightly_in_session",
                 "Refused during the bot's trading day",
                 "Rechazado durante la jornada de trading del bot",
@@ -1369,6 +1341,11 @@ GROUPS = [
                 "nightly_low_disk",
                 "Only {free_mb} MB free on disk, the refresh needs {min_mb} MB",
                 "Solo {free_mb} MB libres en disco, la actualización necesita {min_mb} MB",
+            ),
+            (
+                "nightly_settings_unfit",
+                "Refused: the setting {setting} ({value}) does not fit the bot's {other} ({limit})",
+                "Rechazado: el ajuste {setting} ({value}) no es compatible con {other} ({limit}) del bot",
             ),
             (
                 "nightly_no_pool",
@@ -2014,6 +1991,16 @@ GROUPS = [
                 "command_expired",
                 "Expired: requested {seconds}\u00a0s ago (limit {limit}\u00a0s)",
                 "Vencido: solicitado hace {seconds}\u00a0s (límite {limit}\u00a0s)",
+            ),
+            (
+                "command_superseded",
+                "Not applied: you asked to resume entries after it",
+                "No se aplicó: después pediste reanudar las entradas",
+            ),
+            (
+                "command_withdrawn",
+                "Not applied: the bot was started again before it read this",
+                "No se aplicó: el bot se volvió a arrancar antes de leerlo",
             ),
             (
                 "not_for_bot",

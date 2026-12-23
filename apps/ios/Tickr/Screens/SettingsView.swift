@@ -131,18 +131,30 @@ struct SettingsView: View {
     }
   }
 
+  /// The bot's state as the card's row says it. A bot that went silent is never called running on
+  /// its last word: off by its schedule, or not reporting. A stopped bot writes no more statuses,
+  /// so its last one still holds.
+  private func stateSaid(_ status: StatusV1) -> (title: String, tone: Tone) {
+    let title = String(localized: status.botState.title).localizedCapitalized
+    guard status.botState != .stopped else { return (title, .neutral) }
+    if let calm = model.botRun?.shortText { return (calm, .neutral) }
+    guard model.response?.stale == false else { return (String(localized: L10n.Settings.notReported), .warning) }
+    guard status.botState == .running else { return (title, .neutral) }
+    return (title, status.entryStop ? .warning : .profit)
+  }
+
   /// The bot as on the design: its state with what it holds and a Stop that opens bot control
   /// (where the stop is confirmed), the configuration file, then the trading gate and strategy.
   private func botCard(_ status: StatusV1) -> some View {
     SettingsCard(L10n.Settings.bot) {
       let running = status.botState == .running
       let paused = running && status.entryStop
+      let said = stateSaid(status)
       // The state as a row's title, in sentence case ("Running"); amber with entries paused, which
       // its line says ("1 open · new entries paused", board PCalSettings): a longer title stacked
       // the row.
-      SettingsRow(Text(verbatim: String(localized: status.botState.title).localizedCapitalized),
-        systemImage: Self.stateSymbol, tone: paused ? .warning : running ? .profit : .neutral) {
-        StatusPill(status.botState.title, tone: paused ? .warning : running ? .accent : .neutral,
+      SettingsRow(Text(verbatim: said.title), systemImage: Self.stateSymbol, tone: said.tone) {
+        StatusPill(verbatim: said.title, tone: said.tone == .profit ? .accent : said.tone,
           live: running && model.response?.stale == false, event: status.botState)
       } subtitle: {
         let holds = status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count)
@@ -242,7 +254,7 @@ struct SettingsView: View {
     if model.response == nil { return (L10n.Settings.connecting, .neutral) }
     // Off by the schedule (mockup v190, page p-off): the API answers and the bot's silence is expected.
     if model.botRun?.calm == true { return (L10n.Settings.connected, .profit) }
-    if model.status == nil || model.response?.stale == true { return (L10n.Settings.notCurrent, .warning) }
+    if model.status == nil || model.response?.silent == true { return (L10n.Settings.notCurrent, .warning) }
     return (L10n.Settings.connected, .profit)
   }
 }

@@ -43,13 +43,14 @@ struct StopChoicePane: View {
         .foregroundStyle(Palette.textTertiary)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-      answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen, done: CommandCardText.stopDone,
-        detail: StopText.leaveOpenDetail, symbol: Self.leaveSymbol, tone: .warning, press: .tap)
-        .accessibilityIdentifier(AccessibilityID.stopLeaveOpen)
+      // Close and stop stands first: the sheet's Stop was held where the second answer stands.
       answer(.stopBotMode(.closeAndStop), title: StopText.closeAndStop, done: CommandCardText.closeAllDone(symbols.count),
         detail: StopText.closeAndStopDetail(list), symbol: Self.closeSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.closeAllSeconds))
         .accessibilityIdentifier(AccessibilityID.stopCloseAndStop)
+      answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen, done: CommandCardText.stopDone,
+        detail: StopText.leaveOpenDetail, symbol: Self.leaveSymbol, tone: .warning, press: .tap)
+        .accessibilityIdentifier(AccessibilityID.stopLeaveOpen)
       Button(role: .cancel, action: cancel) {
         Text(L10n.Common.cancel)
           .frame(maxWidth: .infinity)
@@ -65,7 +66,8 @@ struct StopChoicePane: View {
   ) -> some View {
     let phase = model.phase(command)
     return ActionCard(Text(title), done: Text(done), consequence: Text(detail), symbol: symbol, tone: tone,
-      press: press, phase: phase) { send(command) }
+      press: press, phase: phase,
+      afterHold: command == .stopBotMode(.leaveOpen) ? .welcomes : .waitsAtTheFinger) { send(command) }
       .disabled(phase == .ready && !model.canCommand)
   }
 }
