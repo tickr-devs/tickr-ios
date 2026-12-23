@@ -18,7 +18,9 @@ struct ActionCardTap: View {
   var body: some View {
     Button(action: tapped) { content.title }
       .buttonStyle(ActionCardTapStyle(content: content, phase: phase, progress: progress, refused: refused) { down in
-        if down { stray = !place.allows() }
+        // Over with the press: a quick tap acts before it is reported as down, and what is noted then
+        // must not refuse the next one.
+        stray = down && !place.allows()
         place.touched(down: down)
       })
       .modifier(RefusedShake(refusals: refusals))
