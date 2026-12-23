@@ -42,11 +42,13 @@ struct LabView: View {
           day: model.isLive ? nil : model.shownDay)
           .rise(step: Order.refusals.rawValue)
       } else {
-        NoStatusCard(title: L10n.Lab.title)
+        NoStatusCard(title: L10n.Lab.title) { SkeletonLines(Tokens.Loading.lines, leadingValue: true) }
       }
     }
-    // A recorded day's cards take its skeleton's place without rising (design-system "Loading").
-    .loadsInPlace(model.isLive || lab.pastDay?.day == model.shownDay || lab.pastDayFailure != nil)
+    // The first status and a recorded day's cards take their skeleton's place without rising
+    // (design-system "Loading").
+    .loadsInPlace(model.firstReadDone
+      && (model.isLive || lab.pastDay?.day == model.shownDay || lab.pastDayFailure != nil))
     .task(id: sessionKey) { await load() }
     .task(id: followKey) {
       guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
