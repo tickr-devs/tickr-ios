@@ -77,7 +77,7 @@ struct SessionSection: View {
         SettingsRow(L10n.Risk.lastEntry, systemImage: Self.lastEntrySymbol, tone: .info) {
           Text(L10n.Risk.beforeClose(session.lastEntryMinutesBeforeClose))
         }
-        SettingsRow(L10n.Risk.flatten, systemImage: Self.flattenSymbol, tone: .loss) {
+        SettingsRow(L10n.Risk.flatten, systemImage: Self.flattenSymbol, tone: .neutral) {
           Text(L10n.Risk.beforeClose(session.flattenMinutesBeforeClose))
         }
       }

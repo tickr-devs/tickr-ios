@@ -8276,13 +8276,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close all"
+            "value" : "Bot sells everything"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar todo"
+            "value" : "El bot vende todo"
           }
         }
       }

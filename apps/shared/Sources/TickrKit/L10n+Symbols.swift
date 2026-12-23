@@ -209,7 +209,11 @@ extension L10n {
   }
   /// How to sort and move through the table.
   static var symbolsSortHint: LocalizedStringResource {
-    LocalizedStringResource("kit.symbols.sortHint", defaultValue: "click a column to sort · ↑↓ to move", bundle: bundle)
+    #if os(macOS)
+      LocalizedStringResource("kit.symbols.sortHint", defaultValue: "click a column to sort · ↑↓ to move", bundle: bundle)
+    #else
+      LocalizedStringResource("kit.symbols.sortHintTouch", defaultValue: "tap a column to sort", bundle: bundle)
+    #endif
   }
   /// A filter of the table with how many rows it holds.
   static func symbolsFilterCount(_ title: String, _ count: Int) -> LocalizedStringResource {

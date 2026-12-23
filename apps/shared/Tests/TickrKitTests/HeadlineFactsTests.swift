@@ -106,6 +106,17 @@ import Testing
     return try Wire.decoder().decode(StatusResponseV1.self, from: Data(edit(text).utf8))
   }
 
+  @Test("While the bot starts there is no gate badge, the operator's pause included")
+  func startingHasNoGate() throws {
+    let starting = try status {
+      $0.replacingOccurrences(of: "\"entry_stop\": false", with: "\"entry_stop\": true")
+        .replacingOccurrences(of: "own_trade_open", with: "bot_starting")
+    }
+    #expect(starting.status?.entryStop == true)
+    #expect(EntryGate.make(starting.status, headline: Headline.make(response: starting, readFailed: false)) == nil)
+  }
+
+  @Test("The gate badge follows the bot: open, entries paused, or the gate closed")
   /// The fixture with its entry block replaced: `attention` true or false, or no block at all.
   func blocked(attention: Bool?) throws -> StatusResponseV1 {
     try status { text in

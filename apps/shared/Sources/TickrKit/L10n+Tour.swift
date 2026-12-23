@@ -38,7 +38,7 @@ extension L10n {
       defaultValue: "Pause new entries or review the options for stopping the bot.", bundle: bundle)
   }
   static var tourDays: LocalizedStringResource {
-    LocalizedStringResource("kit.tour.days", defaultValue: "Swipe to past days", bundle: bundle)
+    LocalizedStringResource("kit.tour.days", defaultValue: "Tap to open a past day", bundle: bundle)
   }
   static var tourClose: LocalizedStringResource {
     LocalizedStringResource("kit.tour.close", defaultValue: "Close one position or all", bundle: bundle)
