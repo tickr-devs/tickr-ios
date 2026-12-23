@@ -22,6 +22,9 @@ public enum Wire {
   static let timePattern = "^" + datePart + timeSeparator + clockPart + utcSuffix + "$"
   /// The fixed locale that reads wire decimals ("." as the separator, whatever the user's locale).
   static let posixLocale = "en_US_POSIX"
+  /// The locale of every number the kit writes in a text: "." before the decimals and "," between
+  /// thousands, as the apps' prices and sums, whatever the phone's region.
+  static let numberLocale = Locale(identifier: "en_US")
 
   /// Joins the keys of a field's path in a contract error ("positions.0.stop").
   static let pathSeparator = "."
