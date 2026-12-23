@@ -2012,6 +2012,16 @@ GROUPS = [
                 "Vencido: solicitado hace {seconds}\u00a0s (límite {limit}\u00a0s)",
             ),
             (
+                "command_superseded",
+                "Not applied: you asked to resume entries after it",
+                "No se aplicó: después pediste reanudar las entradas",
+            ),
+            (
+                "command_withdrawn",
+                "Not applied: the bot was started again before it read this",
+                "No se aplicó: el bot se volvió a arrancar antes de leerlo",
+            ),
+            (
                 "not_for_bot",
                 "This command kind ({kind}) is not for the bot",
                 "Este tipo de orden ({kind}) no es para el bot",

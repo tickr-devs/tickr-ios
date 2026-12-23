@@ -29,6 +29,7 @@ import Testing
     #expect(AlertTheme.of(AlertKindCode.watchdogRestartFailed.rawValue) == .watchdog)
     #expect(AlertTheme.of(AlertKindCode.deviceSession.rawValue) == .security)
     #expect(AlertTheme.of(AlertKindCode.authAuthority.rawValue) == .security)
+    #expect(AlertTheme.of(AlertKindCode.operatorHold.rawValue) == .other)
   }
 
   @Test func anUnknownKindIsOther() {

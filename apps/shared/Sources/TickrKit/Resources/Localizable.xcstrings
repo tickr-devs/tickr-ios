@@ -361,6 +361,24 @@
         }
       }
     },
+    "kit.alert.operator-hold" : {
+      "comment" : "An alert the owner can receive: operator-hold",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily reminder: you stopped the bot or paused entries"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordatorio diario: detuviste el bot o pausaste las entradas"
+          }
+        }
+      }
+    },
     "kit.alert.preflight-failed" : {
       "comment" : "An alert the owner can receive: preflight-failed",
       "extractionState" : "manual",
@@ -14666,6 +14684,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solicitado {seconds} s en el futuro"
+          }
+        }
+      }
+    },
+    "kit.prose.command_superseded" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). command_superseded",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not applied: you asked to resume entries after it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se aplicó: después pediste reanudar las entradas"
+          }
+        }
+      }
+    },
+    "kit.prose.command_withdrawn" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). command_withdrawn",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not applied: the bot was started again before it read this"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se aplicó: el bot se volvió a arrancar antes de leerlo"
           }
         }
       }
