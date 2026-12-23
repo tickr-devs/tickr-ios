@@ -58,13 +58,15 @@ private final class FingerWatch: UIGestureRecognizer, UIGestureRecognizerDelegat
   }
 
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-    // A second finger beside one that stays down is not a new press.
-    guard event.allTouches?.contains(where: { $0.phase == .moved || $0.phase == .stationary }) != true else { return }
-    holds.fingerLanded(at: .now, on: touches.first?.location(in: nil))
+    var beside = event.allTouches?.contains { $0.phase == .moved || $0.phase == .stationary } == true
+    for touch in touches {
+      holds.fingerLanded(at: .now, on: touch.location(in: nil), finger: ObjectIdentifier(touch), beside: beside)
+      beside = true
+    }
   }
 
   override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-    if let point = touches.first?.location(in: nil) { holds.fingerMoved(to: point) }
+    for touch in touches { holds.fingerMoved(to: touch.location(in: nil), finger: ObjectIdentifier(touch), at: .now) }
   }
 
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -125,7 +127,7 @@ private struct FingerWatchAnchor: NSViewRepresentable {
   }
 }
 
-/// Follows the mouse button in all of the app's windows; every event goes on unchanged.
+/// Follows the mouse button, the wheel and the keys in all of the app's windows; every event goes on unchanged.
 @MainActor
 final class MouseWatch {
   private var monitor: Any?
@@ -135,11 +137,12 @@ final class MouseWatch {
   func start() {
     guard monitor == nil else { return }
     let holds = Container.shared.holdGuard()
-    monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp, .scrollWheel]) { event in
+    monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp, .scrollWheel, .keyDown]) { event in
       switch event.type {
       // On the screen: an alert is a window of its own.
       case .leftMouseDown: holds.fingerLanded(at: .now, on: NSEvent.mouseLocation)
       case .scrollWheel: holds.scrolled(at: .now)
+      case .keyDown: if !event.isARepeat { holds.keyPressed(at: .now) }
       default: holds.fingerLifted(at: .now)
       }
       return event

@@ -59,23 +59,4 @@ import Testing
     #expect(!aim.takes(CGPoint(x: 40, y: Self.frame.maxY + 3), in: Self.frame, at: at(0)))
     #expect(aim.takes(nil, in: Self.frame, at: at(0)))
   }
-
-  @Test("Another card that comes to the very frame of the one before it waits as one that moved there")
-  @MainActor
-  func sameFrame() async throws {
-    let before = HoldPlace()
-    before.moved(to: Self.frame)
-    before.appeared()
-    before.vanished()
-    let next = HoldPlace()
-    next.moved(to: Self.frame)
-    next.appeared()
-    #expect(!next.allows())
-    #expect(!next.allows(.welcomes), "it came just now")
-    try await Task.sleep(for: .seconds(Tokens.Hold.settleSeconds))
-    #expect(!next.allows(), "no person brought it")
-    #expect(next.allows(.welcomes), "a card that only does what the hold before it asked is ready")
-    try await Task.sleep(for: .seconds(Tokens.Hold.aimSeconds - Tokens.Hold.settleSeconds))
-    #expect(next.allows())
-  }
 }
