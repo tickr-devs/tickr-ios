@@ -964,7 +964,9 @@ private struct CauseText: View {
       .font(Tokens.Typography.callout)
       .foregroundStyle(Palette.textSecondary)
       Group {
-        if let cooldown = cause.cooldown {
+        if cause.titleSaysAll {
+          EmptyView()
+        } else if let cooldown = cause.cooldown {
           Text(L10n.Cause.cooldownDetail(Format.time(cooldown.loss), Format.time(cooldown.until)))
         } else if cause.known == nil, !cause.hasCode {
           // Prose the bot wrote without a code: as written, times made readable.

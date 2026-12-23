@@ -5061,7 +5061,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "cotizaciones %@"
+            "value" : "flujo de cotizaciones %@"
           }
         }
       }
@@ -9624,23 +9624,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "premercado"
-          }
-        }
-      }
-    },
-    "settings.productionGateBacklog" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live trading gate · backlog"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puerta de trading real · pendiente"
           }
         }
       }

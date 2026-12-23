@@ -1682,11 +1682,6 @@ enum L10n {
     static var notYet: LocalizedStringResource {
       LocalizedStringResource("settings.notYet", defaultValue: "Not yet", bundle: L10n.bundle)
     }
-    /// The environment card's backlog tag: the Production gate's readiness is not shown yet.
-    static var productionGateBacklog: LocalizedStringResource {
-      LocalizedStringResource("settings.productionGateBacklog", defaultValue: "Live trading gate · backlog",
-        bundle: L10n.bundle)
-    }
     static var about: LocalizedStringResource {
       LocalizedStringResource("settings.about", defaultValue: "About", bundle: L10n.bundle)
     }
