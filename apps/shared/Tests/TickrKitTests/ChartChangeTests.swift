@@ -25,6 +25,7 @@ struct ChartChangeTests {
     #expect(today.fraction == Decimal(string: "-0.02") && words(today, now: start) == "today")
     let day = try #require(ChartChange(price: 25, first: first, day: nil, oneDay: true))
     #expect(day.fraction == Decimal(string: "0.25") && words(day, now: start) == "since 09:30")
+    #expect(day.words(now: start).key == "kit.chart.change.sinceTime")
     let range = try #require(ChartChange(price: 25, first: first, day: nil, oneDay: false))
     #expect(words(range, now: start) == "since Jun 22")
     let nextYear = start.addingTimeInterval(365 * 24 * 60 * 60)
@@ -33,6 +34,22 @@ struct ChartChangeTests {
     var spanish = range.words(now: nextYear, locale: Locale(identifier: "es_US"))
     spanish.locale = Locale(identifier: "en_US")
     #expect(String(localized: spanish) == "since 22 jun 2026")
+  }
+
+  /// `swift test` reads the English defaults only; the Spanish texts are read from the catalog.
+  @Test("Spanish: «desde las 09:30», «desde el 22 jun»")
+  func spanishArticles() throws {
+    let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().appending(path: "Sources/TickrKit/Resources/Localizable.xcstrings")
+    let catalog = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    let strings = try #require(catalog["strings"] as? [String: [String: Any]])
+    func spanish(_ key: String) throws -> String {
+      let localizations = try #require(strings[key]?["localizations"] as? [String: Any])
+      let unit = try #require((localizations["es"] as? [String: Any])?["stringUnit"] as? [String: String])
+      return try #require(unit["value"])
+    }
+    #expect(try spanish("kit.chart.change.sinceTime") == "desde las %@")
+    #expect(try spanish("kit.chart.change.since") == "desde el %@")
   }
 
   @Test("No open to count from, no percent")

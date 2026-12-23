@@ -218,11 +218,11 @@ struct ChartTab: View {
     // would meet the candles this screen last passed, another day's when the tour swaps the bot's
     // day for the demo day, and the chart would draw one day's candles on another day's axis.
     // The bot's trades, position and strategy marks belong to the chosen day: on a longer range
-    // they stay off it.
+    // they stay off it. The live bid belongs to today whatever the period, as in the line above.
     let oneDay = chart.range == .oneDay
     let times = chart.times, studies = chart.studies, readoutShapes = chart.readoutShapes, atr = chart.atr
     let trades = oneDay ? chart.trades : [], position = oneDay ? chart.openPosition : nil
-    let events = oneDay ? chart.events : [], livePrice = oneDay ? chart.livePrice : nil
+    let events = oneDay ? chart.events : [], livePrice = chart.livePrice
     let closesAt = chart.formingClosesAt, botClockOffset = app.botClockOffset
     return LoadingSlot(drawn) { series in
       CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,

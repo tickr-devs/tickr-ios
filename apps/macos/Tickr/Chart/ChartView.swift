@@ -230,10 +230,10 @@ struct ChartView: View {
   /// Whether the chart shows the shown day (with its trades and decisions), not a longer range.
   private var showsDay: Bool { range == .oneDay }
 
-  /// The shown symbol's live bid (GET /quotes) while the chart shows the live day; nil otherwise or
-  /// without a live quote, and then the last closed candle stands for the price.
+  /// The shown symbol's live bid (GET /quotes) while today is shown, whatever the period; nil
+  /// otherwise or without a live quote, and then the last closed candle stands for the price.
   private var livePrice: Double? {
-    guard model.isLive, showsDay, let symbol, let live = model.livePrice(symbol) else { return nil }
+    guard model.isLive, let symbol, let live = model.livePrice(symbol) else { return nil }
     return NSDecimalNumber(decimal: live.bid).doubleValue
   }
 
