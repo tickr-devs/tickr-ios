@@ -911,7 +911,7 @@ final class AppModel {
   func send(_ command: OperatorCommand, confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
     let title = Board.commandTitle(for: command)
     let press = CommandPress.command(command)
-    desk.pressed()
+    desk.pressed(press)
     guard !sending else { return failed(press, L10n.Notice.busy(title)) }
     guard canCommand, let url = connection.url else { return failed(press, L10n.Notice.notCurrent(title)) }
     // One send of a command at a time across both iPad layouts' models (`CommandKeyStore`).
@@ -932,7 +932,7 @@ final class AppModel {
       desk.asking = nil
       switch answer {
       case .confirmed: break
-      case .declined: return
+      case .declined: return desk.dropped(press)
       case .unavailable(let cause):
         failed(press, L10n.Notice.notConfirmed(title, cause))
         return
@@ -1034,7 +1034,7 @@ final class AppModel {
   /// clears an operator stop and lets the bot trade again.
   func startBot(confirmOwner: (() async -> Biometrics.Outcome)? = nil) async {
     let title = String(localized: L10n.Control.startBot)
-    desk.pressed()
+    desk.pressed(.start)
     guard canStartBot, let url = connection.url else { return failed(.start, L10n.Notice.notCurrent(title)) }
     botStarting = true
     defer { botStarting = false }
@@ -1045,7 +1045,7 @@ final class AppModel {
       desk.asking = nil
       switch answer {
       case .confirmed: break
-      case .declined: return
+      case .declined: return desk.dropped(.start)
       case .unavailable(let cause):
         failed(.start, L10n.Notice.notConfirmed(title, cause))
         return

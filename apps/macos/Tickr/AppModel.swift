@@ -1632,7 +1632,7 @@ public final class AppModel {
   /// Asks the API to start the bot job on its host (POST /commands/start-bot), once.
   public func startBot() async {
     guard canStartBot else { return }
-    desk.pressed()
+    desk.pressed(.start)
     if let ownerCheck {
       let liveBefore = tradesLive
       // The card says that it waits for the owner, not for the bot.
@@ -1789,7 +1789,7 @@ public final class AppModel {
   /// it, says the outcome is unknown and is settled by the API's receipt, never by a send under a
   /// new key (backlog A3).
   public func send(_ command: OperatorCommand, title: String) async {
-    desk.pressed()
+    desk.pressed(.command(command))
     // A confirmation alert can stay open while the status goes stale or the day changes:
     // check again at the moment of sending, never trust the state the alert was opened in.
     guard commandsEnabled else {
