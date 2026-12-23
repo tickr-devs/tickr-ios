@@ -80,7 +80,7 @@ struct StopChoicePane: View {
     return FollowedCard(sent) {
       ActionCard(Text(title), done: Text(done), consequence: Text(detail), symbol: symbol, tone: tone,
         press: press, phase: phase, doneLine: Text(CommandCardText.stopDoneLine), busy: Text(sent.busyTitle),
-        busyLine: Text(model.desk.line(sent))) { send(command) }
+        busyLine: Text(model.desk.line(sent)), takesRepeat: command == .stopBotMode(.leaveOpen)) { send(command) }
         // The other answer rests once one is on its way.
         .disabled(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready))
     }

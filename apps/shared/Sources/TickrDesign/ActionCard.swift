@@ -36,6 +36,7 @@ public struct ActionCard: View {
   let content: ActionCardContent
   let press: Press
   let phase: Phase
+  let takesRepeat: Bool
   let action: () -> Void
 
   /// - Parameters:
@@ -47,16 +48,19 @@ public struct ActionCard: View {
   ///   - doneLine: the line under `done`; nil keeps `consequence`.
   ///   - busy: the title while loading, as "Stopping the bot"; nil keeps `title`.
   ///   - busyLine: the line while loading; nil says it waits for the bot.
+  ///   - takesRepeat: a tap card that only does what the hold just before it asked ("Leave open"
+  ///     after Stop): a finger that repeats that hold is taken at once.
   public init(
     _ title: Text, done: Text, consequence: Text, symbol: String, tone: Tone, press: Press = .tap,
     phase: Phase = .ready, doneLine: Text? = nil, busy: Text? = nil, busyLine: Text? = nil,
-    action: @escaping () -> Void
+    takesRepeat: Bool = false, action: @escaping () -> Void
   ) {
     content = ActionCardContent(title: title, done: done, consequence: consequence, symbol: symbol, tone: tone,
       held: press != .tap, doneLine: doneLine ?? consequence, busy: busy ?? title,
       busyLine: busyLine ?? Text(ButtonText.waiting))
     self.press = press
     self.phase = phase
+    self.takesRepeat = takesRepeat
     self.action = action
   }
 
@@ -64,7 +68,7 @@ public struct ActionCard: View {
     Group {
       switch press {
       case .tap:
-        ActionCardTap(content: content, phase: phase, action: action)
+        ActionCardTap(content: content, phase: phase, takesRepeat: takesRepeat, action: action)
       case .hold(let seconds):
         ActionCardHold(content: content, phase: phase, seconds: seconds, action: action)
       }

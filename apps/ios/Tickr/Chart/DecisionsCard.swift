@@ -42,7 +42,7 @@ struct DecisionsCard: View {
   }
 
   private func runs(_ runs: [DecisionRun]) -> some View {
-    LazyVStack(alignment: .leading, spacing: Tokens.Space.s) {
+    FittedRows(count: runs.count, spacing: Tokens.Space.s) {
       ForEach(runs, id: \.self) { run in
         DecisionRow(run: run)
           .transition(.moving(from: .top, reduceMotion: reduceMotion))

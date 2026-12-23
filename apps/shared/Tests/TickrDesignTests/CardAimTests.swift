@@ -71,8 +71,10 @@ import Testing
     next.moved(to: Self.frame)
     next.appeared()
     #expect(!next.allows())
+    #expect(!next.allows(takesRepeat: true), "it came just now")
     try await Task.sleep(for: .seconds(Tokens.Hold.settleSeconds))
     #expect(!next.allows(), "no person brought it")
+    #expect(next.allows(takesRepeat: true), "a card that only does what the hold before it asked is ready")
     try await Task.sleep(for: .seconds(Tokens.Hold.aimSeconds - Tokens.Hold.settleSeconds))
     #expect(next.allows())
   }
