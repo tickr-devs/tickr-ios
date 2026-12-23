@@ -85,8 +85,8 @@ import Testing
 
   @Test func aLimitTurnedOnStartsFromAUsefulFigure() throws {
     let rules = try Rules.read()
-    #expect(rules.startingAmount(.weeklyLoss) == 10000)
-    #expect(rules.startingAmount(.lossStreak) == 5)
+    #expect(rules.startingAmount(.weeklyLoss) == 1000)
+    #expect(rules.startingAmount(.lossStreak) == 4)
     // Turned on again the pause is never shorter than it was: that part would wait a day.
     let paused = try Rules.read(["risk.symbol_cooldown_after_loss_enabled": "false"])
     #expect(paused.least(.lossPause) == 30)
