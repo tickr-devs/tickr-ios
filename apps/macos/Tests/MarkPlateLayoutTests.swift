@@ -259,4 +259,34 @@ struct MarkPlateLayoutTests {
       })
     }
   }
+
+  @Test("A mark's plate goes around the label of the line that begins at its mark")
+  func lineLabelKept() throws {
+    let start = CGPoint(x: 100, y: 150)
+    let label = try #require(MarkPlateLayout.lineLabels([.init(line: start.y, start: start.x, size: size)], in: frame)[0])
+    #expect(label == CGRect(x: start.x, y: start.y - size.height, width: size.width, height: size.height))
+    let centre = try #require(MarkPlateLayout.place(
+      [.init(id: 0, anchor: start, size: size, side: .above)], avoiding: .init(), in: frame, offset: offset, gap: gap,
+      reserved: [label])[0])
+    #expect(clear(centre, of: label))
+  }
+
+  @Test("Lines a few cents apart keep their labels apart, inside the plot")
+  func lineLabelsApart() throws {
+    let labels = MarkPlateLayout.lineLabels([
+      .init(line: 150, start: 380, size: size), .init(line: 153, start: 380, size: size),
+      .init(line: nil, start: 380, size: size),
+    ], in: frame)
+    let entry = try #require(labels[0])
+    let stop = try #require(labels[1])
+    #expect(!entry.insetBy(dx: gap / 2, dy: gap / 2).intersects(stop.insetBy(dx: gap / 2, dy: gap / 2)))
+    #expect(frame.contains(entry) && frame.contains(stop))
+    #expect(labels[2] == nil)
+  }
+
+  @Test("A line without a beginning has its label at the plot's left edge, centred on it")
+  func lineLabelAtTheEdge() throws {
+    let label = try #require(MarkPlateLayout.lineLabels([.init(line: 150, start: nil, size: size)], in: frame)[0])
+    #expect(label == CGRect(x: frame.minX, y: 150 - size.height / 2, width: size.width, height: size.height))
+  }
 }
