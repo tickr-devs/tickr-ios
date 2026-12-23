@@ -139,4 +139,31 @@ import Testing
     #expect(!allowed(6))
     #expect(allowed(5 + Tokens.Hold.repeatSeconds))
   }
+
+  @Test("A card that leaves after the system took the touch away was not held: the next card is free")
+  func vanishesAfterACancel() {
+    let holds = HoldGuard()
+    holds.fingerLanded(at: at(0))
+    holds.touched(close, in: Self.place, down: true, at: at(0))
+    holds.fingerCancelled()
+    holds.vanished(close, at: at(1))
+    holds.fingerLanded(at: at(3))
+    #expect(holds.allows(other, in: Self.place, placed: at(1), since: at(1), at: at(3)))
+  }
+
+  @Test("A hold in one window says nothing about a card at the same frame of another")
+  func anotherWindow() {
+    let holds = HoldGuard()
+    let (first, second) = (HoldPlace(), HoldPlace())
+    let (panel, main) = (ObjectIdentifier(first), ObjectIdentifier(second))
+    func allowed(_ window: ObjectIdentifier, _ seconds: Double) -> Bool {
+      holds.allows(other, in: Self.place, of: window, placed: at(-9), since: at(-9), at: at(seconds))
+    }
+    let paused = Tokens.Hold.repeatSeconds
+    holds.held(close, in: Self.place, of: panel, at: at(0))
+    #expect(allowed(main, 1))
+    #expect(!allowed(panel, 1))
+    holds.touched(other, in: Self.place, of: main, down: true, at: at(paused - 1))
+    #expect(allowed(panel, paused), "a touch in the other window does not extend the wait")
+  }
 }
