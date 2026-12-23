@@ -1,7 +1,7 @@
 #!/bin/bash
 # Says whether the change under test touches an app: prints "app=true" or "app=false".
 # Usage: app_changes.sh macos|ios. Reads EVENT and the commit range of that event:
-# PR_BASE and PR_HEAD (pull_request), BEFORE and AFTER (push), QUEUE_BASE and QUEUE_HEAD
+# BEFORE and AFTER (push), QUEUE_BASE and QUEUE_HEAD
 # (merge_group: what this entry adds to the one queued ahead of it, whose own run covers the rest).
 # Nightly and manual runs always build.
 set -euo pipefail
@@ -15,7 +15,6 @@ case "$1" in
 esac
 
 case "$EVENT" in
-  pull_request) range="$PR_BASE...$PR_HEAD" ;;
   push) range="$BEFORE..$AFTER" ;;
   merge_group) range="$QUEUE_BASE..$QUEUE_HEAD" ;;
   *) echo "app=true"; exit 0 ;;
