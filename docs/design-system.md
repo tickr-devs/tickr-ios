@@ -85,7 +85,7 @@ emergency command tiers from the palette's values (`Swatch`) and fails below 4.5
 | `urgentTop`/`urgentBottom`, `soonTop`/`soonBottom`, `tradingTop`/`tradingBottom`, `dayTop`/`dayBottom`, `labTop`/`labBottom` | Notification settings card tiles (gradient top to bottom; the top colour is the card's glow) | `#FF6A5F`/`#E5243B`, `#FDBA74`/`#EA580C`, `#4ADE80`/`#16A34A`, `#7DD3FC`/`#0EA5E9`, `#C4B5FD`/`#8B5CF6` | same |
 | `themePositions`, `themeOrders`, `themeBot`, `themeWatchdog`, `themeSecurity`, `themeOther` | The Urgent card's theme tiles | `#FF453A`, `#FF9F0A`, `#FFB340`, `#BF5AF2`, `#FF375F`, `#8E8E93` | same |
 | `ruleDayLoss`, `ruleWeekLoss`, `ruleTradeLoss`, `ruleSize`, `rulePositions`, `ruleStreak` | The "Trading rules" tiles: the limits a day, a week and a trade may lose, the position's size, the open positions, losses in a row | `#EC4899`, `#8B5CF6`, `#EF4444`, `#3B82F6`, `#6366F1`, `#F97316` | same |
-| `rulePremarket`, `ruleRegular`, `ruleAfterHours`, `ruleFixed`, `ruleHistory`, `ruleSettings` | The same for the three sessions, the rules that never change, the history, and the row in Settings | `#0EA5E9`, `#22C55E`, `#7C3AED`, `#64748B`, `#475569`, `#0D9488` | same |
+| `rulePremarket`, `ruleRegular`, `ruleAfterHours`, `ruleFixed`, `ruleHistory` | The same for the three sessions, the rules that never change and the history | `#0EA5E9`, `#22C55E`, `#7C3AED`, `#64748B`, `#475569` | same |
 | `onTile` | Symbols on the notification and trading-rule tiles and on a channel chip's check badge | `#FFFFFF` | `#FFFFFF` |
 | `notificationSample` | The Urgent card's sample notification (card tinted 7% toward `#8090C0`) | `#F6F7FB` | `#161C31` |
 | `tourTip` | The tour's tip and its arrow; raised above the cards in dark mode | `#FFFFFF` | `#222B52` |
