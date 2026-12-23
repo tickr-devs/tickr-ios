@@ -1333,31 +1333,6 @@ GROUPS = [
                 "El registro del watchdog no se puede leer ({error})",
             ),
             (
-                "sleep_check_failed",
-                "The sleep check could not run ({error})",
-                "No se pudo comprobar el reposo ({error})",
-            ),
-            (
-                "sleep_check_exited",
-                "The sleep check ended with code {code}",
-                "La comprobación del reposo terminó con el código {code}",
-            ),
-            (
-                "restart_command_exited",
-                "The start command ended with code {code}",
-                "El comando de inicio terminó con el código {code}",
-            ),
-            (
-                "restart_command_failed",
-                "The start command failed ({error})",
-                "El comando de inicio falló ({error})",
-            ),
-            (
-                "restart_refused_operator_stop",
-                "You had stopped the bot: the watchdog never starts it then",
-                "Usted había detenido el bot: el watchdog nunca lo inicia entonces",
-            ),
-            (
                 "nightly_in_session",
                 "Refused during the bot's trading day",
                 "Rechazado durante la jornada de trading del bot",
