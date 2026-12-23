@@ -9,7 +9,7 @@ import Testing
   static let page = RowHold.Page(height: 800, top: 100, bottom: 34)
 
   /// The switch 1000 points down a content of 3000, the page scrolled to 600.
-  private func hold() -> RowHold { RowHold(row: 1000, content: 3000, offset: 600) }
+  private func hold() -> RowHold { RowHold(row: 1000, content: 3000, offset: 600, page: Self.page) }
 
   @Test("Cards gone above the row scroll the page by as much")
   func cardsGo() {
@@ -49,5 +49,26 @@ import Testing
   func rest() {
     var hold = hold()
     #expect(hold.step(row: 1000.4, content: 3000.2, offset: 600, page: Self.page) == .rest)
+  }
+
+  @Test("A page of another height ends the hold: the device was turned")
+  func turned() {
+    var hold = hold()
+    let turned = RowHold.Page(height: 400, top: 100, bottom: 34)
+    #expect(hold.step(row: 900, content: 2900, offset: 600, page: turned) == .end)
+  }
+
+  @Test("A hold ended over a short content leaves only the room on screen, and none once it is scrolled past")
+  func roomGoesWithTheScroll() {
+    var hold = hold()
+    #expect(hold.step(row: 900, content: 1100, offset: 600, page: Self.page) == .put(offset: 500, room: 166))
+    #expect(hold.step(row: 900, content: 1100, offset: 480, page: Self.page) == .end)
+    let left = { RowHold.room(left: $0, content: $1, offset: $2, page: Self.page) as CGFloat }
+    // The content ends at an offset of 334: what is past it is the room still seen.
+    #expect(left(166, 1100, 480) == 146)
+    #expect(left(146, 1100, 334) == 0)
+    // Pulled past the end, the room does not grow; a longer content needs none.
+    #expect(left(146, 1100, 600) == 146)
+    #expect(left(146, 2900, 480) == 0)
   }
 }
