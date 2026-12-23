@@ -308,7 +308,7 @@ enum L10n {
     /// The receipt of a send whose answer was lost says it never reached the queue.
     static var notQueued: LocalizedStringResource {
       LocalizedStringResource("bot.notQueued",
-        defaultValue: "not queued: the bot's API never received it. Send it again if you still want it.",
+        defaultValue: "not queued. Send it again if you still want it.",
         bundle: L10n.bundle)
     }
     /// A send whose answer was lost and whose outcome can no longer be read (too old, or no receipts).
@@ -402,15 +402,16 @@ enum L10n {
     static func done(_ title: String) -> LocalizedStringResource {
       LocalizedStringResource("toast.done", defaultValue: "\(title): done", bundle: L10n.bundle)
     }
+    /// The bot refused it, or it was never sent; the line under it says which.
     static func refused(_ title: String) -> LocalizedStringResource {
-      LocalizedStringResource("toast.refused", defaultValue: "\(title): refused", bundle: L10n.bundle)
+      LocalizedStringResource("toast.refused", defaultValue: "\(title): not carried out", bundle: L10n.bundle)
     }
     static func warning(_ warning: String) -> LocalizedStringResource {
       LocalizedStringResource("toast.warning", defaultValue: "Warning: \(warning)", bundle: L10n.bundle)
     }
     /// A send whose answer was lost (backlog A3).
     static func unknown(_ title: String) -> LocalizedStringResource {
-      LocalizedStringResource("toast.unknown", defaultValue: "\(title): no answer from the bot's API", bundle: L10n.bundle)
+      LocalizedStringResource("toast.unknown", defaultValue: "\(title): not confirmed yet", bundle: L10n.bundle)
     }
     static func unknownDetail(_ cause: String) -> LocalizedStringResource {
       LocalizedStringResource("toast.unknownDetail",
@@ -762,19 +763,6 @@ enum L10n {
     }
     static var serviceFlat: LocalizedStringResource {
       LocalizedStringResource("settings.serviceFlat", defaultValue: "flat, nothing open", bundle: L10n.bundle)
-    }
-    static func startRefused(_ cause: String) -> LocalizedStringResource {
-      LocalizedStringResource("settings.startRefused", defaultValue: "Not started: \(cause)", bundle: L10n.bundle)
-    }
-    static var startAcceptedCleared: LocalizedStringResource {
-      LocalizedStringResource("settings.startAcceptedCleared",
-        defaultValue: "Start requested; your earlier Stop was cleared, so scheduled starts run again.",
-        bundle: L10n.bundle)
-    }
-    static var startAccepted: LocalizedStringResource {
-      LocalizedStringResource("settings.startAccepted",
-        defaultValue: "Start requested: the bot runs its preflight first.",
-        bundle: L10n.bundle)
     }
     static var startBotHint: LocalizedStringResource {
       LocalizedStringResource("settings.startBotHint",
