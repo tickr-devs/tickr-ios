@@ -7,6 +7,20 @@ import TickrKit
 // colour or a symbol for these meanings themselves (check_swift_rules.py, rules `result`,
 // `stopsymbol`).
 
+// MARK: - quote stream
+
+extension StreamHealth {
+  /// Fresh profit (green), off neutral (the bot's normal state with no position open), quiet or lost
+  /// warning (amber).
+  public var tone: Tone {
+    switch self {
+    case .fresh: return .profit
+    case .off: return .neutral
+    case .quiet, .lost: return .warning
+    }
+  }
+}
+
 // MARK: - stop protection
 
 extension StopState {
