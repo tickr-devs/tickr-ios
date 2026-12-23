@@ -15,6 +15,7 @@ struct TradingRulesScreen: View {
         showsHistory = true
       }
     }
+    .dimsOwnContent()
     .navigationDestination(isPresented: $showsHistory) { TradingRulesHistoryScreen().pushedScreen() }
     .refreshable { await model.refreshTradingRules() }
     .task(id: model.connection.url) { await model.refreshTradingRules() }

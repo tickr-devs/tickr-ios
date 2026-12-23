@@ -139,6 +139,10 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   /// own parts, so a control that is not a figure (a pane picker) keeps its look.
   private var dimsContent = true
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
+  /// A pushed screen's title at an accessibility text size: the bar keeps a large title on one line
+  /// and cut "Trading rules" there, so the title stands over the content and wraps.
+  private var titleWraps: Bool { tab == nil && titleShown && typeSize.isAccessibilitySize }
 
   init(
     _ title: LocalizedStringResource, tab: AppTab? = nil, back: LocalizedStringResource? = nil,
@@ -171,12 +175,21 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
       // The reader inside the scroll view: the scroll modifiers below need the view itself.
       ScrollViewReader { reader in
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          if titleWraps {
+            Text(title)
+              .font(Tokens.Typography.heading)
+              .foregroundStyle(Palette.textPrimary)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityAddTraits(.isHeader)
+          }
           // The link to the bot while it is not fine, the same on every screen (board PSockConn,
           // variant D): on Home in the wordmark's place (`ScreenBar`), elsewhere at the top.
           if titleShown { ConnectionPrompt() }
           content
             .linkDownDimmed(enabled: dimsContent)
         }
+        // The page is as wide as the screen also where a line of text is all it holds.
+        .frame(maxWidth: .infinity, alignment: .leading)
         // The gap from the bar to the first card: never less than under the old title row.
         .padding(.top, ScreenBarMetrics.gapBelow)
         .padding(.horizontal, Tokens.Space.l)
@@ -191,8 +204,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
-    .modifier(ScreenBar(brand: !titleShown, back: tab == nil ? back ?? L10n.Common.back : nil,
-      leading: leading, actions: actions))
+    .modifier(ScreenBar(brand: !titleShown, titleInContent: titleWraps,
+      back: tab == nil ? back ?? L10n.Common.back : nil, leading: leading, actions: actions))
     if let tab {
       scroll.tabRoot(tab)
     } else {
@@ -225,6 +238,8 @@ enum ScreenBarMetrics {
 struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   /// `leading` (the wordmark) stands in for the title.
   let brand: Bool
+  /// The screen shows its title itself, over its content.
+  var titleInContent = false
   /// The name of the screen under a pushed one ("‹ Home"); nil on a tab.
   let back: LocalizedStringResource?
   let leading: Leading
@@ -234,7 +249,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .navigationBarTitleDisplayMode(brand ? .inline : .large)
+      .navigationBarTitleDisplayMode(brand || titleInContent ? .inline : .large)
       .navigationBarBackButtonHidden(back != nil)
       .toolbar {
         if let back {
@@ -254,6 +269,8 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
               }, idle: { leading })
           }
             .sharedBackgroundVisibility(.hidden)
+        }
+        if brand || titleInContent {
           ToolbarItem(placement: .principal) { NoBarTitle() }
           .sharedBackgroundVisibility(.hidden)
         }
