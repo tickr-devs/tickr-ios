@@ -67,7 +67,7 @@ import Testing
 
   /// `swift test` reads the English defaults only; the Spanish texts are read from the catalog
   /// and filled in as the app fills them.
-  @Test("Spanish: «Empieza en 9 h 25 m», «Termina en 42 m»")
+  @Test("Spanish: «El trading empieza en 9 h 25 m», «El trading termina en 42 m», and the badge's words")
   func spanish() throws {
     let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
       .deletingLastPathComponent().appending(path: "Sources/TickrKit/Resources/Localizable.xcstrings")
@@ -97,6 +97,8 @@ import Testing
       == "Holding 2 positions · stops verified")
     #expect(try spanish("kit.entryGate.open") == "Entradas abiertas")
     #expect(try spanish("kit.entryGate.paused") == "Entradas en pausa")
+    #expect(try spanish("kit.entryGate.waiting") == "Sin entradas nuevas")
+    #expect(try spanish("kit.entryGate.blocked") == "Entradas bloqueadas")
   }
 
   // MARK: gate
