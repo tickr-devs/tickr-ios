@@ -26,7 +26,8 @@ public enum AlertTheme: CaseIterable, Sendable, Hashable {
     case .apiCredentialsUnexpected, .remoteAuthBlocked, .riskCommandUsed, .deviceSession,
       .authAuthority:
       return .security
-    case .dailyCeilingReached, .observersStopped, .diskLow, .feesUnknown, .feesCorrected:
+    case .dailyCeilingReached, .observersStopped, .diskLow, .feesUnknown, .feesCorrected,
+      .operatorHold:
       return .other
     }
   }
