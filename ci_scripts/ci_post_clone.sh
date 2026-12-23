@@ -21,3 +21,18 @@ if [ -z "$want" ] || [ "$have" != "$want" ]; then
   exit 1
 fi
 echo "Xcode $have"
+
+# The checks around the action itself, the same scripts GitHub runs. A failure fails the build.
+case "$CI_PRODUCT_PLATFORM" in
+  iOS)
+    apps/ios/scripts/check-project.sh
+    ;;
+  macOS)
+    apps/macos/scripts/ci-tests.sh
+    apps/macos/scripts/ci-workspace-build.sh "$CI_DERIVED_DATA_PATH"
+    ;;
+  *)
+    echo "error: no checks are written for the platform $CI_PRODUCT_PLATFORM"
+    exit 1
+    ;;
+esac
