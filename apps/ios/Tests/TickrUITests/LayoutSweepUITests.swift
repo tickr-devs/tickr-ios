@@ -47,6 +47,8 @@ final class LayoutSweepUITests: XCTestCase {
   private static let homeTab = 0
   private static let chartTab = 2
   private static let activityTab = 3
+  /// Where a tab is tapped, as shares of its size: its middle, right above its lower edge.
+  private static let lowEdge = CGVector(dx: 0.5, dy: 0.95)
   /// Most extra pictures taken while scrolling one tab down.
   private static let maxScrolls = 6
 
@@ -80,7 +82,7 @@ final class LayoutSweepUITests: XCTestCase {
         sleep(Self.settle)
         let prefix = "\(language)-\(size.replacingOccurrences(of: "UICTContentSizeCategory", with: ""))"
         for (index, tab) in tabs.enumerated() {
-          tab.tap()
+          tapLowEdge(tab, prefix)
           sleep(Self.settle)
           capture(app, "\(prefix)-tab\(index)")
           if index == Self.homeTab { home(app, prefix) }
@@ -137,7 +139,7 @@ final class LayoutSweepUITests: XCTestCase {
         XCTFail("no tab bar in landscape (\(prefix))")
         return
       }
-      tab.tap()
+      tapLowEdge(tab, prefix)
       sleep(Self.settle)
       capture(app, "\(prefix)-landscape-tab\(index)")
     }
@@ -150,6 +152,15 @@ final class LayoutSweepUITests: XCTestCase {
     sleep(Self.settle)
     capture(app, "\(prefix)-landscape-tab\(Self.chartTab)-symbols")
     closeSheet(app, Self.chartSymbol)
+  }
+
+  /// Taps a tab in its lowest part, which lies in the home indicator's strip: the whole height of the
+  /// bar takes touches there too. Fails if the tab is not chosen by it.
+  private func tapLowEdge(_ tab: XCUIElement, _ prefix: String) {
+    tab.coordinate(withNormalizedOffset: Self.lowEdge).tap()
+    let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: tab)
+    XCTAssertEqual(XCTWaiter.wait(for: [chosen], timeout: Self.wait), .completed,
+      "\(tab.identifier) took no touch at its lower edge (\(prefix))")
   }
 
   /// Closes the open card sheet with its X; fails if the X is missing or the sheet stays (the
