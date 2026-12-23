@@ -208,7 +208,7 @@ private struct ButtonTile<Icon: View>: View {
       if waiting {
         Spinner(color: tone.tileGlyph, side: size * Tokens.Buttons.tileSpinnerShare)
       } else {
-        icon.font(.system(size: size * Tokens.Buttons.tileGlyphShare, weight: .semibold))
+        icon.font(Tokens.Buttons.tileGlyph(side: size))
       }
     }
     .foregroundStyle(enabled ? tone.tileGlyph : Palette.surface)
