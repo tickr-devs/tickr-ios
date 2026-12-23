@@ -13,7 +13,6 @@ extension TradingRule {
     case .positionSize: TradingRulesText.positionSize
     case .openPositions: TradingRulesText.openPositions
     case .lossStreak: TradingRulesText.lossStreak
-    case .lossPause: TradingRulesText.lossPause
     case .premarket: TradingRulesText.premarket
     case .afterHours: TradingRulesText.afterHours
     }
@@ -28,7 +27,6 @@ extension TradingRule {
     case .positionSize: TradingRulesText.positionSizeNote
     case .openPositions: most.map { TradingRulesText.openPositionsMost("\($0)") } ?? TradingRulesText.openPositionsNote
     case .lossStreak: TradingRulesText.lossStreakNote
-    case .lossPause: TradingRulesText.lossPauseNote
     case .premarket, .afterHours: TradingRulesText.hoursNote
     }
   }
@@ -37,7 +35,6 @@ extension TradingRule {
   var switchTitle: LocalizedStringResource {
     switch self {
     case .premarket, .afterHours: TradingRulesText.tradeHours
-    case .lossPause: TradingRulesText.usePause
     default: TradingRulesText.useLimit
     }
   }
@@ -50,7 +47,6 @@ extension TradingRule {
     case .positionSize: RuleSymbol.size
     case .openPositions: RuleSymbol.positions
     case .lossStreak: RuleSymbol.streak
-    case .lossPause: Symbols.pause
     case .premarket: RuleSymbol.premarket
     case .afterHours: RuleSymbol.afterHours
     }
@@ -64,20 +60,18 @@ extension TradingRule {
     case .positionSize: Palette.ruleSize
     case .openPositions: Palette.rulePositions
     case .lossStreak: Palette.ruleStreak
-    case .lossPause: Palette.rulePause
     case .premarket: Palette.rulePremarket
     case .afterHours: Palette.ruleAfterHours
     }
   }
 
-  /// `value` in words: "$5,000", "20", "30 min", "On", "Off".
+  /// `value` in words: "$5,000", "20", "On", "Off".
   func words(_ value: RuleValue) -> String {
     guard value.isOn else { return String(localized: TradingRulesText.off) }
     guard let amount = value.amount, let unit else { return String(localized: TradingRulesText.on) }
     switch unit {
     case .dollars: return Money.wholeUSD(amount)
     case .count: return "\(amount)"
-    case .minutes: return String(localized: TradingRulesText.minutes("\(amount)"))
     }
   }
 
