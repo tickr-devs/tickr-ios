@@ -913,7 +913,7 @@ struct ConnectionStatus: View {
 
   /// The same for `model`, read where no view holds it (the iPad's ticking label).
   private static func text(_ model: AppModel, now: Date) -> String {
-    guard let written = model.status?.writtenAt.date else { 
+    guard let written = model.status?.writtenAt.date else {
       return String(localized: model.fetchError == nil ? LinkStatusText.connecting : LinkStatusText.noAnswer)
     }
     return String(localized: L10n.Toolbar.updated(Format.age(since: written, now: now)))
