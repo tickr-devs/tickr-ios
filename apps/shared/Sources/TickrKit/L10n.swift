@@ -108,7 +108,7 @@ enum L10n {
   static var commandStopBot: LocalizedStringResource {
     LocalizedStringResource("kit.command.stopBot", defaultValue: "Stop bot", bundle: bundle)
   }
-  /// Operator command: entry stop on, cancel own orders and flatten everything at once.
+  /// Operator command: cancel own orders and flatten everything at once; entries go on.
   static var commandEmergency: LocalizedStringResource {
     LocalizedStringResource("kit.command.emergency", defaultValue: "Emergency stop", bundle: bundle)
   }

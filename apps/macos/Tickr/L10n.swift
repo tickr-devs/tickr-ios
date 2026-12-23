@@ -230,8 +230,7 @@ enum L10n {
     /// What Close all does (the API's emergency command), in its confirmation and its hint.
     static var closeAllExplanation: LocalizedStringResource {
       LocalizedStringResource("bot.closeAllExplanation",
-        // swiftlint:disable:next line_length
-        defaultValue: "The bot pauses entries, cancels its working entry orders and closes every position at market, so it does not enter again. Resume entries when you are ready.",
+        defaultValue: "The bot sells every position at market and cancels buy orders still waiting. New entries go on.",
         bundle: L10n.bundle)
     }
     static var stopExplanation: LocalizedStringResource {
