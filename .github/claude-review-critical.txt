@@ -29,6 +29,7 @@ apps/shared/Sources/TickrKit/CommandSend.swift
 apps/shared/Sources/TickrKit/TradingRule*
 # The owner check in front of commands.
 *Biometrics*
+*OwnerCheck*
 apps/macos/Tickr/MacOwner.swift
 # Capabilities and keychain access groups.
 *.entitlements

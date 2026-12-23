@@ -89,7 +89,7 @@ public struct TradingRulesView: View {
         actions: actions) {
         editing = nil
       }
-      .ruleSheet()
+      .ruleSheet(store)
     }
     .onAppear { flashed = store.changeCount }
   }
@@ -325,14 +325,17 @@ struct RuleRow<Title: View, Detail: View, Value: View>: View {
 }
 
 extension View {
-  /// A rules sheet: as tall as its content on the surface; on the Mac its own width.
-  func ruleSheet() -> some View {
+  /// A rules sheet: as tall as its content on the surface; on the Mac its own width. It stays open
+  /// while its change is on its way, so the outcome shows where the change was made.
+  func ruleSheet(_ store: TradingRulesStore) -> some View {
     #if os(macOS)
     frame(width: Tokens.Rules.macSheet)
       .fixedSize(horizontal: false, vertical: true)
       .presentationSurface()
+      .interactiveDismissDisabled(store.phase == .sending)
     #else
     sheetFitsContent().presentationSurface()
+      .interactiveDismissDisabled(store.phase == .sending)
     #endif
   }
 }
