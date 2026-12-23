@@ -280,7 +280,9 @@ struct CandleChart: View {
         let items = paneLegend(pane)
         Group {
           if Self.nothingDrawn(items), let name = items.first?.name {
-            waitingPane(name)
+            Self.waitingWords(name, oneLine: heights.isSmall)
+              .padding(.trailing, clearOfAxis)
+              .frame(maxWidth: .infinity, minHeight: heights.pane, alignment: .topLeading)
               // On the whole screen every pane keeps the height fitted to it.
               .frame(height: framed ? nil : heights.pane, alignment: .top)
           } else {
@@ -308,10 +310,14 @@ struct CandleChart: View {
   /// text size.
   private var clearOfAxis: CGFloat { axisWidth + (closePane == nil ? 0 : Tokens.Size.iconButtonCompact) }
 
-  /// A study without a line: its name over why, one under the other, and the pane grows with them
-  /// at a large text size.
-  private func waitingPane(_ name: LocalizedStringResource) -> some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+  /// A study without a line: its name over why, and the pane grows with them at a large text size.
+  /// A pane fitted smaller than its standard height has both on one line, with the type its names
+  /// have there (`lowPaneLegend`), so they never reach the next pane.
+  static func waitingWords(_ name: LocalizedStringResource, oneLine: Bool) -> some View {
+    let layout = oneLine
+      ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Tokens.Space.s))
+      : AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
+    return layout {
       Text(name)
         .font(Tokens.Typography.annotation)
       Text(ChartText.studyWaiting)
@@ -320,8 +326,7 @@ struct CandleChart: View {
     .foregroundStyle(Palette.textTertiary)
     .fixedSize(horizontal: false, vertical: true)
     .padding(.vertical, Tokens.Space.xxs)
-    .padding(.trailing, clearOfAxis)
-    .frame(maxWidth: .infinity, minHeight: heights.pane, alignment: .topLeading)
+    .dynamicTypeSize(...(oneLine ? DynamicTypeSize.large : .accessibility5))
     .accessibilityElement(children: .combine)
   }
 
