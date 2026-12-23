@@ -81,6 +81,29 @@ import Testing
     #expect(decoded.account.positions.first?.lastPrice == nil)
   }
 
+  /// Limits the bot sends, cannot compute yet, or does not know of are three different answers,
+  /// and each survives being written back.
+  @Test func limitsInForceTellAbsentFromUnknown() throws {
+    let sent = try #require(try JSONSerialization.jsonObject(with: fixture("account-v1.json")) as? [String: Any])
+    func limits(_ change: (inout [String: Any]) -> Void) throws -> AccountLimitsInForce {
+      var object = sent
+      change(&object)
+      let account = try Wire.decoder().decode(AccountV1.self, from: JSONSerialization.data(withJSONObject: object))
+      let again = try Wire.decoder().decode(AccountV1.self, from: Wire.encoder().encode(account))
+      #expect(again.limitsInForce == account.limitsInForce)
+      return account.limitsInForce
+    }
+    guard case .known(let amounts) = try limits({ _ in }) else {
+      Issue.record("the fixture's limits were not read")
+      return
+    }
+    #expect(amounts.plannedLossUsd.text == "50")
+    #expect(amounts.positionNotionalCapUsd.text == "1000")
+    #expect(amounts.maxDailyLossUsd.text == "5000")
+    #expect(try limits { $0["limits_in_force"] = NSNull() } == .unknown)
+    #expect(try limits { $0.removeValue(forKey: "limits_in_force") } == .unsupported)
+  }
+
   /// Today's result is shown after the broker's fees once the bot reports them.
   @Test func statusResultAfterFees() throws {
     let response = try Wire.decoder().decode(StatusResponseV1.self, from: fixture("status-response-v1.json"))

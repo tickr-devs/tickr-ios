@@ -884,7 +884,7 @@ private struct Pipeline: View {
         Text(verbatim: Format.missing)
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
-          .tip(stage.note.map { Text(verbatim: $0) } ?? Text(L10n.Flow.notReported))
+          .plainTip(stage.note ?? String(localized: L10n.Flow.notReported))
       }
       outLine(stage)
       let here = stage.id.flowStage.map { flowStage in
@@ -1250,10 +1250,10 @@ private struct PositionDetail: View {
       tile(Text(L10n.Position.sharesTile),
         value: String(localized: L10n.Position.quantityAt(Format.quantity(row.quantity), Format.price(row.entry))))
       tile(nowCaption, value: [price, result].joined(separator: Format.itemSeparator), muted: stale)
-        .tip(stale ? row.lastBarAt.map { Text(L10n.Position.staleHelp(Format.marketMinute($0))) }
-          ?? Text(L10n.Position.lastBarClose) : Text(L10n.Position.now))
+        .plainTip(stale ? row.lastBarAt.map { L10n.Position.staleHelp(Format.marketMinute($0)) }
+          ?? L10n.Position.lastBarClose : L10n.Position.now)
       tile(Text(L10n.Position.maxLossTile), value: maxLoss ?? Format.missing)
-        .tip(Text(L10n.Position.maxLossHelp))
+        .plainTip(L10n.Position.maxLossHelp)
     }
   }
 
@@ -1331,7 +1331,10 @@ private struct EmptyPositions: View {
         }
         .font(Tokens.Typography.title3Strong)
         Group {
-          if model.isCurrent {
+          if model.isCurrent, let block = model.status?.entryBlock {
+            // Paused, stopped or closed for entries: the bot's reason, as on the iPhone.
+            Text(verbatim: ApiText.entryBlock(block))
+          } else if model.isCurrent {
             Text(L10n.Position.waitingForSetup)
           } else if model.isLive {
             // Without a status of now nobody waits for a setup: what the bot's state is, as the
@@ -1489,7 +1492,7 @@ private struct BotSection: View {
       }
       if !model.isLive {
         Footnote(L10n.Safety.offWhileRecorded)
-      } else if model.response?.stale == true && !linkDown {
+      } else if model.response?.silent == true && !linkDown {
         Footnote(L10n.Safety.offWhileUntrusted, color: Palette.lossText)
       }
     }
@@ -1510,7 +1513,7 @@ private struct RiskRoomCard: View {
       if !model.isLive {
         recorded
       } else if let risk = model.settings?.risk {
-        // The shared card (mockup Main): the bot's own room, three facts, then the last entry in
+        // The shared card (mockup Main): the bot's own room, three facts, then the last size in
         // one line with "Limits ›" opening every sizing limit. The app never computes a room the
         // bot did not report; whether the records agree is the Bot card's first check.
         let reservations = model.status?.openReservationsUsd?.value
@@ -1537,7 +1540,7 @@ private struct RiskRoomCard: View {
   }
 
   /// A recorded day: its own net result against the limit and whether its records agreed, then
-  /// how its last entry was sized. The room left, the reservations and the positions are today's
+  /// its last calculated size. The room left, the reservations and the positions are today's
   /// (Details), never mixed in here.
   @ViewBuilder private var recorded: some View {
     if model.dayPending {
@@ -1549,7 +1552,7 @@ private struct RiskRoomCard: View {
         let records = model.shownReconcile
         StatLine(L10n.RiskRoom.recordsAgree, value: records.value ?? Format.missing,
           color: records.agrees.map { $0 ? Palette.profitText : Palette.warningText } ?? Palette.textQuaternary)
-          .tip(records.note.map { Text(verbatim: $0) } ?? Text(L10n.RiskRoom.recordsAgree))
+          .plainTip(records.note ?? String(localized: L10n.RiskRoom.recordsAgree))
       }
       if let size = model.watching?.latestSize {
         EntrySizingSummary(sizing: EntrySizing(size: size, configured: nil, text: .money))

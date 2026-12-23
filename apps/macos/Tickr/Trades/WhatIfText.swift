@@ -11,6 +11,7 @@ enum WhatIfText {
     case .strategyExit: String(localized: L10n.Trades.exitStrategy)
     case .flatten: String(localized: L10n.Trades.exitFlatten)
     case .endOfData: String(localized: L10n.Trades.exitEndOfData)
+    case .other: String(localized: WhatIfExit.otherTitle)
     }
   }
 
