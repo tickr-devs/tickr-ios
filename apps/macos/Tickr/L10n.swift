@@ -663,11 +663,6 @@ enum L10n {
         defaultValue: "Commands are off while a recorded day is shown.",
         bundle: L10n.bundle)
     }
-    static var offWhileUntrusted: LocalizedStringResource {
-      LocalizedStringResource("safety.offWhileUntrusted",
-        defaultValue: "Commands are off while the status cannot be trusted.",
-        bundle: L10n.bundle)
-    }
   }
 
   enum RiskRoom {

@@ -3405,6 +3405,23 @@
         }
       }
     },
+    "kit.card.offWhileUntrusted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commands are off while the status cannot be trusted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los comandos están desactivados mientras no se pueda confiar en el estado."
+          }
+        }
+      }
+    },
     "kit.card.opticID" : {
       "extractionState" : "manual",
       "localizations" : {

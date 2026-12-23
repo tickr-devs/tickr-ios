@@ -145,6 +145,11 @@ public enum CommandCardText {
   public static var recovering: LocalizedStringResource {
     LocalizedStringResource("kit.card.recovering", defaultValue: "Reading positions at the broker", bundle: L10n.bundle)
   }
+  /// Beside commands that rest because the bot is silent.
+  public static var offWhileUntrusted: LocalizedStringResource {
+    LocalizedStringResource("kit.card.offWhileUntrusted",
+      defaultValue: "Commands are off while the status cannot be trusted.", bundle: L10n.bundle)
+  }
   /// Causes for the notes below.
   public static var noAnswer: LocalizedStringResource {
     LocalizedStringResource("kit.card.noAnswer", defaultValue: "the bot did not answer", bundle: L10n.bundle)
