@@ -39,7 +39,7 @@ struct ChipsMarquee<Item: Hashable, Chip: View>: View {
   /// Accessibility hint of a chip's button.
   let hint: (Item) -> LocalizedStringResource
   /// Hover help of a chip.
-  let help: (Item) -> Text
+  let help: (Item) -> String
   /// Whether a chip opens something; one that does not is neither outlined nor clicked.
   let opens: (Item) -> Bool
   /// Opens a chip.
@@ -73,9 +73,9 @@ struct ChipsMarquee<Item: Hashable, Chip: View>: View {
             ForEach(items, id: \.self) { item in
               if opens(item) {
                 LinkTile(hint(item)) { open(item) } label: { chip(item) }
-                  .tip(help(item))
+                  .tip(Text(verbatim: help(item)))
               } else {
-                chip(item).tip(help(item))
+                chip(item).plainTip(help(item))
               }
             }
           }
@@ -95,11 +95,10 @@ struct ChipsMarquee<Item: Hashable, Chip: View>: View {
 
   #if os(macOS)
   private var marquee: some View {
-    let pointer = handle.pointer.x
-    let pointed = spot(at: pointer)
+    let pointed = spot(at: handle.pointer.x)
     return ChipsMarqueeHost(
       page: { AnyView(page($0, pointed: pointed?.slot)) },
-      shows: ChipsMarqueeShows(items: items, pointed: pointed?.slot),
+      shows: ChipsMarqueeShows(items: items, pointed: pointed?.slot), tip: pointed.map { help($0.item) } ?? String(),
       count: items.count, leastChipWidth: leastChipWidth + Self.spacing,
       speed: Tokens.Motion.tickerSpeed, handle: handle)
       .contentShape(Rectangle())
@@ -107,7 +106,6 @@ struct ChipsMarquee<Item: Hashable, Chip: View>: View {
       .onTapGesture {
         if let item = spot(at: handle.pointer.x)?.item, opens(item) { open(item) }
       }
-      .tip(spot(at: pointer).map { help($0.item) } ?? Text(verbatim: String()))
       // The moving row takes no events, so VoiceOver gets the chips as buttons here; lazy, so
       // only the ones it reaches are built.
       .accessibilityRepresentation {
@@ -277,6 +275,9 @@ private struct ChipsMarqueeHost: NSViewRepresentable {
   /// What the row draws (`ChipsMarqueeShows`): the pages are drawn and measured again only when
   /// it changes, never on every update of the screen around it.
   let shows: AnyHashable
+  /// Hover help of the chip under the pointer, carried by the strip's own view (`plainTip` says
+  /// why not by SwiftUI's `help`); empty without one.
+  let tip: String
   /// Number of distinct chips.
   let count: Int
   /// Least width of a chip with its spacing, in points.
@@ -293,6 +294,7 @@ private struct ChipsMarqueeHost: NSViewRepresentable {
 
   func updateNSView(_ view: ChipsMarqueeView, context: Context) {
     handle.view = view
+    view.showToolTip(tip)
     view.show(page, shows: shows, count: count, leastChipWidth: leastChipWidth, speed: speed)
   }
 
