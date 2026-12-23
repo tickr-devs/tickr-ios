@@ -41,8 +41,6 @@ struct LabView: View {
         RefusalsCard(counts: lab.refusals, failure: lab.refusalsFailure,
           day: model.isLive ? nil : model.shownDay)
           .rise(step: Order.refusals.rawValue)
-      } else if model.response != nil || model.fetchError != nil {
-        NoStatusCard(title: L10n.Lab.title)
       }
     }
     // A recorded day's cards take its skeleton's place without rising (design-system "Loading").

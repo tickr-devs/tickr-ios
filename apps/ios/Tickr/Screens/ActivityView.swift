@@ -47,8 +47,6 @@ struct ActivityView: View {
           .linkDownDimmed()
           .rise(step: Order.day.rawValue)
         panes(status: status)
-      } else if model.response != nil || model.fetchError != nil {
-        NoStatusCard(title: L10n.App.activity)
       }
     }
     // The figures dim while the link is down, the pane picker does not: it still switches panes.
