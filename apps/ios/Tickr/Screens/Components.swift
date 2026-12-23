@@ -409,7 +409,8 @@ extension View {
       .modifier(TabTourRoom(tab: tab))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
       .safeAreaBar(edge: .bottom, spacing: 0) {
-        TickrTabBar(hidden: barHidden).folded(barHidden).reportsTop(of: tab)
+        // Gone, not folded: a folded bar's buttons stay in the accessibility tree.
+        if !barHidden { TickrTabBar().reportsTop(of: tab) }
       }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
@@ -579,8 +580,6 @@ struct TickrTabBar: View {
   @Environment(AppModel.self) private var model
   @Environment(\.screenBottomInset) private var bottomInset
   @Environment(\.verticalSizeClass) private var verticalSizeClass
-  /// The bar is folded away (`tabRoot`): its tabs are not read out either.
-  var hidden = false
   /// The pill's one identity across the tabs, so a switch slides it instead of fading.
   @Namespace private var pill
 
@@ -615,7 +614,7 @@ struct TickrTabBar: View {
     // As the system tab bar: its names keep the tab label's fixed size (`Typography.tabLabel`),
     // and a long press shows a tab's name in the large-content viewer at accessibility sizes.
     .dynamicTypeSize(...Self.largestText)
-    .accessibilityElement(children: hidden ? .ignore : .contain)
+    .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isTabBar)
   }
 
@@ -650,7 +649,6 @@ struct TickrTabBar: View {
       Label { Text(tab.title) } icon: { DesignGlyphView(tab.glyph, side: Tokens.Size.tabGlyph) }
     }
     .accessibilityAddTraits(selected ? [.isSelected] : [])
-    .accessibilityHidden(hidden)
     .accessibilityIdentifier(tab.identifier)
     .background { if let screen = tab.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
   }

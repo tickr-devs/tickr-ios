@@ -66,7 +66,8 @@ struct ChartTab: View {
     .safeAreaInset(edge: .trailing, spacing: .zero) {
       if full {
         FullChartSide(quote: chart.quote, position: chart.openPosition,
-          trades: chart.day == nil ? nil : chart.trades, today: chart.isToday, open: sideOpen) { sideChoice = !sideOpen }
+          trades: chart.day == nil ? nil : chart.trades,
+          today: chart.day == nil || chart.isToday, open: sideOpen) { sideChoice = !sideOpen }
           .dynamicTypeSize(...CandleChart.largestText)
       }
     }
