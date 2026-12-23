@@ -339,8 +339,10 @@ public actor BotSession {
       return .signInAgain
     }
     // A limit (429), a restart behind the proxy (502, 503, 504) or any other failure: the bot
-    // retired nothing, so the tokens stay and the renewal waits as long as the bot asked.
+    // retired nothing, so the tokens stay and the renewal waits as long as the bot asked,
+    // up to the connection card's cap, so the card never counts down to a renewal still held back.
     let retryAfter = http.value(forHTTPHeaderField: APIClient.retryAfterHeader).flatMap { Int($0) }
+      .map(ReadFailure.capped)
     renewWait = retryAfter.map { (now().addingTimeInterval(TimeInterval($0)), http.statusCode) }
     return .unavailable(status: http.statusCode, retryAfter: retryAfter)
   }
