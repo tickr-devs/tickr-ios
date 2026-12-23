@@ -91,6 +91,25 @@ import Testing
     #expect(allowed(lift + Tokens.Hold.repeatSeconds))
   }
 
+  @Test("A card that slides under a finger still down waits from the lift, not from when the held card left")
+  func cardRemovedUnderTheFinger() {
+    let holds = HoldGuard()
+    let (gone, lift) = (6.0, 9.0)
+    holds.fingerLanded(at: at(-1))
+    holds.touched(close, in: Self.place, down: true, at: at(-1))
+    holds.held(close, in: Self.place, at: at(0))
+    holds.touched(close, in: Self.place, down: false, at: at(gone))
+    holds.vanished(close, at: at(gone))
+    func allowed(_ seconds: Double) -> Bool {
+      holds.allows(other, in: Self.place, placed: at(gone), since: at(gone), at: at(seconds))
+    }
+    #expect(!allowed(lift - 0.1))
+    holds.fingerLifted(at: at(lift))
+    #expect(!allowed(lift + 0.5))
+    #expect(!allowed(lift + 2.8))
+    #expect(allowed(lift + Tokens.Hold.repeatSeconds))
+  }
+
   @Test("A touch the system took away ends with the next landing, which starts the wait")
   func cancelledTouch() {
     let holds = HoldGuard()
