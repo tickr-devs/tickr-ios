@@ -20,6 +20,7 @@ import Testing
     #expect(!aim.takes(slidUnder, in: Self.frame, at: at(Tokens.Hold.aimSeconds - 0.1)))
     #expect(aim.takes(stayed, in: Self.frame, at: at(0.1)), "the card was under the finger all the time")
     #expect(aim.takes(slidUnder, in: Self.frame, at: at(Tokens.Hold.aimSeconds)))
+    #expect(!aim.takes(slidUnder, in: Self.frame, at: at(-0.1)), "it landed before the jump")
   }
 
   @Test("Every step of an animated jump counts, also one that ends where it began")

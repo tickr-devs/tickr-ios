@@ -31,9 +31,7 @@ public extension Tokens {
     /// How far apart two moves of the cards can be and still be one scroll gliding on, in seconds.
     public static let glideSeconds = 0.2
     /// How long nobody must touch the place of a finished hold before another card standing there
-    /// can be pressed, in seconds: longer than the pauses of a finger that repeats the hold. A
-    /// card learns of a touch a moment after it landed, so the pause a person makes is a little
-    /// shorter than this.
+    /// can be pressed, in seconds: longer than the pauses of a finger that repeats the hold.
     public static let repeatSeconds = 4.0
     /// How long that wait can last at most once the other card stands there ready, in seconds,
     /// however often it is pressed: a person in an emergency gets through.

@@ -93,10 +93,11 @@ public final class HoldGuard {
     landing = nil
   }
 
-  /// Where the finger of the press that begins now landed; nil for a key. A quick tap acts after
-  /// its lift.
-  func finger(at now: Date) -> CGPoint? {
-    fingerDown || Self.just(liftedAt, now) ? landing?.point : nil
+  /// When and where the finger of the press that begins now landed; nil for a key. A quick tap acts
+  /// after its lift.
+  func finger(at now: Date) -> (at: Date, point: CGPoint)? {
+    guard fingerDown || Self.just(liftedAt, now), let landing, let point = landing.point else { return nil }
+    return (landing.at, point)
   }
 
   /// Whether the cards that move, come or go now do so by a person's hand: a scroll, also while it
@@ -220,12 +221,15 @@ final class HoldPlace {
   }
 
   /// Whether a press that begins now is meant for this card: the finger aimed at it (`CardAim`),
-  /// and it repeats no hold of another (`HoldGuard.allows`).
+  /// and it repeats no hold of another (`HoldGuard.allows`). Judged by the moment the finger
+  /// landed: inside a scrolling page the card learns of it a little later.
   func allows() -> Bool {
     let now = Date.now
-    let point = holds.finger(at: now).flatMap { local?($0) }
-    return aim.takes(point.map { CGPoint(x: frame.minX + $0.x, y: frame.minY + $0.y) }, in: frame, at: now)
-      && holds.allows(card, in: frame, of: window, placed: placed, since: since, at: now)
+    let finger = holds.finger(at: now)
+    let pressed = finger?.at ?? now
+    let point = finger.flatMap { local?($0.point) }
+    return aim.takes(point.map { CGPoint(x: frame.minX + $0.x, y: frame.minY + $0.y) }, in: frame, at: pressed)
+      && holds.allows(card, in: frame, of: window, placed: placed, since: since, at: pressed)
   }
   func touched(down: Bool) { holds.touched(card, in: frame, of: window, down: down, at: .now) }
   func vanished() { holds.vanished(card, at: .now) }

@@ -37,14 +37,15 @@ import Testing
   }
 
   @Test("The finger's place is known while it is down and just after a tap, never for a key or a cancelled touch")
-  func fingerPlace() {
+  func fingerPlace() throws {
     let holds = HoldGuard()
     let point = CGPoint(x: 40, y: 140)
     #expect(holds.finger(at: at(0)) == nil)
     holds.fingerLanded(at: at(1), on: point)
-    #expect(holds.finger(at: at(9)) == point)
+    let resting = try #require(holds.finger(at: at(9)))
+    #expect(resting.point == point && resting.at == at(1), "the press began as it landed")
     holds.fingerLifted(at: at(10))
-    #expect(holds.finger(at: at(10.1)) == point)
+    #expect(holds.finger(at: at(10.1))?.point == point)
     #expect(holds.finger(at: at(12)) == nil)
     holds.fingerLanded(at: at(13), on: point)
     holds.fingerCancelled()
