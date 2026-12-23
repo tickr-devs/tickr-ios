@@ -382,6 +382,9 @@ private struct ReplayCard: View {
         .accessibilityLabel(Text(L10n.Lab.replayDay))
         .popover(isPresented: choosingBinding(.day)) {
           calendar(days)
+            #if os(iOS)
+            .presentationSurface()
+            #endif
             .presentationCompactAdaptation(.popover)
         }
       } else if oneDay {

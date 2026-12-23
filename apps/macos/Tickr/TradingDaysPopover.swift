@@ -31,5 +31,8 @@ struct TradingDaysPopover: View {
       .padding(Tokens.Space.l)
       .frame(width: Self.width)
     }
+    #if os(iOS)
+    .presentationSurface()
+    #endif
   }
 }
