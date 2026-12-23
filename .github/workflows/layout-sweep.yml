@@ -67,10 +67,11 @@ jobs:
     # One iPhone per runner: three simulators on one 3-core runner starved its disk and left the
     # test runner waiting to load or launch (spindumps of run 43708324907). One language per run:
     # a language's three text sizes take about half an hour, and both did not fit the time limit.
-    # Three at once: a job that waits for a macOS runner for 15 minutes is cancelled.
+    # One at a time: with the Mac job a sweep holds two macOS runners at most, and the required
+    # checks and the merge queue keep the rest.
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 1
       matrix:
         language: [en, es]
         iphone:
