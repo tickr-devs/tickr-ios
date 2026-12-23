@@ -21,7 +21,6 @@ public final class CommandDesk {
   /// Commands whose outcome their card tells, by id.
   @ObservationIgnored private var told: Set<String> = []
   @ObservationIgnored private var doneClear: Task<Void, Never>?
-  @ObservationIgnored private var lapses: [CommandPress: Task<Void, Never>] = [:]
 
   nonisolated public init() {}
 
@@ -109,6 +108,16 @@ public final class CommandDesk {
   /// can be started, Pause (or Resume) with Stop of one that runs, Stop alone while it stops.
   public enum Cards: Equatable, Sendable {
     case start, entriesAndStop, stop, none
+
+    /// The presses of these cards: `entries` is Pause or Resume, `stop` Stop's (`stop(sending:_:)`).
+    public func presses(entries: OperatorCommand, stop: CommandPress) -> [CommandPress] {
+      switch self {
+      case .start: [.start]
+      case .entriesAndStop: [.command(entries), stop]
+      case .stop: [stop]
+      case .none: []
+      }
+    }
   }
 
   public func cards(_ response: StatusResponseV1?, sending: OperatorCommand?, starting: Bool, canStart: Bool) -> Cards {
@@ -122,6 +131,17 @@ public final class CommandDesk {
   /// The bot's state by a current status; nil when it proves nothing.
   private static func state(_ response: StatusResponseV1?) -> BotState? {
     response?.stale == false ? response?.status?.botState : nil
+  }
+
+  /// The bot's commands a place offers together: Start, Pause or Resume, and Stop in each mode.
+  private static let botPresses: [CommandPress] = [.start] + [
+    OperatorCommand.entryStop(on: true), .entryStop(on: false), .stopBot, .stopBotMode(.leaveOpen), .stopBotMode(.closeAndStop),
+  ].map(CommandPress.command)
+
+  /// Why the bot's commands other than `shown` were not carried out: what went wrong can take a
+  /// press's own card off the screen (a stale status, a read that failed).
+  public func notes(besides shown: [CommandPress]) -> [String] {
+    Self.botPresses.filter { !shown.contains($0) }.compactMap { notes[$0] }
   }
 
   /// "Not closed: …" under the press's card; nil when nothing went wrong.
@@ -153,29 +173,26 @@ public final class CommandDesk {
   /// A new press: what an earlier one could not do is no longer the news.
   public func pressed() { notes = [:] }
 
-  /// The API queued `command`. The bot refuses one older than `maxAge` seconds (its settings), so
-  /// one it did not take by then is not carried out; nil (settings unread) waits for its answer.
+  /// The API queued `command`; `maxAge` is the bot's command age limit (`CommandFollow.queued`).
   public func queued(_ command: OperatorCommand, _ record: CommandV1, maxAge: Decimal?) {
     let press = CommandPress.command(command)
     notes[press] = nil
     guard CommandFollow.follows(command) else { return finish(press) }
     clearDone()
-    follow.queued(command, record)
-    watch(press, id: record.commandId, maxAge: maxAge)
+    follow.queued(command, record, maxAge: maxAge)
   }
 
   /// The API passed Start on to the bot's host.
   public func started(_ answer: BotStartV1, maxAge: Decimal?) {
     notes[.start] = nil
     clearDone()
-    follow.started(answer)
-    watch(.start, id: nil, maxAge: maxAge)
+    follow.started(answer, maxAge: maxAge)
   }
 
   /// `press` was not sent, or its outcome is not known: `text` says so in full.
   public func failed(_ press: CommandPress, _ text: String) { notes[press] = text }
 
-  public func read(_ response: StatusResponseV1) { take(follow.read(response)) }
+  public func read(_ response: StatusResponseV1) { take(follow.read(response), response.status) }
 
   public func read(_ system: SystemV1) { take(follow.read(system)) }
 
@@ -185,14 +202,11 @@ public final class CommandDesk {
     notes = [:]
     told = []
     clearDone()
-    lapses.values.forEach { $0.cancel() }
-    lapses = [:]
   }
 
-  private func take(_ ended: [CommandFollow.Ended]) {
+  private func take(_ ended: [CommandFollow.Ended], _ status: StatusV1? = nil) {
     for end in ended {
-      if let id = end.id, shows(end.press) { told.insert(id) }
-      lapses.removeValue(forKey: end.press)?.cancel()
+      if let id = end.id, tells(end, status) { told.insert(id) }
       switch end.result {
       case .done:
         notes[end.press] = nil
@@ -203,14 +217,17 @@ public final class CommandDesk {
     }
   }
 
-  private func watch(_ press: CommandPress, id: String?, maxAge: Decimal?) {
-    lapses.removeValue(forKey: press)?.cancel()
-    guard let maxAge else { return }
-    let seconds = NSDecimalNumber(decimal: maxAge).doubleValue
-    lapses[press] = Task { [weak self] in
-      try? await Task.sleep(for: .seconds(seconds))
-      guard !Task.isCancelled, let self, let end = follow.lapse(press, id: id) else { return }
-      take([end])
+  /// Whether the card on screen tells how a command ended. Not one that ended without an answer (a
+  /// record that comes later is still news), nor a refused close whose position is gone: its card
+  /// goes with it.
+  private func tells(_ end: CommandFollow.Ended, _ status: StatusV1?) -> Bool {
+    guard shows(end.press) else { return false }
+    switch (end.result, end.press) {
+    case (.gone, _): return false
+    case (.refused, .command(.flattenSymbol(let symbol))), (.refused, .command(.soldByHand(let symbol))):
+      return status?.positions.contains { $0.symbol == symbol } ?? true
+    case (.refused, .command(.emergency)), (.refused, .command(.flatten)): return status?.positions.isEmpty != true
+    default: return true
     }
   }
 
@@ -254,11 +271,7 @@ public struct FollowedCard<Card: View>: View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       card
       if let note = desk.note(press) {
-        Text(verbatim: note)
-          .font(Tokens.Typography.footnote)
-          .foregroundStyle(Palette.lossText)
-          .fixedSize(horizontal: false, vertical: true)
-          .transition(.opacity)
+        CommandNote(note).transition(.opacity)
       }
     }
     .animation(Tokens.Motion.standard, value: desk.note(press))
@@ -272,5 +285,34 @@ public struct FollowedCard<Card: View>: View {
       desk.disappeared(old)
       desk.appeared(new)
     }
+  }
+}
+
+/// Why a command was not carried out, under the cards.
+private struct CommandNote: View {
+  let text: String
+
+  init(_ text: String) { self.text = text }
+
+  var body: some View {
+    Text(verbatim: text)
+      .font(Tokens.Typography.footnote)
+      .foregroundStyle(Palette.lossText)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+/// Why the bot's commands whose cards a place does not show now were not carried out
+/// (`CommandDesk.notes(besides:)`); nothing while there is nothing to say. It stands under the
+/// cards of every place that chooses which of them to show.
+public struct LeftNotes: View {
+  @State private var desk = Container.shared.commandDesk()
+  let shown: [CommandPress]
+
+  /// `shown`: the presses of the cards the place shows now.
+  public init(besides shown: [CommandPress]) { self.shown = shown }
+
+  public var body: some View {
+    ForEach(desk.notes(besides: shown), id: \.self) { CommandNote($0) }
   }
 }

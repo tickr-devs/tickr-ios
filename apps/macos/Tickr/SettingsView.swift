@@ -614,6 +614,7 @@ private struct BotServiceCard: View {
         }
       case .none: EmptyView()
       }
+      LeftNotes(besides: model.shownPresses)
     }
     .animation(Tokens.Motion.quick, value: askingStop)
     // The question is withdrawn when the state no longer allows a stop.

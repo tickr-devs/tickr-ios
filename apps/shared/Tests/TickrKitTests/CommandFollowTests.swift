@@ -9,11 +9,13 @@ import Testing
   static let pressed = "2026-11-16T15:00:01.000Z"
   static let later = "2026-11-16T15:00:05.000Z"
   static let muchLater = "2026-11-16T15:00:09.000Z"
+  /// Seconds of a command age limit that ends between `later` and `muchLater`.
+  static let maxAge: Decimal = 6
 
-  /// A status written at `at`, with the followed command's record when `outcome` is given.
+  /// A status written at `at` and served then, or at `served`, with the followed command's record when `outcome` is given.
   private func answer(
     _ at: String = later, state: String = "running", outcome: String? = nil, held: Bool = false, closing: Bool = false,
-    stale: Bool = false
+    served: String? = nil, stale: Bool = false
   ) throws -> StatusResponseV1 {
     let name = held ? "status-response-v1.closing.json" : "status-response-v1.json"
     var response = try #require(JSONSerialization.jsonObject(with: fixture(name)) as? [String: Any])
@@ -30,10 +32,11 @@ import Testing
     } ?? []
     response["status"] = status
     response["stale"] = stale
+    response["served_at"] = served ?? at
     return try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: response))
   }
 
-  private func follow(_ command: OperatorCommand) throws -> CommandFollow {
+  private func follow(_ command: OperatorCommand, maxAge: Decimal? = nil) throws -> CommandFollow {
     var json = try #require(JSONSerialization.jsonObject(with: fixture("command-accepted-v1.json")) as? [String: Any])
     var record = try #require(json["command"] as? [String: Any])
     record["command_id"] = Self.id
@@ -41,15 +44,16 @@ import Testing
     json["command"] = record
     let accepted = try Wire.decoder().decode(CommandAcceptedV1.self, from: JSONSerialization.data(withJSONObject: json))
     var follow = CommandFollow()
-    follow.queued(command, accepted.command)
+    follow.queued(command, accepted.command, maxAge: maxAge)
     return follow
   }
 
-  private func started() throws -> CommandFollow {
+  private func started(maxAge: Decimal? = nil) throws -> CommandFollow {
     var json = try #require(JSONSerialization.jsonObject(with: fixture("bot-start-v1.json")) as? [String: Any])
     json["requested_at"] = Self.pressed
     var follow = CommandFollow()
-    follow.started(try Wire.decoder().decode(BotStartV1.self, from: JSONSerialization.data(withJSONObject: json)))
+    follow.started(try Wire.decoder().decode(BotStartV1.self, from: JSONSerialization.data(withJSONObject: json)),
+      maxAge: maxAge)
     return follow
   }
 
@@ -96,12 +100,28 @@ import Testing
     #expect(try follow.read(answer(Self.muchLater, outcome: "done", held: true)).map(\.result) == [.gone])
   }
 
-  @Test func aCommandNotTakenInTimeIsNotCarriedOut() throws {
-    let press = CommandPress.command(.entryStop(on: true))
-    var follow = try follow(.entryStop(on: true))
-    #expect(follow.lapse(press, id: "another") == nil, "an older command's limit says nothing of this one")
-    #expect(follow.lapse(press, id: Self.id)?.result == .refused(String(localized: CommandCardText.noAnswer)))
+  @Test func aCommandWithNoRecordAfterTheLimitIsNotCarriedOut() throws {
+    let command = OperatorCommand.entryStop(on: true)
+    var follow = try follow(command, maxAge: Self.maxAge)
+    #expect(try follow.read(answer()).isEmpty, "before the limit it may still be taken")
+    #expect(try follow.read(answer(served: Self.muchLater)).isEmpty, "the status is older than the limit: it proves nothing")
+    #expect(follow.step(.command(command)) == .waiting)
+    #expect(try follow.read(answer(Self.muchLater)).map(\.result) == [.refused(String(localized: CommandCardText.noAnswer))])
     #expect(!follow.busy)
+  }
+
+  @Test func aRecordFirstReadAfterTheLimitStillCounts() throws {
+    var follow = try follow(.entryStop(on: true), maxAge: Self.maxAge)
+    #expect(try follow.read(answer(Self.muchLater, outcome: "done")).map(\.result) == [.done])
+    var close = try self.follow(.flattenSymbol("ABCD"), maxAge: Self.maxAge)
+    #expect(try close.read(answer(Self.muchLater, outcome: "done", held: true, closing: true)).isEmpty)
+    #expect(close.step(.command(.flattenSymbol("ABCD"))) == .selling)
+  }
+
+  @Test func aBotSilentPastTheLimitIsNotSaidToHaveRefused() throws {
+    var follow = try follow(.stopBot, maxAge: Self.maxAge)
+    #expect(try follow.read(answer(served: Self.later, stale: true)).isEmpty)
+    #expect(try follow.read(answer(served: Self.muchLater, stale: true)).map(\.result) == [.gone])
   }
 
   @Test func aStartGoesThroughItsChecksAndRecoveryToRunning() throws {
@@ -115,10 +135,22 @@ import Testing
   }
 
   @Test func anOverdueStartCanBePressedAgainAndIsStillFollowed() throws {
-    var follow = try started()
-    #expect(follow.lapse(.start, id: nil)?.result == .refused(String(localized: CommandCardText.noAnswer)))
+    var follow = try started(maxAge: Self.maxAge)
+    let old = "2026-11-16T14:59:00.000Z"
+    #expect(try follow.read(answer(old, state: "stopped", served: Self.later, stale: true)).isEmpty)
+    let ended = try follow.read(answer(old, state: "stopped", served: Self.muchLater, stale: true))
+    #expect(ended.map(\.result) == [.refused(String(localized: CommandCardText.noAnswer))])
     #expect(follow.step(.start) == nil && follow.followsStart)
+    #expect(try follow.read(answer(old, state: "stopped", served: Self.muchLater, stale: true)).isEmpty, "said once")
     #expect(try follow.read(answer()).map(\.result) == [.done])
+  }
+
+  @Test func aRunningBotFirstReadAfterTheLimitIsAStartDone() throws {
+    var follow = try started(maxAge: Self.maxAge)
+    #expect(try follow.read(answer(Self.muchLater)).map(\.result) == [.done])
+    follow = try started(maxAge: Self.maxAge)
+    #expect(try follow.read(answer(Self.muchLater, state: "starting")).isEmpty, "up, and still reading its positions")
+    #expect(follow.step(.start) == .recovering)
   }
 
   @Test func onlyAStartsOwnFailedChecksAfterThePressStopIt() throws {

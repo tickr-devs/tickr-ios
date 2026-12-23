@@ -85,10 +85,11 @@ struct BotControl: ViewModifier {
       case .start: StartBotCard()
       case .stop: StopBotCard(press: pressStop)
       case .entriesAndStop:
-        if let status = model.status { EntriesCard(status: status) }
+        if model.status != nil { EntriesCard() }
         StopBotCard(press: pressStop)
       case .none: EmptyView()
       }
+      LeftNotes(besides: model.shownPresses)
     }
     Button(role: .cancel) { isPresented = false } label: {
       // A command on its way goes on whatever the sheet does: "Cancel" would promise otherwise.
@@ -183,6 +184,18 @@ struct BotControl: ViewModifier {
   }
 }
 
+extension AppModel {
+  /// The entries card's command: Pause while entries run, Resume while they are paused; the one
+  /// just pressed stays until its card showed done.
+  var entriesCommand: OperatorCommand {
+    for on in [true, false] where phase(.entryStop(on: on)) != .ready { return .entryStop(on: on) }
+    return .entryStop(on: status?.entryStop != true)
+  }
+
+  /// The presses of `botCards`.
+  var shownPresses: [CommandPress] { botCards.presses(entries: entriesCommand, stop: stopCard.press) }
+}
+
 extension View {
   func botControl(isPresented: Binding<Bool>) -> some View {
     modifier(BotControl(isPresented: isPresented))
@@ -196,10 +209,10 @@ extension View {
 /// done.
 struct EntriesCard: View {
   @Environment(AppModel.self) private var model
-  let status: StatusV1
 
   var body: some View {
-    let command = OperatorCommand.entryStop(on: pausing)
+    let command = model.entriesCommand
+    let pausing = command == .entryStop(on: true)
     let phase = model.phase(command)
     let asks = BotControl.needsOwner(command, live: model.tradesLive)
     let line = pausing ? CommandCardText.pauseLine : CommandCardText.resumeLine
@@ -220,13 +233,6 @@ struct EntriesCard: View {
     // while the row changed height.
     .id(pausing)
     .transition(.identity)
-  }
-
-  /// Pause shows while entries run, Resume while they are paused; the one just pressed stays.
-  private var pausing: Bool {
-    if model.phase(.entryStop(on: true)) != .ready { return true }
-    if model.phase(.entryStop(on: false)) != .ready { return false }
-    return !status.entryStop
   }
 }
 

@@ -205,6 +205,23 @@ struct BotControls: View {
   static let columns = 2
 
   var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      cards
+      LeftNotes(besides: shown)
+    }
+  }
+
+  private var stopped: Bool { model.isLive && model.status?.botState == .stopped }
+
+  /// The presses of the cards shown: with none to choose from, Start or the dimmed two stay.
+  private var shown: [CommandPress] {
+    guard model.botCards == .none else { return model.shownPresses }
+    if stopped { return [.start] }
+    let pause = CommandPress.command(model.shownPauseAction.command)
+    return model.status?.botState == .running ? [pause, model.stopCard.press] : [pause]
+  }
+
+  private var cards: some View {
     CommandColumns(columns: Self.columns) {
       // A stopped bot has nothing to pause: Start stands there. A recorded day keeps the two
       // cards, off.
@@ -212,7 +229,7 @@ struct BotControls: View {
       case .start: OverviewStartButton()
       case .stop: BotCommandCard(action: .stopBot, place: .window)
       // Stopped, and the link is down: Start waits for it, off.
-      case .none where model.isLive && model.status?.botState == .stopped: OverviewStartButton()
+      case .none where stopped: OverviewStartButton()
       case .entriesAndStop, .none:
         BotCommandCard(action: model.shownPauseAction, place: .window)
         if model.status?.botState == .running { BotCommandCard(action: .stopBot, place: .window) }
@@ -421,6 +438,9 @@ extension AppModel {
     if phase(.resumeEntries) != .ready { return .resumeEntries }
     return pauseAction
   }
+
+  /// The presses of `botCards`.
+  var shownPresses: [CommandPress] { botCards.presses(entries: shownPauseAction.command, stop: stopCard.press) }
 
   /// The bot's working entries on the live day, with where each one's cancel stands, and those
   /// just cancelled (`EntryCancelWatch`).

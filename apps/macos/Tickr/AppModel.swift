@@ -151,11 +151,12 @@ public final class AppModel {
   /// address carry the access token `BotSession` keeps (never in the demo day).
   public private(set) var signedIn: Bool
   /// Proves the owner is the one pressing before a command is sent, `nil` for starting the bot,
-  /// with the command's title as the reason; false refuses the command and sends nothing. It asks
-  /// only where `needsOwner` says so (`protect`).
+  /// with the command's title as the reason; false refuses the command and sends nothing. The
+  /// iPad asks Face ID or the passcode for every command but pausing; the Mac asks Touch ID or
+  /// the password only where `needsOwner` says so (`MacOwner`).
   @ObservationIgnored public var ownerCheck: (@MainActor (OperatorCommand?, String) async -> Bool)?
-  /// The check asked after a card's hold where `needsOwner` says so ("Touch ID"), named on the
-  /// card; nil until one is set.
+  /// The check the Mac asks after a card's hold where `needsOwner` says so ("Touch ID"), named on
+  /// the card; nil where the cards name none (the iPad).
   @ObservationIgnored public var ownerName: String?
   /// The bot's own endpoint while the tour shows the demo day (`TourWatch`); nil when the
   /// "Demo day" switch is on, and the app shows no bot.
@@ -1635,7 +1636,11 @@ public final class AppModel {
     desk.pressed()
     if let ownerCheck {
       let liveBefore = tradesLive
-      guard await ownerCheck(nil, String(localized: L10n.Settings.startBotAction)) else {
+      // The card says that it waits for the owner, not for the bot.
+      desk.asking = .start
+      let owner = await ownerCheck(nil, String(localized: L10n.Settings.startBotAction))
+      desk.asking = nil
+      guard owner else {
         desk.failed(.start, String(localized: L10n.Bot.ownerNotConfirmed).sentence)
         return
       }
@@ -1812,7 +1817,10 @@ public final class AppModel {
     // connection the command was pressed on.
     let liveBefore = tradesLive
     if let ownerCheck {
-      guard await ownerCheck(command, title) else {
+      desk.asking = .command(command)
+      let owner = await ownerCheck(command, title)
+      desk.asking = nil
+      guard owner else {
         show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
           cause: String(localized: L10n.Bot.ownerNotConfirmed), warning: nil), of: command)
         return

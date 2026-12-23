@@ -54,6 +54,15 @@ public struct CommandFollow: Equatable, Sendable {
     /// A start with no answer within the bot's command age: still followed, but Start can be
     /// pressed again.
     var overdue = false
+    /// When the bot's command age limit passes, by the bot's clock; nil while the limit is unknown.
+    var until: Date?
+
+    init(id: String?, requestedAt: Date, step: Step, maxAge: Decimal?) {
+      self.id = id
+      self.requestedAt = requestedAt
+      self.step = step
+      until = maxAge.map { requestedAt.addingTimeInterval(NSDecimalNumber(decimal: $0).doubleValue) }
+    }
   }
 
   private(set) var followed: [CommandPress: Followed] = [:]
@@ -69,15 +78,17 @@ public struct CommandFollow: Equatable, Sendable {
     }
   }
 
-  /// The API queued `command` as `record`.
-  public mutating func queued(_ command: OperatorCommand, _ record: CommandV1) {
+  /// The API queued `command` as `record`. The bot refuses one older than `maxAge` seconds (its
+  /// settings); nil while they are unread: then only its own answer ends the wait.
+  public mutating func queued(_ command: OperatorCommand, _ record: CommandV1, maxAge: Decimal?) {
     guard Self.follows(command) else { return }
-    followed[.command(command)] = Followed(id: record.commandId, requestedAt: record.requestedAt.date, step: .waiting)
+    followed[.command(command)] = Followed(id: record.commandId, requestedAt: record.requestedAt.date, step: .waiting,
+      maxAge: maxAge)
   }
 
   /// The API asked the bot's host to start it.
-  public mutating func started(_ answer: BotStartV1) {
-    followed[.start] = Followed(id: nil, requestedAt: answer.requestedAt.date, step: .checking)
+  public mutating func started(_ answer: BotStartV1, maxAge: Decimal?) {
+    followed[.start] = Followed(id: nil, requestedAt: answer.requestedAt.date, step: .checking, maxAge: maxAge)
   }
 
   /// Where `press` stands; nil when nothing is on its way (or a start is overdue).
@@ -100,16 +111,19 @@ public struct CommandFollow: Equatable, Sendable {
 
   /// Takes a status read; returns what ended with it.
   public mutating func read(_ response: StatusResponseV1) -> [Ended] {
-    guard let status = response.status else { return [] }
     var ended: [Ended] = []
     for (press, entry) in followed {
       var next = entry
-      let result: Result?
-      switch press {
-      case .start: result = Self.start(&next, status)
-      case .command(let command): result = Self.follow(command, &next, status, stale: response.stale)
+      var result: Result?
+      if let status = response.status {
+        switch press {
+        case .start: result = Self.start(&next, status)
+        case .command(let command): result = Self.follow(command, &next, status, stale: response.stale)
+        }
       }
-      followed[press] = result == nil ? next : nil
+      if result == nil { result = Self.lapse(press, &next, response) }
+      // An overdue start is still followed: it may yet come.
+      followed[press] = result == nil || next.overdue && !entry.overdue ? next : nil
       if let result { ended.append(Ended(press: press, id: entry.id, result: result)) }
     }
     return ended
@@ -124,18 +138,22 @@ public struct CommandFollow: Equatable, Sendable {
     return [Ended(press: .start, id: nil, result: .refused(Self.cause(check)))]
   }
 
-  /// The bot's command age limit passed since `press` was sent as `id`. A command not taken by
-  /// then can no longer run; a start may still come, and is only no longer waited for.
-  public mutating func lapse(_ press: CommandPress, id: String?) -> Ended? {
-    guard let entry = followed[press], entry.id == id else { return nil }
-    let result = Result.refused(String(localized: CommandCardText.noAnswer))
+  /// What a read after the bot's command age limit says of a command it does not settle: with no
+  /// record in a current status written after the limit it can no longer run. A silent bot proves
+  /// nothing (it may have taken the command before it went): the card is only ready again, and the
+  /// status line says that the bot is silent. A start may still come, and is only no longer waited for.
+  private static func lapse(_ press: CommandPress, _ entry: inout Followed, _ response: StatusResponseV1) -> Result? {
+    guard let until = entry.until, !entry.overdue, response.servedAt.date >= until else { return nil }
+    let noAnswer = Result.refused(String(localized: CommandCardText.noAnswer))
     if press == .start {
-      followed[press]?.overdue = true
-    } else {
-      guard entry.step == .waiting else { return nil }
-      followed[press] = nil
+      // The bot is up and says so: the start goes on for as long as it keeps saying it.
+      guard entry.step != .recovering || response.stale else { return nil }
+      entry.overdue = true
+      return noAnswer
     }
-    return Ended(press: press, id: id, result: result)
+    guard entry.step == .waiting else { return nil }
+    guard !response.stale, let status = response.status else { return .gone }
+    return status.writtenAt.date >= until ? noAnswer : nil
   }
 
   private static func start(_ entry: inout Followed, _ status: StatusV1) -> Result? {

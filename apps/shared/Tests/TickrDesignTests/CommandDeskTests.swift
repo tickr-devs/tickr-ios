@@ -80,6 +80,22 @@ import TickrKit
     #expect(desk.note(press) == nil)
   }
 
+  @Test("What went wrong is said by the place itself when the press's card is not among those it shows")
+  func leftNotes() throws {
+    let desk = CommandDesk()
+    let pause = OperatorCommand.entryStop(on: true)
+    desk.failed(.start, "start")
+    let none = try desk.cards(response("stopped"), sending: nil, starting: false, canStart: false)
+    #expect(none == .none)
+    #expect(desk.notes(besides: none.presses(entries: pause, stop: .command(.stopBot))) == ["start"])
+    #expect(desk.notes(besides: CommandDesk.Cards.start.presses(entries: pause, stop: .command(.stopBot))).isEmpty)
+    desk.pressed()
+    desk.failed(.command(pause), "pause")
+    let both = CommandDesk.Cards.entriesAndStop
+    #expect(desk.notes(besides: both.presses(entries: pause, stop: .command(.stopBot))).isEmpty)
+    #expect(desk.notes(besides: both.presses(entries: .entryStop(on: false), stop: .command(.stopBot))) == ["pause"])
+  }
+
   @Test("While the owner is asked the card says so, not that it waits for the bot")
   func asking() {
     let desk = CommandDesk()
