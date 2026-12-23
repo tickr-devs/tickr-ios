@@ -112,5 +112,6 @@ struct DecisionRunsTests {
       """
     let decision = try Wire.decoder().decode(DecisionV1.self, from: Data(json.utf8))
     #expect(decision.explainLines == [1, 3, 0, 2])
+    #expect(decision.checksWhyFirst.map(\.passed) == [false, true, true])
   }
 }
