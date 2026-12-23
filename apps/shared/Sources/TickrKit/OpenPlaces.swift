@@ -41,11 +41,25 @@ public final class OpenPlaces {
   public var symbolsSearch = ""
   /// The closed trade the person opened; nil: none.
   public var trade: TradeKey?
+  /// The period of the chart shown last; nil before the first one.
+  public private(set) var chartPeriod: ChartPeriod?
 
   public init() {}
 
   /// Whether `layout` is the one shown: only its views may close what is open.
   public func isShown(_ layout: Layout) -> Bool { self.layout == layout }
+
+  /// The period a chart that comes on screen with `own` shows: the one shown last, in either
+  /// layout; its own when it is the first.
+  public func chartOpens(with own: ChartPeriod?) -> ChartPeriod? {
+    if chartPeriod == nil { chartPeriod = own }
+    return chartPeriod
+  }
+
+  /// The chart on screen shows `period` now.
+  public func chartShows(_ period: ChartPeriod?) {
+    if let period { chartPeriod = period }
+  }
 
   /// Whether `layout` puts its calendar up now: only once the other one's has gone. A sheet asked
   /// for while another presentation still goes away is never shown, and says so to nobody.
