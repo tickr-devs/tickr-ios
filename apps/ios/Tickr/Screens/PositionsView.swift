@@ -312,7 +312,8 @@ private struct PositionDetail: View {
       let answering = model.phase(.soldByHand(position.symbol)) != .ready
       ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,
         reconciled: model.isFresh && model.account?.stale == false, closing: closing,
-        soldElsewhere: soldElsewhere, kept: keptOpen, answering: answering)
+        waiting: model.status?.stopIsOnItsWay(position) ?? false, soldElsewhere: soldElsewhere, kept: keptOpen,
+        answering: answering)
         .rise(step: Order.protection.rawValue)
 
       // While a close works or is stuck its steps stand in the Protection card: the button goes,
@@ -524,6 +525,8 @@ private struct ProtectionCard: View {
   let reconciled: Bool
   /// The close of this position under way or stuck; its steps stand in place of the stop's line.
   let closing: PositionCloseV1?
+  /// The broker still has to confirm the stop, as after every entry (`stopIsOnItsWay`).
+  let waiting: Bool
   /// The broker holds none of the position: the question whether it was sold by hand stands in
   /// place of the stop's line and figures (`HandSaleQuestion`).
   let soldElsewhere: PositionMismatchV1?
@@ -594,11 +597,11 @@ private struct ProtectionCard: View {
     .animation(Tokens.Motion.standard, value: soldElsewhere)
   }
 
-  /// The card's tint: amber while a close works or the broker holds none of the position, red once
-  /// a close is stuck or the stop is not working.
+  /// The card's tint: amber while a close or a new stop is on its way or the broker holds none of the
+  /// position, red once a close is stuck or the stop is not working.
   private var tint: Color? {
     if let closing { return closing.step == .refused || closing.step == .notFilled ? Palette.loss : Palette.warning }
-    if soldElsewhere != nil { return Palette.warning }
+    if soldElsewhere != nil || waiting { return Palette.warning }
     return position.stop.state.isProtected ? nil : Palette.loss
   }
 
