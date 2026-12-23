@@ -32,6 +32,7 @@ struct StopChoiceSheet: View {
       .scrollBounceBehavior(.basedOnSize)
       .scrollEdgeHints()
       .sheetFitsContent()
+      .staysWhileItComes()
       .presentationSurface()
     #endif
   }

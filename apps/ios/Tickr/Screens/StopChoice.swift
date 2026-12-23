@@ -56,6 +56,7 @@ struct StopChoicePane: View {
       .buttonStyle(.action(.secondary, size: .large))
       .accessibilityIdentifier(AccessibilityID.botControlCancel)
     }
+    .staysWhileItComes()
   }
 
   /// The answer on its way or just done; nil while the question stands.
