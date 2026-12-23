@@ -201,10 +201,7 @@ struct SymbolsView: View {
 
   // MARK: table
 
-  /// The symbols held now, none on a recorded day; nil while the bot's status is not read.
-  private var held: Set<String>? {
-    model.isLive && model.status == nil ? nil : Set(model.positionSymbols)
-  }
+  private var held: Set<String>? { SymbolsBoard.held(model.status, live: model.isLive) }
 
   private var lines: [SymbolsLine] {
     SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: held,

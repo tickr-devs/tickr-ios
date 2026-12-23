@@ -144,6 +144,12 @@ public enum SymbolsOutcome: Hashable, Sendable, CaseIterable {
 }
 
 extension SymbolsBoard {
+  /// The symbols held now by `status`; nil while it is not read, and on a recorded day (not `live`),
+  /// which does not say what is held today or what stayed open at its close.
+  public static func held(_ status: StatusV1?, live: Bool) -> Set<String>? {
+    live ? status.map { Set($0.positions.map(\.symbol)) } : nil
+  }
+
   /// The lines of `tab`: on a stage tab every symbol that reached it (`rows`' filter and search),
   /// on the Fast movers tab every flagged symbol plus the positions and watches without a bar,
   /// pinned on top. In the query's order, missing values last, then furthest stage and symbol.
