@@ -177,6 +177,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
           content
             .linkDownDimmed(enabled: dimsContent)
         }
+        // The page is as wide as the screen also where a line of text is all it holds.
+        .frame(maxWidth: .infinity, alignment: .leading)
         // The gap from the bar to the first card: never less than under the old title row.
         .padding(.top, ScreenBarMetrics.gapBelow)
         .padding(.horizontal, Tokens.Space.l)
