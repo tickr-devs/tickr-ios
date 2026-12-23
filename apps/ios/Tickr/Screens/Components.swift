@@ -850,10 +850,9 @@ struct SettingsCard<Accessory: View, Content: View>: View {
           InfoCaption(note)
         }
       }
+      // No tour mark here: on the group it would make the rows one form row, and a tap on one link
+      // of a form row opens every link in it.
       .modifier(RiseStep(step: step))
-      // Kept for the card's layout: on the rows' group the mark makes them one form row, as the
-      // card is drawn. The light's area comes from the rows' backgrounds below, which hold it.
-      .modifier(CardTourMark(target: tourTarget))
     }
     // Each row's background marks the card: a form insets a row's content from the cell's edges,
     // so the content's frames together fall short of the card on every side. The backgrounds fill
