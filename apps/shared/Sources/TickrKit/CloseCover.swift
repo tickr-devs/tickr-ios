@@ -3,23 +3,26 @@ import Foundation
 extension StatusV1 {
   /// Whether the bot is selling this position now: its close works and is not stuck. The bot
   /// cancels the broker stop on purpose before the sale, so the missing stop then is no alarm.
-  /// Not while a fence (other than the operator's own positions or orders) or an entry block
-  /// asks for the operator: a stop cancel the broker never confirmed keeps the close at its first
-  /// step, and that must stay an alarm. The stop after refused broker stops only ends buying.
+  /// Not while the bot does not run, nor while a fence that may hold up a close is on: a stop
+  /// cancel the broker never confirmed keeps the close at its first step, and that must stay an
+  /// alarm. The entry block says nothing here: it is about buying, and every close sets one.
   public func isClosing(_ symbol: String) -> Bool {
-    guard !fences.contains(where: Self.holdsClose), entryBlock?.attention != true || entriesHold == .stopsRefused
+    guard botState == .running || botState == .stopping, !fences.contains(where: Self.holdsClose)
     else { return false }
     return close(of: symbol).map { !$0.step.stuck } ?? false
   }
 
-  /// Fences about the operator's own positions and orders, which say nothing of the bot's close.
-  static let operatorOwn: Set<FenceKind> = [.foreignPosition, .foreignOrder]
+  /// Fences a close goes on under: the operator's own positions and orders, what the close itself
+  /// sets (its shares have no stop from the cancel to the sale), and those that only end buying.
+  static let closesUnder: Set<FenceKind> = [
+    .foreignPosition, .foreignOrder, .closing, .unprotected,
+    .entryStop, .stopsRefused, .diskLow, .watchdogStarted, .brokerAccount, .accountChanging,
+  ]
 
-  /// Whether a fence may hold up a close: any but one about the operator's own positions or orders.
+  /// Whether a fence may hold up a close: any but those of `closesUnder`, one unknown here too.
   static func holdsClose(_ fence: Fence) -> Bool {
     let name = fence.kind.split(separator: Fence.keySeparator, maxSplits: 1).first.map(String.init) ?? fence.kind
-    if name.replacing("-", with: "_") == EntryBlock.stopsRefused { return false }
-    return ApiText.fenceKindCase(name).map { !operatorOwn.contains($0) } ?? true
+    return ApiText.fenceKindCase(name).map { !closesUnder.contains($0) } ?? true
   }
 
   /// Whether a position is looked after: its stop protects it, or the bot is selling it.
