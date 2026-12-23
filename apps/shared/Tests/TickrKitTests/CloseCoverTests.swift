@@ -137,27 +137,31 @@ struct CloseCoverTests {
   }
 
   /// The bot's own stop after the broker refused the stops of several trades: buying waits for
-  /// Resume, a close goes on.
-  @Test func refusedStopsHoldEntriesNotCloses() throws {
-    let data = try fixture("status-response-v1.close-selling.json")
-    var json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-    var status = try #require(json["status"] as? [String: Any])
-    var fences = try #require(status["fences"] as? [[String: Any]])
-    fences[0]["kind"] = "stops-refused"
-    status["fences"] = fences
-    let params = ["fence": "stops_refused", "broker": "Some Broker", "trades": "3"]
-    status["entry_block"] = ["cause": "stops_refused", "text": "bot words", "attention": true, "params": params]
-      as [String: Any]
-    json["status"] = status
-    let held = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: json))
-    let read = try #require(held.status)
+  /// Resume, a close goes on. The entry block names one cause, here the close's or the stop's own.
+  @Test(arguments: ["closing", "stops_refused"])
+  func refusedStopsHoldEntriesNotCloses(cause: String) throws {
+    let values = ["broker": "Some Broker", "trades": "3"]
+    let params = values.merging(["fence": "stops_refused"]) { _, new in new }
+    let response = try served(fences: ["closing:t1", "stops-refused"]) { status in
+      status["fences"] = (status["fences"] as? [[String: Any]])?.map { fence in
+        fence["kind"] as? String == "stops-refused"
+          ? fence.merging(["code": "stops_refused", "params": values]) { _, new in new } : fence
+      }
+      status["entry_block"] = ["cause": cause, "text": "bot words", "attention": true, "params": params] as [String: Any]
+    }
+    let read = try #require(response.status)
     #expect(read.isClosing("ABCD"))
     #expect(read.entriesHold == .stopsRefused)
-    let line = try #require(FenceReason.stopsRefused.text(params))
+    let line = try #require(FenceReason.stopsRefused.text(values))
     #expect(line.contains("Some Broker") && line.contains("3"))
     #expect(read.resumeLine == line)
-    #expect(try ApiText.entryBlock(#require(read.entryBlock)) == line)
-    // Without its values the fence's name shows.
+  }
+
+  /// A block with its values says the fence's sentence; without them the fence's name.
+  @Test func refusedStopsBlockInWords() {
+    let params = ["fence": "stops_refused", "broker": "Some Broker", "trades": "3"]
+    #expect(ApiText.entryBlock(EntryBlock(cause: "stops_refused", text: "bot words", attention: true, params: params))
+      == FenceReason.stopsRefused.text(params))
     #expect(ApiText.entryBlock(EntryBlock(cause: "stops_refused", text: "bot words", attention: true))
       == String(localized: L10n.fenceStopsRefused))
   }

@@ -435,7 +435,11 @@ extension View {
 extension AppModel {
   /// Pause entries, or Resume entries while they are paused or the bot stopped buying after
   /// refused stops: the one pause command of the Safety card and the menu bar.
-  var pauseAction: BotAction { status?.entriesHold == nil ? .pauseEntries : .resumeEntries }
+  var pauseAction: BotAction { Self.pauseAction(status) }
+
+  static func pauseAction(_ status: StatusV1?) -> BotAction {
+    status?.entriesHold == nil ? .pauseEntries : .resumeEntries
+  }
 
   /// The pause card's command (Safety card, Settings' Bot card): Pause while entries run, Resume
   /// while they are paused; the one just pressed stays until its card showed done.

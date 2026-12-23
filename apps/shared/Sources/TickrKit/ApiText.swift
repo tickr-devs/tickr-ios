@@ -169,4 +169,7 @@ public enum BotEnvironment: String, Sendable {
 extension Fence {
   /// Separates a fence's kind from its key in `kind` ("foreign-position:EFGH").
   public static let keySeparator: Character = ":"
+
+  /// The kind without its key; nil for one the apps do not know.
+  var kindCase: FenceKind? { ApiText.fenceKindCase(String(kind.prefix { $0 != Self.keySeparator })) }
 }

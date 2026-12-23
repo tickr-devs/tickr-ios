@@ -10,24 +10,25 @@ public enum EntriesHold: Hashable, Sendable {
 
 extension StatusV1 {
   /// What Resume entries would end now; nil while nothing waits for it. The operator's pause comes
-  /// first: one Resume ends both.
+  /// first: one Resume ends both. Read from the fence, not from the entry block: the block names one
+  /// cause, and the fence stays on beside others.
   public var entriesHold: EntriesHold? {
     if entryStop { return .paused }
-    return entryBlock?.cause == EntryBlock.stopsRefused ? .stopsRefused : nil
+    return stopsRefusedFence == nil ? nil : .stopsRefused
   }
+
+  private var stopsRefusedFence: Fence? { fences.first { $0.kindCase == .stopsRefused } }
 
   /// The line under Resume entries: why the bot stopped buying, else what Resume does.
   public var resumeLine: String {
-    (entriesHold == .stopsRefused ? entryBlock?.stopsRefusedText : nil) ?? String(localized: CommandCardText.resumeLine)
+    let refused = entriesHold == .stopsRefused ? stopsRefusedFence : nil
+    return refused.flatMap { FenceReason.stopsRefused.text($0.params) } ?? String(localized: CommandCardText.resumeLine)
   }
 }
 
 extension EntryBlock {
-  /// The cause, also the fence's name, of the bot's own stop after refused broker stops.
-  static let stopsRefused = FenceKind.stopsRefused.rawValue
-
   /// This block in words with its values, as the fence says it; nil for another cause or without them.
   var stopsRefusedText: String? {
-    cause == Self.stopsRefused ? FenceReason.stopsRefused.text(params) : nil
+    cause == FenceKind.stopsRefused.rawValue ? FenceReason.stopsRefused.text(params) : nil
   }
 }

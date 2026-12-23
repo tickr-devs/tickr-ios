@@ -197,8 +197,10 @@ extension AppModel {
   /// stopped buying after refused stops; the one just pressed stays until its card showed done.
   var entriesCommand: OperatorCommand {
     for on in [true, false] where phase(.entryStop(on: on)) != .ready { return .entryStop(on: on) }
-    return .entryStop(on: status?.entriesHold == nil)
+    return Self.entriesCommand(status)
   }
+
+  static func entriesCommand(_ status: StatusV1?) -> OperatorCommand { .entryStop(on: status?.entriesHold == nil) }
 
   /// The presses of `botCards`.
   var shownPresses: [CommandPress] { botCards.presses(entries: entriesCommand, stop: stopCard.press) }

@@ -160,11 +160,10 @@ import TickrKit
     desk.failed(resume, "resume")
     desk.read(try response("running") { status in
       status["entry_stop"] = false
-      status["entry_block"] = ["cause": "stops_refused", "text": "held", "attention": true, "params": [String: String]()]
-        as [String: Any]
+      status["fences"] = [["kind": "stops-refused", "since": "2026-11-16T15:00:00.123Z", "text": "held"]]
     })
     #expect(desk.note(resume) == "resume")
-    desk.read(try response("running") { $0["entry_block"] = NSNull() })
+    desk.read(try response("running") { $0["fences"] = [Any]() })
     #expect(desk.note(resume) == nil)
   }
 
