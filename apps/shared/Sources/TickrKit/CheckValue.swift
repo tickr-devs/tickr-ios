@@ -9,13 +9,16 @@ public enum CheckValue {
     var whole = value
     var source = value
     NSDecimalRound(&whole, &source, 0, .plain)
-    if whole == value { return value.formatted(.number.precision(.fractionLength(0))) }
+    if whole == value { return value.formatted(style.precision(.fractionLength(0))) }
     let digits = abs(value) >= 1 ? wholeDigits : smallDigits
     // Half rounds up: the number style alone rounds half to even ("…555.285" to .28).
     var rounded = Decimal()
     NSDecimalRound(&rounded, &source, digits, .plain)
-    return rounded.formatted(.number.precision(.fractionLength(abs(value) >= 1 ? digits...digits : 0...digits)))
+    return rounded.formatted(style.precision(.fractionLength(abs(value) >= 1 ? digits...digits : 0...digits)))
   }
+
+  /// The style of every value, the same in every region.
+  private static let style = Decimal.FormatStyle(locale: Wire.numberLocale)
 
   /// The operator in mathematical signs; any other is shown as recorded.
   public static func symbol(_ op: String) -> String { signs[op] ?? op }
