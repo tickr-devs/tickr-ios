@@ -18,15 +18,10 @@ struct ActiveVersionCard: View {
     Card(L10n.Lab.active, tint: Palette.accent) {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-          HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(verbatim: StrategyName.title(name))
-            if let version = model.status?.strategy.version {
-              Text(L10n.Lab.versionSuffix(StrategyName.version(name, version)))
-            }
-          }
-          .font(Tokens.Typography.quote)
-          .foregroundStyle(Palette.textPrimary)
-          .fixedSize(horizontal: false, vertical: true)
+          Text(verbatim: LabFigures.versionTitle(name, model.status?.strategy.version))
+            .font(Tokens.Typography.quote)
+            .foregroundStyle(Palette.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
           Badge(L10n.Lab.tagActive, tone: .accent)
           Spacer(minLength: 0)
         }

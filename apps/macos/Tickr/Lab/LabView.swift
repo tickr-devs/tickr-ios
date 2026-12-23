@@ -90,15 +90,10 @@ private struct VersionsCard: View {
   /// One version's row under a hairline, its role's `Badge` at the end.
   private func row(name: String, version: String?, tag: Badge) -> some View {
     HStack(spacing: Tokens.Space.s) {
-      HStack(spacing: 0) {
-        Text(verbatim: StrategyName.title(name))
-        if let version {
-          Text(L10n.Lab.versionSuffix(StrategyName.version(name, version)))
-        }
-      }
-      .font(Tokens.Typography.calloutMono.bold())
-      .foregroundStyle(Palette.textPrimary)
-      .fixedSize(horizontal: false, vertical: true)
+      Text(verbatim: LabFigures.versionTitle(name, version))
+        .font(Tokens.Typography.calloutMono.bold())
+        .foregroundStyle(Palette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: Tokens.Space.s)
       tag
     }
@@ -300,17 +295,20 @@ private struct ReplayCard: View {
   /// document (never found out by a refused start).
   private var waitsUntil: Date? { replay?.waitsUntil(now: model.botNow) }
 
-  /// Why the button rests: "Available after 16:00 ET · in 1:12:03", counting down; the parts
-  /// wrap whole in a narrow card.
+  /// Why the button rests: "Available after 16:00 ET · in 1:12:03", counting down; in a narrow card
+  /// the countdown stands on its own line, without the dot.
   private func availability(_ until: Date) -> some View {
     Label {
-      ChipFlow {
-        Text(L10n.Lab.replayAvailableAfter(Format.marketMinute(until)))
+      ViewThatFits(in: .horizontal) {
         HStack(spacing: Tokens.Space.xs) {
+          Text(L10n.Lab.replayAvailableAfter(Format.marketMinute(until)))
           Text(verbatim: Format.itemSeparator)
-          Text(L10n.Lab.replayAvailableIn)
-          Text(timerInterval: Date.now...Date.now.addingTimeInterval(until.timeIntervalSince(model.botNow)))
-            .monospacedDigit()
+          countdown(until)
+        }
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          Text(L10n.Lab.replayAvailableAfter(Format.marketMinute(until)))
+            .fixedSize(horizontal: false, vertical: true)
+          countdown(until)
         }
       }
     } icon: {
@@ -319,6 +317,14 @@ private struct ReplayCard: View {
     .font(Tokens.Typography.caption)
     .foregroundStyle(Palette.textSecondary)
     .accessibilityElement(children: .combine)
+  }
+
+  private func countdown(_ until: Date) -> some View {
+    HStack(spacing: Tokens.Space.xs) {
+      Text(L10n.Lab.replayAvailableIn)
+      Text(timerInterval: Date.now...Date.now.addingTimeInterval(until.timeIntervalSince(model.botNow)))
+        .monospacedDigit()
+    }
   }
 
   /// "Run again" once a replay has a result, else what the next run does.

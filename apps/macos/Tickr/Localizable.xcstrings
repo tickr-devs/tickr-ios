@@ -7152,13 +7152,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · v%1$@"
+            "value" : " · v%1$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · v%1$@"
+            "value" : " · v%1$@"
           }
         }
       }
