@@ -107,7 +107,8 @@ public struct BotScheduleV1: Codable, Hashable, Sendable {
   /// The next run after `served_at`: its start and end.
   public let nextStartAt: WireTime
   public let nextEndAt: WireTime
-  /// The last trading day before or on `served_at`'s date.
+  /// The day of the latest run that has started: today only from the run's start on, so before it
+  /// the trading day before.
   public let lastTradingDay: WireDate
   /// When the run going now started; nil unless `expectedRunning` (added with tickr-bot#24).
   public let runStartedAt: WireTime?
