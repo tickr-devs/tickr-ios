@@ -51,6 +51,15 @@ struct OverviewView: View {
     return width >= twoColumnsMinGridWidth ? .twoColumnsResultBelow : .oneColumn
   }
 
+  /// Digits of a count in the sample line of the day's result: a busy day's trades.
+  static let sampleDigits = 2
+
+  /// The count the line of the day's result is measured with: `sampleDigits` nines, or as many as
+  /// `trades` has. The wins and the losses never have more digits than the trades.
+  static func sampleCount(trades: Int) -> Int {
+    Int(String(repeating: "9", count: max(sampleDigits, String(trades).count))) ?? trades
+  }
+
   /// Narrowest two-column grid, in points, with the day's result beside the header: the result's
   /// column (its ring and the words beside it, each on one line) and its gap, beside the wordmark
   /// and the day controls (`DayControls`) side by side, the parts of the header that never wrap.
@@ -483,16 +492,14 @@ private struct DayResult: View {
     }
   }
 
-  /// Each of the day's counts in the line the row is measured with: two digits, as a busy day has.
-  private static let sampleCount = 88
-
   /// The closed trades with their wins and losses on one line; where a longer language does not fit
   /// beside the ring, the wins and losses together under the trades, never one of them alone.
-  /// A sample line decides, not the live counts: a sale that adds a digit never moves the cards
-  /// below.
+  /// A sample line decides, not the live counts, so a sale does not move the cards below; the
+  /// sample is never shorter than the line it stands for.
   private var dayCounts: some View {
-    ViewThatFits(in: .horizontal) {
-      Text(L10n.Overview.dayCounts(Self.sampleCount, Self.sampleCount, Self.sampleCount))
+    let sample = OverviewView.sampleCount(trades: model.shownTradeCount)
+    return ViewThatFits(in: .horizontal) {
+      Text(L10n.Overview.dayCounts(sample, sample, sample))
         .hidden()
         .overlay(alignment: .leading) {
           Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
