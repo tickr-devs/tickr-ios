@@ -10,9 +10,7 @@ import Testing
   static let pending = #"{"pending":"p-1","second_step":"totp","expires_in":300}"#
   static let grant = #"{"grant":"g.r.ant","expires_in":60,"email":"owner@example.com"}"#
 
-  func make(_ answers: [ScriptedTransport.Answer], client: AccountSignIn.Client = .ios)
-    -> (AccountSignIn, ScriptedTransport)
-  {
+  func make(_ answers: [ScriptedTransport.Answer], client: AccountSignIn.Client = .ios) -> (AccountSignIn, ScriptedTransport) {
     let transport = ScriptedTransport(answers)
     return (AccountSignIn(client: client, transport: transport, keys: NoKeys(), now: { .now }), transport)
   }
