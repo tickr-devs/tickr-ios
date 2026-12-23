@@ -34,7 +34,7 @@ struct PositionRowTests {
   }
 
   @Test("In the trades table a position without a stop price says its stop's state once")
-  func openLine() throws {
+  @MainActor func openLine() throws {
     #expect(try Self.line(state: "verified", price: "11.90").hasSuffix(" · stop 11.90"))
     let line = try Self.line(state: "missing", price: nil)
     #expect(line.hasSuffix(" · No stop"))
@@ -42,7 +42,7 @@ struct PositionRowTests {
   }
 
   /// The trades table's line of the fixture's first position, its stop in `state` at `price`.
-  private static func line(state: String, price: String?) throws -> String {
+  @MainActor private static func line(state: String, price: String?) throws -> String {
     let data = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.json"))
     var response = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     var status = try #require(response["status"] as? [String: Any])
