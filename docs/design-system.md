@@ -580,6 +580,8 @@ scrolled, and the chevron sat on Cancel): its root applies TickrDesign's `sheetF
 The sheet's scroll view (with `scrollEdgeHints()` or `scrollEdgeFades()`) reports how far its
 content runs past its visible height, and the sheet takes its own height plus that as its one
 detent. Only content taller than the screen stops at full height and scrolls, with the edge hints.
+A list in such a sheet lays its rows out with `FittedRows`, never a bare `LazyVStack`: a lazy stack
+guesses the height of rows it has not made, and the sheet stood short of its last row.
 Its background is the surface through `presentationSurface()`, never a `presentationBackground` of
 the app's own (`sheets` rule).
 On the Mac a sheet already takes its content's size. The `sheets` rule of `check_swift_rules.py`
