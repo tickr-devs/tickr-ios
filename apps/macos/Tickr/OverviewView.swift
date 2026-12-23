@@ -483,11 +483,21 @@ private struct DayResult: View {
     }
   }
 
+  /// Each of the day's counts in the line the row is measured with: two digits, as a busy day has.
+  private static let sampleCount = 88
+
   /// The closed trades with their wins and losses on one line; where a longer language does not fit
   /// beside the ring, the wins and losses together under the trades, never one of them alone.
+  /// A sample line decides, not the live counts: a sale that adds a digit never moves the cards
+  /// below.
   private var dayCounts: some View {
     ViewThatFits(in: .horizontal) {
-      Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
+      Text(L10n.Overview.dayCounts(Self.sampleCount, Self.sampleCount, Self.sampleCount))
+        .hidden()
+        .overlay(alignment: .leading) {
+          Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
+            .fixedSize()
+        }
       VStack(alignment: .leading, spacing: 0) {
         Text(L10n.Trades.tradeCount(model.shownTradeCount))
         Text(L10n.Trades.winsLosses(model.shownWins, model.shownLosses))
