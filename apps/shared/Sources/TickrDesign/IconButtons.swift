@@ -27,6 +27,7 @@ private struct IconButtonBody: View {
   @State private var hovered = false
   let configuration: ButtonStyleConfiguration
   /// Largest text size the glyph follows: over it the glyph outgrew its circle, which keeps its size.
+  /// At an accessibility text size a long press shows the button's label large instead.
   static let largestGlyph = DynamicTypeSize.xxxLarge
   let tone: Tone
   let compact: Bool
@@ -61,6 +62,7 @@ private struct IconButtonBody: View {
       .scaleEffect(configuration.isPressed ? Tokens.Motion.pressScale : 1)
       .animation(Tokens.Motion.quick, value: configuration.isPressed)
       .animation(Tokens.Motion.quick, value: hovered)
+      .accessibilityShowsLargeContentViewer { configuration.label }
       .onHover { hovered = $0 }
   }
 }
