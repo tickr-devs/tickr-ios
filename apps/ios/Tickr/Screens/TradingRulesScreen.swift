@@ -10,8 +10,8 @@ struct TradingRulesScreen: View {
 
   var body: some View {
     Screen(TradingRulesText.title, back: L10n.Settings.title) {
-      TradingRulesView(model.tradingRules, hours: model.jobs?.session, reachable: model.fetchError == nil,
-        owner: Self.owner, actions: model.tradingRulesActions) {
+      TradingRulesView(model.tradingRules, hours: model.jobs?.session, limits: model.account?.account.limitsInForce,
+        reachable: model.fetchError == nil, owner: Self.owner, actions: model.tradingRulesActions) {
         showsHistory = true
       }
     }

@@ -28,6 +28,7 @@ public struct TradingRulesActions {
 public struct TradingRulesView: View {
   let store: TradingRulesStore
   let hours: SessionTimesV1?
+  let limits: AccountLimitsInForce?
   let reachable: Bool
   let owner: OwnerCheckLook
   let actions: TradingRulesActions
@@ -40,14 +41,17 @@ public struct TradingRulesView: View {
 
   /// - Parameters:
   ///   - hours: today's sessions as the bot sends them (`/jobs`).
+  ///   - limits: the dollars in force as the bot's account document has them (`/account`); nil
+  ///     before it is read.
   ///   - reachable: false while the bot does not answer.
   ///   - owner: this device's check, asked before a looser rule.
   public init(
-    _ store: TradingRulesStore, hours: SessionTimesV1?, reachable: Bool, owner: OwnerCheckLook,
-    actions: TradingRulesActions, openHistory: @escaping @MainActor () -> Void
+    _ store: TradingRulesStore, hours: SessionTimesV1?, limits: AccountLimitsInForce?, reachable: Bool,
+    owner: OwnerCheckLook, actions: TradingRulesActions, openHistory: @escaping @MainActor () -> Void
   ) {
     self.store = store
     self.hours = hours
+    self.limits = limits
     self.reachable = reachable
     self.owner = owner
     self.actions = actions
@@ -77,7 +81,8 @@ public struct TradingRulesView: View {
       }
     }
     .sheet(item: $editing, onDismiss: closed) { rule in
-      TradingRuleSheet(rule: rule, store: store, hours: hours, reachable: reachable, owner: owner, actions: actions) {
+      TradingRuleSheet(rule: rule, store: store, hours: hours, limits: limits, reachable: reachable, owner: owner,
+        actions: actions) {
         editing = nil
       }
       .ruleSheet()
@@ -120,8 +125,8 @@ public struct TradingRulesView: View {
   /// The history row's accessibility identifier, for the UI tests.
   public static let historyID = "tradingRules.history"
 
-  /// A rule's row: its name, the waiting value or the hours under it, and the present value (a
-  /// session's as a switch's picture).
+  /// A rule's row: its name, the waiting value, both figures of a limit with a share, or the hours
+  /// under it, and the present value (what counts now of the two; a session's as a switch's picture).
   private func row(_ rule: TradingRule, _ rules: TradingRules) -> some View {
     let value = rules.value(rule) ?? RuleValue(amount: nil, isOn: false)
     return Button { open(rule) } label: {
@@ -137,6 +142,8 @@ public struct TradingRulesView: View {
           .labelStyle(ControlLabelStyle())
           .fontWeight(.semibold)
           .foregroundStyle(Palette.warningText)
+        } else if let share = value.share, share != 0 {
+          Text(verbatim: rule.words(value))
         } else if let span = rule.span(hours) {
           Text(span)
         }
@@ -147,7 +154,7 @@ public struct TradingRulesView: View {
             .opacity(reachable ? 1 : Tokens.Opacity.border)
             .accessibilityHidden(true)
         } else {
-          Text(verbatim: rule.words(value)).foregroundStyle(value.isOn ? Palette.textPrimary : Palette.textQuaternary)
+          Text(verbatim: inForce(rule, rules, value)).foregroundStyle(value.isOn ? Palette.textPrimary : Palette.textQuaternary)
         }
       }
       .arrivalFlash(flashing.contains(rule), color: rule.colour,
@@ -155,8 +162,24 @@ public struct TradingRulesView: View {
     }
     .buttonStyle(.washPress(rule.colour))
     .allowsHitTesting(reachable)
-    .accessibilityValue(Text(verbatim: rule.words(value)))
+    .accessibilityValue(Text(verbatim: spoken(rule, rules, value)))
     .accessibilityIdentifier(Self.rowID(rule))
+  }
+
+  /// What the rule comes to now, a dash while the bot has not said it.
+  private func inForce(_ rule: TradingRule, _ rules: TradingRules, _ value: RuleValue) -> String {
+    switch rules.inForce(rule, limits) {
+    case .amount: rule.words(value)
+    case .known(let amount): rule.words(.amount, amount)
+    case .unknown: Money.missing
+    }
+  }
+
+  /// The value VoiceOver reads: both figures, and what they come to.
+  private func spoken(_ rule: TradingRule, _ rules: TradingRules, _ value: RuleValue) -> String {
+    let words = rule.words(value)
+    guard let now = rules.inForceWords(rule, limits) else { return words }
+    return words + RuleWords.separator + now
   }
 
   /// A rule row's accessibility identifier, for the UI tests.

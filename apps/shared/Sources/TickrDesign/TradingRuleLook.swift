@@ -65,13 +65,30 @@ extension TradingRule {
     }
   }
 
-  /// `value` in words: "$5,000", "20", "On", "Off".
+  /// `value` in words: "$5,000", "20", "On", "Off"; with a share "$5,000 or 5% of account", and
+  /// the share alone where only it moved ("5% of account", "share off").
   func words(_ value: RuleValue) -> String {
     guard value.isOn else { return String(localized: TradingRulesText.off) }
-    guard let amount = value.amount, let unit else { return String(localized: TradingRulesText.on) }
+    let amount = value.amount.flatMap(amountWords)
+    guard let share = value.share else { return amount ?? String(localized: TradingRulesText.on) }
+    guard share != 0 else { return amount ?? String(localized: TradingRulesText.shareOff) }
+    let part = String(localized: TradingRulesText.share(Percent.set(share)))
+    return amount.map { String(localized: TradingRulesText.amountOrShare($0, part)) } ?? part
+  }
+
+  /// One figure of the rule: "$5,000", "20", or its share's "5%".
+  func words(_ figure: RuleFigure, _ amount: Decimal) -> String {
+    switch figure {
+    case .amount: amountWords(amount) ?? ""
+    case .share: Percent.set(amount)
+    }
+  }
+
+  private func amountWords(_ amount: Decimal) -> String? {
     switch unit {
-    case .dollars: return Money.wholeUSD(amount)
-    case .count: return "\(amount)"
+    case .dollars: Money.wholeUSD(amount)
+    case .count: "\(amount)"
+    case nil: nil
     }
   }
 

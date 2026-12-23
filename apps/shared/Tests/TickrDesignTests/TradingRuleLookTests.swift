@@ -17,6 +17,18 @@ import TickrKit
     #expect(TradingRule.premarket.words(RuleValue(amount: nil)) != off)
   }
 
+  /// A change that moved only the share names only the share.
+  @Test func aShareReadsBesideTheDollarsOrAlone() {
+    let share = Decimal(5) / 10
+    #expect(TradingRule.tradeLoss.words(RuleValue(amount: 50, share: 0)) == "$50")
+    #expect(TradingRule.tradeLoss.words(.share, share) == "0.5%")
+    let both = TradingRule.tradeLoss.words(RuleValue(amount: 50, share: share))
+    let alone = TradingRule.tradeLoss.words(RuleValue(amount: nil, share: share))
+    #expect(both.contains("$50") && both.contains("0.5%"))
+    #expect(!alone.contains("$") && alone.contains("0.5%"))
+    #expect(TradingRule.tradeLoss.words(RuleValue(amount: nil, share: 0)) != TradingRule.tradeLoss.words(RuleValue(amount: nil)))
+  }
+
   @Test func aLimitWithCentsIsNeverRounded() {
     #expect(Money.wholeUSD(Decimal(string: "50.5") ?? 0) == "$50.50")
     #expect(Money.wholeUSD(1000) == "$1,000")
