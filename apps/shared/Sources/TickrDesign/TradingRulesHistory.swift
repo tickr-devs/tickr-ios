@@ -21,6 +21,9 @@ public struct TradingRulesHistoryView: View {
   public var body: some View {
     let entries = store.rules?.history ?? []
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
+      if let error = store.changeError, opened == nil {
+        InfoCaption(verbatim: error, systemImage: Symbols.failure, tone: .warning)
+      }
       if store.rules != nil {
         if entries.isEmpty {
           InfoCaption(TradingRulesText.historyEmpty)
@@ -47,7 +50,7 @@ public struct TradingRulesHistoryView: View {
     }
     .sheet(item: $opened, onDismiss: { store.settle() }, content: { entry in
       PutBackSheet(entry: entry, store: store, reachable: reachable, owner: owner, actions: actions) { opened = nil }
-        .ruleSheet()
+        .ruleSheet(store)
     })
   }
 
@@ -148,7 +151,7 @@ private struct PutBackSheet: View {
   @State private var sent: PutBackPlan?
 
   var body: some View {
-    ChoicePanel(title: TradingRulesText.putBackTitle, popover: false, close: close) {
+    ChoicePanel(title: TradingRulesText.putBackTitle, popover: false, close: close, closes: store.phase != .sending) {
       VStack(alignment: .leading, spacing: Tokens.Space.l) {
         if let plan = sent ?? store.rules?.putBack(before: entry.id) {
           Text(TradingRulesText.putBackNote(RuleWords.moment(entry.at)))

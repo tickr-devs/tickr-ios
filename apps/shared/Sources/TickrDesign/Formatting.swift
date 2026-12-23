@@ -93,7 +93,9 @@ public enum Money {
   /// "$5,000": an amount set in whole dollars (a trading rule's limit); with cents only when it has
   /// some, so a figure is never shown rounded.
   public static func wholeUSD(_ value: Decimal) -> String {
-    rounded(value, 0) == value ? dollar + fixed(abs(value), fractionDigits: 0, grouped: true) : usd(value)
+    guard rounded(value, 0) == value else { return usd(value) }
+    let body = dollar + fixed(abs(value), fractionDigits: 0, grouped: true)
+    return value < 0 ? minus + body : body
   }
 
   /// "$250.00", "$1,000,011.80", "−$4.10": an amount that is not a result (room, a limit, a

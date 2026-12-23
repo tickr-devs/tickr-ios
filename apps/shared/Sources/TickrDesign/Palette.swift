@@ -177,8 +177,8 @@ public enum Palette {
   // MARK: trading rules
 
   /// The "Trading rules" rows' tiles, one hue per rule so a row is found by colour: the limits a
-  /// day, a week and a trade may lose, the position's size, how many are open, losses in a row, the
-  /// pause; the three sessions from dawn blue to night violet; the rules that never change; the
+  /// day, a week and a trade may lose, the position's size, how many are open, losses in a
+  /// row; the three sessions from dawn blue to night violet; the rules that never change; the
   /// history; and the row in Settings that opens the screen.
   public static let ruleDayLoss = Color(light: 0xEC4899, dark: 0xEC4899)
   public static let ruleWeekLoss = Color(light: 0x8B5CF6, dark: 0x8B5CF6)
