@@ -14,8 +14,6 @@ struct HomeView: View {
   private enum Order: Int { case day = 1, summary, ticker, positions, flow = 6, movers }
 
   @Environment(AppModel.self) private var model
-  /// Settings is pushed: from the gear, or by the tour for its Settings tips.
-  @State private var showSettings = false
   @State private var tour = Container.shared.tour()
   @State private var prices = Container.shared.positionsModel()
   @State private var dayModel = Container.shared.homeDayModel()
@@ -37,6 +35,8 @@ struct HomeView: View {
   }
 
   var body: some View {
+    // Pushed from the gear, or by the tour for its Settings tips.
+    @Bindable var model = model
     Screen(L10n.App.name, tab: .home) {
       // The wordmark the opening flies into (LaunchHandoff), in place of the title (mockup v189,
       // board IOSHome). Its level is muted while the link is down: it says nothing about a bot it
@@ -59,7 +59,7 @@ struct HomeView: View {
     } actions: {
       daySwitch
       Button {
-        showSettings = true
+        model.settingsShown = true
       } label: {
         HeaderIcon(.settings)
           .foregroundStyle(Palette.textPrimary)
@@ -81,11 +81,7 @@ struct HomeView: View {
     .brandTitle()
     .navigationDestination(item: $symbolsTab) { SymbolsView(tab: $0).pushedScreen() }
     .navigationDestination(isPresented: $riskShown) { RiskView().pushedScreen() }
-    .navigationDestination(isPresented: $showSettings) { SettingsView().pushedScreen() }
-    // The tour's Settings tips open Settings, and the tips after them come back to Home.
-    .onChange(of: tour.screen == .settings) { _, inSettings in
-      showSettings = inSettings
-    }
+    .navigationDestination(isPresented: $model.settingsShown) { SettingsView().pushedScreen() }
     // Another day lands at once: no crossfade of one day's figures over the other's.
     .jumps(on: model.shownDay)
     .refreshable {
@@ -121,7 +117,7 @@ extension HomeView {
   fileprivate var dayContent: some View {
     BoardColumns(twoColumns: compactHeight, spacing: Tokens.Space.m) {
       Summary(past: dayModel.shown, open: prices.openResults, showsRing: !compactHeight,
-        openSettings: { showSettings = true })
+        openSettings: { model.settingsShown = true })
         .rise(step: Order.summary.rawValue)
       switch phase {
       case .unread: EmptyView()
