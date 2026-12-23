@@ -32,7 +32,15 @@ final class ChartModel {
   /// session and after-hours; nil on a recorded day (its bars are the bot's capture).
   private(set) var dayChart: ChartV1?
   var selectedDay: WireDate?
-  var symbol: String?
+  /// The chosen symbol. Another one takes the last one's candles off at once: they never stand
+  /// under its name while its own are read, however long the bot takes to answer.
+  var symbol: String? {
+    didSet {
+      guard symbol != oldValue else { return }
+      barsFailure = nil
+      rebuild()
+    }
+  }
   var timeframe = ChartRange.oneDay.openingInterval { didSet { rebuild() } }
   /// How far back the chart reaches: the chosen day's recorded bars, or market data over several
   /// sessions or months (GET /chart). Change it with `choose(period:)`.
@@ -51,6 +59,9 @@ final class ChartModel {
   /// Why the last GET /chart read failed, if it did (a 503 while market data is off): the
   /// refusal's cause alone, in the person's language.
   private(set) var rangeFailure: String?
+  /// Why the chosen symbol's bars of the day could not be read after a switch to it; nil once they
+  /// are. It stands in the chart's place: the symbols, the controls and the reload loop stay.
+  private(set) var barsFailure: String?
   private(set) var series: ChartSeries? {
     // The readout's slot widths follow the candles: worked out once per new series, not on every
     // frame of a scrub (`ReadoutShapes` formats every volume).
@@ -212,6 +223,7 @@ final class ChartModel {
     self.day = nil
     bars = nil
     dayChart = nil
+    barsFailure = nil
     clearDecisions()
     rebuild()
     phase = .loading
@@ -227,17 +239,15 @@ final class ChartModel {
 
   /// Switch to another symbol of the chosen day.
   func show(symbol: String, from url: URL) async {
-    self.symbol = symbol
-    // Over a range the last symbol's candles and failure must not stay on screen while this one
-    // loads: rebuild drops a GET /chart answer for another symbol.
+    // The last symbol's failure is not this one's; its candles go with the name (`symbol`).
     rangeFailure = nil
-    rebuild()
+    self.symbol = symbol
     do {
       try await loadBars(url)
     } catch is CancellationError {
       return
     } catch {
-      phase = .failed(ErrorText.text(error))
+      if symbol == self.symbol { barsFailure = ErrorText.cause(error) }
     }
   }
 
@@ -430,6 +440,7 @@ final class ChartModel {
       dayChart = nil
       bars = captured
     }
+    barsFailure = nil
     rebuild()
     await loadDecisions(url, symbol: symbol, day: selectedDay)
   }
@@ -466,8 +477,15 @@ final class ChartModel {
     }
   }
 
+  /// The day's bars read are the chosen symbol's; false while none are read, or only another's.
+  var holdsDayBars: Bool { symbol != nil && (dayChart?.symbol ?? bars?.symbol) == symbol }
+
   private func rebuild() {
     if range == .oneDay {
+      guard holdsDayBars else {
+        clearSeries()
+        return
+      }
       // Today from market data in the chosen interval, else the recorded day's capture.
       let real: ChartSeries?
       var warm: WarmChart?

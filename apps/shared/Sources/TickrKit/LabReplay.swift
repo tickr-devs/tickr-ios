@@ -96,8 +96,11 @@ public struct LabReplaySummaryV1: Codable, Hashable, Sendable {
 }
 
 /// A strategy folder's place: the version that trades, a live observer, or any other folder.
-public enum LabVersionRole: String, Codable, Sendable, CaseIterable {
+public enum LabVersionRole: String, FallbackDecodable, Codable, Sendable, CaseIterable {
   case active, observer, candidate
+
+  /// A role newer than the app reads as `candidate`, any other folder.
+  public static let fallback = Self.candidate
 }
 
 /// A strategy folder the Lab may replay; `cause` says why it cannot be (null when it can).

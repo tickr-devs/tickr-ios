@@ -150,7 +150,7 @@ struct SettingsCard<Content: View, Trailing: View>: View {
             Image(systemName: Self.infoSymbol)
               .font(Tokens.Typography.annotation)
               .foregroundStyle(Palette.textQuaternary)
-              .tip(Text(info))
+              .plainTip(info)
               .accessibilityLabel(Text(info))
           }
         }

@@ -71,7 +71,10 @@ struct FullChartTopLine: View {
         // The link's state stands here, never over the chart, which is fitted to the height.
         ConnectionPrompt()
         // Never "Live" while the link to the bot is down: the price then stands still.
-        if chart.isToday, readContext?.connectionDown != true { ChartLiveMark(chart: chart, clock: true) }
+        // Nor while no candle is drawn: nothing on screen is live then.
+        if chart.isToday, chart.drawnCandles != nil, readContext?.connectionDown != true {
+          ChartLiveMark(chart: chart, clock: true)
+        }
         if app.connection.showsDemo { EnvironmentBadge.demoDay }
       }
     }

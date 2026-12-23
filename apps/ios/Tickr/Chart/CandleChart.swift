@@ -83,10 +83,6 @@ struct CandleChart: View {
     case obv
   }
 
-  /// Colours of the two EMA lines as the iOS design draws them: the fast one violet, the slow
-  /// one teal (the swap keeps the fast line apart from the rising candles' green).
-  static var fastEMAColour: Color { Palette.highlight }
-  static var slowEMAColour: Color { Palette.accent }
   /// Side of an entry or exit marker, a filled circle with its direction inside, in points; every
   /// mark keeps this much room clear of the others.
   static let markerSide: CGFloat = 16
@@ -498,8 +494,8 @@ struct CandleChart: View {
       }
     }
     if showsVWAP { lineMarks(.vwap, series.vwap, Palette.seriesVWAP) }
-    if lines.fastEMA { lineMarks(.fastEMA, series.fastEMA, CandleChart.fastEMAColour) }
-    if lines.slowEMA { lineMarks(.slowEMA, series.slowEMA, CandleChart.slowEMAColour) }
+    if lines.fastEMA { lineMarks(.fastEMA, series.fastEMA, Palette.seriesFastEMA) }
+    if lines.slowEMA { lineMarks(.slowEMA, series.slowEMA, Palette.seriesSlowEMA) }
   }
 
   /// Closed trades' and the open position's levels and markers, and the strategy's event dots.
@@ -920,11 +916,11 @@ struct CandleChart: View {
     }
     if lines.fastEMA {
       items.append(LegendItem(name: ChartText.ema(Indicators.fastEMAPeriod), value: value(series?.fastEMA),
-        colour: CandleChart.fastEMAColour, shapes: legendShapes(series?.fastEMA)))
+        colour: Palette.seriesFastEMA, shapes: legendShapes(series?.fastEMA)))
     }
     if lines.slowEMA {
       items.append(LegendItem(name: ChartText.ema(Indicators.slowEMAPeriod), value: value(series?.slowEMA),
-        colour: CandleChart.slowEMAColour, shapes: legendShapes(series?.slowEMA)))
+        colour: Palette.seriesSlowEMA, shapes: legendShapes(series?.slowEMA)))
     }
     if lines.movingAverages {
       for (offset, period) in Studies.movingAveragePeriods.enumerated() {
