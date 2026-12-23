@@ -28,7 +28,8 @@ import Testing
     #expect(!holds.allows(other, in: moved, placed: at(-9), since: at(-9), at: at(pause - 1)))
     #expect(holds.allows(close, in: Self.place, placed: at(-9), since: at(-9), at: at(pause - 1)))
     holds.touched(moved, at: at(pause - 1))
-    #expect(!holds.allows(other, in: moved, placed: at(-9), since: at(-9), at: at(pause)), "repeated without a pause it stays refused")
+    #expect(!holds.allows(other, in: moved, placed: at(-9), since: at(-9), at: at(pause)),
+      "repeated without a pause it stays refused")
     #expect(holds.allows(other, in: moved, placed: at(-9), since: at(-9), at: at(pause * 2 - 1)))
   }
 
@@ -39,7 +40,8 @@ import Testing
     let below = Self.place.offsetBy(dx: 0, dy: Self.place.height + Tokens.Hold.touchReach + 1)
     #expect(holds.allows(other, in: below, placed: at(-9), since: at(-9), at: at(1)))
     holds.touched(below, at: at(2))
-    #expect(holds.allows(other, in: Self.place, placed: at(-9), since: at(-9), at: at(Tokens.Hold.repeatSeconds)), "touched elsewhere")
+    #expect(holds.allows(other, in: Self.place, placed: at(-9), since: at(-9), at: at(Tokens.Hold.repeatSeconds)),
+      "touched elsewhere")
   }
 
   @Test("Someone who keeps pressing gets through at the limit, counted from when the card stood there ready")
