@@ -4,22 +4,32 @@ import Foundation
 // notification settings. Which alert kinds go to which channel; critical kinds are locked on.
 
 /// An owner-facing alert channel the routing switches.
-public enum AlertChannel: String, Codable, Sendable, CaseIterable {
+public enum AlertChannel: String, KnownDecodable, Codable, Sendable, CaseIterable {
   case telegram, push
 }
 
 /// How the apps group alert kinds.
-public enum AlertGroup: String, Codable, Sendable {
+public enum AlertGroup: String, FallbackDecodable, Codable, Sendable {
   case critical, trading, day, lab
+
+  /// A group newer than the app reads as `day` ("Day and bot"), so its alerts can still be switched.
+  public static let fallback = Self.day
 }
 
 /// Why a channel is not known to work on the bot's machine.
-public enum AlertChannelCause: String, Codable, Sendable {
+public enum AlertChannelCause: String, FallbackDecodable, Codable, Sendable {
   case noPreflight = "no-preflight"
   case preflightUnreadable = "preflight-unreadable"
   case checkFailed = "check-failed"
   case notBuilt = "not-built"
   case notConfigured = "not-configured"
+  /// A cause newer than the app.
+  case other
+
+  public static let fallback = Self.other
+
+  /// How `other` reads: "Other reason (update the app to see it)".
+  public static var otherTitle: LocalizedStringResource { L10n.reasonOther }
 }
 
 /// One channel: whether the latest preflight proved it works, else why not.
@@ -76,7 +86,7 @@ public struct AlertsV1: Codable, Hashable, Sendable {
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     apiVersion = try c.decodeVersion(forKey: .apiVersion, expected: Wire.apiVersion)
-    channels = try c.decode([AlertChannelV1].self, forKey: .channels)
+    channels = try c.decodeEachKnown(AlertChannelV1.self, forKey: .channels)
     kinds = try c.decode([AlertKindV1].self, forKey: .kinds)
     routingCause = try c.decodeNullable(String.self, forKey: .routingCause)
   }
