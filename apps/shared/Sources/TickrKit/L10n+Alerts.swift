@@ -169,7 +169,7 @@ extension L10n {
   /// An alert the owner can receive: operator-hold
   static var alertOperatorHold: LocalizedStringResource {
     LocalizedStringResource("kit.alert.operator-hold",
-      defaultValue: "Daily reminder: you stopped the bot or paused entries", bundle: bundle)
+      defaultValue: "Daily reminder: the bot is stopped or entries are paused", bundle: bundle)
   }
   // END Bot codes
 }
