@@ -671,7 +671,7 @@ private struct OpenLine: View {
     .font(Tokens.Typography.captionMono)
     .foregroundStyle(state.isProtected ? Palette.textSecondary : state.tone.text)
     .fixedSize()
-    .tip(Text(verbatim: state.title))
+    .plainTip(state.title)
   }
 }
 
@@ -765,7 +765,7 @@ private struct TradeDetailCard: View {
         Text(L10n.Trades.stopConfirmedAfter).foregroundStyle(Palette.textSecondary)
           .frame(maxWidth: .infinity, alignment: .leading)
           .fixedSize(horizontal: false, vertical: true)
-          .tip(Text(L10n.Trades.stopConfirmedHelp))
+          .plainTip(L10n.Trades.stopConfirmedHelp)
         if let seconds = trade.stopConfirmedAfterSeconds {
           Text(verbatim: Format.seconds(seconds.value)).font(Tokens.Typography.calloutMono)
             // The values line up on the right, as in the design; the labels take the rest.
@@ -787,7 +787,7 @@ private struct TradeDetailCard: View {
           .fixedSize(horizontal: false, vertical: true)
         // A tooltip only when there is something to add (the bot's cause of a missing record).
         if let help = sent.help {
-          value.tip(Text(verbatim: help))
+          value.plainTip(help)
         } else {
           value
         }
@@ -800,7 +800,7 @@ private struct TradeDetailCard: View {
           .fixedSize(horizontal: false, vertical: true)
         if let code = trade.codeVersion {
           Text(verbatim: CodeVersion.short(code)).font(Tokens.Typography.calloutMono)
-            .tip(Text(L10n.Trades.codeVersionHelp(code)))
+            .plainTip(L10n.Trades.codeVersionHelp(code))
         } else {
           notRecorded
         }
@@ -809,7 +809,7 @@ private struct TradeDetailCard: View {
         Text(L10n.Trades.overshoot).foregroundStyle(Palette.textSecondary)
           .frame(maxWidth: .infinity, alignment: .leading)
           .fixedSize(horizontal: false, vertical: true)
-          .tip(Text(L10n.Trades.overshootHelp))
+          .plainTip(L10n.Trades.overshootHelp)
         if let usd = trade.overshootUsd?.value {
           Text(L10n.Trades.overshootValue(Money.signedUSD(usd), trade.overshootR.map { Risk.text($0.value) }
             ?? Format.missing))
@@ -818,7 +818,7 @@ private struct TradeDetailCard: View {
             .foregroundStyle(Palette.textPrimary)
         } else {
           Text(L10n.Trades.unknown).foregroundStyle(Palette.textQuaternary)
-            .tip(Text(verbatim: ApiText.prose(trade.overshootCauseCodes, text: trade.overshootCause) ?? Format.missing))
+            .plainTip(ApiText.prose(trade.overshootCauseCodes, text: trade.overshootCause) ?? Format.missing)
         }
       }
     }
@@ -828,7 +828,7 @@ private struct TradeDetailCard: View {
         .font(Tokens.Typography.captionMono)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
-        .tip(Text(L10n.Trades.priceAfterExit))
+        .plainTip(L10n.Trades.priceAfterExit)
     }
     Footnote(L10n.Trades.excursionLowerBound)
   }
@@ -1043,8 +1043,8 @@ private struct NotTakenCard: View {
             .foregroundStyle(Palette.result(summary.resultUsd))
         }
         // How the total was worked out, and how many it counts, on hover.
-        .tip(Text.joined(Text(L10n.Trades.whatIfHelp), Text(verbatim: Format.itemSeparator),
-          Text(L10n.Trades.whatIfCounts(summary.wins, summary.losses, summary.notReplayed))))
+        .plainTip([L10n.Trades.whatIfHelp, L10n.Trades.whatIfCounts(summary.wins, summary.losses, summary.notReplayed)]
+          .map { String(localized: $0) }.joined(separator: Format.itemSeparator))
       }
     }, content: {
       if let signals = model.skipped?.signals, !signals.isEmpty {
@@ -1111,7 +1111,7 @@ private struct SkippedRow: View {
             Text(verbatim: ([when] + [cause?.detail].compactMap { $0 }).joined(separator: Format.itemSeparator))
               .font(Tokens.Typography.captionMono)
               .foregroundStyle(Palette.textTertiary)
-              .tip(cause?.help.map { Text(verbatim: $0) } ?? Text(verbatim: when))
+              .plainTip(cause?.help ?? when)
           }
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)

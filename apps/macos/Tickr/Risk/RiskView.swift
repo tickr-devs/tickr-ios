@@ -196,15 +196,15 @@ private struct LossRoomCard: View {
       Image(systemName: Self.infoSymbol)
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textQuaternary)
-        .tip(Text(L10n.Risk.lossRoomNote))
+        .plainTip(L10n.Risk.lossRoomNote)
         .accessibilityLabel(Text(L10n.Risk.lossRoomNote))
       if let status = model.status {
         // Why entries wait or are blocked, in the bot's words, on hover.
         StatusPill(gate.entriesTitle, tone: gate.tone, live: gate == .allowed, event: gate)
-          .tip(Text(verbatim: Self.gateCause(status)))
+          .plainTip(Self.gateCause(status))
       } else {
         StatusPill(L10n.Risk.entriesUnknown, tone: .warning)
-          .tip(Text(verbatim: model.fetchError ?? model.response?.unavailableCauseText ?? String()))
+          .plainTip(model.fetchError ?? model.response?.unavailableCauseText ?? String())
       }
     }, content: {
       VStack(spacing: Tokens.Space.m) {
@@ -597,7 +597,7 @@ private struct ReconciliationCard: View {
       .foregroundStyle(on ? Palette.warningText : switched ? Palette.textQuaternary : Palette.profitText)
     }
     // What each active fence says, and since when, on hover: it often says what to do.
-    .tip(Text(verbatim: active.map(detail).joined(separator: Format.lineSeparator)))
+    .plainTip(active.map(detail).joined(separator: Format.lineSeparator))
     .accessibilityElement(children: .combine)
   }
 
@@ -726,7 +726,7 @@ private struct PositionSlots: View {
       .foregroundStyle(colors.text)
     }
     // The state in words too, not only in colour: read by VoiceOver and shown on hover.
-    .tip(Text(verbatim: state.title))
+    .plainTip(state.title)
     .accessibilityElement(children: .combine)
     .accessibilityValue(Text(verbatim: state.title))
   }
@@ -885,7 +885,7 @@ private struct AccountCard: View {
           .joined(separator: Format.itemSeparator))
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
-          .tip(Text(L10n.Risk.accountKindHelp))
+          .plainTip(L10n.Risk.accountKindHelp)
       }
     }, content: {
       if let response = model.account {

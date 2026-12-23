@@ -28,17 +28,20 @@ extension View {
     #endif
   }
 
-  /// `tip` for a view that is not a control (a chip that opens nothing). On the Mac SwiftUI's
-  /// `help` there showed only every other time the pointer came back (a control's help shows each
-  /// time), so an AppKit view lies over it and carries the tooltip itself.
+  /// `tip` for a view that is not a control (a figure, a badge, a chip that opens nothing). On the
+  /// Mac SwiftUI's `help` there showed only every other time the pointer came back (a control's
+  /// help shows each time), so an AppKit view lies over it and carries the tooltip itself.
   @ViewBuilder
   func plainTip(_ text: String) -> some View {
     #if os(macOS)
-    overlay { ToolTipArea(text: text) }
+    overlay { ToolTipArea(text: text).accessibilityHidden(true) }
+      .accessibilityHint(Text(verbatim: text))
     #else
-    hint(Text(verbatim: text))
+    tip(Text(verbatim: text))
     #endif
   }
+
+  func plainTip(_ text: LocalizedStringResource) -> some View { plainTip(String(localized: text)) }
 }
 
 #if os(macOS)
@@ -46,15 +49,22 @@ extension View {
 private struct ToolTipArea: NSViewRepresentable {
   let text: String
 
-  func makeNSView(context: Context) -> NSView {
-    let view = NSView()
-    view.toolTip = text.isEmpty ? nil : text
-    return view
-  }
+  func makeNSView(context: Context) -> NSView { ToolTipView() }
 
-  func updateNSView(_ view: NSView, context: Context) {
+  func updateNSView(_ view: NSView, context: Context) { view.showToolTip(text) }
+}
+
+/// Takes no clicks: they go to what it lies over.
+private final class ToolTipView: NSView {
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+extension NSView {
+  /// Makes `text` this view's tooltip, none when it is empty; the same text again changes nothing,
+  /// so a tooltip on the screen stays.
+  func showToolTip(_ text: String) {
     let tip = text.isEmpty ? nil : text
-    if view.toolTip != tip { view.toolTip = tip }
+    if toolTip != tip { toolTip = tip }
   }
 }
 #endif
