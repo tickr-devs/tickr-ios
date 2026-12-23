@@ -134,6 +134,29 @@ import TickrKit
     }
   }
 
+  @Test("On the Mac an answer in a sheet, a window of its own, is judged by where on the screen the hold had landed")
+  func answersInASheet() {
+    Container.shared.holdGuard.register { HoldGuard(sharesScreen: true) }
+    let asked = card()
+    asked.window = ObjectIdentifier(asked)
+    holds.fingerLanded(at: at(Self.later), on: point())
+    asked.held(at: at(Self.later + 1))
+    holds.fingerLifted(at: at(Self.later + 1))
+    let answer = card(since: Self.later + 1)
+    answer.window = ObjectIdentifier(answer)
+    let far = CGPoint(x: Self.onCard.x + Tokens.Hold.samePlace + 1, y: Self.onCard.y)
+    let press = at(Self.later + 1 + Tokens.Hold.aimSeconds)
+    let end = press.addingTimeInterval(Tokens.Hold.shortTapSeconds)
+    holds.fingerLanded(at: press, on: point(far))
+    #expect(answer.allows(.waitsAtTheFinger, at: press) && answer.allows(.takesShortTap, at: end))
+    holds.fingerLanded(at: press, on: point())
+    #expect(!answer.allows(.waitsAtTheFinger, at: press), "the hold again")
+    #expect(answer.allows(.takesShortTap, at: press) && !answer.allows(.takesShortTap, at: end))
+    let paused = end.addingTimeInterval(Tokens.Hold.repeatSeconds)
+    holds.fingerLanded(at: paused, on: point())
+    #expect(answer.allows(.waitsAtTheFinger, at: paused))
+  }
+
   @Test("A finger that lands elsewhere before the card learns of its own does not take the press over; a gap stays a gap")
   func anotherFingerJustAfter() {
     let place = card()

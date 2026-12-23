@@ -7,6 +7,8 @@ import Testing
 @Suite struct HoldGuardTests {
   static let start = Date(timeIntervalSince1970: 1_700_000_000)
   static let place = CGRect(x: 0, y: 100, width: 300, height: 90)
+  /// The window of a sheet over the held card.
+  static let sheet = ObjectIdentifier(HoldGuardTests.self)
   private let close = UUID()
   private let other = UUID()
 
@@ -146,22 +148,22 @@ import Testing
     #expect(allowed(5 + Tokens.Hold.repeatSeconds))
   }
 
-  @Test("An alert's answer on the held place waits for a pause or the limit; one beside it counts at once")
+  @Test("A sheet's answer on the held place waits for a pause or the limit; one beside it counts at once")
   func alertAnswer() {
-    let holds = HoldGuard()
+    let holds = HoldGuard(sharesScreen: true)
     let pause = Tokens.Hold.repeatSeconds
     let point = CGPoint(x: 40, y: 140)
-    #expect(!holds.repeatsHold(at: at(-3)), "nothing was held")
+    #expect(!holds.repeatsHold(over: Self.sheet, at: at(-3)), "nothing was held")
     func tap(_ seconds: Double, _ point: CGPoint) -> Bool {
       holds.fingerLanded(at: at(seconds), on: point)
       holds.fingerLifted(at: at(seconds + 0.1))
-      return holds.repeatsHold(at: at(seconds + 0.1))
+      return holds.repeatsHold(over: Self.sheet, at: at(seconds + 0.1))
     }
     holds.fingerLanded(at: at(-2), on: point)
     holds.held(close, in: Self.place, at: at(0))
     holds.fingerLifted(at: at(1))
     let away = Tokens.Hold.samePlace + 1
-    #expect(!tap(1.8, CGPoint(x: point.x + away, y: point.y)), "another button over the same card is meant")
+    #expect(!tap(1.8, CGPoint(x: point.x + away, y: point.y)), "another answer over the same card is meant")
     #expect(!tap(1.8, CGPoint(x: point.x, y: point.y + away)))
     for second in [1.9, 4.8, 6.9] {
       #expect(tap(second, CGPoint(x: point.x + 30, y: point.y - 10)), "each try starts the pause anew")
@@ -175,57 +177,36 @@ import Testing
     }
   }
 
-  @Test("How long the finger of an alert's answer stayed tells a tap from the hold again")
-  func alertAnswerLength() {
-    let holds = HoldGuard()
-    let (point, short) = (CGPoint(x: 40, y: 140), Tokens.Hold.shortTapSeconds)
-    #expect(!holds.answeredByShortTap(at: at(-3)), "nothing was held")
-    holds.fingerLanded(at: at(-2), on: point)
-    holds.held(close, in: Self.place, at: at(0))
-    holds.fingerLifted(at: at(1))
-    #expect(!holds.answeredByShortTap(at: at(2)), "nobody landed for it")
-    holds.fingerLanded(at: at(3), on: point)
-    #expect(holds.answeredByShortTap(at: at(3 + short / 2)), "its lift is not told")
-    #expect(!holds.answeredByShortTap(at: at(3 + short)))
-    holds.fingerLifted(at: at(3 + short / 2))
-    #expect(holds.answeredByShortTap(at: at(5)), "the alert acts later than the lift")
-    holds.fingerLanded(at: at(6), on: point)
-    holds.fingerLifted(at: at(6 + short))
-    #expect(!holds.answeredByShortTap(at: at(6 + short)))
-    holds.keyPressed(at: at(7))
-    #expect(!holds.answeredByShortTap(at: at(9)), "a key has no length")
-  }
-
-  @Test("An alert's answer by a key right after the hold repeats it; after the pause it is meant")
+  @Test("A sheet's answer by a key right after the hold repeats it; after the pause it is meant")
   func alertAnswerByKey() {
-    let holds = HoldGuard()
+    let holds = HoldGuard(sharesScreen: true)
     holds.held(close, in: Self.place, at: at(0))
-    #expect(holds.repeatsHold(at: at(1)))
+    #expect(holds.repeatsHold(over: Self.sheet, at: at(1)))
     holds.fingerLanded(at: at(2), on: CGPoint(x: 40, y: 140))
-    #expect(!holds.repeatsHold(at: at(2)), "a finger does not repeat a key")
+    #expect(!holds.repeatsHold(over: Self.sheet, at: at(2)), "a finger does not repeat a key")
     holds.fingerLifted(at: at(2))
     holds.held(close, in: Self.place, at: at(3))
-    #expect(holds.repeatsHold(at: at(4)))
-    #expect(!holds.repeatsHold(at: at(4 + Tokens.Hold.repeatSeconds)))
+    #expect(holds.repeatsHold(over: Self.sheet, at: at(4)))
+    #expect(!holds.repeatsHold(over: Self.sheet, at: at(4 + Tokens.Hold.repeatSeconds)))
   }
 
   @Test("After a touch the system took away an answer by a key still gets through: after the pause, or at the limit")
   func alertAnswerByKeyAfterACancel() {
     let (pause, limit) = (Tokens.Hold.repeatSeconds, Tokens.Hold.repeatLimitSeconds)
     func cancelledHold() -> HoldGuard {
-      let holds = HoldGuard()
+      let holds = HoldGuard(sharesScreen: true)
       holds.fingerLanded(at: at(-2), on: CGPoint(x: 40, y: 140))
       holds.held(close, in: Self.place, at: at(0))
       holds.fingerCancelled()
       return holds
     }
     let paused = cancelledHold()
-    #expect(paused.repeatsHold(at: at(1)))
-    #expect(!paused.repeatsHold(at: at(1 + pause)))
+    #expect(paused.repeatsHold(over: Self.sheet, at: at(1)))
+    #expect(!paused.repeatsHold(over: Self.sheet, at: at(1 + pause)))
     let pressing = cancelledHold()
-    #expect(pressing.repeatsHold(at: at(3)))
-    #expect(pressing.repeatsHold(at: at(limit - 0.1)))
-    #expect(!pressing.repeatsHold(at: at(limit)))
+    #expect(pressing.repeatsHold(over: Self.sheet, at: at(3)))
+    #expect(pressing.repeatsHold(over: Self.sheet, at: at(limit - 0.1)))
+    #expect(!pressing.repeatsHold(over: Self.sheet, at: at(limit)))
   }
 
   @Test("A card that leaves after the system took the touch away was not held: the next card is free")

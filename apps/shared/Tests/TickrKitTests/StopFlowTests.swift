@@ -22,6 +22,12 @@ import Testing
   /// A later step's start, after the fixtures' single time.
   private static let later = "2026-11-16T15:00:03.000Z"
 
+  @Test("Leave open names one position in the singular")
+  func leaveOpenCounts() {
+    #expect(String(localized: StopText.leaveOpenDetail(1)).hasSuffix("protects the position"))
+    #expect(String(localized: StopText.leaveOpenDetail(2)).hasSuffix("protects the positions"))
+  }
+
   @Test func stopBotAsksToChooseOnlyWithPositionsOpen() throws {
     let open = try status(Self.closing)
     #expect(StopQuestion.asked(positions: open.positions) == .choose(symbols: ["ABCD"]))
