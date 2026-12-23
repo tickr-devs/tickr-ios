@@ -566,12 +566,14 @@ private struct LiveFlowCard: View {
     .accessibilityIdentifier(Self.id)
   }
 
-  /// Live: a green dot and the New York time of the bot's last status write, as in the design; a
+  /// Live: a dot and the New York time of the bot's last status write, green while that status is
+  /// current, as in the design, and grey once the bot has stopped or does not answer; a
   /// recorded day says so.
   @ViewBuilder private var time: some View {
     if model.isLive, let written = model.status?.writtenAt.date {
       HStack(spacing: Tokens.Space.xs) {
-        PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: model.status?.botState)
+        PulseDot(model.isCurrent ? Palette.profit : Palette.textQuaternary, size: Tokens.Size.dotSmall,
+          pulsing: model.isCurrent, event: model.status?.botState)
         Text(L10n.Risk.clock(Format.marketTime(written)))
       }
       .font(Tokens.Typography.captionMono)
