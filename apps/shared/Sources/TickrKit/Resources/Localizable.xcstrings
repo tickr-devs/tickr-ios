@@ -11742,23 +11742,6 @@
         }
       }
     },
-    "kit.inFlight.emergency" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stopping everything"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deteniendo todo"
-          }
-        }
-      }
-    },
     "kit.inFlight.flatten" : {
       "extractionState" : "manual",
       "localizations" : {

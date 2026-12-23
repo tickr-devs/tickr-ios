@@ -1140,8 +1140,8 @@ private struct PositionDetail: View {
       titleRow
       chart
       tiles
-      // Close this position, and Close all (the emergency: entries paused, the working entry
-      // orders cancelled, every position closed), as the library's held cards. While this
+      // Close this position, and Close all (the emergency: the working entry orders
+      // cancelled, every position closed), as the library's held cards. While this
       // position's close works or is stuck its steps stand in the title row and its own card goes,
       // as a second close would only be refused. Once the broker holds none of the position there is
       // nothing to sell: the held answer that closes the trade from the owner's own sale stands there
