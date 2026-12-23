@@ -198,6 +198,12 @@ extension AppModel {
     return .entryStop(on: status?.entryStop != true)
   }
 
+  /// Why no command can be sent now; nil while one can, or for the moment another is being sent.
+  var linkRest: CommandRest? { isFresh ? nil : .noLink }
+
+  /// The same for the commands a stopping bot no longer takes.
+  var commandRest: CommandRest? { linkRest ?? (stopCard.phase == .loading ? .stopping : nil) }
+
   /// The presses of `botCards`.
   var shownPresses: [CommandPress] { botCards.presses(entries: entriesCommand, stop: stopCard.press) }
 }
@@ -232,7 +238,7 @@ struct EntriesCard: View {
         Task { await BotControl.send(command, model: model) }
       }
       // A bot told to stop takes no other command.
-      .disabled(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready))
+      .commandOff(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready), model.commandRest)
       .accessibilityIdentifier(AccessibilityID.entriesCard)
     }
     // Pause turns into Resume (and back) at once: a crossfade laid the two cards over each other
@@ -256,7 +262,7 @@ struct StopBotCard: View {
         consequence: Text(CommandCardText.stopLine), symbol: BotControl.stopSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.stopSeconds), phase: card.phase, doneLine: Text(CommandCardText.stopDoneLine),
         busy: Text(card.press.busyTitle), busyLine: Text(card.line), action: press)
-        .disabled(card.phase == .ready && !model.canCommand)
+        .commandOff(card.phase == .ready && !model.canCommand, model.linkRest)
         .accessibilityIdentifier(AccessibilityID.botControlStop)
     }
   }

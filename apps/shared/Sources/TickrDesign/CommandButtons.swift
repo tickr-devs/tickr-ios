@@ -3,9 +3,10 @@ import SwiftUI
 // MARK: - the bot's commands
 
 /// A bot command that acts on a press (`ActionCard` is the held one with a line under it), on the
-/// shared `ButtonFace`: `secondary` (pause, resume, cancel orders) tinted in its tone, `destructive`
-/// (close, stop, sign out) in red, `primary` (the one main action) solid in the accent. An optional
-/// short detail follows the title (the menu bar's "2 positions" after Close all).
+/// shared `ButtonFace`: `secondary` (pause, resume, cancel orders) with a tile in its tone,
+/// `destructive` (close, stop, sign out) with a red one, `primary` (the one main action) solid in the
+/// accent. Its second line is an optional short detail, why it is off (`commandOff`) or why its last
+/// press was not carried out (`FollowedCard`).
 ///
 /// Give it a `Label` (title and SF Symbol). A title never truncates: it wraps onto more lines.
 public struct CommandButtonStyle: ButtonStyle {
@@ -24,8 +25,8 @@ public struct CommandButtonStyle: ButtonStyle {
   let detail: Text?
 
   /// - Parameters:
-  ///   - detail: a few words after the title in the command's colour, always whole, as the
-  ///     number of positions Close all closes.
+  ///   - detail: a few words under the title (after it in a small button), as the number of
+  ///     positions Close all closes.
   public init(_ tier: Tier, size: Size = .regular, detail: Text? = nil) {
     self.tier = tier
     self.size = size
@@ -49,6 +50,8 @@ public extension ButtonStyle where Self == CommandButtonStyle {
 private struct CommandButtonBody: View {
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.commandInFlight) private var inFlight
+  @Environment(\.commandNote) private var note
+  @Environment(\.commandRest) private var rest
   let configuration: ButtonStyleConfiguration
   let tier: CommandButtonStyle.Tier
   let size: CommandButtonStyle.Size
@@ -56,38 +59,38 @@ private struct CommandButtonBody: View {
 
   var body: some View {
     let small = size == .small
+    // In flight a command is off but drawn as on: the spinner in it says why nothing answers.
+    let enabled = isEnabled || inFlight != nil
     configuration.label
-      .labelStyle(CommandLabelStyle(detail: detail, inFlight: inFlight, ink: look.ink(deep: false)))
+      .labelStyle(ButtonLabelStyle(look: look, tone: refused ? .warning : tone, small: small, enabled: enabled,
+        inFlight: inFlight, line: line))
       .font(small ? Tokens.Typography.buttonCompact : Tokens.Buttons.title)
-      // In flight a command is off but drawn as on: the spinner in it says why nothing answers.
-      .modifier(ButtonFace(look: look, pressed: configuration.isPressed, enabled: isEnabled || inFlight != nil,
-        answers: inFlight == nil, height: small ? Tokens.Buttons.smallHeight : nil,
-        side: small ? Tokens.Buttons.smallSide : Tokens.Buttons.side, fills: !small))
+      .modifier(ButtonFace(look: look, pressed: configuration.isPressed, enabled: enabled,
+        answers: inFlight == nil, small: small, fills: !small))
       .inFlightBehaviour(inFlight)
   }
 
-  private var look: ButtonLook {
+  private var refused: Bool { size == .regular && inFlight == nil && note != nil }
+
+  private var line: ButtonLine? {
+    guard inFlight == nil else { return nil }
+    if size == .regular {
+      if let note { return .refused(Text(verbatim: note)) }
+      if !isEnabled, let rest { return .plain(Text(rest.text)) }
+    }
+    return detail.map { .plain($0) }
+  }
+
+  private var tone: Tone {
     switch tier {
-    case .secondary(let tone): .tinted(tone)
-    case .destructive: .tinted(.loss)
-    case .primary: .solid(fill: Palette.accentFill, ink: Palette.onAccent)
+    case .secondary(let tone): tone
+    case .destructive: .loss
+    case .primary: .accent
     }
   }
-}
 
-/// A command's label: the symbol, the title (wrapping, never cut), the detail. In flight the
-/// spinner and the in-progress title stand in their place.
-private struct CommandLabelStyle: LabelStyle {
-  let detail: Text?
-  let inFlight: Text?
-  let ink: Color
-
-  func makeBody(configuration: Configuration) -> some View {
-    ButtonWords(detail: inFlight == nil ? detail : nil) {
-      if inFlight != nil { Spinner(color: ink) } else { configuration.icon }
-    } title: {
-      if let inFlight { inFlight } else { configuration.title }
-    }
+  private var look: ButtonLook {
+    tier == .primary ? .solid(fill: Palette.accentFill, ink: Palette.onAccent) : .glass(tone)
   }
 }
 

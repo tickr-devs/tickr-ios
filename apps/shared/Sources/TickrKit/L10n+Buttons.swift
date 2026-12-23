@@ -7,6 +7,24 @@ extension L10n {
   static var buttonHold: LocalizedStringResource {
     LocalizedStringResource("kit.button.hold", defaultValue: "Hold", bundle: bundle)
   }
+  static var buttonKeepHolding: LocalizedStringResource {
+    LocalizedStringResource("kit.button.keepHolding", defaultValue: "Keep holding", bundle: bundle)
+  }
+  static var buttonNoLink: LocalizedStringResource {
+    LocalizedStringResource("kit.button.noLink", defaultValue: "No link to the bot", bundle: bundle)
+  }
+  static var buttonPastDay: LocalizedStringResource {
+    LocalizedStringResource("kit.button.pastDay", defaultValue: "Off while a past day is shown", bundle: bundle)
+  }
+  static var buttonStopping: LocalizedStringResource {
+    LocalizedStringResource("kit.button.stopping", defaultValue: "The bot is stopping", bundle: bundle)
+  }
+  static var buttonClosing: LocalizedStringResource {
+    LocalizedStringResource("kit.button.closing", defaultValue: "Already closing", bundle: bundle)
+  }
+  static func buttonWaits(_ symbol: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.button.waits", defaultValue: "Waits until \(symbol) is closed", bundle: bundle)
+  }
   static var buttonWaiting: LocalizedStringResource {
     LocalizedStringResource("kit.button.waiting", defaultValue: "Waiting for the bot", bundle: bundle)
   }
@@ -29,13 +47,39 @@ extension L10n {
   }
 }
 
+/// Why a command's button is off, said in the button.
+public enum CommandRest: Hashable, Sendable {
+  /// The app has no current status of the bot.
+  case noLink
+  /// The screen shows a day already over.
+  case pastDay
+  /// The bot was told to stop and takes nothing else.
+  case stopping
+  /// What it would close is being closed.
+  case closing
+  /// Close all rests until this position's own close ended.
+  case waits(String)
+
+  public var text: LocalizedStringResource {
+    switch self {
+    case .noLink: L10n.buttonNoLink
+    case .pastDay: L10n.buttonPastDay
+    case .stopping: L10n.buttonStopping
+    case .closing: L10n.buttonClosing
+    case .waits(let symbol): L10n.buttonWaits(symbol)
+    }
+  }
+}
+
 /// The button library's words, for the design package's controls.
 public enum ButtonText {
-  /// The tag of a card acted on by a press-and-hold. A plain press carries no tag.
+  /// The second line of a card acted on by a press-and-hold, at rest and while it is held. A plain
+  /// press has none.
   public static var hold: LocalizedStringResource { L10n.buttonHold }
-  /// The consequence line while a sent command waits for the bot's answer.
+  public static var keepHolding: LocalizedStringResource { L10n.buttonKeepHolding }
+  /// The second line while a sent command waits for the bot's answer.
   public static var waiting: LocalizedStringResource { L10n.buttonWaiting }
-  /// The consequence line while the device asks the owner first: nothing is sent yet.
+  /// The second line while the device asks the owner first: nothing is sent yet.
   public static var confirming: LocalizedStringResource { L10n.buttonConfirming }
   /// VoiceOver's hint on a held card: activating it asks first, with no hold.
   public static var confirmHint: LocalizedStringResource { L10n.buttonConfirmHint }

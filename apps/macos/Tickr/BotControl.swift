@@ -287,7 +287,7 @@ struct BotCommandCard: View {
         busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent))) {
         model.press(action, in: place, held: true)
       }
-      .disabled(phase == .ready && (!model.commandsEnabled || rests))
+      .commandOff(phase == .ready && (!model.commandsEnabled || rests), model.linkRest ?? (rests ? rest : nil))
       .accessibilityIdentifier(identifier ?? action.id)
     }
   }
@@ -308,6 +308,15 @@ struct BotCommandCard: View {
     case .flatten: close?.rests ?? false
     case .closeAll: model.closeAllRests
     default: false
+    }
+  }
+
+  /// Why it rests (`rests`).
+  private var rest: CommandRest? {
+    switch action {
+    case .pauseEntries, .resumeEntries: model.stopCard.phase == .loading ? .stopping : nil
+    case .closeAll: model.closeAllRest
+    default: .closing
     }
   }
 
@@ -445,6 +454,9 @@ extension AppModel {
     if phase(.resumeEntries) != .ready { return .resumeEntries }
     return pauseAction
   }
+
+  /// Why no command can be sent now; nil while one can, or for the moment another is being sent.
+  var linkRest: CommandRest? { isCurrent ? nil : isLive ? .noLink : .pastDay }
 
   /// The presses of `botCards`.
   var shownPresses: [CommandPress] { botCards.presses(entries: shownPauseAction.command, stop: stopCard.press) }

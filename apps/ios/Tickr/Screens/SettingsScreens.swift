@@ -183,7 +183,7 @@ struct StatusScreen: View {
           Label { Text(L10n.Control.stopBot) } icon: { Image(systemName: BotControl.stopSymbol) }
         }
         .buttonStyle(.command(.destructive))
-        .disabled(!model.canCommand)
+        .commandOff(!model.canCommand, model.linkRest)
         .accessibilityIdentifier(AccessibilityID.botControl)
         .tourTarget(.botControl)
         .fixedSize(horizontal: false, vertical: true)

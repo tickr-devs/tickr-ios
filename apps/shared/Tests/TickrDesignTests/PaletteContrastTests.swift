@@ -3,9 +3,9 @@ import Testing
 @testable import TickrDesign
 import TickrKit
 
-/// Every text and its fill on a tinted button keeps WCAG AA (4.5:1 for normal text) in both
-/// appearances, computed from the palette's own values. A tint is blended over its surface first, as
-/// the screen shows it.
+/// Every text and its fill on a glass button keeps WCAG AA (4.5:1 for normal text) in both
+/// appearances, computed from the palette's own values. The layers are blended over the surface
+/// first, as the screen shows them.
 @Suite struct PaletteContrastTests {
   /// WCAG AA, normal text.
   static let minimum = 4.5
@@ -55,26 +55,25 @@ import TickrKit
     return (lighter + 0.05) / (darker + 0.05)
   }
 
-  /// The words of every tinted button (`ButtonFace`) on its fill: at rest, then under the pointer,
-  /// pressed and under a running hold, where the words move towards the primary text.
+  /// The words of a glass button (`ButtonFace`) on its fill: the title, the second line (at rest,
+  /// off, a refusal) and both under a running hold, where they take the primary text's colour.
   static func pairs(_ appearance: Appearance) -> [(String, text: RGB, fill: RGB)] {
-    let surface = RGB(Swatch.surface, appearance)
-    let primary = RGB(Swatch.textPrimary, appearance)
     let buttons = Tokens.Buttons.self
-    let tones: [(Tone, Swatch)] = [(.accent, .accent), (.warning, .warning), (.loss, .loss), (.highlight, .highlight)]
-    return tones.flatMap { tone, fill in
-      let color = RGB(fill, appearance)
-      let text = RGB(tone.textSwatch, appearance)
-      let deep = primary.over(text, opacity: buttons.deepInk)
-      let rest = color.over(surface, opacity: buttons.tint)
-      let pressed = color.over(surface, opacity: buttons.tintPressed)
-      return [
-        ("\(tone) at rest", text, rest),
-        ("\(tone) under the pointer", deep, color.over(surface, opacity: buttons.tintHover)),
-        ("\(tone) pressed", deep, pressed),
-        ("\(tone) held", deep, color.over(pressed, opacity: buttons.holdFill)),
-        ("\(tone) not reached by the hold", deep, pressed),
+    let primary = RGB(Swatch.textPrimary, appearance)
+    let white = RGB(red: 1, green: 1, blue: 1)
+    let rest = white.over(RGB(Swatch.surface, appearance), opacity: appearance == .dark ? buttons.glassDark : 0)
+    let hovered = primary.over(rest, opacity: buttons.hoverShade)
+    let pressed = primary.over(rest, opacity: buttons.pressedShade)
+    let words = [("at rest", rest), ("under the pointer", hovered)].flatMap { name, fill in
+      [
+        ("title \(name)", primary, fill),
+        ("second line \(name)", RGB(Swatch.textTertiary, appearance), fill),
+        ("refusal \(name)", RGB(Swatch.warningText, appearance), fill),
       ]
+    }
+    let tones: [Tone] = [.neutral, .accent, .profit, .loss, .warning, .highlight]
+    return words + [("title pressed", primary, pressed)] + tones.map { tone in
+      ("\(tone) held", primary, RGB(tone.tileSwatch, appearance).over(pressed, opacity: buttons.holdFill))
     }
   }
 

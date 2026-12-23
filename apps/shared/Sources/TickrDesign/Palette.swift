@@ -81,6 +81,8 @@ public enum Palette {
   public static let onAccent = Color(light: 0xFFFFFF, dark: 0x04131A)
   /// The light sheen across the top of a filled control.
   public static let sheen = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
+  /// The symbol on a button's amber tile, where white would be too pale.
+  public static let onWarningTile = Color(Swatch.onTileWarning)
   /// Money gained, a verified stop, healthy state.
   public static let profit = Color(Swatch.profit)
   public static let profitText = Color(Swatch.profitText)
@@ -262,6 +264,16 @@ public struct Swatch: Sendable, Hashable {
   public static let lossFill = Swatch(light: 0xB91C1C, dark: 0x991B1B)
   public static let onLoss = Swatch(light: 0xFFFFFF, dark: 0xFFFFFF)
   public static let scrim = Swatch(light: 0x080C1E, dark: 0x080C1E)
+  /// The tiles of the buttons' symbols and the fill of a hold (`Tone.tileSwatch`): start and
+  /// resume, cannot be undone, live trading, pause and refusal, done, everything else.
+  public static let tileAccent = Swatch(light: 0x12A594, dark: 0x12A594)
+  public static let tileLoss = Swatch(light: 0xD9363E, dark: 0xD9363E)
+  public static let tileHighlight = Swatch(light: 0x6D45E0, dark: 0x6D45E0)
+  public static let tileWarning = Swatch(light: 0xE08C00, dark: 0xF0A31A)
+  public static let tileProfit = Swatch(light: 0x0F8052, dark: 0x128A58)
+  public static let tileNeutral = Swatch(light: 0x6B7280, dark: 0x6B7280)
+  /// The symbol on the amber tile.
+  public static let onTileWarning = Swatch(light: 0x231500, dark: 0x231500)
 }
 
 public extension Color {

@@ -2,13 +2,14 @@ import SwiftUI
 
 // MARK: - buttons
 
-/// The apps' text button, on the shared `ButtonFace` (mockup board ButtonLib): one line, flat, no
-/// border. `primary` is the one main action of a view (solid in the accent), `secondary` the second
-/// choice (grey), `destructive` an action that closes positions or stops the bot (tinted red),
-/// `success` a primary whose action has just worked ("Connected", board ConnState: green, for the
-/// moment before it leaves), `ghost` a quiet action in the accent colour, `link` a card link in a
-/// small blue capsule whose title ends in "›" (`Chevron`). A `secondary` button given
-/// `role: .destructive` draws as `destructive`. Bot commands are action cards (`ActionCard`), not these.
+/// The apps' text button, on the shared `ButtonFace` (mockup board ButtonLib). `primary` is the one
+/// main action of a view (solid in the accent), `secondary` the second choice (clear glass, a grey
+/// tile when it has a symbol), `destructive` an action that closes positions or stops the bot (a red
+/// tile: give it a `Label`), `success` a primary whose action has just worked ("Connected", board
+/// ConnState: green, for the moment before it leaves), `ghost` a quiet action in the accent colour,
+/// `link` a card link in a small blue capsule whose title ends in "›" (`Chevron`). A `secondary`
+/// button given `role: .destructive` draws as `destructive`. Bot commands are action cards
+/// (`ActionCard`), not these.
 public struct ActionButtonStyle: ButtonStyle {
   public enum Kind: Sendable, Hashable, CaseIterable {
     case primary, secondary, ghost, link, destructive, success
@@ -55,11 +56,10 @@ private struct ActionButtonBody: View {
 
   @ViewBuilder private var drawn: some View {
     if let look {
-      label(spinner: look.ink(deep: false))
+      label(spinner: look.ink, look: look)
         .font(small ? Tokens.Typography.buttonCompact : Tokens.Buttons.title)
         .modifier(ButtonFace(look: look, pressed: configuration.isPressed, enabled: enabled,
-          answers: inFlight == nil, height: size == .compact ? Tokens.Buttons.smallHeight : nil,
-          side: small ? Tokens.Buttons.smallSide : Tokens.Buttons.side))
+          answers: inFlight == nil, small: size == .compact))
     } else {
       quiet
     }
@@ -70,7 +70,7 @@ private struct ActionButtonBody: View {
   private var quiet: some View {
     let link = kind == .link
     let color = link ? Palette.infoText : Palette.accentText
-    let shape = RoundedRectangle(cornerRadius: link ? Tokens.Buttons.linkHeight / 2 : Tokens.Buttons.radius,
+    let shape = RoundedRectangle(cornerRadius: link ? Tokens.Buttons.linkHeight / 2 : Tokens.Buttons.quietRadius,
       style: .continuous)
     return label(spinner: color)
       .font(link ? Tokens.Buttons.link : small ? Tokens.Typography.buttonCompact : Tokens.Buttons.title)
@@ -96,8 +96,8 @@ private struct ActionButtonBody: View {
     switch kind {
     case .primary: .solid(fill: Palette.accentFill, ink: Palette.onAccent)
     case .success: .solid(fill: Palette.profit, ink: Palette.onAccent)
-    case .secondary: .neutral
-    case .destructive: .tinted(.loss)
+    case .secondary: .glass(.neutral)
+    case .destructive: .glass(.loss)
     case .ghost, .link: nil
     }
   }
@@ -116,8 +116,11 @@ private struct ActionButtonBody: View {
 
   /// The button's label; in flight the spinner and the in-progress words in its place, whatever
   /// the label was (a `Label` or a title alone), the button keeping at least the label's size.
-  @ViewBuilder private func label(spinner: Color) -> some View {
-    if let inFlight {
+  @ViewBuilder private func label(spinner: Color, look: ButtonLook? = nil) -> some View {
+    if let look, case .glass(let tone) = look, inFlight == nil {
+      configuration.label
+        .labelStyle(ButtonLabelStyle(look: look, tone: tone, small: size == .compact, enabled: enabled))
+    } else if let inFlight {
       ZStack {
         configuration.label.labelStyle(ControlLabelStyle()).hidden()
         HStack(spacing: Tokens.Space.xs) {

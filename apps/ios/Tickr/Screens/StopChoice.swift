@@ -81,7 +81,7 @@ struct StopChoicePane: View {
         press: press, phase: phase, doneLine: Text(CommandCardText.stopDoneLine), busy: Text(sent.busyTitle),
         busyLine: Text(model.desk.line(sent))) { send(command) }
         // The other answer rests once one is on its way.
-        .disabled(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready))
+        .commandOff(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready), model.commandRest)
     }
   }
 }
@@ -140,7 +140,7 @@ struct StartBotCard: View {
           }
         }
       }
-      .disabled(card.phase == .ready && !model.canStartBot)
+      .commandOff(card.phase == .ready && !model.canStartBot, model.fetchError == nil ? nil : .noLink)
     }
   }
 }

@@ -21,14 +21,12 @@ struct ActionCardContent {
     }
   }
 
-  func line(in phase: ActionCard.Phase) -> Text {
+  /// The button's second line: how to press it, then what it waits for; nothing once done.
+  func line(in phase: ActionCard.Phase, holding: Bool) -> ButtonLine? {
     switch phase {
-    case .ready: consequence
-    case .loading: busyLine
-    case .done: doneLine
+    case .ready: held ? .plain(Text(holding ? ButtonText.keepHolding : ButtonText.hold)) : nil
+    case .loading: .plain(busyLine)
+    case .done: nil
     }
   }
-
-  /// "Hold" tells how to press, so it shows only while the card can be pressed.
-  func showsHold(in phase: ActionCard.Phase) -> Bool { held && phase == .ready }
 }
