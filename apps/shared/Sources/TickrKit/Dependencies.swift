@@ -130,7 +130,7 @@ extension Container {
   /// targets the screens mark are the same one. Tests give their own.
   @MainActor
   public var tour: Factory<Tour> {
-    self { Tour(enabled: Tour.showsOnThisRun) { Container.shared.signInState().email } }.cached
+    self { Tour(enabled: Tour.showsOnThisRun) { Container.shared.signInState().account } }.cached
   }
 
   /// The latest hold card held to its end that sent nothing, for the windows' notices.

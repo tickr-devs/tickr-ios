@@ -86,16 +86,20 @@ public final class Tour {
   @ObservationIgnored private var rooms: [(mark: UUID, frame: CGRect)] = []
   @ObservationIgnored private let enabled: Bool
   @ObservationIgnored private let defaults: UserDefaults
-  /// The email of the account signed in now; nil without one.
-  @ObservationIgnored private let email: @MainActor () -> String?
+  /// The account signed in now; nil without one.
+  @ObservationIgnored let account: @MainActor () -> SignedInAccount?
+  /// The sign-in the tour was seen under when it has no email to name it: only while the app runs,
+  /// as after another launch the mark may be another account's.
+  @ObservationIgnored private var seenIn: SignedInAccount?
 
   /// `enabled` false: the tour never starts on its own (UI tests).
   public init(
-    enabled: Bool, defaults: UserDefaults = .standard, email: @escaping @MainActor () -> String? = { nil }
+    enabled: Bool, defaults: UserDefaults = .standard,
+    account: @escaping @MainActor () -> SignedInAccount? = { nil }
   ) {
     self.enabled = enabled
     self.defaults = defaults
-    self.email = email
+    self.account = account
   }
 
   /// Whether this run may start the tour on its own: not when the UI tests turned it off.
@@ -108,18 +112,20 @@ public final class Tour {
   /// count for the account signed in now.
   public var seen: Bool {
     guard defaults.bool(forKey: Self.seenKey) else { return false }
-    guard let account, let marked = defaults.string(forKey: Self.seenAccountKey) else { return true }
-    return marked == account
+    guard let name, let marked = defaults.string(forKey: Self.seenAccountKey) else { return true }
+    return marked == name
   }
 
   /// The account signed in now has seen the tour on this device: only this mark is the account's
   /// own, a mark without an account may be anyone's.
   var seenByAccount: Bool {
-    account != nil && defaults.bool(forKey: Self.seenKey) && defaults.string(forKey: Self.seenAccountKey) == account
+    guard let account = self.account(), defaults.bool(forKey: Self.seenKey) else { return false }
+    guard let name else { return seenIn == account }
+    return defaults.string(forKey: Self.seenAccountKey) == name
   }
 
-  /// The account signed in now, as the marks name it; nil without one.
-  var account: String? { email().map(Self.digest) }
+  /// The account signed in now as the mark names it; nil without its email.
+  private var name: String? { account()?.email.map(Self.digest) }
 
   private static func digest(_ email: String) -> String {
     Data(SHA256.hash(data: Data(email.lowercased().utf8))).base64EncodedString()
@@ -127,7 +133,8 @@ public final class Tour {
 
   private func markSeen() {
     defaults.set(true, forKey: Self.seenKey)
-    defaults.set(account, forKey: Self.seenAccountKey)
+    defaults.set(name, forKey: Self.seenAccountKey)
+    seenIn = account()
   }
 
   /// The account has seen the tour on another device: this one counts it seen, and a first start

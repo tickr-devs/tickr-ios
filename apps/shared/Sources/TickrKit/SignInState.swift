@@ -1,6 +1,14 @@
 import Foundation
 import Observation
 
+/// The account signed in now, for what a device keeps per account (`Tour`'s mark).
+public struct SignedInAccount: Equatable, Sendable {
+  /// Nil when the sign-in was kept without one.
+  let email: String?
+  /// Which sign-in of this run it is: another one after a sign-out may be another account's.
+  let signIn: Int
+}
+
 /// Whether this device is signed in with the bot, for the screens: the sign-in screen while it is
 /// not, with why a kept sign-in ended (`SignInEnd`) and the account's email for "Signed in as".
 /// One per app run (`Container.signInState`); the tokens themselves are `BotSession`'s.
@@ -14,6 +22,10 @@ public final class SignInState {
   public private(set) var email: String?
   /// Why the last sign-in ended on its own; nil after signing out here or signing in.
   public private(set) var ended: SignInEnd?
+  /// The account signed in now; nil while signed out.
+  public var account: SignedInAccount? { signedIn ? SignedInAccount(email: email, signIn: signIn) : nil }
+  /// Counts this run's sign-ins (`SignedInAccount.signIn`).
+  @ObservationIgnored private var signIn = 0
   @ObservationIgnored private let defaults: UserDefaults
 
   public init(signedIn: Bool, defaults: UserDefaults = .standard) {
@@ -29,6 +41,7 @@ public final class SignInState {
     Container.shared.pushRegistrar().signedIn()
     let socket = Container.shared.liveSocket()
     Task { await socket.start() }
+    signIn += 1
     self.email = email
     defaults.set(email, forKey: Self.emailKey)
     ended = nil

@@ -43,6 +43,16 @@ private final class OnboardingAnswers: APITransport {
   }
 }
 
+/// The account a test signs in, changed by hand.
+@MainActor
+private final class SignedIn {
+  var account: SignedInAccount
+
+  init(_ email: String?) { account = SignedInAccount(email: email, signIn: 1) }
+
+  func next(_ email: String?) { account = SignedInAccount(email: email, signIn: account.signIn + 1) }
+}
+
 /// The tour's mark on the account: seen on one device, it does not start on another; a bot without
 /// the mark leaves the tour as it was.
 @MainActor
@@ -56,6 +66,7 @@ private final class OnboardingAnswers: APITransport {
   /// A wait no answer of a test outlasts, and one that every slow answer does.
   static let longWait = 60.0
   static let shortWait = 0.05
+  static let slowMilliseconds = 500
 
   private static let account = "one@example.com"
   private static let otherAccount = "two@example.com"
@@ -65,7 +76,7 @@ private final class OnboardingAnswers: APITransport {
   }
 
   private func tour(_ device: UserDefaults? = nil, email: String? = Self.account) throws -> Tour {
-    Tour(enabled: true, defaults: try device ?? self.device()) { email }
+    Tour(enabled: true, defaults: try device ?? self.device()) { SignedInAccount(email: email, signIn: 1) }
   }
 
   private func serve(_ answers: OnboardingAnswers) {
@@ -108,7 +119,7 @@ private final class OnboardingAnswers: APITransport {
   }
 
   @Test func aSlowAnswerDoesNotHoldTheTourAndEndsNothing() async throws {
-    let answers = OnboardingAnswers(seen: true, delay: .milliseconds(500))
+    let answers = OnboardingAnswers(seen: true, delay: .milliseconds(Self.slowMilliseconds))
     serve(answers)
     let tour = try tour()
     #expect(TourAccount.screensShown(bot, tour: tour, waitSeconds: Self.shortWait))
@@ -189,5 +200,31 @@ private final class OnboardingAnswers: APITransport {
     #expect(!TourAccount.screensShown(bot, tour: tour))
     await TourAccount.share(bot, tour: tour)
     #expect(answers.asked.isEmpty)
+  }
+
+  @Test func aSignInWithoutAnEmailMarksItsAccountUntilTheSignOut() async throws {
+    let answers = OnboardingAnswers(seen: false)
+    serve(answers)
+    let signedIn = SignedIn(nil)
+    let tour = Tour(enabled: true, defaults: try device()) { signedIn.account }
+    tour.replay()
+    tour.skip()
+    await TourAccount.share(bot, tour: tour)
+    #expect(answers.asked == [Self.read, Self.mark])
+    signedIn.next(nil)
+    await TourAccount.share(bot, tour: tour)
+    #expect(answers.asked == [Self.read, Self.mark])
+  }
+
+  @Test func anAnswerAboutTheLastAccountSaysNothingAboutTheNext() async throws {
+    let answers = OnboardingAnswers(seen: true, delay: .milliseconds(Self.slowMilliseconds))
+    serve(answers)
+    let signedIn = SignedIn(Self.account)
+    let tour = Tour(enabled: true, defaults: try device()) { signedIn.account }
+    #expect(TourAccount.screensShown(bot, tour: tour, waitSeconds: Self.longWait))
+    signedIn.next(Self.otherAccount)
+    try await wait { tour.running }
+    #expect(answers.asked == [Self.read])
+    #expect(!tour.seen && tour.endings == 0)
   }
 }
