@@ -92,6 +92,12 @@ extension Board {
     }
   }
 
+  /// What the sales of the shown day made: the live day's from the status (`today`), a recorded
+  /// day's from its own trades; none while the day is unread.
+  public static func sales(today: [Trade]?, recorded: [DayTrade]?) -> [SaleResult] {
+    today?.map(SaleResult.init) ?? recorded?.map(SaleResult.init) ?? []
+  }
+
   /// `lines` with what each sale made: the trade of its symbol closed within `focusWindow` of it.
   /// A sale without such a trade says no result, never another's.
   public static func withResults(_ lines: [Event], _ results: [SaleResult]) -> [Event] {
@@ -168,10 +174,11 @@ extension Board {
     }
   }
 
-  /// An exit reason in words, nil for one this app has no words for: a line never shows the
-  /// bot's code ("stopped-out"), it leaves the reason out.
+  /// An exit reason in words, never the bot's code ("stopped-out"): one this app has no words for
+  /// reads "Other reason". Nil when the bot gave none.
   static func journalReason(_ raw: String) -> String? {
-    ExitReason(rawValue: raw).map { String(localized: $0.title) }
+    guard !raw.isEmpty else { return nil }
+    return ExitReason(rawValue: raw).map { String(localized: $0.title) } ?? ApiText.otherReason(raw)
   }
 
   static func filledTone(_ leg: OrderLeg?) -> Event.Tone {

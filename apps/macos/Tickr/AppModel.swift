@@ -563,8 +563,7 @@ public final class AppModel {
 
   /// What each closed trade of the shown day made, for the journal's sales.
   public var shownSales: [Board.SaleResult] {
-    if isLive { return status?.tradesToday.map(Board.SaleResult.init) ?? [] }
-    return shownTrades.map(Board.SaleResult.init)
+    isLive ? Board.sales(today: status?.tradesToday, recorded: nil) : Board.sales(today: nil, recorded: shownTrades)
   }
 
   /// A picked past day whose trades are still being read: its result and counts are not known

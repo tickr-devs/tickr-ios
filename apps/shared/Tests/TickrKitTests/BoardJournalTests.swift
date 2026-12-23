@@ -51,13 +51,15 @@ import Testing
     #expect(byID["journal-733"]?.plainTag == "Bought")
   }
 
-  /// An exit reason this app has no words for is left out of the line, never shown as the code.
-  @Test func anUnknownExitReasonIsLeftOut() throws {
+  /// An exit reason this app has no words for reads "Other reason", never as the code.
+  @Test func anUnknownExitReasonReadsOther() throws {
     var json = try #require(String(data: fixture("day-events-v1.json"), encoding: .utf8))
     json = json.replacingOccurrences(of: "\"cause\": \"stopped-out\"", with: "\"cause\": \"something-new\"")
     let document = try Wire.decoder().decode(DayEventsV1.self, from: Data(json.utf8))
     let line = try #require(Board.journal(document, price: { "\($0)" }).first { $0.id == "journal-746" })
-    #expect(line.text == "ABCD 100 @ 4.01" && line.note == nil && line.tone == .amber)
+    #expect(line.text == "ABCD 100 @ 4.01" && line.tone == .amber)
+    #expect(line.note == String(localized: L10n.reasonOther))
+    #expect(Board.journalReason("") == nil)
   }
 
   /// A sale's exit request, fills and close are one line, with its shares at their average price
@@ -103,6 +105,10 @@ import Testing
       Board.Event(id: "", time: trade.closedAt.date.addingTimeInterval(seconds), tag: "", text: "", tone: .blue, sold: symbol)
     }
     #expect(Board.withResults([line(trade.symbol, after: 1)], [result]).first?.result == trade.resultUsd.value)
+    #expect(Board.sales(today: nil, recorded: [trade]).first?.result == trade.resultUsd.value)
+    // The live day's sales come from the status, even when it closed no trade.
+    #expect(Board.sales(today: [], recorded: [trade]).isEmpty)
+    #expect(Board.sales(today: nil, recorded: nil).isEmpty)
     #expect(Board.withResults([line(trade.symbol, after: 60)], [result]).first?.result == nil)
     #expect(Board.withResults([line("OTHER", after: 0)], [result]).first?.result == nil)
   }
