@@ -89,7 +89,7 @@ public final class TradingRulesStore {
   public func set(
     _ rule: TradingRule, to value: RuleValue, client: APIClient, confirm: () async -> OwnerCheck
   ) async -> Bool {
-    guard let rules, phase == .ready else { return false }
+    guard let rules, phase == .ready, rules.offers(rule) else { return false }
     let effect = rules.effect(rule, value)
     guard effect != .same else { return false }
     let drafts = rules.drafts(rule, value)

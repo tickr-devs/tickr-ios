@@ -11,8 +11,10 @@ private final class RulesAnswers: APITransport {
     var refusal: Data?
     var down = false
     var history: [[String: Any]] = []
-    /// Only the next write's answer is lost; and every read after a write is.
+    var words: [String: [String: String]] = [:]
+    /// The answer of every write is lost.
     var losesWrite = false
+    /// The answer of every read after a write is lost.
     var losesReadsAfterWrite = false
   }
 
@@ -34,7 +36,7 @@ private final class RulesAnswers: APITransport {
     var status = 200
     let data: Data
     switch url.path {
-    case APIClient.settingsSchemaPath: data = try Rules.schema()
+    case APIClient.settingsSchemaPath: data = try Rules.schema(words: now.words)
     case APIClient.settingsValuesPath: data = try Rules.values(now.values)
     case APIClient.settingsHistoryPath: data = try Rules.history(now.history)
     default:
@@ -120,6 +122,21 @@ private final class RulesAnswers: APITransport {
     let took = await store.set(.dailyLoss, to: RuleValue(amount: 5000), client: try client(bot)) { .confirmed }
     #expect(!took)
     #expect(bot.writes.isEmpty)
+  }
+
+  /// A rule whose effect the app cannot say is not sent, whoever asks.
+  @Test(arguments: [["applies": "when_flat"], ["applies": "someday"], ["loosens": "sideways"]])
+  func aRuleThatIsNotOfferedIsNeverSent(words: [String: String]) async throws {
+    let bot = RulesAnswers()
+    bot.state.withLock { $0.words = ["risk.max_daily_loss_usd": words] }
+    let store = TradingRulesStore()
+    await store.refresh(try client(bot))
+    for amount in [Decimal(4000), 6000] {
+      let took = await store.set(.dailyLoss, to: RuleValue(amount: amount), client: try client(bot)) { .confirmed }
+      #expect(!took)
+    }
+    #expect(bot.writes.isEmpty)
+    #expect(store.phase == .ready)
   }
 
   @Test func aRefusalIsShownAndTheRulesReadAgain() async throws {
