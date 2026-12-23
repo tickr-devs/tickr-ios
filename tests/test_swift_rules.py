@@ -540,6 +540,28 @@ def test_result_rule_flags_a_hand_picked_result_colour(tmp_path):
     assert [line for line, _ in found] == [1, 2, 3, 4]
 
 
+def test_region_rule_wants_the_number_locale_in_the_kit(tmp_path):
+    source = (
+        "value.formatted(.number.precision(.fractionLength(1)))\n"
+        "count.formatted()\n"
+        "rules.floor.value.formatted(\n"
+        "  .currency(code: dollarCode).notation(.compactName))\n"
+        "let style = Decimal.FormatStyle()\n"
+        "value.formatted(.number.locale(Wire.numberLocale))\n"
+        "rules.floor.value.formatted(\n"
+        "  .currency(code: dollarCode)\n"
+        "    .locale(Wire.numberLocale))\n"
+        "let fixed = Decimal.FormatStyle(locale: Wire.numberLocale)\n"
+        "date.formatted(weekday)\n"
+        "symbols.formatted(.list(type: .and, width: .narrow))\n"
+    )
+    kit = tmp_path / load().KIT_SOURCES
+    kit.mkdir(parents=True)
+    found = load().region_violations(write(kit, source))
+    assert [line for line, _ in found] == [1, 2, 3, 5]
+    assert load().region_violations(write(tmp_path, source)) == []
+
+
 def test_format_rule_flags_numbers_formatted_outside_the_design_system(tmp_path):
     source = (
         "Text(change.formatted(.percent.precision(.fractionLength(2))))\n"

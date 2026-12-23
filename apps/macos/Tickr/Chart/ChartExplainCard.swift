@@ -42,7 +42,7 @@ struct ChartExplainCard: View {
         FooterDetail(L10n.Chart.explainWhy,
           summary: String(localized: L10n.Chart.checksPassed(decision.checks.filter(\.passed).count, decision.checks.count)),
           id: Self.whyID) {
-          ForEach(Array(decision.checks.enumerated()), id: \.offset) { _, check in
+          ForEach(Array(decision.checksWhyFirst.enumerated()), id: \.offset) { _, check in
             CheckRow(check: check)
           }
         }

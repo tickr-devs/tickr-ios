@@ -360,8 +360,8 @@ struct ChartView: View {
 
   /// Whether the shown symbol's bars are being read (nothing of them is on screen yet).
   private var loadingBars: Bool {
-    guard symbol != nil, plot == nil, chart.error == nil else { return false }
-    return chart.loading || !chart.hasRead(timeframe: interval, range: range)
+    guard let symbol, plot == nil, chart.error == nil else { return false }
+    return chart.loading || !chart.holds(symbol) || !chart.hasRead(timeframe: interval, range: range)
   }
 
   /// The day's change of the shown symbol at `price` from the previous close (`DayChange`), as
@@ -626,9 +626,11 @@ struct ChartView: View {
 
   /// The shown bars or range as candles and lines; built once per new read, range or interval
   /// (ChartModel).
-  /// On a recorded day a range beyond one day ends on that day, not today.
+  /// On a recorded day a range beyond one day ends on that day, not today. Nil while the candles
+  /// read last are another symbol's.
   private var plot: ChartPlot? {
-    chart.plot(timeframe: interval, range: range, today: todaySession, through: model.isLive ? nil : model.shownDay)
+    guard let symbol, chart.holds(symbol) else { return nil }
+    return chart.plot(timeframe: interval, range: range, today: todaySession, through: model.isLive ? nil : model.shownDay)
   }
 
   /// Today's session from the calendar (GET /jobs) while the shown day is today: the Day chart
@@ -661,6 +663,8 @@ struct ChartView: View {
           place: plot.drawnTime) : [],
         decisions: marked
           ? ChartMarkers.decisionMarks(decisions: chart.decisions?.decisions ?? [], real: plot.real,
+            fills: EntryFill.all(trades: model.shownTrades.filter { $0.symbol == symbol },
+              position: model.isLive ? model.positions.first { $0.id == symbol }?.position : nil),
             place: plot.drawnTime) : [],
         // Only the shown live day and intraday ranges reaching today still change.
         live: model.isLive && (showsDay || interval.isIntraday),
@@ -672,8 +676,14 @@ struct ChartView: View {
         .equatable()
         .id(ChartID(symbol: symbol, day: model.shownDay, timeframe: interval, range: range))
         .tourTarget(.chart)
-    } else if symbol == nil && model.connectionState.isNeverConnected {
-      // Nothing was ever read: not "nothing to chart", which says the day is empty.
+    } else if symbol == nil, let cause = model.dayUnreadCause {
+      // The day's document could not be read: why, never "nothing to chart".
+      inSlot {
+        UnavailableState(L10n.Trades.dayUnavailable(DayText.day(model.shownDay)),
+          message: L10n.Trades.dayUnavailableDetail, cause: cause)
+      }
+    } else if symbol == nil && (model.connectionState.isNeverConnected || model.dayUnread) {
+      // Nothing was read yet: not "nothing to chart", which says the day is empty.
       inSlot { OfflineOutline(Tokens.Loading.manyLines).frame(maxHeight: .infinity, alignment: .top) }
     } else if symbol == nil {
       inSlot { empty(L10n.Chart.noSymbols, detail: L10n.Chart.noSymbolsDetail, symbol: "chart.xyaxis.line") }

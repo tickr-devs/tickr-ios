@@ -77,6 +77,11 @@ final class ChartModel {
   /// the LIVE pill's dot pulses for (not each read, which brings the same candle most of the time).
   var newestBar: WireTime? { dayChart?.bars.last?.start ?? bars?.bars.last?.start }
 
+  /// Whether the candles read last are `symbol`'s: another symbol's never stand under its name.
+  func holds(_ symbol: String) -> Bool {
+    (dayChart?.symbol ?? bars?.symbol ?? rangeChart?.symbol) == symbol
+  }
+
   /// Whether the last read for `range` in `timeframe` has answered, with candles or without.
   func hasRead(timeframe: Timeframe, range: ChartRange) -> Bool {
     range == .oneDay

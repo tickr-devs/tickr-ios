@@ -243,8 +243,9 @@ struct WatchingRow: View {
             .contentTransition(.numericText())
             .plainTip(L10n.Position.bid)
         }
-        quoteAge
       }
+      // When the strategy decided, on the row's first line.
+      .plainTip(L10n.Watching.decidedAt(Format.marketMinute(row.at.date)))
       Group {
         let state = WatchingCheck.state(row, prices: .money)
         if let check = row.decisiveCheck, let title = WatchingCheck.title(row) {
@@ -293,27 +294,6 @@ struct WatchingRow: View {
       RoundedRectangle(cornerRadius: Tokens.Radius.medium).strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin)
     }
   }
-
-  /// How old the quote was when the strategy decided, as the bot recorded it; a dash with the
-  /// bot's cause when it has none. The decision's time is the tooltip.
-  private var quoteAge: some View {
-    let decided = Format.marketMinute(row.at.date)
-    return Group {
-      if let age = row.quoteAgeSeconds?.value {
-        Text(L10n.Format.seconds(Money.plain(age, fractionDigits: WatchingRow.ageDigits)))
-          .plainTip(L10n.Watching.quoteAgeHelp(decided))
-      } else {
-        Text(verbatim: Format.missing)
-          .plainTip([row.quoteAgeCauseText, String(localized: L10n.Watching.decidedAt(decided))]
-            .compactMap { $0 }.joined(separator: Format.lineSeparator))
-      }
-    }
-    .font(Tokens.Typography.annotation)
-    .foregroundStyle(Palette.textQuaternary)
-  }
-
-  /// Decimals of the quote's age, as the design writes it ("0.6 s").
-  static let ageDigits = 1
 
   /// How far the measured value has come towards passing, as a thin bar in the verdict's colour;
   /// for a check against the trigger, from the invalidation (empty) to the trigger (full), which
