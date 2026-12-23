@@ -168,7 +168,7 @@ enum ChartMarkers {
         decision.action == .enter || decision.action == .exit || watchStarts.contains(index) else { return nil }
       let at = decision.at.date
       let candle = real.last { $0.start <= at && at < $0.end }
-      let fill = decision.action == .enter ? EntryFill.price(ofEnterAt: index, in: decisions, fills: fills) : nil
+      let fill = EntryFill.price(ofEnterAt: index, in: decisions, fills: fills)
       guard let price = decision.entryPrice.map({ double($0.value) }) ?? fill ?? candle?.close,
         let drawn = place(at) else { return nil }
       let title = String(localized: decision.action.title)
