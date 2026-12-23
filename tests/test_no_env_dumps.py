@@ -155,11 +155,18 @@ def swift_violations(text: str) -> list[tuple[int, str]]:
     return found
 
 
+# The folders of .github that hold code which runs in CI.
+GITHUB_DIRS = {"workflows", "actions", "scripts"}
+
+
 def checker_for(path: Path):
     """The scanner for a file, or None when the file is not tooling or code."""
     relative = path.relative_to(ROOT).as_posix()
     if path.suffix in WORKFLOW_SUFFIXES and relative.startswith(".github/workflows/"):
         return workflow_violations
+    # A composite action cannot name a secret, but its caller may hold one: no tracing at all.
+    if path.suffix in WORKFLOW_SUFFIXES and relative.startswith(".github/actions/"):
+        return shell_violations
     if path.suffix in SHELL_SUFFIXES:
         return shell_violations
     if path.suffix == ".py":
@@ -175,7 +182,7 @@ def scanned_files(root: Path = ROOT) -> list[Path]:
         parts = path.relative_to(root).parts
         if any(part in SKIPPED_DIRS for part in parts[:-1]) or not path.is_file():
             continue
-        if parts[0] == ".github" and parts[:2] != (".github", "workflows"):
+        if parts[0] == ".github" and parts[1] not in GITHUB_DIRS:
             continue
         if checker_for(path) is not None:
             files.append(path)
@@ -230,6 +237,8 @@ def test_every_exemption_names_an_existing_file_and_a_reason():
 def test_the_scan_covers_scripts_workflows_and_test_code():
     relatives = {path.relative_to(ROOT).as_posix() for path in scanned_files()}
     assert any(r.startswith(".github/workflows/") for r in relatives)
+    assert any(r.startswith(".github/actions/") and r.endswith("/action.yml") for r in relatives)
+    assert any(r.startswith(".github/scripts/") and r.endswith(".sh") for r in relatives)
     assert any(r.startswith("apps/") and r.endswith(".sh") for r in relatives)
     assert any(r.startswith("apps/scripts/") and r.endswith(".py") for r in relatives)
     assert any(r.startswith("tests/") and r.endswith(".py") for r in relatives)
