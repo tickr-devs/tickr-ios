@@ -4,13 +4,16 @@ name: mac-machine
 # the pull request stays red or leaves the merge queue. This workflow then starts that job again
 # (pull request) or puts the approved pull request back in the queue (merge queue).
 #
-# It never repeats a build or a test: it acts only when the macOS job ran no step AND carries
-# GitHub's own note that no runner took it. Any other failure in the run is final.
+# Here it acts only when the macOS job ran no step AND carries GitHub's own note that no runner took
+# it. Any other failure in the run is final.
 #
 # An entry may also wait so long that the queue's own limit (60 minutes) takes it out while its macOS
-# job still waits for a machine, or has had one for less time than a build takes. It is put back
-# too, and queue runs whose entry is gone are stopped, so that they do not take a machine from the
-# entries still waiting.
+# job still waits for a machine, or before the job has had one for as long as a build may take
+# (MOST_BUILD_MINUTES). It is put back too, unless the job or one of its steps failed: this is the one
+# case where a build that had begun is repeated, because the wait and not the build used up the time.
+#
+# Queue runs whose entry is gone are stopped, so that they do not take a machine from the entries
+# still waiting.
 #
 # workflow_run and pull_request_target: this file always comes from main, and no code of a pull
 # request is checked out.
