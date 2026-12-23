@@ -20,7 +20,9 @@ struct ActionCardTap: View {
   let action: () -> Void
 
   var body: some View {
-    Button(action: tapped) { content.title }
+    Button(action: tapped) { content.title(in: phase) }
+      .accessibilityLabel(content.title(in: phase))
+      .accessibilityValue(content.line(in: phase))
       .buttonStyle(ActionCardTapStyle(content: content, phase: phase, progress: progress, refused: refused) { down in
         if down { stray = !allows() } else { Task { stray = false } }
         place.touched(down: down)
