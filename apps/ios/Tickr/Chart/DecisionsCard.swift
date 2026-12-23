@@ -73,7 +73,7 @@ private struct DecisionRow: View {
             .font(Tokens.Typography.captionMono)
             .foregroundStyle(Palette.textSecondary)
         }
-        ForEach(Array(decision.checks.enumerated()), id: \.offset) { _, check in
+        ForEach(Array(decision.checksWhyFirst.enumerated()), id: \.offset) { _, check in
           CheckLine(check: check)
         }
       }
