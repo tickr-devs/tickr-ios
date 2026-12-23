@@ -141,7 +141,7 @@ private struct CheckRow: View {
         .foregroundStyle(Palette.textQuaternary)
         .fixedSize()
     }
-    .tip(Text(verbatim: help))
+    .plainTip(help)
     .accessibilityElement(children: .combine)
   }
 
