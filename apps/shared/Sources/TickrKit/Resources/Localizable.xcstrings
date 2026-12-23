@@ -22909,6 +22909,23 @@
         }
       }
     },
+    "kit.symbols.stage.other" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New stage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etapa nueva"
+          }
+        }
+      }
+    },
     "kit.symbols.stage.quote" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23709,6 +23726,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tarea matinal · %1$@ · %2$@ ET"
+          }
+        }
+      }
+    },
+    "kit.system.ranByOtherJob" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other job · %1$@ · %2$@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otra tarea · %1$@ · %2$@ ET"
           }
         }
       }

@@ -59,7 +59,7 @@ public enum ChartRange: String, Codable, Sendable, CaseIterable {
 }
 
 /// The part of the day an intraday candle lies in, by the bot's session calendar.
-public enum ChartSession: String, Codable, Hashable, Sendable {
+public enum ChartSession: String, KnownDecodable, Codable, Hashable, Sendable {
   /// From the pre-market open (04:00 New York) to the regular open.
   case pre
   /// The regular session (09:30 to 16:00, or the half day's close).
@@ -83,6 +83,18 @@ public struct ChartBarV1: Codable, Hashable, Sendable {
 
   enum CodingKeys: String, CodingKey {
     case start, open, high, low, close, volume, extended, session
+  }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    start = try c.decode(WireTime.self, forKey: .start)
+    open = try c.decode(DecimalString.self, forKey: .open)
+    high = try c.decode(DecimalString.self, forKey: .high)
+    low = try c.decode(DecimalString.self, forKey: .low)
+    close = try c.decode(DecimalString.self, forKey: .close)
+    volume = try c.decode(DecimalString.self, forKey: .volume)
+    extended = try c.decode(Bool.self, forKey: .extended)
+    session = try c.decodeKnownIfPresent(ChartSession.self, forKey: .session)
   }
 
   public func encode(to encoder: Encoder) throws {
