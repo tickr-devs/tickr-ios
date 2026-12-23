@@ -65,6 +65,14 @@ struct PositionsView: View {
           PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
             .tourTarget(.closePositions)
             .rise(step: PositionDetail.Order.closeAll.rawValue)
+          // Why the close cards rest. While the link is down the connection line at the top says it.
+          if model.response?.silent == true, model.fetchError == nil {
+            Text(CommandCardText.offWhileUntrusted)
+              .font(Tokens.Typography.footnote)
+              .foregroundStyle(Palette.lossText)
+              .fixedSize(horizontal: false, vertical: true)
+              .frame(maxWidth: .infinity, alignment: .leading)
+          }
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)
