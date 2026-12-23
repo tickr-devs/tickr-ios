@@ -4,6 +4,7 @@ import Testing
 @testable import Tickr
 import TickrDesign
 import TickrKit
+import TickrScreens
 
 /// The "Demo day" switch on the phone: the address and the sign-in never change, requests go to
 /// the demo day the app carries (never the network, no token), and off is the bot with the sign-in.
@@ -209,6 +210,29 @@ import TickrKit
     lines.remove(.macd)
     #expect(lines.panes.isEmpty)
     #expect(lines.volume)
+  }
+
+  /// A phone's folded and unfolded charts read the same choices: the phone's own set until one is
+  /// made, then what was chosen in either layout.
+  @Test func linesAreKeptForBothLayouts() throws {
+    let suite = "chart-lines-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    ChartKeys.registerDefaults(phone: true, in: defaults)
+    #expect(CandleChart.Lines(kept: defaults) == CandleChart.Lines())
+    #expect(!defaults.bool(forKey: ChartKeys.rsi))
+    // Chosen on the unfolded screen.
+    defaults.set(true, forKey: ChartKeys.rsi)
+    var lines = CandleChart.Lines(kept: defaults)
+    #expect(lines.panes == [.rsi])
+    // Chosen on the folded one.
+    lines.vwap = false
+    lines.kind = .bars
+    lines.keep(in: defaults)
+    #expect(!defaults.bool(forKey: ChartKeys.vwap))
+    #expect(defaults.bool(forKey: ChartKeys.fastEMA))
+    #expect(defaults.string(forKey: ChartKeys.style) == ChartKind.bars.rawValue)
+    #expect(CandleChart.Lines(kept: defaults) == lines)
   }
 }
 
