@@ -176,8 +176,6 @@ struct OverviewView: View {
     }
     // The cards wait under the launch's opening and rise as its mark flies to the header.
     .environment(\.risesHeld, !model.openingPlayed && !model.openingFlying)
-    // "Show all" of Watching closely opens its full list over the cards.
-    .watchingAllPanel()
     // Another day lands at once: no crossfade of one day's figures over the other's.
     .jumps(on: model.shownDay)
   }
@@ -463,7 +461,7 @@ private struct DayResult: View {
       DayPartsLegend(model.shownDayParts,
         waiting: model.isLive ? model.status.map { Board.todayPartsWaiting($0, sample: Decimal(SkeletonSample.price)) } : nil,
         font: Tokens.Typography.calloutMono.weight(.semibold), amount: Money.signedUSD)
-      Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
+      dayCounts
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textTertiary)
       if model.isLive && !model.positions.isEmpty {
@@ -477,6 +475,18 @@ private struct DayResult: View {
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.warningText)
           .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+  }
+
+  /// The closed trades with their wins and losses on one line; where a longer language does not fit
+  /// beside the ring, the wins and losses together under the trades, never one of them alone.
+  private var dayCounts: some View {
+    ViewThatFits(in: .horizontal) {
+      Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
+      VStack(alignment: .leading, spacing: 0) {
+        Text(L10n.Trades.tradeCount(model.shownTradeCount))
+        Text(L10n.Trades.winsLosses(model.shownWins, model.shownLosses))
       }
     }
   }

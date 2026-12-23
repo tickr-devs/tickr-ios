@@ -48,6 +48,7 @@ private struct WatchingAllPresenter: ViewModifier {
           }
           if open {
             WatchingAllPanel { close() }
+              .linkDownDimmed()
               .padding(.top, WatchingAllPanel.topInset)
               .padding([.horizontal, .bottom], Tokens.Space.l)
               .transition(AnyTransition.opacity
