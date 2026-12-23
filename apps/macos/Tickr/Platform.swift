@@ -27,7 +27,37 @@ extension View {
     hint(text)
     #endif
   }
+
+  /// `tip` for a view that is not a control (a chip that opens nothing). On the Mac SwiftUI's
+  /// `help` there showed only every other time the pointer came back (a control's help shows each
+  /// time), so an AppKit view lies over it and carries the tooltip itself.
+  @ViewBuilder
+  func plainTip(_ text: String) -> some View {
+    #if os(macOS)
+    overlay { ToolTipArea(text: text) }
+    #else
+    hint(Text(verbatim: text))
+    #endif
+  }
 }
+
+#if os(macOS)
+/// A transparent AppKit view whose tooltip is `text`, for `plainTip`.
+private struct ToolTipArea: NSViewRepresentable {
+  let text: String
+
+  func makeNSView(context: Context) -> NSView {
+    let view = NSView()
+    view.toolTip = text.isEmpty ? nil : text
+    return view
+  }
+
+  func updateNSView(_ view: NSView, context: Context) {
+    let tip = text.isEmpty ? nil : text
+    if view.toolTip != tip { view.toolTip = tip }
+  }
+}
+#endif
 
 /// The platform's font (`NSFont` on the Mac, `UIFont` on iPadOS), for text measured before it is
 /// drawn (`TextMeasure`).

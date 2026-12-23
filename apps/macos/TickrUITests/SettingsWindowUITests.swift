@@ -128,9 +128,10 @@ final class SettingsWindowUITests: XCTestCase {
       picture.lifetime = .keepAlways
       add(picture)
       let pane = window.scrollViews.firstMatch
-      let last = pane.staticTexts.allElementsBoundByIndex.last
-      let shown = last.map { pane.frame.insetBy(dx: 0, dy: -Self.edgeSlack).contains($0.frame) } ?? false
-      let lastText = last.map { "\($0.frame)" } ?? "none"
+      // The lowest words on the screen: the element order need not end with them.
+      let last = pane.staticTexts.allElementsBoundByIndex.map(\.frame).max { $0.maxY < $1.maxY }
+      let shown = last.map { pane.frame.insetBy(dx: 0, dy: -Self.edgeSlack).contains($0) } ?? false
+      let lastText = last.map { "\($0)" } ?? "none"
       let moreAfter = window.buttons[Self.moreBelow].firstMatch.exists
       notes.append("\(tab): more below \(more), moves \(moves), moved \(total), more after \(moreAfter), "
         + "pane \(pane.frame), last text \(lastText) shown \(shown)")
