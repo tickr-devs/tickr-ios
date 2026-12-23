@@ -161,6 +161,10 @@ enum L10n {
       defaultValue: "Bot status is \(age) old: the bot may be down. Do not trust the rest of this page.",
       bundle: bundle)
   }
+  /// A silent bot under the banner that already explains it; argument: the last status's age.
+  static func headlineLastStatus(_ age: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.headline.lastStatus", defaultValue: "Last status \(age) ago", bundle: bundle)
+  }
   /// Headline: the bot has no status; argument: the API's cause.
   static func headlineUnavailable(_ cause: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.headline.unavailable",
