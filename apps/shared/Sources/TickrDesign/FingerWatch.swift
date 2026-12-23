@@ -37,6 +37,7 @@ private struct FingerWatchAnchor: UIViewRepresentable {
       // Taken off its window the card keeps the last one: that is where it was held.
       guard let window else { return }
       place?.window = ObjectIdentifier(window)
+      place?.local = { [weak self] in self?.convert($0, from: nil) }
       guard window.gestureRecognizers?.contains(where: { $0 is FingerWatch }) != true else { return }
       window.addGestureRecognizer(FingerWatch())
     }
@@ -60,6 +61,10 @@ private final class FingerWatch: UIGestureRecognizer, UIGestureRecognizerDelegat
     // A second finger beside one that stays down is not a new press.
     guard event.allTouches?.contains(where: { $0.phase == .moved || $0.phase == .stationary }) != true else { return }
     holds.fingerLanded(at: .now, on: touches.first?.location(in: nil))
+  }
+
+  override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+    if let point = touches.first?.location(in: nil) { holds.fingerMoved(to: point) }
   }
 
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -106,7 +111,16 @@ private struct FingerWatchAnchor: NSViewRepresentable {
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
-      if let window { place?.window = ObjectIdentifier(window) }
+      guard let window else { return }
+      place?.window = ObjectIdentifier(window)
+      place?.local = { [weak self] in self?.fromTop($0) }
+    }
+
+    /// Where in the card the point `screen` of the screen is, from the card's top left corner.
+    private func fromTop(_ screen: CGPoint) -> CGPoint? {
+      guard let window else { return nil }
+      let point = convert(window.convertPoint(fromScreen: screen), from: nil)
+      return CGPoint(x: point.x, y: isFlipped ? point.y : bounds.height - point.y)
     }
   }
 }
@@ -121,12 +135,12 @@ final class MouseWatch {
   func start() {
     guard monitor == nil else { return }
     let holds = Container.shared.holdGuard()
-    monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { event in
-      if event.type == .leftMouseDown {
-        // On the screen: an alert is a window of its own.
-        holds.fingerLanded(at: .now, on: NSEvent.mouseLocation)
-      } else {
-        holds.fingerLifted(at: .now)
+    monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp, .scrollWheel]) { event in
+      switch event.type {
+      // On the screen: an alert is a window of its own.
+      case .leftMouseDown: holds.fingerLanded(at: .now, on: NSEvent.mouseLocation)
+      case .scrollWheel: holds.scrolled(at: .now)
+      default: holds.fingerLifted(at: .now)
       }
       return event
     }
