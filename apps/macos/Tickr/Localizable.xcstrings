@@ -9615,6 +9615,23 @@
         }
       }
     },
+    "risk.reservationsUnknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Held for open orders"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reservado por órdenes"
+          }
+        }
+      }
+    },
     "risk.resultToday" : {
       "extractionState" : "manual",
       "localizations" : {

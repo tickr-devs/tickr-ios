@@ -2204,7 +2204,12 @@ enum L10n {
     static var realizedLoss: LocalizedStringResource {
       LocalizedStringResource("risk.realizedLoss", defaultValue: "Lost on losers", bundle: L10n.bundle)
     }
-    /// What open orders hold of the daily room, and how many positions are open.
+    /// What open orders hold of the daily room while the bot's status, and so how many positions
+    /// are open, is unknown.
+    static var reservationsUnknown: LocalizedStringResource {
+      LocalizedStringResource("risk.reservationsUnknown", defaultValue: "Held for open orders", bundle: L10n.bundle)
+    }
+    /// The same with how many positions are open.
     static func reservations(_ positions: Int) -> LocalizedStringResource {
       LocalizedStringResource("risk.reservations", defaultValue: "Held for open orders · \(positions) open",
         bundle: L10n.bundle)
