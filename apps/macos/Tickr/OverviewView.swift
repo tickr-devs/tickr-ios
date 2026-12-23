@@ -1118,8 +1118,8 @@ private struct PositionDetail: View {
   /// need, so the open result keeps its room.
   static let closeWidth: CGFloat = 330
 
-  /// The close of this position under way or stuck.
-  private var closing: PositionCloseV1? { model.status?.close(of: row.position.symbol) }
+  /// The close whose steps stand in place of this position's stop.
+  private var closing: PositionCloseV1? { model.status?.closeSteps(row.position) }
   /// The broker holds none of this position: it asks whether it was sold by hand.
   private var soldElsewhere: PositionMismatchV1? {
     model.status?.mismatch(of: row.position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
