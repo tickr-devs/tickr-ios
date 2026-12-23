@@ -24,6 +24,7 @@ public struct DaySwitch<Face: View>: View {
   let pick: @MainActor (WireDate?) -> Void
   /// The calendar is open.
   @Binding var open: Bool
+  @State private var places = Container.shared.openPlaces()
 
   public init(
     day: String, away: Bool, steps: DayArrows, days: [DaySummary], today: WireDate,
@@ -53,6 +54,8 @@ public struct DaySwitch<Face: View>: View {
       .sheet(isPresented: $open) {
         let shown = $open
         CardSheet(title: DayWords.title, subtitle: nil, close: { shown.wrappedValue = false }, rows: { picker })
+          .onAppear { places.calendarIs(up: true, in: .phone) }
+          .onDisappear { places.calendarIs(up: false, in: .phone) }
       }
     } else {
       face(false)
@@ -62,7 +65,8 @@ public struct DaySwitch<Face: View>: View {
 
   /// The trading day calendar (p-daypick); a pick closes the sheet.
   private var picker: some View {
-    TradingDayPicker(days: days, today: today, shown: shown, next: next) { picked in
+    TradingDayPicker(days: days, today: today, shown: shown, next: next,
+      marked: places.calendarDay, mark: { places.markCalendar($0) }) { picked in
       open = false
       pick(picked)
     }

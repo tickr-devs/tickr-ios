@@ -173,7 +173,7 @@ extension HomeView {
   /// The day calendar's sheet. Leaving the iPhone screens takes it away without closing it: the Mac
   /// screens then show theirs (`OpenPlaces`).
   private var calendarShown: Binding<Bool> {
-    Binding(get: { places.calendar }, set: { if places.isShown(.phone) { places.calendar = $0 } })
+    Binding(get: { places.showsCalendar(.phone) }, set: { places.setCalendar($0, from: .phone) })
   }
 
   /// The Symbols screen pushed on Home, kept across the layouts the same way.

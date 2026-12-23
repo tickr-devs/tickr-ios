@@ -186,7 +186,7 @@ private struct DayCalendarButton: View {
   static let calendarSymbol = "calendar"
 
   var body: some View {
-    Button { places.calendar = true } label: {
+    Button { open.wrappedValue = true } label: {
       Label { Text(L10n.Toolbar.pickDayHelp) } icon: { Image(systemName: Self.calendarSymbol) }
     }
     .tint(model.isLive ? Palette.textTertiary : Palette.highlightText)
@@ -195,8 +195,10 @@ private struct DayCalendarButton: View {
     // Under the bar item, its arrow on the popover's top edge pointing up at the button (with the
     // arrow at the bottom the popover had to stand above the bar and was laid over the button).
     .popover(isPresented: open, arrowEdge: .top) {
-      TradingDaysPopover { places.calendar = false }
+      TradingDaysPopover { open.wrappedValue = false }
         .presentationCompactAdaptation(.popover)
+        .onAppear { places.calendarIs(up: true, in: .wide) }
+        .onDisappear { places.calendarIs(up: false, in: .wide) }
     }
     .tourTarget(.daySwitch)
   }
@@ -204,7 +206,7 @@ private struct DayCalendarButton: View {
   /// Leaving the Mac screens takes the popover away without closing the calendar: the iPhone screens
   /// then show theirs (`OpenPlaces`).
   private var open: Binding<Bool> {
-    Binding(get: { places.calendar }, set: { if places.isShown(.wide) { places.calendar = $0 } })
+    Binding(get: { places.showsCalendar(.wide) }, set: { places.setCalendar($0, from: .wide) })
   }
 }
 #endif
