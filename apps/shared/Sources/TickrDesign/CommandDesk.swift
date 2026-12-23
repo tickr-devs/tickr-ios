@@ -22,7 +22,7 @@ public final class CommandDesk {
   /// A close ended without a sale: the screen settles, and Close all rests meanwhile.
   private var closeEnded = false
   @ObservationIgnored private var settle: Task<Void, Never>?
-  /// How many views on screen show each press's card: what they tell needs no notice.
+  /// How many views show each press's card where a person can see it: what they tell needs no notice.
   @ObservationIgnored private var shown: [CommandPress: Int] = [:]
   /// Commands whose outcome their card tells, by id.
   @ObservationIgnored private var told: Set<String> = []
@@ -174,7 +174,7 @@ public final class CommandDesk {
   /// Whether a start is still followed: the System card then says what its checks found.
   public var followsStart: Bool { follow.followsStart }
 
-  /// Whether the card of `press` is on screen.
+  /// Whether the card of `press` is in view (`FollowedCard`).
   public func shows(_ press: CommandPress) -> Bool { shown[press, default: 0] > 0 }
 
   /// Whether the close card of any position is on screen.
