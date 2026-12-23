@@ -10,6 +10,9 @@ enum PreviewAPI {
   /// tests set it; debug builds only). Not a launch argument: AppKit takes an unknown argument for
   /// a file to open and then opens no main window.
   static let fixturesKey = "TICKR_FIXTURES"
+  /// Environment variable that names the status fixture to answer with instead of the running
+  /// bot's (`FixtureProtocol.statusFile`), e.g. a stopped bot's.
+  static let statusKey = "TICKR_FIXTURES_STATUS"
   /// Size of a previewed main-window screen, in points.
   static let windowWidth: CGFloat = 1280
   static let windowHeight: CGFloat = 820
@@ -118,7 +121,7 @@ final class FixtureProtocol: URLProtocol {
   /// The fixture for an API path, nil for a path the previews do not serve.
   static func file(for path: String) -> String? {
     switch path {
-    case statusPath: return statusFile
+    case statusPath: return ProcessInfo.processInfo.environment[PreviewAPI.statusKey] ?? statusFile
     case settingsPath: return settingsFile
     case daysPath: return daysFile
     case barsPath: return barsFile

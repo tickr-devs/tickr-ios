@@ -63,4 +63,27 @@ struct PositionCloseFinishedTests {
       from: fixture("status-response-v1.close-selling.json")).status)
     #expect(PositionCloseV1.finished(previous: selling, fresh: selling).isEmpty)
   }
+
+  /// The exact result of the sample's trade of the day.
+  static let exactResult = "\"result_exact_usd\": \"-1.67\""
+
+  @Test func anEarlierTradeOfTheSymbolIsNotThisSale() throws {
+    /// The sample's status, its trade of the day (WXYZ) named `symbol` instead.
+    func status(_ name: String, tradeOf symbol: String, exact: Bool = true) throws -> StatusV1 {
+      var text = try #require(String(bytes: fixture(name), encoding: .utf8))
+      text = text.replacingOccurrences(of: "WXYZ", with: symbol)
+      if !exact { text = text.replacingOccurrences(of: Self.exactResult, with: "\"result_exact_usd\": null") }
+      return try #require(try Wire.decoder().decode(StatusResponseV1.self, from: Data(text.utf8)).status)
+    }
+    var sold = try status("status-response-v1.json", tradeOf: "ABCD")
+    sold.positions = []
+    sold.position = nil
+    let traded = try status("status-response-v1.close-selling.json", tradeOf: "ABCD")
+    #expect(PositionCloseV1.finished(previous: traded, fresh: sold).isEmpty, "it was listed before the sale ended")
+    let inexact = try status("status-response-v1.close-selling.json", tradeOf: "ABCD", exact: false)
+    try #require(inexact.tradesToday != sold.tradesToday)
+    #expect(PositionCloseV1.finished(previous: inexact, fresh: sold).isEmpty, "its exact result came later")
+    let untraded = try status("status-response-v1.close-selling.json", tradeOf: "WXYZ")
+    #expect(PositionCloseV1.finished(previous: untraded, fresh: sold) == sold.tradesToday)
+  }
 }

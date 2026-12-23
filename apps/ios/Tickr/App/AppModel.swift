@@ -117,7 +117,7 @@ final class AppModel {
   var flowError: String? { flowRead.failure }
   /// Today's skipped signals (GET /skipped), read with the flow: where a refused symbol stopped.
   private(set) var skipped: SkippedV1?
-  /// The shown day's watched symbols and latest entry size (GET /watching), read with the flow;
+  /// The shown day's watched symbols and latest calculated size (GET /watching), read with the flow;
   /// nil until read, so the Risk room never says "no entry" for a day it has not read.
   private(set) var watching: WatchingV1?
   /// Today's symbols by the stage they got to (GET /symbols), read with the flow.
@@ -474,9 +474,13 @@ final class AppModel {
   }
 
   /// Takes the bot's clock from a status served at `servedAt` (`BotClock`: a stamp held up on its
-  /// way never turns it back).
+  /// way never turns it back, except while the tour holds the day on one moment, when the clock
+  /// stands with each stamp).
   private func followBotClock(servedAt: Date) {
-    if botClock.follow(servedAt: servedAt, now: now(), source: link) { botClockOffset = botClock.offset }
+    let standing = Container.shared.tour().running
+    if botClock.follow(servedAt: servedAt, now: now(), source: link, standing: standing) {
+      botClockOffset = botClock.offset
+    }
   }
 
   /// Try now (board ConnState): reads /status at once, for at most `ReadFailures.tryLimitSeconds`.
@@ -764,7 +768,7 @@ final class AppModel {
     RowMotion.show(shown, over: skipped) { skipped = shown }
   }
 
-  /// The latest entry size of the Risk room; a failed read leaves it unknown (nil), never empty.
+  /// The latest calculated size of the Risk room; a failed read leaves it unknown (nil), never empty.
   private func showWatching(_ read: Result<WatchingV1, any Error>) {
     watching = try? read.get()
   }

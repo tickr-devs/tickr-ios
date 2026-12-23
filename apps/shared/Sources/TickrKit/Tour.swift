@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Observation
 
@@ -11,6 +12,10 @@ import Observation
 public final class Tour {
   /// UserDefaults key: the tour was finished or skipped on this device.
   static let seenKey = "tourSeen"
+  /// UserDefaults key: the account the tour was seen under on this device, as a digest of its email
+  /// (`digest(_:)`), so the address does not stay after signing out. Absent for a mark made without
+  /// an account.
+  static let seenAccountKey = "tourSeenAccount"
   /// UserDefaults key, set to NO as a launch argument by the UI tests (`-showTour NO`), that keeps
   /// the tour off a run nobody answers.
   public static let showsKey = "showTour"
@@ -81,11 +86,20 @@ public final class Tour {
   @ObservationIgnored private var rooms: [(mark: UUID, frame: CGRect)] = []
   @ObservationIgnored private let enabled: Bool
   @ObservationIgnored private let defaults: UserDefaults
+  /// The account signed in now; nil without one.
+  @ObservationIgnored let account: @MainActor () -> SignedInAccount?
+  /// The sign-in the tour was seen under when it has no email to name it: only while the app runs,
+  /// as after another launch the mark may be another account's.
+  @ObservationIgnored private var seenIn: SignedInAccount?
 
   /// `enabled` false: the tour never starts on its own (UI tests).
-  public init(enabled: Bool, defaults: UserDefaults = .standard) {
+  public init(
+    enabled: Bool, defaults: UserDefaults = .standard,
+    account: @escaping @MainActor () -> SignedInAccount? = { nil }
+  ) {
     self.enabled = enabled
     self.defaults = defaults
+    self.account = account
   }
 
   /// Whether this run may start the tour on its own: not when the UI tests turned it off.
@@ -94,15 +108,50 @@ public final class Tour {
     return defaults.object(forKey: showsKey) == nil || defaults.bool(forKey: showsKey)
   }
 
-  /// The tour was finished or skipped on this device.
-  public var seen: Bool { defaults.bool(forKey: Self.seenKey) }
+  /// The tour was finished or skipped on this device. One seen under another account does not
+  /// count for the account signed in now.
+  public var seen: Bool {
+    guard defaults.bool(forKey: Self.seenKey) else { return false }
+    guard let name, let marked = defaults.string(forKey: Self.seenAccountKey) else { return true }
+    return marked == name
+  }
+
+  /// The account signed in now has seen the tour on this device: only this mark is the account's
+  /// own, a mark without an account may be anyone's.
+  var seenByAccount: Bool {
+    guard let account = self.account(), defaults.bool(forKey: Self.seenKey) else { return false }
+    guard let name else { return seenIn == account }
+    return defaults.string(forKey: Self.seenAccountKey) == name
+  }
+
+  /// The account signed in now as the mark names it; nil without its email.
+  private var name: String? { account()?.email.map(Self.digest) }
+
+  private static func digest(_ email: String) -> String {
+    Data(SHA256.hash(data: Data(email.lowercased().utf8))).base64EncodedString()
+  }
+
+  private func markSeen() {
+    defaults.set(true, forKey: Self.seenKey)
+    defaults.set(name, forKey: Self.seenAccountKey)
+    seenIn = account()
+  }
+
+  /// The account has seen the tour on another device: this one counts it seen, and a first start
+  /// still waiting does not come. A tour already on screen goes on.
+  func seenOnAccount() {
+    markSeen()
+    guard waiting else { return }
+    waiting = false
+    endings += 1
+  }
 
   /// The tour runs.
   public var running: Bool { step != nil }
 
-  /// The screens show for the first time after sign-in: starts the tour unless this device has
-  /// seen it, or once the screen is no longer held. True when it started or waits to start: what
-  /// follows the tour waits for `endings`.
+  /// The screens show for the first time after sign-in: starts the tour unless it was `seen` here,
+  /// or once the screen is no longer held. True when it started or waits to start: what follows the
+  /// tour waits for `endings`.
   @discardableResult
   public func screensShown() -> Bool {
     guard enabled, !seen, step == nil, !waiting else { return false }
@@ -325,7 +374,7 @@ public final class Tour {
     frames = [:]
     settled()
     open(nil)
-    defaults.set(true, forKey: Self.seenKey)
+    markSeen()
     endings += 1
   }
 }
