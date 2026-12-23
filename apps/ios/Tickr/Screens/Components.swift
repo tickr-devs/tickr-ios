@@ -406,6 +406,7 @@ extension View {
   /// design's Settings.
   func tabRoot(_ tab: AppTab) -> some View {
     navigationTitle(Text(tab.title))
+      .background { BarLanguage() }
       // The tour's bar stands in the room above the tab bar, which ends at the bar's own top.
       .modifier(TabTourRoom(tab: tab))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
