@@ -73,7 +73,7 @@ struct SettingsStatesTests {
 @Suite struct StripMarksTests {
   /// 09:30, 15:35 (it ends there) and 16:00 on a 04:00 to 20:00 bar.
   let places: [StripMarks.Place] = [
-    .init(share: 5.5 / 16), .init(share: 11.6 / 16, trailing: true), .init(share: 12.0 / 16),
+    .init(share: 5.5 / 16), .init(share: 11.6 / 16, trailing: true), .init(share: 12.0 / 16, inset: Tokens.Space.xs),
   ]
 
   @Test("On a wide bar the labels share one line, each at its moment")
@@ -81,8 +81,10 @@ struct SettingsStatesTests {
     let sizes = [80, 130, 80].map { CGSize(width: $0, height: 13) }
     let spots = StripMarks.placements(width: 800, sizes: sizes, places: places)
     #expect(spots.map(\.line) == [0, 0, 0])
-    let open: CGFloat = 800 * 5.5 / 16 + StripMarks.gap
+    let open: CGFloat = 800 * 5.5 / 16
     #expect(spots[0].x == open)
+    let close: CGFloat = 800 * 12 / 16 + Tokens.Space.xs
+    #expect(spots[2].x == close)
   }
 
   @Test("Where two would touch, the later one goes a line further from the bar, never past the edge")
@@ -93,5 +95,14 @@ struct SettingsStatesTests {
     #expect(spots.allSatisfy { $0.x >= 0 })
     let edge: CGFloat = 320
     #expect(spots[2].x + sizes[2].width <= edge)
+  }
+
+  @Test("A label wrapped to the bar's whole width starts at its edge, and its line is as tall as it is")
+  func wrapped() {
+    let sizes = [CGSize(width: 80, height: 13), CGSize(width: 120, height: 26), CGSize(width: 80, height: 13)]
+    let spots = StripMarks.placements(width: 120, sizes: sizes, places: places)
+    #expect(spots.map(\.line) == [0, 1, 2])
+    #expect(spots[1].x == 0)
+    #expect(StripMarks.lineHeights(spots, sizes: sizes) == [13, 26, 13])
   }
 }
