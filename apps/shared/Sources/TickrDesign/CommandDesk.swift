@@ -192,7 +192,22 @@ public final class CommandDesk {
   /// `press` was not sent, or its outcome is not known: `text` says so in full.
   public func failed(_ press: CommandPress, _ text: String) { notes[press] = text }
 
-  public func read(_ response: StatusResponseV1) { take(follow.read(response), response.status) }
+  public func read(_ response: StatusResponseV1) {
+    take(follow.read(response), response.status)
+    guard !response.stale, let status = response.status else { return }
+    notes = notes.filter { !Self.holds($0.key, status) }
+  }
+
+  /// Whether the bot now is as `press` asked, whoever did it: "Not paused" over paused entries
+  /// would contradict the screen.
+  private static func holds(_ press: CommandPress, _ status: StatusV1) -> Bool {
+    switch press {
+    case .start: status.botState == .running
+    case .command(.entryStop(let on)): status.entryStop == on
+    case .command(.stopBot), .command(.stopBotMode): status.botState == .stopped
+    default: false
+    }
+  }
 
   public func read(_ system: SystemV1) { take(follow.read(system)) }
 

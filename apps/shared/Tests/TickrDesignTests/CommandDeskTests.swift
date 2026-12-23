@@ -96,6 +96,25 @@ import TickrKit
     #expect(desk.notes(besides: both.presses(entries: .entryStop(on: false), stop: .command(.stopBot))) == ["pause"])
   }
 
+  @Test("A note goes once the bot is as its press asked, by a current status only")
+  func outdatedNotes() throws {
+    let desk = CommandDesk()
+    let pause = CommandPress.command(.entryStop(on: true))
+    let stop = CommandPress.command(.stopBot)
+    func status(paused: Bool, stale: Bool = false) throws -> StatusResponseV1 {
+      try response("running", stale: stale) { $0["entry_stop"] = paused }
+    }
+    desk.failed(pause, "pause")
+    desk.failed(stop, "stop")
+    desk.read(try status(paused: false))
+    desk.read(try status(paused: true, stale: true))
+    #expect(desk.note(pause) == "pause")
+    desk.read(try status(paused: true))
+    #expect(desk.note(pause) == nil && desk.note(stop) == "stop")
+    desk.read(try response("stopped"))
+    #expect(desk.note(stop) == nil)
+  }
+
   @Test("While the owner is asked the card says so, not that it waits for the bot")
   func asking() {
     let desk = CommandDesk()
