@@ -57,6 +57,30 @@ struct ChartEventsTests {
     #expect(marked.map(\.price) == [11])
   }
 
+  @Test("A taken ENTER sits at the price it was filled at, not at its candle's close; one never filled stays at the close")
+  func enterAtItsFill() throws {
+    let decisions = [
+      try decision(0, "WATCH"), try decision(1, "ENTER", admission: "taken"), try decision(2, "WATCH"),
+      try decision(3, "ENTER", admission: "taken"),
+    ]
+    let filled = EntryFill(at: Self.base.addingTimeInterval(3.5 * Self.minute), price: 9.5)
+    let events = ChartEvent.make(decisions, candles: candles(4), fills: [filled])
+    #expect(events.map(\.kind) == [.watch, .enter, .watch, .enter])
+    // The first ENTER was not filled before the second: the fill is the second's.
+    #expect(events.map(\.price) == [10, 11, 12, 9.5])
+  }
+
+  @Test("A refused ENTER before the fill does not take it from the ENTER that was taken")
+  func refusedEnterBeforeTheFill() throws {
+    let decisions = [
+      try decision(0, "ENTER", admission: "taken"), try decision(1, "ENTER", admission: "refused"),
+    ]
+    let filled = EntryFill(at: Self.base.addingTimeInterval(2.5 * Self.minute), price: 9.5)
+    let events = ChartEvent.make(decisions, candles: candles(3), fills: [filled])
+    #expect(events.map(\.price) == [9.5, 11])
+    #expect(EntryFill.price(ofEnterAt: 1, in: decisions, fills: [filled]) == nil)
+  }
+
   @Test("A run of WATCH is marked once at its start; a taken and a refused ENTER each get a mark")
   func runs() throws {
     let events = ChartEvent.make([

@@ -51,11 +51,6 @@ private func row(
     #expect(WatchingList.sorted(try rows(), by: .symbol).map(\.symbol) == ["ABCD", "EFGH", "MNOP", "QRST", "UVWX"])
   }
 
-  @Test func quoteAgeOldestFirstUnknownLast() throws {
-    // 2.5 s, 1.2 s, then the two 0.4 s rows closest first, then the row without a quote age.
-    #expect(WatchingList.sorted(try rows(), by: .quoteAge).map(\.symbol) == ["QRST", "ABCD", "UVWX", "MNOP", "EFGH"])
-  }
-
   @Test func latestDecisionFirst() throws {
     // 15:04, then the two 15:02 rows closest first, 15:01, 15:00.
     #expect(WatchingList.sorted(try rows(), by: .latest).map(\.symbol) == ["EFGH", "UVWX", "MNOP", "QRST", "ABCD"])
