@@ -1,52 +1,26 @@
 name: ios-app
 on:
   pull_request:
-    # ready_for_review: a draft skips this job; marking it ready runs it.
-    types: [opened, synchronize, reopened, ready_for_review]
-  # The merge queue runs the same steps on one machine for both apps (apps-queue.yml).
+    # Only reports the required check, as skipped (see macos-app.yml): the build and tests run in the
+    # merge queue (apps-queue.yml).
+  # On demand, for a branch whose author has no Mac (see macos-app.yml).
   workflow_dispatch:
   # Nightly build of main (07:23 UTC, outside US market hours, like macos-app; not on the hour, when
   # GitHub is busiest and may drop scheduled runs), so a conflict between two separately green pull
   # requests shows up the next morning. A failure on main opens an issue (ci-alert.yml).
   schedule:
     - cron: "23 7 * * *"
-# One run per pull request: a new push cancels the run still going for the previous one. macOS
-# runner minutes cost ten times Linux ones. Runs on main are never cancelled.
+# Runs on main are never cancelled.
 concurrency:
   group: ios-app-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 # The workflow only reads the repository: its token can change nothing.
 permissions:
   contents: read
 jobs:
-  ios-changes:
-    # Says whether this pull request touches the iOS app. A workflow skipped by a `paths`
-    # filter never reports its checks, and `ios-build-and-test` is a required check of main, so the filter
-    # lives here: the job below is skipped (which satisfies the requirement) instead of missing.
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      app: ${{ steps.diff.outputs.app }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - id: diff
-        env:
-          EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
-        run: .github/scripts/app_changes.sh ios >> "$GITHUB_OUTPUT"
   ios-build-and-test:
-    # Drafts skip the macOS runner (the bottleneck); run it on a draft through workflow_dispatch.
-    needs: ios-changes
-    # Runs when the app changed, and also when `ios-changes` failed, so a broken diff never skips
-    # the build into a pass. Skipped (reported as passing) for other pull requests.
-    if: >-
-      ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-      && (needs.ios-changes.result != 'success' || needs.ios-changes.outputs.app == 'true') }}
+    # A required check of main: skipped on a pull request, reported by apps-queue.yml in the queue.
+    if: github.event_name != 'pull_request'
     # The same image and Xcode as the macOS app (macos-app.yml, apps/scripts/select-xcode.sh): the
     # shared package is compiled by one toolchain, the one the owner builds with.
     runs-on: xcode-27
