@@ -176,6 +176,8 @@ struct OverviewView: View {
     }
     // The cards wait under the launch's opening and rise as its mark flies to the header.
     .environment(\.risesHeld, !model.openingPlayed && !model.openingFlying)
+    // "Show all" of Watching closely opens its full list over the cards.
+    .watchingAllPanel()
     // Another day lands at once: no crossfade of one day's figures over the other's.
     .jumps(on: model.shownDay)
   }
