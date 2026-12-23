@@ -108,6 +108,19 @@ import TickrKit
     #expect(!answer.allows(.takesShortTap, at: held), "a key right after the hold may be the hold again")
   }
 
+  @Test("A press that did not count says why: a long one on an answer that takes a tap only, else the move")
+  func missedReasons() {
+    let place = card()
+    let long = at(Self.later + Tokens.Hold.shortTapSeconds)
+    holds.fingerLanded(at: at(Self.later), on: point())
+    #expect(MissedPress(place, held: false, afterHold: .takesShortTap, at: long).reason == .long)
+    #expect(MissedPress(place, held: false, afterHold: .takesShortTap, at: at(Self.later + 0.1)).reason == .movedTap)
+    #expect(MissedPress(place, held: false, at: long).reason == .movedTap)
+    #expect(MissedPress(place, held: true, at: long).reason == .movedHold)
+    place.keyed(at: long)
+    #expect(MissedPress(place, held: false, afterHold: .takesShortTap, at: long).reason == .movedTap, "a key has no length")
+  }
+
   @Test("A long press where the hold had landed is taken after the pause, and from one who keeps pressing")
   func longPressAfterThePause() {
     for keepsPressing in [false, true] {

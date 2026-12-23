@@ -336,6 +336,12 @@ final class HoldPlace {
     }
     return isMeant
   }
+
+  /// Whether the press that ends now on this card was longer than a tap. A key has no length.
+  func isLongPress(at now: Date) -> Bool {
+    finger(at: now).map { now.timeIntervalSince($0.at) >= Tokens.Hold.shortTapSeconds } ?? false
+  }
+
   /// The finger of the press that begins now on this card.
   private func finger(at now: Date) -> (at: Date, point: CGPoint)? {
     holds.finger(at: now) { inPage($0).map(frame.contains) == true }

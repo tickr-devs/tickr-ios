@@ -19,6 +19,8 @@ struct ActionCardTap: View {
   let spoken: Text
   /// See `ActionCard`.
   let afterHold: ActionCard.AfterHold
+  /// Says why a tap did not count.
+  let miss: (MissedPress) -> Void
   let action: () -> Void
 
   var body: some View {
@@ -47,6 +49,7 @@ struct ActionCardTap: View {
     stray = false
     // A quick tap can act before the style reports it as pressed, so the place is asked here too.
     guard !Self.act(phase, stray: strayed, allowed: allows, action) else { return }
+    miss(MissedPress(place, held: false, afterHold: afterHold))
     place.touched(down: false)
     refusals += 1
     refused = true
