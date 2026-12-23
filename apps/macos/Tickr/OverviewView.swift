@@ -1331,7 +1331,10 @@ private struct EmptyPositions: View {
         }
         .font(Tokens.Typography.title3Strong)
         Group {
-          if model.isCurrent {
+          if model.isCurrent, let block = model.status?.entryBlock {
+            // Paused, stopped or closed for entries: the bot's reason, as on the iPhone.
+            Text(verbatim: ApiText.entryBlock(block))
+          } else if model.isCurrent {
             Text(L10n.Position.waitingForSetup)
           } else if model.isLive {
             // Without a status of now nobody waits for a setup: what the bot's state is, as the
