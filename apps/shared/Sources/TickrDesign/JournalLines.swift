@@ -131,13 +131,6 @@ public struct JournalLine: View {
       .fixedSize(horizontal: false, vertical: true)
   }
 
-  /// Keeps an amount's sign on the line of its figure: a line may break between "+" and "$".
-  static let wordJoiner = "\u{2060}"
-
-  private static func unbroken(_ amount: String) -> String {
-    amount.map(String.init).joined(separator: wordJoiner)
-  }
-
   static func attributed(_ event: Board.Event) -> AttributedString {
     var tag = AttributedString(event.plainTag)
     tag.swiftUI.foregroundColor = Tone(event.tone).text
@@ -147,7 +140,7 @@ public struct JournalLine: View {
     text.swiftUI.foregroundColor = Palette.textSecondary
     var line = tag + text
     if let result = event.result {
-      var made = AttributedString(Self.space + Self.unbroken(Money.signedUSD(result)))
+      var made = AttributedString(Self.space + Money.unbroken(Money.signedUSD(result)))
       made.swiftUI.foregroundColor = Palette.result(result)
       made.swiftUI.font = Tokens.Typography.annotationBold
       line += made
