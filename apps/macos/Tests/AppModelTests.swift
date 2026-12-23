@@ -1,8 +1,9 @@
+import CoreGraphics
 import FactoryTesting
 import Foundation
 import Synchronization
 import Testing
-import TickrDesign
+@testable import TickrDesign
 import TickrKit
 @testable import TickrScreens
 
@@ -646,6 +647,100 @@ struct AppModelTests {
     await send.value
     #expect(Self.sentCount() == 1)
     #expect(RouteProtocol.routes.withLock { $0.paths }.filter { $0 == "/commands/stop-bot" }.count == 1)
+  }
+
+  @Test("An answer that only repeats the hold sends nothing and the question comes back; a meant one sends")
+  func repeatedHoldAsksAgain() async throws {
+    RouteProtocol.routes.withLock { $0.bodies["/commands/stop-bot"] = try? Data(contentsOf:
+      fixturesDir.appendingPathComponent("command-accepted-v1.stop-close-and-stop.json")) }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let holds = Container.shared.holdGuard()
+    let card = CGRect(x: 0, y: 0, width: 300, height: 80)
+    holds.fingerLanded(at: .now, on: CGPoint(x: 20, y: 40))
+    holds.held(UUID(), in: card, at: .now)
+    model.press(.stopBot, in: .window, held: true)
+    let question = try #require(model.confirming)
+    holds.fingerLifted(at: .now)
+    holds.fingerLanded(at: .now, on: CGPoint(x: 25, y: 45))
+    #expect(model.accept(question, mode: .closeAndStop) == nil, "the finger only repeats the hold")
+    #expect(model.confirming == nil, "its alert closes")
+    let again = try #require(try await Self.askedAgain(model), "and is asked again")
+    #expect(again != question && again.stop == question.stop)
+    #expect(Self.sentCount() == 0)
+    holds.fingerLanded(at: .now, on: CGPoint(x: 25, y: 400))
+    let send = try #require(model.accept(again, mode: .closeAndStop), "an answer elsewhere is meant")
+    await send.value
+    #expect(Self.sentCount() == 1)
+  }
+
+  @Test("Leave open is taken at once, also from a finger that repeats the hold: it only stops the bot")
+  func repeatedHoldMayLeaveOpen() async throws {
+    RouteProtocol.routes.withLock { $0.bodies["/commands/stop-bot"] = try? Data(contentsOf:
+      fixturesDir.appendingPathComponent("command-accepted-v1.json")) }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let holds = Container.shared.holdGuard()
+    let point = CGPoint(x: 20, y: 40)
+    holds.fingerLanded(at: .now, on: point)
+    holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: .now)
+    model.press(.stopBot, in: .window, held: true)
+    let question = try #require(model.confirming)
+    holds.fingerLifted(at: .now)
+    holds.fingerLanded(at: .now, on: point)
+    let send = try #require(model.accept(question, mode: .leaveOpen))
+    await send.value
+    #expect(Self.sentCount() == 1)
+  }
+
+  /// How often, and how many times at most, the test looks for the question asked again.
+  static let askAgainPoll = Duration.milliseconds(50)
+  static let askAgainPolls = 100
+  /// Twice the wait before a question is asked again: one that has not come back by then never does.
+  static let askAgainPassed = Duration.seconds(2 * Tokens.Hold.settleSeconds)
+
+  /// The question once it is asked again; nil when it never is.
+  static func askedAgain(_ model: AppModel) async throws -> PendingConfirmation? {
+    for _ in 0..<askAgainPolls where model.confirming == nil { try await Task.sleep(for: askAgainPoll) }
+    return model.confirming
+  }
+
+  /// A model whose Stop question in the window was just answered by a repeated hold: it is about to
+  /// be asked again.
+  static func modelAboutToAskAgain() async throws -> AppModel {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let holds = Container.shared.holdGuard()
+    let point = CGPoint(x: 20, y: 40)
+    holds.fingerLanded(at: .now, on: point)
+    holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: .now)
+    model.press(.stopBot, in: .window, held: true)
+    let question = try #require(model.confirming)
+    holds.fingerLifted(at: .now)
+    holds.fingerLanded(at: .now, on: point)
+    #expect(model.accept(question, mode: .closeAndStop) == nil)
+    return model
+  }
+
+  @Test("A question about to be asked again is dropped only when its own place closes")
+  func askingAgainEndsWithItsPlace() async throws {
+    let kept = try await Self.modelAboutToAskAgain()
+    kept.withdrawQuestion(in: .menuBar)
+    #expect(try await Self.askedAgain(kept) != nil, "the panel says nothing about the window's question")
+    let dropped = try await Self.modelAboutToAskAgain()
+    dropped.withdrawQuestion(in: .window)
+    try await Task.sleep(for: Self.askAgainPassed)
+    #expect(dropped.confirming == nil)
+  }
+
+  @Test("A question refused at one address is not asked again at another")
+  func askingAgainEndsWithTheAddress() async throws {
+    let model = try await Self.modelAboutToAskAgain()
+    model.connect(to: try #require(URL(string: "http://localhost:8766")))
+    await model.refreshStatus()
+    #expect(model.commandsEnabled, "the new address answers: only the switch itself stops the question")
+    try await Task.sleep(for: Self.askAgainPassed)
+    #expect(model.confirming == nil)
   }
 
   /// A model with a current status and a flatten question open in `place`.

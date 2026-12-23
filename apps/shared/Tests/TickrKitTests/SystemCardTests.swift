@@ -10,25 +10,21 @@ import Testing
 
   @Test func everythingHealthyIsAllGood() throws {
     let system = try system("system-v1.json")
-    #expect(SystemCard.all(system) == [.good, .good, .good, .good, .good])
+    #expect(SystemCard.all(system) == [.good, .good, .good])
     #expect(SystemCard.needingALook(system) == 0)
-    #expect(system.mac?.watchdog.restarts.map(\.outcome) == [.started, .refused])
-    #expect(system.mac?.watchdog.restarts.last?.causeCodes.map(\.code) == ["restart_refused_operator_stop"])
     #expect(system.training?.fraction == Double(130) / Double(209))
   }
 
   @Test func problemsAreCountedAndOnlyAStartRefusalIsDanger() throws {
     let system = try system("system-v1.attention.json")
-    // Link stale while running, today's check failed and blocks the start, no training job,
-    // the watchdog not started today (its failed restart was days ago), no sleep hold.
-    #expect(SystemCard.all(system) == [.attention, .danger, .idle, .idle, .attention])
-    #expect(SystemCard.needingALook(system) == 3)
+    // Link stale while running, today's check failed and blocks the start, no training job.
+    #expect(SystemCard.all(system) == [.attention, .danger, .idle])
+    #expect(SystemCard.needingALook(system) == 2)
     #expect(system.morningCheck?.failedCheck?.name == PreflightCheckName.token.rawValue)
   }
 
-  @Test func aServerHasNoMacRowsAndAnUnknownLinkNeedsALook() throws {
+  @Test func anUnknownLinkNeedsALook() throws {
     let system = try system("system-v1.server.json")
-    #expect(system.mac == nil)
     #expect(system.hostCauseCodes.map(\.code) == ["no_host_services"])
     #expect(SystemCard.all(system) == [.unknown, .idle, .idle])
     #expect(SystemCard.needingALook(system) == 1)

@@ -64,6 +64,7 @@ extension FenceReason {
     case .unprotectedExiting: [ReasonSentence(L10n.fenceReasonUnprotectedExiting, [.seconds])]
     case .unprotectedStopUnreadable: [ReasonSentence(L10n.fenceReasonUnprotectedStopUnreadable, [.seconds, .broker])]
     case .stopRejectedExiting: [ReasonSentence(L10n.fenceReasonStopRejectedExiting, [])]
+    case .stopsRefused: [ReasonSentence(L10n.fenceReasonStopsRefused, [.broker, .trades])]
     case .exitRefusedNoStop: [ReasonSentence(L10n.fenceReasonExitRefusedNoStop, [.broker])]
     case .exitRefusedStopAgain: [ReasonSentence(L10n.fenceReasonExitRefusedStopAgain, [])]
     case .cancelOutcomeUnknown: [ReasonSentence(L10n.fenceReasonCancelOutcomeUnknown, [])]

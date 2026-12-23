@@ -127,8 +127,9 @@ enum ScrollStep: Equatable {
   var visible: CGFloat = 0
   /// The largest `shown`: the content's end at the visible area's bottom.
   var end: CGFloat = 0
-  /// The whole content's height, and the height of the scroll view with the chevron's strip under
-  /// it: neither changes when the strip comes or goes.
+  /// The whole content's height with the top inset over it, as the sheet counts it
+  /// (`SheetFitting.content`), and the height of the scroll view with the chevron's strip under it:
+  /// neither changes when the strip comes or goes.
   var content: CGFloat = 0
   var room: CGFloat = 0
 
@@ -144,7 +145,7 @@ enum ScrollStep: Equatable {
     shown = offset + insetTop
     visible = container
     end = content - container
-    self.content = content
+    self.content = content + insetTop
   }
 
   /// One page further down; when no more than a page is left (or a page would leave less than
