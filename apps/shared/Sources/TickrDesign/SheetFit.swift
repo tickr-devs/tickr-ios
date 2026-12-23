@@ -26,20 +26,23 @@ public extension View {
 /// The rows of a list that a fitted sheet may show, `count` of them. A lazy stack only guesses the
 /// height of the rows it has not made, so the sheet took a height short of its last row and
 /// scrolled with room to spare on the screen. A list that can fit is therefore built whole; one too
-/// long for any screen, where the sheet stands at full height anyway, stays lazy.
+/// long for any screen, where the sheet stands at full height anyway, stays lazy. Which of the two
+/// is chosen once, by the first count: a list that crossed the limit while open would otherwise be
+/// built anew, closing its open rows and losing its place.
 public struct FittedRows<Content: View>: View {
-  private let count: Int
+  /// Whether the rows are built whole; the first count's answer for the life of the view.
+  @State private var whole: Bool
   private let spacing: CGFloat
   private let content: Content
 
   public init(count: Int, spacing: CGFloat, @ViewBuilder content: () -> Content) {
-    self.count = count
+    _whole = State(initialValue: FittedRowsLimit.buildsWhole(count))
     self.spacing = spacing
     self.content = content()
   }
 
   public var body: some View {
-    if count <= FittedRowsLimit.whole {
+    if whole {
       VStack(alignment: .leading, spacing: spacing) { content }
         // As wide as the lazy one.
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -53,6 +56,8 @@ enum FittedRowsLimit {
   /// The most rows built whole. A one-line row with its spacing takes about 30 points, so more
   /// than this are taller than the tallest iPhone and iPad screens (956 and 1376 points).
   static let whole = 50
+
+  static func buildsWhole(_ count: Int) -> Bool { count <= whole }
 }
 
 /// What a fitted sheet and its scroll view tell each other: `SheetFit` hands it down the
