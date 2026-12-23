@@ -35,4 +35,18 @@ import Testing
     }
     #expect(Set(asked) == [310])
   }
+
+  @Test("A sheet fits once it has the height its page needs, and not when the screen stops it")
+  @MainActor func fitsAtItsNeededHeight() {
+    let fitting = SheetFitting()
+    fitting.height = 437
+    #expect(!fitting.fits)
+    fitting.chrome = 80
+    fitting.content = 440
+    #expect(!fitting.fits)
+    fitting.height = 519.7
+    #expect(fitting.fits)
+    fitting.content = 900
+    #expect(!fitting.fits)
+  }
 }
