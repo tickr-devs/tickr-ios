@@ -565,6 +565,7 @@ public final class AppModel {
   public var shownSales: [Board.SaleResult] {
     isLive ? Board.sales(today: status?.tradesToday, recorded: nil) : Board.sales(today: nil, recorded: shownTrades)
   }
+
   /// The shown day's document (its closed trades and its recorded symbols) was not read yet: an
   /// empty list then says nothing about the day, so no card calls the day empty.
   var dayUnread: Bool { isLive ? todayDocument == nil : dayDocument == nil }
