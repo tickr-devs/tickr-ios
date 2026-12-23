@@ -98,8 +98,11 @@ struct ScrollEdges: Equatable {
   /// and iPad, for a scroll view with the chevron, `pages`): while the content scrolls at all,
   /// not only while more is below. A strip that left at the end would give the content its
   /// height back, move the end and bring the strip back.
-  func showsStrip(pages: Bool, strip: Bool) -> Bool {
-    strip && pages && (above || below)
+  /// Never in a sheet that has its content's whole height (`fits`): the content runs past the
+  /// frame for a moment while such a sheet opens, and a strip that came then would hide as much
+  /// of the content as keeps it there.
+  func showsStrip(pages: Bool, strip: Bool, fits: Bool) -> Bool {
+    strip && pages && !fits && (above || below)
   }
 }
 
@@ -194,6 +197,9 @@ struct ScrollEdgeHints: ViewModifier {
         sheet.chrome = chrome
         needed = sheet.needed
       }
+      .onGeometryChange(for: CGFloat?.self) { $0.bounds(of: .named(SheetHeight.space))?.height } action: { height in
+        sheet?.height = height
+      }
       // The content with the top inset a sheet's own navigation bar puts over it (70 pt on a
       // 6.3-inch iPhone): the bar is not part of the sheet area the chrome is read from. The
       // bottom inset is the home indicator's, which a detent's height leaves out.
@@ -210,7 +216,7 @@ struct ScrollEdgeHints: ViewModifier {
         }
       }
       .modifier(EdgeFade(edges: edges, motion: motion))
-      .modifier(ChevronPlace(strip: edges.showsStrip(pages: pages, strip: strip)) {
+      .modifier(ChevronPlace(strip: edges.showsStrip(pages: pages, strip: strip, fits: sheet?.fits ?? false)) {
         if pages { chevronSlot }
       })
   }

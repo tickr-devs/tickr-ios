@@ -41,11 +41,20 @@ public extension View {
   /// The height of the shown page's scroll content, with the navigation bar over its top, in
   /// points.
   @ObservationIgnored var content: CGFloat? { didSet { recount() } }
+  /// The height the sheet has now, in points.
+  @ObservationIgnored var height: CGFloat? { didSet { recheck() } }
   /// The height the shown page needs, in points; nil until both are measured.
-  var needed: CGFloat?
+  var needed: CGFloat? { didSet { recheck() } }
+  /// Whether the sheet has the height its page needs, so nothing in it scrolls.
+  private(set) var fits = false
 
   private func recount() {
     if let height = SheetHeight.needed(chrome: chrome, content: content), height != needed { needed = height }
+  }
+
+  private func recheck() {
+    let now = SheetHeight.fits(height, needed: needed)
+    if now != fits { fits = now }
   }
 }
 
@@ -58,6 +67,12 @@ enum SheetHeight {
   static func needed(chrome: CGFloat?, content: CGFloat?) -> CGFloat? {
     guard let chrome, let content, content > 0 else { return nil }
     return (chrome + content).rounded(.up)
+  }
+
+  /// Whether a sheet of `height` points shows all of a page that needs `needed`.
+  static func fits(_ height: CGFloat?, needed: CGFloat?) -> Bool {
+    guard let height, let needed else { return false }
+    return height + Tokens.Scroll.edgeTolerance >= needed
   }
 
   /// What a sheet of `sheet` points shows around a scroll view of `scroll` points.

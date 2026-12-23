@@ -108,7 +108,9 @@ import Testing
     #expect(rules.waitingCount == 1)
     #expect(rules.history.first?.waits == true)
     let settled = Rules.version(1, [.init("risk.max_daily_loss_usd", "5000", "6000", "superseded")])
-    #expect(try Rules.read(versions: [settled]).waitingValue(.dailyLoss) == nil)
+    let after = try Rules.read(versions: [settled])
+    #expect(after.waitingValue(.dailyLoss) == nil)
+    #expect(after.history.first?.dropped == true && after.history.first?.waits == false)
   }
 
   @Test func theHistoryListsTheOwnersChangesNewestFirst() throws {
@@ -122,6 +124,7 @@ import Testing
       Rules.version(6, [.init("risk.planned_loss_usd", "50", "40", "written")], state: "not_written"),
     ])
     let history = rules.history
+    #expect(history.allSatisfy { !$0.dropped })
     #expect(history.map(\.id) == [6, 5, 4, 2, 1])
     #expect(history.map(\.notSaved) == [true, false, false, false, false])
     #expect(history.map(\.putBack) == [false, true, false, false, false])

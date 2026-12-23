@@ -160,8 +160,9 @@ final class ScreenTourUITests: XCTestCase {
         closeSheet("the rule's sheet")
       }
     }
-    // The newest change is the first row under the history's back button.
-    let change = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "→")).firstMatch
+    // The newest row is the change cancelled above, which nothing has to put back; the one before
+    // it is the lower daily limit that stands.
+    let change = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "→")).element(boundBy: 1)
     XCTAssertTrue(tap(change))
     shot("rules-put-back")
     XCTAssertTrue(app.buttons[Rules.putBack].firstMatch.exists)

@@ -186,6 +186,8 @@ public struct RulesHistoryEntry: Hashable, Sendable, Identifiable {
   public let putBack: Bool
   /// The bot could not write it: the rules stayed as they were.
   public let notSaved: Bool
+  /// It waited and never started: cancelled, or replaced by a later change.
+  public let dropped: Bool
 }
 
 /// What putting the rules back as they were before a change would do.
@@ -213,7 +215,8 @@ extension TradingRules {
       let lines = lines(version.changes)
       return lines.isEmpty ? nil : RulesHistoryEntry(id: version.version, at: version.at.date, device: version.deviceName,
         lines: lines, waits: version.isDone && version.changes.contains(where: \.isWaiting),
-        putBack: version.kind == Self.rolledBack, notSaved: version.state == Self.notWritten)
+        putBack: version.kind == Self.rolledBack, notSaved: version.state == Self.notWritten,
+        dropped: version.isDone && version.changes.allSatisfy(\.isDropped))
     }
   }
 
@@ -296,6 +299,7 @@ extension TradingRules {
   static let notWritten = "not_written"
   static let done = "done"
   static let pending = "pending"
+  static let superseded = "superseded"
   /// Before the cents of a typed amount.
   static let decimalMark = "."
   /// A weekly limit turned on starts at this many daily limits.
@@ -353,4 +357,5 @@ private extension SettingsVersionV1 {
 
 private extension SettingsVersionChangeV1 {
   var isWaiting: Bool { state == TradingRules.pending }
+  var isDropped: Bool { state == TradingRules.superseded }
 }
