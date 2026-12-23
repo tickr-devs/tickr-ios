@@ -179,12 +179,15 @@ import TickrScreens
     #expect(heights.total(panes: panes) == 250)
   }
 
-  @Test func thePriceNeverGoesUnderItsLeastHeight() {
-    #expect(FullChartFit.heights(room: 90, panes: 0).price == FullChartFit.leastPrice)
-    #expect(FullChartFit.heights(room: 90, panes: 3).price == FullChartFit.leastPrice)
+  @Test(arguments: 0...5)
+  func thePanesNeverReachPastALittleRoom(panes: Int) {
+    #expect(FullChartFit.heights(room: 90, panes: panes).total(panes: panes) == 90)
+    // None offered on the way through a turn: still a price pane to divide by.
+    #expect(FullChartFit.heights(room: 0, panes: panes).price > 0)
   }
 
-  @Test func theSideColumnStartsClosedOnAFoldedDuo() {
+  @Test func theSideColumnFollowsTheScreenAsADuoUnfoldsAndFolds() {
+    #expect(FullChartFit.opensSide(screenLength: 951))
     #expect(!FullChartFit.opensSide(screenLength: ScreenLayout.foldedDuoLength))
     // An iPhone 17e less its bars.
     #expect(FullChartFit.opensSide(screenLength: 763))

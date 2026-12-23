@@ -25,8 +25,8 @@ struct ChartTab: View {
   /// The side column of the whole-screen chart is open; nil until the person chooses, and then
   /// the screen's length decides (`FullChartFit.opensSide`).
   @AppStorage(ChartTab.sideKey) private var sideChoice: Bool?
-  /// The screen's long side less its bars, in points, the same whichever way the phone is held.
-  @State private var screenLength: CGFloat = .zero
+  /// The screen now is long enough for the side column to open by itself (`FullChartFit.opensSide`).
+  @State private var sideFits = false
 
   /// Settings key of the side column's choice.
   static let sideKey = "chart.full.side"
@@ -38,7 +38,7 @@ struct ChartTab: View {
   private var full: Bool { compactHeight && showsBoard && app.connection.url != nil }
 
   /// The whole-screen chart's side column is open.
-  private var sideOpen: Bool { sideChoice ?? FullChartFit.opensSide(screenLength: screenLength) }
+  private var sideOpen: Bool { sideChoice ?? sideFits }
 
   var body: some View {
     // On the whole screen the content takes exactly the height between the bars. It is read here and
@@ -120,9 +120,10 @@ struct ChartTab: View {
           .overlay(alignment: .top) { FullChartRule() }
       }
     }
-    .onGeometryChange(for: CGFloat.self) { max($0.size.width, $0.size.height) } action: { length in
-      if length > screenLength { screenLength = length }
-    }
+    // By the long side, the same whichever way the phone is held; read again when a Duo folds.
+    .onGeometryChange(for: Bool.self) {
+      FullChartFit.opensSide(screenLength: max($0.size.width, $0.size.height))
+    } action: { sideFits = $0 }
     .task(id: app.connection.url) {
       guard let url = app.connection.url else { return }
       await chart.load(url, preferring: app.selectedSymbol ?? app.status?.positions.first?.symbol)

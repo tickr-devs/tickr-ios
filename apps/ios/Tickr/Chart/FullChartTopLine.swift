@@ -25,18 +25,19 @@ struct PaneHeights: Equatable {
 enum FullChartFit {
   /// Most of the panes' room the study panes take together: the price keeps the rest.
   static let paneShare = 0.4
-  /// The price pane is never shorter than this, in points, however little room the screen leaves;
-  /// the chart then scrolls.
-  static let leastPrice: CGFloat = 120
+  /// Least room the panes are fitted to, in points: a turn may offer none on its way, and the
+  /// price scale divides by its pane's height.
+  static let leastRoom: CGFloat = 1
   /// The side column opens by itself on a screen at least this long, in points: every iPhone but
   /// a folded Duo and the smallest, where it would take a third of the chart.
   static let sideLength: CGFloat = 700
 
-  /// The heights of the price pane and `panes` study panes that fill `room`.
+  /// The heights of the price pane and `panes` study panes that together fill `room`, never more.
   static func heights(room: CGFloat, panes: Int) -> PaneHeights {
-    guard panes > 0 else { return PaneHeights(price: max(leastPrice, room)) }
-    let pane = max(.zero, min(PaneHeights.standardPane, (room * paneShare / CGFloat(panes)).rounded(.down)))
-    return PaneHeights(price: max(leastPrice, room - pane * CGFloat(panes)), pane: pane)
+    let room = max(leastRoom, room)
+    guard panes > 0 else { return PaneHeights(price: room) }
+    let pane = min(PaneHeights.standardPane, (room * paneShare / CGFloat(panes)).rounded(.down))
+    return PaneHeights(price: room - pane * CGFloat(panes), pane: pane)
   }
 
   /// Whether the side column is open on a screen `screenLength` points long until the person
