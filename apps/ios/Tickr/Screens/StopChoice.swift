@@ -47,13 +47,14 @@ struct StopChoicePane: View {
           .multilineTextAlignment(.center)
           .fixedSize(horizontal: false, vertical: true)
       }
-      answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen, done: CommandCardText.stopDone,
-        detail: StopText.leaveOpenDetail, symbol: Self.leaveSymbol, tone: .warning, press: .tap)
-        .accessibilityIdentifier(AccessibilityID.stopLeaveOpen)
+      // Close and stop stands first: the sheet's Stop was held where the second answer stands.
       answer(.stopBotMode(.closeAndStop), title: StopText.closeAndStop, done: CommandCardText.stopDone,
         detail: StopText.closeAndStopDetail(list), symbol: Self.closeSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.closeAllSeconds))
         .accessibilityIdentifier(AccessibilityID.stopCloseAndStop)
+      answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen, done: CommandCardText.stopDone,
+        detail: StopText.leaveOpenDetail, symbol: Self.leaveSymbol, tone: .warning, press: .tap)
+        .accessibilityIdentifier(AccessibilityID.stopLeaveOpen)
       Button(role: .cancel, action: cancel) {
         // The answer goes on whatever the sheet does: "Cancel" would promise otherwise.
         Text(model.stopCard.phase == .ready ? L10n.Common.cancel : L10n.Control.done)

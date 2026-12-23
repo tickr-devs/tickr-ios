@@ -22,6 +22,12 @@ public extension Tokens {
     /// How long a card shows its done state (a checkmark and the result title) once the bot
     /// carried out the command, in seconds, before it is ready again.
     public static let doneSeconds = 2.0
+    /// How long a card that appeared, moved or became ready takes no hold, in seconds: the finger
+    /// was there first.
+    public static let settleSeconds = 0.5
+    /// How long nobody must touch the place of a finished hold before another card standing there
+    /// can be held, in seconds: longer than the pauses of a finger that repeats the hold.
+    public static let repeatSeconds = 3.0
     /// How far, in points, a finger or the pointer may move while holding before the hold is
     /// cancelled (a scroll then wins).
     public static let slop: CGFloat = 12
