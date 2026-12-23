@@ -18,6 +18,8 @@ struct TradingRulesScreen: View {
     .navigationDestination(isPresented: $showsHistory) { TradingRulesHistoryScreen().pushedScreen() }
     .refreshable { await model.refreshTradingRules() }
     .task(id: model.connection.url) { await model.refreshTradingRules() }
+    // The dollars in force are in the account document, read while this screen is open.
+    .task(id: model.connection.url) { await model.followAccount() }
   }
 
   /// The check this device asks for before a looser rule.
