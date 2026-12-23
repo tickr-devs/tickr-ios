@@ -109,7 +109,7 @@ struct PositionsView: View {
 }
 
 /// Close all under the positions (button library: a destructive card held 2 s), with their
-/// count and about what they are worth: POST /commands/emergency, which pauses entries, cancels
+/// count and about what they are worth: POST /commands/emergency, which cancels
 /// the bot's working entry orders and closes every position it holds at market. The hold is the
 /// confirmation.
 struct PositionsCloseAll: View {
