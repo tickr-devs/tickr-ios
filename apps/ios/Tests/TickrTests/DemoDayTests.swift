@@ -315,6 +315,26 @@ struct ChartReadStub: APITransport {
     #expect(chart.rangeChart == nil, "Month kept Week's candles")
   }
 
+  @Test("Another symbol takes the last one's candles off at once, before its own are read")
+  func candlesStayWithTheirSymbol() async throws {
+    try answer(ChartAnswers.okStatus, "bars-v1.json")
+    let chart = ChartModel()
+    chart.selectedDay = try WireDate("2026-11-16")
+    chart.symbol = Self.symbol
+    await chart.reloadBars(Self.address)
+    #expect(chart.series != nil && chart.holdsDayBars)
+    chart.symbol = ChartOlderPagesTests.otherSymbol
+    #expect(chart.series == nil && !chart.holdsDayBars, "one symbol's candles under another's name")
+    try answer(ChartAnswers.unavailable, "error-v1.json")
+    await chart.show(symbol: ChartOlderPagesTests.otherSymbol, from: Self.address)
+    #expect(chart.series == nil && chart.barsFailure != nil)
+    // The failure stands in the chart's place only: the next reload takes it off.
+    #expect(chart.phase == .idle)
+    try answer(ChartAnswers.okStatus, "bars-v1.json")
+    await chart.show(symbol: Self.symbol, from: Self.address)
+    #expect(chart.series != nil && chart.barsFailure == nil)
+  }
+
   @Test("The minutes chosen last stay through the longer periods")
   func minutesStay() {
     let chart = ChartModel()
