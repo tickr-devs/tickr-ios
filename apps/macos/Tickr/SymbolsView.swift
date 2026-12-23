@@ -54,7 +54,7 @@ struct SymbolsView: View {
       header(beside: beside)
       tabs
       columns {
-        table.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        fittedTable.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         ScrollView(.vertical) {
           detail.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { detailHeight = $0 }
         }
@@ -159,7 +159,32 @@ struct SymbolsView: View {
 
   // MARK: tabs
 
+  /// The tabs in one line; where they do not fit (an unfolded iPhone with its sidebar open) they
+  /// scroll sideways, as on the iPhone screens, instead of cutting the stages' names.
   private var tabs: some View {
+    ViewThatFits(in: .horizontal) {
+      tabLine
+      ScrollViewReader { proxy in
+        ScrollView(.horizontal) { tabLine }
+          .withoutScrollIndicators()
+          .onAppear { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
+          .onChange(of: tab) { _, tab in
+            withAnimation(Tokens.Motion.quick) { proxy.scrollTo(TabButton(tab: tab), anchor: .center) }
+          }
+      }
+    }
+    .frame(height: UnderlineTab.macHeight)
+    .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(Text(L10n.Symbols.stages))
+  }
+
+  /// A tab's id: the line's own ids also cover the divider before the fast movers.
+  private struct TabButton: Hashable {
+    let tab: SymbolsTab
+  }
+
+  private var tabLine: some View {
     HStack(spacing: 0) {
       ForEach(SymbolsTab.all) { item in
         if item == .fastMovers {
@@ -179,6 +204,7 @@ struct SymbolsView: View {
             systemImage: item == .fastMovers ? SymbolsTab.fastMoversSymbol : nil)
         }
         .buttonStyle(.plain)
+        .id(TabButton(tab: item))
         if case .stage(let stage) = item, stage != SymbolStage.allCases.last {
           Image(systemName: Symbols.next)
             .font(Tokens.Typography.chevron)
@@ -187,10 +213,6 @@ struct SymbolsView: View {
         }
       }
     }
-    .frame(height: UnderlineTab.macHeight)
-    .overlay(alignment: .bottom) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(Text(L10n.Symbols.stages))
   }
 
   private func count(_ item: SymbolsTab) -> String {
@@ -202,6 +224,18 @@ struct SymbolsView: View {
   private var lines: [SymbolsLine] {
     SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: Set(model.positions.map(\.id)),
       query: SymbolsQuery(filter: filter, search: search, order: shownOrder))
+  }
+
+  /// The table across the screen's width; narrower than its columns need, it scrolls sideways at
+  /// that width, as the table of Trades does, and no column is cut or runs to the screen's edge.
+  @ViewBuilder private var fittedTable: some View {
+    let least = SymbolsGrid.leastWidth(fastMovers: tab == .fastMovers)
+    if !beside, let screenWidth, screenWidth - Tokens.Space.l * CardArrangement.paddedEdges < least {
+      ScrollView(.horizontal) { table.frame(width: least) }
+        .withoutScrollIndicators()
+    } else {
+      table
+    }
   }
 
   private var table: some View {
