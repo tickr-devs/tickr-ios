@@ -100,6 +100,9 @@ struct ApiTextTests {
     #expect(text?.contains("2026-11-28") == false)
     #expect(ReasonSentence.readable("not-a-date") == "not-a-date")
     #expect(day.dayText(locale: Locale(identifier: "en_US")) == "Sat Nov 28")
+    // The day before its month; the names and any abbreviation dot are the language's own.
+    let spanish = day.dayText(locale: Locale(identifier: "es_US")).lowercased().replacing(".", with: "")
+    #expect(spanish == "s\u{00E1}b 28 nov", "\(spanish)")
   }
 
   @Test("A refusal's detail reads as its sentence, a closed gate as the gate's; else nil")
