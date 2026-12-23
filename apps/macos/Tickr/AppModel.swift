@@ -1673,7 +1673,8 @@ public final class AppModel {
   /// A Stop bot asked with positions open is answered with a mode (Close and stop, Leave open)
   /// and sends it; without one it sends nothing.
   /// The alert opens over the card just held, so an answer by a finger that only repeats the hold
-  /// (`HoldGuard.repeatsHold`) sends nothing either: the same question is asked again.
+  /// (`HoldGuard.repeatsHold`) sends nothing either: the same question is asked again. Leave open
+  /// is always taken: it only stops the bot, which is what was held.
   @discardableResult
   func accept(_ question: PendingConfirmation, mode: StopMode? = nil) -> Task<Void, Never>? {
     guard confirming == question else { return nil }
@@ -1684,7 +1685,7 @@ public final class AppModel {
     case (.choose, nil): return nil
     }
     confirming = nil
-    guard !holds.repeatsHold(at: .now) else {
+    guard mode == .leaveOpen || !holds.repeatsHold(at: .now) else {
       askAgain(question)
       return nil
     }

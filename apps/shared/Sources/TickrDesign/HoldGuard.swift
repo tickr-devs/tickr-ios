@@ -12,7 +12,7 @@ public final class HoldGuard {
     let window: ObjectIdentifier?
     /// When the hold ran to its end.
     let ended: Date
-    /// Where the finger that held it had landed (`fingerLanded`); nil for a key, or untold.
+    /// Where the finger that held it had landed (`fingerLanded`); nil for a key.
     let point: CGPoint?
     /// When the finger left after it; nil while it is still down.
     var lifted: Date?
@@ -99,16 +99,19 @@ public final class HoldGuard {
   }
 
   /// Whether the answer just given to a system alert repeats the last hold: the alert opened over
-  /// the held card, and the finger that repeats the hold hit its button. An alert's buttons have no
-  /// frame to ask for, so the landing counts as the same place within the card's size of the hold's
-  /// own landing; an answer by a key has no place and always counts. Such an answer is meant only
-  /// after `Tokens.Hold.repeatSeconds` without a touch there, and at the latest
-  /// `Tokens.Hold.repeatLimitSeconds` after the lift: whoever keeps choosing it gets through.
+  /// the held card, and the finger that repeats the hold hit its button. It does when it landed
+  /// within `Tokens.Hold.samePlace` of where the hold had landed: the button beside it is as near as
+  /// the card is large, and a quick answer there is meant. An answer by a key has no place and
+  /// counts as a repeat. Such an answer is meant only after `Tokens.Hold.repeatSeconds` without
+  /// another try, and at the latest `Tokens.Hold.repeatLimitSeconds` after the lift: whoever keeps
+  /// choosing it gets through.
   public func repeatsHold(at now: Date) -> Bool {
     guard let last else { return false }
     let answer = landing.flatMap { $0.at > last.ended ? $0 : nil }
-    if let from = last.point, let to = answer?.point,
-      abs(to.x - from.x) > last.frame.width || abs(to.y - from.y) > last.frame.height { return false }
+    if let answer {
+      guard let from = last.point, let to = answer.point,
+        hypot(to.x - from.x, to.y - from.y) <= Tokens.Hold.samePlace else { return false }
+    }
     guard let lifted = last.lifted else { return true }
     let pressed = answer?.at ?? now
     guard pressed.timeIntervalSince(max(last.touched, lifted)) < Tokens.Hold.repeatSeconds,

@@ -154,10 +154,11 @@ import Testing
     holds.fingerLanded(at: at(-2), on: point)
     holds.held(close, in: Self.place, at: at(0))
     holds.fingerLifted(at: at(1))
-    let beside = CGPoint(x: point.x, y: point.y + Self.place.height + 1)
-    #expect(!tap(1.9, beside))
+    let away = Tokens.Hold.samePlace + 1
+    #expect(!tap(1.8, CGPoint(x: point.x + away, y: point.y)), "another button over the same card is meant")
+    #expect(!tap(1.8, CGPoint(x: point.x, y: point.y + away)))
     for second in [1.9, 4.8, 6.9] {
-      #expect(tap(second, CGPoint(x: point.x + 60, y: point.y - 10)), "each try starts the pause anew")
+      #expect(tap(second, CGPoint(x: point.x + 30, y: point.y - 10)), "each try starts the pause anew")
     }
     #expect(!tap(1.1 + Tokens.Hold.repeatLimitSeconds, point), "whoever keeps choosing it gets through")
     holds.held(close, in: Self.place, at: at(20))
@@ -169,7 +170,12 @@ import Testing
     let holds = HoldGuard()
     holds.held(close, in: Self.place, at: at(0))
     #expect(holds.repeatsHold(at: at(1)))
-    #expect(!holds.repeatsHold(at: at(1 + Tokens.Hold.repeatSeconds)))
+    holds.fingerLanded(at: at(2), on: CGPoint(x: 40, y: 140))
+    #expect(!holds.repeatsHold(at: at(2)), "a finger does not repeat a key")
+    holds.fingerLifted(at: at(2))
+    holds.held(close, in: Self.place, at: at(3))
+    #expect(holds.repeatsHold(at: at(4)))
+    #expect(!holds.repeatsHold(at: at(4 + Tokens.Hold.repeatSeconds)))
   }
 
   @Test("A card that leaves after the system took the touch away was not held: the next card is free")

@@ -675,6 +675,25 @@ struct AppModelTests {
     #expect(Self.sentCount() == 1)
   }
 
+  @Test("Leave open is taken at once, also from a finger that repeats the hold: it only stops the bot")
+  func repeatedHoldMayLeaveOpen() async throws {
+    RouteProtocol.routes.withLock { $0.bodies["/commands/stop-bot"] = try? Data(contentsOf:
+      fixturesDir.appendingPathComponent("command-accepted-v1.json")) }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let holds = Container.shared.holdGuard()
+    let point = CGPoint(x: 20, y: 40)
+    holds.fingerLanded(at: .now, on: point)
+    holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: .now)
+    model.press(.stopBot, in: .window, held: true)
+    let question = try #require(model.confirming)
+    holds.fingerLifted(at: .now)
+    holds.fingerLanded(at: .now, on: point)
+    let send = try #require(model.accept(question, mode: .leaveOpen))
+    await send.value
+    #expect(Self.sentCount() == 1)
+  }
+
   /// How often, and how many times at most, the test looks for the question asked again.
   static let askAgainPoll = Duration.milliseconds(50)
   static let askAgainPolls = 100
