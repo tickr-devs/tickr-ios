@@ -36,7 +36,7 @@ public enum TourStep: Int, CaseIterable, Sendable {
     case .today: [.dayResult]
     case .funnel: [.funnel]
     case .position: [.position]
-    // On an iPhone or iPad the bot controls are in Settings: the tip points at the gear.
+    // On an iPhone the bot controls are in Settings: the gear on Home carries this target.
     case .control: [.botControl, .settings]
     case .days: [.daySwitch]
     case .close: [.closePositions, .position, .tab(.positions)]

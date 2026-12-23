@@ -211,7 +211,6 @@ struct StatusScreen: View {
         .buttonStyle(.command(.destructive))
         .commandOff(!model.canCommand, model.linkRest)
         .accessibilityIdentifier(AccessibilityID.botControl)
-        .tourTarget(.botControl)
         .fixedSize(horizontal: false, vertical: true)
       }
     } else {

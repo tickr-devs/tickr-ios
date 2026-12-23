@@ -44,7 +44,8 @@ struct SettingsView: View {
     // The reader lets the tour's Settings tips scroll their row into view.
     ScrollViewReader { reader in
       SettingsForm(L10n.Settings.title, back: L10n.App.home) {
-        SettingsCard(nil) { accountRow }.cardRise(step: Order.account.rawValue)
+        // The tour's Settings tip speaks of the broker key (Account) and of the bot: it lights both.
+        SettingsCard(nil) { accountRow }.cardTour(.settings).cardRise(step: Order.account.rawValue)
         botCard.cardTour(.settings).cardRise(step: Order.bot.rawValue)
         appCard.cardRise(step: Order.app.rawValue)
       }
