@@ -44,6 +44,18 @@ struct ContractPositionCloseTests {
   }
 }
 
+@Suite("The size of a close that works")
+struct PositionCloseSizeTests {
+  @Test("A position holding 6 after 4 were sold is a close of 10")
+  func heldAndSold() throws {
+    let status = try #require(try Wire.decoder().decode(StatusResponseV1.self,
+      from: fixture("status-response-v1.close-selling.json")).status)
+    let close = try #require(status.closes.first)
+    #expect(close.soldQuantity.value == 4)
+    #expect(close.shares(held: 6) == 10)
+  }
+}
+
 @Suite("A close that sold everything is said once")
 struct PositionCloseFinishedTests {
   @Test func aPositionGoneAfterItsCloseNamesItsTrade() throws {
