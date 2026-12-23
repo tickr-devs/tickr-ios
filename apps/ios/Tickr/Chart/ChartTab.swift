@@ -494,7 +494,7 @@ private struct DayBar: View {
       }
       // Never "Live" while the link to the bot is down: the price then stands still, and the
       // header's connection state says why.
-      if chart.followsLive, readContext?.connectionDown != true {
+      if chart.isToday, readContext?.connectionDown != true {
         // It keeps its place while no candle is drawn: nothing on screen is live then.
         if drawnCandles == nil { live.hidden() } else { live }
       }
@@ -567,8 +567,8 @@ private struct DayBar: View {
   @ViewBuilder
   private var quote: some View {
     if let candles = drawnCandles, let first = candles.first, let last = candles.last {
-      // The live bid where the bot's quotes have one (today, whatever the period), else the last close.
-      let price = chart.livePrice ?? last.close
+      // The live bid where the bot's quotes have one (today, one day shown), else the last close.
+      let price = (chart.range == .oneDay ? chart.livePrice : nil) ?? last.close
       let day = chart.range == .oneDay
         ? DayChange.fraction(price: Money.decimal(price), previousClose: chart.previousClose) : nil
       let fromOpen = first.open == 0 ? 0 : Money.decimal((price - first.open) / first.open)
