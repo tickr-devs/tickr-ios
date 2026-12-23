@@ -87,6 +87,13 @@ extension StatusV1 {
 }
 
 extension PositionCloseV1 {
+  /// The shares the whole close sells while the position still holds `held`: the bot serves a
+  /// position's quantity as bought less sold, so it falls as the close fills, and "Sold 4 of 10"
+  /// needs both parts.
+  public func shares(held: Decimal) -> Decimal {
+    held + soldQuantity.value
+  }
+
   /// The trades a close finished between two statuses: a position whose close was under way in
   /// `previous` and that `fresh` no longer lists, with its trade in `fresh`'s trades of the day
   /// (the newest of that symbol that `previous` did not list: an earlier trade of the symbol is not

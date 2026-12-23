@@ -22,12 +22,13 @@ public struct CloseProgress: View {
   @ScaledMetric(relativeTo: .subheadline) private var glyphSide = Self.glyphSide
   @Environment(\.dynamicTypeSize) private var typeSize
   let close: PositionCloseV1
-  /// The shares the close sells (the position's quantity).
+  /// The shares the close sells: those still held and those it already sold.
   let quantity: Decimal
 
+  /// `quantity`: the position's own, which falls with every fill of the close.
   public init(_ close: PositionCloseV1, quantity: Decimal) {
     self.close = close
-    self.quantity = quantity
+    self.quantity = close.shares(held: quantity)
   }
 
   /// Where each of the three steps stands.
