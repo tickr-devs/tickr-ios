@@ -64,10 +64,7 @@ public struct ActionCard: View {
     Group {
       switch press {
       case .tap:
-        Button { Self.act(phase, action) } label: { content.title(in: phase) }
-          .accessibilityLabel(content.title(in: phase))
-          .accessibilityValue(content.line(in: phase))
-          .buttonStyle(ActionCardTap(content: content, phase: phase))
+        ActionCardTap(content: content, phase: phase, action: action)
       case .hold(let seconds):
         ActionCardHold(content: content, phase: phase, seconds: seconds, action: action)
       }
@@ -110,16 +107,6 @@ public struct ActionCard: View {
   }
 }
 
-/// A tap card: the face, pressed while the finger or the pointer is down.
-private struct ActionCardTap: ButtonStyle {
-  let content: ActionCardContent
-  let phase: ActionCard.Phase
-
-  func makeBody(configuration: Configuration) -> some View {
-    ActionCardFace(content: content, phase: phase, pressed: configuration.isPressed && phase == .ready, progress: 0)
-  }
-}
-
 /// A hold card. The action runs once the press has lasted `seconds`; released early, or moved
 /// further than `Tokens.Hold.slop`, it is cancelled and nothing runs.
 private struct ActionCardHold: View {
@@ -139,30 +126,14 @@ private struct ActionCardHold: View {
   /// The refused hold's amber wash is draining.
   @State private var refused = false
   @State private var refusalNotice = Container.shared.holdRefusals()
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let content: ActionCardContent
   let phase: ActionCard.Phase
   let seconds: Double
   let action: () -> Void
 
   var body: some View {
-    // The animator's closure is Sendable: it takes the setting's value, not the view's property.
-    let still = reduceMotion
-    return ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress, refused: refused)
-      // A refused hold shakes the card, once (none with Reduce Motion).
-      .keyframeAnimator(initialValue: CGFloat.zero, trigger: refusals) { view, x in
-        view.offset(x: still ? 0 : x)
-      } keyframes: { _ in
-        let step = Tokens.Hold.refuseSeconds / Double(Tokens.Hold.refuseShake.count)
-        let shake = Tokens.Hold.refuseShake
-        KeyframeTrack {
-          LinearKeyframe(shake[0], duration: step)
-          LinearKeyframe(shake[1], duration: step)
-          LinearKeyframe(shake[2], duration: step)
-          LinearKeyframe(shake[3], duration: step)
-          LinearKeyframe(shake[4], duration: step)
-        }
-      }
+    ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress, refused: refused)
+      .modifier(RefusedShake(refusals: refusals))
       // Dimmed or waiting, the card keeps the finger: only the look and VoiceOver know it is off.
       .environment(\.isEnabled, enabled)
       .holdPress(count)
@@ -232,14 +203,7 @@ private struct ActionCardHold: View {
     refusals += 1
     refused = true
     if let cause { refusalNotice.report(cause) }
-    var still = Transaction()
-    still.disablesAnimations = true
-    withTransaction(still) { progress = 1 }
-    withAnimation(.easeOut(duration: Tokens.Hold.refuseSeconds)) {
-      progress = 0
-    } completion: {
-      refused = false
-    }
+    RefusedShake.drain($progress, $refused)
   }
 }
 

@@ -55,7 +55,7 @@ extension View {
     onLongPressGesture(minimumDuration: count.seconds, maximumDistance: slop) {
       count.finish()
     } onPressingChanged: { pressing in
-      pressing ? count.start() : count.release()
+      if pressing { count.start() } else { count.release() }
       count.touched()
     }
   }
