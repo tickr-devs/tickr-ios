@@ -16,7 +16,7 @@ struct PositionsView: View {
     Screen(L10n.App.positions, tab: .positions) {
       // The slots in use, mono and dim at the end of the title row, as on the design.
       if model.isLive, let status = model.status, let limit = model.settings?.risk.maxOpenPositions {
-        Text(L10n.Positions.slots(status.positions.count, limit))
+        Text(L10n.Positions.slots(Slots.used(status), limit))
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
           .contentTransition(.numericText())
@@ -149,8 +149,8 @@ private struct PositionChips: View {
 
   /// Slots the bot may still fill, from max_open_positions in its settings; none while unknown.
   private var freeSlots: Int {
-    guard let limit = model.settings?.risk.maxOpenPositions else { return 0 }
-    return max(0, limit - positions.count)
+    guard let limit = model.settings?.risk.maxOpenPositions, let status = model.status else { return 0 }
+    return Slots.free(status, limit: limit)
   }
 
   /// Columns of the chip row: positions and free slots share them equally, so a lone position's
