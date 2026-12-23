@@ -1,7 +1,7 @@
 import Foundation
 
-// The "Last entry size" block of the Risk room card, the same on both apps (mockup v115): what
-// the latest sized decision bought, the shares each sizing limit allowed, and which limit set the
+// The "Last calculated size" block of the Risk room card, the same on both apps (mockup v115): what
+// the latest sized decision came to, the shares each sizing limit allowed, and which limit set the
 // size. Pure functions over GET /watching's `latest_size`; the limits' figures are the bot's own,
 // worked out from what its strategy recorded. Only the example for a day with no entry is worked
 // out here, from the configured limits, and it says so.
@@ -61,7 +61,7 @@ public struct EntrySizing: Equatable, Sendable {
 
   /// What the caption under the limits says.
   public enum Tone: Equatable, Sendable {
-    /// A limit set the size of a real entry.
+    /// A limit set a size the bot calculated.
     case bound
     /// The example's limit, for a day with no entry.
     case example
@@ -87,11 +87,11 @@ public struct EntrySizing: Equatable, Sendable {
   /// "Size set by: notional cap $2,500.00"; nil when there is nothing to say.
   public let caption: String?
   public let tone: Tone
-  /// The Risk screens' headline of a real entry: "3,521 shares"; nil for a day with no entry.
+  /// The Risk screens' headline of a calculated size: "3,521 shares"; nil for a day with no entry.
   public let shares: String?
-  /// Where and when a real entry was sized, on the Risk screens: "IQ at $0.7100 · 10:31 ET".
+  /// Where and when a size was calculated, on the Risk screens: "IQ at $0.7100 · 10:31 ET".
   public let place: String?
-  /// The Risk screens' caption of a real entry: "Set by the planned loss", "Limited by: position
+  /// The Risk screens' caption of a calculated size: "Set by the planned loss", "Limited by: position
   /// size cap", or the bot's cause when the record does not say; nil when there is nothing to say.
   public let limitedBy: String?
 
@@ -150,7 +150,7 @@ public struct EntrySizing: Equatable, Sendable {
       limitedBy: size.binding.map(limitedByText) ?? size.bindingCauseText)
   }
 
-  /// "Set by the planned loss" when the planned loss sized the entry; else the limit that held
+  /// "Set by the planned loss" when the planned loss set the size; else the limit that held
   /// it down: "Limited by: position size cap".
   private static func limitedByText(_ kind: SizeBinding) -> String {
     switch kind {

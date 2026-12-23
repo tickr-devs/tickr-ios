@@ -1,119 +1,31 @@
 name: ios-app
 on:
   pull_request:
-    # ready_for_review: a draft skips this job; marking it ready runs it.
-    types: [opened, synchronize, reopened, ready_for_review]
-  # The merge queue: the required checks run again on the queued change on top of the newest main
-  # (and of the changes queued ahead of it), so two separately green pull requests cannot break main.
-  merge_group:
+    # Only reports the required check, as skipped (see macos-app.yml): the build and tests run in the
+    # merge queue (apps-queue.yml).
+  # On demand, for a branch whose author has no Mac (see macos-app.yml).
   workflow_dispatch:
   # Nightly build of main (07:23 UTC, outside US market hours, like macos-app; not on the hour, when
   # GitHub is busiest and may drop scheduled runs), so a conflict between two separately green pull
   # requests shows up the next morning. A failure on main opens an issue (ci-alert.yml).
   schedule:
     - cron: "23 7 * * *"
-# One run per pull request: a new push cancels the run still going for the previous one. macOS
-# runner minutes cost ten times Linux ones. Runs on main are never cancelled.
+# Runs on main are never cancelled.
 concurrency:
   group: ios-app-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 # The workflow only reads the repository: its token can change nothing.
 permissions:
   contents: read
 jobs:
-  ios-changes:
-    # Says whether this pull request touches the iOS app. A workflow skipped by a `paths`
-    # filter never reports its checks, and `ios-build-and-test` is a required check of main, so the filter
-    # lives here: the job below is skipped (which satisfies the requirement) instead of missing.
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      app: ${{ steps.diff.outputs.app }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - id: diff
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-          QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
-          QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
-        run: |
-          # A pull request: what it changes against its base. The merge queue: what this entry adds
-          # to the one queued ahead of it (or to main), whose own run covers the rest. Nightly and
-          # manual runs always build.
-          case "$EVENT" in
-            pull_request) range="$BASE...$HEAD" ;;
-            merge_group) range="$QUEUE_BASE..$QUEUE_HEAD" ;;
-            *) echo "app=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
-          esac
-          # Its own command, so a failing diff stops the job instead of reading as "no changes".
-          files=$(git diff --name-only --no-renames "$range")
-          hits=$(printf '%s\n' "$files" | grep -E \
-            '^(apps/ios/|apps/shared/|apps/macos/Tickr/|apps/macos/Package\.(swift|resolved)$|apps/scripts/select-xcode\.sh$|Tickr\.xcworkspace/|\.github/workflows/ios-app\.yml$)' \
-            || true)
-          if [ -n "$hits" ]; then echo "app=true"; else echo "app=false"; fi >> "$GITHUB_OUTPUT"
   ios-build-and-test:
-    # Drafts skip the macOS runner (the bottleneck); run it on a draft through workflow_dispatch.
-    needs: ios-changes
-    # Runs when the app changed, and also when `ios-changes` failed, so a broken diff never skips
-    # the build into a pass. Skipped (reported as passing) for other pull requests.
-    if: >-
-      ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-      && (needs.ios-changes.result != 'success' || needs.ios-changes.outputs.app == 'true') }}
+    # A required check of main: skipped on a pull request, reported by apps-queue.yml in the queue.
+    if: github.event_name != 'pull_request'
     # The same image and Xcode as the macOS app (macos-app.yml, apps/scripts/select-xcode.sh): the
     # shared package is compiled by one toolchain, the one the owner builds with.
     runs-on: xcode-27
     timeout-minutes: 25
-    defaults:
-      run:
-        working-directory: apps/ios
     steps:
       - uses: actions/checkout@v7
-      # The one Xcode both apps build with; the version is written in the script only.
-      - name: Select Xcode
-        run: ../scripts/select-xcode.sh
-      # Pinned: a new XcodeGen release could change the output and fail the check below.
-      - name: Install XcodeGen 2.46.0
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
-          # The release asset's SHA-256: a replaced download fails here instead of running.
-          echo "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
-          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
-      # The committed Tickr.xcodeproj must be exactly what project.yml generates. git status
-      # also catches files the generator deleted or added (a staged diff would hide deletions).
-      - name: Check the committed Xcode project matches project.yml
-        run: |
-          xcodegen generate
-          changes=$(git status --porcelain --untracked-files=all -- .)
-          if [ -n "$changes" ]; then
-            echo "$changes"
-            git diff -- .
-            echo "::error::Tickr.xcodeproj differs from project.yml: run xcodegen in apps/ios and commit"
-            exit 1
-          fi
-          test -f "Tickr.xcodeproj/xcshareddata/xcschemes/Tickr iOS.xcscheme"
-      # One xcodebuild: the unit tests (Tests/TickrTests) are hosted in the app, so `test` builds
-      # the app too. Built through the root workspace, which is what the owner opens in Xcode, for an
-      # iPhone of the newest iOS runtime. A separate generic-simulator build compiled everything twice.
-      - name: Build and unit-test on the iOS Simulator (unsigned)
-        run: |
-          device=$(python3 - <<'PY'
-          import json, re, subprocess
-          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
-          runtimes = [r for r in data["devices"] if ".iOS-" in r and data["devices"][r]]
-          newest = max(runtimes, key=lambda r: [int(x) for x in re.findall(r"\d+", r.split("iOS-")[1])])
-          print(next(d["udid"] for d in data["devices"][newest] if d["name"].startswith("iPhone")))
-          PY
-          )
-          if ! xcodebuild test -workspace ../../Tickr.xcworkspace -scheme 'Tickr iOS Tests' \
-              -destination "id=$device" -configuration Debug CODE_SIGNING_ALLOWED=NO > test.log 2>&1; then
-            grep -E "error:|failed|✘" test.log | tail -n 60 || tail -n 80 test.log
-            exit 1
-          fi
-          # Our own Swift warnings fail the job: the owner's Xcode stops on them (own-warnings.sh).
-          ../scripts/own-warnings.sh test.log
-          grep -E "✔|passed" test.log | tail -n 5
+      # The build and test steps: the merge queue runs the same ones (apps-queue.yml).
+      - uses: ./.github/actions/ios-app
