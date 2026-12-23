@@ -22447,6 +22447,23 @@
         }
       }
     },
+    "kit.state.closing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "closing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cerrando"
+          }
+        }
+      }
+    },
     "kit.state.missing" : {
       "extractionState" : "manual",
       "localizations" : {
