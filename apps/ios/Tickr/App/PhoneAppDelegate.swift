@@ -1,6 +1,7 @@
 import ActivityKit
 import os
 import TickrKit
+import TickrScreens
 import UIKit
 
 /// Hands the bot the phone's push tokens (APNs): TickrScreens' `NotificationPermission` asks to
@@ -19,6 +20,8 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
     Container.shared.pushRegistrar().launched(connection.url.map(connection.endpoint(for:)))
     LiveActivityTokens.watch(Container.shared.pushRegistrar())
     SystemRefreshIndicator.hide()
+    // Before any chart is built: which lines it draws until the person chooses.
+    ChartKeys.registerDefaults(phone: UIDevice.current.userInterfaceIdiom == .phone)
     return true
   }
 
