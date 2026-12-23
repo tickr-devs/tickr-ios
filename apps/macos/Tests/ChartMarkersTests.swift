@@ -130,6 +130,38 @@ struct ChartMarkersTests {
     #expect(String(localized: mark.label) == String(localized: expected))
   }
 
+  /// An ENTER at `minute` past 15:00 UTC on the fixtures' day, with its what-if entry if it has one.
+  private func enter(_ minute: Int, admission: String, observer: Bool = false, entry: String? = nil) throws
+    -> DecisionV1 {
+    let json = """
+      {"at": "2026-11-16T15:\(String(format: "%02d", minute)):30.000Z", "action": "ENTER",
+       "strategy": {"name": "price-action", "version": "2"}, "observer": \(observer), "checks": [],
+       "entry_price": \(entry.map { "\"\($0)\"" } ?? "null"), "stop_price": null, "admission": "\(admission)",
+       "refusal_cause": null, "refusal": null}
+      """
+    return try Wire.decoder().decode(DecisionV1.self, from: Data(json.utf8))
+  }
+
+  @Test("A filled ENTER sits at its entry price; an unfilled, a refused and a skipped one do not move to it")
+  func filledEnter() throws {
+    let decisions = [
+      try enter(0, admission: "taken"),
+      try enter(1, admission: "taken", observer: true),
+      try enter(2, admission: "taken"),
+      try enter(3, admission: "refused"),
+      try enter(4, admission: "refused", entry: "11.25"),
+    ]
+    let start = decisions[0].at.date
+    let candle = Candle(start: start, end: start.addingTimeInterval(600), open: 12.3, high: 12.4, low: 12.2,
+      close: 12.35, volume: 1000)
+    let filled = EntryFill(at: decisions[4].at.date.addingTimeInterval(1), price: 9.5)
+    let marks = ChartMarkers.decisionMarks(decisions: decisions, real: [candle], fills: [filled], place: { $0 })
+    // The second decision is a shadow strategy's: no mark. The fill comes after the second taken
+    // ENTER, so it is that one's.
+    #expect(marks.map(\.id) == [0, 2, 3, 4])
+    #expect(marks.map(\.price) == [12.35, 9.5, 12.35, 11.25])
+  }
+
   @Test("The strategy's first WATCH is marked at its candle's close; a WATCH after IGNORE bars is the same watch")
   func watchMarks() throws {
     let url = fixturesDir.appendingPathComponent("decisions-v1.json")
