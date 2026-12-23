@@ -563,11 +563,6 @@ private struct LiveFlowCard: View {
 
   private func stages(_ marks: [FlowMark]) -> [Pipeline.Stage] {
     let status = model.isLive ? model.status : nil
-    // How many each early stage dropped of the one before it (mockup Main: "−144"), and how many
-    // entries the risk limits refused.
-    let funnel = FlowStages.dropped([flowCount(.screeners), flowCount(.universe), symbolCount(.quote),
-      symbolCount(.bars)]).map { $0.map { String(localized: L10n.Flow.dropped($0)) } }
-    let refused = marks.filter { $0.stage == .risk && $0.refused }.count
     let positions = status.map(Board.positions) ?? []
     // An open position whose stop is not verified outranks the day's count of verified stops.
     // A position the bot is selling is no alarm: its stop is off on purpose.
@@ -591,15 +586,17 @@ private struct LiveFlowCard: View {
     return [
       .init(id: .screeners, name: PipelineStage.screeners.title, value: count(.screeners),
         glyph: .screeners, color: PipelineStage.screeners.fill, text: PipelineStage.screeners.text),
-      .init(id: .universe, name: PipelineStage.universe.title, value: count(.universe), drop: funnel[1],
+      .init(id: .universe, name: PipelineStage.universe.title, value: count(.universe), drop: counts.note(.universe),
         glyph: .universe, color: PipelineStage.universe.fill, text: PipelineStage.universe.text),
       // Quote and bars come from GET /symbols only (the flow keeps its six stages for older apps).
-      .init(id: .quote, name: PipelineStage.quote.title, value: reached(.quote), note: model.symbolsError, drop: funnel[2],
+      .init(id: .quote, name: PipelineStage.quote.title, value: count(.quote), note: model.symbolsError,
+        drop: counts.note(.quote),
         glyph: .quote, color: PipelineStage.quote.fill, text: PipelineStage.quote.text),
-      .init(id: .bars, name: PipelineStage.bars.title, value: reached(.bars), note: model.symbolsError, drop: funnel[3],
+      .init(id: .bars, name: PipelineStage.bars.title, value: count(.bars), note: model.symbolsError,
+        drop: counts.note(.bars),
         glyph: .bars, color: PipelineStage.bars.fill, text: PipelineStage.bars.text),
       .init(id: .strategy, name: PipelineStage.strategy.title,
-        value: count(.strategy) ?? status.map { Format.strategy($0.strategy) },
+        value: count(.strategy) ?? status.map { Format.strategy($0.strategy) }, drop: counts.note(.strategy),
         glyph: .strategy, color: PipelineStage.strategy.fill, text: PipelineStage.strategy.text),
       // The day's count, as in the design; only an entry block that needs the operator outranks
       // it. A calm pause ("not now") shows only when there is no count yet.
@@ -608,10 +605,11 @@ private struct LiveFlowCard: View {
           ?? count(.risk)
           ?? status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
           ?? status.map { _ in String(localized: L10n.Flow.entriesAllowed) },
-        drop: refused > 0 ? String(localized: L10n.Flow.dropped(refused)) : nil,
+        drop: counts.note(.risk),
         glyph: .risk, color: PipelineStage.risk.fill, text: PipelineStage.risk.text),
       .init(id: .order, name: PipelineStage.order.title,
         value: count(.order) ?? status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) },
+        drop: counts.note(.order),
         glyph: .order, color: PipelineStage.order.fill, text: PipelineStage.order.text),
       .init(id: .stop, name: PipelineStage.stop.title,
         value: unprotected.map { $0.stop.state.title } ?? count(.stop)
@@ -625,22 +623,15 @@ private struct LiveFlowCard: View {
 }
 
 extension LiveFlowCard {
-  /// "412": how many symbols reached `stage` on the shown day; nil without a flow.
-  fileprivate func count(_ stage: FlowStage) -> String? {
-    flowCount(stage).map(Self.number)
-  }
+  fileprivate var counts: FunnelCounts { FunnelCounts(flow: model.flow, symbols: model.symbols) }
 
-  /// "141": how many symbols got to `stage` (GET /symbols); nil before the symbols are read.
-  fileprivate func reached(_ stage: SymbolStage) -> String? {
-    symbolCount(stage).map(Self.number)
+  /// "412": how many symbols reached `stage` on the shown day; nil until read.
+  fileprivate func count(_ stage: SymbolStage) -> String? {
+    counts.count(stage).map(Self.number)
   }
 
   fileprivate func flowCount(_ stage: FlowStage) -> Int? {
     model.flow?.stages.first { $0.stage == stage }?.count
-  }
-
-  fileprivate func symbolCount(_ stage: SymbolStage) -> Int? {
-    model.symbols?.stages.first { $0.stage == stage }?.count
   }
 
   /// A count of symbols, grouped as every number of the apps.
@@ -650,17 +641,9 @@ extension LiveFlowCard {
 
   fileprivate var reconcile: FlowStages.Reconcile { model.shownReconcile }
 
-  /// The stop line's figures: an open position whose stop does not protect it first (the status
-  /// is newer than the flow), else the day's stops, one per trade, against the trades bought; nil
-  /// before any buy.
+  /// The stop line's figures: the trades bought and the open positions' stops; nil before any buy.
   fileprivate var stopLine: FunnelStops? {
-    // A position the bot is selling is left out: its stop is off on purpose.
-    let status = model.isLive ? model.status : nil
-    let open = (status.map { status in Board.positions(status).filter { !status.isClosing($0.symbol) } } ?? [])
-      .map(\.stop.state)
-    if !StopState.allProtected(open) { return FunnelStops(open: open) }
-    let day = (model.flow?.stops ?? []).map(\.state)
-    return FunnelStops(stops: day, bought: flowCount(.order)) ?? FunnelStops(open: open)
+    FunnelStops(status: model.isLive ? model.status : nil, flow: model.flow, bought: flowCount(.order))
   }
 }
 
@@ -729,7 +712,8 @@ private struct Pipeline: View {
     let value: String?
     /// Why the value is missing, shown as its tooltip; nil = the API does not report it.
     var note: String?
-    /// The small line under the value: how many the stage dropped ("−144") or refused.
+    /// The small line under the value: how many the stage dropped and how many wait there
+    /// ("−7 · 5 wait"), or the day's buys ("8 buys").
     var drop: String?
     /// The stage's line glyph, as on the board.
     let glyph: DesignGlyph
@@ -867,7 +851,7 @@ private struct Pipeline: View {
       .eventPulse(Circle(), color: stage.color, scale: Tokens.Motion.funnelWaveScale,
         event: reported && moving && !oneLine ? stage.value : nil)
       // The same rows in every column, so they line up across the stages (PFunnelMotion): name,
-      // value, "−N out", one row of dots, "+N more"; a row a stage has nothing for stays empty.
+      // value, "−N", one row of dots, "+N more"; a row a stage has nothing for stays empty.
       Text(stage.name)
         .textCase(.uppercase)
         .font(Tokens.Typography.annotationBold)
@@ -900,12 +884,12 @@ private struct Pipeline: View {
     .frame(maxWidth: .infinity)
   }
 
-  /// How many the stage dropped or refused ("−144 out"), the symbols left out and why on hover;
+  /// What explains the next count ("−7 · 5 wait"), the symbols left out and why on hover;
   /// an empty row when none.
   @ViewBuilder
   private func outLine(_ stage: Stage) -> some View {
     let out = stage.id.flowStage.map { flowStage in marks.filter { $0.stage == flowStage && $0.refused } } ?? []
-    let line = Text(verbatim: stage.drop ?? String(localized: L10n.Flow.dropped(0)))
+    let line = Text(verbatim: stage.drop ?? FunnelCounts.sampleNote)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
       .contentTransition(.numericText())
