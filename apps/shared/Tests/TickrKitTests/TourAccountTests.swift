@@ -57,9 +57,15 @@ private final class OnboardingAnswers: APITransport {
   static let longWait = 60.0
   static let shortWait = 0.05
 
-  private func tour() throws -> Tour {
-    let name = "TourAccountTests.\(UUID().uuidString)"
-    return Tour(enabled: true, defaults: try #require(UserDefaults(suiteName: name)))
+  private static let account = "one@example.com"
+  private static let otherAccount = "two@example.com"
+
+  private func device() throws -> UserDefaults {
+    try #require(UserDefaults(suiteName: "TourAccountTests.\(UUID().uuidString)"))
+  }
+
+  private func tour(_ device: UserDefaults? = nil, email: String? = Self.account) throws -> Tour {
+    Tour(enabled: true, defaults: try device ?? self.device()) { email }
   }
 
   private func serve(_ answers: OnboardingAnswers) {
@@ -137,5 +143,51 @@ private final class OnboardingAnswers: APITransport {
     await TourAccount.share(bot, tour: tour)
     await TourAccount.share(bot, tour: tour)
     #expect(answers.asked == [Self.read, Self.mark, Self.read])
+  }
+
+  @Test func theNextLaunchGivesTheAccountAMarkThatDidNotReachIt() async throws {
+    let device = try device()
+    let before = try tour(device)
+    before.replay()
+    before.skip()
+    let answers = OnboardingAnswers(seen: false)
+    serve(answers)
+    let tour = try tour(device)
+    #expect(!TourAccount.screensShown(bot, tour: tour))
+    #expect(!tour.running)
+    try await wait { answers.asked.count > 1 }
+    #expect(answers.asked == [Self.read, Self.mark])
+  }
+
+  @Test func oneAccountsTourIsNotAnothersOnTheSameDevice() async throws {
+    let device = try device()
+    let first = try tour(device)
+    first.replay()
+    first.skip()
+    #expect(first.seen)
+    let answers = OnboardingAnswers(seen: false)
+    serve(answers)
+    let second = try tour(device, email: Self.otherAccount)
+    #expect(!second.seen)
+    await TourAccount.share(bot, tour: second)
+    #expect(answers.asked.isEmpty)
+    #expect(TourAccount.screensShown(bot, tour: second, waitSeconds: Self.longWait))
+    try await wait { second.running }
+    #expect(second.running)
+    #expect(answers.asked == [Self.read])
+  }
+
+  @Test func aMarkWithoutAnAccountKeepsTheTourOffThisDeviceOnly() async throws {
+    let device = try device()
+    let before = try tour(device, email: nil)
+    before.replay()
+    before.skip()
+    let answers = OnboardingAnswers(seen: false)
+    serve(answers)
+    let tour = try tour(device)
+    #expect(tour.seen)
+    #expect(!TourAccount.screensShown(bot, tour: tour))
+    await TourAccount.share(bot, tour: tour)
+    #expect(answers.asked.isEmpty)
   }
 }

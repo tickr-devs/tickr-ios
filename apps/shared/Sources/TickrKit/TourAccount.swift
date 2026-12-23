@@ -28,20 +28,23 @@ public enum TourAccount {
       try? await Task.sleep(for: .seconds(waitSeconds))
       if !Task.isCancelled { tour.hold(.account, false) }
     }
+    let account = tour.account
     Task {
       let marks = try? await client.onboarding()
       deadline.cancel()
-      if marks?.tourSeenAt != nil { tour.seenOnAccount() }
+      // Another account may have signed in since: the answer is not about it.
+      if marks?.tourSeenAt != nil, tour.account == account { tour.seenOnAccount() }
       tour.hold(.account, false)
     }
     return true
   }
 
-  /// Gives the account this device's mark when the account has none: after the tour ends, and at
-  /// the next launch when that did not reach the bot.
+  /// Gives the account its own mark from this device when it has none: after the tour ends, and at
+  /// the next launch when that did not reach the bot. A tour seen here under another account, or
+  /// under none, is not this account's.
   public static func share(_ endpoint: APIClient.Endpoint?, tour: Tour) async {
-    guard tour.seen, let client = client(endpoint), let marks = try? await client.onboarding(),
-      marks.tourSeenAt == nil else { return }
+    guard tour.seenByAccount, let client = client(endpoint), let marks = try? await client.onboarding(),
+      marks.tourSeenAt == nil, tour.seenByAccount else { return }
     _ = try? await client.markTourSeen()
   }
 
