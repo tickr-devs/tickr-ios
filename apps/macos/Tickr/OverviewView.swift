@@ -1305,7 +1305,9 @@ private struct PositionDetail: View {
 
 extension AppModel {
   /// `StopState.title` of a position's stop, or "Closing" while the bot sells the position.
-  func stopTitle(_ position: Position) -> String {
+  func stopTitle(_ position: Position) -> String { Self.stopTitle(position, in: status) }
+
+  static func stopTitle(_ position: Position, in status: StatusV1?) -> String {
     status?.isClosing(position.symbol) == true ? String(localized: CloseStepText.closing) : position.stop.state.title
   }
 }

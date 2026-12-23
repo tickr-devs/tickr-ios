@@ -54,7 +54,7 @@ extension StatusV1 {
 
   /// `coverState` in a sentence: "closing" while the bot sells the position, else its stop's state.
   public func coverTitle(_ position: Position) -> String {
-    isClosing(position.symbol) ? String(localized: CloseStepText.closing).lowercased()
+    isClosing(position.symbol) ? String(localized: L10n.stateClosing)
       : Board.stopStateTitle(position.stop.state)
   }
 }
