@@ -240,6 +240,15 @@ public final class HoldGuard {
     return true
   }
 
+  /// Whether that answer was a short tap (`Tokens.Hold.shortTapSeconds`): a finger that repeats the
+  /// hold stays longer. A lift not told of (the Mac keeps it to the pressed button) is the answer
+  /// itself. A key, or an answer nobody landed for, has no length and counts as short.
+  public func answeredByShortTap(at now: Date) -> Bool {
+    guard let last, let touch, touch.at > last.ended else { return true }
+    let left = liftedAt.flatMap { $0 > touch.at ? $0 : nil } ?? now
+    return left.timeIntervalSince(touch.at) < Tokens.Hold.shortTapSeconds
+  }
+
   /// Whether `press` (`finger(at:)`) landed after the last hold in `window`, and further from where that
   /// hold had landed than a finger that repeats it (`Tokens.Hold.samePlace`). A key has no place.
   func landedAwayFromHold(_ press: (at: Date, point: CGPoint)?, of window: ObjectIdentifier? = nil) -> Bool {
