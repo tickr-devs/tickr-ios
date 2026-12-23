@@ -340,7 +340,8 @@ private struct AgeLine: View {
     let fresh = model.response?.stale == false && model.fetchError == nil
     let lastAnswer = Self.lastKnown(model.connectionState)
     let freshness = lastAnswer == nil
-      ? ConnectionFreshness.color(response: model.response, fetchError: model.fetchError, rests: model.restsBySchedule)
+      ? ConnectionFreshness.color(response: model.response, fetchError: model.fetchError,
+        rests: model.restsBySchedule || model.response?.restsStopped == true)
       : Palette.textQuaternary
     // The line names the quote stream while statuses are fresh; the dot is then the stream's.
     let stream = isToday && fresh ? model.status?.freshness.stream : nil
@@ -401,7 +402,7 @@ private struct OfflineCard: View {
 /// The colour of Home's connection dot.
 enum ConnectionFreshness {
   /// Grey after a failed read (no connection is not danger; the banner says why) and while the bot
-  /// `rests` by its schedule (an old status is expected then), red with no status, amber while the
+  /// `rests`, by its schedule or stopped (an old status is expected then), red with no status, amber while the
   /// status is stale, green while it is current.
   static func color(response: StatusResponseV1?, fetchError: String?, rests: Bool = false) -> Color {
     guard fetchError == nil, !rests else { return Palette.textQuaternary }

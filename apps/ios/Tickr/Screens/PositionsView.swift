@@ -72,6 +72,8 @@ struct PositionsView: View {
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)
+      } else if model.response != nil || model.fetchError != nil {
+        NoStatusCard(title: L10n.App.positions)
       }
     }
     .animation(Tokens.Motion.standard, value: model.selectedSymbol)

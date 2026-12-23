@@ -20,6 +20,20 @@ final class CountingDialer: LiveDialer, Sendable {
   }
 }
 
+/// A device clock a test moves on by hand.
+final class MovingClock: Sendable {
+  /// A step the bot's clock takes notice of, inside the window its stamps count in, in seconds.
+  static let step = BotClock.windowSeconds / 2
+
+  private let time: Mutex<Date>
+
+  init(_ start: Date) { time = Mutex(start) }
+
+  var now: Date { time.withLock { $0 } }
+
+  func advance(_ seconds: TimeInterval) { time.withLock { $0 += seconds } }
+}
+
 /// A wire whose link is already lost.
 struct LostWire: LiveWire {
   func send(_ text: String) async throws { throw LiveEnd.lost }
@@ -314,6 +328,21 @@ struct AppModelTests {
     let served = try WireTime("2026-11-16T15:00:02.123Z").date
     #expect(abs(model.botNow.timeIntervalSince(served)) < 1)
     #expect(model.isLive)
+  }
+
+  @Test("While the tour runs the bot's clock stands with the moment it serves")
+  func tourHoldsTheBotClock() async throws {
+    let clock = MovingClock(try WireTime("2026-11-16T15:00:00.000Z").date)
+    Container.shared.now.register { { clock.now } }
+    let tour = Tour(enabled: false)
+    Container.shared.tour.register { tour }
+    tour.replay()
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let held = model.botNow
+    clock.advance(MovingClock.step)
+    await model.refreshStatus()
+    #expect(abs(model.botNow.timeIntervalSince(held)) < 1)
   }
 
   @Test("The session strip's stripes drift only while the bot runs with live, fresh status")
@@ -1034,6 +1063,7 @@ struct AppModelTests {
     #expect(chart.plot(timeframe: .m1) == nil)
     await chart.load(endpoint: APIClient.Endpoint(baseURL: APIClient.defaultBaseURL), symbol: "ABCD", day: day)
     let first = try #require(chart.plot(timeframe: .m1))
+    #expect(chart.holds("ABCD") && !chart.holds("WXYZ"), "one symbol's candles under another's name")
     #expect(chart.plot(timeframe: .m1)?.revision == first.revision)
     await chart.load(endpoint: APIClient.Endpoint(baseURL: APIClient.defaultBaseURL), symbol: "ABCD", day: day)
     #expect(chart.revision == first.revision, "the same bars read again must not redraw the chart")

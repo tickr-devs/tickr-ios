@@ -12,11 +12,17 @@ import Testing
 
   private func at(_ seconds: Double) -> Date { Self.start.addingTimeInterval(seconds) }
 
-  @Test("A card that just appeared or moved takes no hold until it settled")
-  func settles() {
+  @Test("The held card that goes by itself starts the pause anew for the card that takes its place")
+  func placeGivenAway() {
     let holds = HoldGuard()
-    #expect(!holds.allows(close, in: Self.place, placed: at(0), since: at(0), at: at(Tokens.Hold.settleSeconds / 2)))
-    #expect(holds.allows(close, in: Self.place, placed: at(0), since: at(0), at: at(Tokens.Hold.settleSeconds)))
+    let gone = 30.0
+    holds.held(close, in: Self.place, at: at(0))
+    holds.vanished(close, at: at(gone))
+    func allowed(_ seconds: Double) -> Bool {
+      holds.allows(other, in: Self.place, placed: at(gone), since: at(gone), at: at(gone + seconds))
+    }
+    #expect(!allowed(Tokens.Hold.repeatSeconds - 0.1))
+    #expect(allowed(Tokens.Hold.repeatSeconds))
   }
 
   @Test("Another card in the place of a finished hold waits until the finger paused there; the same card does not")
