@@ -16,9 +16,9 @@ runs:
       run: echo "XCODE_ID=$(xcodebuild -version | head -1 | tr ' ' '-')" >> "$GITHUB_ENV"
     # SwiftPM build folders (with the fetched Factory checkout), so unchanged modules are not
     # compiled again. Saved only from main (every merge that touches the app and the nightly run,
-    # below); pull requests restore the newest one and never save, because a pull request's cache
-    # is visible to that pull request alone and ~300 MB per branch evicts main's from the 10 GB
-    # repository limit.
+    # below); the merge queue and manual runs on a branch restore the newest one and never save,
+    # because a cache is visible to its own branch alone and ~300 MB per branch evicts main's from
+    # the 10 GB repository limit.
     # Key prefix v2: caches from before the repo rename hold absolute .../Aperture paths that break
     # the module cache under .../Tickr.
     - name: Restore SwiftPM builds
@@ -58,9 +58,9 @@ runs:
           sample "$pid" 3 2>&1
           echo "::endgroup::"
         done
-    # Before the release build below, so the cache holds the debug builds pull requests reuse.
+    # Before the release build below, so the cache holds the debug builds the merge queue reuses.
     - name: Save SwiftPM builds
-      if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      if: github.ref == 'refs/heads/main'
       uses: actions/cache/save@v6
       with:
         path: |

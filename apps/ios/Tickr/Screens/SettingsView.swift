@@ -161,25 +161,20 @@ struct SettingsView: View {
       }
       // The design's commands under the state (board PCalSettings): Pause new entries (or Resume)
       // and Stop bot, which opens bot control (its Stop card is held there), while it runs; Start
-      // the bot's held card (preflight first) when stopped. A pause card just pressed stays until
-      // it showed done.
-      if running && model.canCommand || model.phase(.entryStop(on: true)) != .ready
-        || model.phase(.entryStop(on: false)) != .ready {
-        EntriesCard(status: status)
-      }
-      if running && model.canCommand {
-        Button { showControl = true } label: {
-          Label { Text(L10n.Control.stopBot) } icon: { Image(systemName: BotControl.stopSymbol) }
+      // the bot's held card (preflight first) when stopped. A command on its way stands here until
+      // the bot answers, as in bot control.
+      let runs = model.isFresh || model.desk.busy
+      switch model.botCards {
+      case .start: StartBotCard()
+      case .stop: stopCard
+      case .entriesAndStop:
+        if runs {
+          EntriesCard()
+          stopCard
         }
-        .buttonStyle(.command(.destructive))
-        .accessibilityIdentifier(AccessibilityID.botControl)
-        .tourTarget(.botControl)
-        .fixedSize(horizontal: false, vertical: true)
-        .inFlight(model.inFlight == .stopBot ? Text(OperatorCommand.stopBot.inFlightTitle) : nil)
-      } else if model.startPhase != .ready
-        || model.canStartBot && (status.botState == .stopped || model.response?.stale == true) {
-        StartBotCard()
+      case .none: EmptyView()
       }
+      LeftNotes(besides: model.botCards == .entriesAndStop && !runs ? [] : model.shownPresses)
       NavigationLink {
         ConfigView().pushedScreen()
       } label: {
@@ -203,6 +198,25 @@ struct SettingsView: View {
         }
         InfoCaption(verbatim: ApiText.gate(status.tradingGate), tone: .warning)
       }
+    }
+  }
+
+  /// Stop bot opens bot control; once the stop is sent, its progress stands in the button's place.
+  @ViewBuilder private var stopCard: some View {
+    let card = model.stopCard
+    if card.phase == .ready {
+      FollowedCard(card.press) {
+        Button { showControl = true } label: {
+          Label { Text(L10n.Control.stopBot) } icon: { Image(systemName: BotControl.stopSymbol) }
+        }
+        .buttonStyle(.command(.destructive))
+        .disabled(!model.canCommand)
+        .accessibilityIdentifier(AccessibilityID.botControl)
+        .tourTarget(.botControl)
+        .fixedSize(horizontal: false, vertical: true)
+      }
+    } else {
+      StopBotCard { showControl = true }
     }
   }
 
