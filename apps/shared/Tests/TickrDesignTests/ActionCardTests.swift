@@ -32,13 +32,28 @@ import TickrKit
     #expect(heights.allSatisfy { $0 > 0 && $0 == heights[0] }, "\(heights)")
   }
 
-  /// VoiceOver, Switch Control and the keyboard reach a card that hit testing has turned off:
-  /// a sent or done card must still not run its command again.
+  /// A sent or done card still gets every press, by finger, pointer, key or VoiceOver: it must not
+  /// run its command again.
   @Test("Only a ready card runs its action", arguments: [ActionCard.Phase.ready, .loading, .done])
   func onlyReadyActs(_ phase: ActionCard.Phase) {
     var runs = 0
     ActionCard.act(phase) { runs += 1 }
     #expect(runs == (phase == .ready ? 1 : 0))
+  }
+
+  @Test("A tap acts once when it is meant for the card, and is refused when astray or not allowed")
+  func tapDecision() {
+    var runs = 0
+    func tap(_ phase: ActionCard.Phase, stray: Bool, allowed: Bool) -> Bool {
+      ActionCardTap.act(phase, stray: stray, allowed: { allowed }, { runs += 1 })
+    }
+    #expect(tap(.ready, stray: false, allowed: true))
+    #expect(runs == 1)
+    #expect(!tap(.ready, stray: true, allowed: true))
+    #expect(!tap(.ready, stray: false, allowed: false))
+    #expect(tap(.loading, stray: true, allowed: false), "nothing to refuse")
+    #expect(tap(.done, stray: true, allowed: false), "nothing to refuse")
+    #expect(runs == 1)
   }
 
   /// The tour can end by itself during a hold: the commands then go to the bot, not the demo day.
