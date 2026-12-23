@@ -51,8 +51,10 @@ public enum Preflight {
       case .gateOpen:
         outcome = verdict(current.map(\.tradingGate.open))
       case .brokerMatches:
-        // A stale broker read proves nothing about now.
-        outcome = verdict(account.map { !$0.stale && $0.account.matchesRecords })
+        // A stale broker read proves nothing about now, and a match read before the bot went
+        // silent is no pass: its records are not kept since.
+        let matches = verdict(account.map { !$0.stale && $0.account.matchesRecords })
+        outcome = matches == .passed && current == nil ? .unknown : matches
       }
       return Result(check: check, outcome: outcome)
     }

@@ -135,7 +135,9 @@ struct SettingsView: View {
   /// its last word: off by its schedule, or not reporting. A stopped bot writes no more statuses,
   /// so its last one still holds.
   private func stateSaid(_ status: StatusV1) -> (title: String, tone: Tone) {
-    let title = String(localized: status.botState.title).localizedCapitalized
+    // Only its first letter is a capital: "En marcha", not "En Marcha".
+    let state = String(localized: status.botState.title)
+    let title = state.prefix(1).localizedUppercase + state.dropFirst()
     guard status.botState != .stopped else { return (title, .neutral) }
     if let calm = model.botRun?.shortText { return (calm, .neutral) }
     guard model.response?.stale == false else { return (String(localized: L10n.Settings.notReported), .warning) }
