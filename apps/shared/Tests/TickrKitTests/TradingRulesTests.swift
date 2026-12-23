@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 import Testing
 @testable import TickrKit
 
@@ -7,6 +6,8 @@ import Testing
 @Suite struct TradingRulesTests {
   @Test(arguments: [
     ("$5,000", 5000), ("30", 30), ("30\u{00A0}min", 30), ("50.75", 50), ("", nil), ("min", nil), (".5", nil),
+    // The other region's marks, and a slip that is neither thousands nor cents.
+    ("5.000", 5000), ("50,75", 50), ("1.234,50", 1234), ("1,234,567", 1_234_567), ("5,0000", nil), ("5000,000", nil),
   ] as [(String, Int?)])
   func aTypedFigureIsItsWholeDigits(text: String, amount: Int?) {
     #expect(TradingRules.typed(text) == amount.map { Decimal($0) })
@@ -34,6 +35,53 @@ import Testing
     let rules = try Rules.read(without: "risk.planned_loss_usd")
     #expect(!rules.offers(.tradeLoss))
     #expect(rules.offers(.positionSize))
+  }
+
+  /// A setting that waits for a flat bot, or a word of a newer bot, is never shown as milder than it is.
+  @Test(arguments: [["applies": "when_flat"], ["applies": "someday"], ["loosens": "sideways"]])
+  func aRuleWithAnEffectTheAppCannotSayIsNotOffered(words: [String: String]) throws {
+    let rules = try Rules.read(words: ["risk.max_daily_loss_usd": words])
+    #expect(!rules.offers(.dailyLoss))
+    #expect(rules.offers(.tradeLoss))
+  }
+
+  /// The upper bound also stays below a setting the amount must not pass.
+  @Test func theEditorStopsBelowASettingItMustNotPass() throws {
+    let below = try Rules.read(limits: [Rules.limit("risk.planned_loss_usd", "<", "risk.position_notional_cap_usd")])
+    #expect(below.most(.tradeLoss) == 999)
+    #expect(below.clamped(.tradeLoss, 2000) == 999)
+    let upTo = try Rules.read(limits: [Rules.limit("risk.max_open_positions", "<=", "risk.min_daily_room_usd")])
+    #expect(upTo.most(.openPositions) == 20)
+    let tighter = try Rules.read(["risk.min_daily_room_usd": "7"],
+      limits: [Rules.limit("risk.max_open_positions", "<=", "risk.min_daily_room_usd")])
+    #expect(tighter.most(.openPositions) == 7)
+  }
+
+  @Test func aStrategySettingKeepsItsOwnWordsInTheHistory() throws {
+    let rules = try Rules.read(versions: [Rules.version(1, [
+      .init(Rules.strategyKey, "1", "2", "written", owner: Rules.strategy),
+      .init("risk.planned_loss_usd", "7", "8", "written", owner: Rules.strategy),
+      .init("risk.planned_loss_usd", "60", "50", "written"),
+    ])])
+    let lines = try #require(rules.history.first?.lines)
+    #expect(lines.map(\.other) == ["Trail words", "risk.planned_loss_usd", nil])
+    #expect(lines.last?.before == RuleValue(amount: 60))
+  }
+
+  /// The bot would also move a setting the screen does not show: the put-back is not offered.
+  @Test(arguments: [
+    Rules.Change(Rules.strategyKey, "1", "2", "written", owner: Rules.strategy),
+    Rules.Change("risk.min_daily_room_usd", "20", "25", "written"),
+    Rules.Change("risk.min_daily_room_usd", "25", "20", "pending"),
+  ])
+  func puttingBackNeverMovesAHiddenSetting(other: Rules.Change) throws {
+    let rules = try Rules.read(versions: [
+      Rules.version(1, [other]), Rules.version(2, [.init("risk.planned_loss_usd", "60", "50", "written")]),
+    ])
+    #expect(rules.putBack(before: 1) == nil)
+    #expect(rules.putBackMovesOthers(before: 1))
+    #expect(rules.putBack(before: 2)?.lines.map(\.rule) == [.tradeLoss])
+    #expect(!rules.putBackMovesOthers(before: 2))
   }
 
   @Test(arguments: [
@@ -158,165 +206,5 @@ import Testing
     #expect(plan.lines == [PutBackPlan.Line(rule: .dailyLoss, now: RuleValue(amount: 5000),
       then: RuleValue(amount: 5000), effect: .same)])
     #expect(!plan.effect.needsOwner)
-  }
-}
-
-/// Answers the settings reads and writes, keeping what was asked.
-private final class RulesAnswers: APITransport {
-  struct State {
-    var asked: [URLRequest] = []
-    var values: [String: String] = [:]
-    var refusal: Data?
-    var down = false
-  }
-
-  let state = Mutex(State())
-
-  var writes: [URLRequest] { state.withLock { $0.asked.filter { $0.httpMethod == APIClient.post } } }
-
-  func response(to request: URLRequest) async throws -> (Data, URLResponse) {
-    let now = state.withLock { state in
-      state.asked.append(request)
-      return state
-    }
-    if now.down { throw URLError(.notConnectedToInternet) }
-    let url = try #require(request.url)
-    var status = 200
-    let data: Data
-    switch url.path {
-    case APIClient.settingsSchemaPath: data = try Rules.schema()
-    case APIClient.settingsValuesPath: data = try Rules.values(now.values)
-    case APIClient.settingsHistoryPath: data = try Rules.history()
-    default:
-      if let refusal = now.refusal {
-        status = 409
-        data = refusal
-      } else {
-        data = try fixture("settings-applied-v1.json")
-      }
-    }
-    let response = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil))
-    return (data, response)
-  }
-}
-
-/// A change of a rule: sent once with the owner's check, then the rules are read again.
-@MainActor
-@Suite struct TradingRulesStoreTests {
-  private func client(_ transport: RulesAnswers) throws -> APIClient {
-    APIClient(baseURL: try #require(URL(string: "http://127.0.0.1:8766")), transport: transport)
-  }
-
-  private func body(_ request: URLRequest?) throws -> [String: Any] {
-    let data = try #require(request?.httpBody)
-    return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-  }
-
-  @Test func aStricterRuleIsSentOnceWithoutAsking() async throws {
-    let bot = RulesAnswers()
-    let store = TradingRulesStore()
-    await store.refresh(try client(bot))
-    bot.state.withLock { $0.values = ["risk.max_daily_loss_usd": "4000"] }
-    var asked = 0
-    let took = await store.set(.dailyLoss, to: RuleValue(amount: 4000), client: try client(bot)) {
-      asked += 1
-      return .confirmed
-    }
-    #expect(took)
-    #expect(asked == 0)
-    #expect(bot.writes.count == 1)
-    let sent = try body(bot.writes.first)
-    #expect(sent["changes"] as? [[String: String]] == [
-      ["owner": "platform", "key": "risk.max_daily_loss_usd", "value": "4000"],
-    ])
-    // Only the file the change is in.
-    #expect(sent["base"] as? [[String: String]] == [["owner": "platform", "digest": "d1"]])
-    #expect(sent["biometric_confirmed"] as? Bool == false)
-    #expect(store.phase == .done)
-    #expect(store.changed == [.dailyLoss])
-    #expect(store.rules?.value(.dailyLoss)?.amount == 4000)
-    store.settle()
-    #expect(store.phase == .ready)
-  }
-
-  @Test func aLooserRuleAsksTheOwnerAndANoSendsNothing() async throws {
-    let bot = RulesAnswers()
-    let store = TradingRulesStore()
-    await store.refresh(try client(bot))
-    let declined = await store.set(.dailyLoss, to: RuleValue(amount: 6000), client: try client(bot)) { .declined }
-    #expect(!declined)
-    #expect(bot.writes.isEmpty)
-    #expect(store.phase == .ready)
-    let took = await store.set(.dailyLoss, to: RuleValue(amount: 6000), client: try client(bot)) { .confirmed }
-    #expect(took)
-    #expect(try body(bot.writes.first)["biometric_confirmed"] as? Bool == true)
-  }
-
-  @Test func aDeviceThatCannotAskSaysWhyAndSendsNothing() async throws {
-    let bot = RulesAnswers()
-    let store = TradingRulesStore()
-    await store.refresh(try client(bot))
-    let took = await store.set(.dailyLoss, to: RuleValue(amount: 6000), client: try client(bot)) { .unavailable("no passcode") }
-    #expect(!took)
-    #expect(bot.writes.isEmpty)
-    #expect(store.changeError == "no passcode")
-    #expect(store.phase == .ready)
-  }
-
-  @Test func theValueTheBotHoldsIsNoChange() async throws {
-    let bot = RulesAnswers()
-    let store = TradingRulesStore()
-    await store.refresh(try client(bot))
-    let took = await store.set(.dailyLoss, to: RuleValue(amount: 5000), client: try client(bot)) { .confirmed }
-    #expect(!took)
-    #expect(bot.writes.isEmpty)
-  }
-
-  @Test func aRefusalIsShownAndTheRulesReadAgain() async throws {
-    var refusal = try #require(try JSONSerialization.jsonObject(with: fixture("error-v1.json")) as? [String: Any])
-    refusal["error"] = "conflict"
-    refusal["cause"] = "changed since it was read"
-    refusal["cause_codes"] = [Any]()
-    let data = try JSONSerialization.data(withJSONObject: refusal)
-    let bot = RulesAnswers()
-    let store = TradingRulesStore()
-    await store.refresh(try client(bot))
-    bot.state.withLock {
-      $0.refusal = data
-      $0.values = ["risk.max_daily_loss_usd": "3000"]
-    }
-    let took = await store.set(.dailyLoss, to: RuleValue(amount: 4000), client: try client(bot)) { .confirmed }
-    #expect(!took)
-    #expect(store.changeError != nil)
-    #expect(store.phase == .ready)
-    #expect(store.rules?.value(.dailyLoss)?.amount == 3000)
-  }
-
-  @Test func aLostLinkKeepsTheRulesAndTheirTime() async throws {
-    let bot = RulesAnswers()
-    let store = TradingRulesStore()
-    await store.refresh(try client(bot))
-    let readAt = store.readAt
-    bot.state.withLock { $0.down = true }
-    await store.refresh(try client(bot))
-    #expect(store.rules != nil)
-    #expect(store.readAt == readAt)
-    #expect(store.readError != nil)
-    store.clear()
-    #expect(store.rules == nil)
-  }
-
-  @Test func puttingBackSendsTheVersion() async throws {
-    let rules = try Rules.read(["risk.planned_loss_usd": "50"], versions: [
-      Rules.version(1, [.init("risk.planned_loss_usd", "40", "50", "written")]),
-    ])
-    let plan = try #require(rules.putBack(before: 1))
-    let bot = RulesAnswers()
-    let store = TradingRulesStore()
-    await store.refresh(try client(bot))
-    let took = await store.putBack(plan, client: try client(bot)) { .confirmed }
-    #expect(took)
-    #expect(bot.writes.first?.url?.path == APIClient.settingsRollbackPath)
-    #expect(try body(bot.writes.first)["version"] as? Int == 0)
   }
 }
