@@ -180,13 +180,13 @@ private struct RegularToolbar: ToolbarContent {
 /// is shown, and off on the demo day, which has no other day.
 private struct DayCalendarButton: View {
   @Environment(AppModel.self) private var model
-  @State private var open = false
+  @State private var places = Container.shared.openPlaces()
 
   /// SF Symbol of the calendar.
   static let calendarSymbol = "calendar"
 
   var body: some View {
-    Button { open = true } label: {
+    Button { places.calendar = true } label: {
       Label { Text(L10n.Toolbar.pickDayHelp) } icon: { Image(systemName: Self.calendarSymbol) }
     }
     .tint(model.isLive ? Palette.textTertiary : Palette.highlightText)
@@ -194,11 +194,17 @@ private struct DayCalendarButton: View {
     .accessibilityValue(Text(verbatim: DayText.day(model.isLive ? model.today : model.shownDay)))
     // Under the bar item, its arrow on the popover's top edge pointing up at the button (with the
     // arrow at the bottom the popover had to stand above the bar and was laid over the button).
-    .popover(isPresented: $open, arrowEdge: .top) {
-      TradingDaysPopover { open = false }
+    .popover(isPresented: open, arrowEdge: .top) {
+      TradingDaysPopover { places.calendar = false }
         .presentationCompactAdaptation(.popover)
     }
     .tourTarget(.daySwitch)
+  }
+
+  /// Leaving the Mac screens takes the popover away without closing the calendar: the iPhone screens
+  /// then show theirs (`OpenPlaces`).
+  private var open: Binding<Bool> {
+    Binding(get: { places.calendar }, set: { if places.isShown(.wide) { places.calendar = $0 } })
   }
 }
 #endif

@@ -11,6 +11,7 @@ struct TradesView: View {
   @Environment(AppModel.self) private var model
   @AppStorage(ChartView.Keys.symbol) private var chartSymbol = ""
   @State private var selection: DayTrade.ID?
+  @State private var places = Container.shared.openPlaces()
 
   /// Padding around the screen's content, in points: the board's 16 (top, bottom) and 12 (sides)
   /// (MacTrades v106, `main` padding 16px 12px), which lets the trades table, never cut or
@@ -86,8 +87,18 @@ struct TradesView: View {
     .plainCardLabels()
     // The first trade of the day is selected until another is picked, so its details show at once.
     .onChange(of: model.shownTrades.map(\.id), initial: true) { _, ids in
-      if selection.map({ !ids.contains($0) }) ?? true { selection = ids.first }
+      if selection.map({ !ids.contains($0) }) ?? true { selection = openTrade ?? ids.first }
     }
+    // A trade opened on the iPhone screens stays the open one: another picked here takes its place.
+    .onChange(of: selection) { _, picked in
+      guard places.trade != nil, let trade = model.shownTrades.first(where: { $0.id == picked }) else { return }
+      places.trade = trade.key
+    }
+  }
+
+  /// The shown day's trade that was open on the iPhone screens (`OpenPlaces`).
+  private var openTrade: DayTrade.ID? {
+    model.shownTrades.first { $0.key == places.trade }?.id
   }
 
   /// One of the two columns (`part`): its own vertical scroll area, the screen's height, while
