@@ -159,7 +159,7 @@ import TickrKit
   static let tallHeight: CGFloat = 4000
 
   private func size(offered height: CGFloat, text: DynamicTypeSize) -> CGSize {
-    let bar = TickrTabBar().environment(AppModel()).environment(\.dynamicTypeSize, text)
+    let bar = TickrTabBar(fromEdge: true).environment(AppModel()).environment(\.dynamicTypeSize, text)
     return UIHostingController(rootView: bar).sizeThatFits(in: CGSize(width: Self.screenWidth, height: height))
   }
 
