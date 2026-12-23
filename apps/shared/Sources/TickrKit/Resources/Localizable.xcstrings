@@ -2922,6 +2922,23 @@
         }
       }
     },
+    "kit.button.confirming" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm it is you"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirma que eres tú"
+          }
+        }
+      }
+    },
     "kit.button.hold" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2973,36 +2990,36 @@
         }
       }
     },
-    "kit.button.sentOnce" : {
+    "kit.button.waiting" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sent once · waiting for the broker"
+            "value" : "Waiting for the bot"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enviado una vez · esperando al bróker"
+            "value" : "Esperando al bot"
           }
         }
       }
     },
-    "kit.button.tap" : {
+    "kit.card.allClosed" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TAP"
+            "value" : "Positions closed"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TOCA"
+            "value" : "Posiciones cerradas"
           }
         }
       }
@@ -3058,43 +3075,19 @@
         }
       }
     },
-    "kit.card.closeAllDone" : {
+    "kit.card.checking" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Closing the last position…"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Closing %lld positions…"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks before the start"
           }
         },
         "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Cerrando la última posición…"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Cerrando %lld posiciones…"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobaciones antes del inicio"
           }
         }
       }
@@ -3163,13 +3156,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Closing %@…"
+            "value" : "%@ closed"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrando %@…"
+            "value" : "%@ cerrada"
+          }
+        }
+      }
+    },
+    "kit.card.closeDoneLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sold at market"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vendida a mercado"
           }
         }
       }
@@ -3221,6 +3231,159 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Face ID"
+          }
+        }
+      }
+    },
+    "kit.card.finishing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot is finishing its orders"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot está terminando sus órdenes"
+          }
+        }
+      }
+    },
+    "kit.card.noAnswer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the bot did not answer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el bot no respondió"
+          }
+        }
+      }
+    },
+    "kit.card.noCause" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no cause given"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no se indicó la causa"
+          }
+        }
+      }
+    },
+    "kit.card.notClosed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not closed: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se cerró: %@"
+          }
+        }
+      }
+    },
+    "kit.card.notDone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not done: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se hizo: %@"
+          }
+        }
+      }
+    },
+    "kit.card.notPaused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not paused: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pausó: %@"
+          }
+        }
+      }
+    },
+    "kit.card.notResumed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not resumed: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se reanudó: %@"
+          }
+        }
+      }
+    },
+    "kit.card.notStarted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not started: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se inició: %@"
+          }
+        }
+      }
+    },
+    "kit.card.notStopped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not stopped: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se detuvo: %@"
           }
         }
       }
@@ -3344,6 +3507,23 @@
         }
       }
     },
+    "kit.card.recovering" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading positions at the broker"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyendo las posiciones en el bróker"
+          }
+        }
+      }
+    },
     "kit.card.resumeDone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3395,19 +3575,53 @@
         }
       }
     },
+    "kit.card.selling" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selling at market"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vendiendo a mercado"
+          }
+        }
+      }
+    },
     "kit.card.startDone" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot starting"
+            "value" : "Bot running"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bot está iniciando"
+            "value" : "El bot está en marcha"
+          }
+        }
+      }
+    },
+    "kit.card.startDoneLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It may trade now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya puede operar"
           }
         }
       }
@@ -3463,6 +3677,23 @@
         }
       }
     },
+    "kit.card.stopDoneLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new trades until you start it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin operaciones nuevas hasta que lo inicies"
+          }
+        }
+      }
+    },
     "kit.card.stopLine" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3476,6 +3707,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las posiciones siguen en el bróker con sus stops"
+          }
+        }
+      }
+    },
+    "kit.card.stoppedAgain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the bot stopped again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el bot se detuvo de nuevo"
           }
         }
       }

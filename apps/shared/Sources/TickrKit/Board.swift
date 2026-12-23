@@ -347,6 +347,18 @@ public enum Board {
     return String(localized: titles[kind] ?? L10n.commandOther)
   }
 
+  /// The command's name in a notice, as the button it came from says it: the bot has one kind for
+  /// closing one position and closing all, and one for cancelling one entry and all of them, and
+  /// Close all is sent as its emergency command.
+  public static func commandTitle(for command: OperatorCommand) -> String {
+    switch command {
+    case .flattenSymbol(let symbol): String(localized: CommandCardText.closeTitle(symbol))
+    case .cancelEntry(let symbol): String(localized: CommandCardText.cancelTitle(symbol))
+    case .emergency: commandTitle(.flatten)
+    default: commandTitle(command.kind)
+    }
+  }
+
   static func signed(_ value: DecimalString) -> String {
     value.isNegative ? value.text : "+" + value.text
   }
