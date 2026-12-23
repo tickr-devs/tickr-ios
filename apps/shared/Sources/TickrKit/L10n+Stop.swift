@@ -24,8 +24,16 @@ public enum StopText {
   public static var leaveOpen: LocalizedStringResource {
     LocalizedStringResource("kit.stop.leaveOpen", defaultValue: "Leave open", bundle: L10n.bundle)
   }
-  /// What Leave open does, with the broker stops' end at the close.
-  public static var leaveOpenDetail: LocalizedStringResource {
+  /// What Leave open does to `count` positions, with the broker stops' end at the close.
+  public static func leaveOpenDetail(_ count: Int) -> LocalizedStringResource {
+    count == 1 ? leaveOneOpenDetail : leaveAllOpenDetail
+  }
+  private static var leaveOneOpenDetail: LocalizedStringResource {
+    LocalizedStringResource("kit.stop.leaveOpenDetailOne",
+      defaultValue: "Nothing is sold. Broker stops work until 4:00 PM ET, then nothing protects the position",
+      bundle: L10n.bundle)
+  }
+  private static var leaveAllOpenDetail: LocalizedStringResource {
     LocalizedStringResource("kit.stop.leaveOpenDetail",
       defaultValue: "Nothing is sold. Broker stops work until 4:00 PM ET, then nothing protects the positions",
       bundle: L10n.bundle)

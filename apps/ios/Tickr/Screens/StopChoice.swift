@@ -46,7 +46,7 @@ struct StopChoicePane: View {
         press: .hold(seconds: Tokens.Hold.closeAllSeconds))
         .accessibilityIdentifier(AccessibilityID.stopCloseAndStop)
       answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen, done: CommandCardText.stopDone,
-        detail: StopText.leaveOpenDetail, symbol: Self.leaveSymbol, tone: .warning, press: .tap)
+        detail: StopText.leaveOpenDetail(symbols.count), symbol: Self.leaveSymbol, tone: .warning, press: .tap)
         .accessibilityIdentifier(AccessibilityID.stopLeaveOpen)
       Button(role: .cancel, action: cancel) {
         // The answer goes on whatever the sheet does: "Cancel" would promise otherwise.

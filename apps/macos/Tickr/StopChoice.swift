@@ -50,7 +50,7 @@ struct StopChoiceSheet: View {
         afterHold: .waitsAtTheFinger) { model.accept(question, mode: .closeAndStop) }
         .accessibilityIdentifier(StopChoice.closeAndStopID)
       ActionCard(Text(StopText.leaveOpen), done: Text(CommandCardText.stopDone),
-        consequence: Text(StopText.leaveOpenDetail), symbol: BotAction.stopSymbol, tone: .warning, press: .tap,
+        consequence: Text(StopText.leaveOpenDetail(symbols.count)), symbol: BotAction.stopSymbol, tone: .warning, press: .tap,
         afterHold: .takesShortTap) { model.accept(question, mode: .leaveOpen) }
         .accessibilityIdentifier(StopChoice.leaveOpenID)
       Button(role: .cancel) { model.withdraw(question) } label: {
