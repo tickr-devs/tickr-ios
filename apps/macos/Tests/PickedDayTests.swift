@@ -45,6 +45,14 @@ extension AppModelTests {
     while model.shownDayState == .loading, clock.now < deadline { try await Task.sleep(for: pickPoll) }
   }
 
+  @Test("The day list is unknown until it was read, never an empty record")
+  func dayListUnknownUntilRead() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    #expect(model.days.isEmpty && !model.daysRead)
+    let read = try await Self.modelWithDays()
+    #expect(!read.days.isEmpty && read.daysRead)
+  }
+
   @Test("A picked day asks for every part of it: trades, flow, symbols, Not taken, performance")
   func pickedDayReadAtOnce() async throws {
     let model = try await Self.modelWithDays()
