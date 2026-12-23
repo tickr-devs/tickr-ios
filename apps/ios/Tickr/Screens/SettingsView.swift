@@ -34,6 +34,8 @@ struct SettingsView: View {
   @State private var notifications = Container.shared.notificationPermission()
   @State private var showControl = false
   @State private var tour = Container.shared.tour()
+  /// Where the demo day switch stood when it was turned (`RowPlace`).
+  @State private var demoPlace = RowPlace()
   @Environment(\.dismiss) private var dismiss
   @Environment(\.prewarming) private var prewarming
 
@@ -57,11 +59,19 @@ struct SettingsView: View {
 
         // The demo day switch (#411), in the design's card style.
         SettingsCard(L10n.Settings.demoDay, note: L10n.Settings.demoDayFooter) {
-          Toggle(isOn: Binding(get: { model.connection.demo }, set: { model.connection = model.connection.demo($0) })) {
+          Toggle(isOn: Binding(get: { model.connection.demo }, set: {
+            demoPlace.hold()
+            model.connection = model.connection.demo($0)
+          })) {
             Label { Text(L10n.Settings.demoDay) } icon: { SettingsIcon(Self.demoSymbol, tone: .warning) }
           }
           .tint(Palette.warning)
           .accessibilityIdentifier(Self.demoDayID)
+          .id(Self.demoDayID)
+          .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+            demoPlace.row = $0
+            keepDemoSwitch(reader)
+          }
         }
         .cardRise(step: Order.demo.rawValue)
 
@@ -106,6 +116,14 @@ struct SettingsView: View {
         .cardRise(step: Order.about.rawValue)
       }
       .tourScroll(reader, scrollView: true)
+      // The cards above the switch are the bot's or the demo day's: turning it takes some away
+      // and brings others, and the switch stays under the finger.
+      .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { demoPlace.form = $0 }
+      .onChange(of: model.brokerAccounts == nil) { keepDemoSwitch(reader) }
+      .onChange(of: model.status == nil) { keepDemoSwitch(reader) }
+      .onScrollPhaseChange { _, phase in
+        if phase == .interacting { demoPlace.release() }
+      }
     }
     .scrollEdgeFades()
     .scrollContentBackground(.hidden)
@@ -141,6 +159,12 @@ struct SettingsView: View {
     guard model.response?.stale == false else { return (String(localized: L10n.Settings.notReported), .warning) }
     guard status.botState == .running else { return (title, .neutral) }
     return (title, status.entryStop ? .warning : .profit)
+  }
+
+  /// Scrolls the demo day switch back to where it stood when it was turned, if it has moved.
+  private func keepDemoSwitch(_ reader: ScrollViewProxy) {
+    guard let anchor = demoPlace.anchor else { return }
+    reader.scrollTo(Self.demoDayID, anchor: anchor)
   }
 
   /// The bot as on the design: its state with what it holds and a Stop that opens bot control
