@@ -312,7 +312,8 @@ final class HoldPlace {
     let finger = finger(at: now)
     let pressed = finger?.at ?? now
     let point = finger.flatMap { inPage($0.point) }
-    if afterHold == .welcomes || afterHold == .waitsAtTheFinger && holds.landedAwayFromHold(finger, of: window) {
+    if afterHold == .takesShortTap, now.timeIntervalSince(pressed) >= Tokens.Hold.shortTapSeconds { return false }
+    if afterHold == .takesShortTap || afterHold == .waitsAtTheFinger && holds.landedAwayFromHold(finger, of: window) {
       return point.map(frame.contains) != false && pressed.timeIntervalSince(since) >= Tokens.Hold.settleSeconds
     }
     return aim.takes(point, in: frame, at: pressed)

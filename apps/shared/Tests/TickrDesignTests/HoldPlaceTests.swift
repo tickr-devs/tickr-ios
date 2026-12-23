@@ -38,8 +38,8 @@ import TickrKit
   func came() {
     let alone = card()
     #expect(!alone.allows(at: at(Tokens.Hold.settleSeconds)))
-    #expect(!alone.allows(.welcomes, at: at(0)))
-    #expect(alone.allows(.welcomes, at: at(Tokens.Hold.settleSeconds)))
+    #expect(!alone.allows(.takesShortTap, at: at(0)))
+    #expect(alone.allows(.takesShortTap, at: at(Tokens.Hold.settleSeconds)))
     #expect(alone.allows(at: at(Tokens.Hold.aimSeconds)))
     holds.fingerLanded(at: at(Self.later), on: .zero)
     holds.fingerLifted(at: at(Self.later + 0.1))
@@ -56,7 +56,7 @@ import TickrKit
     #expect(place.allows(at: at(Self.later + 0.1)))
     let gap = CGPoint(x: Self.onCard.x, y: Self.frame.height + 3)
     holds.fingerLanded(at: at(Self.later + 1), on: point(gap))
-    #expect(!place.allows(at: at(Self.later + 1)) && !place.allows(.welcomes, at: at(Self.later + 1)))
+    #expect(!place.allows(at: at(Self.later + 1)) && !place.allows(.takesShortTap, at: at(Self.later + 1)))
   }
 
   @Test("A card that slid under a finger already down refuses it; one that only moved under it does not")
@@ -95,7 +95,9 @@ import TickrKit
     let press = at(Self.later + 1.2 + Tokens.Hold.settleSeconds)
     holds.fingerLanded(at: press, on: point())
     #expect(!answer.allows(at: press) && !answer.allows(.waitsAtTheFinger, at: press))
-    #expect(answer.allows(.welcomes, at: press))
+    #expect(answer.allows(.takesShortTap, at: press))
+    let held = press.addingTimeInterval(Tokens.Hold.shortTapSeconds)
+    #expect(!answer.allows(.takesShortTap, at: held), "the hold again, not a tap")
     holds.fingerLanded(at: press, on: point(far))
     #expect(answer.allows(.waitsAtTheFinger, at: press) && !answer.allows(at: press))
   }
