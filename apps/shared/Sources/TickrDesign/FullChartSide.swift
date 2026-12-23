@@ -54,7 +54,8 @@ public struct FullChartSide: View {
         .frame(width: Tokens.FullChart.handleWidth, height: Tokens.FullChart.handleHeight)
         .background(Palette.surfaceSunken, in: shape)
         .overlay(shape.strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin))
-        .contentShape(Rectangle().inset(by: -Tokens.FullChart.handleReach))
+        // A whole touch target across, though the chart gives up only the handle's width.
+        .contentShape(Rectangle().inset(by: (Tokens.FullChart.handleWidth - Tokens.Size.touchTarget) / 2))
     }
     .buttonStyle(.plain)
     .accessibilityLabel(Text(open ? FullChartWords.hideSide : FullChartWords.showSide))

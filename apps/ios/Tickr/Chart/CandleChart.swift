@@ -272,10 +272,10 @@ struct CandleChart: View {
           .frame(height: heights.pane)
           // Clear of the × and the scale, whatever the text size.
           .overlay(alignment: .topLeading) {
-            // In a pane fitted smaller than its standard height the lines reach the names: they
-            // stand on a plate, at a size that keeps them on one line, inside their pane.
-            Self.legend(paneLegend(pane), plate: heights.isSmall)
-              .dynamicTypeSize(...(heights.isSmall ? .large : Self.largestText))
+            // In a pane fitted smaller than its standard height the lines reach the names.
+            Group {
+              if heights.isSmall { Self.lowPaneLegend(paneLegend(pane)) } else { legend(paneLegend(pane)) }
+            }
               .padding(.trailing, axisWidth + (closePane == nil ? 0 : Tokens.Size.iconButtonCompact))
           }
           .overlay(alignment: .topTrailing) { closeButton(pane) }
@@ -870,6 +870,8 @@ struct CandleChart: View {
   /// One coloured name and value in a legend row.
   struct LegendItem {
     let name: LocalizedStringResource
+    /// The name without its periods, for a low pane; nil where the name has no shorter form.
+    var short: LocalizedStringResource?
     let value: Double?
     let colour: Color
     /// The shapes of the line's values on the whole chart (`FigureShapes`): the value keeps one
@@ -953,7 +955,8 @@ struct CandleChart: View {
     case .macd:
       let point = at(studies.macd)
       return [
-        LegendItem(name: ChartText.macd(Studies.macdFast, Studies.macdSlow, Studies.macdSignal), value: point?.macd,
+        LegendItem(name: ChartText.macd(Studies.macdFast, Studies.macdSlow, Studies.macdSignal),
+          short: ChartText.macdToggle, value: point?.macd,
           colour: Palette.infoText, shapes: Self.legendShapes(studies.macd.map { $0?.macd })),
         LegendItem(name: ChartText.macdSignal, value: point?.signal, colour: Palette.warningText,
           shapes: Self.legendShapes(studies.macd.map { $0?.signal })),
@@ -985,40 +988,53 @@ struct CandleChart: View {
 
   /// A legend row; the loading chart lays out the price legend's names with it (`LoadingChart`).
   /// One line where it fits across, its gaps tightened first; else one line per line, on a
-  /// plate so the lines under it do not read through; `plate` puts the one line on it too. Words
-  /// are never broken or cut.
+  /// plate so the lines under it do not read through. Words are never broken or cut.
   @ViewBuilder
-  static func legend(_ items: [LegendItem], plate: Bool = false) -> some View {
+  static func legend(_ items: [LegendItem]) -> some View {
     if !items.isEmpty {
       OneLineFit(font: Tokens.Typography.annotation, compactFont: Tokens.Typography.annotation,
         spacing: Tokens.Space.s, tightSpacing: Tokens.Space.xs) { spacing in
         HStack(spacing: spacing) { legendItems(items) }
-          .background(Palette.surface.opacity(plate ? Tokens.Opacity.overlay : 0),
-            in: .rect(cornerRadius: Tokens.Radius.small))
-      } wrapped: { spacing in
-        // On a low pane's plate a second line would cover the pane: only the first name stays, the
-        // colours say which value is which.
-        let layout = plate ? AnyLayout(HStackLayout(spacing: spacing))
-          : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-        layout { legendItems(items, firstNameOnly: plate) }
-          .padding(.trailing, Tokens.Space.xxs)
-          .background(Palette.surface.opacity(Tokens.Opacity.overlay), in: .rect(cornerRadius: Tokens.Radius.small))
+      } wrapped: { _ in
+        plate { VStack(alignment: .leading, spacing: 0) { legendItems(items) } }
       }
       .monospacedDigit()
       .padding(.top, Tokens.Space.xxs)
     }
   }
 
-  private static func legendItems(_ items: [LegendItem], firstNameOnly: Bool = false) -> some View {
-    ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+  /// The legend of a pane too low for its names above the lines: on a plate as wide as the names,
+  /// and on one line, for which a name gives up its periods (`LegendItem.short`) before the line
+  /// breaks.
+  private static func lowPaneLegend(_ items: [LegendItem]) -> some View {
+    ViewThatFits(in: .horizontal) {
+      plate { HStack(spacing: Tokens.Space.s) { legendItems(items) } }
+      plate { HStack(spacing: Tokens.Space.xs) { legendItems(items) } }
+      plate { HStack(spacing: Tokens.Space.xs) { legendItems(items, short: true) } }
+      plate { VStack(alignment: .leading, spacing: 0) { legendItems(items, short: true) } }
+    }
+    .font(Tokens.Typography.annotation)
+    .monospacedDigit()
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.top, Tokens.Space.xxs)
+    .dynamicTypeSize(.large)
+  }
+
+  /// Names at their own width on the surface, so the lines under them do not read through.
+  private static func plate(@ViewBuilder _ names: () -> some View) -> some View {
+    names()
+      .fixedSize()
+      .padding(.trailing, Tokens.Space.xxs)
+      .background(Palette.surface.opacity(Tokens.Opacity.overlay), in: .rect(cornerRadius: Tokens.Radius.small))
+  }
+
+  private static func legendItems(_ items: [LegendItem], short: Bool = false) -> some View {
+    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
       // A clear gap between a name ending in a number and its value ("EMA9  28.84").
       HStack(spacing: Tokens.Space.xs) {
-        if index == 0 || !firstNameOnly { Text(item.name) }
+        Text(short ? item.short ?? item.name : item.name)
         SteadyFigure(item.value.map(item.format) ?? ChartFormat.missing, shapes: item.shapes)
       }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(Text(item.name))
-      .accessibilityValue(Text(verbatim: item.value.map(item.format) ?? ChartFormat.missing))
       .foregroundStyle(item.colour)
     }
   }
@@ -1371,8 +1387,6 @@ struct CandleChart: View {
   private func marker(_ image: Image, _ colour: Color, lift: Int) -> some View {
     image
       .font(Tokens.Typography.chevron)
-      // The circle keeps its size, so the sign in it does too.
-      .dynamicTypeSize(.large)
       .foregroundStyle(Palette.onAccent)
       .frame(width: Self.markerSide, height: Self.markerSide)
       .background(colour, in: Circle())
