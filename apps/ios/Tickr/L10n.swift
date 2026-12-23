@@ -580,9 +580,9 @@ enum L10n {
     static var room: LocalizedStringResource {
       LocalizedStringResource("risk.room", defaultValue: "Room left today", bundle: L10n.bundle)
     }
-    /// Open positions against the most allowed: "2 of 3".
-    static func positionsOf(_ count: Int, _ limit: Int) -> LocalizedStringResource {
-      LocalizedStringResource("risk.positionsOf", defaultValue: "\(count) of \(limit)", bundle: L10n.bundle)
+    /// The position slots taken against the most allowed, a working entry holding one too: "2 of 3".
+    static func positionsOf(_ used: Int, _ limit: Int) -> LocalizedStringResource {
+      LocalizedStringResource("risk.positionsOf", defaultValue: "\(used) of \(limit)", bundle: L10n.bundle)
     }
     /// The broker account card.
     static var account: LocalizedStringResource {
