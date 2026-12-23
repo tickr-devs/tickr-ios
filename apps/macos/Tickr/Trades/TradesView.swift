@@ -281,8 +281,12 @@ private struct DaysColumn: View {
   var body: some View {
     if model.days.isEmpty {
       Card(L10n.Trades.days) {
-        EmptyState(model.historyError == nil ? L10n.Trades.noDays : L10n.Trades.daysUnavailable,
-          symbol: model.historyError == nil ? EmptyState.nothingSymbol : EmptyState.unavailableSymbol)
+        if model.daysRead || model.historyError != nil {
+          EmptyState(model.historyError == nil ? L10n.Trades.noDays : L10n.Trades.daysUnavailable,
+            symbol: model.historyError == nil ? EmptyState.nothingSymbol : EmptyState.unavailableSymbol)
+        } else {
+          Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.manyRows) }
+        }
       }
     } else {
       MonthCalendar()

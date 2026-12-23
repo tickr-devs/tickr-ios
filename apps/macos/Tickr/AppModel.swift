@@ -275,6 +275,9 @@ public final class AppModel {
 
   // History.
   public private(set) var days: [DaySummary] = []
+  /// Whether the day list was read since the app points at this address: until then an empty list
+  /// says nothing about the bot's record.
+  public private(set) var daysRead = false
   public private(set) var historyError: String?
   /// nil = today (live). Otherwise a recorded day from `days`. With the demo day on, always nil:
   /// the demo day is the demo API's today, and no other day can be picked.
@@ -900,6 +903,7 @@ public final class AppModel {
     settings = nil
     quotes.clear()
     days = []
+    daysRead = false
     dayDocument = nil
     todayDocument = nil
     barsBySymbol = [:]
@@ -1066,6 +1070,7 @@ public final class AppModel {
       let read = try await client.days().days
       guard asked == link else { return }
       days = read
+      daysRead = true
       let document = try await client.day(today)
       guard asked == link else { return }
       todayDocument = document

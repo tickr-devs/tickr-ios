@@ -526,13 +526,18 @@ private struct StorageSettings: View {
     SettingsCard(L10n.Settings.history, footnote: model.historyError.map { _ in Text(L10n.ReadFailed.history) },
       footnoteColor: Palette.lossText) {
       HStack(spacing: Tokens.Space.s) {
-        StatTile(value: "\(model.days.count)", label: L10n.Settings.recordedDays)
+        StatTile(value: count(model.days.count), label: L10n.Settings.recordedDays)
         StatTile(value: model.days.last.map { DayText.day($0.day) } ?? Format.missing,
           label: L10n.Settings.firstRecordedDay)
-        StatTile(value: "\(model.days.filter(\.hasBars).count)", label: L10n.Settings.daysWithBars)
+        StatTile(value: count(model.days.filter(\.hasBars).count), label: L10n.Settings.daysWithBars)
       }
     }
     BackupSection()
+  }
+
+  /// A count of recorded days; a dash until the list was read, never a zero for "not known".
+  private func count(_ days: Int) -> String {
+    model.daysRead ? "\(days)" : Format.missing
   }
 }
 
