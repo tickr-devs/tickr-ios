@@ -19,6 +19,9 @@ struct ChartTab: View {
   @State private var chart = Container.shared.chartModel()
   @State private var lines = CandleChart.Lines(kept: .standard)
   @State private var viewport = ChartViewport()
+  /// The screen starts at the display's edge: no status bar above it (the folded Duo's clock
+  /// stands at the side).
+  @State private var startsAtEdge = false
   /// The side column of the whole-screen chart is open; nil until the person chooses, and then
   /// the screen's length decides (`FullChartFit.opensSide`).
   @AppStorage(ChartTab.sideKey) private var sideChoice: Bool?
@@ -99,8 +102,11 @@ struct ChartTab: View {
           // On iPhone there are no controls and nothing moves.
           .containerCornerOffset(.leading, sizeToFit: true)
           .padding(.horizontal, Tokens.Space.s)
+          // Under a status bar the bar follows it; at the display's edge it keeps a gap.
+          .padding(.top, startsAtEdge ? Tokens.Space.s : 0)
       }
     }
+    .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.top <= 0 } action: { startsAtEdge = $0 }
     // The period row, the chart type and the tools under the whole-screen chart.
     .safeAreaInset(edge: .bottom, spacing: .zero) {
       if full {
