@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Security
 
 /// A P-256 signing key of this device that its sign-in with the bot is bound to
 /// (docs/api.md in the bot's repository, "Bound sign-ins").
@@ -35,8 +36,10 @@ public struct EnclaveKeys: DeviceKeys {
 
   public func make() -> (any DeviceKey)? {
     guard SecureEnclave.isAvailable else { return nil }
-    // CryptoKit's own access control: after first unlock, this device only.
-    return (try? SecureEnclave.P256.Signing.PrivateKey()).map(Key.init)
+    // As the token beside it (`Keychain`). CryptoKit's default needs the device unlocked at the time.
+    guard let access = SecAccessControlCreateWithFlags(
+      nil, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, .privateKeyUsage, nil) else { return nil }
+    return (try? SecureEnclave.P256.Signing.PrivateKey(accessControl: access)).map(Key.init)
   }
 
   public func restore(_ stored: Data) throws -> any DeviceKey {
@@ -85,17 +88,26 @@ enum DeviceProof {
   }
 
   /// Puts a new proof by `key` over `nonce` on `request`, in place of an earlier one. Each proof
-  /// has an id of its own: the bot takes a proof once.
+  /// has an id of its own: the bot takes a proof once. Throws `UnaddressedRequest`, or
+  /// `UnusableKey` when the key cannot sign.
   static func sign(_ request: inout URLRequest, with key: any DeviceKey, nonce: String?, at now: Date) throws {
+    guard let method = request.httpMethod, let address = request.url?.absoluteString else {
+      throw UnaddressedRequest()
+    }
     let point = key.publicPoint.dropFirst(formatBytes)
     let head = Head(typ: type, alg: algorithm, jwk: Head.PublicKey(kty: keyType, crv: curve,
       x: base64URL(point.prefix(coordinateBytes)), y: base64URL(point.suffix(coordinateBytes))))
-    let claims = Claims(jti: UUID().uuidString, htm: request.httpMethod ?? APIClient.post,
-      htu: request.url?.absoluteString ?? "", iat: Int(now.timeIntervalSince1970), nonce: nonce)
+    let claims = Claims(jti: UUID().uuidString, htm: method, htu: address,
+      iat: Int(now.timeIntervalSince1970), nonce: nonce)
     let encoder = JSONEncoder()
     let text = try [encoder.encode(head), encoder.encode(claims)].map(base64URL).joined(separator: separator)
-    let signature = base64URL(try key.signature(of: Data(text.utf8)))
-    request.setValue(text + separator + signature, forHTTPHeaderField: header)
+    let signature: Data
+    do {
+      signature = try key.signature(of: Data(text.utf8))
+    } catch {
+      throw UnusableKey(error: error)
+    }
+    request.setValue(text + separator + base64URL(signature), forHTTPHeaderField: header)
   }
 
   /// The nonce the bot asks to sign, or nil for any other answer.
@@ -110,6 +122,9 @@ enum DeviceProof {
     data.base64EncodedString().replacing("+", with: "-").replacing("/", with: "_").replacing("=", with: "")
   }
 }
+
+/// A request without a method or a URL: a proof has nothing to name, so nothing was sent.
+struct UnaddressedRequest: Error {}
 
 /// The device's key could not sign: nothing was sent.
 struct UnusableKey: Error {
@@ -141,11 +156,7 @@ struct ProvenTransport: APITransport {
 
   private func signed(_ request: URLRequest, nonce: String?) throws -> URLRequest {
     var request = request
-    do {
-      try DeviceProof.sign(&request, with: key, nonce: nonce, at: now())
-    } catch {
-      throw UnusableKey(error: error)
-    }
+    try DeviceProof.sign(&request, with: key, nonce: nonce, at: now())
     return request
   }
 }

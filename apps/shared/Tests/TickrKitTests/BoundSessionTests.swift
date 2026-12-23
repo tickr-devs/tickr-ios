@@ -163,7 +163,7 @@ struct NoKeys: DeviceKeys {
     let (bot, _) = try await ranOut(transport)
     keys.newWorks.withLock { $0 = false }
     keys.restoredWorks.withLock { $0 = false }
-    await #expect(throws: BotSessionError.self) { try await bot.accessToken() }
+    await #expect(throws: BotSessionError.keyUnusable) { try await bot.accessToken() }
     #expect(await bot.isSignedIn && ends.all.isEmpty && transport.sent.isEmpty)
   }
 
@@ -175,19 +175,44 @@ struct NoKeys: DeviceKeys {
     #expect(ends.all == [.expired] && transport.sent.isEmpty)
   }
 
-  @Test func aSignInProvesItsKeyAndSendsItsGrantAgainWithTheNonce() async throws {
-    let transport = ScriptedTransport([Self.asks("n1"), .http(200, Self.bound("a1"))])
+  /// Signs in with tickr.bot and then with the bot, which gives `answers`, and keeps the answer.
+  func signIn(_ answers: [ScriptedTransport.Answer]) async throws -> (sent: [URLRequest], key: any DeviceKey) {
+    let transport = ScriptedTransport(
+      [.http(200, AccountSignInTests.signedIn), .http(200, AccountSignInTests.grant)] + answers
+        + [.http(401, AccountSignInTests.signedOut)])
     let clock = clock
-    let key = try #require(keys.make())
-    let client = APIClient(baseURL: BotAddress.url,
-      transport: ProvenTransport(base: transport, key: key, now: { clock.now }))
-    #expect(try await client.signIn(grant: "g.r.ant", name: "Mac").refreshBound == true)
-    #expect(transport.body(0)?["grant"] as? String == "g.r.ant" && transport.body(1)?["grant"] as? String == "g.r.ant")
-    #expect(try Self.claims(transport.sent[1], by: key)["htu"] as? String == "https://api.tickr.bot/session")
+    let account = AccountSignIn(client: .mac, transport: transport, keys: keys, now: { clock.now })
+    #expect(try await account.signIn(email: "owner@example.com", password: "pw") == .signedIn)
+    let answer = try await account.botSession(name: "Mac")
+    #expect(await session(transport).signedIn(answer.session, key: answer.key))
+    return (transport.sent, try keys.restore(try #require(answer.key)))
+  }
+
+  @Test func aSignInProvesTheKeyItKeepsAndSendsItsGrantAgainWithTheNonce() async throws {
+    let (sent, key) = try await signIn([Self.asks("n1"), .http(200, Self.bound("a1"))])
+    try #require(sent.count == 5)
+    #expect(sent[2].httpBody == sent[3].httpBody && sent[3].httpBody != nil)
+    let proof = try Self.claims(sent[3], by: key)
+    #expect(proof["htu"] as? String == "https://api.tickr.bot/session" && proof["nonce"] as? String == "n1")
+    // tickr.bot's session is deleted, and tickr.bot never sees a proof.
+    #expect(sent[4].httpMethod == "DELETE" && sent[4].url?.host() == "tickr.bot")
+    #expect([sent[0], sent[1], sent[4]].allSatisfy { $0.value(forHTTPHeaderField: "DPoP") == nil })
+    #expect(BotTokens.kept(in: Keychain(items: items))?.deviceKey == key.stored)
   }
 
   @Test func aBotThatBindsNothingKeepsNoKey() async throws {
+    _ = try await signIn([.http(200, sessionJSON("a1", "r1"))])
+    let kept = try #require(BotTokens.kept(in: Keychain(items: items)))
+    #expect(kept.refreshToken == "r1" && kept.deviceKey == nil)
+  }
+
+  @Test func aRequestWithoutAnAddressIsNeverSigned() throws {
+    var request = URLRequest(url: BotAddress.url)
+    request.url = nil
     let key = try #require(keys.make())
-    #expect(BotTokens(try signedInAnswer("a1", "r1"), receivedAt: clock.now, key: key.stored).deviceKey == nil)
+    #expect(throws: UnaddressedRequest.self) {
+      try DeviceProof.sign(&request, with: key, nonce: nil, at: clock.now)
+    }
+    #expect(request.value(forHTTPHeaderField: "DPoP") == nil)
   }
 }

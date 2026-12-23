@@ -91,13 +91,18 @@ public enum SignInEnd: Equatable, Sendable {
 
 /// Why the device has no usable access token.
 public enum BotSessionError: Error, Equatable, Sendable {
-  /// Not signed in, or the sign-in ended (expired, revoked, or a renewal whose answer was lost):
-  /// the owner signs in again.
+  /// Not signed in, or the sign-in ended (expired, revoked, its device's key lost for good, or an
+  /// unbound sign-in's renewal whose answer was lost): the owner signs in again.
   case signInAgain
-  /// The renewal could not leave this device (no network): the tokens are kept, try later.
-  case offline(String)
+  /// No answer to the renewal: it never left this device, or the sign-in is bound to the device's
+  /// key, so a lost answer retired nothing. The tokens are kept, try later.
+  case noAnswer(String)
+  /// The key this sign-in is bound to cannot sign now, so no renewal was sent: the tokens are
+  /// kept, try later.
+  case keyUnusable
   /// The bot answered the renewal with a status that retires no token (a limit, a restart, a
-  /// failure: anything but 200 and 401): the tokens are kept, try again after `retryAfter`
+  /// failure: anything but 200 and 401), or a bound renewal with a 200 this app cannot read: the
+  /// tokens are kept, try again after `retryAfter`
   /// seconds when the bot named them (`Retry-After`).
   case unavailable(status: Int, retryAfter: Int?)
 }
@@ -109,7 +114,8 @@ extension BotSessionError: LocalizedError {
   public var errorDescription: String? {
     switch self {
     case .signInAgain: String(localized: L10n.sessionSignInAgain)
-    case .offline(let detail): String(localized: L10n.apiUnreachable(detail))
+    case .noAnswer(let detail): String(localized: L10n.apiUnreachable(detail))
+    case .keyUnusable: String(localized: L10n.sessionKeyUnusable)
     case .unavailable(let status, _):
       String(localized: status == Self.tooManyRequests ? L10n.sessionTooMany : L10n.sessionUnavailable)
     }
@@ -253,6 +259,9 @@ public actor BotSession {
     }
     guard generation == started else { throw BotSessionError.signInAgain }
     let http = response as? HTTPURLResponse
+    if http == nil, held.deviceKey != nil {
+      throw BotSessionError.noAnswer(URLError(.badServerResponse).localizedDescription)
+    }
     if let http, http.statusCode != APIClient.ok { throw refused(http) }
     guard http != nil, let answer = try? Wire.decoder().decode(SessionV1.self, from: data) else {
       // A bound refresh token is still live: ask again later.
@@ -308,18 +317,18 @@ public actor BotSession {
   /// A renewal that got no answer: kept when it is bound or never left this device, else ended
   /// (never resent).
   private func failed(_ error: any Error, bound: Bool) -> BotSessionError {
-    if let unusable = error as? UnusableKey {
+    if error is UnusableKey {
       // Another key works, so this one is gone for good (a Mac's data moved to another Mac). None
       // works: the Secure Enclave cannot be used now, and the sign-in waits for it.
-      guard canSign else { return .offline(unusable.error.localizedDescription) }
+      guard canSign else { return .keyUnusable }
       end(.expired)
       return .signInAgain
     }
-    if let unsent = error as? UnsentRequest { return .offline(unsent.error.localizedDescription) }
+    if let unsent = error as? UnsentRequest { return .noAnswer(unsent.error.localizedDescription) }
     if let code = (error as? URLError)?.code, Self.neverSent.contains(code) {
-      return .offline(error.localizedDescription)
+      return .noAnswer(error.localizedDescription)
     }
-    if bound { return .offline(error.localizedDescription) }
+    if bound { return .noAnswer(error.localizedDescription) }
     // The request may have reached the bot and retired the refresh token.
     end(.expired)
     return .signInAgain
@@ -339,10 +348,8 @@ public actor BotSession {
       return .signInAgain
     }
     // A limit (429), a restart behind the proxy (502, 503, 504) or any other failure: the bot
-    // retired nothing, so the tokens stay and the renewal waits as long as the bot asked,
-    // up to the connection card's cap, so the card never counts down to a renewal still held back.
+    // retired nothing, so the tokens stay and the renewal waits as long as the bot asked.
     let retryAfter = http.value(forHTTPHeaderField: APIClient.retryAfterHeader).flatMap { Int($0) }
-      .map(ReadFailure.capped)
     renewWait = retryAfter.map { (now().addingTimeInterval(TimeInterval($0)), http.statusCode) }
     return .unavailable(status: http.statusCode, retryAfter: retryAfter)
   }

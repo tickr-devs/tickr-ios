@@ -266,7 +266,7 @@ public actor LiveSocket {
     case .refused(Self.forbidden, _), .closed(Self.replaced), .closed(Self.tooManyFrames):
       return .hold
     case .refused(Self.tooMany, let retryAfter?):
-      try? await sleep(Double(ReadFailure.capped(retryAfter)))
+      try? await sleep(Double(retryAfter))
       return .again
     default:
       return .backOff

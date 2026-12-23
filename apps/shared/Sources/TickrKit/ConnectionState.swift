@@ -56,11 +56,8 @@ public struct ReadFailure: Equatable, Sendable {
 
   /// A wait of `seconds` from `now`, at most `longestWaitSeconds`.
   static func wait(_ seconds: Int, from now: Date) -> ConnectionCause {
-    .wait(until: now.addingTimeInterval(TimeInterval(capped(seconds))))
+    .wait(until: now.addingTimeInterval(TimeInterval(min(seconds, longestWaitSeconds))))
   }
-
-  /// The seconds to wait for a `Retry-After` of `seconds`: at most `longestWaitSeconds`.
-  static func capped(_ seconds: Int) -> Int { min(seconds, longestWaitSeconds) }
 
   /// Seconds before the next read: `poll`, or until the end of a wait the bot asked for.
   public func pause(poll: Double, now: Date) -> Double {
