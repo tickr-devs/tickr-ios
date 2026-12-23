@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Synchronization
 import Testing
 @testable import TickrScreens
 
@@ -50,7 +51,7 @@ struct CardGridTests {
 
   /// A card that notes the heights it is offered as it is placed.
   private struct Probe: Layout {
-    final class Offers { var heights: [CGFloat?] = [] }
+    final class Offers: Sendable { let heights = Mutex<[CGFloat?]>([]) }
     let offers: Offers
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -58,7 +59,7 @@ struct CardGridTests {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-      offers.heights.append(proposal.height)
+      offers.heights.withLock { $0.append(proposal.height) }
       subviews.first?.place(at: bounds.origin, proposal: proposal)
     }
   }
@@ -72,7 +73,8 @@ struct CardGridTests {
     })
     view.frame = CGRect(x: 0, y: 0, width: 400, height: 300)
     view.layoutSubtreeIfNeeded()
-    #expect(!offers.heights.isEmpty)
-    #expect(offers.heights.allSatisfy { $0 == nil })
+    let heights = offers.heights.withLock { $0 }
+    #expect(!heights.isEmpty)
+    #expect(heights.allSatisfy { $0 == nil })
   }
 }
