@@ -97,6 +97,15 @@ public final class Tour {
   /// The tour was finished or skipped on this device.
   public var seen: Bool { defaults.bool(forKey: Self.seenKey) }
 
+  /// The account has seen the tour on another device: this one counts it seen, and a first start
+  /// still waiting does not come. A tour already on screen goes on.
+  func seenOnAccount() {
+    defaults.set(true, forKey: Self.seenKey)
+    guard waiting else { return }
+    waiting = false
+    endings += 1
+  }
+
   /// The tour runs.
   public var running: Bool { step != nil }
 

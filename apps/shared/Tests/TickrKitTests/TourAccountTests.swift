@@ -1,0 +1,141 @@
+import FactoryTesting
+import Foundation
+import Synchronization
+import Testing
+@testable import TickrKit
+
+/// The bot's onboarding routes for one account: the mark it holds, or a refusal, and what was asked.
+private final class OnboardingAnswers: APITransport {
+  static let seenAt = "2026-11-20T14:30:00.000Z"
+  static let notServed = Data(#"{"api_version": 1, "error": "not_found", "cause": "no resource"}"#.utf8)
+
+  private struct State {
+    var seen: Bool
+    var asked: [String] = []
+  }
+
+  private let state: Mutex<State>
+  private let status: Int
+  private let delay: Duration
+
+  /// `status` other than 200 refuses every request; `delay` comes before each answer.
+  init(seen: Bool, status: Int = 200, delay: Duration = .zero) {
+    state = Mutex(State(seen: seen))
+    self.status = status
+    self.delay = delay
+  }
+
+  /// "GET /account/onboarding", in the order asked.
+  var asked: [String] { state.withLock { $0.asked } }
+
+  func response(to request: URLRequest) async throws -> (Data, URLResponse) {
+    let url = try #require(request.url)
+    let method = try #require(request.httpMethod)
+    try await Task.sleep(for: delay)
+    let seen = state.withLock { state in
+      state.asked.append("\(method) \(url.path())")
+      if method == APIClient.post { state.seen = true }
+      return state.seen
+    }
+    let mark = seen ? "\"\(Self.seenAt)\"" : "null"
+    let body = status == 200 ? Data(#"{"api_version": 1, "tour_seen_at": \#(mark)}"#.utf8) : Self.notServed
+    return (body, try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)))
+  }
+}
+
+/// The tour's mark on the account: seen on one device, it does not start on another; a bot without
+/// the mark leaves the tour as it was.
+@MainActor
+@Suite(.container) struct TourAccountTests {
+  private let bot = APIClient.Endpoint(baseURL: BotAddress.url, signedIn: true)
+  private static let read = "GET /account/onboarding"
+  private static let mark = "POST /account/onboarding/tour-seen"
+  /// How often, and how long apart, a test looks for what it waits for.
+  static let tries = 100
+  static let pauseMilliseconds = 20
+  /// A wait no answer of a test outlasts, and one that every slow answer does.
+  static let longWait = 60.0
+  static let shortWait = 0.05
+
+  private func tour() throws -> Tour {
+    let name = "TourAccountTests.\(UUID().uuidString)"
+    return Tour(enabled: true, defaults: try #require(UserDefaults(suiteName: name)))
+  }
+
+  private func serve(_ answers: OnboardingAnswers) {
+    Container.shared.apiClient.register { endpoint in APIClient(baseURL: endpoint.baseURL, transport: answers) }
+  }
+
+  private func wait(until done: () -> Bool) async throws {
+    for _ in 0..<Self.tries where !done() {
+      try await Task.sleep(for: .milliseconds(Self.pauseMilliseconds))
+    }
+  }
+
+  @Test func seenOnAnotherDeviceItDoesNotStartHere() async throws {
+    serve(OnboardingAnswers(seen: true))
+    let tour = try tour()
+    #expect(TourAccount.screensShown(bot, tour: tour, waitSeconds: Self.longWait))
+    #expect(!tour.running)
+    try await wait { tour.endings == 1 }
+    // What follows the tour goes on, and this device never starts it again.
+    #expect(tour.endings == 1)
+    #expect(tour.seen && !tour.running)
+  }
+
+  @Test func notSeenByTheAccountItStartsOnceTheMarkIsRead() async throws {
+    let answers = OnboardingAnswers(seen: false)
+    serve(answers)
+    let tour = try tour()
+    #expect(TourAccount.screensShown(bot, tour: tour, waitSeconds: Self.longWait))
+    try await wait { tour.running }
+    #expect(tour.running && !tour.seen)
+    #expect(answers.asked == [Self.read])
+  }
+
+  @Test func aBotWithoutTheMarkShowsTheTourAsBefore() async throws {
+    serve(OnboardingAnswers(seen: false, status: 404))
+    let tour = try tour()
+    #expect(TourAccount.screensShown(bot, tour: tour, waitSeconds: Self.longWait))
+    try await wait { tour.running }
+    #expect(tour.running)
+  }
+
+  @Test func aSlowAnswerDoesNotHoldTheTourAndEndsNothing() async throws {
+    let answers = OnboardingAnswers(seen: true, delay: .milliseconds(500))
+    serve(answers)
+    let tour = try tour()
+    #expect(TourAccount.screensShown(bot, tour: tour, waitSeconds: Self.shortWait))
+    try await wait { tour.running }
+    #expect(tour.running && answers.asked.isEmpty)
+    try await wait { tour.seen }
+    #expect(tour.seen && tour.running)
+    #expect(tour.endings == 0)
+  }
+
+  @Test func withoutAnAccountTheTourStartsAtOnce() throws {
+    let answers = OnboardingAnswers(seen: true)
+    serve(answers)
+    let demo = APIClient.Endpoint(baseURL: DemoDay.address, signedIn: true)
+    for endpoint in [nil, demo, APIClient.Endpoint(baseURL: BotAddress.url, token: "t")] {
+      let tour = try tour()
+      #expect(TourAccount.screensShown(endpoint, tour: tour))
+      #expect(tour.running)
+    }
+    #expect(answers.asked.isEmpty)
+  }
+
+  @Test func theEndOfTheTourMarksTheAccountOnce() async throws {
+    let answers = OnboardingAnswers(seen: false)
+    serve(answers)
+    let tour = try tour()
+    tour.replay()
+    // Interrupted or still running is not seen.
+    await TourAccount.share(bot, tour: tour)
+    #expect(answers.asked.isEmpty)
+    tour.skip()
+    await TourAccount.share(bot, tour: tour)
+    await TourAccount.share(bot, tour: tour)
+    #expect(answers.asked == [Self.read, Self.mark, Self.read])
+  }
+}
