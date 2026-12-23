@@ -402,7 +402,7 @@ private enum FenceGroup: CaseIterable, Identifiable {
   }
 }
 
-/// "Broker check": whether the broker's positions, orders and stops match the bot's records, big;
+/// "Broker check": whether the broker's positions and orders match the bot's records, big;
 /// how many stops cover the positions and when the bot reads the broker next (GET /jobs); then the
 /// safety stops (fences) in one line that opens to every kind with its state.
 private struct ReconciliationCard: View {
@@ -513,7 +513,8 @@ private struct ReconciliationCard: View {
       check(nil, Text(model.accountError == nil ? L10n.Risk.accountReading : L10n.Risk.accountUnavailable))
     }
     if let status = model.status, !status.positions.isEmpty {
-      let covered = status.positions.filter { $0.stop.state.isProtected }.count
+      // A position the bot is selling counts as looked after: its stop is off on purpose.
+      let covered = status.positions.filter(status.isCovered).count
       check(covered == status.positions.count, Text(L10n.Risk.stopsCover(covered, status.positions.count)))
     }
     HStack(spacing: Tokens.Space.s) {
