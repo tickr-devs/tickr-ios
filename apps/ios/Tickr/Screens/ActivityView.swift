@@ -47,7 +47,7 @@ struct ActivityView: View {
           .linkDownDimmed()
           .rise(step: Order.day.rawValue)
         panes(status: status)
-      } else if model.response != nil || model.fetchError != nil {
+      } else {
         NoStatusCard(title: L10n.App.activity)
       }
     }
