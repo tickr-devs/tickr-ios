@@ -158,6 +158,7 @@ func d(_ text: String) -> Decimal { Decimal(string: text, locale: Locale(identif
     #expect(Risk.toStop(last: d("12.50"), stop: d("10.00")) == d("-0.2"))
     #expect(Risk.toStop(last: nil, stop: d("10.00")) == nil)
     #expect(Risk.toStop(last: d("12.50"), stop: nil) == nil)
+    #expect(Risk.toStop(last: 0, stop: d("10.00")) == nil)
     #expect(Risk.multiple(entry: d("10"), stop: d("9"), price: d("11.5")) == d("1.5"))
     #expect(Risk.multiple(entry: d("10"), stop: d("10"), price: d("11")) == nil)
     #expect(Risk.text(d("-1")) == "\u{2212}1.0 R")
