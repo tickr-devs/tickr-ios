@@ -76,6 +76,15 @@ extension Headline {
   }
 }
 
+extension StatusResponseV1 {
+  /// The bot stopped, went silent or has no status: the live prices and minutes come from its own
+  /// stream, so none arrives, with or without a position open.
+  public var pricesStand: Bool {
+    guard let status else { return true }
+    return stale || status.botState == .stopped
+  }
+}
+
 extension StatusV1 {
   /// Since when a bot that is down is so: its stop step's start once it stopped, else when it
   /// wrote its last status.
