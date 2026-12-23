@@ -46,6 +46,17 @@ extension StatusV1 {
   /// its way to the broker does not count: every purchase passes through that.
   var lacksStop: Bool { positions.contains { !isCovered($0) && $0.stop.state != .pending } }
 
+  /// Whether the broker still has to confirm the stop of `position`: every entry waits so for some
+  /// seconds, amber wherever it shows. It is an alarm once the bot says that the wait is over its
+  /// limit or that a stop was refused, and while the bot is stopped: nobody then follows it.
+  public func stopIsOnItsWay(_ position: Position) -> Bool {
+    let failed: Set<FenceKind> = [.unprotectedTimeout, .stopRejected, .stopsRefused]
+    return position.stop.state == .pending && botState != .stopped && !fences.contains { fence in
+      let name = String(fence.kind.prefix { $0 != Fence.keySeparator })
+      return ApiText.fenceKindCase(name).map(failed.contains) ?? false
+    }
+  }
+
   /// The stop state each position counts with in a colour that sums them up: a position the bot is
   /// selling counts as pending (amber, under way), never as a missing stop.
   public func coverState(_ position: Position) -> StopState {

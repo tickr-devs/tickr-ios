@@ -19,7 +19,12 @@ import Testing
     }
     json["status"] = status
     let response = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: json))
-    return Headline.make(response: response, readFailed: false).severity
+    let severity = Headline.make(response: response, readFailed: false).severity
+    // The position's own card follows the same rule as the headline.
+    let read = try #require(response.status)
+    let position = try #require(read.positions.first)
+    #expect(read.stopIsOnItsWay(position) == (severity == .attention))
+    return severity
   }
 
   @Test("Every entry waits a moment for its stop: amber")

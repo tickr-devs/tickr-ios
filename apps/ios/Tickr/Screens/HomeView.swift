@@ -698,7 +698,18 @@ private struct PositionRow: View {
 
   /// The bot is selling this position: its stop is off on purpose, so the row is amber, not red.
   private var closing: Bool { model.status?.isClosing(position.symbol) ?? false }
-  private var covered: Bool { position.stop.state.isProtected || closing }
+  /// The broker still has to confirm the stop, as after every entry: amber too.
+  private var waiting: Bool { model.status?.stopIsOnItsWay(position) ?? false }
+  /// The colour of the stop's price: quiet while it needs no look.
+  private var stopText: Color {
+    if position.stop.state.isProtected || closing { return Palette.textQuaternary }
+    return waiting ? Palette.warningText : Palette.lossText
+  }
+  /// The card's edge: amber while a close or a new stop is on its way, red without a working stop.
+  private var tint: Color? {
+    if closing || waiting { return Palette.warning }
+    return position.stop.state.isProtected ? nil : Palette.loss
+  }
 
   var body: some View {
     Button {
@@ -723,7 +734,7 @@ private struct PositionRow: View {
           }
           .labelStyle(ControlLabelStyle())
           .font(Tokens.Typography.annotation)
-          .foregroundStyle(covered ? Palette.textQuaternary : Palette.lossText)
+          .foregroundStyle(stopText)
           .fixedSize()
           .accessibilityLabel(Text(stopLine))
           // Long press names the stop, as on the shield beside the symbol, instead of opening the row.
@@ -809,7 +820,7 @@ private struct PositionRow: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, Tokens.Space.l)
       .padding(.vertical, Tokens.Space.m)
-      .tickrCard(tint: closing ? Palette.warning : covered ? nil : Palette.loss)
+      .tickrCard(tint: tint)
       .animation(Tokens.Motion.standard, value: marks == nil)
     }
     .buttonStyle(.plain)
