@@ -101,9 +101,17 @@ extension L10n {
 
   // MARK: Entry gate badge
 
-  /// The trading gate is open and the operator has not paused entries.
+  /// The bot may enter now.
   static var gateOpen: LocalizedStringResource {
-    LocalizedStringResource("kit.entryGate.open", defaultValue: "Gate open", bundle: bundle)
+    LocalizedStringResource("kit.entryGate.open", defaultValue: "Entries open", bundle: bundle)
+  }
+  /// No entry now for an ordinary reason that passes by itself.
+  static var gateWaiting: LocalizedStringResource {
+    LocalizedStringResource("kit.entryGate.waiting", defaultValue: "No new entries", bundle: bundle)
+  }
+  /// The bot refuses entries for a reason that needs a look.
+  static var gateBlocked: LocalizedStringResource {
+    LocalizedStringResource("kit.entryGate.blocked", defaultValue: "Entries blocked", bundle: bundle)
   }
   /// The operator's entry stop is on.
   static var gatePaused: LocalizedStringResource {

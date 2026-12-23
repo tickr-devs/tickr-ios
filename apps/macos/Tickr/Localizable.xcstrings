@@ -8698,13 +8698,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entries wait"
+            "value" : "No new entries"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entradas esperan"
+            "value" : "Sin entradas nuevas"
           }
         }
       }
