@@ -20,6 +20,20 @@ final class CountingDialer: LiveDialer, Sendable {
   }
 }
 
+/// A device clock a test moves on by hand.
+final class MovingClock: Sendable {
+  /// A step the bot's clock takes notice of, inside the window its stamps count in, in seconds.
+  static let step = BotClock.windowSeconds / 2
+
+  private let time: Mutex<Date>
+
+  init(_ start: Date) { time = Mutex(start) }
+
+  var now: Date { time.withLock { $0 } }
+
+  func advance(_ seconds: TimeInterval) { time.withLock { $0 += seconds } }
+}
+
 /// A wire whose link is already lost.
 struct LostWire: LiveWire {
   func send(_ text: String) async throws { throw LiveEnd.lost }
@@ -103,28 +117,82 @@ final class RouteProtocol: URLProtocol {
   override func stopLoading() {}
 }
 
-/// Answers through `session`, every answer of `host` after `seconds`: a slow server.
+/// Holds a test server's answers back until the test lets them go: a slow server by the test's word,
+/// not by a clock that a busy machine outruns. A held answer waits also after its read was cancelled,
+/// as a real server's would.
+final class AnswerGate: Sendable {
+  private struct State {
+    var held: Bool
+    var waiting: [CheckedContinuation<Void, Never>] = []
+  }
+
+  private let state: Mutex<State>
+
+  init(held: Bool = true) { state = Mutex(State(held: held)) }
+
+  /// An answer goes out here: at once, or when `release()` lets it go.
+  func pass() async {
+    await withCheckedContinuation { answer in
+      let waits = state.withLock { state in
+        if state.held { state.waiting.append(answer) }
+        return state.held
+      }
+      if !waits { answer.resume() }
+    }
+  }
+
+  /// How long `reached()` waits for a read that never comes: it only bounds a failure, so it is far
+  /// longer than any machine needs for one that does.
+  static let patience: Duration = .seconds(60)
+
+  /// Returns once a read waits here; a read that never comes fails the test by name.
+  func reached(sourceLocation: SourceLocation = #_sourceLocation) async {
+    let deadline = ContinuousClock.now.advanced(by: Self.patience)
+    while state.withLock({ $0.waiting.isEmpty }) {
+      guard ContinuousClock.now < deadline else {
+        Issue.record("no read reached the gate", sourceLocation: sourceLocation)
+        return
+      }
+      await Task.yield()
+    }
+  }
+
+  /// Answers wait from now on.
+  func hold() { state.withLock { $0.held = true } }
+
+  /// The held answers go out, and later ones at once.
+  func release() {
+    let waiting = state.withLock { state in
+      defer { state.waiting = [] }
+      state.held = false
+      return state.waiting
+    }
+    for answer in waiting { answer.resume() }
+  }
+}
+
+/// Answers through `session`, every answer of `host` once `gate` lets it go: a slow server.
 struct SlowHost: APITransport {
   let host: String
-  let seconds: Double
+  let gate: AnswerGate
   let session: URLSession
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
-    if request.url?.host() == host { try await Task.sleep(for: .seconds(seconds)) }
+    if request.url?.host() == host { await gate.pass() }
     return try await session.data(for: request)
   }
 }
 
-/// Answers through `session`, every read of an older chart page (GET /chart with `before`) after
-/// `seconds`: a slow page while the chart goes on.
+/// Answers through `session`, every read of an older chart page (GET /chart with `before`) once
+/// `gate` lets it go: a slow page while the chart goes on.
 struct SlowOlderPages: APITransport {
-  let seconds: Double
+  let gate: AnswerGate
   let session: URLSession
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     let older = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?.queryItems?
       .contains { $0.name == "before" } ?? false
-    if older { try await Task.sleep(for: .seconds(seconds)) }
+    if older { await gate.pass() }
     return try await session.data(for: request)
   }
 }
@@ -276,14 +344,16 @@ struct AppModelTests {
   func lateBrokerAccountsAreDropped() async throws {
     let list = try Data(contentsOf: fixturesDir.appendingPathComponent("broker-accounts-v1.json"))
     RouteProtocol.routes.withLock { $0.byHost[Self.slowHost] = [Self.brokerAccountsPath: list] }
+    let gate = AnswerGate()
     Container.shared.apiClient.register { endpoint in
       APIClient(baseURL: endpoint.baseURL, token: endpoint.token,
-        transport: SlowHost(host: Self.slowHost, seconds: Self.slowAnswerSeconds, session: RouteProtocol.session()))
+        transport: SlowHost(host: Self.slowHost, gate: gate, session: RouteProtocol.session()))
     }
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     let late = Task { await model.refreshBrokerAccounts() }
-    try await Task.sleep(for: .seconds(Self.slowAnswerSeconds / 2))
+    await gate.reached()
     model.connect(to: try #require(URL(string: "http://localhost:8766")))
+    gate.release()
     await late.value
     #expect(model.brokerAccounts == nil, "the old server's list replaced the new one's")
   }
@@ -314,6 +384,21 @@ struct AppModelTests {
     let served = try WireTime("2026-11-16T15:00:02.123Z").date
     #expect(abs(model.botNow.timeIntervalSince(served)) < 1)
     #expect(model.isLive)
+  }
+
+  @Test("While the tour runs the bot's clock stands with the moment it serves")
+  func tourHoldsTheBotClock() async throws {
+    let clock = MovingClock(try WireTime("2026-11-16T15:00:00.000Z").date)
+    Container.shared.now.register { { clock.now } }
+    let tour = Tour(enabled: false)
+    Container.shared.tour.register { tour }
+    tour.replay()
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let held = model.botNow
+    clock.advance(MovingClock.step)
+    await model.refreshStatus()
+    #expect(abs(model.botNow.timeIntervalSince(held)) < 1)
   }
 
   @Test("The session strip's stripes drift only while the bot runs with live, fresh status")
@@ -567,21 +652,22 @@ struct AppModelTests {
   func lateAnswerFromTheOldServerIsDropped() async throws {
     let stale = try Self.status(botState: "running", stale: true)
     RouteProtocol.routes.withLock { $0.byHost[Self.slowHost] = ["/status": stale] }
+    let gate = AnswerGate()
     Container.shared.apiClient.register { endpoint in
       APIClient(baseURL: endpoint.baseURL, token: endpoint.token,
-        transport: SlowHost(host: Self.slowHost, seconds: Self.slowAnswerSeconds, session: RouteProtocol.session()))
+        transport: SlowHost(host: Self.slowHost, gate: gate, session: RouteProtocol.session()))
     }
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     let late = Task { await model.refreshStatus() }
-    try await Task.sleep(for: .seconds(Self.slowAnswerSeconds / 2))
+    await gate.reached()
     model.connect(to: try #require(URL(string: "http://localhost:8766")))
+    gate.release()
     #expect(await late.value == false)
     #expect(model.response?.stale != true, "the old server's stale status replaced the new one's")
   }
 
-  /// The old server of the switch test, and how long its answers take, in seconds.
+  /// The old server of the switch tests.
   static let slowHost = "127.0.0.1"
-  static let slowAnswerSeconds = 0.4
 
   /// Commands sent so far (each POST carries one idempotency key).
   static func sentCount() -> Int { RouteProtocol.routes.withLock { $0.idempotencyKeys.count } }
@@ -674,23 +760,43 @@ struct AppModelTests {
     #expect(Self.sentCount() == 1)
   }
 
-  @Test("Leave open is taken at once, also from a finger that repeats the hold: it only stops the bot")
-  func repeatedHoldMayLeaveOpen() async throws {
+  @Test("Leave open takes a short tap at once, also on the held spot; the hold repeated there is asked again",
+    arguments: [true, false])
+  func repeatedHoldMayLeaveOpen(short: Bool) async throws {
     RouteProtocol.routes.withLock { $0.bodies["/commands/stop-bot"] = try? Data(contentsOf:
       fixturesDir.appendingPathComponent("command-accepted-v1.json")) }
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     await model.refreshStatus()
     let holds = Container.shared.holdGuard()
     let point = CGPoint(x: 20, y: 40)
-    holds.fingerLanded(at: .now, on: point)
+    let landed = Date.now.addingTimeInterval(short ? 0 : -Tokens.Hold.shortTapSeconds)
+    let before = landed.addingTimeInterval(-Tokens.Hold.settleSeconds)
+    holds.fingerLanded(at: before, on: point)
+    holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: before)
+    model.press(.stopBot, in: .window, held: true)
+    let question = try #require(model.confirming)
+    holds.fingerLifted(at: before)
+    holds.fingerLanded(at: landed, on: point)
+    let send = model.accept(question, mode: .leaveOpen)
+    #expect((send != nil) == short)
+    await send?.value
+    #expect(Self.sentCount() == (short ? 1 : 0))
+    if !short { #expect(try await Self.askedAgain(model)?.stop == question.stop) }
+  }
+
+  @Test("A key that answers Leave open right after the hold sends nothing: the question is asked again")
+  func keyRepeatsHoldOnLeaveOpen() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let holds = Container.shared.holdGuard()
+    holds.keyPressed(at: .now)
     holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: .now)
     model.press(.stopBot, in: .window, held: true)
     let question = try #require(model.confirming)
-    holds.fingerLifted(at: .now)
-    holds.fingerLanded(at: .now, on: point)
-    let send = try #require(model.accept(question, mode: .leaveOpen))
-    await send.value
-    #expect(Self.sentCount() == 1)
+    holds.keyPressed(at: .now)
+    #expect(model.accept(question, mode: .leaveOpen) == nil)
+    #expect(try await Self.askedAgain(model)?.stop == question.stop)
+    #expect(Self.sentCount() == 0)
   }
 
   /// How often, and how many times at most, the test looks for the question asked again.
@@ -1012,17 +1118,19 @@ struct AppModelTests {
   @Test("An older page whose paging moved during its read is dropped")
   func olderPageAfterThePagingMoved() async throws {
     let chart = try await pagedChart()
+    let gate = AnswerGate()
     Container.shared.apiClient.register { endpoint in
       APIClient(baseURL: endpoint.baseURL, token: endpoint.token,
-        transport: SlowOlderPages(seconds: Self.slowAnswerSeconds, session: RouteProtocol.session()))
+        transport: SlowOlderPages(gate: gate, session: RouteProtocol.session()))
     }
     let moved = try Self.rangePage(Self.newestStarts, before: nil, nextBefore: Self.olderBefore)
     let late = Task { await chart.loadOlder(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays) }
-    try await Task.sleep(for: .seconds(Self.slowAnswerSeconds / 2))
+    await gate.reached()
     RouteProtocol.routes.withLock { $0.bodies["/chart"] = moved }
     await chart.loadRange(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays)
     let shown = chart.rangeChart
     #expect(shown?.nextBefore == (try WireDate(Self.olderBefore)))
+    gate.release()
     await late.value
     #expect(chart.rangeChart == shown, "a page for the old paging went in front")
   }
@@ -1034,6 +1142,7 @@ struct AppModelTests {
     #expect(chart.plot(timeframe: .m1) == nil)
     await chart.load(endpoint: APIClient.Endpoint(baseURL: APIClient.defaultBaseURL), symbol: "ABCD", day: day)
     let first = try #require(chart.plot(timeframe: .m1))
+    #expect(chart.holds("ABCD") && !chart.holds("WXYZ"), "one symbol's candles under another's name")
     #expect(chart.plot(timeframe: .m1)?.revision == first.revision)
     await chart.load(endpoint: APIClient.Endpoint(baseURL: APIClient.defaultBaseURL), symbol: "ABCD", day: day)
     #expect(chart.revision == first.revision, "the same bars read again must not redraw the chart")

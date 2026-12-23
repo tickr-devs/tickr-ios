@@ -18,6 +18,8 @@ struct HoldCount {
   var accepts: () -> Bool = { true }
   /// A finger landed (true) or left, whatever it does.
   var touched: (Bool) -> Void = { _ in }
+  /// The press that begins now is a key's: it has no place on the screen.
+  var keyed: () -> Void = {}
   var ignored: () -> Void = {}
   var began: () -> Void = {}
   let action: () -> Void
@@ -83,6 +85,7 @@ private struct HoldKeys: ViewModifier {
         switch press.phase {
         case .down:
           guard keyHold == nil else { return .handled }
+          count.keyed()
           count.start()
           let seconds = count.seconds
           keyHold = Task {
