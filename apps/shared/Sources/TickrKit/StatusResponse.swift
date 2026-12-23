@@ -72,6 +72,22 @@ public struct StatusResponseV1: Codable, Hashable, Sendable {
     }
   }
 
+  /// The bot said "stopped" and no run was due after that: `stopped` is the last status a run
+  /// writes, so its age says nothing. After the operator's stop no run is due until Start (the
+  /// schedule is then unknown with that cause). A run that should have started since the stop, or
+  /// a schedule unknown for another cause, is not covered: that silence keeps its alarm.
+  public var restsStopped: Bool {
+    guard let status, status.botState == .stopped else { return false }
+    guard let schedule else {
+      return scheduleCauseCodes.contains { $0.code == ProseReason.operatorStopped.rawValue }
+    }
+    guard schedule.expectedRunning else { return schedule.nextStartAt.date > servedAt.date }
+    return schedule.runStartedAt.map { $0.date <= status.writtenAt.date } ?? false
+  }
+
+  /// The status is old and the bot did not say it stopped: it may be down.
+  public var silent: Bool { stale && !restsStopped }
+
   /// Why the bot's status is unavailable, in the person's language (the bot's words for an unknown code).
   public var unavailableCauseText: String? { ApiText.prose(unavailableCauseCodes, text: unavailableCause) }
 
