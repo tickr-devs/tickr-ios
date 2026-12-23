@@ -13,6 +13,10 @@ on:
     workflows: [macos-app, ios-app, apps-queue]
     types: [completed]
 permissions: {}
+defaults:
+  run:
+    # Named, so that it runs with `pipefail`: a failed API call fails the step, never answers it.
+    shell: bash
 env:
   GH_REPO: ${{ github.repository }}
   GH_TOKEN: ${{ github.token }}
@@ -97,7 +101,7 @@ jobs:
       ${{ needs.look.outputs.no-machine == 'true'
       && github.event.workflow_run.event == 'merge_group' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 70
     permissions:
       actions: read
       pull-requests: read
@@ -114,32 +118,47 @@ jobs:
             exit 1
           fi
           pr=${BASH_REMATCH[1]}
+          # The entry leaves the queue only after its run has ended, and may have to wait for the
+          # entries ahead of it, so this waits up to an hour (the queue's own limit for a check).
+          deadline=$((SECONDS + 3600))
+          while :; do
+            last=$(gh api --paginate "repos/$GH_REPO/issues/$pr/timeline?per_page=100" \
+              --jq '.[] | select(.event | test("_merge_queue$")) | "\(.event) \(.created_at)"' | tail -1)
+            [[ "$last" == added_to_merge_queue* && "${last#* }" < "$RUN_CREATED" ]] || break
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::warning::#$pr is still in the queue after an hour; it was not put back"
+              exit 0
+            fi
+            sleep 30
+          done
+          if [[ "$last" == added_to_merge_queue* ]]; then
+            echo "#$pr was put back by someone else at ${last#* }"
+            exit 0
+          fi
           since=$(date -u -d "-$QUEUE_HOURS hours" +%Y-%m-%dT%H:%M:%SZ)
-          requests=$(gh api -X GET "repos/$GH_REPO/actions/workflows/apps-queue.yml/runs" \
+          runs=$(gh api -X GET "repos/$GH_REPO/actions/workflows/apps-queue.yml/runs" \
             -f event=merge_group -f created=">=$since" -F per_page=100 \
-            | jq --arg part "/pr-$pr-" '[.workflow_runs[]
-                | select((.head_branch | contains($part)) and .conclusion != "success")] | length')
+            | jq --arg part "/pr-$pr-" '[.workflow_runs[] | select(.head_branch | contains($part))]
+                | sort_by(.created_at)')
+          # A change ahead in the queue gives the entry a new run; only the last one says why it left.
+          if [ "$(jq -r '.[-1].id' <<< "$runs")" != "$RUN_ID" ]; then
+            echo "#$pr has a newer queue run, which decides"
+            exit 0
+          fi
+          requests=$(jq '[.[] | select(.conclusion != "success")] | length' <<< "$runs")
           if [ "$requests" -ge "$MOST_REQUESTS" ]; then
             echo "::warning::#$pr left the queue $requests times in $QUEUE_HOURS hours; not put back"
             exit 0
           fi
-          # GitHub takes the entry out shortly after the run ends; before that it would count as
-          # queued already. A pull request put back by someone else meanwhile is left alone.
-          for _ in $(seq 1 20); do
-            last=$(gh api --paginate "repos/$GH_REPO/issues/$pr/timeline?per_page=100" \
-              --jq '.[] | select(.event | test("_merge_queue$")) | "\(.event) \(.created_at)"' | tail -1)
-            [[ "$last" == added_to_merge_queue* && "${last#* }" < "$RUN_CREATED" ]] || break
-            sleep 10
-          done
-          if [[ "$last" != removed_from_merge_queue* ]]; then
-            echo "#$pr is in the queue; nothing to do"
-            exit 0
-          fi
           head=$(gh api "repos/$GH_REPO/pulls/$pr" \
             --jq 'select(.state == "open" and (.draft | not)) | .head.sha')
-          approved=$(gh api --paginate "repos/$GH_REPO/pulls/$pr/reviews?per_page=100" \
-            --jq '.[] | select(.state == "APPROVED") | .commit_id')
-          if [ -z "$head" ] || ! grep -qx "$head" <<< "$approved"; then
+          # Each reviewer's last word on that commit: one approval at least, and no request for
+          # changes. A comment is no verdict.
+          approved=$(gh api --paginate --slurp "repos/$GH_REPO/pulls/$pr/reviews?per_page=100" \
+            | jq --arg head "$head" '[add[] | select(.commit_id == $head and .state != "COMMENTED")]
+                | group_by(.user.login) | map(max_by(.submitted_at).state)
+                | any(. == "APPROVED") and all(. != "CHANGES_REQUESTED")')
+          if [ -z "$head" ] || [ "$approved" != true ]; then
             echo "#$pr is closed, a draft, or its newest commit is not approved; not put back"
             exit 0
           fi
