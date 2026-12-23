@@ -368,13 +368,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Daily reminder: you stopped the bot or paused entries"
+            "value" : "Daily reminder: the bot is stopped or entries are paused"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recordatorio diario: detuviste el bot o pausaste las entradas"
+            "value" : "Recordatorio diario: el bot está detenido o las entradas están en pausa"
           }
         }
       }
