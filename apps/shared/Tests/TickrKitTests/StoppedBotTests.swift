@@ -37,7 +37,7 @@ struct StoppedBotTests {
 
   static func headline(_ response: StatusResponseV1) -> Headline {
     Headline.make(response: response, readFailed: false,
-      run: BotRun.make(response: response, staleSeconds: staleSeconds, now: later), now: later)
+      run: BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: later), now: later)
   }
 
   @Test("The operator's stop, with positions left open or none: its own words, never the alarm",

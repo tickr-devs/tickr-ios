@@ -90,7 +90,7 @@ private struct PlannedCard: View {
 /// Whether the bot may open a position now: allowed; waiting for an ordinary reason that passes
 /// on its own (calm); blocked for a reason the operator should look at; or unknown, since a silent
 /// bot's last status allows nothing now. Read by the loss card's pill.
-private enum EntryGate: Hashable {
+enum RiskEntryGate: Hashable {
   case allowed, waiting, blocked, unknown
 
   /// `stands`: the bot wrote the status lately; `rests`: it is off by its schedule, so an old
@@ -202,7 +202,7 @@ private struct LossRoomCard: View {
         .foregroundStyle(Palette.textQuaternary)
         .plainTip(L10n.Risk.lossRoomNote)
         .accessibilityLabel(Text(L10n.Risk.lossRoomNote))
-      let gate = EntryGate(model.status, stands: model.standingStatus != nil, rests: model.restsBySchedule)
+      let gate = RiskEntryGate(model.status, stands: model.standingStatus != nil, rests: model.restsBySchedule)
       // Why entries wait or are blocked, in the bot's words, on hover; with no status of now, why
       // there is none.
       StatusPill(gate.entriesTitle, tone: gate.tone, live: gate == .allowed, event: gate)
@@ -405,7 +405,34 @@ private enum FenceGroup: CaseIterable, Identifiable {
   }
 }
 
-/// "Broker check": whether the broker's positions and orders match the bot's records, big;
+/// Whether the broker's account matches the bot's records now.
+enum BrokerVerdict: Equatable {
+  case matches, mismatch, unknown
+
+  /// `stands`: the account's read and the bot's status are both of now. A match in an old read may
+  /// no longer hold; a mismatch stays one until a read says otherwise.
+  init(matches: Bool, stands: Bool) {
+    self = !matches ? .mismatch : stands ? .matches : .unknown
+  }
+
+  var title: LocalizedStringResource {
+    switch self {
+    case .matches: L10n.Risk.matches
+    case .mismatch: L10n.Risk.mismatch
+    case .unknown: L10n.Risk.entriesUnknown
+    }
+  }
+
+  var color: Color {
+    switch self {
+    case .matches: Palette.profitText
+    case .mismatch: Palette.lossText
+    case .unknown: Palette.textQuaternary
+    }
+  }
+}
+
+/// "Broker check": whether the broker's positions, orders and stops match the bot's records, big;
 /// how many stops cover the positions and when the bot reads the broker next (GET /jobs); then the
 /// safety stops (fences) in one line that opens to every kind with its state.
 private struct ReconciliationCard: View {
@@ -495,18 +522,23 @@ private struct ReconciliationCard: View {
     return max(0, next.timeIntervalSince(now).rounded())
   }
 
+  private func symbol(_ verdict: BrokerVerdict) -> String {
+    switch verdict {
+    case .matches: Self.checkSymbol
+    case .mismatch: Self.crossSymbol
+    case .unknown: Self.clockSymbol
+    }
+  }
+
   @ViewBuilder private var checks: some View {
     if let response = model.account {
-      let matches = response.account.matchesRecords
-      // A match in an old read may no longer hold; a mismatch stays one until a read says otherwise.
-      let unknown = matches && !stands
-      let color = unknown ? Palette.textQuaternary : matches ? Palette.profitText : Palette.lossText
+      let verdict = BrokerVerdict(matches: response.account.matchesRecords, stands: stands)
       // The verdict big, in its colour, then what it covers.
       HStack(spacing: Tokens.Space.s) {
-        glyph(unknown ? Self.clockSymbol : matches ? Self.checkSymbol : Self.crossSymbol, color: color)
-        Text(unknown ? L10n.Risk.entriesUnknown : matches ? L10n.Risk.matches : L10n.Risk.mismatch)
+        glyph(symbol(verdict), color: verdict.color)
+        Text(verdict.title)
           .font(Tokens.Typography.figure)
-          .foregroundStyle(color)
+          .foregroundStyle(verdict.color)
       }
       .accessibilityElement(children: .combine)
       Text(L10n.Risk.checkCovers)
@@ -522,8 +554,7 @@ private struct ReconciliationCard: View {
       check(nil, Text(model.accountError == nil ? L10n.Risk.accountReading : L10n.Risk.accountUnavailable))
     }
     if let status = model.status, !status.positions.isEmpty {
-      // A position the bot is selling counts as looked after: its stop is off on purpose.
-      let covered = status.positions.filter { status.isCovered($0) }.count
+      let covered = status.positions.filter { $0.stop.state.isProtected }.count
       let all = covered == status.positions.count
       check(all && !stands ? nil : all, Text(L10n.Risk.stopsCover(covered, status.positions.count)))
     }

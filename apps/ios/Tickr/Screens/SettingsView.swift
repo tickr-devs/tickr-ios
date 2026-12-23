@@ -128,33 +128,19 @@ struct SettingsView: View {
     }
   }
 
-  /// The bot's state as the card's row says it. A bot that went silent is never called running on
-  /// its last word: off by its schedule, or not reporting. A stopped bot writes no more statuses,
-  /// so its last one still holds.
-  private func stateSaid(_ status: StatusV1) -> (title: String, tone: Tone) {
-    // Only its first letter is a capital: "En marcha", not "En Marcha".
-    let state = String(localized: status.botState.title)
-    let title = state.prefix(1).localizedUppercase + state.dropFirst()
-    guard status.botState != .stopped else { return (title, .neutral) }
-    if let calm = model.botRun?.shortText { return (calm, .neutral) }
-    guard model.response?.stale == false else { return (String(localized: L10n.Settings.notReported), .warning) }
-    guard status.botState == .running else { return (title, .neutral) }
-    return (title, status.entryStop ? .warning : .profit)
-  }
-
   /// The bot as on the design: its state with what it holds and a Stop that opens bot control
   /// (where the stop is confirmed), the configuration file, then the trading gate and strategy.
   private func botCard(_ status: StatusV1) -> some View {
     SettingsCard(L10n.Settings.bot) {
       let running = status.botState == .running
       let paused = running && status.entryStop
-      let said = stateSaid(status)
+      let said = BotStateSaid.of(status, run: model.botRun, fresh: model.isFresh)
       // The state as a row's title, in sentence case ("Running"); amber with entries paused, which
       // its line says ("1 open · new entries paused", board PCalSettings): a longer title stacked
       // the row.
       SettingsRow(Text(verbatim: said.title), systemImage: Self.stateSymbol, tone: said.tone) {
         StatusPill(verbatim: said.title, tone: said.tone == .profit ? .accent : said.tone,
-          live: running && model.response?.stale == false, event: status.botState)
+          live: running && model.isFresh, event: status.botState)
       } subtitle: {
         let holds = status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count)
         Text(paused ? CommandCardText.pausedLine(String(localized: holds)) : holds)
@@ -269,5 +255,23 @@ struct SettingsView: View {
     if model.botRun?.calm == true { return (L10n.Settings.connected, .profit) }
     if model.status == nil || model.response?.silent == true { return (L10n.Settings.notCurrent, .warning) }
     return (L10n.Settings.connected, .profit)
+  }
+}
+
+/// The bot's state as the Settings card's row says it. A bot nobody hears from now is never called
+/// running on its last word: off by its schedule, or not reporting. A stopped bot writes no more
+/// statuses, so its last one still holds.
+struct BotStateSaid: Equatable {
+  let title: String
+  let tone: Tone
+
+  /// `run`: the bot's run by its schedule; `fresh`: the last read succeeded and the status is current.
+  static func of(_ status: StatusV1, run: BotRun?, fresh: Bool) -> BotStateSaid {
+    let title = String(localized: status.botState.title).localizedCapitalized
+    guard status.botState != .stopped else { return BotStateSaid(title: title, tone: .neutral) }
+    if let calm = run?.shortText { return BotStateSaid(title: calm, tone: .neutral) }
+    guard fresh else { return BotStateSaid(title: String(localized: L10n.Settings.notReported), tone: .warning) }
+    guard status.botState == .running else { return BotStateSaid(title: title, tone: .neutral) }
+    return BotStateSaid(title: title, tone: status.entryStop ? .warning : .profit)
   }
 }
