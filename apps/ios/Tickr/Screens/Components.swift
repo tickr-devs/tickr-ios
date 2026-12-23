@@ -177,9 +177,6 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
           content
             .linkDownDimmed(enabled: dimsContent)
         }
-        // The whole width, whatever is in it: with nothing to show yet the screen's background
-        // would otherwise shrink to the content.
-        .frame(maxWidth: .infinity, alignment: .leading)
         // The gap from the bar to the first card: never less than under the old title row.
         .padding(.top, ScreenBarMetrics.gapBelow)
         .padding(.horizontal, Tokens.Space.l)
@@ -273,20 +270,6 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
         }
         .sharedBackgroundVisibility(.hidden)
       }
-  }
-}
-
-/// A tab without a bot status to show anything from: why, in Home's words; the quiet outline while
-/// the link is down, when the connection's own state speaks.
-struct NoStatusCard: View {
-  @Environment(AppModel.self) private var model
-  let title: LocalizedStringResource
-
-  var body: some View {
-    UnavailableState(title, message: L10n.Control.unknown, cause: model.headline.text)
-      .padding(Tokens.Space.l)
-      .tickrCard()
-      .rise()
   }
 }
 
