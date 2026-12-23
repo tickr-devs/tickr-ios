@@ -6621,23 +6621,6 @@
         }
       }
     },
-    "lab.replayR" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ R"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ R"
-          }
-        }
-      }
-    },
     "lab.replayRunAgain" : {
       "extractionState" : "manual",
       "localizations" : {
