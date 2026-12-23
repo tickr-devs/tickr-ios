@@ -66,7 +66,7 @@ struct StopChoicePane: View {
   ) -> some View {
     let phase = model.phase(command)
     return ActionCard(Text(title), done: Text(done), consequence: Text(detail), symbol: symbol, tone: tone,
-      press: press, phase: phase) { send(command) }
+      press: press, phase: phase, takesRepeat: command == .stopBotMode(.leaveOpen)) { send(command) }
       .disabled(phase == .ready && !model.canCommand)
   }
 }

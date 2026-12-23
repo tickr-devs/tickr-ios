@@ -239,12 +239,17 @@ final class HoldPlace {
   /// Whether a press that begins now is meant for this card: the finger aimed at it (`CardAim`),
   /// and it repeats no hold of another (`HoldGuard.allows`). Judged by the moment the finger
   /// landed: inside a scrolling page the card learns of it a little later.
-  func allows() -> Bool {
+  /// `takesRepeat`: the card does no more than the hold just before it asked, so a finger that
+  /// repeats that hold is welcome; it only has to land on the card once it stood there a moment.
+  func allows(takesRepeat: Bool = false) -> Bool {
     let now = Date.now
     let finger = holds.finger(at: now)
     let pressed = finger?.at ?? now
-    let point = finger.flatMap { local?($0.point) }
-    return aim.takes(point.map { CGPoint(x: frame.minX + $0.x, y: frame.minY + $0.y) }, in: frame, at: pressed)
+    let point = finger.flatMap { local?($0.point) }.map { CGPoint(x: frame.minX + $0.x, y: frame.minY + $0.y) }
+    if takesRepeat {
+      return point.map(frame.contains) != false && pressed.timeIntervalSince(since) >= Tokens.Hold.settleSeconds
+    }
+    return aim.takes(point, in: frame, at: pressed)
       && holds.allows(card, in: frame, of: window, placed: placed, since: since, at: pressed)
   }
   func touched(down: Bool) { holds.touched(card, in: frame, of: window, down: down, at: .now) }

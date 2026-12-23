@@ -36,6 +36,7 @@ public struct ActionCard: View {
   let content: ActionCardContent
   let press: Press
   let phase: Phase
+  let takesRepeat: Bool
   let action: () -> Void
 
   /// - Parameters:
@@ -44,14 +45,17 @@ public struct ActionCard: View {
   ///   - consequence: one line on what it does, as "Positions stay at the broker with their stops".
   ///   - symbol: the SF Symbol on the tile.
   ///   - tone: the card's colour, by meaning (see the type's description).
+  ///   - takesRepeat: a tap card that only does what the hold just before it asked ("Leave open"
+  ///     after Stop): a finger that repeats that hold is taken at once.
   public init(
     _ title: Text, done: Text, consequence: Text, symbol: String, tone: Tone, press: Press = .tap,
-    phase: Phase = .ready, action: @escaping () -> Void
+    phase: Phase = .ready, takesRepeat: Bool = false, action: @escaping () -> Void
   ) {
     content = ActionCardContent(title: title, done: done, consequence: consequence, symbol: symbol, tone: tone,
       held: press != .tap)
     self.press = press
     self.phase = phase
+    self.takesRepeat = takesRepeat
     self.action = action
   }
 
@@ -59,7 +63,7 @@ public struct ActionCard: View {
     Group {
       switch press {
       case .tap:
-        ActionCardTap(content: content, phase: phase, action: action)
+        ActionCardTap(content: content, phase: phase, takesRepeat: takesRepeat, action: action)
       case .hold(let seconds):
         ActionCardHold(content: content, phase: phase, seconds: seconds, action: action)
       }
