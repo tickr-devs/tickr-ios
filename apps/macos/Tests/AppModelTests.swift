@@ -358,7 +358,7 @@ struct AppModelTests {
     #expect(model.brokerAccounts == nil, "the old server's list replaced the new one's")
   }
 
-  @Test("The broker account's hold card is ready, then done once its choice is queued; another account's stays ready")
+  @Test("The broker account's hold card waits for the bot once its choice is queued; another account's stays ready")
   func chooseAccountPhase() async throws {
     RouteProtocol.routes.withLock { $0.bodies["/commands/choose-account"] = try? Data(contentsOf:
       fixturesDir.appendingPathComponent("command-accepted-v1.json")) }
@@ -368,7 +368,7 @@ struct AppModelTests {
     #expect(model.phase(of: chosen) == .ready)
     await model.send(chosen, title: "Choose")
     #expect(Self.sentCount() == 1)
-    #expect(model.phase(of: chosen) == .done)
+    #expect(model.phase(of: chosen) == .loading)
     #expect(model.phase(of: .chooseAccount("handle-b")) == .ready)
   }
 
@@ -968,7 +968,8 @@ struct AppModelTests {
     await model.refreshStatus()
     #expect(model.canStartBot && !model.canStopBot)
     await model.startBot()
-    #expect(model.botStart == .accepted(stopCleared: true))
+    #expect(model.startCard.phase == .loading, "accepted is not started: the bot has not said it runs")
+    #expect(!model.canStartBot, "a start on its way is not asked again")
     #expect(RouteProtocol.routes.withLock { $0.idempotencyKeys }.count == 1)
   }
 
