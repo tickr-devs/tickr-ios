@@ -4,8 +4,9 @@ import Synchronization
 /// Keeps every screen from asking GET /chart again while the bot's market data refuses it.
 /// A 503 (market data off or not ready) or a 429 (the chart's request budget is spent) holds
 /// GET /chart at that bot's address until the bot's `Retry-After` (at most
-/// `ReadFailure.longestWaitSeconds`), else for a wait that doubles with each refusal: the screens get the same refusal without a request, so they show and fall
-/// back exactly as they did (the position cards and today's chart read the capture, GET /bars).
+/// `ReadFailure.longestWaitSeconds`), else for a wait that doubles with each refusal: the screens get
+/// the same refusal without a request, so they show and fall back exactly as they did (the position
+/// cards and today's chart read the capture, GET /bars).
 /// The first answer after the wait ends it. One per app run (`Container.marketDataWait`), shared
 /// by the Chart, the position cards and the Symbols detail, which all read the same symbols.
 public final class MarketDataWait: Sendable {
