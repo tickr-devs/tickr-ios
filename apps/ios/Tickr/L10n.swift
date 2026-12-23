@@ -1243,10 +1243,6 @@ enum L10n {
     static var sortSymbol: LocalizedStringResource {
       LocalizedStringResource("watching.sortSymbol", defaultValue: "Symbol", bundle: L10n.bundle)
     }
-    /// Sort: oldest quote first.
-    static var sortQuoteAge: LocalizedStringResource {
-      LocalizedStringResource("watching.sortQuoteAge", defaultValue: "Quote age", bundle: L10n.bundle)
-    }
     /// Sort: latest decision first.
     static var sortLatest: LocalizedStringResource {
       LocalizedStringResource("watching.sortLatest", defaultValue: "Latest", bundle: L10n.bundle)
