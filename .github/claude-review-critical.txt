@@ -25,6 +25,8 @@ apps/shared/Sources/TickrKit/OperatorCommand.swift
 apps/shared/Sources/TickrKit/APITransport.swift
 apps/shared/Sources/TickrKit/AppForeground.swift
 apps/shared/Sources/TickrKit/CommandSend.swift
+# The bot's risk limits and hours: which change asks for the owner check, and its send.
+apps/shared/Sources/TickrKit/TradingRule*
 # The owner check in front of commands.
 *Biometrics*
 apps/macos/Tickr/MacOwner.swift

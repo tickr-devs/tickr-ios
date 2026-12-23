@@ -1,8 +1,9 @@
+import CoreGraphics
 import FactoryTesting
 import Foundation
 import Synchronization
 import Testing
-import TickrDesign
+@testable import TickrDesign
 import TickrKit
 @testable import TickrScreens
 
@@ -647,6 +648,55 @@ struct AppModelTests {
     #expect(Self.sentCount() == 1)
     #expect(RouteProtocol.routes.withLock { $0.paths }.filter { $0 == "/commands/stop-bot" }.count == 1)
   }
+
+  @Test("An answer that only repeats the hold sends nothing and the question comes back; a meant one sends")
+  func repeatedHoldAsksAgain() async throws {
+    RouteProtocol.routes.withLock { $0.bodies["/commands/stop-bot"] = try? Data(contentsOf:
+      fixturesDir.appendingPathComponent("command-accepted-v1.stop-close-and-stop.json")) }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let holds = Container.shared.holdGuard()
+    let card = CGRect(x: 0, y: 0, width: 300, height: 80)
+    holds.fingerLanded(at: .now, on: CGPoint(x: 20, y: 40))
+    holds.held(UUID(), in: card, at: .now)
+    model.press(.stopBot, in: .window, held: true)
+    let question = try #require(model.confirming)
+    holds.fingerLifted(at: .now)
+    holds.fingerLanded(at: .now, on: CGPoint(x: 25, y: 45))
+    #expect(model.accept(question, mode: .closeAndStop) == nil, "the finger only repeats the hold")
+    #expect(model.confirming == nil, "its alert closes")
+    for _ in 0..<Self.askAgainPolls where model.confirming == nil { try await Task.sleep(for: Self.askAgainPoll) }
+    let again = try #require(model.confirming, "and is asked again")
+    #expect(again != question && again.stop == question.stop)
+    #expect(Self.sentCount() == 0)
+    holds.fingerLanded(at: .now, on: CGPoint(x: 25, y: 400))
+    let send = try #require(model.accept(again, mode: .closeAndStop), "an answer elsewhere is meant")
+    await send.value
+    #expect(Self.sentCount() == 1)
+  }
+
+  @Test("Leave open is taken at once, also from a finger that repeats the hold: it only stops the bot")
+  func repeatedHoldMayLeaveOpen() async throws {
+    RouteProtocol.routes.withLock { $0.bodies["/commands/stop-bot"] = try? Data(contentsOf:
+      fixturesDir.appendingPathComponent("command-accepted-v1.json")) }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let holds = Container.shared.holdGuard()
+    let point = CGPoint(x: 20, y: 40)
+    holds.fingerLanded(at: .now, on: point)
+    holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: .now)
+    model.press(.stopBot, in: .window, held: true)
+    let question = try #require(model.confirming)
+    holds.fingerLifted(at: .now)
+    holds.fingerLanded(at: .now, on: point)
+    let send = try #require(model.accept(question, mode: .leaveOpen))
+    await send.value
+    #expect(Self.sentCount() == 1)
+  }
+
+  /// How often, and how many times at most, the test looks for the question asked again.
+  static let askAgainPoll = Duration.milliseconds(50)
+  static let askAgainPolls = 100
 
   /// A model with a current status and a flatten question open in `place`.
   static func modelAsking(in place: CommandPlace = .window) async throws -> AppModel {
