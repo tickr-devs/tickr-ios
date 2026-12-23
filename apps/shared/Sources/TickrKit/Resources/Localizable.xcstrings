@@ -11568,6 +11568,23 @@
         }
       }
     },
+    "kit.headline.lastStatus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last status %@ ago"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último estado hace %@"
+          }
+        }
+      }
+    },
     "kit.headline.noBrokerAccount" : {
       "extractionState" : "manual",
       "localizations" : {
