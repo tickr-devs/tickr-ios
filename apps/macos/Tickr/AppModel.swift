@@ -1262,6 +1262,7 @@ public final class AppModel {
       let read = try await client.account()
       guard asked == link else { return }
       account = read
+      tradingRules.keep(read.account.limitsInForce)
       accountError = nil
     } catch {
       guard asked == link else { return }

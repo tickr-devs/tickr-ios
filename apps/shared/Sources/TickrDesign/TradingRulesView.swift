@@ -58,6 +58,9 @@ public struct TradingRulesView: View {
     self.openHistory = openHistory
   }
 
+  /// The dollars in force; the last ones read, as the rules beside them, while the bot is out of reach.
+  private var shownLimits: AccountLimitsInForce? { limits ?? (reachable ? nil : store.limits) }
+
   public var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
       if !reachable, let readAt = store.readAt {
@@ -82,7 +85,7 @@ public struct TradingRulesView: View {
       }
     }
     .sheet(item: $editing, onDismiss: closed) { rule in
-      TradingRuleSheet(rule: rule, store: store, hours: hours, limits: limits, reachable: reachable, owner: owner,
+      TradingRuleSheet(rule: rule, store: store, hours: hours, limits: shownLimits, reachable: reachable, owner: owner,
         actions: actions) {
         editing = nil
       }
@@ -176,7 +179,7 @@ public struct TradingRulesView: View {
 
   /// What the rule comes to now, a dash while the bot has not said it.
   private func inForce(_ rule: TradingRule, _ rules: TradingRules, _ value: RuleValue) -> String {
-    switch rules.inForce(rule, limits) {
+    switch rules.inForce(rule, shownLimits) {
     case .amount: rule.words(value)
     case .known(let amount): rule.words(.amount, amount)
     case .unknown: Money.missing
@@ -186,7 +189,8 @@ public struct TradingRulesView: View {
   /// The value VoiceOver reads: both figures, and what they come to.
   private func spoken(_ rule: TradingRule, _ rules: TradingRules, _ value: RuleValue) -> String {
     let words = rule.words(value)
-    guard let now = rules.inForceWords(rule, limits) else { return words }
+    // Without the bot a missing amount is the link's, which the screen says itself.
+    guard reachable || shownLimits != nil, let now = rules.inForceWords(rule, shownLimits) else { return words }
     return words + RuleWords.separator + now
   }
 
@@ -262,17 +266,20 @@ struct RuleRow<Title: View, Detail: View, Value: View>: View {
   let symbol: String
   let colour: Color
   let opens: Bool
+  /// The value stands under the name at every text size: one too long for the row's end.
+  let stacked: Bool
   let title: Title
   let detail: Detail
   let value: Value
 
   init(
-    symbol: String, colour: Color, opens: Bool, @ViewBuilder title: () -> Title, @ViewBuilder detail: () -> Detail,
-    @ViewBuilder value: () -> Value
+    symbol: String, colour: Color, opens: Bool, stacked: Bool = false, @ViewBuilder title: () -> Title,
+    @ViewBuilder detail: () -> Detail, @ViewBuilder value: () -> Value
   ) {
     self.symbol = symbol
     self.colour = colour
     self.opens = opens
+    self.stacked = stacked
     self.title = title()
     self.detail = detail()
     self.value = value()
@@ -288,12 +295,12 @@ struct RuleRow<Title: View, Detail: View, Value: View>: View {
         detail
           .font(Tokens.Typography.caption)
           .foregroundStyle(Palette.textTertiary)
-        if typeSize.isAccessibilitySize { figure }
+        if valueUnderName { figure }
       }
       .multilineTextAlignment(.leading)
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
-      if !typeSize.isAccessibilitySize { figure.fixedSize() }
+      if !valueUnderName { figure.fixedSize() }
       if opens {
         Image(systemName: Symbols.next)
           .font(Tokens.Typography.chevron)
@@ -304,6 +311,8 @@ struct RuleRow<Title: View, Detail: View, Value: View>: View {
     .padding(.vertical, Tokens.Space.s)
     .touchTarget()
   }
+
+  private var valueUnderName: Bool { stacked || typeSize.isAccessibilitySize }
 
   /// Largest text size the value follows: over it "Desactivado" broke inside the word on an iPhone.
   static var largestValue: DynamicTypeSize { .accessibility2 }

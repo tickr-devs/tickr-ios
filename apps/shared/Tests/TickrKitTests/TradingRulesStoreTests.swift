@@ -225,6 +225,23 @@ private final class RulesAnswers: APITransport {
     #expect(store.rules == nil)
   }
 
+  /// The dollars in force stay with the rules when the link goes; a change makes them old.
+  @Test func theKeptDollarsGoWithAChangeAndTheAddress() async throws {
+    let bot = RulesAnswers()
+    let store = TradingRulesStore()
+    await store.refresh(try client(bot))
+    store.keep(.unknown)
+    bot.state.withLock { $0.down = true }
+    await store.refresh(try client(bot))
+    #expect(store.limits == .unknown)
+    bot.state.withLock { $0.down = false }
+    #expect(await store.set(.dailyLoss, to: RuleValue(amount: 4000), client: try client(bot)) { .confirmed })
+    #expect(store.limits == nil)
+    store.keep(.unknown)
+    store.clear()
+    #expect(store.limits == nil)
+  }
+
   @Test func puttingBackSendsTheVersion() async throws {
     let rules = try Rules.read(["risk.planned_loss_usd": "50"], versions: [
       Rules.version(1, [.init("risk.planned_loss_usd", "40", "50", "written")]),
