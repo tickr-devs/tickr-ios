@@ -4,10 +4,12 @@ import TickrKit
 
 /// Open positions (IOS2Position board): one picker chip per position, then the selected one with
 /// its result big, its price against entry and stop, its protection (the broker stop, three
-/// figures, the steps behind "How it was protected ›") and its Close card, then Close all.
+/// figures, the steps behind "How it was protected ›") and its Close card. Close all, which is about
+/// no single position, stands in the title row beside the count.
 /// Prices come from the captured bars (`PositionsModel`), for display only.
 struct PositionsView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(AppModel.self) private var model
   @State private var prices = Container.shared.positionsModel()
   @State private var watching = Container.shared.watchingModel()
@@ -16,12 +18,20 @@ struct PositionsView: View {
     Screen(L10n.App.positions, tab: .positions) {
       // The slots in use, mono and dim at the end of the title row, as on the design.
       if model.isLive, let status = model.status, let limit = model.settings?.risk.maxOpenPositions {
-        Text(L10n.Positions.slots(status.positions.count, limit))
+        let count = status.positions.count
+        // Beside Close all the short form, so the row keeps room for the title once it scrolls up.
+        Text(barCloseAll ? L10n.Positions.count(count, limit) : L10n.Positions.slots(count, limit))
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
           .contentTransition(.numericText())
       }
+      if barCloseAll { closeAll.padding(.leading, Tokens.Space.xs) }
     } content: {
+      if closeAllShown {
+        // The largest text needs more room than the bar has: Close all opens the page instead.
+        if !barCloseAll { closeAll.frame(maxWidth: .infinity, alignment: .trailing) }
+        CommandNoteLine(.command(PositionsCloseAll.command))
+      }
       if !model.isLive {
         // A recorded day has no open positions: they are today's, live. What it watched follows.
         Text(L10n.Home.pastDayNote(DayText.day(model.shownDay.noonInNewYork)))
@@ -60,12 +70,9 @@ struct PositionsView: View {
               .id(position.symbol)
               .transition(.asymmetric(insertion: .moving(from: .trailing, reduceMotion: reduceMotion), removal: .opacity))
             PositionCloseCard(position: position)
+              // With one position open this card is what the tour's Close tip lights.
+              .background { if !closeAllShown { Color.clear.tourTarget(.closePositions) } }
               .rise(step: PositionDetail.Order.close.rawValue)
-          }
-          if model.closeAllStands {
-            PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
-              .tourTarget(.closePositions)
-              .rise(step: PositionDetail.Order.closeAll.rawValue)
           }
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
@@ -90,6 +97,21 @@ struct PositionsView: View {
     }
   }
 
+  /// Close all has its place: positions are open now, and it sells more than the one shown.
+  private var closeAllShown: Bool {
+    model.isLive && model.status?.positions.isEmpty == false && model.closeAllStands
+  }
+  /// It fits the title row.
+  private var barCloseAll: Bool { closeAllShown && !typeSize.isAccessibilitySize }
+
+  private var closeAll: some View {
+    PositionsCloseAll(positions: model.status.map { Board.positions($0) } ?? [],
+      marks: prices.marks.filter { model.isCurrent($0.value) })
+      // A bar item is offered almost no width: its own size, so its words never wrap there.
+      .fixedSize()
+      .tourTarget(.closePositions)
+  }
+
   /// Changes when the address, the session or the open positions change, restarting the reads.
   private var followKey: FollowKey {
     FollowKey(url: model.connection.url, day: model.status.map { WireDate(newYorkDateOf: $0.writtenAt.date) },
@@ -110,10 +132,10 @@ struct PositionsView: View {
   }
 }
 
-/// Close all under the positions (button library: a destructive card held 2 s), with their
-/// count and about what they are worth: POST /commands/emergency, which pauses entries, cancels
-/// the bot's working entry orders and closes every position it holds at market. The hold is the
-/// confirmation.
+/// Close all in the title row (button library: a small destructive card held 2 s): POST
+/// /commands/emergency, which cancels the bot's working entry orders and closes every position it
+/// holds at market. The hold is the confirmation; VoiceOver's question also says how many they are
+/// and about what they are worth.
 struct PositionsCloseAll: View {
   @Environment(AppModel.self) private var model
   let positions: [Position]
@@ -138,7 +160,8 @@ struct PositionsCloseAll: View {
       ActionCard(Text(CommandCardText.closeAllTitle(count)), done: Text(CommandCardText.closeAllDone),
         consequence: Text(CommandCardText.closeAllLine(Money.usd(Self.worth(positions, marks: marks)))),
         symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
-        phase: phase, busy: Text(sent.busyTitle), busyLine: Text(model.desk.line(sent))) {
+        phase: phase, busy: Text(sent.busyTitle), busyLine: Text(model.desk.line(sent)),
+        compact: Text(CommandCardText.closeAllShort)) {
         Task { await BotControl.send(Self.command, model: model) }
       }
       // It stays where it is while the bot already sells every position, and rests: a second close
@@ -245,7 +268,7 @@ private struct PositionChips: View {
 
 private struct PositionDetail: View {
   /// Order in which the blocks rise in (`rise(step:)`).
-  enum Order: Int { case chips = 1, title, levels, protection, close, closeAll, watching }
+  enum Order: Int { case chips = 1, title, levels, protection, close, watching }
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize

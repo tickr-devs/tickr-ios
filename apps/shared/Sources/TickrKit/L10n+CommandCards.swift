@@ -84,6 +84,10 @@ public enum CommandCardText {
   public static func closeAllTitle(_ count: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.closeAllTitle", defaultValue: "Close all \(count) positions", bundle: L10n.bundle)
   }
+  /// The same on its small button in the positions' header.
+  public static var closeAllShort: LocalizedStringResource {
+    LocalizedStringResource("kit.card.closeAllShort", defaultValue: "Close all", bundle: L10n.bundle)
+  }
   public static var closeAllDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.allClosed", defaultValue: "Positions closed", bundle: L10n.bundle)
   }

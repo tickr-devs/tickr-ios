@@ -356,7 +356,7 @@ public struct FollowedCard<Card: View>: View {
 }
 
 /// Why a command was not carried out, under the cards.
-private struct CommandNote: View {
+struct CommandNote: View {
   let text: String
 
   init(_ text: String) { self.text = text }

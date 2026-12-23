@@ -32,8 +32,8 @@ enum BotAction: Identifiable, Equatable {
     }
   }
 
-  /// The API command the action sends. Close all is the API's emergency command: entries paused,
-  /// the bot's working entry orders cancelled, every own position closed (docs/api.md).
+  /// The API command the action sends. Close all is the API's emergency command: the bot's
+  /// working entry orders cancelled, every own position closed (docs/api.md).
   var command: OperatorCommand {
     switch self {
     case .pauseEntries: return .entryStop(on: true)
@@ -274,6 +274,8 @@ struct BotCommandCard: View {
   var identifier: String?
   /// Where a position's close card stands (`CommandDesk.close`); nil for every other command.
   var close: CommandDesk.CloseCard?
+  /// The short title of a small card in a header; nil for a full one.
+  var compact: LocalizedStringResource?
 
   var body: some View {
     let words = words
@@ -284,7 +286,7 @@ struct BotCommandCard: View {
       ActionCard(Text(words.title), done: Text(words.done), consequence: Text(words.line), symbol: action.symbol,
         tone: action.tone, press: action.press, phase: phase,
         doneLine: doneLine.map { Text($0) }, busy: Text(sent.busyTitle),
-        busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent))) {
+        busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent)), compact: compact.map { Text($0) }) {
         model.press(action, in: place, held: true)
       }
       .commandOff(phase == .ready && (!model.commandsEnabled || rests), model.linkRest ?? (rests ? rest : nil))
