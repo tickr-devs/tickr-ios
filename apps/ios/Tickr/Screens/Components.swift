@@ -421,25 +421,30 @@ extension Screen where Leading == EmptyView, Actions == EmptyView {
 extension View {
   /// A tab's own screen: the tab's name as its title (and as the name a pushed screen's back shows,
   /// "‹ Home"), and the design's tab bar under it. Pushed screens have no tab bar, as on the
-  /// design's Settings.
-  func tabRoot(_ tab: AppTab) -> some View {
+  /// design's Settings. With `barHidden` the screen has none either: the chart on the whole screen.
+  func tabRoot(_ tab: AppTab, barHidden: Bool = false) -> some View {
     navigationTitle(Text(tab.title))
       // The tour's bar stands in the room above the tab bar, which ends at the bar's own top.
       .modifier(TabTourRoom(tab: tab))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
       // Only the bar's room and that edge: the bar itself reaches into the home indicator's strip,
       // where nothing drawn in this inset gets a touch. The copy marks nothing for the tour.
-      .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar(fromEdge: false).hidden().environment(\.prewarming, true) }
+      .safeAreaBar(edge: .bottom, spacing: 0) {
+        if !barHidden { TickrTabBar(fromEdge: false).hidden().environment(\.prewarming, true) }
+      }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
-      .contentMargins(.bottom, Tokens.Space.l, for: .scrollContent)
+      .contentMargins(.bottom, barHidden ? .zero : Tokens.Space.l, for: .scrollContent)
       // The bar in the same place, in a layer that reaches the screen's edge: each tab takes a
       // touch over its whole height.
       .overlay {
-        TickrTabBar(fromEdge: true)
-          .reportsTop(of: tab)
-          .frame(maxHeight: .infinity, alignment: .bottom)
-          .ignoresSafeArea(.container, edges: .bottom)
+        // Gone, not folded: a folded bar's buttons stay in the accessibility tree.
+        if !barHidden {
+          TickrTabBar(fromEdge: true)
+            .reportsTop(of: tab)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .ignoresSafeArea(.container, edges: .bottom)
+        }
       }
   }
 }
@@ -568,6 +573,15 @@ private struct TabTourRoom: ViewModifier {
 }
 
 extension View {
+  /// Takes the view off the screen while `folded` without taking it apart: no height, nothing
+  /// drawn, tapped or read out.
+  func folded(_ folded: Bool) -> some View {
+    frame(height: folded ? .zero : nil, alignment: .top)
+      .opacity(folded ? 0 : 1)
+      .allowsHitTesting(!folded)
+      .accessibilityHidden(folded)
+  }
+
   /// Reports where this tab's bar starts while it is on screen (`EnvironmentValues.tabBarTops`).
   func reportsTop(of tab: AppTab) -> some View { modifier(TabBarTopReport(tab: tab)) }
 }

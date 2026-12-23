@@ -160,22 +160,33 @@ import TickrScreens
   }
 }
 
-/// The landscape chart's price pane fitted to the screen's height.
-@Suite struct LandscapeFitTests {
-  private static let minimum: CGFloat = 120
-  private static let reserve: CGFloat = 36
-
-  private static func plot(visible: CGFloat, chrome: CGFloat) -> CGFloat {
-    LandscapeFit.plot(visible: visible, chrome: chrome, reserve: reserve, minimum: minimum)
+/// The whole-screen chart fitted to the screen.
+@Suite struct FullChartFitTests {
+  @Test func thePriceTakesTheWholeRoomWithoutPanes() {
+    #expect(FullChartFit.heights(room: 250, panes: 0) == PaneHeights(price: 250))
   }
 
-  @Test func thePaneTakesTheRoomTheRestOfTheCardLeaves() {
-    // A Pro Max: 300 points between the bars, 100 of symbols and card around the pane.
-    #expect(Self.plot(visible: 300, chrome: 100) == 164)
+  @Test func thePanesKeepTheirHeightWhileTheyTakeNoMoreThanTheirShare() {
+    let heights = FullChartFit.heights(room: 400, panes: 2)
+    #expect(heights == PaneHeights(price: 256, pane: 72))
+    #expect(heights.total(panes: 2) == 400)
   }
 
-  @Test func thePaneNeverGoesUnderItsMinimum() {
-    // An iPhone 17e as measured: 257 points between the bars, 144 of chrome.
-    #expect(Self.plot(visible: 257, chrome: 144) == Self.minimum)
+  @Test(arguments: 1...5)
+  func thePriceKeepsMostOfTheRoomHoweverManyPanes(panes: Int) {
+    let heights = FullChartFit.heights(room: 250, panes: panes)
+    #expect(heights.price >= 150)
+    #expect(heights.total(panes: panes) == 250)
+  }
+
+  @Test func thePriceNeverGoesUnderItsLeastHeight() {
+    #expect(FullChartFit.heights(room: 90, panes: 0).price == FullChartFit.leastPrice)
+    #expect(FullChartFit.heights(room: 90, panes: 3).price == FullChartFit.leastPrice)
+  }
+
+  @Test func theSideColumnStartsClosedOnAFoldedDuo() {
+    #expect(!FullChartFit.opensSide(screenLength: ScreenLayout.foldedDuoLength))
+    // An iPhone 17e less its bars.
+    #expect(FullChartFit.opensSide(screenLength: 763))
   }
 }
