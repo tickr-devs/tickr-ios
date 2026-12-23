@@ -16,9 +16,11 @@ final class RowPlace {
   private var room: CGFloat = 0
 
   /// Holds the row where it stands now, however late the new cards come, until a finger or anything
-  /// else scrolls the page, or the page itself changes its height.
-  func keep() {
-    guard let list = marker?.enclosing(UICollectionView.self), let row = rowTop(in: list) else { return }
+  /// else scrolls the page, or the page itself changes its height. Returns how much stands between
+  /// the form's first section and the row, in points; nil without a row on screen.
+  @discardableResult
+  func keep() -> CGFloat? {
+    guard let list = marker?.enclosing(UICollectionView.self), let row = rowTop(in: list) else { return nil }
     if list !== self.list { room = 0 }
     self.list = list
     hold = RowHold(row: row, content: list.contentSize.height, offset: list.contentOffset.y, page: page(of: list))
@@ -26,6 +28,14 @@ final class RowPlace {
       list.observe(\.contentSize) { [weak self] _, _ in MainActor.assumeIsolated { self?.follow() } },
       list.observe(\.contentOffset) { [weak self] _, _ in MainActor.assumeIsolated { self?.follow() } },
     ]
+    return max(row - firstSectionEnd(in: list), 0)
+  }
+
+  /// The bottom of the first section's last row in the list's content; its top without one.
+  private func firstSectionEnd(in list: UICollectionView) -> CGFloat {
+    guard list.numberOfSections > 0, list.numberOfItems(inSection: 0) > 0 else { return 0 }
+    let last = IndexPath(item: list.numberOfItems(inSection: 0) - 1, section: 0)
+    return list.layoutAttributesForItem(at: last)?.frame.maxY ?? 0
   }
 
   /// The top of the row's cell in the list's content, as the layout has it: the cell itself moves
@@ -99,10 +109,11 @@ struct RowHold: Equatable {
 
   /// The row's top below the list's, in points.
   private let held: CGFloat
-  /// The row's top in the content, the content's height and the offset, as last seen.
+  /// The row's top in the content, the content's height, the offset and the top inset, as last seen.
   private var row: CGFloat
   private var content: CGFloat
   private var offset: CGFloat
+  private var top: CGFloat
   /// The list's own height when the hold began, in points.
   private let height: CGFloat
 
@@ -111,14 +122,18 @@ struct RowHold: Equatable {
     self.row = row
     self.content = content
     self.offset = offset
+    top = page.top
     height = page.height
   }
 
   mutating func step(row: CGFloat, content: CGFloat, offset: CGFloat, page: Page) -> Step {
     guard abs(page.height - height) < Self.leastMove else { return .end }
+    // The bar's title opens and closes with the page's top and takes the offset along: that is
+    // layout too.
     let laidOut = abs(row - self.row) >= Self.leastMove || abs(content - self.content) >= Self.leastMove
+      || abs(page.top - top) >= Self.leastMove
     let scrolled = abs(offset - self.offset) >= Self.leastMove
-    (self.row, self.content) = (row, content)
+    (self.row, self.content, top) = (row, content, page.top)
     guard laidOut || scrolled else { return .rest }
     guard laidOut else { return .end }
     // Never above the content's own top; past its end the page gets room for it.

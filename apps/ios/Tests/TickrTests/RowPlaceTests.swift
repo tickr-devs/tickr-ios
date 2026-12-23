@@ -45,6 +45,16 @@ import Testing
     #expect(hold.step(row: 1000, content: 3000, offset: -100, page: Self.page) == .end)
   }
 
+  @Test("The bar's title opening or closing moves the page's top, not the person: the row goes back")
+  func titleOpens() {
+    var hold = hold()
+    #expect(hold.step(row: 200, content: 1500, offset: 600, page: Self.page) == .put(offset: -100, room: 0))
+    let open = RowHold.Page(height: 800, top: 152, bottom: 34)
+    #expect(hold.step(row: 200, content: 1500, offset: -152, page: open) == .put(offset: -152, room: 0))
+    #expect(hold.step(row: 900, content: 2900, offset: -152, page: open) == .put(offset: 500, room: 0))
+    #expect(hold.step(row: 900, content: 2900, offset: 552, page: Self.page) == .put(offset: 500, room: 0))
+  }
+
   @Test("A layout that moves nothing leaves the page alone")
   func rest() {
     var hold = hold()
