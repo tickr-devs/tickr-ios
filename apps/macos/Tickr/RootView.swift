@@ -905,9 +905,16 @@ struct ConnectionStatus: View {
   /// The same for `model`, read where no view holds it (the iPad's ticking label).
   private static func text(_ model: AppModel, now: Date) -> String {
     guard let written = model.status?.writtenAt.date else {
-      return String(localized: model.fetchError == nil ? LinkStatusText.connecting : LinkStatusText.noAnswer)
+      return String(localized: words(answered: model.response != nil, failed: model.fetchError != nil))
     }
     return String(localized: L10n.Toolbar.updated(Format.age(since: written, now: now)))
+  }
+
+  /// The line without a status, by the same facts as the dot's `color`: a failed read, no answer
+  /// yet, or an answer that carries no status.
+  static func words(answered: Bool, failed: Bool) -> LocalizedStringResource {
+    guard !failed else { return LinkStatusText.noAnswer }
+    return answered ? LinkStatusText.noStatus : LinkStatusText.connecting
   }
 }
 
