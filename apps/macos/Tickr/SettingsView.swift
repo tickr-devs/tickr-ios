@@ -375,7 +375,7 @@ private struct TradingSettings: View {
       SettingsCard(L10n.Common.strategy) {
         Group {
           if let error = model.settingsError {
-            ReadFailureNote(L10n.ReadFailed.settings, detail: error)
+            ReadFailureNote(L10n.ReadFailed.settings, detail: error, standsAlone: true)
           } else {
             Text(L10n.Settings.readingSettings)
           }
@@ -407,7 +407,7 @@ private struct NotificationSettings: View {
           Task { await model.setAlertRoutes(cells, on: on) }
         }
       } else if let error = routing.readError {
-        SettingsCard(AlertText.title) { ReadFailureNote(AlertText.readFailed, detail: error) }
+        SettingsCard(AlertText.title) { ReadFailureNote(AlertText.readFailed, detail: error, standsAlone: true) }
       } else {
         SettingsCard(AlertText.title) { NotificationSettingsLoading() }
       }
@@ -713,7 +713,7 @@ private struct ConfigCard: View {
           }
         }
       } else if let error = model.configError {
-        ReadFailureNote(L10n.ReadFailed.config, detail: error)
+        ReadFailureNote(L10n.ReadFailed.config, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.manyLines) }
       }
@@ -780,7 +780,7 @@ struct SessionSection: View {
       } else if let cause = model.jobs?.sessionCauseText {
         Text(verbatim: cause).font(Tokens.Typography.body).foregroundStyle(Palette.textTertiary)
       } else if let error = model.jobsError {
-        ReadFailureNote(L10n.ReadFailed.jobs, detail: error)
+        ReadFailureNote(L10n.ReadFailed.jobs, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
       }
@@ -822,7 +822,7 @@ struct JobsSection: View {
         backup(jobs.backup)
         api
       } else if let error = model.jobsError {
-        ReadFailureNote(L10n.ReadFailed.jobs, detail: error)
+        ReadFailureNote(L10n.ReadFailed.jobs, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.rows, badge: true) }
       }
@@ -1103,7 +1103,7 @@ struct BackupSection: View {
           Text(verbatim: cause).font(Tokens.Typography.body).foregroundStyle(Palette.warningText)
         }
       } else if let error = model.jobsError {
-        ReadFailureNote(L10n.ReadFailed.jobs, detail: error)
+        ReadFailureNote(L10n.ReadFailed.jobs, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
       }

@@ -36,7 +36,7 @@ struct PerformanceCard: View {
           content(performance)
         }
       } else if let error = model.performanceError {
-        ReadFailureNote(L10n.Trades.performanceUnavailable, detail: error)
+        ReadFailureNote(L10n.Trades.performanceUnavailable, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) {
           VStack(alignment: .leading, spacing: Tokens.Space.m) {

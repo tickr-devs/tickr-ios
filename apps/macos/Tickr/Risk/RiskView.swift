@@ -891,7 +891,7 @@ private struct AccountCard: View {
       if let response = model.account {
         content(response)
       } else if model.accountError != nil {
-        ReadFailureNote(L10n.Risk.accountUnavailable, detail: nil)
+        ReadFailureNote(L10n.Risk.accountUnavailable, detail: nil, standsAlone: true)
       } else {
         Footnote(L10n.Risk.accountReading)
       }

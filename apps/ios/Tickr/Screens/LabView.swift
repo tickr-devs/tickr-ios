@@ -22,7 +22,7 @@ struct LabView: View {
       if !model.isLive, lab.pastDay?.day != model.shownDay {
         // A recorded day whose record is not read yet, or could not be.
         if let failure = lab.pastDayFailure {
-          ReadFailureNote(L10n.Lab.dayFailed, detail: failure)
+          ReadFailureNote(L10n.Lab.dayFailed, detail: failure, standsAlone: true)
         } else {
           Skeleton(L10n.Common.loading) {
             VStack(alignment: .leading, spacing: Tokens.Space.m) {
@@ -263,7 +263,8 @@ private struct RefusalsCard: View {
           .transition(.opacity)
       }
       if let failure {
-        ReadFailureNote(counts == nil ? L10n.Lab.refusalsFailed : L10n.Watching.stale, detail: failure)
+        ReadFailureNote(counts == nil ? L10n.Lab.refusalsFailed : L10n.Watching.stale, detail: failure,
+          standsAlone: counts == nil)
       }
       if let counts {
         // The day's total, big, with its day ("today", or the recorded day).

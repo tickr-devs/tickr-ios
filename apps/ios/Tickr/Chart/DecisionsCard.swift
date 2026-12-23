@@ -31,7 +31,7 @@ struct DecisionsCard: View {
           }
         }
       } else if let failure {
-        ReadFailureNote(ChartText.decisionsFailed, detail: failure)
+        ReadFailureNote(ChartText.decisionsFailed, detail: failure, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.fewRows, badge: true) }
       }

@@ -164,7 +164,7 @@ struct ChartTab: View {
       // Plain words, the cause behind Details; while the link is down the card waits calmly and
       // the connection banner above speaks (and retries) for every screen.
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        ReadFailureNote(ChartText.failedTitle, detail: cause)
+        ReadFailureNote(ChartText.failedTitle, detail: cause, standsAlone: true)
         if app.connectionState.failure == nil {
           Button { Task { await chart.load(url, preferring: chart.symbol) } } label: { Text(ChartText.retry) }
             .buttonStyle(.action(.secondary, size: .compact))
