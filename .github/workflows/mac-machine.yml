@@ -8,7 +8,7 @@ name: mac-machine
 # GitHub's own note that no runner took it. Any other failure in the run is final.
 #
 # An entry may also wait so long that the queue's own limit (60 minutes) takes it out while its macOS
-# job has no result yet. It is put back too, and queue runs whose entry is gone are stopped, so
+# job still waits for a machine. It is put back too, and queue runs whose entry is gone are stopped, so
 # that they do not take a machine from the entries still waiting.
 #
 # workflow_run and pull_request_target: this file always comes from main, and no code of a pull
@@ -73,16 +73,15 @@ jobs:
           echo "no machine: $answer; other jobs that did not pass: ${others:-none}"
           echo "no-machine=$answer" >> "$GITHUB_OUTPUT"
   timed-out:
-    # Did the queue's limit take the entry out before its macOS job had a result. That job is
-    # stopped after 45 minutes, so one still open after 60 has waited for a machine; a failed or
-    # hung test ends sooner, with a result.
+    # Did the queue's limit take the entry out while its macOS job still waited for a machine. A
+    # job that has started is final: its build or tests used up the time.
     if: ${{ github.event.action == 'dequeued' && github.event.reason == 'CI_TIMEOUT' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: read
     outputs:
-      no-result: ${{ steps.last.outputs.no-result }}
+      waiting: ${{ steps.last.outputs.waiting }}
       run: ${{ steps.last.outputs.run }}
       branch: ${{ steps.last.outputs.branch }}
       created: ${{ steps.last.outputs.created }}
@@ -98,10 +97,10 @@ jobs:
                 | max_by(.created_at) // empty')
           if [ -z "$run" ]; then echo "#$PR has no queue run"; exit 0; fi
           id=$(jq -r .id <<< "$run")
-          open=$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" \
-            --jq 'any(.jobs[]; .name == "apps" and .status != "completed")')
-          echo "#$PR, run $id: macOS job without a result: $open"
-          jq -r --arg open "$open" '"no-result=\($open)", "run=\(.id)", "branch=\(.head_branch)",
+          waiting=$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" \
+            --jq 'any(.jobs[]; .name == "apps" and .status == "queued" and (.steps | length) == 0)')
+          echo "#$PR, run $id: macOS job still waiting for a machine: $waiting"
+          jq -r --arg waiting "$waiting" '"waiting=\($waiting)", "run=\(.id)", "branch=\(.head_branch)",
             "created=\(.created_at)"' <<< "$run" >> "$GITHUB_OUTPUT"
   stop-dead-runs:
     # An entry that leaves takes its queue branch with it, and the entries behind it get new
@@ -119,20 +118,23 @@ jobs:
           # GitHub rebuilds the queue within about half a minute.
           sleep 60
           # The runs first, then the branches: a run listed here had its branch before it began.
-          runs=$(for status in queued in_progress; do
-            gh api -X GET "repos/$GH_REPO/actions/workflows/apps-queue.yml/runs" \
-              -f event=merge_group -f status=$status -F per_page=100 \
-              --jq '.workflow_runs[] | "\(.id) \(.head_branch)"'
-          done)
-          branches=$(gh api "repos/$GH_REPO/git/matching-refs/heads/gh-readonly-queue" \
-            --jq '.[].ref | ltrimstr("refs/heads/")')
-          while read -r id branch; do
-            if [ -z "$id" ] || grep -qxF "$branch" <<< "$branches"; then continue; fi
-            echo "stopping run $id: $branch is gone"
+          runs() {
+            gh api --paginate -X GET "repos/$GH_REPO/actions/workflows/apps-queue.yml/runs" \
+              -f event=merge_group -f status="$1" -F per_page=100 \
+              --jq '.workflow_runs[] | "\(.id) \(.head_sha) \(.head_branch)"'
+          }
+          queued=$(runs queued)
+          running=$(runs in_progress)
+          # By commit, not by name: an entry put back on the same main gets the same branch name.
+          live=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/heads/gh-readonly-queue" \
+            --jq '.[].object.sha')
+          while read -r id sha branch; do
+            if [ -z "$id" ] || grep -qxF "$sha" <<< "$live"; then continue; fi
+            echo "stopping run $id: $branch is no longer at $sha"
             # A run that ended meanwhile cannot be stopped; that is no failure.
             gh api -X POST "repos/$GH_REPO/actions/runs/$id/cancel" --silent \
               || echo "::warning::run $id was not stopped"
-          done <<< "$runs"
+          done <<< "$queued"$'\n'"$running"
   pull-request:
     # Starts the job again on the same commit, while that commit is still the pull request's head.
     needs: look
@@ -169,7 +171,7 @@ jobs:
     # workflow's own token would start no checks). The branch rules still decide what may merge.
     needs: [look, timed-out]
     if: >-
-      ${{ !cancelled() && (needs.timed-out.outputs.no-result == 'true'
+      ${{ !cancelled() && (needs.timed-out.outputs.waiting == 'true'
       || (needs.look.outputs.no-machine == 'true'
       && github.event.workflow_run.event == 'merge_group')) }}
     runs-on: ubuntu-latest
@@ -218,7 +220,10 @@ jobs:
             echo "#$pr has a newer queue run, which decides"
             exit 0
           fi
-          requests=$(jq '[.[] | select(.conclusion != "success")] | length' <<< "$runs")
+          # How often it left, not how many runs it had: an entry ahead that leaves costs a run too.
+          left=$(gh api --paginate "repos/$GH_REPO/issues/$pr/timeline?per_page=100" \
+            --jq '.[] | select(.event == "removed_from_merge_queue") | .created_at')
+          requests=$(awk -v since="$since" '$1 >= since' <<< "$left" | wc -l)
           if [ "$requests" -ge "$MOST_REQUESTS" ]; then
             echo "::warning::#$pr left the queue $requests times in $QUEUE_HOURS hours; not put back"
             exit 0
