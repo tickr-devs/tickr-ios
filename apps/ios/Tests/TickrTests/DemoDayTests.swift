@@ -186,12 +186,15 @@ import TickrScreens
 
   /// A study pane says why it is empty only when none of its lines has a value on any candle.
   @Test func onlyAPaneWithoutALineIsEmpty() throws {
-    let day = try series(on: "2026-11-16")
-    let last = try #require(day.candles.indices.last)
+    // The recorded day over again, for more candles than the longest study needs (MACD).
+    let day = try series(on: "2026-11-16").candles
+    let needed = Studies.macdSlow + Studies.macdSignal
+    let candles = (0..<needed).flatMap { _ in day }
+    let last = try #require(candles.indices.last)
     let panes = [CandleChart.Pane.macd, .stochastic, .rsi, .atr, .obv]
     let none = CandleStudies(candles: [])
-    let full = CandleStudies(candles: day.candles)
-    let atr = [Double?](repeating: 1, count: day.candles.count)
+    let full = CandleStudies(candles: candles)
+    let atr = [Double?](repeating: 1, count: candles.count)
     for pane in panes {
       #expect(CandleChart.nothingDrawn(CandleChart.paneLegend(pane, studies: none, atr: [], at: last)))
       #expect(!CandleChart.nothingDrawn(CandleChart.paneLegend(pane, studies: full, atr: atr, at: last)))
