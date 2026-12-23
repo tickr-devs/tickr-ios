@@ -41,9 +41,7 @@ public struct RegularScreens: View {
   /// Where the Overview's wordmark stands on screen, for the opening to land on.
   let markMoved: (CGPoint) -> Void
   let ownerCheck: @MainActor (OperatorCommand?, String) async -> Bool
-  /// The iPad's "Demo day" switch, which its connection keeps.
-  let demoDay: Binding<Bool>
-  @State private var showsSettings = false
+  let settings: @MainActor () -> Void
 
   /// - Parameters:
   ///   - endpoint: the iPad's connection: where to read and send, with its token.
@@ -52,12 +50,12 @@ public struct RegularScreens: View {
   ///   - opening: whether the launch's wordmark flies, and whether it has landed.
   ///   - markMoved: told where the Overview's wordmark stands, while the opening may land on it.
   ///   - ownerCheck: Face ID or the passcode before a command (`AppModel.ownerCheck`).
-  ///   - demoDay: the "Demo day" switch of the iPad's connection.
+  ///   - settings: opens the iPad's settings.
   public init(
     endpoint: APIClient.Endpoint, section: Binding<AppSection>, active: Bool,
     opening: (flying: Bool, landed: Bool), markMoved: @escaping (CGPoint) -> Void,
     ownerCheck: @escaping @MainActor (OperatorCommand?, String) async -> Bool,
-    demoDay: Binding<Bool>
+    settings: @escaping @MainActor () -> Void
   ) {
     self.endpoint = endpoint
     _section = section
@@ -65,7 +63,7 @@ public struct RegularScreens: View {
     self.opening = opening
     self.markMoved = markMoved
     self.ownerCheck = ownerCheck
-    self.demoDay = demoDay
+    self.settings = settings
   }
 
   public var body: some View {
@@ -77,12 +75,10 @@ public struct RegularScreens: View {
       ScreenColumn()
         .navigationTitle(Text(model.section.title))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { RegularToolbar(settings: gear) }
+        .toolbar { RegularToolbar(settings: settings) }
+        .environment(\.openAppSettings, OpenAppSettingsAction(run: settings))
     }
     .modifier(SidebarOverScreen(over: !roomy))
-    .modifier(SettingsOverScreens(shown: $showsSettings, demoDay: demoDay,
-      typeSize: typeSize.isAccessibilitySize ? typeSize : Self.macLikeTypeSize))
-    .environment(\.openAppSettings, OpenAppSettingsAction { openSettings($0) })
     // The Mac screens are laid out for the Mac's type sizes (their least widths are measured in
     // them); iOS's default sizes are 1 to 4 points larger and cut them in portrait. The smallest
     // standard size is the nearest to the Mac's; an accessibility size chosen in Settings stays.
@@ -120,18 +116,6 @@ public struct RegularScreens: View {
   /// Whether the sidebar fits beside the screens: at its widest, beside the widest least screen.
   private var roomy: Bool { width >= RootView.sidebarMax + RootView.screenMinWidth }
 
-  /// The navigation bar's gear; nil while the sidebar with its own is open.
-  private var gear: (@MainActor () -> Void)? {
-    guard columns == .detailOnly else { return nil }
-    return { openSettings(.status) }
-  }
-
-  /// Settings over the screens at a page.
-  private func openSettings(_ tab: SettingsTab) {
-    model.settingsTabRequest = tab
-    showsSettings = true
-  }
-
   private func poll(_ on: Bool) {
     guard on != polling else { return }
     polling = on
@@ -155,44 +139,11 @@ private struct SidebarOverScreen: ViewModifier {
   }
 }
 
-/// The Settings sheet over the Mac screens: opened by the sidebar's foot, the gear, the headline or
-/// the tour's Settings tips.
-private struct SettingsOverScreens: ViewModifier {
-  @Environment(AppModel.self) private var model
-  @State private var tour = Container.shared.tour()
-  @State private var notifications = Container.shared.notificationPermission()
-  @Binding var shown: Bool
-  let demoDay: Binding<Bool>
-  /// The Dynamic Type size the screens are drawn at.
-  let typeSize: DynamicTypeSize
-
-  func body(content: Content) -> some View {
-    content
-      .sheet(isPresented: $shown) {
-        SettingsSheet(demoDay: demoDay)
-          .dynamicTypeSize(typeSize)
-          .readFailureContext(model)
-          .environment(model)
-          .tint(Palette.info)
-      }
-      // The sheet closes itself after the tour's Settings tips.
-      .onChange(of: tour.screen == .settings) { _, inSettings in
-        if inSettings { shown = true }
-      }
-      // The screen that asks for notifications is a sheet of its own, one at a time.
-      .onChange(of: notifications.asking) { _, asking in
-        if asking { shown = false }
-      }
-  }
-}
-
 /// The navigation bar's items on iPad, trailing: the DEMO badge on the demo day, how old the
-/// status is, the day's calendar and, while the sidebar with its own gear is hidden, the gear, each at
-/// least a touch target large (boards PCalIPad, PAccIPad). Pausing entries and stopping the bot live
-/// in Settings.
+/// status is, the day's calendar and the gear, each at least a touch target large (board
+/// PCalIPad). Pausing entries and stopping the bot live in Settings.
 private struct RegularToolbar: ToolbarContent {
-  /// Opens Settings; nil while the sidebar's foot has the gear.
-  let settings: (@MainActor () -> Void)?
+  let settings: @MainActor () -> Void
 
   /// SF Symbol of the gear that opens the iPad's settings.
   static let settingsSymbol = "gearshape"
@@ -203,13 +154,11 @@ private struct RegularToolbar: ToolbarContent {
     ToolbarItem(placement: .topBarTrailing) { ConnectionStatus() }
       .sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .topBarTrailing) { DayCalendarButton() }
-    if let settings {
-      ToolbarItem(placement: .topBarTrailing) {
-        Button(action: settings) {
-          Label { Text(L10n.Toolbar.settings) } icon: { Image(systemName: Self.settingsSymbol) }
-        }
-        .tint(Palette.textTertiary)
+    ToolbarItem(placement: .topBarTrailing) {
+      Button(action: settings) {
+        Label { Text(L10n.Toolbar.settings) } icon: { Image(systemName: Self.settingsSymbol) }
       }
+      .tint(Palette.textTertiary)
     }
   }
 }

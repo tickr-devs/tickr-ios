@@ -820,14 +820,13 @@ struct SettingsIcon: View {
 struct SettingsCard<Accessory: View, Content: View>: View {
   @Environment(\.cardRiseStep) private var step
   @Environment(\.cardTourTarget) private var tourTarget
-  let title: LocalizedStringResource?
+  let title: LocalizedStringResource
   var note: LocalizedStringResource?
   let accessory: Accessory
   let content: Content
 
-  /// - Parameter title: nil where the card is alone on a screen that already says it.
   init(
-    _ title: LocalizedStringResource?, note: LocalizedStringResource? = nil,
+    _ title: LocalizedStringResource, note: LocalizedStringResource? = nil,
     @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content
   ) {
     self.title = title
@@ -838,22 +837,21 @@ struct SettingsCard<Accessory: View, Content: View>: View {
 
   var body: some View {
     Section {
-      if let title {
-        SectionHeader(title) { accessory }
-          .modifier(RiseStep(step: step))
-          // The tour scrolls a form to a row's own id, outermost on the row: a mark inside a row
-          // the form has not built yet is unknown to it.
-          .modifier(CardTourID(target: tourTarget))
-      }
+      SectionHeader(title) { accessory }
+        .modifier(RiseStep(step: step))
+        // The tour scrolls a form to a row's own id, outermost on the row: a mark inside a row
+        // the form has not built yet is unknown to it.
+        .modifier(CardTourID(target: tourTarget))
       Group {
         content
         if let note {
           InfoCaption(note)
         }
       }
-      // No tour mark here: on the group it would make the rows one form row, and a tap on one link
-      // of a form row opens every link in it.
       .modifier(RiseStep(step: step))
+      // Kept for the card's layout: on the rows' group the mark makes them one form row, as the
+      // card is drawn. The light's area comes from the rows' backgrounds below, which hold it.
+      .modifier(CardTourMark(target: tourTarget))
     }
     // Each row's background marks the card: a form insets a row's content from the cell's edges,
     // so the content's frames together fall short of the card on every side. The backgrounds fill
@@ -905,27 +903,8 @@ private struct RiseStep: ViewModifier {
   }
 }
 
-/// A row inside a `SettingsCard` that a tip of the tour points at on its own: its content, its
-/// background to the card's edges, and its scroll id.
-private struct RowTour: ViewModifier {
-  @Environment(\.cardRiseStep) private var step
-  let target: TourTarget
-
-  func body(content: Content) -> some View {
-    content
-      .modifier(CardTourMark(target: target))
-      .modifier(CardTourID(target: target))
-      .listRowBackground(Palette.surface.modifier(RiseStep(step: step)).modifier(CardTourMark(target: target)))
-  }
-}
-
-extension View {
-  /// Marks one row of a `SettingsCard` as what the tour's tips with `target` point at.
-  func rowTour(_ target: TourTarget) -> some View { modifier(RowTour(target: target)) }
-}
-
 extension SettingsCard where Accessory == EmptyView {
-  init(_ title: LocalizedStringResource?, note: LocalizedStringResource? = nil, @ViewBuilder content: () -> Content) {
+  init(_ title: LocalizedStringResource, note: LocalizedStringResource? = nil, @ViewBuilder content: () -> Content) {
     self.init(title, note: note, accessory: { EmptyView() }, content: content)
   }
 }

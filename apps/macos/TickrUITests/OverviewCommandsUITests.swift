@@ -4,10 +4,9 @@ import XCTest
 /// on small ones: Pause entries and Stop bot on the Safety · bot card, Close all and the position's
 /// Close on the Positions card (V4 variant A). Every card is as tall as its content, so every
 /// command must lie inside its card and the window, be hittable, and (except pausing, which acts
-/// at once and is never pressed here) send nothing on a click, as held action cards. Stop bot held,
-/// with open positions, offers its three choices (Close and stop, Leave open, Cancel); Escape
-/// withdraws the question, and nothing is sent: no command toast shows. Close all held is sent, last.
-/// The commands that left the Safety card (cancel orders, the per-position and
+/// at once and is never pressed here) send nothing on a click, as held action cards; Stop bot held, with the fixture's open position,
+/// offers its three choices (Close and stop, Leave open, Cancel). Escape withdraws the question,
+/// and nothing is sent: no command toast ever shows. The commands that left the Safety card (cancel orders, the per-position and
 /// all-positions close, the emergency stop) must not come back there.
 /// Run in English and in Spanish, whose labels are the longest; the macOS app has one text size
 /// (no Dynamic Type on the Mac, Tokens.Typography). The app reads the contract fixtures.
@@ -31,22 +30,17 @@ final class OverviewCommandsUITests: XCTestCase {
   static let overviewScreen = "screen-overview"
   static let safetyCard = "overview-safety"
   static let positionsCard = "overview-positions"
-  /// Command ids (BotAction.id, PositionDetail.closePrefix) with the fixture's first open position,
+  /// Command ids (BotAction.id, PositionDetail.closePrefix) with the fixture's one open position,
   /// ABCD (status-response-v1.json). Pausing acts at once; the others are held.
   static let pause = "pause"
   static let safetyConfirmed = ["stop"]
   /// Buttons of each question that offers more than a yes: Stop bot with the fixture's open
   /// position offers Close and stop, Leave open and Cancel (V4 variant A, StopChoice).
   static let choices = ["stop": 3]
-  /// Close all stands in the card's header with two or more open (`CommandDesk.closeAllStands`), so
-  /// the fixtures get a second position (`secondPositionKey`).
-  static let closeAll = "close-all"
-  static let positionsConfirmed = [closeAll, "position-close-ABCD"]
-  /// Environment variable that opens a second position (PreviewAPI.secondPositionKey).
-  static let secondPositionKey = "TICKR_FIXTURES_SECOND_POSITION"
+  static let positionsConfirmed = ["close-all", "position-close-ABCD"]
   /// Ids of the commands the Safety card no longer has (cancel orders, the per-position and
-  /// all-positions close, the emergency stop), nor Close all, which stands in the Positions card's header.
-  static let notOnSafety = ["cancel", "flatten-ABCD", "flatten-all", "emergency", closeAll]
+  /// all-positions close, the emergency stop), nor Close all, which lives on the Positions card.
+  static let notOnSafety = ["cancel", "flatten-ABCD", "flatten-all", "emergency", "close-all"]
   /// The narrowest window on the fixtures, in points: TickrMacApp.leastWidth, which this test
   /// target cannot read from the app. With no title text in the title bar, the screens' need is
   /// the wider one in both languages: the sidebar's widest 260 beside Trades & days' least screen
@@ -81,8 +75,6 @@ final class OverviewCommandsUITests: XCTestCase {
   /// How long Stop bot's card is held, in seconds: its 1.5 s hold (`Tokens.Hold.stopSeconds`) and
   /// a margin.
   static let stopHold: TimeInterval = 2
-  /// The same for Close all: its 2 s hold (`Tokens.Hold.closeAllSeconds`) and a margin.
-  static let closeAllHold: TimeInterval = 2.5
   /// How long an element may take to appear, and how long a moving element must keep still
   /// before it is read or clicked, polled every `settlePoll`, in seconds.
   static let timeout: TimeInterval = 10
@@ -194,7 +186,6 @@ final class OverviewCommandsUITests: XCTestCase {
     }
     app.launchArguments = arguments + TickrUITests.developmentAddress
     app.launchEnvironment[Self.fixturesKey] = Self.fixturesOn
-    app.launchEnvironment[Self.secondPositionKey] = Self.fixturesOn
     app.launchEnvironment[Self.smallestKey] = Self.fixturesOn
     app.launchEnvironment[Self.safetyFirstKey] = Self.fixturesOn
     if positionsFirst { app.launchEnvironment[Self.positionsFirstKey] = Self.fixturesOn }
@@ -234,17 +225,12 @@ final class OverviewCommandsUITests: XCTestCase {
   }
 
   /// Close all and the position's Close on the Positions card: each inside the card and the window,
-  /// and neither acts on a click; Close all held to its end is sent.
+  /// and neither acts on a click.
   @MainActor
   private func checkPositions(in app: XCUIApplication, window: XCUIElement) {
     let card = app.descendants(matching: .any)[Self.positionsCard].firstMatch
     waitUntilStill(card, "positions card", in: app)
     checkConfirmed(Self.positionsConfirmed, in: card, app: app, window: window)
-    // Last, since the send changes the card. The fixtures answer no command: the toast says so.
-    let closeAll = card.buttons[Self.closeAll].firstMatch
-    closeAll.click(forDuration: Self.closeAllHold, thenDragTo: closeAll)
-    XCTAssertTrue(app.descendants(matching: .any)[Self.toast].firstMatch.waitForExistence(timeout: Self.timeout),
-      "\(Self.closeAll) held to its end was not sent\n\(app.debugDescription)")
   }
 
   /// Each command lies inside its card and the window and is on. Every one is a held action card

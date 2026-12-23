@@ -66,8 +66,6 @@ struct HomeView: View {
       }
       .accessibilityLabel(Text(L10n.Home.settings))
       .accessibilityIdentifier(AccessibilityID.settings)
-      // The bot's controls are behind the gear: the tour's tip about them points here.
-      .tourTarget(.botControl)
     } content: {
       // A newer App Store version (board IOSUpdates): nothing shows without one.
       UpdateAvailableCard()

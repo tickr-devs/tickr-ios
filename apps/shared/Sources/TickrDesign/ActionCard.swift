@@ -68,16 +68,13 @@ public struct ActionCard: View {
   ///   - doneLine: the line under `done`; nil keeps `consequence`.
   ///   - busy: the title while loading, as "Stopping the bot"; nil keeps `title`.
   ///   - busyLine: the button's second line while loading; nil says it waits for the bot.
-  ///   - compact: the short title of a small button in a header, which hugs its words and has no line
-  ///     under it: VoiceOver and its question still say `title` and `consequence`, and the screen shows
-  ///     under the header why a press was not carried out (`CommandNoteLine`).
   ///   - afterHold: whether a finger that repeats the hold just before it may press this card.
   public init(
     _ title: Text, done: Text, consequence: Text, symbol: String, tone: Tone, press: Press = .tap,
     phase: Phase = .ready, doneLine: Text? = nil, busy: Text? = nil, busyLine: Text? = nil,
-    compact: Text? = nil, afterHold: AfterHold = .waits, action: @escaping () -> Void
+    afterHold: AfterHold = .waits, action: @escaping () -> Void
   ) {
-    content = ActionCardContent(title: title, compact: compact, done: done, consequence: consequence, symbol: symbol,
+    content = ActionCardContent(title: title, done: done, consequence: consequence, symbol: symbol,
       tone: tone, held: press != .tap, doneLine: doneLine ?? consequence, busy: busy ?? title,
       busyLine: busyLine ?? Text(ButtonText.waiting))
     self.press = press
@@ -102,7 +99,7 @@ public struct ActionCard: View {
       .background {
         Color.clear.contentShape(Rectangle()).onTapGesture {}.environment(\.isEnabled, true)
       }
-      if !lineShared, content.compact == nil {
+      if !lineShared {
         ZStack(alignment: .top) {
           content.consequence.commandLine().hidden()
           content.doneLine.commandLine().hidden()
@@ -186,8 +183,6 @@ private struct ActionCardHold: View {
   var body: some View {
     ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress, refused: refused)
       .modifier(RefusedShake(refusals: refusals))
-      // The small button is drawn less tall than a finger needs.
-      .modifier(CompactReach(compact: content.compact != nil))
       // Dimmed or waiting, the card keeps the finger: only the look and VoiceOver know it is off.
       .environment(\.isEnabled, enabled)
       .holdPress(count)
@@ -261,16 +256,6 @@ private struct ActionCardHold: View {
     refused = true
     if let cause { refusalNotice.report(cause) }
     RefusedShake.drain($progress, $refused)
-  }
-}
-
-/// A small button is laid out as tall as a full touch target, so the frame its guard knows (`HoldPlace`)
-/// holds every point that presses it; a full one already is.
-private struct CompactReach: ViewModifier {
-  let compact: Bool
-
-  func body(content: Content) -> some View {
-    if compact { content.touchTarget() } else { content }
   }
 }
 

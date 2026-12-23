@@ -161,13 +161,13 @@ final class ScreenTourUITests: XCTestCase {
     shot("trades-selected")
   }
 
-  /// Every page of the Settings window (⌘,).
+  /// Every tab of the Settings window (⌘,).
   private func settings() {
     app.typeKey(",", modifierFlags: .command)
     let window = app.windows.element(boundBy: 0)
     guard window.waitForExistence(timeout: Self.wait) else { return }
     sleep(1)
-    // The rows of the list of pages (SettingsList), by their ids.
+    // The design's own tab strip (SettingsTabBar), not a toolbar: its buttons by their ids.
     let tabs = window.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "settings-tab-"))
     for index in 0..<tabs.count {
       tabs.element(boundBy: index).click()

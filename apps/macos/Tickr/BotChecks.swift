@@ -194,7 +194,7 @@ struct BotStatusLine: View {
   }
 }
 
-/// Every check of the Bot card in plain words, each with a dot in its tone, then Risk & balance,
+/// Every check of the Bot card in plain words, each with a dot in its tone, then Risk & account,
 /// where their details are.
 private struct BotChecksPopover: View {
   let checks: [BotCheck]

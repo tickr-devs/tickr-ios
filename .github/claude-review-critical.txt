@@ -16,11 +16,6 @@ apps/shared/Sources/TickrKit/BotSession.swift
 apps/shared/Sources/TickrKit/PushRegistrar.swift
 apps/ios/Tickr/App/Connection.swift
 *Keychain*
-# Signing this device and the account's other devices out: the list with its commands, and the
-# account's page in each app.
-apps/macos/Tickr/Devices/*
-apps/macos/Tickr/AccountSettings.swift
-apps/ios/Tickr/Screens/SettingsScreens.swift
 # Where the session, keychain, sign-in and passkey services are registered.
 apps/shared/Sources/TickrKit/Dependencies.swift
 apps/macos/Tickr/Dependencies.swift

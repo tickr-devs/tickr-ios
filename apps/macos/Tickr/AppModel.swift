@@ -129,10 +129,10 @@ public struct Unattended: Equatable, Sendable {
 @Observable
 public final class AppModel {
   // Connection.
-  /// The bot's own API address (Settings › Status and control). The demo day never replaces it: switched
+  /// The bot's own API address (Settings › General). The demo day never replaces it: switched
   /// off, the app is back on this very address.
   public private(set) var address: URL
-  /// The "Demo day" switch (Settings › Look and menu bar): the app shows the demo day it carries (TickrKit
+  /// The "Demo day" switch (Settings › General): the app shows the demo day it carries (TickrKit
   /// `DemoDay`, played from its recording, never the network), and no other day.
   public private(set) var demoSwitch: Bool
   /// The first-run tour runs: the app shows the same demo day until it ends, whatever the switch
@@ -169,8 +169,6 @@ public final class AppModel {
     APIClient.Endpoint(baseURL: baseURL, token: token, signedIn: signedIn && !demoDay && address == BotAddress.url)
   }
   @ObservationIgnored private var client: APIClient
-  /// What the account's devices are read and signed out with.
-  var devicesClient: APIClient { client }
   /// The current moment (Container.now; tests pin it).
   @ObservationIgnored @Injected(\.now) private var now
   /// The bot's live quotes (GET /quotes), read every `settings.quotes_poll_seconds`: every live
@@ -805,7 +803,7 @@ public final class AppModel {
     tasks = []
   }
 
-  /// Point the app at another API address (Settings › Status and control). With the demo day on, the
+  /// Point the app at another API address (Settings › General). With the demo day on, the
   /// demo day behind the new address is shown.
   public func connect(to url: URL) {
     guard url != address else { return }
@@ -843,7 +841,7 @@ public final class AppModel {
     if needsSignIn { cancelReads() } else { start() }
   }
 
-  /// Turn the demo day on or off (Settings › Look and menu bar). On: the demo day, and the day picker
+  /// Turn the demo day on or off (Settings › General). On: the demo day, and the day picker
   /// stays on it. Off: back to the bot at `address`, on today.
   public func setDemoDay(_ on: Bool) {
     guard on != demoSwitch else { return }
@@ -1751,14 +1749,6 @@ public final class AppModel {
 
   /// The close card of the position `symbol` on screen.
   func closeCard(_ symbol: String) -> CommandDesk.CloseCard { desk.close(of: symbol, sending: inFlight, response) }
-  /// Close all has something of its own to sell (`CommandDesk.closeAllStands`).
-  var closeAllStands: Bool {
-    let status = response?.status
-    let sold = status?.positions.first.map(\.symbol).map { symbol in
-      status?.close(of: symbol) == nil && status?.mismatch(of: symbol)?.brokerHoldsNone == true
-    }
-    return desk.closeAllStands(sending: inFlight, response, soldElsewhere: sold == true)
-  }
   /// Every open position is already being closed (`CommandDesk.closeAllRests`).
   var closeAllRests: Bool { desk.closeAllRests(sending: inFlight, response) }
   var closeAllRest: CommandRest? { desk.closeAllRest(sending: inFlight, response) }

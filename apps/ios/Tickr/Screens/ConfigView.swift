@@ -78,7 +78,7 @@ struct ConfigView: View {
     .scrollEdgeFades()
     .pullRefreshRing()
     .pushedScreen(L10n.Settings.configuration)
-    .formBar(back: L10n.Settings.advanced)
+    .formBar(back: L10n.Settings.title)
     .task(id: model.connection.url) { await model.refreshConfig() }
     .refreshable { await model.refreshConfig() }
   }

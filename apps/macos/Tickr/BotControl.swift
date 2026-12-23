@@ -32,8 +32,8 @@ enum BotAction: Identifiable, Equatable {
     }
   }
 
-  /// The API command the action sends. Close all is the API's emergency command: the bot's
-  /// working entry orders cancelled, every own position closed (docs/api.md).
+  /// The API command the action sends. Close all is the API's emergency command: entries paused,
+  /// the bot's working entry orders cancelled, every own position closed (docs/api.md).
   var command: OperatorCommand {
     switch self {
     case .pauseEntries: return .entryStop(on: true)
@@ -178,7 +178,7 @@ enum BotAction: Identifiable, Equatable {
 /// Where a bot command was pressed: the main window or the menu-bar panel. Each presents only
 /// its own questions, so one press never asks twice.
 enum CommandPlace: Sendable, Hashable {
-  case window, settings, menuBar
+  case window, menuBar
 }
 
 /// A bot command waiting for the operator's yes (`AppModel.confirming`). Each press asks anew:
@@ -200,8 +200,6 @@ struct PendingConfirmation: Identifiable, Equatable {
 /// and a title wraps as a last resort.
 struct BotControls: View {
   @Environment(AppModel.self) private var model
-  /// Whose window asks Stop's question with positions open.
-  var place = CommandPlace.window
 
   /// Columns of the row, as in the design.
   static let columns = 2
@@ -234,12 +232,12 @@ struct BotControls: View {
       // cards, off.
       switch model.botCards {
       case .start: OverviewStartButton()
-      case .stop: BotCommandCard(action: .stopBot, place: place)
+      case .stop: BotCommandCard(action: .stopBot, place: .window)
       // Stopped, and the link is down: Start waits for it, off.
       case .none where stopped: OverviewStartButton()
       case .entriesAndStop, .none:
-        BotCommandCard(action: model.shownPauseAction, place: place)
-        if model.status?.botState == .running { BotCommandCard(action: .stopBot, place: place) }
+        BotCommandCard(action: model.shownPauseAction, place: .window)
+        if model.status?.botState == .running { BotCommandCard(action: .stopBot, place: .window) }
       }
     }
   }
@@ -274,8 +272,6 @@ struct BotCommandCard: View {
   var identifier: String?
   /// Where a position's close card stands (`CommandDesk.close`); nil for every other command.
   var close: CommandDesk.CloseCard?
-  /// The short title of a small card in a header; nil for a full one.
-  var compact: LocalizedStringResource?
 
   var body: some View {
     let words = words
@@ -286,7 +282,7 @@ struct BotCommandCard: View {
       ActionCard(Text(words.title), done: Text(words.done), consequence: Text(words.line), symbol: action.symbol,
         tone: action.tone, press: action.press, phase: phase,
         doneLine: doneLine.map { Text($0) }, busy: Text(sent.busyTitle),
-        busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent)), compact: compact.map { Text($0) }) {
+        busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent))) {
         model.press(action, in: place, held: true)
       }
       .commandOff(phase == .ready && (!model.commandsEnabled || rests), model.linkRest ?? (rests ? rest : nil))
@@ -333,9 +329,8 @@ struct BotCommandCard: View {
     case .stopBot:
       return (CommandCardText.stopTitle, CommandCardText.stopDone, CommandCardText.stopLine)
     case .flatten(let symbol):
-      let position = model.positions.first { $0.position.symbol == symbol }?.position
-      return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol),
-        CommandCardText.closeLine(position?.quantity.text ?? Format.missing, stop: position?.stop.state))
+      let quantity = model.positions.first { $0.position.symbol == symbol }?.position.quantity.text ?? Format.missing
+      return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol), CommandCardText.closeLine(quantity))
     case .closeAll:
       let rows = model.positions
       return (CommandCardText.closeAllTitle(rows.count), CommandCardText.closeAllDone,

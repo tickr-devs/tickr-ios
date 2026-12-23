@@ -24,8 +24,8 @@ enum ScreenLayout: Equatable {
   static let foldedDuoLength: CGFloat = 678
 
   /// The kept tab bar top (`tabBarTopKept`) a pushed screen's tour bar room ends at in this
-  /// layout: only the iPhone screens draw a tab bar under their pushed screens; the Mac screens
-  /// have none, whatever top a compact window left behind.
+  /// layout: only the iPhone screens draw a tab bar under their pushed screens; the Mac screens'
+  /// Settings sheet has none, whatever top a compact window left behind.
   func tabBarTop(kept: CGFloat?) -> CGFloat? {
     self == .compact ? kept : nil
   }
@@ -49,9 +49,10 @@ enum ScreenLayout: Equatable {
   }
 
   /// Whether the iPhone screens' model (`AppModel`) reads the bot: while the app is in front and
-  /// its screens show. The Mac screens, their Settings included, read their own model.
-  func readsAppModel(active: Bool) -> Bool {
-    active && self == .compact
+  /// one of its screens shows, the iPhone screens, or over the Mac screens the Settings sheet.
+  /// Without it that sheet's status and every screen under it stayed "Connecting…".
+  func readsAppModel(active: Bool, settingsShown: Bool) -> Bool {
+    active && (self == .compact || settingsShown)
   }
 }
 
@@ -67,6 +68,8 @@ struct AdaptiveRoot: View {
   /// wordmark until it has landed.
   @Environment(\.risesHeld) private var risesHeld
   @Environment(\.launchMarkHeld) private var markHeld
+  @State private var showsSettings = false
+  @State private var tour = Container.shared.tour()
   /// The window's size, which tells an unfolded iPhone Duo in landscape from a Pro Max.
   @State private var window: CGSize = .zero
   /// Where the shown tab bar starts, for the notice to float above it (`TickrTabBar`).
@@ -101,12 +104,20 @@ struct AdaptiveRoot: View {
               model.homeMarkHeight = Tokens.Size.wordmark
             },
             ownerCheck: { command, title in await Self.confirmOwner(command, title: title) },
-            demoDay: Binding(get: { model.connection.demo }, set: { model.connection = model.connection.demo($0) }))
+            settings: { showsSettings = true })
+          .sheet(isPresented: $showsSettings) {
+            NavigationStack { SettingsView().pushedScreen() }
+              // The tour's Settings tips over the sheet, which covers the screens' own host.
+              .tourHost(.settings)
+              .tourRegularScreens()
+          }
+          // The tour's Settings tips open the sheet, and the tips after them close it.
+          .onChange(of: tour.screen == .settings) { _, inSettings in
+            showsSettings = inSettings
+          }
         }
       }
     }
-    // The appearance chosen in the Mac screens' Settings holds in both layouts.
-    .onChange(of: active, initial: true) { _, on in if on { DeviceAppearance.apply() } }
     .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
     .modifier(NoticeOverlay(barTops: tabBarTops))
     .environment(\.tabBarTops, $tabBarTops)
@@ -122,7 +133,8 @@ struct AdaptiveRoot: View {
     .tourHost(layout == .regular ? .screens : .everywhere)
     .tourRegularScreens(layout == .regular)
     // The iPhone screens' model reads the bot only while its screens are shown and the app is in
-    // front (`RegularScreens` does the same for its own).
+    // front (`RegularScreens` does the same for its own): the iPhone screens, or the Settings
+    // sheet over the Mac screens, which is the iPhone's Settings and reads this model.
     // One screen across the two layouts: folding or unfolding a Duo, or resizing an iPad window,
     // keeps the section and the chart's symbol shown.
     .onChange(of: layout, initial: true) { _, new in
@@ -135,7 +147,7 @@ struct AdaptiveRoot: View {
         if !regularSymbol.isEmpty { model.selectedSymbol = regularSymbol }
       }
     }
-    .onChange(of: layout.readsAppModel(active: active), initial: true) { _, on in
+    .onChange(of: layout.readsAppModel(active: active, settingsShown: showsSettings), initial: true) { _, on in
       if on { model.start() } else { model.stop() }
     }
   }

@@ -666,34 +666,6 @@ final class AppModel {
     }
   }
 
-  /// How many screens of Settings show: a pushed one comes before the one under it goes, so the
-  /// count stays above zero until Settings is left.
-  private(set) var settingsScreens = 0
-  /// Settings or one of its screens shows.
-  var settingsShown: Bool { settingsScreens > 0 }
-
-  /// A screen of Settings appeared, or went.
-  func settingsScreen(shown: Bool) {
-    settingsScreens = max(0, settingsScreens + (shown ? 1 : -1))
-  }
-
-  /// Everything Settings' screens show, read until cancelled. One reader for all of them: each
-  /// owner of the live socket is followed once, so a screen that goes never ends the reads of the
-  /// one that came.
-  func followSettings() async {
-    async let account: Void = followAccount()
-    async let jobs: Void = followJobs()
-    async let accounts: Void = followBrokerAccounts()
-    await refreshConfig()
-    _ = await (account, jobs, accounts)
-  }
-
-  /// The bot's recorded days, newest first (GET /days).
-  func recordedDays() async throws -> [DaySummary] {
-    guard connection.url != nil else { return [] }
-    return try await client.days().days
-  }
-
   /// Reads the jobs and the System card at the status poll rate until cancelled; used while
   /// Settings is open.
   func followJobs() async {
@@ -880,9 +852,6 @@ final class AppModel {
   private var client: APIClient {
     Container.shared.apiClient(connection.url.map { connection.endpoint(for: $0) } ?? APIClient.Endpoint(baseURL: BotAddress.url))
   }
-
-  /// What the account's devices are read and signed out with.
-  var devicesClient: APIClient { client }
 
   /// The live socket the shown address is read over, when it is (signed in with the bot).
   private var liveSocket: LiveSocket? { connection.url == nil ? nil : client.liveSocket }
@@ -1128,14 +1097,6 @@ final class AppModel {
 
   /// The close card of the position `symbol` on screen.
   func closeCard(_ symbol: String) -> CommandDesk.CloseCard { desk.close(of: symbol, sending: inFlight, response) }
-  /// Close all has something of its own to sell (`CommandDesk.closeAllStands`).
-  var closeAllStands: Bool {
-    let status = response?.status
-    let sold = status?.positions.first.map(\.symbol).map { symbol in
-      status?.close(of: symbol) == nil && status?.mismatch(of: symbol)?.brokerHoldsNone == true
-    }
-    return desk.closeAllStands(sending: inFlight, response, soldElsewhere: sold == true)
-  }
   /// Every open position is already being closed (`CommandDesk.closeAllRests`).
   var closeAllRests: Bool { desk.closeAllRests(sending: inFlight, response) }
   var closeAllRest: CommandRest? { desk.closeAllRest(sending: inFlight, response) }

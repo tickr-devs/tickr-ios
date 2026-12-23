@@ -30,12 +30,6 @@ final class ScreenTourUITests: XCTestCase {
   private enum Identifier {
     static let botControl = "settings.botControl"
     static let settings = "home.settings"
-    /// Settings' rows, in the menu's order (the app's `SettingsView`).
-    static let settingsAccount = "settings.account"
-    static let settingsStatus = "settings.status"
-    static let settingsPages = [
-      "settings.mode", "settings.notifications", "settings.history", "settings.advanced", "settings.about",
-    ]
     static let risk = "home.risk"
     static let botControlCancel = "botControl.cancel"
     /// Stop bot while positions are open, its two answers, and the command notice.
@@ -159,29 +153,13 @@ final class ScreenTourUITests: XCTestCase {
     funnelRisk()
     if tap(app.buttons[Identifier.settings]) {
       capture(screen: "tab0-settings")
-      settingsPage(Identifier.settingsAccount)
-      // Pausing entries and stopping the bot live in Settings' "Status and control".
-      settingsPage(Identifier.settingsStatus) {
-        if tap(app.buttons[Identifier.botControl]) {
-          shot("tab0-bot-control")
-          if dismiss() { stopChoices() }
-        }
+      // Pausing entries and stopping the bot live in Settings' Bot card (board PCalSettings).
+      if tap(app.buttons[Identifier.botControl]) {
+        shot("tab0-bot-control")
+        if dismiss() { stopChoices() }
       }
-      for page in Identifier.settingsPages { settingsPage(page) }
       back()
     }
-  }
-
-  /// One screen of Settings: opens it from the menu, captures it, does `work` there and comes back.
-  private func settingsPage(_ id: String, _ work: () -> Void = {}) {
-    let row = app.buttons[id].firstMatch
-    guard reveal(row), tap(row) else {
-      XCTFail("Settings has no row \(id)")
-      return
-    }
-    capture(screen: "tab0-" + id.replacingOccurrences(of: ".", with: "-"))
-    work()
-    back()
   }
 
   /// With positions open, Stop the bot held asks what happens to them (V4 variant A): Close and
