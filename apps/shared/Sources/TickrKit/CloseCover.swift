@@ -29,6 +29,13 @@ extension StatusV1 {
     return !closesUnder.contains(kind) && !(kind == .shuttingDown && step == .selling)
   }
 
+  /// Whether the only fences on are those a sale sets itself (the close, its shares without a stop) and
+  /// every position is looked after: an ordinary close under way, nothing for the operator to do.
+  public var fencesOnlyClose: Bool {
+    !fences.isEmpty && fences.allSatisfy { $0.kindCase == .closing || $0.kindCase == .unprotected }
+      && positions.contains { isClosing($0.symbol) } && positions.allSatisfy(isCovered)
+  }
+
   /// Whether a position is looked after: its stop protects it, or the bot is selling it.
   public func isCovered(_ position: Position) -> Bool {
     position.stop.state.isProtected || isClosing(position.symbol)

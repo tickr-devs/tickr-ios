@@ -37,6 +37,22 @@ struct CloseCoverTests {
     #expect(Headline.make(response: response, readFailed: false).severity == .attention)
   }
 
+  @Test("Only the fences a sale sets itself are those of an ordinary close", arguments: [
+    (["closing:t1"], true), (["closing:t1", "unprotected:t1"], true), ([], false),
+    (["closing:t1", "foreign-position:EFGH"], false), (["closing:t1", "stops-refused"], false),
+    (["closing:t1", "exit-refused:t2"], false), (["unprotected:t1", "a-newer-fence"], false),
+  ])
+  func fencesOfAnOrdinaryClose(fences: [String], only: Bool) throws {
+    let status = try #require(try served(fences: fences).status)
+    #expect(status.fencesOnlyClose == only)
+    // Another position without a stop is an alarm of its own.
+    let bare = try served(fences: fences) { status in
+      guard let sold = (status["positions"] as? [[String: Any]])?.first else { return }
+      status["positions"] = [sold, sold.merging(["symbol": "EFGH"]) { _, new in new }]
+    }
+    #expect(bare.status?.fencesOnlyClose == false)
+  }
+
   @Test("A fence that may hold the close keeps the alarm", arguments: [
     "cancel-unknown:ABCD-s1", "detail-unreadable:ABCD-s1", "unprotected-timeout:t1", "stop-rejected:t1",
     "quantity-mismatch:t1", "market-closed:t2", "broker-read-failed", "a-newer-fence:t1",

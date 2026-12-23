@@ -19,10 +19,21 @@ struct FlowStagesTests {
     #expect(stage.agrees == false)
   }
 
+  @Test("The fences of an ordinary close are amber; any other fence and a mismatch are red")
+  func fencesOfAClose() throws {
+    let latest = try latest("flow-v1.json")
+    let fences = try #require(latest.fences)
+    #expect(FlowStages.reconcile(liveFences: fences, closing: true, latest: latest).tone == .warning)
+    #expect(FlowStages.reconcile(liveFences: fences, latest: latest).tone == .loss)
+    #expect(FlowStages.Reconcile(value: nil, note: nil, agrees: false).tone == .loss)
+    #expect(FlowStages.Reconcile(value: nil, note: nil).tone == .neutral)
+  }
+
   @Test("Without live fences a match reads as a match")
   func match() throws {
     let stage = FlowStages.reconcile(liveFences: [], latest: try latest("flow-v1.json"))
     #expect(stage == .init(value: String(localized: L10n.Flow.match), note: nil, agrees: true))
+    #expect(stage.tone == nil)
   }
 
   @Test("An unknown agreement is not shown as fine; its cause becomes the tooltip")

@@ -576,18 +576,7 @@ private struct LiveFlowCard: View {
     // worst of the open and the day's stops.
     let stopTone = StopState.stageTone(open: positions.map { status?.coverState($0) ?? $0.stop.state },
       day: (model.flow?.stops ?? []).map(\.state))
-    // Checked lime only while the broker agrees; red on a mismatch or a fence; quiet while nothing
-    // has been compared yet (never a healthy colour for an unknown state), as on iOS.
-    let reconcileFill: Color = switch reconcile.agrees {
-    case true?: PipelineStage.reconcile.fill
-    case false?: Palette.loss
-    case nil: Palette.textQuaternary
-    }
-    let reconcileText: Color = switch reconcile.agrees {
-    case true?: PipelineStage.reconcile.text
-    case false?: Palette.lossText
-    case nil: Palette.textQuaternary
-    }
+    let reconcileText = reconcile.agrees == nil ? Palette.textQuaternary : reconcile.tone?.text
     return [
       .init(id: .screeners, name: L10n.Flow.screeners, value: count(.screeners),
         glyph: .screeners, color: PipelineStage.screeners.fill, text: PipelineStage.screeners.text),
@@ -619,7 +608,8 @@ private struct LiveFlowCard: View {
           ?? status.map { _ in String(localized: L10n.Common.noPosition) },
         glyph: .brokerStop, color: stopTone.fill, text: stopTone.text),
       .init(id: .reconcile, name: L10n.Flow.reconcile, value: reconcile.value, note: reconcile.note,
-        glyph: .reconcile, color: reconcileFill, text: reconcileText),
+        glyph: .reconcile, color: reconcile.tone?.fill ?? PipelineStage.reconcile.fill,
+        text: reconcileText ?? PipelineStage.reconcile.text),
     ]
   }
 }
