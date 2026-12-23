@@ -138,7 +138,8 @@ private struct RoomCard: View {
           RiskFact(.reservations, RiskRoomText.reservations, value: RiskFormat.amount(reservations),
             color: reservations.map { Tone.amount($0, .warning).text } ?? Palette.textQuaternary),
           RiskFact(.positions, RiskRoomText.positions,
-            value: String(localized: L10n.Risk.positionsOf(status.positions.count, risk.maxOpenPositions))),
+            value: Slots.withPending(
+              String(localized: L10n.Risk.positionsOf(Slots.used(status), risk.maxOpenPositions)), status)),
           .records(RecordsAgreement(fences: status.fences, latest: model.isLive && model.isFresh ? model.flow?.reconcile : nil)),
         ], sizing: nil, roomNote: RiskRoomText.roomNote(status))
       } else {
