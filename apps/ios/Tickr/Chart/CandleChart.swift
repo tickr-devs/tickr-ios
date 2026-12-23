@@ -264,11 +264,33 @@ struct CandleChart: View {
       priceChart
         .frame(height: plotHeight)
       ForEach(lines.panes, id: \.self) { pane in
+        // Too few candles for the study's period: its name and why, instead of an empty plot.
+        let items = paneLegend(pane)
+        let empty = Self.nothingDrawn(items)
         paneChart(pane)
+          .opacity(empty ? 0 : 1)
+          .accessibilityHidden(empty)
+          .overlay {
+            if empty {
+              Text(ChartText.studyWaiting)
+                .font(Tokens.Typography.caption)
+                .foregroundStyle(Palette.textTertiary)
+                .allowsHitTesting(false)
+            }
+          }
           .frame(height: Self.paneHeight)
           // Clear of the × and the scale, whatever the text size.
           .overlay(alignment: .topLeading) {
-            legend(paneLegend(pane))
+            Group {
+              if empty, let name = items.first?.name {
+                Text(name)
+                  .font(Tokens.Typography.annotation)
+                  .foregroundStyle(Palette.textTertiary)
+                  .padding(.top, Tokens.Space.xxs)
+              } else {
+                legend(items)
+              }
+            }
               .padding(.trailing, axisWidth + (closePane == nil ? 0 : Tokens.Size.iconButtonCompact))
           }
           .overlay(alignment: .topTrailing) { closeButton(pane) }
@@ -908,6 +930,11 @@ struct CandleChart: View {
     return items
   }
 
+  /// Whether none of a study's lines has a value on any candle: too few candles for its period.
+  static func nothingDrawn(_ items: [LegendItem]) -> Bool {
+    !items.isEmpty && items.allSatisfy(\.shapes.isEmpty)
+  }
+
   private func paneLegend(_ pane: Pane) -> [LegendItem] {
     guard let index = legendIndex else { return [] }
     return Self.paneLegend(pane, studies: studies, atr: atr, at: index)
@@ -1281,25 +1308,20 @@ struct CandleChart: View {
     var countdownAt: Double?
   }
 
-  /// The last close, then the open position's stop and entry, then each trade's stop and entry,
-  /// latest opened first: the order in which tags are kept when the price area is too short for
-  /// all of them. Placed inside the price area of `scale` and apart from each other; a tag that
+  /// The last close, then the open position's stop and entry: the order in which tags are kept when
+  /// the price area is too short for all of them. A closed trade has none: its marks say its prices,
+  /// and a bare price left on the scale would not say whose it was. Placed inside the price area of `scale` and apart from each other; a tag that
   /// does not fit is left out.
   private func priceTags(_ scale: PriceScale) -> [PriceTag] {
     var tags: [(price: Double, fill: Color)] = []
     if let last = series.candles.last {
       tags.append((livePrice ?? last.close, last.isUp ? Palette.candleUp : Palette.candleDown))
     }
-    var levels = trades.sorted { $0.openedAt.date > $1.openedAt.date }.map {
-      (ChartFormat.double($0.entryPrice), $0.stopPrice.map(ChartFormat.double), true)
-    }
     if let position = shownPosition {
-      levels.insert((ChartFormat.double(position.entryPrice), position.stop.price.map(ChartFormat.double),
-        position.stop.state.isProtected), at: 0)
-    }
-    for (entry, stop, protected) in levels {
-      if let stop { tags.append((stop, Self.stopColour(protected: protected))) }
-      tags.append((entry, Palette.info))
+      if let stop = position.stop.price.map(ChartFormat.double) {
+        tags.append((stop, Self.stopColour(protected: position.stop.state.isProtected)))
+      }
+      tags.append((ChartFormat.double(position.entryPrice), Palette.info))
     }
     // The price area is above the volume bars; half a tag's room keeps the whole tag inside it
     // and a whole one keeps two tags apart.

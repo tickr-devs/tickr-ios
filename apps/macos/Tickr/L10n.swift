@@ -1241,7 +1241,7 @@ enum L10n {
     }
     /// A study pane (MACD, RSI, stochastic) before its line has a value.
     static var studyWaiting: LocalizedStringResource {
-      LocalizedStringResource("chart.studyWaiting", defaultValue: "Not enough candles yet", bundle: L10n.bundle)
+      LocalizedStringResource("chart.studyWaiting", defaultValue: "Not enough bars for this period", bundle: L10n.bundle)
     }
     /// Zoom-in button.
     static var zoomIn: LocalizedStringResource {
