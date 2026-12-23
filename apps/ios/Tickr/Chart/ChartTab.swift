@@ -6,19 +6,12 @@ import TickrKit
 /// entry, exit and stop, and the day's trades: the day picked on Home (board PHomeHeader). Pick the
 /// symbol with the chips, the period under the chart (above it at an accessibility text size);
 /// touch and hold the chart for a candle.
-/// In landscape (mockup page p-landchart, variant A) the same one column with the chart across the
-/// whole width, its price pane as tall as the screen allows; the chart's controls are behind one
-/// button in the top bar, in a sheet, and the day's cards follow under the chart.
+/// An iPhone turned to landscape shows the chart on the whole screen: one line with the symbol and
+/// its figures on top, the chart fitted to the height, the period row under it and a side column
+/// (quote, position, the day's trades) that folds away; no tab bar. Turning back, or the ×, returns
+/// to the screen above. The button on the chart turns the screen itself, for a phone whose
+/// rotation is locked.
 struct ChartTab: View {
-  /// In landscape: the price pane's height, in points, until the screen's landscape height is
-  /// measured; then `LandscapeFit` sizes it so the symbols and the whole chart card show between
-  /// the bars.
-  static let compactPriceHeight: CGFloat = 200
-  /// In landscape: the price pane is never shorter than this, in points, however little room the
-  /// screen leaves (the largest text sizes); the card then scrolls.
-  static let compactPriceMinimum: CGFloat = 120
-  /// The scroll content's coordinate space, where the chart card's bottom is measured.
-  nonisolated static let contentSpace = "chart.content"
 
   @Environment(AppModel.self) private var app
   @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -26,79 +19,76 @@ struct ChartTab: View {
   @State private var chart = Container.shared.chartModel()
   @State private var lines = CandleChart.Lines(kept: .standard)
   @State private var viewport = ChartViewport()
-  /// The chart's controls are open in their sheet (landscape only).
-  @State private var showsOptions = false
-  /// The scroll view's visible height between its bars in landscape, in points; nil until the
-  /// scroll view has been measured in landscape.
-  @State private var landscapeVisible: CGFloat?
-  /// The symbols' bottom edge in the scroll content, in points, by orientation (true: landscape);
-  /// the two differ only at a text size above the landscape cap (`barTextLimit`), where only the
-  /// orientation shown has an entry.
-  @State private var chipsBottoms: [Bool: CGFloat] = [:]
-  /// The chart card's height less its price pane, in points; nil until measured.
-  @State private var cardChrome: CGFloat?
+  /// The side column of the whole-screen chart is open; nil until the person chooses, and then
+  /// the screen's length decides (`FullChartFit.opensSide`).
+  @AppStorage(ChartTab.sideKey) private var sideChoice: Bool?
+  /// The screen now is long enough for the side column to open by itself (`FullChartFit.opensSide`).
+  @State private var sideFits = false
 
-  /// Everything above the price pane's bottom edge that is not the pane (the top margin, the
-  /// symbols, the card's padding, readout and legend) plus everything under it in the card (the
-  /// study panes, the time axis), in points; nil until measured. Counted from the symbols down,
-  /// so the controls standing above the chart at an accessibility text size are left out. The
-  /// symbols as measured in this orientation, else in the other: the same up to the landscape
-  /// text cap, so a turn lays the chart out once.
-  private var chartChrome: CGFloat? {
-    guard let chipsBottom = chipsBottoms[compactHeight] ?? chipsBottoms[!compactHeight], let cardChrome else {
-      return nil
-    }
-    return chipsBottom + Tokens.Space.m + cardChrome
-  }
-
-  /// The largest text of the symbol bar and the symbols: in landscape the chart's own cap, so at
-  /// an accessibility size they leave the price pane room on the short screen.
-  private var barTextLimit: DynamicTypeSize { compactHeight ? CandleChart.largestText : .accessibility5 }
+  /// Settings key of the side column's choice.
+  static let sideKey = "chart.full.side"
 
   /// An iPhone in landscape.
   private var compactHeight: Bool { verticalSizeClass == .compact }
 
+  /// The chart fills the screen: an iPhone in landscape with a chart to show.
+  private var full: Bool { compactHeight && showsBoard && app.connection.url != nil }
+
+  /// The whole-screen chart's side column is open.
+  private var sideOpen: Bool { sideChoice ?? sideFits }
+
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        ConnectionPrompt()
-        if let url = app.connection.url {
-          content(url)
+    // On the whole screen the content takes exactly the height between the bars. It is read here and
+    // not from the scroll view, which gives its new height an update late: a turn then drew the
+    // chart three times.
+    GeometryReader { room in
+      ScrollView {
+        VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          // On the whole screen the top line says it (`FullChartTopLine`).
+          if !full { ConnectionPrompt() }
+          if let url = app.connection.url {
+            content(url)
+          }
         }
+        // The design's gap between the top bar and the symbol chips: without it the chips sat
+        // right under the bar's glass. On the whole screen the chart takes every point.
+        .padding(.top, full ? .zero : Tokens.Space.m)
+        .padding(.horizontal, full ? Tokens.Space.s : Tokens.Space.l)
+        .padding(.bottom, full ? .zero : Tokens.Space.xl)
+        .frame(height: full ? room.size.height : nil, alignment: .top)
       }
-      // The design's gap between the top bar and the symbol chips: without it the chips sat
-      // right under the bar's glass.
-      .padding(.top, Tokens.Space.m)
-      .padding(.horizontal, Tokens.Space.l)
-      .padding(.bottom, Tokens.Space.xl)
-      .coordinateSpace(.named(Self.contentSpace))
+      // The whole-screen chart is fitted to the height, so nothing moves under a drag.
+      .scrollBounceBehavior(full ? .basedOnSize : .automatic)
+      // A strip's height would come out of the whole-screen chart, which never needs it: it fits.
+      .scrollEdgeHints(strip: !full)
+      .scrollContentBackground(.hidden)
     }
-    // Only a size measured in landscape and landscape-shaped (wider than tall) is kept: the
-    // sizes a turn reports on its way (a portrait one late in a turn to landscape, a wide one
-    // early in a turn to portrait) never size the landscape chart, so a later turn lays it out
-    // once, at its height. Whole points, so a fraction's rounding never lays it out again.
-    .onScrollGeometryChange(for: CGSize.self) { $0.containerSize } action: { _, size in
-      let height = size.height.rounded(.down)
-      if compactHeight, size.width > size.height, height > .zero, height != landscapeVisible {
-        landscapeVisible = height
+    .safeAreaInset(edge: .trailing, spacing: .zero) {
+      if full {
+        FullChartSide(quote: chart.quote, position: chart.openPosition,
+          trades: chart.day == nil ? nil : chart.trades,
+          today: chart.day == nil || chart.isToday, open: sideOpen) { sideChoice = !sideOpen }
+          .dynamicTypeSize(...CandleChart.largestText)
       }
     }
-    // In landscape the chart is fitted to the visible height and keeps room for the chevron under
-    // its card: a strip's height would come out of the chart.
-    .scrollEdgeHints(strip: !compactHeight)
-    .scrollContentBackground(.hidden)
-    .background(TickrBackground())
+    .background {
+      // The whole-screen chart stands on the surface its card has in portrait.
+      TickrBackground()
+        .overlay { Palette.surface.opacity(full ? 1 : 0).ignoresSafeArea() }
+    }
     // The screen starts with the symbol: no system bar, so the day bar sits right under the
     // status bar (the tab's name stays for VoiceOver). The chart follows the day live, and a
     // vertical pull would compete with the chart's own drags, so there is no pull-to-refresh.
-    .tabRoot(.chart)
+    .tabRoot(.chart, barHidden: full)
     .onChange(of: lines) { _, chosen in chosen.keep(in: .standard) }
     .toolbarVisibility(.hidden, for: .navigationBar)
     // The symbol and the day stay on top as the screen's own bar, right under the status bar.
     .safeAreaBar(edge: .top) {
-      if app.connection.url != nil, showsBoard {
-        DayBar(chart: chart, options: openOptions)
-          .dynamicTypeSize(...barTextLimit)
+      if full {
+        FullChartTopLine(chart: chart, url: app.connection.url) { Self.turn(to: .portrait) }
+          .dynamicTypeSize(...CandleChart.largestText)
+      } else if app.connection.url != nil, showsBoard {
+        DayBar(chart: chart)
           .padding(.horizontal, Tokens.Space.m)
           .padding(.vertical, Tokens.Space.s)
           // On Liquid Glass, as the system's own bars: the chart scrolling under it never shows
@@ -111,16 +101,19 @@ struct ChartTab: View {
           .padding(.horizontal, Tokens.Space.s)
       }
     }
-    .sheet(isPresented: $showsOptions) {
-      let shown = $showsOptions
-      CardSheet(title: ChartText.options, subtitle: nil, close: { shown.wrappedValue = false }, rows: {
+    // The period row, the chart type and the tools under the whole-screen chart.
+    .safeAreaInset(edge: .bottom, spacing: .zero) {
+      if full {
         ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
-      })
+          .dynamicTypeSize(...CandleChart.largestText)
+          .padding(.horizontal, Tokens.Space.s)
+          .overlay(alignment: .top) { FullChartRule() }
+      }
     }
-    // Back in portrait the controls stand with the chart again.
-    .onChange(of: compactHeight) { _, compact in
-      if !compact { showsOptions = false }
-    }
+    // By the long side, the same whichever way the phone is held; read again when a Duo folds.
+    .onGeometryChange(for: Bool.self) {
+      FullChartFit.opensSide(screenLength: max($0.size.width, $0.size.height))
+    } action: { sideFits = $0 }
     .task(id: app.connection.url) {
       guard let url = app.connection.url else { return }
       await chart.load(url, preferring: app.selectedSymbol ?? app.status?.positions.first?.symbol)
@@ -187,27 +180,20 @@ struct ChartTab: View {
 
   /// The chart and everything around it, loading or read, in one column: the symbols, the chart
   /// right under them, its period row with the chart type and the chart tools under the chart
-  /// (above it at an accessibility text size, in landscape in the top bar's sheet instead), then
-  /// why the bot acted and the day's trades. The column is the same in both
-  /// orientations, so turning the phone resizes the chart instead of building it again (which
-  /// also kept its zoom).
+  /// (above it at an accessibility text size), then why the bot acted and the day's trades. On the
+  /// whole screen only the chart is left of them, in the same place of the same column, so turning
+  /// the phone resizes the chart instead of building it again (which also keeps its zoom).
   private func board(_ url: URL) -> some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.m) {
+    // What leaves the whole screen folds instead of going: turning back finds it built, and the
+    // turn does not wait for it.
+    VStack(alignment: .leading, spacing: full ? .zero : Tokens.Space.m) {
       SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
-        .dynamicTypeSize(...barTextLimit)
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).maxY } action: { measured in
-          // Up to the landscape cap both orientations lay the symbols out alike, so the measure
-          // stands for both; above it the other orientation's entry is dropped until it measures
-          // again (a measure fires only on a change, and a stale entry would never be replaced).
-          let bottom = measured.rounded(.up)
-          let both = typeSize <= CandleChart.largestText
-          let next: [Bool: CGFloat] = both ? [true: bottom, false: bottom] : [compactHeight: bottom]
-          if next != chipsBottoms { chipsBottoms = next }
-        }
+        .folded(full)
       // At the largest text sizes the controls' rows grow tall and the chart fills the screen:
       // above the chart they stay on the first screen instead of under the tab bar.
-      if controlsAbove {
+      if typeSize.isAccessibilitySize {
         ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
+          .folded(full)
       }
       // While the link is down the chart and the day's cards dim as every other screen's figures;
       // the symbols and the controls stay as they are, still usable (as Activity's pane picker).
@@ -215,17 +201,15 @@ struct ChartTab: View {
         .linkDownDimmed()
       // The controls stay live while the bars load, as on the Mac: another period
       // never takes them away and back.
-      if !compactHeight && !controlsAbove {
+      if !typeSize.isAccessibilitySize {
         ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
+          .folded(full)
       }
-      dayCards
+      VStack(alignment: .leading, spacing: Tokens.Space.m) { dayCards }
         .linkDownDimmed()
+        .folded(full)
     }
   }
-
-  /// The chart's controls stand above it: at an accessibility text size, except on an iPhone in
-  /// landscape (whose controls are in the top bar's sheet).
-  private var controlsAbove: Bool { !compactHeight && typeSize.isAccessibilitySize }
 
   /// The chart, or the skeleton standing in the chart's own card, its size.
   private var chartSlot: some View {
@@ -244,22 +228,12 @@ struct ChartTab: View {
       CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
         atr: atr, trades: trades, position: position, events: events, lines: lines,
         livePrice: livePrice, viewport: $viewport, closesAt: closesAt, botClockOffset: botClockOffset,
-        plotHeight: priceHeight, closePane: { lines.remove($0) })
+        framed: !full, expand: expand, closePane: { lines.remove($0) })
         // Its panes have a fixed height: past this size the scale's tags and legends would
         // cover each other and the candles.
         .dynamicTypeSize(...CandleChart.largestText)
     } placeholder: {
       notDrawn
-    }
-    // The card's height less the pane's height this very layout used: the card's chrome,
-    // whatever the pane's height and whatever stands above the card.
-    .onGeometryChange(for: CGFloat.self) { [plot = priceHeight] in
-      $0.size.height - plot
-    } action: { measured in
-      // Whole points: the measure differs in its last bits from one layout to the next, which
-      // laid the chart out again each time.
-      let chrome = measured.rounded(.up)
-      if chrome != cardChrome { cardChrome = chrome }
     }
     .tourTarget(.chart)
   }
@@ -275,21 +249,19 @@ struct ChartTab: View {
     }
   }
 
-  /// Opens the controls' sheet; nil in portrait, where they stand with the chart (above it at an
-  /// accessibility text size).
-  private var openOptions: (@MainActor () -> Void)? {
-    guard compactHeight else { return nil }
-    return { showsOptions = true }
+  /// The button that turns the screen to the whole-screen chart: on an iPhone held upright. An
+  /// iPad's window does not turn on its own.
+  private var expand: (@MainActor () -> Void)? {
+    guard !compactHeight, UIDevice.current.userInterfaceIdiom == .phone else { return nil }
+    return { Self.turn(to: .landscapeRight) }
   }
 
-  /// The price pane's height: in landscape the height between the bars that the symbols and the
-  /// rest of the card leave, with room for the scroll chevron under the card (`LandscapeFit`).
-  /// A pure function of what was measured, so a turn of the phone lays the chart out once.
-  private var priceHeight: CGFloat {
-    guard compactHeight else { return CandleChart.priceHeight }
-    guard let landscapeVisible, let chartChrome else { return Self.compactPriceHeight }
-    return LandscapeFit.plot(visible: landscapeVisible, chrome: chartChrome,
-      reserve: Tokens.Scroll.capsuleHeight + Tokens.Space.s, minimum: Self.compactPriceMinimum)
+  /// Turns the screen, also while the phone's rotation is locked; the next turn of the phone is
+  /// followed again.
+  private static func turn(to orientations: UIInterfaceOrientationMask) {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) else { return }
+    scene.requestGeometryUpdate(.iOS(interfaceOrientations: orientations))
   }
 
   /// The candles on screen, nil while there are none to draw.
@@ -369,7 +341,7 @@ struct ChartTab: View {
       caption: chart.symbol.map {
         ChartText.loadingBars($0, interval: String(localized: ChartFormat.title(chart.timeframe)))
       } ?? L10n.Common.loading,
-      lines: lines, timeframe: chart.timeframe, plotHeight: priceHeight)
+      lines: lines, timeframe: chart.timeframe, framed: !full)
   }
 
   /// Changes whenever a different chart is on screen, restarting the reload loop.
@@ -434,31 +406,26 @@ struct ChartTab: View {
 /// The screen's top bar as on the design (IOS2Chart): the symbol with its last price and the day's
 /// change on one row, "● Live" under it while the day is today, and the day's high, low and volume.
 /// The day is picked on Home only (board PHomeHeader). At large text sizes the price goes under the
-/// symbol. In landscape a button at the bar's end opens the chart's controls.
+/// symbol.
 private struct DayBar: View {
-  /// The controls button's glyph (the board's sliders).
-  static let optionsSymbol = "slider.horizontal.3"
-
   @Environment(AppModel.self) private var app
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.readFailureContext) private var readContext
   let chart: ChartModel
-  /// Opens the chart's controls; nil where they stand under the chart (portrait).
-  let options: (@MainActor () -> Void)?
 
   var body: some View {
-    // One row while it fits; at the largest text sizes the buttons flow onto a line of their own
+    // One row while it fits; at the largest text sizes the badge takes a line of its own
     // under the symbol and its quote, so the price never breaks inside its number.
     ViewThatFits(in: .horizontal) {
       HStack(alignment: .center, spacing: Tokens.Space.s) {
         heading
         Spacer(minLength: 0)
         if !typeSize.stacksRows, !symbolless { dayStats }
-        controls
+        badge
       }
       VStack(alignment: .leading, spacing: Tokens.Space.s) {
         heading
-        ChipFlow(spacing: Tokens.Space.s) { controls }
+        badge
       }
     }
   }
@@ -491,28 +458,20 @@ private struct DayBar: View {
           .foregroundStyle(Palette.textPrimary)
           .fixedSize()
           .skeleton(chart.symbol == nil, .value)
-        quote
+        ChartQuote(chart: chart, figure: Tokens.Typography.figure)
       }
       // Never "Live" while the link to the bot is down: the price then stands still, and the
       // header's connection state says why.
       if chart.isToday, readContext?.connectionDown != true {
         // It keeps its place while no candle is drawn: nothing on screen is live then.
-        if drawnCandles == nil { live.hidden() } else { live }
+        if chart.drawnCandles == nil { ChartLiveMark(chart: chart).hidden() } else { ChartLiveMark(chart: chart) }
       }
     }
   }
 
-  /// The controls button and, on the demo day, its badge.
+  /// The demo day's badge.
   @ViewBuilder
-  private var controls: some View {
-    if let options {
-      Button(action: options) {
-        Image(systemName: Self.optionsSymbol)
-      }
-      .buttonStyle(DayButtonStyle())
-      .accessibilityLabel(Text(ChartText.options))
-      .accessibilityIdentifier(AccessibilityID.chartOptions)
-    }
+  private var badge: some View {
     // The screen's own bar stands in for the title row: the demo day's badge ends it, as on
     // every other screen (`ScreenBar`).
     if app.connection.showsDemo {
@@ -520,22 +479,10 @@ private struct DayBar: View {
     }
   }
 
-  /// "● Live" while the shown day is today: one pulse per new minute bar of the shown symbol (a
-  /// real read), still in between.
-  private var live: some View {
-    HStack(spacing: Tokens.Space.xs) {
-      PulseDot(Palette.accent, size: Tokens.Size.dotSmall, event: chart.series?.candles.last?.start)
-      Text(ChartText.live)
-    }
-    .font(Tokens.Typography.annotation)
-    .foregroundStyle(Palette.textTertiary)
-    .fixedSize()
-  }
-
   /// The shown candles' high, low and volume, small and dim at the bar's end, as on the design.
   private var dayStats: some View {
-    let candles = drawnCandles ?? []
-    let loading = drawnCandles == nil
+    let candles = chart.drawnCandles ?? []
+    let loading = chart.drawnCandles == nil
     // Sample figures while loading: laid out for their size, drawn as skeleton lines.
     let high = candles.map(\.high).max() ?? SkeletonSample.price
     let low = candles.map(\.low).min() ?? SkeletonSample.price
@@ -555,47 +502,6 @@ private struct DayBar: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(ChartText.dayStats(rows[0].1, rows[1].1, rows[2].1)))
     .accessibilityHidden(loading)
-  }
-
-  /// The candles on screen, nil while none are drawn yet.
-  private var drawnCandles: [Candle]? {
-    guard let candles = chart.series?.candles, !candles.isEmpty else { return nil }
-    return candles
-  }
-
-  /// The last price and its change: on today's one-day chart from the previous close
-  /// (`DayChange`, as Webull shows a day's change), else from the shown range's first open.
-  @ViewBuilder
-  private var quote: some View {
-    if let candles = drawnCandles, let first = candles.first, let last = candles.last {
-      // The live bid where the bot's quotes have one (today, one day shown), else the last close.
-      let price = (chart.range == .oneDay ? chart.livePrice : nil) ?? last.close
-      let day = chart.range == .oneDay
-        ? DayChange.fraction(price: Money.decimal(price), previousClose: chart.previousClose) : nil
-      let fromOpen = first.open == 0 ? 0 : Money.decimal((price - first.open) / first.open)
-      let change = day ?? fromOpen
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        Text(verbatim: Money.price(price))
-          .font(Tokens.Typography.figure)
-          .contentTransition(.numericText(value: price))
-        Text(verbatim: Percent.signed(fraction: change))
-          .font(Tokens.Typography.captionMono)
-      }
-      .fixedSize()
-      .foregroundStyle(Palette.result(change))
-      .accessibilityElement(children: .combine)
-    } else {
-      // The price and change in their own fonts, as skeleton: the same height and place.
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        Text(verbatim: Money.price(SkeletonSample.price))
-          .font(Tokens.Typography.figure)
-          .skeleton(true, .value)
-        Text(verbatim: Percent.signed(fraction: SkeletonSample.change))
-          .font(Tokens.Typography.captionMono)
-          .skeleton(true)
-      }
-      .fixedSize()
-    }
   }
 }
 
@@ -1006,8 +912,8 @@ private struct LoadingChart: View {
   let lines: CandleChart.Lines
   /// The chosen interval, which the legend's lines depend on.
   let timeframe: Timeframe
-  /// Height of the price pane, the chart's own (`CandleChart.plotHeight`).
-  var plotHeight = CandleChart.priceHeight
+  /// Whether the chart has a card of its own, else fills the height it is given (`CandleChart`).
+  let framed: Bool
 
   /// The silhouette's candles and the price pane's grid lines across and down, as the board's.
   static let candles = 34
@@ -1032,34 +938,34 @@ private struct LoadingChart: View {
       CandleChart.legend(CandleChart.priceLegend(lines, intraday: timeframe.isIntraday))
         .skeleton(true)
       Skeleton(nil) {
-        VStack(spacing: 0) {
-          SkeletonCandles(candles: Self.candles, rows: Self.rows, columns: Self.columns,
-            axisWidth: CandleChart.axisLabelWidth, showsTime: true, volume: lines.volume, builds: true)
-            .frame(height: plotHeight)
-          ForEach(lines.panes, id: \.self) { _ in
-            SkeletonPane(axisWidth: CandleChart.axisLabelWidth)
-              .frame(height: CandleChart.paneHeight)
-              .overlay(alignment: .top) { SkeletonGridLine() }
+        // As the chart: the standard heights in its card, else those the room gives.
+        if framed {
+          panes(PaneHeights())
+        } else {
+          GeometryReader { proxy in
+            panes(FullChartFit.heights(room: proxy.size.height, panes: lines.panes.count))
           }
         }
       }
     }
-    .padding(Tokens.Space.l)
-    .tickrCard()
+    .padding(framed ? Tokens.Space.l : .zero)
+    .tickrCard(tint: framed ? nil : .clear, fill: framed ? Palette.surface : .clear)
     .dynamicTypeSize(...CandleChart.largestText)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(caption))
     .accessibilityAddTraits(.updatesFrequently)
   }
-}
 
-/// The landscape chart's price pane fitted to the screen (mockup page p-landchart, variant A): the
-/// symbols and the chart card fill the height between the top bar and the tab bar.
-enum LandscapeFit {
-  /// The price pane's height that ends the chart card `reserve` points above the bottom of
-  /// `visible` (the scroll view's height between its bars), given the card's and the symbols'
-  /// `chrome` around the pane; never under `minimum` (the card then scrolls).
-  static func plot(visible: CGFloat, chrome: CGFloat, reserve: CGFloat, minimum: CGFloat) -> CGFloat {
-    max(minimum, visible - reserve - chrome)
+  private func panes(_ heights: PaneHeights) -> some View {
+    VStack(spacing: 0) {
+      SkeletonCandles(candles: Self.candles, rows: Self.rows, columns: Self.columns,
+        axisWidth: CandleChart.axisLabelWidth, showsTime: true, volume: lines.volume, builds: true)
+        .frame(height: heights.price)
+      ForEach(lines.panes, id: \.self) { _ in
+        SkeletonPane(axisWidth: CandleChart.axisLabelWidth)
+          .frame(height: heights.pane)
+          .overlay(alignment: .top) { SkeletonGridLine() }
+      }
+    }
   }
 }

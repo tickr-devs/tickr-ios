@@ -36,6 +36,6 @@ enum AccessibilityID {
   static let funnelStage = "funnel.stage"
   /// Home's day capsule ("Today ▾"), the button that opens the day sheet.
   static let daySwitch = "home.daySwitch"
-  /// The Chart top bar's button that opens the "Chart options" sheet (landscape only).
-  static let chartOptions = "chart.options"
+  /// The button on the chart that opens it on the whole screen.
+  static let chartExpand = "chart.expand"
 }
