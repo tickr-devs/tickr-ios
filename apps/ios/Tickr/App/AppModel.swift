@@ -953,7 +953,7 @@ final class AppModel {
     guard !BotControl.unasked(command, asked: confirmOwner != nil, live: tradesLive) else {
       return failed(press, L10n.Notice.becameLive(title))
     }
-    let key = keys.key(for: command, now: now(), keepSeconds: keepSeconds)
+    let key = keys.key(for: command, now: now(), settings: settings)
     let sentAt = now()
     let outcome = await CommandSend.send(command, key: key,
       client: Container.shared.apiClient(connection.endpoint(for: url)))
@@ -1005,7 +1005,7 @@ final class AppModel {
   /// before sending again. Not while a send is under way, which settles its own command.
   private func settleLost(_ url: URL) async {
     guard !sending, keyStore.sending.isEmpty else { return }
-    for command in keys.expire(now: now(), keepSeconds: keepSeconds) {
+    for command in keys.expire(now: now(), settings: settings) {
       failed(.command(command), L10n.Notice.outcomeNotKnown(Board.commandTitle(for: command)))
     }
     let asked = link
