@@ -59,7 +59,7 @@ private final class FingerWatch: UIGestureRecognizer, UIGestureRecognizerDelegat
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
     // A second finger beside one that stays down is not a new press.
     guard event.allTouches?.contains(where: { $0.phase == .moved || $0.phase == .stationary }) != true else { return }
-    holds.fingerLanded(at: .now)
+    holds.fingerLanded(at: .now, on: touches.first?.location(in: nil))
   }
 
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -122,7 +122,12 @@ final class MouseWatch {
     guard monitor == nil else { return }
     let holds = Container.shared.holdGuard()
     monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { event in
-      if event.type == .leftMouseDown { holds.fingerLanded(at: .now) } else { holds.fingerLifted(at: .now) }
+      if event.type == .leftMouseDown {
+        // On the screen: an alert is a window of its own.
+        holds.fingerLanded(at: .now, on: NSEvent.mouseLocation)
+      } else {
+        holds.fingerLifted(at: .now)
+      }
       return event
     }
   }
