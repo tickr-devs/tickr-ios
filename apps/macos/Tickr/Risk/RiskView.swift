@@ -439,7 +439,9 @@ private struct ReconciliationCard: View {
   @Environment(AppModel.self) private var model
 
   /// The account's read and the bot's status are both of now: only then is a check passed.
-  private var stands: Bool { model.account?.stale == false && model.standingStatus != nil }
+  private var stands: Bool { model.account?.stale == false && botHeard }
+  /// The bot's status is of now: its fences and stops come from it, not from the account's read.
+  private var botHeard: Bool { model.standingStatus != nil }
 
   /// The bot's fences; nil while its status is unknown (never shown as "no fences").
   private var fences: [Fence]? { model.status?.fences }
@@ -467,7 +469,7 @@ private struct ReconciliationCard: View {
           let active = fences.count + (model.status?.entryStop == true ? 1 : 0)
           FooterDetail(L10n.Risk.safetyStops,
             summary: String(localized: active == 0 ? L10n.Risk.noneActive : L10n.Common.fences(active)),
-            summaryColor: active > 0 ? Palette.warningText : stands ? Palette.profitText : Palette.textQuaternary) {
+            summaryColor: active > 0 ? Palette.warningText : botHeard ? Palette.profitText : Palette.textQuaternary) {
             groups(fences)
           }
         } else {
@@ -556,7 +558,7 @@ private struct ReconciliationCard: View {
     if let status = model.status, !status.positions.isEmpty {
       let covered = status.positions.filter { $0.stop.state.isProtected }.count
       let all = covered == status.positions.count
-      check(all && !stands ? nil : all, Text(L10n.Risk.stopsCover(covered, status.positions.count)))
+      check(all && !botHeard ? nil : all, Text(L10n.Risk.stopsCover(covered, status.positions.count)))
     }
     HStack(spacing: Tokens.Space.s) {
       glyph(Self.clockSymbol, color: Palette.infoText)
@@ -618,7 +620,7 @@ private struct ReconciliationCard: View {
   /// every calm row while the bot is silent.
   private func fenceRow(_ title: Text, active: [Fence], extra: Bool, switched: Bool = false) -> some View {
     let on = !active.isEmpty || extra
-    let quiet = switched || !stands
+    let quiet = switched || !botHeard
     let calm = quiet ? Palette.textQuaternary : Palette.profit
     return HStack(spacing: Tokens.Space.s) {
       PulseDot(on ? Palette.warning : calm, size: Tokens.Size.dotSmall, pulsing: on, event: active)
