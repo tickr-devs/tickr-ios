@@ -247,6 +247,21 @@ final class TickrUITests: XCTestCase {
     // longer value.
     let why = app.buttons[Self.decisionWhy].firstMatch
     XCTAssertTrue(why.waitForExistence(timeout: Self.timeout), "decision why\n\(app.debugDescription)")
+    let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    shot.name = "probe-why"
+    shot.lifetime = .keepAlways
+    add(shot)
+    print("PROBE why \(why.frame) hittable \(why.isHittable) window \(app.windows.firstMatch.frame)")
+    let rail = app.scrollViews.containing(.button, identifier: Self.decisionWhy).firstMatch
+    print("PROBE rail \(rail.frame) hittable \(rail.isHittable)")
+    for button in rail.buttons.allElementsBoundByIndex {
+      print("PROBE button \(button.label) \(button.identifier) \(button.frame) hittable \(button.isHittable)")
+    }
+    for line in app.debugDescription.split(separator: "\n") { print("TREE \(line)") }
+    why.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+    let opened = app.popovers.firstMatch.waitForExistence(timeout: Self.timeout)
+    print("PROBE coordinate click opened \(opened)")
+    if opened { app.typeKey(.escape, modifierFlags: []) }
     why.click()
     let check = app.staticTexts.matching(NSPredicate(format: "value CONTAINS %@", Self.decisionRule)).firstMatch
     XCTAssertTrue(check.waitForExistence(timeout: Self.timeout), "decision check\n\(app.debugDescription)")
