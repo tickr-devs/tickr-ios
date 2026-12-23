@@ -5,7 +5,9 @@ import Foundation
 /// socket, a document read from the socket's store a while after it came) is earlier still. So
 /// the offset is the largest of the last `windowSeconds`' stamps: a late stamp never turns the
 /// clock back, and a change of the device's own clock is taken within the window. Stamps of an
-/// earlier connection (another bot, or a demo day on a clock of its own) are forgotten.
+/// earlier connection (another bot, or a demo day on a clock of its own) are forgotten. A clock that
+/// stands still is the exception: there the newest stamp alone is the offset, and a repeat of the
+/// same moment turns the clock back to it.
 public struct BotClock: Sendable {
   /// How long a stamp counts, in seconds.
   public static let windowSeconds: TimeInterval = 60

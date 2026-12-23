@@ -492,7 +492,8 @@ final class AppModel {
   }
 
   /// Takes the bot's clock from a status served at `servedAt` (`BotClock`: a stamp held up on its
-  /// way never turns it back).
+  /// way never turns it back, except while the tour holds the day on one moment, when the clock
+  /// stands with each stamp).
   private func followBotClock(servedAt: Date) {
     let standing = Container.shared.tour().running
     if botClock.follow(servedAt: servedAt, now: now(), source: link, standing: standing) {
