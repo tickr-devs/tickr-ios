@@ -9,8 +9,9 @@
 set -u
 
 [ "$CI_XCODEBUILD_ACTION" = test-without-building ] || exit 0
-root="${CI_PRIMARY_REPOSITORY_PATH:-}"
-[ -n "$root" ] || exit 11
+# The test machine does not set CI_PRIMARY_REPOSITORY_PATH. The tests were compiled with the folder of
+# the build machine in them (#filePath), so it has to be this one.
+root=/Volumes/workspace/repository
 source="$(cd "$(dirname "$0")" && pwd)/fixtures"
 ls -la "$(dirname "$source")"
 [ -L "$source" ] && [ ! -e "$source" ] && exit 12
