@@ -2120,74 +2120,6 @@
         }
       }
     },
-    "cause.instrumentCloseOnly" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Broker allows closing only"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El bróker solo permite cerrar"
-          }
-        }
-      }
-    },
-    "cause.instrumentDenied" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Broker denies trading this stock"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El bróker no permite negociar esta acción"
-          }
-        }
-      }
-    },
-    "cause.instrumentHalted" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trading halted"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Negociación detenida"
-          }
-        }
-      }
-    },
-    "cause.instrumentNotTradable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stock not tradable now"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acción no negociable ahora"
-          }
-        }
-      }
-    },
     "cause.notionalOverCap" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2354,40 +2286,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Todos los cupos de posición ocupados"
-          }
-        }
-      }
-    },
-    "cause.priceCollarBreach" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Limit too far from the last price"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Límite demasiado lejos del último precio"
-          }
-        }
-      }
-    },
-    "cause.priceCollarUnknown" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Price collar prices missing"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faltan precios del collar de precio"
           }
         }
       }
@@ -2626,40 +2524,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La estrategia no puede entrar fuera del horario regular"
-          }
-        }
-      }
-    },
-    "cause.tradabilityBudget" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No request budget for the tradability check"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin presupuesto de solicitudes para la comprobación de negociabilidad"
-          }
-        }
-      }
-    },
-    "cause.tradabilityUnknown" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tradability not known"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Negociabilidad desconocida"
           }
         }
       }
@@ -3855,23 +3719,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "abierta"
-          }
-        }
-      }
-    },
-    "chart.options" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chart options"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opciones del gráfico"
           }
         }
       }
@@ -7385,13 +7232,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ was not queued: the server never received it. Send it again if you still want it."
+            "value" : "%@ was not queued. Send it again if you still want it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ no quedó en cola: el servidor no lo recibió. Envíalo otra vez si aún lo quieres."
+            "value" : "%@ no quedó en cola. Envíalo otra vez si aún lo quieres."
           }
         }
       }
@@ -7419,13 +7266,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: no answer from the server (%@). Checking whether it was queued; pressing it again cannot queue it twice."
+            "value" : "%@: not confirmed yet (%@). Checking; pressing it again cannot queue it twice."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: sin respuesta del servidor (%@). Comprobando si quedó en cola; pulsarlo de nuevo no lo pondrá en cola dos veces."
+            "value" : "%@: aún sin confirmar (%@). Comprobando; pulsarlo de nuevo no lo pondrá en cola dos veces."
           }
         }
       }
@@ -10596,23 +10443,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Más reciente"
-          }
-        }
-      }
-    },
-    "watching.sortQuoteAge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quote age"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Antigüedad"
           }
         }
       }

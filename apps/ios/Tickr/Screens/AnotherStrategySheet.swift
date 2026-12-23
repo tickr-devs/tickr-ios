@@ -177,6 +177,7 @@ struct AnotherStrategySheet: View {
     case .strategyExit: L10n.Activity.replayStrategyExit
     case .flatten: L10n.Activity.replayFlatten
     case .endOfData: L10n.Activity.replayEndOfData
+    case .other: WhatIfExit.otherTitle
     }
   }
 

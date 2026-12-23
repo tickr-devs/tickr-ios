@@ -1,0 +1,274 @@
+name: mac-machine
+# Asks again for a macOS machine that GitHub never gave. When no `xcode-27` runner is free for about
+# 15 minutes, GitHub cancels the waiting job before its first step: nothing was built or tested, yet
+# a run started by hand on a branch stays red, or the pull request leaves the merge queue. This
+# workflow then starts that job again (branch) or puts the approved pull request back in the queue
+# (merge queue).
+#
+# Here it acts only when the macOS job ran no step AND carries GitHub's own note that no runner took
+# it. Any other failure in the run is final.
+#
+# An entry may also wait so long that the queue's own limit (60 minutes) takes it out while its macOS
+# job still waits for a machine, or before the job has had one for as long as a build may take
+# (MOST_BUILD_MINUTES). It is put back too, unless the job or one of its steps failed: this is the one
+# case where a build that had begun is repeated, because the wait and not the build used up the time.
+#
+# Queue runs whose entry is gone are stopped, so that they do not take a machine from the entries
+# still waiting.
+#
+# workflow_run and pull_request_target: this file always comes from main, and no code of a pull
+# request is checked out.
+on:
+  pull_request_target:
+    types: [dequeued]
+  workflow_run:
+    workflows: [macos-app, ios-app, apps-queue]
+    types: [completed]
+permissions: {}
+defaults:
+  run:
+    # Named, so that it runs with `pipefail`: a failed API call fails the step, never answers it.
+    shell: bash
+env:
+  GH_REPO: ${{ github.repository }}
+  GH_TOKEN: ${{ github.token }}
+  # How many times in all a machine is asked for, for one run on a branch or for one pull request
+  # in the queue within QUEUE_HOURS. Then a person looks at it.
+  MOST_REQUESTS: 6
+  QUEUE_HOURS: 6
+jobs:
+  look:
+    if: >-
+      ${{ contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
+      && contains(fromJSON('["workflow_dispatch", "merge_group"]'), github.event.workflow_run.event)
+      && github.event.workflow_run.head_repository.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      checks: read
+    outputs:
+      no-machine: ${{ steps.look.outputs.no-machine }}
+    steps:
+      - name: Did GitHub give the macOS job no machine
+        id: look
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100")
+          # `waiting`: a macOS job that ended without a step. The queue's two result jobs only repeat
+          # what its macOS job says, so they are left out; any other job that did not pass counts.
+          rules='def waiting: (.labels | index("xcode-27")) != null and .conclusion == "cancelled"
+              and (.steps | length) == 0;
+            def result: .labels == ["ubuntu-latest"]
+              and (.name == "macos-build-and-test" or .name == "ios-build-and-test");
+            def passed: .conclusion == "success" or .conclusion == "skipped";
+            .jobs[]'
+          waiting=$(jq -r "$rules | select(waiting) | .id" <<< "$jobs")
+          others=$(jq -r "$rules | select((passed or waiting or result) | not) | .name" <<< "$jobs")
+          answer=false
+          if [ -n "$waiting" ] && [ -z "$others" ]; then
+            answer=true
+            for job in $waiting; do
+              notes=$(gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message')
+              grep -q "job was not acquired by Runner" <<< "$notes" || answer=false
+            done
+          fi
+          echo "no machine: $answer; other jobs that did not pass: ${others:-none}"
+          echo "no-machine=$answer" >> "$GITHUB_OUTPUT"
+  timed-out:
+    # Did the queue's limit take the entry out because its macOS job waited for a machine: it still
+    # waits, or it has had one for less time than a build may take and nothing in it failed. A job
+    # that has run longer is final: its build or tests used up the time.
+    if: ${{ github.event.action == 'dequeued' && github.event.reason == 'CI_TIMEOUT' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      waiting: ${{ steps.last.outputs.waiting }}
+      run: ${{ steps.last.outputs.run }}
+      branch: ${{ steps.last.outputs.branch }}
+      created: ${{ steps.last.outputs.created }}
+    steps:
+      - name: Read the entry's last queue run
+        id: last
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          # The slowest passing build of both apps took 21 minutes (28 builds in the queue).
+          MOST_BUILD_MINUTES: 25
+        run: |
+          run=$(gh api -X GET "repos/$GH_REPO/actions/workflows/apps-queue.yml/runs" \
+            -f event=merge_group -F per_page=100 \
+            | jq -c --arg part "/pr-$PR-" '[.workflow_runs[] | select(.head_branch | contains($part))]
+                | max_by(.created_at) // empty')
+          if [ -z "$run" ]; then echo "#$PR has no queue run"; exit 0; fi
+          id=$(jq -r .id <<< "$run")
+          waiting=$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" \
+            | jq --argjson most "$MOST_BUILD_MINUTES" 'any(.jobs[] | select(.name == "apps");
+                (.status == "queued" and (.steps | length) == 0)
+                or ((.status == "in_progress" or .conclusion == "cancelled")
+                  and (any(.steps[]; .conclusion == "failure") | not)
+                  and ((.completed_at // (now | todate)) | fromdate) - (.started_at | fromdate) < $most * 60))')
+          echo "#$PR, run $id: out of time because of the wait for a machine: $waiting"
+          jq -r --arg waiting "$waiting" '"waiting=\($waiting)", "run=\(.id)", "branch=\(.head_branch)",
+            "created=\(.created_at)"' <<< "$run" >> "$GITHUB_OUTPUT"
+  stop-dead-runs:
+    # An entry that leaves takes its queue branch with it, and the entries behind it get new
+    # branches and new runs. GitHub deletes the old branches but lets their runs go on.
+    needs: timed-out
+    if: ${{ always() && github.event.action == 'dequeued' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Stop the queue runs whose branch is gone
+        run: |
+          # GitHub rebuilds the queue within about half a minute.
+          sleep 60
+          # The runs first, then the branches: a run listed here had its branch before it began.
+          runs() {
+            gh api --paginate -X GET "repos/$GH_REPO/actions/workflows/apps-queue.yml/runs" \
+              -f event=merge_group -f status="$1" -F per_page=100 \
+              --jq '.workflow_runs[] | "\(.id) \(.head_sha) \(.head_branch)"'
+          }
+          queued=$(runs queued)
+          running=$(runs in_progress)
+          # By commit, not by name: an entry put back on the same main gets the same branch name.
+          live=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/heads/gh-readonly-queue" \
+            --jq '.[].object.sha')
+          while read -r id sha branch; do
+            if [ -z "$id" ] || grep -qxF "$sha" <<< "$live"; then continue; fi
+            echo "stopping run $id: $branch is no longer at $sha"
+            # A run that ended meanwhile cannot be stopped; that is no failure.
+            gh api -X POST "repos/$GH_REPO/actions/runs/$id/cancel" --silent \
+              || echo "::warning::run $id was not stopped"
+          done <<< "$queued"$'\n'"$running"
+  pull-request:
+    # Starts the job again on the same commit, while that commit is still the pull request's head.
+    needs: look
+    if: >-
+      ${{ needs.look.outputs.no-machine == 'true'
+      && github.event.workflow_run.event == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+    env:
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Start the job again
+        run: |
+          if [ "$ATTEMPT" -ge "$MOST_REQUESTS" ]; then
+            echo "::warning::no macOS machine after $ATTEMPT requests; not asked again"
+            exit 0
+          fi
+          open=$(gh api -X GET "repos/$GH_REPO/pulls" -f state=open \
+            -f head="${GH_REPO%%/*}:$HEAD_BRANCH" \
+            | jq --arg sha "$HEAD_SHA" 'any(.[]; .head.sha == $sha)')
+          if [ "$open" != true ]; then
+            echo "no open pull request has this commit as its head any more"
+            exit 0
+          fi
+          gh api -X POST "repos/$GH_REPO/actions/runs/$RUN_ID/rerun-failed-jobs" --silent
+  merge-queue:
+    # Puts the pull request back with the App that queued it (a queue entry made with the
+    # workflow's own token would start no checks). The branch rules still decide what may merge.
+    needs: [look, timed-out]
+    if: >-
+      ${{ !cancelled() && (needs.timed-out.outputs.waiting == 'true'
+      || (needs.look.outputs.no-machine == 'true'
+      && github.event.workflow_run.event == 'merge_group')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      actions: read
+      pull-requests: read
+    env:
+      # gh-readonly-queue/main/pr-<number>-<commit it was queued on>
+      QUEUE_BRANCH: ${{ github.event.workflow_run.head_branch || needs.timed-out.outputs.branch }}
+      RUN_CREATED: ${{ github.event.workflow_run.created_at || needs.timed-out.outputs.created }}
+      RUN_ID: ${{ github.event.workflow_run.id || needs.timed-out.outputs.run }}
+    steps:
+      - name: Is the pull request still approved and out of the queue
+        id: check
+        run: |
+          if ! [[ "$QUEUE_BRANCH" =~ ^gh-readonly-queue/main/pr-([0-9]+)-[0-9a-f]{40}$ ]]; then
+            echo "::error::not a branch of main's merge queue: $QUEUE_BRANCH"
+            exit 1
+          fi
+          pr=${BASH_REMATCH[1]}
+          # The entry leaves the queue only after its run has ended, and may have to wait for the
+          # entries ahead of it, so this waits up to an hour (the queue's own limit for a check).
+          deadline=$((SECONDS + 3600))
+          while :; do
+            last=$(gh api --paginate "repos/$GH_REPO/issues/$pr/timeline?per_page=100" \
+              --jq '.[] | select(.event | test("_merge_queue$")) | "\(.event) \(.created_at)"' | tail -1)
+            [[ "$last" == added_to_merge_queue* && "${last#* }" < "$RUN_CREATED" ]] || break
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::warning::#$pr is still in the queue after an hour; it was not put back"
+              exit 0
+            fi
+            sleep 30
+          done
+          if [[ "$last" == added_to_merge_queue* ]]; then
+            echo "#$pr was put back by someone else at ${last#* }"
+            exit 0
+          fi
+          since=$(date -u -d "-$QUEUE_HOURS hours" +%Y-%m-%dT%H:%M:%SZ)
+          runs=$(gh api -X GET "repos/$GH_REPO/actions/workflows/apps-queue.yml/runs" \
+            -f event=merge_group -f created=">=$since" -F per_page=100 \
+            | jq --arg part "/pr-$pr-" '[.workflow_runs[] | select(.head_branch | contains($part))]
+                | sort_by(.created_at)')
+          # A change ahead in the queue gives the entry a new run; only the last one says why it left.
+          if [ "$(jq -r '.[-1].id' <<< "$runs")" != "$RUN_ID" ]; then
+            echo "#$pr has a newer queue run, which decides"
+            exit 0
+          fi
+          # How often it left, not how many runs it had: an entry ahead that leaves costs a run too.
+          left=$(gh api --paginate "repos/$GH_REPO/issues/$pr/timeline?per_page=100" \
+            --jq '.[] | select(.event == "removed_from_merge_queue") | .created_at')
+          requests=$(awk -v since="$since" '$1 >= since' <<< "$left" | wc -l)
+          if [ "$requests" -ge "$MOST_REQUESTS" ]; then
+            echo "::warning::#$pr left the queue $requests times in $QUEUE_HOURS hours; not put back"
+            exit 0
+          fi
+          head=$(gh api "repos/$GH_REPO/pulls/$pr" \
+            --jq 'select(.state == "open" and (.draft | not)) | .head.sha')
+          # Each reviewer's last word on that commit: one approval at least, and no request for
+          # changes. A comment is no verdict.
+          approved=$(gh api --paginate --slurp "repos/$GH_REPO/pulls/$pr/reviews?per_page=100" \
+            | jq --arg head "$head" '[add[] | select(.commit_id == $head and .state != "COMMENTED")]
+                | group_by(.user.login) | map(max_by(.submitted_at).state)
+                | any(. == "APPROVED") and all(. != "CHANGES_REQUESTED")')
+          if [ -z "$head" ] || [ "$approved" != true ]; then
+            echo "#$pr is closed, a draft, or its newest commit is not approved; not put back"
+            exit 0
+          fi
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+      - name: Get the merge token
+        id: merge-token
+        if: steps.check.outputs.pr
+        # actions/create-github-app-token v3.4.0, pinned by commit because the step holds the key.
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          app-id: ${{ vars.TICKR_MERGE_APP_ID }}
+          private-key: ${{ secrets.TICKR_MERGE_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Put it back in the queue
+        if: steps.check.outputs.pr
+        env:
+          GH_TOKEN: ${{ steps.merge-token.outputs.token }}
+          PR: ${{ steps.check.outputs.pr }}
+          HEAD_SHA: ${{ steps.check.outputs.head }}
+        # --match-head-commit: a push since the check above makes GitHub refuse the request.
+        run: gh pr merge "$PR" --auto --match-head-commit "$HEAD_SHA"

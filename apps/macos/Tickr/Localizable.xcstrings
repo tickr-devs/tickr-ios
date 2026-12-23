@@ -279,13 +279,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The bot pauses entries, cancels its working entry orders and closes every position at market, so it does not enter again. Resume entries when you are ready."
+            "value" : "The bot sells every position at market and cancels buy orders still waiting. New entries go on."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bot pausa las entradas, cancela sus órdenes de entrada pendientes y cierra cada posición a mercado, así que no vuelve a entrar. Reanuda las entradas cuando quieras."
+            "value" : "El bot vende cada posición a mercado y cancela las órdenes de compra pendientes. Las entradas nuevas siguen."
           }
         }
       }
@@ -449,13 +449,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "not queued: the bot's API never received it. Send it again if you still want it."
+            "value" : "not queued. Send it again if you still want it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "no quedó en cola: la API del bot no lo recibió. Envíalo otra vez si aún lo quieres."
+            "value" : "no quedó en cola. Envíalo otra vez si aún lo quieres."
           }
         }
       }
@@ -1293,74 +1293,6 @@
         }
       }
     },
-    "cause.instrumentCloseOnly" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Broker allows closing only"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El bróker solo permite cerrar"
-          }
-        }
-      }
-    },
-    "cause.instrumentDenied" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Broker denies trading this stock"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El bróker no permite negociar esta acción"
-          }
-        }
-      }
-    },
-    "cause.instrumentHalted" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trading halted"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Negociación detenida"
-          }
-        }
-      }
-    },
-    "cause.instrumentNotTradable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stock not tradable now"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acción no negociable ahora"
-          }
-        }
-      }
-    },
     "cause.notionalOverCap" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1527,40 +1459,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Todos los cupos de posición ocupados"
-          }
-        }
-      }
-    },
-    "cause.priceCollarBreach" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Limit too far from the last price"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Límite demasiado lejos del último precio"
-          }
-        }
-      }
-    },
-    "cause.priceCollarUnknown" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Price collar prices missing"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faltan precios del collar de precio"
           }
         }
       }
@@ -1799,40 +1697,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La estrategia no puede entrar fuera del horario regular"
-          }
-        }
-      }
-    },
-    "cause.tradabilityBudget" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No request budget for the tradability check"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin presupuesto de solicitudes para la comprobación de negociabilidad"
-          }
-        }
-      }
-    },
-    "cause.tradabilityUnknown" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tradability not known"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Negociabilidad desconocida"
           }
         }
       }
@@ -12161,40 +12025,6 @@
         }
       }
     },
-    "settings.startAccepted" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start requested: the bot runs its preflight first."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicio solicitado: el bot hace primero su verificación previa."
-          }
-        }
-      }
-    },
-    "settings.startAcceptedCleared" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start requested; your earlier Stop was cleared, so scheduled starts run again."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicio solicitado; se borró tu Detener anterior, así que los inicios programados vuelven a ejecutarse."
-          }
-        }
-      }
-    },
     "settings.startBotAction" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12225,23 +12055,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ejecuta la verificación matutina y luego inicia el bot"
-          }
-        }
-      }
-    },
-    "settings.startRefused" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not started: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No iniciado: %@"
           }
         }
       }
@@ -14560,13 +14373,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: refused"
+            "value" : "%@: not carried out"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: rechazado"
+            "value" : "%@: no se llevó a cabo"
           }
         }
       }
@@ -14594,13 +14407,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: no answer from the bot's API"
+            "value" : "%@: not confirmed yet"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: sin respuesta de la API del bot"
+            "value" : "%@: aún sin confirmar"
           }
         }
       }
@@ -17011,13 +16824,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "decisive check · quote age"
+            "value" : "decisive check"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "comprobación decisiva · antigüedad de la cotización"
+            "value" : "comprobación decisiva"
           }
         }
       }
@@ -17107,23 +16920,6 @@
         }
       }
     },
-    "watching.quoteAgeHelp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Age of the quote when the strategy decided at %@ ET"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Antigüedad de la cotización cuando la estrategia decidió a las %@ ET"
-          }
-        }
-      }
-    },
     "watching.showAll" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17188,23 +16984,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Más reciente"
-          }
-        }
-      }
-    },
-    "watching.sortQuoteAge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quote age"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Antigüedad"
           }
         }
       }

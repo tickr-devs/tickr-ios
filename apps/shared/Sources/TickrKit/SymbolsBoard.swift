@@ -16,11 +16,26 @@ extension SymbolStage {
     case .risk: L10n.symbolStageRisk
     case .order: L10n.symbolStageOrder
     case .stop: L10n.symbolStageStop
+    case .other: L10n.symbolStageOther
     }
   }
 
-  /// Position in the pipeline: 0 for screeners.
+  /// Position in the pipeline: 0 for screeners, and for `other`, which has none.
   public var order: Int { Self.allCases.firstIndex(of: self) ?? 0 }
+}
+
+extension SymbolRowV1 {
+  /// Position of the furthest stage the app knows the row got to: `furthest`, or under a newer one
+  /// the last of the stages the row lists as reached.
+  public var furthestOrder: Int {
+    furthest == .other ? reached.map(\.stage.order).max() ?? 0 : furthest.order
+  }
+
+  /// Whether the row went on past `stage`; a furthest stage newer than the app lies past every
+  /// known one the row reached.
+  public func wentPast(_ stage: SymbolStage) -> Bool {
+    furthest == .other ? furthestOrder >= stage.order : furthestOrder > stage.order
+  }
 }
 
 /// A tab of the Symbols screen: the symbols that reached one stage, or the fast movers.
@@ -114,7 +129,7 @@ public enum SymbolsBoard {
   ) -> [SymbolRowV1] {
     let query = search.trimmingCharacters(in: .whitespaces).uppercased()
     let shown = rows.filter { row in
-      guard row.furthest.order >= stage.order else { return false }
+      guard row.furthestOrder >= stage.order else { return false }
       guard query.isEmpty || row.symbol.uppercased().contains(query) else { return false }
       switch filter {
       case .all: return true
@@ -127,7 +142,7 @@ public enum SymbolsBoard {
 
   /// The row went on past `stage`: it reached a later one, or it is through the last.
   public static func passed(_ row: SymbolRowV1, _ stage: SymbolStage) -> Bool {
-    row.furthest.order > stage.order || (row.stage == stage && row.state == .passed)
+    row.wentPast(stage) || (row.stage == stage && row.state == .passed)
   }
 
   public static func sorted(_ rows: [SymbolRowV1], by sort: SymbolsSort) -> [SymbolRowV1] {
@@ -136,7 +151,7 @@ public enum SymbolsBoard {
       case .symbol:
         return a.symbol < b.symbol
       case .furthest:
-        return a.furthest.order != b.furthest.order ? a.furthest.order > b.furthest.order : a.symbol < b.symbol
+        return a.furthestOrder != b.furthestOrder ? a.furthestOrder > b.furthestOrder : a.symbol < b.symbol
       case .rank:
         return ordered(bestRank(a), bestRank(b), ascending: true) ?? (a.symbol < b.symbol)
       case .change:
@@ -201,6 +216,8 @@ public enum SymbolsBoard {
     case .stop:
       guard let cause = row.cause else { return ApiText.missing }
       return FlowStopState(rawValue: cause).map(StageDetail.title) ?? ApiText.otherReason(cause)
+    case .other where row.state == .dropped:
+      return row.cause.map(ApiText.otherReason) ?? String(localized: L10n.reasonOther)
     default:
       break
     }
@@ -273,7 +290,7 @@ public enum SymbolsBoard {
         let detail = tone == .passed ? nil : why(row)
         return Step(stage: stage, mark: .here(tone), detail: stage == .screeners ? detail ?? foundBy(row) : detail)
       }
-      if stage.order < row.stage.order || stage.order <= row.furthest.order {
+      if stage.order < row.stage.order || stage.order <= row.furthestOrder {
         return Step(stage: stage, mark: .passed, detail: stage == .screeners ? foundBy(row) : nil)
       }
       return Step(stage: stage, mark: .ahead, detail: nil)
@@ -343,7 +360,7 @@ public enum SymbolsBoard {
   static let plus = "+"
 
   static func fixed(_ value: Decimal, digits: Int) -> String {
-    value.formatted(.number.precision(.fractionLength(digits)))
+    value.formatted(.number.precision(.fractionLength(digits)).locale(Wire.numberLocale))
   }
 
   static func signed(_ value: Decimal, digits: Int) -> String {

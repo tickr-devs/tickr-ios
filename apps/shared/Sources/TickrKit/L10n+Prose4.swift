@@ -3,26 +3,6 @@
 import Foundation
 
 extension L10n {
-  /// A cause the API writes itself (`<field>_codes`). no_strategy_named (values: strategy)
-  static var proseReasonNoStrategyNamed: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.no_strategy_named",
-      defaultValue: "No strategy folder named {strategy}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). advisor_refused (values: detail)
-  static var proseReasonAdvisorRefused: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.advisor_refused",
-      defaultValue: "The advisor's answer failed the checks: {detail}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). command_after_stop
-  static var proseReasonCommandAfterStop: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.command_after_stop",
-      defaultValue: "Read after the bot was told to stop: the bot is stopping", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). close_in_progress
-  static var proseReasonCloseInProgress: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.close_in_progress",
-      defaultValue: "A close is in progress; stop the bot again after it completes", bundle: bundle)
-  }
   /// A cause the API writes itself (`<field>_codes`). trades_still_open (values: count)
   static var proseReasonTradesStillOpen: LocalizedStringResource {
     LocalizedStringResource("kit.prose.trades_still_open",
@@ -207,6 +187,16 @@ extension L10n {
   static var proseReasonCommandExpired: LocalizedStringResource {
     LocalizedStringResource("kit.prose.command_expired",
       defaultValue: "Expired: requested {seconds}\u{00A0}s ago (limit {limit}\u{00A0}s)", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). command_superseded
+  static var proseReasonCommandSuperseded: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.command_superseded",
+      defaultValue: "Not applied: you asked to resume entries after it", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). command_withdrawn
+  static var proseReasonCommandWithdrawn: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.command_withdrawn",
+      defaultValue: "Not applied: the bot was started again before it read this", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). not_for_bot (values: kind)
   static var proseReasonNotForBot: LocalizedStringResource {

@@ -1,0 +1,78 @@
+name: apps-queue
+# The required app checks in the merge queue: both apps are built and tested on the queued change on
+# top of the newest main (and of the changes queued ahead of it), so two separately green pull
+# requests cannot break main. The steps are those of macos-app and ios-app, run one after the other
+# on ONE machine: macOS runners are scarce, and an entry that needs two at once is dropped from the
+# queue when either job gets none.
+on:
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      macos: ${{ steps.macos.outputs.app }}
+      ios: ${{ steps.ios.outputs.app }}
+    env:
+      EVENT: ${{ github.event_name }}
+      QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
+      QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: macos
+        run: .github/scripts/app_changes.sh macos >> "$GITHUB_OUTPUT"
+      - id: ios
+        run: .github/scripts/app_changes.sh ios >> "$GITHUB_OUTPUT"
+  apps:
+    needs: changes
+    # Runs also when `changes` failed, so a broken diff never skips the build into a pass.
+    if: >-
+      ${{ !cancelled() && (needs.changes.result != 'success'
+      || needs.changes.outputs.macos == 'true' || needs.changes.outputs.ios == 'true') }}
+    runs-on: xcode-27
+    # The limits of the two separate jobs, added up (20 + 25).
+    timeout-minutes: 45
+    outputs:
+      macos: ${{ steps.macos.outcome }}
+      ios: ${{ steps.ios.outcome }}
+    steps:
+      - id: checkout
+        uses: actions/checkout@v7
+      - id: macos
+        if: needs.changes.result != 'success' || needs.changes.outputs.macos == 'true'
+        uses: ./.github/actions/macos-app
+      # Runs after a failed macOS build too, so each check tells the result of its own app.
+      - id: ios
+        if: >-
+          ${{ !cancelled() && steps.checkout.outcome == 'success'
+          && (needs.changes.result != 'success' || needs.changes.outputs.ios == 'true') }}
+        uses: ./.github/actions/ios-app
+  required:
+    # Reports the two required checks of main under the names the pull request jobs use, each with
+    # the outcome of its own app.
+    needs: [changes, apps]
+    if: always()
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: macos-build-and-test
+            app: macos
+          - check: ios-build-and-test
+            app: ios
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          DIFF: ${{ needs.changes.result }}
+          TOUCHED: ${{ needs.changes.outputs[matrix.app] }}
+          OUTCOME: ${{ needs.apps.outputs[matrix.app] }}
+        run: |
+          echo "diff: $DIFF, app touched: $TOUCHED, build and test: ${OUTCOME:-did not run}"
+          # Without a build it passes only when the diff was read and does not touch this app.
+          [ "$OUTCOME" = success ] || { [ "$DIFF" = success ] && [ "$TOUCHED" = false ]; }

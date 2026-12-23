@@ -395,7 +395,7 @@ private struct SidebarRail: View {
       }
       Spacer(minLength: 0)
       PulseDot(BotStateCard.color(model), pulsing: model.isLive, event: model.status?.botState)
-        .tip(Text(verbatim: BotStateCard.stateText(model)))
+        .plainTip(BotStateCard.stateText(model))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: BotStateCard.stateText(model)))
     }
@@ -490,7 +490,7 @@ private struct BotStateCard: View {
       // The run's id is a code for the logs, not for reading here: it stays
       // on hover only.
     }
-    .tip(model.status?.runId.map { Text(L10n.Root.run($0)) } ?? Text(verbatim: String()))
+    .plainTip(model.status?.runId.map { String(localized: L10n.Root.run($0)) } ?? String())
     .padding(Tokens.Space.m)
     .frame(maxWidth: .infinity, alignment: .leading)
     .tickrCard(radius: Tokens.Radius.large)
@@ -521,7 +521,7 @@ private struct BotStateCard: View {
     guard let status = response.status else { return String(localized: L10n.Common.unavailable) }
     // Off by the schedule (mockup v190, page p-off): "Off · until Mon 04:00", in grey.
     if model.isLive, let calm = model.botRun?.shortText { return calm }
-    if response.stale { return String(localized: L10n.Root.stale(status.botState.title)) }
+    if response.silent { return String(localized: L10n.Root.stale(status.botState.title)) }
     return status.entryStop ? String(localized: L10n.Root.statePaused(status.botState.title)) : status.botState.title
   }
 
@@ -530,7 +530,7 @@ private struct BotStateCard: View {
     // No connection says nothing about the bot: a quiet grey, never the red of danger.
     guard model.fetchError == nil else { return Palette.textQuaternary }
     if model.isLive, model.botRun?.calm == true { return Palette.textQuaternary }
-    guard let response = model.response, let status = response.status, !response.stale else { return Palette.loss }
+    guard let response = model.response, let status = response.status, !response.silent else { return Palette.loss }
     switch status.botState {
     case .running: return status.entryStop ? Palette.warning : Palette.profit
     // A state newer than the app is never read as calm or running.
@@ -804,7 +804,7 @@ struct ConnectionStatus: View {
     let words = String(localized: message.statusLine)
     if compact {
       PulseDot(message.health.tint, size: Tokens.Size.dot)
-        .tip(Text(verbatim: words))
+        .plainTip(words)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: words))
         .accessibilityIdentifier(ConnectionTitle.id)
@@ -824,7 +824,7 @@ struct ConnectionStatus: View {
       #endif
       .contentShape(Rectangle())
       .linkPointer()
-      .tip(Text(message.title))
+      .plainTip(message.title)
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier(ConnectionTitle.id)
     }
@@ -834,12 +834,12 @@ struct ConnectionStatus: View {
   /// status is old: then its age ("updated 41 s ago").
   @ViewBuilder private var idle: some View {
     // Nor while the bot is off by its schedule: the headline says until when.
-    if (model.response?.stale != true || model.restsBySchedule) && model.status != nil {
+    if (model.response?.silent != true || model.restsBySchedule) && model.status != nil {
       EmptyView()
     } else if compact {
       // The text as of the latest status read: no ticking clock redraws the title bar.
       dot
-        .tip(Text(verbatim: text(now: model.botTime(.now))))
+        .plainTip(text(now: model.botTime(.now)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: text(now: model.botTime(.now))))
         .accessibilityIdentifier(Self.id)
@@ -867,7 +867,7 @@ struct ConnectionStatus: View {
       }
       .frame(width: Self.width, alignment: .trailing)
     }
-    .tip(Text(verbatim: model.headline.text))
+    .plainTip(model.headline.text)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(Self.id)
     #else
@@ -883,7 +883,7 @@ struct ConnectionStatus: View {
         .fixedSize()
         .accessibilityIdentifier(Self.id)
     }
-    .tip(Text(verbatim: model.headline.text))
+    .plainTip(model.headline.text)
     #endif
   }
 

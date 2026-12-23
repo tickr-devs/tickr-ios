@@ -241,8 +241,7 @@ enum L10n {
     /// What Close all does (the API's emergency command), in its confirmation and its hint.
     static var closeAllExplanation: LocalizedStringResource {
       LocalizedStringResource("bot.closeAllExplanation",
-        // swiftlint:disable:next line_length
-        defaultValue: "The bot pauses entries, cancels its working entry orders and closes every position at market, so it does not enter again. Resume entries when you are ready.",
+        defaultValue: "The bot sells every position at market and cancels buy orders still waiting. New entries go on.",
         bundle: L10n.bundle)
     }
     static var stopExplanation: LocalizedStringResource {
@@ -309,7 +308,7 @@ enum L10n {
     /// The receipt of a send whose answer was lost says it never reached the queue.
     static var notQueued: LocalizedStringResource {
       LocalizedStringResource("bot.notQueued",
-        defaultValue: "not queued: the bot's API never received it. Send it again if you still want it.",
+        defaultValue: "not queued. Send it again if you still want it.",
         bundle: L10n.bundle)
     }
     /// A send whose answer was lost and whose outcome can no longer be read (too old, or no receipts).
@@ -403,15 +402,16 @@ enum L10n {
     static func done(_ title: String) -> LocalizedStringResource {
       LocalizedStringResource("toast.done", defaultValue: "\(title): done", bundle: L10n.bundle)
     }
+    /// The bot refused it, or it was never sent; the line under it says which.
     static func refused(_ title: String) -> LocalizedStringResource {
-      LocalizedStringResource("toast.refused", defaultValue: "\(title): refused", bundle: L10n.bundle)
+      LocalizedStringResource("toast.refused", defaultValue: "\(title): not carried out", bundle: L10n.bundle)
     }
     static func warning(_ warning: String) -> LocalizedStringResource {
       LocalizedStringResource("toast.warning", defaultValue: "Warning: \(warning)", bundle: L10n.bundle)
     }
     /// A send whose answer was lost (backlog A3).
     static func unknown(_ title: String) -> LocalizedStringResource {
-      LocalizedStringResource("toast.unknown", defaultValue: "\(title): no answer from the bot's API", bundle: L10n.bundle)
+      LocalizedStringResource("toast.unknown", defaultValue: "\(title): not confirmed yet", bundle: L10n.bundle)
     }
     static func unknownDetail(_ cause: String) -> LocalizedStringResource {
       LocalizedStringResource("toast.unknownDetail",
@@ -763,19 +763,6 @@ enum L10n {
     }
     static var serviceFlat: LocalizedStringResource {
       LocalizedStringResource("settings.serviceFlat", defaultValue: "flat, nothing open", bundle: L10n.bundle)
-    }
-    static func startRefused(_ cause: String) -> LocalizedStringResource {
-      LocalizedStringResource("settings.startRefused", defaultValue: "Not started: \(cause)", bundle: L10n.bundle)
-    }
-    static var startAcceptedCleared: LocalizedStringResource {
-      LocalizedStringResource("settings.startAcceptedCleared",
-        defaultValue: "Start requested; your earlier Stop was cleared, so scheduled starts run again.",
-        bundle: L10n.bundle)
-    }
-    static var startAccepted: LocalizedStringResource {
-      LocalizedStringResource("settings.startAccepted",
-        defaultValue: "Start requested: the bot runs its preflight first.",
-        bundle: L10n.bundle)
     }
     static var startBotHint: LocalizedStringResource {
       LocalizedStringResource("settings.startBotHint",
@@ -2172,22 +2159,6 @@ enum L10n {
         defaultValue: "No request budget for the entry", bundle: L10n.bundle)
       case .stopBudget: LocalizedStringResource("cause.stopBudget",
         defaultValue: "No request budget for the stop", bundle: L10n.bundle)
-      case .priceCollarUnknown: LocalizedStringResource("cause.priceCollarUnknown",
-        defaultValue: "Price collar prices missing", bundle: L10n.bundle)
-      case .priceCollarBreach: LocalizedStringResource("cause.priceCollarBreach",
-        defaultValue: "Limit too far from the last price", bundle: L10n.bundle)
-      case .tradabilityBudget: LocalizedStringResource("cause.tradabilityBudget",
-        defaultValue: "No request budget for the tradability check", bundle: L10n.bundle)
-      case .tradabilityUnknown: LocalizedStringResource("cause.tradabilityUnknown",
-        defaultValue: "Tradability not known", bundle: L10n.bundle)
-      case .instrumentHalted: LocalizedStringResource("cause.instrumentHalted",
-        defaultValue: "Trading halted", bundle: L10n.bundle)
-      case .instrumentCloseOnly: LocalizedStringResource("cause.instrumentCloseOnly",
-        defaultValue: "Broker allows closing only", bundle: L10n.bundle)
-      case .instrumentDenied: LocalizedStringResource("cause.instrumentDenied",
-        defaultValue: "Broker denies trading this stock", bundle: L10n.bundle)
-      case .instrumentNotTradable: LocalizedStringResource("cause.instrumentNotTradable",
-        defaultValue: "Stock not tradable now", bundle: L10n.bundle)
       case .engineRefused: LocalizedStringResource("cause.engineRefused",
         defaultValue: "Refused when opening the trade", bundle: L10n.bundle)
       }
@@ -2990,10 +2961,6 @@ enum L10n {
     static var sortSymbol: LocalizedStringResource {
       LocalizedStringResource("watching.sortSymbol", defaultValue: "Symbol", bundle: L10n.bundle)
     }
-    /// Sort segment: oldest quote first.
-    static var sortQuoteAge: LocalizedStringResource {
-      LocalizedStringResource("watching.sortQuoteAge", defaultValue: "Quote age", bundle: L10n.bundle)
-    }
     /// Sort segment: latest decision first.
     static var sortLatest: LocalizedStringResource {
       LocalizedStringResource("watching.sortLatest", defaultValue: "Latest", bundle: L10n.bundle)
@@ -3022,14 +2989,9 @@ enum L10n {
     }
     /// The card's caption: what each row shows besides the symbol.
     static var columns: LocalizedStringResource {
-      LocalizedStringResource("watching.columns", defaultValue: "decisive check · quote age", bundle: L10n.bundle)
+      LocalizedStringResource("watching.columns", defaultValue: "decisive check", bundle: L10n.bundle)
     }
-    /// Tooltip of a row's quote age.
-    static func quoteAgeHelp(_ time: String) -> LocalizedStringResource {
-      LocalizedStringResource("watching.quoteAgeHelp", defaultValue: "Age of the quote when the strategy decided at \(time) ET",
-        bundle: L10n.bundle)
-    }
-    /// When the strategy decided, for a row without a quote age.
+    /// When the strategy decided, a row's tooltip.
     static func decidedAt(_ time: String) -> LocalizedStringResource {
       LocalizedStringResource("watching.decidedAt", defaultValue: "Decided at \(time) ET", bundle: L10n.bundle)
     }

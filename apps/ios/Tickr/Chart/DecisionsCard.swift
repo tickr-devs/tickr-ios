@@ -42,7 +42,7 @@ struct DecisionsCard: View {
   }
 
   private func runs(_ runs: [DecisionRun]) -> some View {
-    LazyVStack(alignment: .leading, spacing: Tokens.Space.s) {
+    FittedRows(count: runs.count, spacing: Tokens.Space.s) {
       ForEach(runs, id: \.self) { run in
         DecisionRow(run: run)
           .transition(.moving(from: .top, reduceMotion: reduceMotion))
@@ -73,7 +73,7 @@ private struct DecisionRow: View {
             .font(Tokens.Typography.captionMono)
             .foregroundStyle(Palette.textSecondary)
         }
-        ForEach(Array(decision.checks.enumerated()), id: \.offset) { _, check in
+        ForEach(Array(decision.checksWhyFirst.enumerated()), id: \.offset) { _, check in
           CheckLine(check: check)
         }
       }
@@ -162,6 +162,7 @@ extension Verdict {
     case .enter: return ChartText.verdictEnter
     case .hold: return ChartText.verdictHold
     case .exit: return ChartText.verdictExit
+    case .other: return Verdict.otherTitle
     }
   }
 
@@ -172,7 +173,7 @@ extension Verdict {
     case .enter: return Palette.profit
     case .watch: return Palette.warning
     case .exit: return Palette.info
-    case .ignore, .hold: return Palette.textQuaternary
+    case .ignore, .hold, .other: return Palette.textQuaternary
     }
   }
 }
