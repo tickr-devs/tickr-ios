@@ -307,10 +307,6 @@ enum L10n {
     static var today: LocalizedStringResource {
       LocalizedStringResource("home.today", defaultValue: "today", bundle: L10n.bundle)
     }
-    /// Beside the ring: the free position slots, "1 of 3 slots free".
-    static func slotsFree(_ free: Int, _ limit: Int) -> LocalizedStringResource {
-      LocalizedStringResource("home.slotsFree", defaultValue: "\(free) of \(limit) slots free", bundle: L10n.bundle)
-    }
     /// The status's age with the quote stream: "updated 3 s ago · quotes fresh".
     static func ageQuotes(_ age: String, _ quotes: String) -> LocalizedStringResource {
       LocalizedStringResource("home.ageQuotes", defaultValue: "\(age) · \(quotes)", bundle: L10n.bundle)
@@ -491,8 +487,9 @@ enum L10n {
     static func checkedAt(_ time: String) -> LocalizedStringResource {
       LocalizedStringResource("positions.checkedAt", defaultValue: "Checked \(time)", bundle: L10n.bundle)
     }
+    /// The position slots taken, on Home beside the ring and in the Positions title row: "1 of 3 slots used".
     static func slots(_ used: Int, _ limit: Int) -> LocalizedStringResource {
-      LocalizedStringResource("positions.slots", defaultValue: "\(used) of \(limit) slots", bundle: L10n.bundle)
+      LocalizedStringResource("positions.slots", defaultValue: "\(used) of \(limit) slots used", bundle: L10n.bundle)
     }
     static var freeSlot: LocalizedStringResource {
       LocalizedStringResource("positions.freeSlot", defaultValue: "Free", bundle: L10n.bundle)
