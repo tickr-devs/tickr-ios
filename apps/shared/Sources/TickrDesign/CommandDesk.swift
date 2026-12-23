@@ -265,12 +265,16 @@ public final class CommandDesk {
   /// The command `id`, sent as `title`, waits for its outcome (`outcomes(in:)`).
   public func awaits(_ id: String, title: String) { awaited[id] = title }
 
+  /// Commands that go on after the bot carried them out by its record: a stop finishes its orders, and
+  /// a close still sells. The bot's state and each sale's own notice say their end.
+  private static let onlyTaken: Set<CommandKind> = [.stopBot, .flatten, .emergency]
+
   /// The outcomes in `status` that a notice has to say, each once, whichever model reads them first.
-  /// A card on screen says its own, and a stop's record only says that the bot took it.
+  /// A card on screen says its own, and a record of `onlyTaken` no more than that the bot took it.
   public func outcomes(in status: StatusV1?) -> [(title: String, record: CommandRecord)] {
     (status?.recentCommands ?? []).compactMap { record in
       guard let title = awaited.removeValue(forKey: record.commandId), !tells(record.commandId),
-        record.kind != .stopBot || record.outcome == .refused else { return nil }
+        !Self.onlyTaken.contains(record.kind) || record.outcome == .refused else { return nil }
       return (title, record)
     }
   }

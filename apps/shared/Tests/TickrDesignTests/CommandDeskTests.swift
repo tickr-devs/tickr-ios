@@ -224,10 +224,12 @@ import TickrKit
     desk.use(bot)
     #expect(desk.outcomes(in: paused).map(\.title) == ["Pause"], "the other layout joined the same bot")
     #expect(desk.outcomes(in: paused).isEmpty)
-    desk.awaits(id, title: "Stop")
-    #expect(try desk.outcomes(in: status("stop-bot", "done")).isEmpty, "the bot only took it")
-    desk.awaits(id, title: "Stop")
-    #expect(try desk.outcomes(in: status("stop-bot", "refused")).map(\.title) == ["Stop"])
+    for kind in ["stop-bot", "flatten", "emergency"] {
+      desk.awaits(id, title: kind)
+      #expect(try desk.outcomes(in: status(kind, "done")).isEmpty, "the bot only took it")
+      desk.awaits(id, title: kind)
+      #expect(try desk.outcomes(in: status(kind, "refused")).map(\.title) == [kind])
+    }
     desk.awaits(id, title: "Pause")
     desk.use(URL(filePath: "/other"))
     #expect(desk.outcomes(in: paused).isEmpty)
