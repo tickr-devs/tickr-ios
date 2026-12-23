@@ -68,7 +68,6 @@ struct AdaptiveRoot: View {
   /// wordmark until it has landed.
   @Environment(\.risesHeld) private var risesHeld
   @Environment(\.launchMarkHeld) private var markHeld
-  @State private var showsSettings = false
   @State private var tour = Container.shared.tour()
   /// The window's size, which tells an unfolded iPhone Duo in landscape from a Pro Max.
   @State private var window: CGSize = .zero
@@ -79,6 +78,8 @@ struct AdaptiveRoot: View {
   /// The Mac screens' section, kept while the iPhone screens show so that a round trip (fold and
   /// unfold) returns to it, unless a tab was picked meanwhile.
   @State private var section: AppSection = .overview
+  /// The Mac screens' shown day (nil: today), carried between the layouts like the section.
+  @State private var day: WireDate?
   /// The Mac screens' chart symbol; the iPhone screens keep theirs in the model.
   @AppStorage(RegularScreens.chartSymbolKey) private var regularSymbol = ""
 
@@ -97,23 +98,19 @@ struct AdaptiveRoot: View {
       case .regular:
         if let url = model.connection.url {
           RegularScreens(
-            endpoint: model.connection.endpoint(for: url), section: $section, active: active,
+            endpoint: model.connection.endpoint(for: url), section: $section, day: $day, active: active,
             opening: (flying: !risesHeld, landed: !markHeld),
             markMoved: { centre in
               model.homeMarkCentre = centre
               model.homeMarkHeight = Tokens.Size.wordmark
             },
             ownerCheck: { command, title in await Self.confirmOwner(command, title: title) },
-            settings: { showsSettings = true })
-          .sheet(isPresented: $showsSettings) {
+            settings: { model.settingsShown = true })
+          .sheet(isPresented: settingsSheet) {
             NavigationStack { SettingsView().pushedScreen() }
               // The tour's Settings tips over the sheet, which covers the screens' own host.
               .tourHost(.settings)
               .tourRegularScreens()
-          }
-          // The tour's Settings tips open the sheet, and the tips after them close it.
-          .onChange(of: tour.screen == .settings) { _, inSettings in
-            showsSettings = inSettings
           }
         }
       }
@@ -132,24 +129,38 @@ struct AdaptiveRoot: View {
     // shown (the Mac's screens step between days with arrows).
     .tourHost(layout == .regular ? .screens : .everywhere)
     .tourRegularScreens(layout == .regular)
-    // The iPhone screens' model reads the bot only while its screens are shown and the app is in
-    // front (`RegularScreens` does the same for its own): the iPhone screens, or the Settings
-    // sheet over the Mac screens, which is the iPhone's Settings and reads this model.
+    // The tour's Settings tips open Settings in either layout, and the tips after them close it.
+    .onChange(of: tour.screen == .settings) { _, inSettings in model.settingsShown = inSettings }
     // One screen across the two layouts: folding or unfolding a Duo, or resizing an iPad window,
-    // keeps the section and the chart's symbol shown.
+    // keeps the section, the shown day, the chart's symbol and an open Settings.
     .onChange(of: layout, initial: true) { _, new in
       switch new {
       case .regular:
         if AppTab(section) != model.selectedTab { section = AppSection(model.selectedTab) }
         if let symbol = model.selectedSymbol { regularSymbol = symbol }
+        day = model.selectedDay
+        // Pushed on Home behind another tab, Settings closes rather than cover the section shown.
+        if model.selectedTab != .home { model.settingsShown = false }
       case .compact:
+        // The iPhone's Settings is pushed on Home.
+        if model.settingsShown { section = .overview }
         if AppSection(model.selectedTab) != section { model.selectedTab = AppTab(section) }
+        model.selectedDay = day
         if !regularSymbol.isEmpty { model.selectedSymbol = regularSymbol }
       }
     }
-    .onChange(of: layout.readsAppModel(active: active, settingsShown: showsSettings), initial: true) { _, on in
+    // The iPhone screens' model reads the bot only while its screens are shown and the app is in
+    // front (`RegularScreens` does the same for its own): the iPhone screens, or the Settings
+    // sheet over the Mac screens, which is the iPhone's Settings and reads this model.
+    .onChange(of: layout.readsAppModel(active: active, settingsShown: model.settingsShown), initial: true) { _, on in
       if on { model.start() } else { model.stop() }
     }
+  }
+
+  /// Settings as the Mac screens' sheet. Leaving their layout takes the sheet away without closing
+  /// Settings, which the iPhone screens then show on Home.
+  private var settingsSheet: Binding<Bool> {
+    Binding(get: { model.settingsShown }, set: { if layout == .regular { model.settingsShown = $0 } })
   }
 
   /// Face ID or the passcode before a command from the Mac screens: every command but pausing

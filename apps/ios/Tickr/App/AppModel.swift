@@ -164,6 +164,9 @@ final class AppModel {
   /// The height of the wordmark the opening lands on: Home's, or the sign-in's.
   @ObservationIgnored var homeMarkHeight = Tokens.Size.wordmark
   var selectedSymbol: String?
+  /// Settings is open: pushed on Home on the iPhone screens, a sheet over the Mac screens. One for
+  /// both, so folding or unfolding a Duo keeps it open.
+  var settingsShown = false
 
   /// How far the bot's clock is ahead of this phone's, from the last status's `served_at`. The
   /// bot's clock decides what "today" is: the phone's clock can drift, and `tickr demo` plays a

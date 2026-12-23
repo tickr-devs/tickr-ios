@@ -28,6 +28,8 @@ public struct RegularScreens: View {
   /// The shown section, kept by the app across its layouts: folding a Duo or narrowing an iPad
   /// window and back shows the same screen.
   @Binding var section: AppSection
+  /// The shown day (nil: today), kept by the app across its layouts like the section.
+  @Binding var day: WireDate?
   /// Settings key of the Chart screen's symbol, for the iOS app to carry the shown symbol between
   /// its layouts.
   public static let chartSymbolKey = ChartView.Keys.symbol
@@ -46,19 +48,21 @@ public struct RegularScreens: View {
   /// - Parameters:
   ///   - endpoint: the iPad's connection: where to read and send, with its token.
   ///   - section: the shown section, shared with the iPhone screens' tab.
+  ///   - day: the shown day, shared with the iPhone screens' day; nil is today.
   ///   - active: the scene is in front and this layout is the one shown.
   ///   - opening: whether the launch's wordmark flies, and whether it has landed.
   ///   - markMoved: told where the Overview's wordmark stands, while the opening may land on it.
   ///   - ownerCheck: Face ID or the passcode before a command (`AppModel.ownerCheck`).
   ///   - settings: opens the iPad's settings.
   public init(
-    endpoint: APIClient.Endpoint, section: Binding<AppSection>, active: Bool,
+    endpoint: APIClient.Endpoint, section: Binding<AppSection>, day: Binding<WireDate?>, active: Bool,
     opening: (flying: Bool, landed: Bool), markMoved: @escaping (CGPoint) -> Void,
     ownerCheck: @escaping @MainActor (OperatorCommand?, String) async -> Bool,
     settings: @escaping @MainActor () -> Void
   ) {
     self.endpoint = endpoint
     _section = section
+    _day = day
     self.active = active
     self.opening = opening
     self.markMoved = markMoved
@@ -109,6 +113,13 @@ public struct RegularScreens: View {
     }
     .onAppear { model.ownerCheck = ownerCheck }
     .onChange(of: endpoint, initial: true) { _, new in model.connect(to: new) }
+    // After the connection: a new one starts on today.
+    .onChange(of: day, initial: true) { _, new in
+      if model.selectedDay != new { model.selectedDay = new }
+    }
+    .onChange(of: model.selectedDay) { _, new in
+      if day != new { day = new }
+    }
     .onChange(of: active, initial: true) { _, on in poll(on) }
     .onDisappear { poll(false) }
   }
