@@ -10,6 +10,10 @@ extension L10n {
   static var symbolStageOther: LocalizedStringResource {
     LocalizedStringResource("kit.symbols.stage.other", defaultValue: "New stage", bundle: bundle)
   }
+  /// A stage of the bot's pipeline this app does not know (a bot of a newer release).
+  static var symbolStageOther: LocalizedStringResource {
+    LocalizedStringResource("kit.symbols.stage.other", defaultValue: "New stage", bundle: bundle)
+  }
   /// Symbols with a sudden jump against the previous bars.
   static var symbolsFastMovers: LocalizedStringResource {
     LocalizedStringResource("kit.symbols.fastMovers", defaultValue: "Fast movers", bundle: bundle)
