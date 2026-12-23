@@ -475,7 +475,7 @@ private struct TradesTable: View {
         #endif
         // Only the open positions are known: the closed trades are missing from the table, not absent.
         if let cause = model.dayUnreadCause {
-          ReadFailureNote(L10n.Trades.dayUnavailable(DayText.day(model.shownDay)), detail: cause)
+          ReadFailureNote(L10n.Trades.dayUnavailableDetail, detail: cause)
         }
       }
     })
