@@ -35,3 +35,5 @@ apps/macos/Tickr/MacOwner.swift
 # reviewer. Without it here a change that removes this floor would skip the critical-path model.
 .github/claude-review*
 .github/workflows/claude-review.yml
+# Puts approved pull requests back in the merge queue with the merge App's key.
+.github/workflows/mac-machine.yml
