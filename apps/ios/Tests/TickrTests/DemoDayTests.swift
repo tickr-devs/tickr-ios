@@ -273,6 +273,8 @@ struct ChartReadStub: APITransport {
 @Suite(.container, .serialized) struct ChartPeriodChoiceTests {
   static let address = URL(string: "http://chart.test")!
   static let symbol = "ABCD"
+  /// A last close, in dollars.
+  static let close = 10.5
   let answers = ChartAnswers()
 
   init() {
@@ -333,6 +335,21 @@ struct ChartReadStub: APITransport {
     try answer(ChartAnswers.okStatus, "bars-v1.json")
     await chart.show(symbol: Self.symbol, from: Self.address)
     #expect(chart.series != nil && chart.barsFailure == nil)
+  }
+
+  @Test("A price follows the market on today's day chart only, while the bot has no live bid")
+  func liveOnlyWithAMovingPrice() {
+    let chart = ChartModel()
+    chart.symbol = Self.symbol
+    chart.selectedDay = Container.shared.appModel().today
+    #expect(chart.followsLive)
+    chart.choose(period: .week)
+    #expect(!chart.followsLive, "a standing price was called live")
+    #expect(chart.headerPrice(close: Self.close) == Self.close)
+    chart.choose(period: .minutes(.m1))
+    #expect(chart.followsLive)
+    chart.selectedDay = nil
+    #expect(!chart.followsLive)
   }
 
   @Test("The minutes chosen last stay through the longer periods")
