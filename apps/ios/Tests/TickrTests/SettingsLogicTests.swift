@@ -104,8 +104,21 @@ final class AnswerGate: Sendable {
     }
   }
 
-  /// Returns once a read waits here.
-  func reached() async { while state.withLock({ $0.waiting.isEmpty }) { await Task.yield() } }
+  /// How long `reached()` waits for a read that never comes: it only bounds a failure, so it is far
+  /// longer than any machine needs for one that does.
+  static let patience: Duration = .seconds(60)
+
+  /// Returns once a read waits here; a read that never comes fails the test by name.
+  func reached(sourceLocation: SourceLocation = #_sourceLocation) async {
+    let deadline = ContinuousClock.now.advanced(by: Self.patience)
+    while state.withLock({ $0.waiting.isEmpty }) {
+      guard ContinuousClock.now < deadline else {
+        Issue.record("no read reached the gate", sourceLocation: sourceLocation)
+        return
+      }
+      await Task.yield()
+    }
+  }
 
   /// The held answers go out, and later ones at once.
   func release() {
