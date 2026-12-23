@@ -98,7 +98,7 @@ struct SettingsPages: View {
   /// The first-run tour: its Settings tips show their page here.
   @State private var tour = Container.shared.tour()
 
-  /// Height of the row with the page's name, in points.
+  /// Least height of the row with the page's name, in points.
   static let headerHeight: CGFloat = 52
   /// The page's name: 17-point bold on the Mac.
   static let nameFont = Font.system(.title2, weight: .bold)
@@ -158,6 +158,7 @@ struct SettingsPages: View {
       Text(tab.title)
         .font(Self.nameFont)
         .foregroundStyle(Palette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
       if let close {
         Spacer(minLength: Tokens.Space.s)
@@ -171,7 +172,8 @@ struct SettingsPages: View {
     }
     .padding(.leading, Tokens.Space.l)
     .padding(.trailing, close == nil ? Tokens.Space.l : Tokens.Space.m)
-    .frame(height: Self.headerHeight)
+    .padding(.vertical, Tokens.Space.xs)
+    .frame(minHeight: Self.headerHeight)
   }
 
   @ViewBuilder private var pane: some View {

@@ -18,6 +18,42 @@ import TickrKit
     #expect(tapped.content.line(in: .ready, holding: true) == nil)
   }
 
+  /// How tall a card draws at `size`, in pixels, with the environment its place gives it.
+  private func height(
+    _ size: DynamicTypeSize, _ phase: ActionCard.Phase = .ready, note: String? = nil, kept: String? = nil,
+    rest: CommandRest? = nil
+  ) -> Int {
+    let long = Text(verbatim: "Sells 1,240 shares at market, and its stop is cancelled first at the broker")
+    let short = Text(ButtonText.waiting)
+    let card = ActionCard(short, done: short, consequence: long, symbol: Symbols.passed, tone: .loss,
+      press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase, doneLine: short, busy: short) {}
+      .commandOff(rest != nil, rest)
+      .environment(\.commandNote, note)
+      .environment(\.commandNoteKept, kept)
+    return ImageRenderer(content: card.frame(width: 300).dynamicTypeSize(size)).cgImage?.height ?? 0
+  }
+
+  /// A card that grew or shrank once pressed brought the card below it under the finger that
+  /// repeats the hold.
+  @Test("A card keeps its height from the press to the result, a refusal and a switch-off, at every text size",
+    arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility3])
+  func keepsItsHeight(_ size: DynamicTypeSize) {
+    let ready = height(size)
+    #expect(ready > 0)
+    for phase in ActionCard.Phase.allCases { #expect(height(size, phase) == ready, "\(phase)") }
+    let cause = String(localized: CommandRest.silent.text)
+    #expect(height(size, note: cause, kept: cause) == ready, "a refusal in one line")
+    #expect(height(size, kept: cause) == ready, "that refusal dropped")
+    for rest in [CommandRest.noLink, .silent, .stopped, .pastDay, .stopping, .closing, .waits("ABCD")] {
+      #expect(height(size, rest: rest) == ready, "\(rest)")
+    }
+    // A cause of several lines makes room once; the press that drops it gives none back.
+    let long = Array(repeating: cause, count: 6).joined(separator: " ")
+    let refused = height(size, note: long, kept: long)
+    #expect(refused > ready)
+    #expect(height(size, kept: long) == refused, "the long refusal dropped")
+  }
+
   /// The header's small button has room for one or two words: held, "Keep holding" takes the title's
   /// place; its spinner alone says it waits, and no line widens it then.
   @Test("A compact card keeps its short title on its way and says how to press it only while ready")

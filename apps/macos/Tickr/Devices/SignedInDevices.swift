@@ -28,7 +28,15 @@ public final class SignedInDevices {
   private(set) var signingOut: Target?
   private(set) var failed: Target?
 
+  /// Whose list is held: the address it was read at and the sign-in it was read with.
+  private struct Source: Equatable {
+    let address: URL
+    let account: SignedInAccount?
+  }
+
+  @ObservationIgnored private var source: Source?
   @ObservationIgnored @Injected(\.now) private var now
+  @ObservationIgnored @Injected(\.signInState) private var signIn
 
   /// Whether there is a list to open: it was read, or it exists and could not be read.
   public var exists: Bool { others != nil || error != nil }
@@ -36,12 +44,18 @@ public final class SignedInDevices {
   /// Every sign-in; nil while unknown, or where the bot has no such list (an older one, the demo day).
   public var count: Int? { others.map { $0.count + (this == nil ? 0 : 1) } }
 
-  /// Reads the list until cancelled, from nothing: another address is another account's list.
+  /// Reads the list until cancelled. A screen shown again reads over the list it had, so the row
+  /// that opens it and the button under that row keep their places; another address or another
+  /// sign-in is another account's list and starts from nothing.
   public func follow(_ client: APIClient) async {
-    this = nil
-    others = nil
-    readAt = nil
-    error = nil
+    let source = Source(address: client.baseURL, account: signIn.account)
+    if source != self.source {
+      self.source = source
+      this = nil
+      others = nil
+      readAt = nil
+      error = nil
+    }
     failed = nil
     while !Task.isCancelled {
       await read(client)

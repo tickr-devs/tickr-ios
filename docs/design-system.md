@@ -39,8 +39,10 @@ contrast on `surface` in both appearances.
 opacity the text is drawn at and any shade over the fill (pressed, a hold's sweep, a tag)
 blended in first. A meaning's fill colour (`loss` and the like) is for strokes, washes, halos and
 charts; when text or a symbol sits on a solid red, the fill is `lossFill`, with `onLoss` on it.
-`PaletteContrastTests` (apps/shared) computes every text and fill pair of the destructive and
-emergency command tiers from the palette's values (`Swatch`) and fails below 4.5:1.
+`PaletteContrastTests` (apps/shared) computes from the palette's values (`Swatch`) every text of a
+glass button on its fill, at rest, under the pointer, pressed and held in each tone, every tone's
+and verdict's text on `surface`, and white on `lossFill`, and fails below 4.5:1. A button's symbol
+on its tile, also on the tile's light top and on a switched-off tile, keeps 3:1.
 
 | Role | Use | Light | Dark |
 |---|---|---|---|

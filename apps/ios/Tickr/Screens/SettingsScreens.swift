@@ -235,7 +235,7 @@ struct StatusScreen: View {
   private var checkRow: some View {
     let tone = model.system.map { SystemCard.morningCheck($0).tone } ?? .neutral
     return NavigationLink {
-      SettingsForm(SystemText.morningCheck, back: L10n.Settings.status) {
+      SettingsForm(SystemText.morningCheck, back: L10n.Settings.statusControl) {
         MorningCheckSection()
         PreflightSection()
       }

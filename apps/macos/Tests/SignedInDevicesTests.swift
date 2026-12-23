@@ -62,4 +62,56 @@ import TickrKit
     #expect(await bot.asked == ["DELETE /devices?others=1", "GET /devices"])
     #expect(list.others?.count == 3)
   }
+
+  /// Answers with the recorded list, noting at each read whether a list stood on the screen then.
+  private actor Watcher: APITransport {
+    let list: Data
+    let stands: @MainActor @Sendable () -> Bool
+    private(set) var stood: [Bool] = []
+
+    init(list: Data, stands: @escaping @MainActor @Sendable () -> Bool) {
+      self.list = list
+      self.stands = stands
+    }
+
+    func response(to request: URLRequest) async throws -> (Data, URLResponse) {
+      stood.append(await stands())
+      let url = try #require(request.url)
+      return (list, try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)))
+    }
+  }
+
+  /// Follows the list as a screen does, until its next read answered.
+  private func show(_ list: SignedInDevices, _ client: APIClient) async {
+    let before = list.readAt
+    let screen = Task { await list.follow(client) }
+    while list.readAt == before || list.readAt == nil { await Task.yield() }
+    screen.cancel()
+    await screen.value
+  }
+
+  @Test func aScreenShownAgainKeepsTheListUntilItsReadAnswers() async throws {
+    let list = SignedInDevices()
+    let bot = Watcher(list: try recorded()) { list.exists }
+    await show(list, APIClient(transport: bot))
+    await show(list, APIClient(transport: bot))
+    #expect(await bot.stood == [false, true])
+    let elsewhere = try #require(URL(string: "http://127.0.0.1:1"))
+    await show(list, APIClient(baseURL: elsewhere, transport: bot))
+    #expect(await bot.stood == [false, true, false], "another address is another account's list")
+  }
+
+  @Test func aListIsNotShownPastItsSignIn() async throws {
+    let name = UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: name))
+    defer { defaults.removePersistentDomain(forName: name) }
+    let signIn = SignInState(signedIn: true, defaults: defaults)
+    Container.shared.signInState.register { signIn }
+    let list = SignedInDevices()
+    let bot = Watcher(list: try recorded()) { list.exists }
+    await show(list, APIClient(transport: bot))
+    signIn.signedOut()
+    await show(list, APIClient(transport: bot))
+    #expect(await bot.stood == [false, false])
+  }
 }

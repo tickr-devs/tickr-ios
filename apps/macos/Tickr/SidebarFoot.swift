@@ -27,10 +27,12 @@ struct SidebarFoot: View {
               Text(L10n.Account.title)
                 .font(Tokens.Typography.body.weight(.semibold))
                 .foregroundStyle(Palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, Tokens.Space.s)
-            .frame(maxHeight: .infinity)
+            .padding(.vertical, Tokens.Space.xs)
+            .frame(minHeight: Self.rowHeight, maxHeight: .infinity)
           }
           .accessibilityValue(model.headline.choosesAccount ? Text(L10n.Account.chooseBroker) : Text(verbatim: String()))
           .accessibilityIdentifier(FootID.account)
@@ -42,7 +44,8 @@ struct SidebarFoot: View {
           .accessibilityLabel(Text(L10n.Toolbar.settings))
           .accessibilityIdentifier(FootID.settings)
         }
-        .frame(height: Self.rowHeight)
+        // As tall as the account's name needs at the largest text sizes; the gear fills it.
+        .fixedSize(horizontal: false, vertical: true)
         .buttonStyle(.selectionRow())
       }
     }

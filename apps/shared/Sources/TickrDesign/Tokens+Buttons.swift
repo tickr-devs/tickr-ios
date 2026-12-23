@@ -123,7 +123,7 @@ public extension Tokens {
     /// of a switched-off tile.
     public static let tileLight = 0.16
     public static let tileRim = 0.45
-    public static let tileOff = 0.55
+    public static let tileOff = 0.65
     /// White over the card in dark mode: the glass itself. Light mode's glass is plain white.
     public static let glassDark = 0.085
     /// The primary text's colour over a button under the pointer, and pressed.
