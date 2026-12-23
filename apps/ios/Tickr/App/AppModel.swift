@@ -252,6 +252,13 @@ final class AppModel {
     return Unattended.make(response)
   }
 
+  /// Every tab but Home repeats Home's alarm: positions nobody watches, or one without a stop, on
+  /// the live day over a live link.
+  var alarmsEverywhere: Bool {
+    guard isLive, readFailure == nil else { return false }
+    return unattended != nil || response?.stopAlarmEverywhere == true
+  }
+
   /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
   var pricesStand: Bool { isLive && response?.pricesStand == true }
 

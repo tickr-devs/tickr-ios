@@ -519,6 +519,9 @@ public final class AppModel {
   /// Open positions with no running bot behind them (TickrKit `Unattended`).
   public var unattendedPositions: Unattended? { Unattended.make(response) }
 
+  /// A running bot holds a position without a stop (TickrKit `stopAlarmEverywhere`).
+  public var stopAlarmEverywhere: Bool { fetchError == nil && response?.stopAlarmEverywhere == true }
+
   /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
   public var pricesStand: Bool { isLive && response?.pricesStand == true }
 
