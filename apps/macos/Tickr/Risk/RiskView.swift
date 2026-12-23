@@ -513,8 +513,7 @@ private struct ReconciliationCard: View {
       check(nil, Text(model.accountError == nil ? L10n.Risk.accountReading : L10n.Risk.accountUnavailable))
     }
     if let status = model.status, !status.positions.isEmpty {
-      // A position the bot is selling counts as looked after: its stop is off on purpose.
-      let covered = status.positions.filter(status.isCovered).count
+      let covered = status.positions.filter { $0.stop.state.isProtected }.count
       check(covered == status.positions.count, Text(L10n.Risk.stopsCover(covered, status.positions.count)))
     }
     HStack(spacing: Tokens.Space.s) {
