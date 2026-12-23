@@ -39,6 +39,7 @@ extension View {
     ViewThatFits(in: .vertical) {
       self
       ScrollView { self }
+        .scrollEdgeHints(strip: false)
     }
   }
 }
