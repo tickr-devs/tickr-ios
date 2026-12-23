@@ -39,10 +39,15 @@ public struct Unattended: Equatable, Sendable {
 extension Headline {
   /// The headline of a bot that is down (iPhone, board PUnattended): with positions open, stopped,
   /// silent or in an unknown state, since when and how many; without them, stopped earlier today.
-  /// nil when the status says otherwise, and for a flat bot at rest by its schedule or silent
-  /// since a day it should have started again: `make` speaks for those.
+  /// nil when the status says otherwise, and where `make` speaks: a flat bot at rest by its
+  /// schedule or stopped on an earlier day, and two alarms a calm "stopped" must not hide, a run
+  /// that was due after the stop and did not start, and a position the stopped bot left without a
+  /// verified stop.
   public static func botDown(response: StatusResponseV1?, run: BotRun?, now: Date) -> Headline? {
     guard let response, let status = response.status else { return nil }
+    if status.botState == .stopped {
+      guard !response.silent, status.positions.allSatisfy(status.isCovered) else { return nil }
+    }
     let start = sinceText(status.downSince, now: now)
     guard let unattended = Unattended.make(response) else {
       guard status.positions.isEmpty, status.botState == .stopped, run?.calm != true,
@@ -62,7 +67,7 @@ extension Headline {
       return Headline(text: String(localized: L10n.botNotAnswering), severity: .alarm, pulse: .stale,
         detail: sinceOpen, saysEntryBlock: true, botDown: true)
     case .unknown:
-      return Headline(text: String(localized: L10n.unattendedUnknown), severity: .alarm, detail: open, botDown: true)
+      return Headline(text: String(localized: L10n.unattendedUnknown), severity: .alarm, detail: open)
     }
   }
 

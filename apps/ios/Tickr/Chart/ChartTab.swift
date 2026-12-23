@@ -495,8 +495,8 @@ private struct DayBar: View {
         quote
       }
       // Never "Live" while the link to the bot is down: the price then stands still, and the
-      // header's connection state says why; nor while the bot is down with a position open or has no
-      // status.
+      // header's connection state says why; nor while the bot is stopped, silent or has no status,
+      // with or without a position open.
       if chart.isToday, readContext?.connectionDown != true, !app.pricesStand {
         // It keeps its place while no candle is drawn: nothing on screen is live then.
         if drawnCandles == nil { live.hidden() } else { live }
