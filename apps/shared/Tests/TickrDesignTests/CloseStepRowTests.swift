@@ -1,8 +1,8 @@
 import Foundation
 import SwiftUI
 import Testing
-import TickrKit
 @testable import TickrDesign
+import TickrKit
 
 /// The three steps of a close stand in a row only where each holds its longest word whole.
 @MainActor
