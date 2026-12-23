@@ -69,6 +69,7 @@ struct AdaptiveRoot: View {
   @Environment(\.risesHeld) private var risesHeld
   @Environment(\.launchMarkHeld) private var markHeld
   @State private var tour = Container.shared.tour()
+  @State private var places = Container.shared.openPlaces()
   /// The window's size, which tells an unfolded iPhone Duo in landscape from a Pro Max.
   @State private var window: CGSize = .zero
   /// Where the shown tab bar starts, for the notice to float above it (`TickrTabBar`).
@@ -140,7 +141,9 @@ struct AdaptiveRoot: View {
     .onChange(of: tour.screen == .settings) { _, inSettings in model.settingsShown = inSettings }
     // One screen across the two layouts: folding or unfolding a Duo, or resizing an iPad window,
     // keeps the section, the shown day, the chart's symbol and an open Settings.
+    // So do the open calendar, Symbols screen and trade (`OpenPlaces`).
     .onChange(of: layout, initial: true) { _, new in
+      places.layout = new == .regular ? .wide : .phone
       switch new {
       case .regular:
         if AppTab(section) != model.selectedTab { section = AppSection(model.selectedTab) }
@@ -149,8 +152,13 @@ struct AdaptiveRoot: View {
         // Pushed on Home behind another tab, Settings closes rather than cover the section shown.
         if model.selectedTab != .home { model.settingsShown = false }
       case .compact:
-        // The iPhone's Settings is pushed on Home.
-        if model.settingsShown { section = .overview }
+        // The iPhone's Settings is pushed on Home, alone.
+        if model.settingsShown {
+          section = .overview
+          places.symbolsTab = nil
+        }
+        // A trade is open on its own screen only, never later on another visit to it.
+        if section != .trades { places.trade = nil }
         if AppSection(model.selectedTab) != section { model.selectedTab = AppTab(section) }
         model.selectedDay = day
         if !regularSymbol.isEmpty { model.selectedSymbol = regularSymbol }

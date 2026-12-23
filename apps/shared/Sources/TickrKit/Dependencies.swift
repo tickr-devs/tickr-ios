@@ -133,6 +133,12 @@ extension Container {
     self { Tour(enabled: Tour.showsOnThisRun) { Container.shared.signInState().account } }.cached
   }
 
+  /// What is open over a screen, shared by the iPhone screens and the Mac screens (`OpenPlaces`).
+  @MainActor
+  public var openPlaces: Factory<OpenPlaces> {
+    self { OpenPlaces() }.cached
+  }
+
   /// The latest hold card held to its end that sent nothing, for the windows' notices.
   @MainActor
   public var holdRefusals: Factory<HoldRefusals> {

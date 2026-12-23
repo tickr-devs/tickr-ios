@@ -18,7 +18,7 @@ struct HomeView: View {
   @State private var prices = Container.shared.positionsModel()
   @State private var dayModel = Container.shared.homeDayModel()
   /// The Symbols tab the funnel sheet picked, pushed on Home.
-  @State private var symbolsTab: SymbolsTab?
+  @State private var places = Container.shared.openPlaces()
   /// The Risk screen is pushed (from the funnel sheet's Risk row).
   @State private var riskShown = false
   /// The day was stepped since Home appeared: later days land in place instead of rising.
@@ -79,7 +79,7 @@ struct HomeView: View {
         .daySwipe(dayModel.arrows, back: { step { dayModel.back() } }, forward: { step { dayModel.forward() } })
     }
     .brandTitle()
-    .navigationDestination(item: $symbolsTab) { SymbolsView(tab: $0).pushedScreen() }
+    .navigationDestination(isPresented: symbolsShown) { SymbolsView().pushedScreen() }
     .navigationDestination(isPresented: $riskShown) { RiskView().pushedScreen() }
     .navigationDestination(isPresented: $model.settingsShown) { SettingsView().pushedScreen() }
     // Another day lands at once: no crossfade of one day's figures over the other's.
@@ -160,7 +160,7 @@ extension HomeView {
     let day = past ?? String(localized: isToday ? L10n.Common.today(DayText.day(written))
       : L10n.Activity.lastSession(DayText.day(written)))
     return DaySwitch(day: day, away: past != nil, steps: dayModel.arrows, days: dayModel.days,
-      today: model.today, shown: dayModel.day, next: model.response?.nextSessionDay) { opens in
+      today: model.today, shown: dayModel.day, next: model.response?.nextSessionDay, open: calendarShown) { opens in
         HeaderIcon(.calendar, tint: past != nil ? Palette.highlight : nil)
           .foregroundStyle(!opens ? Palette.textQuaternary : past != nil ? Palette.highlightText : Palette.textPrimary)
       } pick: { picked in
@@ -168,6 +168,17 @@ extension HomeView {
       }
       .accessibilityIdentifier(AccessibilityID.daySwitch)
       .tourTarget(.daySwitch)
+  }
+
+  /// The day calendar's sheet. Leaving the iPhone screens takes it away without closing it: the Mac
+  /// screens then show theirs (`OpenPlaces`).
+  private var calendarShown: Binding<Bool> {
+    Binding(get: { places.calendar }, set: { if places.isShown(.phone) { places.calendar = $0 } })
+  }
+
+  /// The Symbols screen pushed on Home, kept across the layouts the same way.
+  private var symbolsShown: Binding<Bool> {
+    Binding(get: { places.symbolsTab != nil }, set: { if !$0, places.isShown(.phone) { places.symbolsTab = nil } })
   }
 
   /// An iPhone in landscape: Home lays out in two columns.
@@ -218,7 +229,7 @@ extension HomeView {
       sources: StageSources(flow: dayFlow, skipped: model.skipped?.day == model.shownDay ? model.skipped : nil,
         watching: nil, status: nil, settings: model.settings),
       symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false,
-      openRisk: { riskShown = true }, openSymbols: { symbolsTab = $0 })
+      openRisk: { riskShown = true }, openSymbols: { places.symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
@@ -280,7 +291,7 @@ extension HomeView {
       sources: StageSources(flow: todayFlow, skipped: todaySkipped, watching: nil,
         status: current ? status : nil, settings: model.settings),
       symbols: model.symbols?.day == model.today ? model.symbols : nil, moving: ornamentMoves,
-      openRisk: { riskShown = true }, openSymbols: { symbolsTab = $0 })
+      openRisk: { riskShown = true }, openSymbols: { places.symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
