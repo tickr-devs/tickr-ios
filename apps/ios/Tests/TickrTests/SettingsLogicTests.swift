@@ -22,15 +22,15 @@ import TickrKit
     ] as [String: Any])
   }
 
-  @Test("A failed read is connecting while the app reconnects by itself, then not reachable")
-  func unansweredWords() throws {
-    let reconnecting = try #require(SettingsView.unansweredWords(failed: true, reconnects: true, answered: true))
+  @Test("The status row says connecting while the app reconnects by itself, then not reachable")
+  func linkWords() throws {
+    let reconnecting = try #require(SettingsView.words(.reconnecting))
     #expect(reconnecting.text.key == L10n.Settings.connecting.key && reconnecting.tone == .warning)
-    let lost = try #require(SettingsView.unansweredWords(failed: true, reconnects: false, answered: true))
+    let lost = try #require(SettingsView.words(.unreachable))
     #expect(lost.text.key == L10n.Settings.notReachable.key && lost.tone == .loss)
-    let first = try #require(SettingsView.unansweredWords(failed: false, reconnects: false, answered: false))
+    let first = try #require(SettingsView.words(.connecting))
     #expect(first.text.key == L10n.Settings.connecting.key && first.tone == .neutral)
-    #expect(SettingsView.unansweredWords(failed: false, reconnects: false, answered: true) == nil)
+    #expect(SettingsView.words(.connected) == nil)
   }
 
   @Test func noBackupYetIsNeutral() throws {

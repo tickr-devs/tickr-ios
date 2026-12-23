@@ -32,6 +32,16 @@ struct SettingsStatesTests {
       == "kit.system.configInvalid")
   }
 
+  @Test("The bot's line says reconnecting while the app is at it by itself, as the status line does")
+  func linkWords() {
+    #expect(GeneralSettings.words(.connected).tone == .profit)
+    #expect(GeneralSettings.words(.connecting).tone == .neutral)
+    let reconnecting = GeneralSettings.words(.reconnecting)
+    #expect(reconnecting.text.key == "kit.connection.status.reconnecting" && reconnecting.tone == .warning)
+    let lost = GeneralSettings.words(.unreachable)
+    #expect(lost.text.key == L10n.Settings.notReachable.key && lost.tone == .loss)
+  }
+
   @Test("New entries are off with the gate closed, paused by the entry-stop, else allowed")
   func newEntries() throws {
     #expect(NewEntries.of(try status { _ in }) == .allowed)
