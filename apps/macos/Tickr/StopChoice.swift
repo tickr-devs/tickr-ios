@@ -44,12 +44,14 @@ struct StopChoiceSheet: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
-      answer(.closeAndStop, title: StopText.closeAndStop,
-        detail: StopText.closeAndStopDetail(symbols.formatted(.list(type: .and))), symbol: BotAction.flattenSymbol,
-        tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds), afterHold: .waitsAtTheFinger)
+      ActionCard(Text(StopText.closeAndStop), done: Text(CommandCardText.stopDone),
+        consequence: Text(StopText.closeAndStopDetail(symbols.formatted(.list(type: .and)))),
+        symbol: BotAction.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
+        afterHold: .waitsAtTheFinger) { model.accept(question, mode: .closeAndStop) }
         .accessibilityIdentifier(StopChoice.closeAndStopID)
-      answer(.leaveOpen, title: StopText.leaveOpen, detail: StopText.leaveOpenDetail, symbol: BotAction.stopSymbol,
-        tone: .warning, press: .tap, afterHold: .takesShortTap)
+      ActionCard(Text(StopText.leaveOpen), done: Text(CommandCardText.stopDone),
+        consequence: Text(StopText.leaveOpenDetail), symbol: BotAction.stopSymbol, tone: .warning, press: .tap,
+        afterHold: .takesShortTap) { model.accept(question, mode: .leaveOpen) }
         .accessibilityIdentifier(StopChoice.leaveOpenID)
       Button(role: .cancel) { model.withdraw(question) } label: {
         Text(L10n.Common.cancel).frame(maxWidth: .infinity)
@@ -63,14 +65,6 @@ struct StopChoiceSheet: View {
   private var symbols: [String] {
     guard case .choose(let symbols) = question.stop else { return [] }
     return symbols
-  }
-
-  private func answer(
-    _ mode: StopMode, title: LocalizedStringResource, detail: LocalizedStringResource, symbol: String, tone: Tone,
-    press: ActionCard.Press, afterHold: ActionCard.AfterHold
-  ) -> some View {
-    ActionCard(Text(title), done: Text(CommandCardText.stopDone), consequence: Text(detail), symbol: symbol, tone: tone,
-      press: press, afterHold: afterHold) { model.accept(question, mode: mode) }
   }
 }
 
