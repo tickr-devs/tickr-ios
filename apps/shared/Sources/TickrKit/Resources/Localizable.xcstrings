@@ -1256,7 +1256,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Siempre activa"
+            "value" : "Siempre activas"
           }
         }
       }
@@ -5652,6 +5652,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El servidor de tu bot va lento"
+          }
+        }
+      }
+    },
+    "kit.connection.status.noAnswer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer from the bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot no responde"
           }
         }
       }
@@ -11127,13 +11144,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connecting to the bot's API…"
+            "value" : "Connecting…"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conectando con la API del bot…"
+            "value" : "Conectando…"
           }
         }
       }
@@ -23502,6 +23519,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin sesión ese día"
+          }
+        }
+      }
+    },
+    "kit.system.notRunYet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not run yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no se ha hecho"
           }
         }
       }

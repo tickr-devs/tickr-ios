@@ -890,20 +890,23 @@ struct ConnectionStatus: View {
   private var isFresh: Bool { model.response?.stale == false && model.fetchError == nil }
 
   /// The dot sits next to the status's age, so it tells the connection's health, not the
-  /// headline's: green for a fresh status, amber for a stale one, quiet grey for a failed read
-  /// (the connection banner says why), red for none.
+  /// headline's: green for a fresh status, amber for a stale one and before the first answer, quiet
+  /// grey for a failed read (the connection banner says why), red for an answer without a status.
   static func color(hasStatus: Bool, stale: Bool?, failed: Bool) -> Color {
     guard !failed else { return Palette.textQuaternary }
-    guard hasStatus else { return Palette.loss }
+    guard hasStatus else { return stale == nil ? Palette.warning : Palette.loss }
     return stale == false ? Palette.profit : Palette.warning
   }
 
-  /// "updated 3 s ago" (mockup Main: no address); the bot's address until its first status.
+  /// "updated 3 s ago" (mockup Main: no address); until its first status, whether the bot
+  /// has answered.
   private func text(now: Date) -> String { Self.text(model, now: now) }
 
   /// The same for `model`, read where no view holds it (the iPad's ticking label).
   private static func text(_ model: AppModel, now: Date) -> String {
-    guard let written = model.status?.writtenAt.date else { return model.baseURL.host() ?? model.baseURL.absoluteString }
+    guard let written = model.status?.writtenAt.date else { 
+      return String(localized: model.fetchError == nil ? LinkStatusText.connecting : LinkStatusText.noAnswer)
+    }
     return String(localized: L10n.Toolbar.updated(Format.age(since: written, now: now)))
   }
 }

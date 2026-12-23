@@ -31,3 +31,13 @@ extension L10n {
     LocalizedStringResource("kit.connection.status.noneSince", defaultValue: "No connection since \(time)", bundle: bundle)
   }
 }
+
+/// The Mac's and the iPad's status line until the bot's first status.
+public enum LinkStatusText {
+  /// Before the first answer.
+  public static var connecting: LocalizedStringResource { L10n.connectionHeaderConnecting }
+  /// Once a first read failed.
+  public static var noAnswer: LocalizedStringResource {
+    LocalizedStringResource("kit.connection.status.noAnswer", defaultValue: "No answer from the bot", bundle: L10n.bundle)
+  }
+}
