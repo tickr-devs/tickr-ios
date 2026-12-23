@@ -22,26 +22,16 @@ struct TradingDaysPopover: View {
   #endif
 
   var body: some View {
-    TradingDayPicker(days: model.days, today: model.today, shown: model.shownDay,
-      next: model.response?.nextSessionDay, swipeFirst: Self.swipeFirst,
-      marked: places.calendarDay, mark: { places.markCalendar($0) }, pick: { picked in
-        if let picked, picked != model.today { model.selectedDay = picked } else { model.showToday() }
-        close()
-      })
-    .padding(Tokens.Space.l)
-    .frame(width: Self.width)
-    .scrollsWhereTaller()
-  }
-}
-
-extension View {
-  /// A popover's content that scrolls where the popover got less height than it needs (the unfolded
-  /// Duo): laid out at its own height there, it lost its first and last lines.
-  func scrollsWhereTaller() -> some View {
-    ViewThatFits(in: .vertical) {
-      self
-      ScrollView { self }
-        .scrollEdgeHints(strip: false)
+    // Where the popover gets less height than it needs (the unfolded iPhone).
+    ScrollsWhenTall {
+      TradingDayPicker(days: model.days, today: model.today, shown: model.shownDay,
+        next: model.response?.nextSessionDay, swipeFirst: Self.swipeFirst,
+        marked: places.calendarDay, mark: { places.markCalendar($0) }, pick: { picked in
+          if let picked, picked != model.today { model.selectedDay = picked } else { model.showToday() }
+          close()
+        })
+      .padding(Tokens.Space.l)
+      .frame(width: Self.width)
     }
   }
 }
