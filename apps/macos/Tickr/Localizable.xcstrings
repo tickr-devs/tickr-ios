@@ -3760,13 +3760,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not enough bars for this period"
+            "value" : "Not enough candles yet"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay velas suficientes para este período"
+            "value" : "Faltan velas"
           }
         }
       }

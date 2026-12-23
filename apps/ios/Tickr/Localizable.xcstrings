@@ -3485,23 +3485,6 @@
         }
       }
     },
-    "chart.indicator.waiting" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not enough bars for this period"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay velas suficientes para este período"
-          }
-        }
-      }
-    },
     "chart.indicators" : {
       "extractionState" : "manual",
       "localizations" : {
