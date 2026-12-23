@@ -9,8 +9,7 @@ public struct FollowedCard<Card: View>: View {
   /// The card is on a screen that shows, and its middle in that page's view.
   @State private var appeared = false
   @State private var inView = false
-  /// The press the desk counts this card for now.
-  @State private var counted: CommandPress?
+  @State private var count = CardCount()
   let press: CommandPress
   let card: Card
 
@@ -32,38 +31,44 @@ public struct FollowedCard<Card: View>: View {
     .onChange(of: desk.note(press)) { _, note in
       if let note { AccessibilityNotification.Announcement(note).post() }
     }
-    .onGeometryChange(for: Bool.self) { $0.isInView } action: { seen in
+    .onGeometryChange(for: Bool.self) { $0.size.middleShows(in: $0.bounds(of: .scrollView)) } action: { seen in
       inView = seen
-      count()
+      tell()
     }
     .onAppear {
       appeared = true
-      count()
+      tell()
     }
     .onDisappear {
       appeared = false
-      count()
+      tell()
     }
     // One view can turn to another press (Pause to Resume) without leaving the screen.
-    .onChange(of: press) { count() }
+    .onChange(of: press) { tell() }
   }
 
   /// Tells the desk which press this card shows now, if any.
-  private func count() {
-    let shown = appeared && inView ? press : nil
-    guard shown != counted else { return }
+  private func tell() { count.show(appeared && inView ? press : nil, on: desk) }
+}
+
+/// The press the desk counts one card for: at most one at a time, and none once the card shows none.
+@MainActor
+struct CardCount {
+  private var counted: CommandPress?
+
+  mutating func show(_ press: CommandPress?, on desk: CommandDesk) {
+    guard press != counted else { return }
     if let counted { desk.disappeared(counted) }
-    if let shown { desk.appeared(shown) }
-    counted = shown
+    if let press { desk.appeared(press) }
+    counted = press
   }
 }
 
-private extension GeometryProxy {
-  /// Whether the view's middle is inside the visible part of the page that scrolls it; always
-  /// where nothing scrolls.
-  var isInView: Bool {
-    let middle = CGPoint(x: size.width / 2, y: size.height / 2)
-    return bounds(of: .scrollView)?.contains(middle) ?? true
+extension CGSize {
+  /// Whether the middle of a view of this size is inside `visible`, the part of its page that the
+  /// scroll view shows, in the view's own coordinates; always where nothing scrolls (nil).
+  func middleShows(in visible: CGRect?) -> Bool {
+    visible?.contains(CGPoint(x: width / 2, y: height / 2)) ?? true
   }
 }
 

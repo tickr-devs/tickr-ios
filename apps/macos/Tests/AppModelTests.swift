@@ -579,6 +579,21 @@ struct AppModelTests {
     #expect(keys.count == 3 && Set(keys).count == 2)
   }
 
+  @Test("A lost send's key outlives the other layout's first join: the next press there is no new command")
+  func lostKeyReachesTheOtherLayout() async throws {
+    // No receipt either: the send stays unknown while the other layout's model joins and reads.
+    RouteProtocol.routes.withLock { $0.failing = ["/commands/flatten", "/commands/receipt"] }
+    let before = AppModel(baseURL: APIClient.defaultBaseURL)
+    await before.refreshStatus()
+    await before.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
+    let after = AppModel(baseURL: Self.elsewhere)
+    after.connect(to: APIClient.defaultBaseURL)
+    await after.refreshStatus()
+    await after.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
+    let keys = RouteProtocol.routes.withLock { $0.idempotencyKeys }.compactMap { $0 }
+    #expect(keys.count == 2 && Set(keys).count == 1)
+  }
+
   @Test("A receipt that says not queued drops the key and says so")
   func lostAnswerNotQueued() async throws {
     let notQueued = try Data(contentsOf: fixturesDir.appendingPathComponent("command-receipt-v1.not-queued.json"))
