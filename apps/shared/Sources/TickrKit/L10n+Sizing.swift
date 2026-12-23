@@ -1,10 +1,10 @@
 import Foundation
 
-/// Texts of the "Last entry size" block of the Risk room card (`EntrySizing`, mockup v115).
+/// Texts of the "Last calculated size" block of the Risk room card (`EntrySizing`, mockup v115).
 extension L10n {
   /// The block's title.
   static var sizingTitle: LocalizedStringResource {
-    LocalizedStringResource("kit.sizing.title", defaultValue: "Last entry size", bundle: bundle)
+    LocalizedStringResource("kit.sizing.title", defaultValue: "Last calculated size", bundle: bundle)
   }
   /// The symbol and minute of the latest sized decision: "IQ · 10:31".
   static func sizingMeta(_ symbol: String, _ time: String) -> LocalizedStringResource {
@@ -139,7 +139,7 @@ public enum RiskRoomText {
   public static var positions: LocalizedStringResource {
     LocalizedStringResource("kit.riskRoom.positions", defaultValue: "Positions", bundle: L10n.bundle)
   }
-  /// The Risk room card's link to every sizing limit of the last entry, and its popover's title.
+  /// The Risk room card's link to every sizing limit of the last calculated size, and its popover's title.
   public static var limits: LocalizedStringResource {
     LocalizedStringResource("kit.riskRoom.limits", defaultValue: "Limits", bundle: L10n.bundle)
   }
