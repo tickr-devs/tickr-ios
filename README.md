@@ -25,7 +25,9 @@ tickr-bot's `contract-sync` workflow opens a pull request here when it changes.
 - `swift-rules` (every pull request): conflict markers, Swift code rules, SwiftLint and the
   Python tests in `tests/` (`uv run --no-project --with pytest==9.1.1 pytest -q tests`).
 - `apps-queue`: builds and tests both apps on one machine in the merge queue, before anything lands;
-  entries that wait together share one build, made on the last of them (`queue_group.py`);
+  entries that wait together share one build, made on the last of them (`queue_group.py`); when
+  GitHub gives no machine within three minutes, Xcode Cloud builds too (`first_mac.py`, `ci_scripts`)
+  and the first answer decides;
   `macos-app`, `ios-app`: the same steps by hand on a branch (Actions > Run workflow), or nightly;
   `ui-tests`, `layout-sweep`: by label or nightly.
 - `mac-machine`: asks again for a macOS machine when GitHub gave one of these jobs none, or too late for

@@ -15,12 +15,15 @@ queue_group = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(queue_group)
 Entry = queue_group.Entry
 
-QUEUED = {"name": "apps", "status": "queued", "conclusion": None}
-RUNNING = {"name": "apps", "status": "in_progress", "conclusion": None}
+RUNNING = {"name": "mac", "status": "in_progress", "conclusion": None, "steps": []}
+# No machine answered: the job ends well, its last step did not run.
+UNANSWERED = {"name": "mac", "status": "completed", "conclusion": "success",
+              "steps": [{"name": "Both apps passed", "conclusion": "skipped"}]}
 
 
 def ended(conclusion):
-    return {"name": "apps", "status": "completed", "conclusion": conclusion}
+    return {"name": "mac", "status": "completed", "conclusion": conclusion,
+            "steps": [{"name": "Both apps passed", "conclusion": conclusion}]}
 
 
 @pytest.mark.parametrize(
@@ -57,10 +60,10 @@ def test_only_the_first_failure_is_reported(ahead, fault):
     [
         (None, None, "undecided"),
         ("in_progress", None, "undecided"),
-        ("in_progress", QUEUED, "building"),
         ("in_progress", RUNNING, "building"),
         ("in_progress", ended("success"), "passed"),
         ("in_progress", ended("failure"), "failed"),
+        ("in_progress", UNANSWERED, "nothing"),
         ("completed", ended("cancelled"), "nothing"),
         ("completed", ended("skipped"), "nothing"),
         ("completed", None, "nothing"),

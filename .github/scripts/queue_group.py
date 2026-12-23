@@ -26,6 +26,8 @@ WORKFLOW = "apps-queue.yml"
 QUEUE_REFS = "refs/heads/gh-readonly-queue/main/*"
 LOCAL_REFS = "refs/queue"
 APPS = ("macos", "ios")
+# The step of the job `mac` that runs only with a result.
+PASSED_STEP = "Both apps passed"
 
 # Entries that GitHub starts together appear within seconds of each other.
 SIBLINGS_SECONDS = 45
@@ -71,12 +73,16 @@ def build_state(run: dict | None, jobs: list[dict]) -> str:
     if run is None:
         return UNDECIDED
     ended = run["status"] == "completed"
-    build = next((job for job in jobs if job["name"] == "apps"), None)
+    build = next((job for job in jobs if job["name"] == "mac"), None)
     if build is None:
         return NOTHING if ended else UNDECIDED
     if build["status"] != "completed":
         return NOTHING if ended else BUILDING
-    return {"success": PASSED, "failure": FAILED}.get(build["conclusion"], NOTHING)
+    if build["conclusion"] == "failure":
+        return FAILED
+    # The job also ends well when no machine answered; its last step then did not run.
+    passed = any(s["name"] == PASSED_STEP and s["conclusion"] == "success" for s in build["steps"])
+    return PASSED if build["conclusion"] == "success" and passed else NOTHING
 
 
 def run(*command: str) -> str:

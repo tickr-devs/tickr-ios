@@ -9,6 +9,10 @@ name: apps-queue
 # changes of those ahead, so it alone asks for a machine and they take its result. When that build
 # fails, each entry builds itself, and only the first that fails reports it. The queue's setting "build
 # concurrency" is the most entries that can share a build.
+#
+# When GitHub has no free machine, Xcode Cloud builds the same commit (.github/scripts/first_mac.py);
+# the first of the two that answers decides. The job `apps` may then still wait for its machine:
+# mac-machine.yml stops the run when the entry has left the queue.
 on:
   merge_group:
 permissions:
@@ -68,27 +72,68 @@ jobs:
     runs-on: xcode-27
     # The limits of the two separate jobs, added up (20 + 25).
     timeout-minutes: 45
-    outputs:
-      macos: ${{ steps.macos.outcome }}
-      ios: ${{ steps.ios.outcome }}
     steps:
       - id: checkout
         uses: actions/checkout@v7
-      - id: macos
+      # The names of the two build steps are read by first_mac.py.
+      - name: Build and test macOS
         if: needs.plan.result != 'success' || needs.plan.outputs.macos == 'true'
         uses: ./.github/actions/macos-app
       # Runs after a failed macOS build too, so each check tells the result of its own app.
-      - id: ios
+      - name: Build and test iOS
         if: >-
           ${{ !cancelled() && steps.checkout.outcome == 'success'
           && (needs.plan.result != 'success' || needs.plan.outputs.ios == 'true') }}
         uses: ./.github/actions/ios-app
+  mac:
+    # Runs beside `apps`, under the same condition.
+    needs: [changes, plan]
+    if: >-
+      ${{ !cancelled() && (needs.changes.result != 'success' || needs.plan.result == 'failure'
+      || needs.plan.outputs.mode == 'build') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions:
+      actions: read
+      checks: read
+      # For the branch that Xcode Cloud builds.
+      contents: write
+    outputs:
+      macos: ${{ steps.answer.outputs.macos }}
+      ios: ${{ steps.answer.outputs.ios }}
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      CLOUD_BRANCH: xcode-cloud/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Wait for the first answer
+        id: answer
+        env:
+          RUN_ID: ${{ github.run_id }}
+          QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
+          MACOS: ${{ needs.plan.result != 'success' || needs.plan.outputs.macos == 'true' }}
+          IOS: ${{ needs.plan.result != 'success' || needs.plan.outputs.ios == 'true' }}
+        run: |
+          python3 .github/scripts/first_mac.py > answer.txt
+          tee -a "$GITHUB_OUTPUT" < answer.txt
+      - name: Remove the branch of Xcode Cloud
+        if: always()
+        run: |
+          branch=$(gh api "repos/$GH_REPO/git/matching-refs/heads/$CLOUD_BRANCH" --jq '.[].ref')
+          if [ -n "$branch" ]; then gh api -X DELETE "repos/$GH_REPO/git/$branch"; fi
+      # queue_group.py reads the result from this step: skipped means that no machine answered.
+      - name: Both apps passed
+        if: steps.answer.outputs.result != 'none'
+        env:
+          RESULT: ${{ steps.answer.outputs.result }}
+        run: '[ "$RESULT" = passed ]'
   settle:
     # A failed build may be the fault of an entry ahead, which now builds itself. This entry reports
     # its failure only when the one ahead has passed; otherwise it leaves the queue with it and comes
     # back on a new commit.
-    needs: [plan, apps]
-    if: ${{ !cancelled() && needs.apps.result == 'failure' && needs.plan.result == 'success' }}
+    needs: [plan, mac]
+    if: ${{ !cancelled() && needs.mac.result == 'failure' && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 65
     permissions:
@@ -106,7 +151,7 @@ jobs:
   required:
     # Reports the two required checks of main under the names the pull request jobs use, each with
     # the outcome of its own app.
-    needs: [changes, plan, apps, settle]
+    needs: [changes, plan, mac, settle]
     if: always()
     strategy:
       fail-fast: false
@@ -123,7 +168,7 @@ jobs:
       - env:
           DIFF: ${{ needs.changes.result }}
           TOUCHED: ${{ needs.changes.outputs[matrix.app] }}
-          OUTCOME: ${{ needs.apps.outputs[matrix.app] }}
+          OUTCOME: ${{ needs.mac.outputs[matrix.app] }}
           MODE: ${{ needs.plan.outputs.mode }}
         run: |
           echo "diff: $DIFF, app touched: $TOUCHED, plan: ${MODE:-none}, build and test: ${OUTCOME:-did not run}"
