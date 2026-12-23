@@ -264,12 +264,34 @@ struct CandleChart: View {
       priceChart
         .frame(height: plotHeight)
       ForEach(lines.panes, id: \.self) { pane in
+        // Too few candles for the study's period: its name and why, instead of an empty plot.
+        let items = paneLegend(pane)
+        let empty = Self.nothingDrawn(items)
         paneChart(pane)
+          .opacity(empty ? 0 : 1)
+          .accessibilityHidden(empty)
+          .overlay {
+            if empty {
+              Text(ChartText.studyWaiting)
+                .font(Tokens.Typography.caption)
+                .foregroundStyle(Palette.textTertiary)
+                .allowsHitTesting(false)
+            }
+          }
           .frame(height: Self.paneHeight)
           // Clear of the × and the scale, whatever the text size.
           .overlay(alignment: .topLeading) {
-            legend(paneLegend(pane))
-              .padding(.trailing, axisWidth + (closePane == nil ? 0 : Tokens.Size.iconButtonCompact))
+            Group {
+              if empty, let name = items.first?.name {
+                Text(name)
+                  .font(Tokens.Typography.annotation)
+                  .foregroundStyle(Palette.textTertiary)
+                  .padding(.top, Tokens.Space.xxs)
+              } else {
+                legend(items)
+              }
+            }
+            .padding(.trailing, axisWidth + (closePane == nil ? 0 : Tokens.Size.iconButtonCompact))
           }
           .overlay(alignment: .topTrailing) { closeButton(pane) }
           .overlay(alignment: .top) {
@@ -906,6 +928,11 @@ struct CandleChart: View {
         shapes: legendShapes(bands?.map { $0?.lower })))
     }
     return items
+  }
+
+  /// Whether none of a study's lines has a value on any candle: too few candles for its period.
+  static func nothingDrawn(_ items: [LegendItem]) -> Bool {
+    !items.isEmpty && items.allSatisfy(\.shapes.isEmpty)
   }
 
   private func paneLegend(_ pane: Pane) -> [LegendItem] {
