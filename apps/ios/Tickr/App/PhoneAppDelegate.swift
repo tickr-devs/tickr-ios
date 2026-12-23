@@ -123,7 +123,10 @@ enum LiveActivityTokens {
   /// card away often opens the app for a second. So the card starts at once from the content the
   /// phone last had (`kept`), when that is under an hour old, and then the bot's answer from
   /// `endpoint` (never the demo day's) corrects it: its content, or the end when the bot shows
-  /// none. With nothing kept the card starts on that answer, if the app is still in front. The
+  /// none. The card listens on the bot's broadcast channel for this build's environment, kept
+  /// from its last answer; when the answer names another channel than the card asked for and the
+  /// app is still in front, a card on that channel replaces it (`LiveActivityRestoreStep`). With
+  /// nothing kept the card starts on that answer, if the app is still in front. The
   /// read runs on after the app leaves the front, for the few seconds iOS gives it. A read or a
   /// start that fails is recorded in the diagnostics log; the bot's own start is the fallback.
   static func restore(_ endpoint: APIClient.Endpoint) {
@@ -139,15 +142,24 @@ enum LiveActivityTokens {
         let channel = live.channel(for: environment)
         UserDefaults.standard.set(channel, forKey: keptChannelKey)
         if let content = live.shown { keep(content) }
-        let front = UIApplication.shared.applicationState == .active
-        if let started, started.channel != channel, let content = live.shown, front {
-          // The card listens where the bot no longer pushes: start it again on the bot's way.
-          await end([started.id])
+        let step = LiveActivityRestoreStep.after(
+          started: started.map(\.requested), bot: channel, shown: live.shown != nil,
+          front: UIApplication.shared.applicationState == .active, showing: showing)
+        switch (step, started, live.shown) {
+        case let (.restart, started?, content?):
+          // The card listens where the bot does not push: a new one on the bot's channel first,
+          // and the old one goes only once it stands, so a refused start keeps the old card.
+          if start(content, channel: channel) != nil {
+            await end([started.id])
+          } else {
+            await correct(started.id, to: content)
+          }
+        case let (.correct, started?, content), let (.restart, started?, content):
+          await correct(started.id, to: content)
+        case let (.start, _, content?):
           _ = start(content, channel: channel)
-        } else if let started {
-          await correct(started.id, to: live.shown)
-        } else if let content = live.shown, !showing, front {
-          _ = start(content, channel: channel)
+        default:
+          break
         }
       } catch {
         log.error("\(Self.restoreFailed, privacy: .public) \(error.localizedDescription, privacy: .public)")
@@ -167,30 +179,31 @@ enum LiveActivityTokens {
   }
 
   /// A card `restore` started: its id (an activity is not Sendable, so later steps look it up
-  /// again off the main actor) and the broadcast channel it listens on (nil: its update token).
+  /// again off the main actor) and the broadcast channel it asked for (nil: none), which it
+  /// listens on unless iOS refused it (then its update token).
   struct Started: Sendable {
     let id: String
-    let channel: String?
+    let requested: String?
   }
 
   /// Starts an activity showing `content`, listening on broadcast `channel` when given, else on
   /// its update token; stale once its age passes what the card can show, so one whose status is
-  /// older starts stale. A channel iOS refuses (one the bot has since deleted) is recorded and the
-  /// card starts on its update token instead. Nil, recorded, when iOS refuses it.
+  /// older starts stale. A channel iOS refuses is recorded and the card starts on its update token
+  /// instead. Nil, recorded, when iOS refuses it.
   private static func start(_ content: TickrActivityAttributes.ContentState, channel: String?) -> Started? {
     let shown = ActivityContent(state: content, staleDate: content.latestStaleDate)
     if let channel {
       do {
         let activity = try Activity.request(
           attributes: TickrActivityAttributes(), content: shown, pushType: .channel(channel))
-        return Started(id: activity.id, channel: channel)
+        return Started(id: activity.id, requested: channel)
       } catch {
         log.error("\(Self.restoreFailed, privacy: .public) \(error.localizedDescription, privacy: .public)")
       }
     }
     do {
       let activity = try Activity.request(attributes: TickrActivityAttributes(), content: shown, pushType: .token)
-      return Started(id: activity.id, channel: nil)
+      return Started(id: activity.id, requested: channel)
     } catch {
       log.error("\(Self.restoreFailed, privacy: .public) \(error.localizedDescription, privacy: .public)")
       return nil
