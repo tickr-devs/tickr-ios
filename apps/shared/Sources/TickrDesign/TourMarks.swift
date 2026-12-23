@@ -105,8 +105,12 @@ struct TourBarRoom: ViewModifier {
     Container.shared.tour().reportRoom(Self.room(measured, whole: whole, bottom: bottom), mark: mark, moved: moved)
   }
 
-  /// The room in `measured`: the whole frame (`whole`), down to `bottom` where given; else the frame less its side safe area,
-  /// down to `bottom` where the screen's bar reports it, or less its bottom safe area where not.
+  /// The room in `measured`: the whole frame (`whole`), down to `bottom` where given; else the
+  /// frame's width down to `bottom` where the screen's bar reports it, or the frame less its side
+  /// and bottom safe areas where not.
+  /// A screen with its own bar fills the window's width, whose safe area cuts the room when the
+  /// bar is drawn (`TourLayer.room`): its side safe area is not taken off here, since the folded
+  /// Duo's frame already ends at it and the bar would stand off centre by half of it.
   /// The frame and its safe area do not tell where a bar drawn in that safe area starts (each
   /// can already count it): the bar's own top is the one bottom that holds.
   static func room(_ measured: Measured, whole: Bool, bottom: CGFloat?) -> CGRect {
@@ -116,10 +120,12 @@ struct TourBarRoom: ViewModifier {
       // Never past the frame: a top kept from a taller window would put the bar off screen.
       return CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: max(min(bottom, frame.maxY) - frame.minY, 0))
     }
+    if let bottom {
+      return CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: max(bottom - frame.minY, 0))
+    }
     let insets = measured.insets
-    let end = bottom ?? frame.maxY - insets.bottom
     return CGRect(x: frame.minX + insets.leading, y: frame.minY,
-      width: frame.width - insets.leading - insets.trailing, height: max(end - frame.minY, 0))
+      width: frame.width - insets.leading - insets.trailing, height: max(frame.height - insets.bottom, 0))
   }
 
   /// A screen's frame and its safe area, in the window's coordinates.
