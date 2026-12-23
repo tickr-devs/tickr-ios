@@ -1329,6 +1329,8 @@ struct CandleChart: View {
   private func marker(_ image: Image, _ colour: Color, lift: Int) -> some View {
     image
       .font(Tokens.Typography.chevron)
+      // The circle's size is fixed, so the glyph's is too: at a larger text it was cropped.
+      .dynamicTypeSize(.large)
       .foregroundStyle(Palette.onAccent)
       .frame(width: Self.markerSide, height: Self.markerSide)
       .background(colour, in: Circle())
