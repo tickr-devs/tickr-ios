@@ -19320,6 +19320,23 @@
         }
       }
     },
+    "kit.replay.botBy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot by %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot hasta las %@"
+          }
+        }
+      }
+    },
     "kit.replay.chooseDay" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19337,6 +19354,23 @@
         }
       }
     },
+    "kit.replay.closedTrades" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed trades"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operaciones cerradas"
+          }
+        }
+      }
+    },
     "kit.replay.done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19350,6 +19384,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Listo"
+          }
+        }
+      }
+    },
+    "kit.replay.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This day can't be replayed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este día no se puede reproducir"
           }
         }
       }
@@ -19405,6 +19456,40 @@
         }
       }
     },
+    "kit.replay.noBars" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another symbol or another day."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige otro símbolo u otro día."
+          }
+        }
+      }
+    },
+    "kit.replay.noPosition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna"
+          }
+        }
+      }
+    },
     "kit.replay.pause" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19435,6 +19520,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reproducir"
+          }
+        }
+      }
+    },
+    "kit.replay.positionAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position at %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posición a las %@"
+          }
+        }
+      }
+    },
+    "kit.replay.result" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Result"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultado"
           }
         }
       }
@@ -19490,6 +19609,23 @@
         }
       }
     },
+    "kit.replay.stopAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stop %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stop %@"
+          }
+        }
+      }
+    },
     "kit.replay.time" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19537,6 +19673,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repetición · %@"
+          }
+        }
+      }
+    },
+    "kit.replay.tryAnother" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another day, or try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige otro día o inténtalo más tarde."
           }
         }
       }

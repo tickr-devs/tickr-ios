@@ -3,8 +3,8 @@ import TickrKit
 
 /// The controls of a day's replay, in the place of the chart's period row: play and pause, the day
 /// as a bar with the bot's purchases and sales marked on it, the minute shown, the next purchase or
-/// sale, the speed and Done. On a wide screen also one minute back and on. It owns the clock: the
-/// day moves on only while the bar is on screen.
+/// sale, the speed and Done. On a wide screen also one minute back and on. The chart runs the clock
+/// (`ReplaySession.run`).
 public struct ReplayBar: View {
   @Binding var player: ReplayPlayer
   /// The screen has room for the minute steps.
@@ -17,20 +17,11 @@ public struct ReplayBar: View {
     self.done = done
   }
 
-  /// The shortest time between two steps while it plays, in seconds: faster than one minute per
-  /// this time, several minutes come at once.
-  static let shortestStep = 0.1
-
   public var body: some View {
     // One line while everything fits whole; at large text the day's bar takes a line of its own.
     ViewThatFits(in: .horizontal) {
-      HStack(spacing: Tokens.Space.xs) {
-        playButton
-        if wide { steps }
-        rail
-        minute
-        endButtons
-      }
+      if wide { row(steps: true) }
+      row(steps: false)
       VStack(spacing: Tokens.Space.s) {
         HStack(spacing: Tokens.Space.xs) {
           rail
@@ -38,27 +29,21 @@ public struct ReplayBar: View {
         }
         HStack(spacing: Tokens.Space.xs) {
           playButton
-          if wide { steps }
           Spacer(minLength: .zero)
           endButtons
         }
       }
     }
-    .task(id: player.playing ? player.speed : 0) { await run() }
     .sensoryFeedback(.selection, trigger: player.speed)
   }
 
-  /// Wakes once for each minute of the day, so the chart is drawn again only when it changes.
-  private func run() async {
-    let step = Duration.seconds(max(1 / Double(player.speed), Self.shortestStep))
-    let clock = ContinuousClock()
-    var last = clock.now
-    while player.playing, !Task.isCancelled {
-      try? await Task.sleep(for: step)
-      guard !Task.isCancelled else { return }
-      let now = clock.now
-      player.advance(last.duration(to: now) / .seconds(1))
-      last = now
+  private func row(steps shown: Bool) -> some View {
+    HStack(spacing: Tokens.Space.xs) {
+      playButton
+      if shown { steps }
+      rail
+      minute
+      endButtons
     }
   }
 
@@ -98,9 +83,7 @@ public struct ReplayBar: View {
         .buttonStyle(.chip(selected: false))
         .accessibilityLabel(Text(ReplayWords.speedName))
         .accessibilityValue(Text(ReplayWords.speedValue(player.speed)))
-      Button(action: done) { Text(ReplayWords.done) }
-        .buttonStyle(.action(.primary, size: .compact))
-        .accessibilityIdentifier(ReplayID.done)
+      ReplayDoneButton(action: done)
     }
     .fixedSize()
   }
@@ -178,6 +161,9 @@ public enum ReplaySymbols {
 
 /// Accessibility ids of the replay's controls, for the UI tests.
 public enum ReplayID {
+  /// The tool that opens it, and the day in the chart's header.
+  public static let open = "chart.replay.open"
+  static let day = "chart.replay.day"
   /// The day's bar.
   static let time = "chart.replay.time"
   /// The button that ends the replay.

@@ -73,7 +73,9 @@ struct FullChartTopLine: View {
         ConnectionPrompt()
         // Never "Live" while the link to the bot is down: the price then stands still.
         // Nor while no candle is drawn: nothing on screen is live then.
-        if chart.isToday, chart.drawnCandles != nil, readContext?.connectionDown != true {
+        if chart.replay.isOpen {
+          ChartReplayMark(chart: chart, url: url)
+        } else if chart.isToday, chart.drawnCandles != nil, readContext?.connectionDown != true {
           ChartLiveMark(chart: chart, clock: true)
         }
         if app.connection.showsDemo { EnvironmentBadge.demoDay }
@@ -105,6 +107,20 @@ struct ChartLiveMark: View {
     .font(Tokens.Typography.annotation)
     .foregroundStyle(Palette.textTertiary)
     .fixedSize()
+  }
+}
+
+/// The replayed day in the live mark's place; a tap chooses another one.
+struct ChartReplayMark: View {
+  let chart: ChartModel
+  let url: URL?
+
+  var body: some View {
+    if let day = chart.replay.day {
+      ReplayDayButton(day: day, days: chart.replayDays) { chosen in
+        if let url { Task { await chart.playDay(chosen, from: url) } }
+      }
+    }
   }
 }
 

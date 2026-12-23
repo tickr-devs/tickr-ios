@@ -65,9 +65,11 @@ struct ChartTab: View {
     }
     .safeAreaInset(edge: .trailing, spacing: .zero) {
       if full {
-        FullChartSide(quote: chart.quote, position: chart.openPosition,
+        FullChartSide(quote: chart.quote, holding: chart.holding,
           trades: chart.day == nil ? nil : chart.trades,
-          today: chart.day == nil || chart.isToday, open: sideOpen) { sideChoice = !sideOpen }
+          today: chart.day == nil || chart.isToday, replayed: chart.replay.player?.minute, open: sideOpen) {
+          sideChoice = !sideOpen
+        }
           .dynamicTypeSize(...CandleChart.largestText)
       }
     }
@@ -88,7 +90,7 @@ struct ChartTab: View {
         FullChartTopLine(chart: chart, url: app.connection.url) { Self.turn(to: .portrait) }
           .dynamicTypeSize(...CandleChart.largestText)
       } else if app.connection.url != nil, showsBoard {
-        DayBar(chart: chart)
+        DayBar(chart: chart, url: app.connection.url)
           .padding(.horizontal, Tokens.Space.m)
           .padding(.vertical, Tokens.Space.s)
           // On Liquid Glass, as the system's own bars: the chart scrolling under it never shows
@@ -104,7 +106,7 @@ struct ChartTab: View {
     // The period row, the chart type and the tools under the whole-screen chart.
     .safeAreaInset(edge: .bottom, spacing: .zero) {
       if full {
-        ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
+        ChartControls(chart: chart, url: app.connection.url, series: drawn, lines: $lines, viewport: $viewport)
           .dynamicTypeSize(...CandleChart.largestText)
           .padding(.horizontal, Tokens.Space.s)
           .overlay(alignment: .top) { FullChartRule() }
@@ -133,6 +135,8 @@ struct ChartTab: View {
       guard up, let url = app.connection.url else { return }
       Task { await chart.recover(url) }
     }
+    // Only while the chart is on screen: a hidden one stands still.
+    .task(id: chart.replay.pace) { await chart.replay.run() }
     .task(id: liveKey) { await followToday() }
     .task(id: rangeKey) { await followRange() }
     .task(id: liveMinutesKey) {
@@ -192,7 +196,7 @@ struct ChartTab: View {
       // At the largest text sizes the controls' rows grow tall and the chart fills the screen:
       // above the chart they stay on the first screen instead of under the tab bar.
       if typeSize.isAccessibilitySize {
-        ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
+        ChartControls(chart: chart, url: app.connection.url, series: drawn, lines: $lines, viewport: $viewport)
           .folded(full)
       }
       // While the link is down the chart and the day's cards dim as every other screen's figures;
@@ -202,7 +206,7 @@ struct ChartTab: View {
       // The controls stay live while the bars load, as on the Mac: another period
       // never takes them away and back.
       if !typeSize.isAccessibilitySize {
-        ChartControls(chart: chart, series: drawn, lines: $lines, viewport: $viewport)
+        ChartControls(chart: chart, url: app.connection.url, series: drawn, lines: $lines, viewport: $viewport)
           .folded(full)
       }
       VStack(alignment: .leading, spacing: Tokens.Space.m) { dayCards }
@@ -221,13 +225,16 @@ struct ChartTab: View {
     // they stay off it.
     let oneDay = chart.range == .oneDay
     let times = chart.times, studies = chart.studies, readoutShapes = chart.readoutShapes, atr = chart.atr
-    let trades = oneDay ? chart.trades : [], position = oneDay ? chart.openPosition : nil
+    let trades = oneDay ? chart.trades : [], position = oneDay ? chart.holding : nil
     let events = oneDay ? chart.events : [], livePrice = oneDay ? chart.livePrice : nil
+    let replaySlots = chart.replaySlots, pace = chart.replay.pace
+    let growsBars = !chart.replay.isOpen || (1...ReplayPlayer.openingSpeed).contains(pace)
     let closesAt = chart.formingClosesAt, botClockOffset = app.botClockOffset
     return LoadingSlot(drawn) { series in
       CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
         atr: atr, trades: trades, position: position, events: events, lines: lines,
-        livePrice: livePrice, viewport: $viewport, closesAt: closesAt, botClockOffset: botClockOffset,
+        livePrice: livePrice, viewport: $viewport, replaySlots: replaySlots, growsBars: growsBars,
+        closesAt: closesAt, botClockOffset: botClockOffset,
         framed: !full, expand: expand, closePane: { lines.remove($0) })
         // Its panes have a fixed height: past this size the scale's tags and legends would
         // cover each other and the candles.
@@ -241,11 +248,12 @@ struct ChartTab: View {
   /// Why the bot acted on the symbol, then its trades of the day.
   @ViewBuilder
   private var dayCards: some View {
-    if chart.symbol != nil {
+    // The reasons are the whole day's: in a replay they would tell what comes.
+    if chart.symbol != nil, !chart.replay.isOpen {
       DecisionsCard(decisions: chart.shownDecisions, failure: chart.shownDecisionsFailure)
     }
     if chart.day != nil {
-      DayTrades(symbol: chart.symbol, trades: chart.trades, position: chart.openPosition)
+      DayTrades(symbol: chart.symbol, trades: chart.trades, holding: chart.holding, replayed: chart.replay.isOpen)
     }
   }
 
@@ -276,7 +284,9 @@ struct ChartTab: View {
   /// chart moves between candles, loading and these states.
   @ViewBuilder
   private var notDrawn: some View {
-    if let failure = chart.range == .oneDay ? chart.barsFailure : chart.rangeFailure {
+    if chart.replay.isOpen {
+      notReplayed
+    } else if let failure = chart.range == .oneDay ? chart.barsFailure : chart.rangeFailure {
       inSlot { UnavailableState(ChartText.barsUnavailable, message: ChartText.candlesUnavailable, cause: failure) }
     } else if chart.range != .oneDay, let answer = chart.rangeChart, answer.symbol == chart.symbol,
       answer.range == chart.range, answer.interval == chart.timeframe {
@@ -300,6 +310,25 @@ struct ChartTab: View {
         }
       }
     } else {
+      AfterGrace { loadingView }
+    }
+  }
+
+  /// What stands in the chart's place while a day to replay is read, and why it is not played.
+  @ViewBuilder
+  private var notReplayed: some View {
+    switch chart.replay.phase {
+    case .failed(let cause):
+      inSlot { UnavailableState(ReplayWords.failed, message: ReplayWords.tryAnother, cause: cause) }
+    case .empty:
+      inSlot {
+        ContentUnavailableView {
+          Label { Text(ChartText.noBarsTitle) } icon: { Image(systemName: "chart.bar.xaxis") }
+        } description: {
+          Text(ReplayWords.noBars)
+        }
+      }
+    case .closed, .loading, .open:
       AfterGrace { loadingView }
     }
   }
@@ -412,6 +441,7 @@ private struct DayBar: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.readFailureContext) private var readContext
   let chart: ChartModel
+  let url: URL?
 
   var body: some View {
     // One row while it fits; at the largest text sizes the badge takes a line of its own
@@ -462,7 +492,9 @@ private struct DayBar: View {
       }
       // Never "Live" while the link to the bot is down: the price then stands still, and the
       // header's connection state says why.
-      if chart.isToday, readContext?.connectionDown != true {
+      if chart.replay.isOpen {
+        ChartReplayMark(chart: chart, url: url)
+      } else if chart.isToday, readContext?.connectionDown != true {
         // It keeps its place while no candle is drawn: nothing on screen is live then.
         if chart.drawnCandles == nil { ChartLiveMark(chart: chart).hidden() } else { ChartLiveMark(chart: chart) }
       }
@@ -562,7 +594,7 @@ private struct SymbolChips: View {
     // A day lists well over a thousand symbols with bars: only the chips in view are built (lazy),
     // and the open and traded sets are made once per update, not searched per chip.
     let open = Set(chart.openSymbols)
-    let traded = Set(chart.day?.trades.map(\.symbol) ?? [])
+    let traded = Set(chart.listedDay?.trades.map(\.symbol) ?? [])
     return ScrollView(.horizontal) {
       LazyHStack(spacing: Tokens.Space.s) {
         ForEach(chart.symbols, id: \.self) { symbol in
@@ -603,8 +635,10 @@ private struct SymbolChips: View {
 /// The design's period row (minutes per candle, then Day, Week, Month, Qtr), then the chart type
 /// and the chart tools as round buttons at its end. Zoom is the pinch; the way back to the newest
 /// candle and every line the chart draws are in the tools.
+/// While a day is replayed its controls stand in the row's place, at the row's height.
 private struct ChartControls: View {
   let chart: ChartModel
+  let url: URL?
   /// The drawn candles; nil while they load, when Back to live waits.
   let series: ChartSeries?
   @Binding var lines: CandleChart.Lines
@@ -615,6 +649,28 @@ private struct ChartControls: View {
   @State private var showsTools = false
 
   var body: some View {
+    ZStack {
+      // Kept under the replay's controls: the row keeps its height, and the tools' sheet that
+      // opened the replay closes from where it stands.
+      periodRow
+        .opacity(chart.replay.isOpen ? 0 : 1)
+        .allowsHitTesting(!chart.replay.isOpen)
+        .accessibilityHidden(chart.replay.isOpen)
+      if chart.replay.isOpen { replayBar }
+    }
+  }
+
+  @ViewBuilder private var replayBar: some View {
+    let session = chart.replay
+    let done: @MainActor () -> Void = { Task { await chart.endReplay(url) } }
+    if let player = session.player {
+      ReplayBar(player: Binding(get: { session.player ?? player }, set: { session.player = $0 }), wide: false, done: done)
+    } else {
+      ReplayWaitingBar(done: done)
+    }
+  }
+
+  private var periodRow: some View {
     // On one line at the phone's width; when it does not fit (large text) the periods wrap and
     // the round buttons take the line under them. Nothing scrolls sideways.
     ViewThatFits(in: .horizontal) {
@@ -687,12 +743,23 @@ private struct ChartControls: View {
       }
       .accessibilityLabel(Text(ChartText.tools))
       .choicePanel(isPresented: $showsTools) { popover in
-        ChartToolsPanel(popover: popover, lines: $lines, backToLive: backToLive) { showsTools = false }
+        ChartToolsPanel(popover: popover, lines: $lines, replay: openReplay, backToLive: backToLive) {
+          showsTools = false
+        }
       }
     }
     .foregroundStyle(Palette.textPrimary)
     .buttonStyle(.glyph)
     .fixedSize()
+  }
+
+  /// Opens the replay; nil while no finished day is recorded.
+  private var openReplay: (@MainActor () -> Void)? {
+    guard let url, chart.symbol != nil, !chart.replayDays.isEmpty else { return nil }
+    return {
+      showsTools = false
+      Task { await chart.startReplay(url) }
+    }
   }
 
   /// Back to the newest candle at the opening zoom, on today's chart once its candles are in.
@@ -719,12 +786,14 @@ private struct ChartControls: View {
   static let toolsSymbol = "slider.horizontal.3"
 }
 
-/// The chart tools (the design's sheet "Chart tools"): Indicators, which opens the indicators in
+/// The chart tools (the design's sheet "Chart tools"): the replay of a day, then Indicators, which opens the indicators in
 /// place, then switches for the order lines, the high and low marks and the volume, then Back to
 /// live on today's chart.
 private struct ChartToolsPanel: View {
   let popover: Bool
   @Binding var lines: CandleChart.Lines
+  /// Opens the replay; nil leaves its cell out, as there is no day to replay.
+  let replay: (@MainActor () -> Void)?
   let backToLive: (@MainActor () -> Void)?
   let close: @MainActor () -> Void
   @State private var showsIndicators = false
@@ -754,6 +823,13 @@ private struct ChartToolsPanel: View {
     } else {
       ChoicePanel(title: ChartText.tools, popover: popover, close: close) {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          if let replay {
+            ChoiceCell(ReplayWords.title, action: replay) {
+              Image(systemName: ReplaySymbols.open)
+                .font(Tokens.Typography.headerSymbol)
+            }
+            .accessibilityIdentifier(ReplayID.open)
+          }
           ActionRow(ChartText.indicators, detail: ChartText.indicatorsOn(indicatorsOn), symbol: Symbols.next) {
             withAnimation(Tokens.Motion.quick) { showsIndicators = true }
           }
@@ -799,19 +875,21 @@ private struct DayTrades: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   let symbol: String?
   let trades: [DayTrade]
-  let position: Position?
+  let holding: ChartHolding?
+  /// The day is being replayed: Activity shows another moment, so nothing leads there.
+  let replayed: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       CardTitleRow(symbol.map(ChartText.tradesIn) ?? ChartText.trades) {
-        HeaderLink(ChartText.activity) { app.selectedTab = .activity }
+        if !replayed { HeaderLink(ChartText.activity) { app.selectedTab = .activity } }
       }
-      if trades.isEmpty && position == nil {
+      if trades.isEmpty && holding == nil {
         Text(ChartText.noTrades)
           .font(Tokens.Typography.callout)
           .foregroundStyle(Palette.textTertiary)
       }
-      if let position { openRow(position) }
+      if let holding { openRow(holding) }
       // The latest trades, then "Show all N ›": a busy symbol trades many times a day.
       CappedList(trades.sorted { $0.closedAt.date > $1.closedAt.date }, id: \.id, title: ChartText.trades,
         limit: Tokens.Lists.comparedRows) { _, trade in closedRow(trade) }
@@ -822,17 +900,23 @@ private struct DayTrades: View {
   }
 
   /// The open position: when it filled, what was bought and its stop in the stop's state colour.
-  private func openRow(_ position: Position) -> some View {
-    let state = position.stop.state
-    var line = AttributedString(String(localized: ChartText.bought(position.quantity.text,
-      Money.price(position.entryPrice.value))))
+  private func openRow(_ holding: ChartHolding) -> some View {
+    var line = AttributedString(String(localized: ChartText.bought(holding.quantity.text,
+      Money.price(holding.entryPrice.value))))
     line.swiftUI.foregroundColor = Palette.textSecondary
-    var stop = AttributedString(Format.separator + String(localized: L10n.Activity.stopDetail(
-      position.stop.price.map { Money.price($0.value) } ?? Format.missing, Board.stopStateTitle(state))))
-    stop.swiftUI.foregroundColor = state.tone.text
-    return row(time: (position.entry.filledAt ?? position.openedAt).date, what: line + stop) {
-      Text(ChartText.openResult)
-        .foregroundStyle(Tone.openPosition.text)
+    let price = holding.stop.map { Money.price($0) } ?? Format.missing
+    let words = holding.stopState.map { L10n.Activity.stopDetail(price, Board.stopStateTitle($0)) }
+      ?? ReplayWords.stopAt(price)
+    var stop = AttributedString(Format.separator + String(localized: words))
+    stop.swiftUI.foregroundColor = holding.stopState?.tone.text ?? Palette.textSecondary
+    return row(time: holding.boughtAt, what: line + stop) {
+      if let result = holding.result {
+        Text(verbatim: Money.signedUSD(result))
+          .foregroundStyle(Palette.result(result))
+      } else {
+        Text(ChartText.openResult)
+          .foregroundStyle(Tone.openPosition.text)
+      }
     }
   }
 
