@@ -444,7 +444,7 @@ struct LabReplayCard: View {
 
   /// "+0.18 R": two decimals, as a mean or a bound would hide its difference at one.
   private func r(_ value: Decimal) -> String {
-    String(localized: L10n.Lab.replayR(Money.signed(value, fractionDigits: StatDigits.r)))
+    Risk.text(value, fractionDigits: StatDigits.r)
   }
 
   private func percent(_ value: DecimalString?) -> String {
