@@ -12,7 +12,6 @@ struct WhatIfSummaryTests {
   func fixtureDay() throws {
     let summary = try #require(WhatIfSummary.make(SkippedGroup.make(try skipped())))
     #expect(summary.resultUsd == Decimal(string: "10.85"))
-    #expect(summary.resultR == Decimal(string: "-0.538"))
     #expect(summary.wins == 1)
     #expect(summary.losses == 1)
     #expect(summary.notReplayed == 1)

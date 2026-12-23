@@ -2,7 +2,7 @@ import SwiftUI
 import TickrKit
 
 // The Risk room card's content on both apps (mockup v115): the room left of the daily loss limit
-// and its bar, the facts two to a row, then the "Last entry size" block (or its one-line summary,
+// and its bar, the facts two to a row, then the "Last calculated size" block (or its one-line summary,
 // mockup Main). Each app wraps it in its own card with its own title and link; everything inside
 // is this one view.
 
@@ -179,7 +179,7 @@ private struct FactCell: View {
   }
 }
 
-/// "Last entry size" on the Risk screens of both apps (mockup IOSRisk): the shares bought, big,
+/// "Last calculated size" on the Risk screens of both apps (mockup IOSRisk): the shares bought, big,
 /// with where and when; the limit that set them; then each limit with the shares it allows, the
 /// one that set the size in the accent. No formulas on screen. With no entry today, one line.
 public struct EntrySizingSection: View {
