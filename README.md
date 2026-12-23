@@ -28,7 +28,12 @@ tickr-bot's `contract-sync` workflow opens a pull request here when it changes.
   queue; `ui-tests`, `layout-sweep`: by label or nightly.
 - `mac-machine`: asks again for a macOS machine when GitHub gave none to one of these jobs, and stops
   queue runs whose entry is gone.
+- `nightly-gives-way`: a nightly or weekly run waits until the merge queue is empty.
 
 ## Releases
 
 Actions > release > Run workflow tags main with the next semver and opens a GitHub Release.
+
+## License
+
+All rights reserved; see [LICENSE](LICENSE).
