@@ -56,6 +56,16 @@ extension LiveSocket {
     Task { await self.transmit(frame, failing: nil) }
   }
 
+  /// Has the bot send the documents of watches `names` whole, changed or not: they are dropped and
+  /// set anew. A read waits for them meanwhile.
+  func askAgain(_ names: Set<String>) {
+    confirmed.subtract(names)
+    let frames = [watchFrame(without: names), watchFrame(asking: names)].compactMap { $0 }
+    Task {
+      for frame in frames { await self.transmit(frame, failing: nil) }
+    }
+  }
+
   /// The watch frame of every owner's watches but `dropped`, naming no held document for those
   /// `asking` (the bot sends them even when unchanged); nil before the hello.
   func watchFrame(without dropped: Set<String> = [], asking: Set<String> = []) -> String? {
@@ -68,7 +78,8 @@ extension LiveSocket {
       return LiveWatchItemV1(watch: watch.name, path: watch.path, have: have)
     }
     let id = nextId(Self.watchPrefix)
-    guard let data = try? Wire.encoder().encode(LiveWatchV1(id: id, watches: items)) else { return nil }
+    let frame = LiveWatchV1(id: id, watches: items, patches: hello?.patches == true)
+    guard let data = try? Wire.encoder().encode(frame) else { return nil }
     lastWatchId = id
     return String(bytes: data, encoding: .utf8)
   }

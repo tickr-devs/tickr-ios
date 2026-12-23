@@ -222,7 +222,7 @@ extension StageDetail {
 
   /// The risk limits and how much of them is in use: the planned loss per trade, the daily room
   /// left of the daily loss limit and the positions in use of the slots while live (the limit alone
-  /// otherwise), and the latest entry size.
+  /// otherwise), and the latest calculated size.
   static func limits(_ sources: StageSources) -> [Fact] {
     var facts: [Fact] = []
     let risk = sources.settings?.risk

@@ -703,7 +703,8 @@ private struct NotTaken: View {
   }
 }
 
-/// "4 not taken" and, when any replay ran, "If taken: +0.7 R +$6.00" (mockup IOSActivity).
+/// "4 not taken" and, when any replay ran, "If taken: +$6.00": dollars only,
+/// since R weighs each setup by its own stop and may differ in sign; each row says its R.
 private struct NotTakenHeader: View {
   let count: Int
   let summary: WhatIfSummary?
@@ -743,9 +744,6 @@ private struct NotTakenHeader: View {
         Text(L10n.Activity.ifTaken)
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textTertiary)
-        Text(verbatim: Risk.text(replayed.resultR))
-          .font(Tokens.Typography.calloutMono.bold())
-          .foregroundStyle(Palette.result(replayed.resultR))
         Text(verbatim: Money.signedUSD(replayed.resultUsd))
           .font(Tokens.Typography.calloutMono.bold())
           .foregroundStyle(Palette.result(replayed.resultUsd))
@@ -870,6 +868,7 @@ private struct WhatIfDetails: View {
     case .strategyExit: L10n.Activity.replayStrategyExit
     case .flatten: L10n.Activity.replayFlatten
     case .endOfData: L10n.Activity.replayEndOfData
+    case .other: WhatIfExit.otherTitle
     case nil: nil
     }
   }
