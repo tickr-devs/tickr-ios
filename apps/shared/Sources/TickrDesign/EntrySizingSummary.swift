@@ -1,7 +1,7 @@
 import SwiftUI
 import TickrKit
 
-/// The Risk room card's last entry in short (mockup Main): its symbol and time, what was bought,
+/// The Risk room card's last calculated size in short (mockup Main): its symbol and time, the shares,
 /// the limit that set the size, and "Limits ›", which opens every sizing limit with the shares it
 /// allows and the one that set the size highlighted (`EntrySizingLimits`). With no entry today the
 /// popover holds the example stock. The link shows only when there are limits to open.
@@ -49,7 +49,7 @@ public struct EntrySizingSummary: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  /// The limit that set a real entry's size, or why the record cannot say; the example's caption
+  /// The limit that set a calculated size, or why the record cannot say; the example's caption
   /// is in the popover only.
   @ViewBuilder private var caption: some View {
     if sizing.tone != .example, let text = sizing.caption {
@@ -68,7 +68,7 @@ public struct EntrySizingSummary: View {
   }
 }
 
-/// Every sizing limit of the last entry (or of the example stock), in the "Limits ›" popover.
+/// Every sizing limit of the last calculated size (or of the example stock), in the "Limits ›" popover.
 struct EntrySizingLimits: View {
   let sizing: EntrySizing
 

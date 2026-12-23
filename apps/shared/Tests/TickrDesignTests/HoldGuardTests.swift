@@ -12,11 +12,17 @@ import Testing
 
   private func at(_ seconds: Double) -> Date { Self.start.addingTimeInterval(seconds) }
 
-  @Test("A card that just appeared or moved takes no hold until it settled")
-  func settles() {
+  @Test("The held card that goes by itself starts the pause anew for the card that takes its place")
+  func placeGivenAway() {
     let holds = HoldGuard()
-    #expect(!holds.allows(close, in: Self.place, placed: at(0), since: at(0), at: at(Tokens.Hold.settleSeconds / 2)))
-    #expect(holds.allows(close, in: Self.place, placed: at(0), since: at(0), at: at(Tokens.Hold.settleSeconds)))
+    let gone = 30.0
+    holds.held(close, in: Self.place, at: at(0))
+    holds.vanished(close, at: at(gone))
+    func allowed(_ seconds: Double) -> Bool {
+      holds.allows(other, in: Self.place, placed: at(gone), since: at(gone), at: at(gone + seconds))
+    }
+    #expect(!allowed(Tokens.Hold.repeatSeconds - 0.1))
+    #expect(allowed(Tokens.Hold.repeatSeconds))
   }
 
   @Test("Another card in the place of a finished hold waits until the finger paused there; the same card does not")
@@ -138,6 +144,67 @@ import Testing
     holds.fingerLifted(at: at(5))
     #expect(!allowed(6))
     #expect(allowed(5 + Tokens.Hold.repeatSeconds))
+  }
+
+  @Test("An alert's answer on the held place waits for a pause or the limit; one beside it counts at once")
+  func alertAnswer() {
+    let holds = HoldGuard()
+    let pause = Tokens.Hold.repeatSeconds
+    let point = CGPoint(x: 40, y: 140)
+    #expect(!holds.repeatsHold(at: at(-3)), "nothing was held")
+    func tap(_ seconds: Double, _ point: CGPoint) -> Bool {
+      holds.fingerLanded(at: at(seconds), on: point)
+      holds.fingerLifted(at: at(seconds + 0.1))
+      return holds.repeatsHold(at: at(seconds + 0.1))
+    }
+    holds.fingerLanded(at: at(-2), on: point)
+    holds.held(close, in: Self.place, at: at(0))
+    holds.fingerLifted(at: at(1))
+    let away = Tokens.Hold.samePlace + 1
+    #expect(!tap(1.8, CGPoint(x: point.x + away, y: point.y)), "another button over the same card is meant")
+    #expect(!tap(1.8, CGPoint(x: point.x, y: point.y + away)))
+    for second in [1.9, 4.8, 6.9] {
+      #expect(tap(second, CGPoint(x: point.x + 30, y: point.y - 10)), "each try starts the pause anew")
+    }
+    #expect(!tap(1.1 + Tokens.Hold.repeatLimitSeconds, point), "whoever keeps choosing it gets through")
+    for (wait, repeats) in [(pause - 0.1, true), (pause, false)] {
+      holds.fingerLanded(at: at(19), on: point)
+      holds.held(close, in: Self.place, at: at(20))
+      holds.fingerLifted(at: at(21))
+      #expect(tap(21 + wait, point) == repeats, "after the pause it is meant")
+    }
+  }
+
+  @Test("An alert's answer by a key right after the hold repeats it; after the pause it is meant")
+  func alertAnswerByKey() {
+    let holds = HoldGuard()
+    holds.held(close, in: Self.place, at: at(0))
+    #expect(holds.repeatsHold(at: at(1)))
+    holds.fingerLanded(at: at(2), on: CGPoint(x: 40, y: 140))
+    #expect(!holds.repeatsHold(at: at(2)), "a finger does not repeat a key")
+    holds.fingerLifted(at: at(2))
+    holds.held(close, in: Self.place, at: at(3))
+    #expect(holds.repeatsHold(at: at(4)))
+    #expect(!holds.repeatsHold(at: at(4 + Tokens.Hold.repeatSeconds)))
+  }
+
+  @Test("After a touch the system took away an answer by a key still gets through: after the pause, or at the limit")
+  func alertAnswerByKeyAfterACancel() {
+    let (pause, limit) = (Tokens.Hold.repeatSeconds, Tokens.Hold.repeatLimitSeconds)
+    func cancelledHold() -> HoldGuard {
+      let holds = HoldGuard()
+      holds.fingerLanded(at: at(-2), on: CGPoint(x: 40, y: 140))
+      holds.held(close, in: Self.place, at: at(0))
+      holds.fingerCancelled()
+      return holds
+    }
+    let paused = cancelledHold()
+    #expect(paused.repeatsHold(at: at(1)))
+    #expect(!paused.repeatsHold(at: at(1 + pause)))
+    let pressing = cancelledHold()
+    #expect(pressing.repeatsHold(at: at(3)))
+    #expect(pressing.repeatsHold(at: at(limit - 0.1)))
+    #expect(!pressing.repeatsHold(at: at(limit)))
   }
 
   @Test("A card that leaves after the system took the touch away was not held: the next card is free")

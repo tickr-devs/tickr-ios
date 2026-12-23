@@ -1503,7 +1503,7 @@ private struct RiskRoomCard: View {
       if !model.isLive {
         recorded
       } else if let risk = model.settings?.risk {
-        // The shared card (mockup Main): the bot's own room, three facts, then the last entry in
+        // The shared card (mockup Main): the bot's own room, three facts, then the last size in
         // one line with "Limits ›" opening every sizing limit. The app never computes a room the
         // bot did not report; whether the records agree is the Bot card's first check.
         let reservations = model.status?.openReservationsUsd?.value
@@ -1528,7 +1528,7 @@ private struct RiskRoomCard: View {
   }
 
   /// A recorded day: its own net result against the limit and whether its records agreed, then
-  /// how its last entry was sized. The room left, the reservations and the positions are today's
+  /// its last calculated size. The room left, the reservations and the positions are today's
   /// (Details), never mixed in here.
   @ViewBuilder private var recorded: some View {
     if model.dayPending {
