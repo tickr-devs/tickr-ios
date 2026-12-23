@@ -233,6 +233,52 @@ def test_a_failure_waits_for_the_entry_ahead(queue, monkeypatch):
     assert waits == [1]
 
 
+def unread(times, answer):
+    """GitHub's API that fails so many times before it answers."""
+    left = [None] * times
+
+    def api(path):
+        if left:
+            left.pop()
+            raise subprocess.CalledProcessError(1, "gh", stderr="rate limit")
+        return answer(path)
+
+    return api
+
+
+def test_a_failure_waits_through_an_unread_answer(queue, monkeypatch):
+    first = queue.enter(1, "apps/ios/a.swift", job=RUNNING)
+    last = queue.enter(2, "apps/ios/b.swift", job=ended("failure"))
+    monkeypatch.setattr(queue_group, "api", unread(1, queue.api))
+    waits = []
+
+    def ahead_passes():
+        waits.append(1)
+        queue.jobs[first] = ended("success")
+
+    play(monkeypatch, lambda: waits.append(0), ahead_passes)
+    queue_group.settle(last)
+    assert waits == [0, 1]
+
+
+def test_an_entry_takes_the_result_after_an_unread_answer(queue, monkeypatch, capsys):
+    first = queue.enter(1, "apps/ios/a.swift")
+    queue.enter(2, "apps/ios/b.swift", job=ended("success"))
+    monkeypatch.setattr(queue_group, "api", unread(1, queue.api))
+    play(monkeypatch, nothing_happens, nothing_happens)
+    queue_group.plan(first)
+    assert answers(capsys)["mode"] == "covered"
+
+
+def test_a_queue_that_cannot_be_read_ends_the_plan(queue, monkeypatch):
+    first = queue.enter(1, "apps/ios/a.swift")
+    queue.enter(2, "apps/ios/b.swift", job=RUNNING)
+    monkeypatch.setattr(queue_group, "api", unread(queue_group.MOST_UNREAD, queue.api))
+    play(monkeypatch, *[nothing_happens] * queue_group.MOST_UNREAD)
+    with pytest.raises(subprocess.CalledProcessError):
+        queue_group.plan(first)
+
+
 def test_the_first_entry_reports_its_failure_at_once(queue, monkeypatch):
     first = queue.enter(1, "apps/ios/a.swift", job=ended("failure"))
     queue.enter(2, "apps/ios/b.swift", job=ended("failure"))

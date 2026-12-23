@@ -10,9 +10,9 @@ set -u
 
 [ "$CI_XCODEBUILD_ACTION" = build-for-testing ] || exit 0
 [ "$CI_XCODEBUILD_EXIT_CODE" = 0 ] || exit 0
-[ -d "${CI_RESULT_BUNDLE_PATH:-}" ] || exit 21
+[ -d "${CI_RESULT_BUNDLE_PATH:-}" ] || exit 47
 results=$(mktemp)
-xcrun xcresulttool get build-results --path "$CI_RESULT_BUNDLE_PATH" > "$results" || exit 22
+xcrun xcresulttool get build-results --path "$CI_RESULT_BUNDLE_PATH" > "$results" || exit 48
 python3 - "$results" "$CI_PRIMARY_REPOSITORY_PATH" <<'PY'
 import json
 import sys

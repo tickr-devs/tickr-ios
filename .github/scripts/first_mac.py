@@ -6,8 +6,8 @@ So after GITHUB_SECONDS this asks Xcode Cloud too: it puts a branch at the entry
 builds each new branch under xcode-cloud/ and reports a check for each app on that commit. The first of
 the two that has built everything decides, and its failure is final.
 
-Prints macos= and ios= (success, failure or nothing) and result= (passed, failed or none: neither
-gave an answer). When Xcode Cloud starts nothing (no hours left this month, or Apple is down), the
+Prints macos= and ios= (success, failure or empty) and result= (passed, failed or none: neither
+gave an answer). When Xcode Cloud gives no answer (no hours left this month, or its setup is wrong), the
 entry waits for the GitHub Mac as it would without it.
 
 Reads GH_REPO, GH_TOKEN (gh), RUN_ID, QUEUE_HEAD, CLOUD_BRANCH, and MACOS and IOS ("true" when the
@@ -16,6 +16,7 @@ build has to cover that app). The branch is removed by the workflow.
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -29,6 +30,9 @@ POLL_SECONDS = 30
 STEPS = {"macos": "Build and test macOS", "ios": "Build and test iOS"}
 ACTIONS = {"macos": "Build - macOS", "ios": "Test - iOS"}
 CLOUD_APP = "xcode-cloud"
+# The scripts in ci_scripts end with 40 to 49 when Xcode Cloud itself is not set up as they need (another
+# Xcode, no fixtures, no result bundle). That says nothing about the change.
+SETUP_FAILURE = re.compile(r"script failed \(exited with code 4\d\)")
 
 WAITING = "waiting"  # not begun
 RUNNING = "running"
@@ -51,18 +55,24 @@ def github_answer(jobs: list[dict], apps: list[str]) -> Answer:
 
 
 def cloud_answer(checks: list[dict], apps: list[str]) -> Answer:
-    results = {}
+    newest_of, results, silent = {}, {}, False
     for app in apps:
         own = [check for check in checks if check["app"]["slug"] == CLOUD_APP
                and check["name"].endswith(f"| {ACTIONS[app]}")]
         if not own:
             return WAITING, {}
-        newest = max(own, key=lambda check: check["id"])
-        if newest["status"] != "completed":
-            return RUNNING, {}
-        if newest["conclusion"] in ("cancelled", "skipped", "neutral", "stale"):
-            return NOTHING, {}
-        results[app] = outcome(newest["conclusion"])
+        newest_of[app] = max(own, key=lambda check: check["id"])
+    if any(check["status"] != "completed" for check in newest_of.values()):
+        return RUNNING, {}
+    for app, check in newest_of.items():
+        if (check["conclusion"] in ("cancelled", "skipped", "neutral", "stale")
+                or SETUP_FAILURE.search(check["output"]["text"] or "")):
+            silent = True
+        else:
+            results[app] = outcome(check["conclusion"])
+    # A real failure is final even when the other app got no answer.
+    if silent and "failure" not in results.values():
+        return NOTHING, {}
     return ENDED, results
 
 

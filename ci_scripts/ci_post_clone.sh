@@ -13,12 +13,13 @@ mkdir -p "$(dirname "Tickr.xcworkspace/$pins")"
 cp "apps/ios/Tickr.xcodeproj/project.xcworkspace/$pins" "Tickr.xcworkspace/$pins"
 
 # The workflow's settings at Apple choose the Xcode; a build with another one than GitHub's is no
-# replacement for it, so it stops here.
+# replacement for it, so it stops here. Exit codes 40 to 49 in this folder mean that Xcode Cloud is not
+# set up as the scripts need; the merge queue then waits for GitHub (.github/scripts/first_mac.py).
 want=$(sed -n 's/^XCODE_VERSION=//p' apps/scripts/select-xcode.sh)
 have=$(xcodebuild -version | sed -n 's/^Xcode //p')
 if [ -z "$want" ] || [ "$have" != "$want" ]; then
   echo "error: Xcode Cloud builds with Xcode $have, apps/scripts/select-xcode.sh asks for $want"
-  exit 1
+  exit 40
 fi
 echo "Xcode $have"
 
@@ -33,6 +34,6 @@ case "$CI_PRODUCT_PLATFORM" in
     ;;
   *)
     echo "error: no checks are written for the platform $CI_PRODUCT_PLATFORM"
-    exit 1
+    exit 41
     ;;
 esac

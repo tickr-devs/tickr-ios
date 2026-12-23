@@ -33,6 +33,8 @@ PASSED_STEP = "Both apps passed"
 SIBLINGS_SECONDS = 45
 # Several entries ask at once, and the workflow's token has 1,000 API requests an hour.
 POLL_SECONDS = 60
+# So many unread answers in a row, and `plan` gives up: the entry then builds itself.
+MOST_UNREAD = 5
 
 # What is known of the macOS build of an entry.
 UNDECIDED = "undecided"  # its run has not asked for a machine yet
@@ -166,11 +168,26 @@ class Queue:
         return self.entry(commits[-1]) if commits else None
 
 
+def wait_after(error: subprocess.CalledProcessError) -> None:
+    """One unread answer says nothing about the queue: the next round reads it again."""
+    print(f"::warning::the queue was not read: {(error.stderr or '').strip()}", file=sys.stderr)
+    time.sleep(POLL_SECONDS)
+
+
 def plan(head: str) -> None:
     queue = Queue(head)
     time.sleep(SIBLINGS_SECONDS)
+    unread = 0
     while True:
-        later = queue.later()
+        try:
+            later = queue.later()
+        except subprocess.CalledProcessError as error:
+            unread += 1
+            if unread == MOST_UNREAD:
+                raise
+            wait_after(error)
+            continue
+        unread = 0
         if later is None:
             print("mode=gone")
             return
@@ -188,7 +205,11 @@ def plan(head: str) -> None:
 def settle(head: str) -> None:
     queue = Queue(head)
     while True:
-        ahead = queue.ahead()
+        try:
+            ahead = queue.ahead()
+        except subprocess.CalledProcessError as error:
+            wait_after(error)
+            continue
         print(f"ahead of this entry: {ahead.sha[:8] + ' ' + ahead.build if ahead else 'none'}")
         if at_fault(ahead):
             return

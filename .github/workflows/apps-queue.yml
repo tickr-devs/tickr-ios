@@ -117,17 +117,19 @@ jobs:
         run: |
           python3 .github/scripts/first_mac.py > answer.txt
           tee -a "$GITHUB_OUTPUT" < answer.txt
-      - name: Remove the branch of Xcode Cloud
-        if: always()
-        run: |
-          branch=$(gh api "repos/$GH_REPO/git/matching-refs/heads/$CLOUD_BRANCH" --jq '.[].ref')
-          if [ -n "$branch" ]; then gh api -X DELETE "repos/$GH_REPO/git/$branch"; fi
       # queue_group.py reads the result from this step: skipped means that no machine answered.
       - name: Both apps passed
         if: steps.answer.outputs.result != 'none'
         env:
           RESULT: ${{ steps.answer.outputs.result }}
         run: '[ "$RESULT" = passed ]'
+      - name: Remove the branch of Xcode Cloud
+        if: always()
+        # A branch left behind changes no result.
+        continue-on-error: true
+        run: |
+          branch=$(gh api "repos/$GH_REPO/git/matching-refs/heads/$CLOUD_BRANCH" --jq '.[].ref')
+          if [ -n "$branch" ]; then gh api -X DELETE "repos/$GH_REPO/git/$branch"; fi
   settle:
     # A failed build may be the fault of an entry ahead, which now builds itself. This entry reports
     # its failure only when the one ahead has passed; otherwise it leaves the queue with it and comes

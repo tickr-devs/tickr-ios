@@ -25,7 +25,17 @@ def github(status, conclusion=None, macos=None, ios=None):
 def cloud(macos, ios, slug="xcode-cloud", number=1):
     names = {"Tickr | Default | Build - macOS": macos, "Tickr | Default | Test - iOS": ios}
     return [{"id": number, "name": name, "app": {"slug": slug}, "conclusion": end,
-             "status": "completed" if end else "in_progress"} for name, end in names.items()]
+             "status": "completed" if end else "in_progress", "output": {"text": None}}
+            for name, end in names.items()]
+
+
+def script_ended(checks, name, code):
+    """The checks, with the words of Xcode Cloud about a script of ci_scripts that failed."""
+    for check in checks:
+        if check["name"].endswith(name):
+            text = f"<code>Running ci_post_clone.sh script failed (exited with code {code})</code>"
+            check["output"]["text"] = text
+    return checks
 
 
 @pytest.mark.parametrize(
@@ -58,6 +68,12 @@ def test_answer_of_github(jobs, answer):
         (cloud("success", "success"), ("ended", PASSED)),
         (cloud("success", "action_required"), ("ended", {"macos": "success", "ios": "failure"})),
         (cloud("cancelled", "success"), ("nothing", {})),
+        # Xcode Cloud is not set up as the scripts need: no answer, unless the other app failed.
+        (script_ended(cloud("success", "action_required"), "iOS", 40), ("nothing", {})),
+        (script_ended(cloud("failure", "action_required"), "iOS", 40),
+         ("ended", {"macos": "failure"})),
+        (script_ended(cloud("action_required", "success"), "macOS", 1),
+         ("ended", {"macos": "failure", "ios": "success"})),
         # A second build of the same commit replaces the first.
         (cloud("success", "success", number=2) + cloud("failure", "failure"), ("ended", PASSED)),
     ],
@@ -167,3 +183,18 @@ def test_the_workflow_has_the_names_the_scripts_read():
     steps = re.findall(r"- name: (.+)", workflow)
     assert set(first_mac.STEPS.values()) <= set(steps)
     assert "Both apps passed" in steps
+
+
+def test_the_scripts_of_xcode_cloud_name_their_setup_failures():
+    """Every exit code written in ci_scripts is one of the setup or the one of our own warnings."""
+    scripts = "".join(path.read_text() for path in (ROOT / "ci_scripts").glob("*.sh"))
+    codes = set(re.findall(r"exit\(?\s*([1-9]\d*)", scripts))
+    assert codes
+    for code in codes - {"23"}:
+        assert first_mac.SETUP_FAILURE.search(f"script failed (exited with code {code})"), code
+
+
+def test_a_wrong_setup_of_xcode_cloud_leaves_the_answer_to_github(play):
+    checks = script_ended(cloud("action_required", "action_required"), "", 40)
+    machines, results = play({0: github("queued"), 1200: GITHUB_PASSED}, {0: checks})
+    assert (machines.now, results) == (1200, PASSED)

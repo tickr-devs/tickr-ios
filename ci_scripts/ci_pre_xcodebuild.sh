@@ -14,10 +14,10 @@ set -u
 root=/Volumes/workspace/repository
 source="$(cd "$(dirname "$0")" && pwd)/fixtures"
 ls -la "$(dirname "$source")"
-[ -L "$source" ] && [ ! -e "$source" ] && exit 12
-[ -d "$source" ] || exit 13
+[ -L "$source" ] && [ ! -e "$source" ] && exit 42
+[ -d "$source" ] || exit 43
 target="$root/tests/api/fixtures"
-mkdir -p "$target" || exit 14
-if [ ! "$source" -ef "$target" ]; then cp -R "$source/." "$target/" || exit 15; fi
-[ -f "$target/status-v1.example.json" ] || exit 16
+mkdir -p "$target" || exit 44
+if [ ! "$source" -ef "$target" ]; then cp -R "$source/." "$target/" || exit 45; fi
+[ -f "$target/status-v1.example.json" ] || exit 46
 echo "fixtures: $(ls "$target" | wc -l)"
