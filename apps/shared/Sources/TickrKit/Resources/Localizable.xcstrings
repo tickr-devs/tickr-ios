@@ -3713,6 +3713,47 @@
         }
       }
     },
+    "kit.card.stopAsksLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Next you choose what happens to %lld position"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Next you choose what happens to %lld positions"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Después eliges qué pasa con %lld posición"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Después eliges qué pasa con %lld posiciones"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "kit.card.stopDone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22617,23 +22658,6 @@
         }
       }
     },
-    "kit.stop.chooseBody" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose what happens to %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige qué pasa con %@."
-          }
-        }
-      }
-    },
     "kit.stop.chooseTitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22698,13 +22722,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The bot closes %@ at market, then stops."
+            "value" : "Sells %@ at market, then the bot stops"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bot cierra %@ a mercado y luego se detiene."
+            "value" : "Vende %@ a mercado y luego el bot se detiene"
           }
         }
       }
@@ -22783,13 +22807,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The bot stops at once and nothing closes them. Positions stay open. They close only at the broker, by their stop or your own orders. Broker stops are day orders and expire at 4:00 PM ET, so a position can stay overnight without a stop."
+            "value" : "Nothing is sold. Broker stops work until 4:00 PM ET, then nothing protects the positions"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bot se detiene ya y nada las cierra. Las posiciones siguen abiertas. Solo se cierran en el bróker, por su stop o por tus propias órdenes. Los stops del bróker son órdenes del día y vencen a las 4:00 PM ET, así que una posición puede quedar abierta de noche sin stop."
+            "value" : "No se vende nada. Los stops del bróker funcionan hasta las 4:00 PM ET; después nada protege las posiciones"
+          }
+        }
+      }
+    },
+    "kit.stop.leaveOpenDetailOne" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing is sold. Broker stops work until 4:00 PM ET, then nothing protects the position"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se vende nada. Los stops del bróker funcionan hasta las 4:00 PM ET; después nada protege la posición"
           }
         }
       }
