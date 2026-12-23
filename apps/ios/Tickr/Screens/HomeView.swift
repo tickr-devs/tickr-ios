@@ -537,7 +537,7 @@ private struct Summary: View {
           } else if let status = model.status {
             if let limit = model.settings?.risk.maxOpenPositions {
               // A working entry holds a slot as the engine counts it (mockup v162: "· 1 pending").
-              Text(verbatim: Slots.withPending(String(localized: L10n.Positions.slots(Slots.used(status), limit)),
+              Text(verbatim: Slots.withPending(String(localized: L10n.Home.slotsFree(Slots.free(status, limit: limit), limit)),
                 status))
                 .font(Tokens.Typography.subheadline)
                 .foregroundStyle(Palette.textTertiary)

@@ -236,9 +236,9 @@ import Testing
     #expect(Slots.used(status) == 2, "ABCD open, KLMN working")
     #expect(Slots.free(status, limit: 3) == 1)
     #expect(Slots.free(status, limit: 1) == 0)
-    #expect(Slots.withPending("1 of 3 slots used", status) == "1 of 3 slots used · 1 pending")
+    #expect(Slots.withPending("1 of 3 slots free", status) == "1 of 3 slots free · 1 pending")
     let none = try entryGone()
-    #expect(Slots.withPending("2 of 3 slots used", none) == "2 of 3 slots used", "nothing pending, nothing added")
+    #expect(Slots.withPending("2 of 3 slots free", none) == "2 of 3 slots free", "nothing pending, nothing added")
   }
 
   @Test func forgetDropsWhatWasFollowed() throws {
