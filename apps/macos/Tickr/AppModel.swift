@@ -151,12 +151,11 @@ public final class AppModel {
   /// address carry the access token `BotSession` keeps (never in the demo day).
   public private(set) var signedIn: Bool
   /// Proves the owner is the one pressing before a command is sent, `nil` for starting the bot,
-  /// with the command's title as the reason; false refuses the command and sends nothing. The
-  /// iPad asks Face ID or the passcode for every command but pausing; the Mac asks Touch ID or
-  /// the password only where `needsOwner` says so (`MacOwner`).
+  /// with the command's title as the reason; false refuses the command and sends nothing. It asks
+  /// only where `needsOwner` says so (`protect`).
   @ObservationIgnored public var ownerCheck: (@MainActor (OperatorCommand?, String) async -> Bool)?
-  /// The check the Mac asks after a card's hold where `needsOwner` says so ("Touch ID"), named on
-  /// the card; nil where the cards name none (the iPad).
+  /// The check asked after a card's hold where `needsOwner` says so ("Touch ID"), named on the
+  /// card; nil until one is set.
   @ObservationIgnored public var ownerName: String?
   /// The bot's own endpoint while the tour shows the demo day (`TourWatch`); nil when the
   /// "Demo day" switch is on, and the app shows no bot.
@@ -560,6 +559,12 @@ public final class AppModel {
     if isLive { return todayDocument?.trades ?? [] }
     return dayDocument?.trades ?? []
   }
+
+  /// The shown day's document (its closed trades and its recorded symbols) was not read yet: an
+  /// empty list then says nothing about the day, so no card calls the day empty.
+  var dayUnread: Bool { isLive ? todayDocument == nil : dayDocument == nil }
+  /// Why it could not be read, in the person's language; nil while the read is under way.
+  var dayUnreadCause: String? { dayUnread ? (isLive ? historyError : dayError) : nil }
 
   /// A picked past day whose trades are still being read: its result and counts are not known
   /// yet, so the cards show a skeleton, never a zero.
