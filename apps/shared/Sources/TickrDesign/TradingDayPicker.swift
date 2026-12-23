@@ -1,5 +1,8 @@
 import SwiftUI
 import TickrKit
+#if os(iOS)
+import UIKit
+#endif
 
 /// The trading day calendar (p-daypick): a quick chip back to today and one to the last trading day, a
 /// Monday-to-Friday month with each trading day's result and its marks (closed, half day, needs a
