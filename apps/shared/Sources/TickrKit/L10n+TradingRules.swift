@@ -252,7 +252,7 @@ public enum TradingRulesText {
   /// A change whose answer never came and which the rules read since do not show.
   public static var answerLost: LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.answerLost",
-      defaultValue: "The bot’s answer was lost, so the change may still be made. Check the value before you try again.",
+      defaultValue: "The bot’s answer was lost, so it may have made the change. Check the value before you try again.",
       bundle: L10n.bundle)
   }
   /// A change the bot took, while the rules could not be read after it.
