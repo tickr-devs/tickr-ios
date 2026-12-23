@@ -74,7 +74,7 @@ final class AppModel {
   private(set) var brokerAccounts: BrokerAccountsV1?
   /// Why the accounts could not be read, if they could not.
   private(set) var brokerAccountsError: String?
-  /// The checks before live trading (GET /readiness), read when Settings opens.
+  /// The checks before live trading (GET /readiness), read while Settings is on screen.
   private(set) var readiness: ReadinessV1?
   /// Why the checks could not be read, if they could not.
   private(set) var readinessError: String?

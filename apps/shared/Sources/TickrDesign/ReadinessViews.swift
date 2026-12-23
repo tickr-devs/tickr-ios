@@ -63,6 +63,8 @@ public struct TradingModePanel: View {
         .init(BotEnvironment.production, title: Text(BotEnvironment.production.title), locked: current != .production),
       ], shown: current?.tradingMode, onLocked: explain)
       .accessibilityLabel(Text(ReadinessText.tradingMode))
+      // A later read can leave nothing to explain (it failed, or every check passed): never an empty list.
+      .onChange(of: explain == nil) { _, nothing in if nothing { explains = false } }
       #if os(macOS)
       .popover(isPresented: $explains, arrowEdge: .bottom) { lockedSheet.inPopover() }
       #else
