@@ -74,6 +74,29 @@ struct CloseCoverTests {
     #expect(!status.isClosing("ABCD"))
   }
 
+  @Test("Every screen says a missing or unreadable stop, not one on its way, nor while the bot is down", arguments: [
+    ("missing", "running", true), ("unknown", "running", true), ("pending", "running", false),
+    ("verified", "running", false), ("watched", "running", false), ("missing", "stopped", false),
+  ])
+  func aMissingStopIsSaidOnEveryScreen(stop: String, state: String, said: Bool) throws {
+    let response = try served(fences: ["unprotected:t1"]) { status in
+      status["bot_state"] = state
+      status["closes"] = [[String: Any]]()
+      var positions = status["positions"] as? [[String: Any]] ?? []
+      var held = positions.first?["stop"] as? [String: Any] ?? [:]
+      held["state"] = stop
+      positions[0]["stop"] = held
+      status["positions"] = positions
+    }
+    #expect(response.stopAlarmEverywhere == said)
+    guard said else { return }
+    #expect(Headline.make(response: response, readFailed: false).severity == .alarm)
+  }
+
+  @Test func aPositionTheBotSellsIsNotSaidOnEveryScreen() throws {
+    #expect(try !served(fences: ["closing:t1"]).stopAlarmEverywhere)
+  }
+
   /// The sample of a working close with these fences and the entry block the bot serves for them.
   private func served(
     fences: [String], change: (inout [String: Any]) -> Void = { _ in }

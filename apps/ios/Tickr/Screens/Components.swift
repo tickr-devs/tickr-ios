@@ -718,20 +718,23 @@ struct ConnectionPrompt: View {
 }
 
 /// Home's headline on every other tab while open positions have no bot watching them (board
-/// PUnattended): the same pill with a chevron, and a press opens Home, where they and Start bot
-/// are. Nothing otherwise. In landscape, where height is short, it is one line.
+/// PUnattended) or one of them has no stop (board PNoStop): the same pill with a chevron, and a
+/// press opens Home, where they and Start bot are. Nothing otherwise. In landscape, where height is short, it is one line.
 struct BotDownPill: View {
   @Environment(AppModel.self) private var model
   @Environment(\.verticalSizeClass) private var verticalSizeClass
+  /// The full-screen chart's one line has no room for the second half.
+  var saysDetail = true
 
   var body: some View {
-    if model.unattended != nil {
+    if model.alarmsEverywhere {
       let headline = model.headline
       Button {
         model.selectedTab = .home
       } label: {
-        HeadlineBanner(headline.text, detail: headline.detail, tone: headline.tone, alarm: headline.severity == .alarm,
-          pulse: AnyHashable(headline.pulse), arrangement: verticalSizeClass == .compact ? .inline : .stacked)
+        HeadlineBanner(headline.text, detail: saysDetail ? headline.detail : nil, tone: headline.tone,
+          alarm: headline.severity == .alarm, pulse: AnyHashable(headline.pulse),
+          arrangement: verticalSizeClass == .compact ? .inline : .stacked)
           .leading()
       }
       .buttonStyle(.glyph)

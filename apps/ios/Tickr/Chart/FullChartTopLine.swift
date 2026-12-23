@@ -71,10 +71,10 @@ struct FullChartTopLine: View {
       HStack(spacing: Tokens.Space.s) {
         // The link's state stands here, never over the chart, which is fitted to the height.
         ConnectionPrompt()
-        BotDownPill()
+        BotDownPill(saysDetail: false)
         // Never "Live" while the link to the bot is down: the price then stands still.
-        // Nor while no candle is drawn: nothing on screen is live then.
-        if chart.isToday, chart.drawnCandles != nil, chart.followsLive, !app.pricesStand,
+        // Nor while no candle is drawn: nothing on screen is live then. An alarm takes its place.
+        if chart.isToday, chart.drawnCandles != nil, chart.followsLive, !app.pricesStand, !app.alarmsEverywhere,
           readContext?.connectionDown != true {
           ChartLiveMark(chart: chart, clock: true)
         }

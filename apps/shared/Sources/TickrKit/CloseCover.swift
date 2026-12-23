@@ -42,9 +42,21 @@ extension StatusV1 {
     return open.first { $0.stop.state == .missing } ?? open.first { $0.stop.state == .unknown } ?? open.first
   }
 
+  /// A stop is missing or cannot be read, so every screen says it, not only the first. One only on
+  /// its way to the broker does not count: every purchase passes through that.
+  var lacksStop: Bool { positions.contains { !isCovered($0) && $0.stop.state != .pending } }
+
   /// The stop state each position counts with in a colour that sums them up: a position the bot is
   /// selling counts as pending (amber, under way), never as a missing stop.
   public func coverState(_ position: Position) -> StopState {
     isClosing(position.symbol) ? .pending : position.stop.state
+  }
+}
+
+extension StatusResponseV1 {
+  /// A running bot holds a position without a stop: every screen says so in the headline's words.
+  /// false while the bot itself is down, when `Unattended` speaks for its positions.
+  public var stopAlarmEverywhere: Bool {
+    Unattended.make(self) == nil && status?.lacksStop == true
   }
 }

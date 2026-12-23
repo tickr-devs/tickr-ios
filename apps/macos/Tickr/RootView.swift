@@ -161,8 +161,8 @@ struct RootView: View {
   private var screen: some View { ScreenColumn() }
 }
 
-/// The shown section's screen under the event strip and the unattended banner, with the command
-/// toast over it: the Mac window's detail column, and the
+/// The shown section's screen under the event strip and the positions' alarm, with the
+/// command toast over it: the Mac window's detail column, and the
 /// iPad's (`RegularScreens`).
 struct ScreenColumn: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -177,6 +177,16 @@ struct ScreenColumn: View {
 
   private var section: AppSection { model.section }
 
+  /// What stands above every screen: positions no bot watches, or one without a stop. On Overview a
+  /// stopped bot's positions have their own panel (`StoppedPositionsPanel`), and its headline says
+  /// the missing stop.
+  private var alarm: PositionsAlarm? {
+    if let unattended = model.unattendedPositions {
+      return unattended.reason == .stopped && section == .overview ? nil : PositionsAlarm(unattended: unattended)
+    }
+    return model.stopAlarmEverywhere && section != .overview ? PositionsAlarm(headline: model.headline) : nil
+  }
+
   var body: some View {
     ZStack(alignment: .bottom) {
       TickrBackground()
@@ -185,11 +195,10 @@ struct ScreenColumn: View {
       VStack(spacing: 0) {
         if section != .overview { EventStrip() }
         // Stacked too: over the screen it covered a position's result and the bot's buttons, just
-        // when both are needed. On Overview a stopped bot's positions have their own panel
-        // (StoppedPositionsPanel).
-        if let unattended = model.unattendedPositions, unattended.reason != .stopped || model.section != .overview {
-          UnattendedBanner(unattended: unattended)
-            .padding([.horizontal, .top], Tokens.Space.l)
+        // when both are needed.
+        if let alarm {
+          alarm
+            .padding([.top, .horizontal], Tokens.Space.l)
             .transition(.moving(from: .top, reduceMotion: reduceMotion))
         }
         // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
@@ -246,6 +255,7 @@ struct ScreenColumn: View {
     .animation(Tokens.Motion.standard, value: model.toast)
     .animation(Tokens.Motion.standard, value: model.soldNotice)
     .animation(Tokens.Motion.standard, value: model.unattendedPositions)
+    .animation(Tokens.Motion.standard, value: model.stopAlarmEverywhere)
     .animation(Tokens.Motion.standard, value: model.connectionState)
     #if os(macOS)
     // The tour's Settings tips open the Settings window; it closes itself after them. The iPad's
@@ -920,10 +930,22 @@ struct ConnectionStatus: View {
   }
 }
 
-/// Open positions with no running bot behind them: shown above every screen for as long as the
-/// status says so, since nothing closes these positions at the session's end.
-struct UnattendedBanner: View {
-  let unattended: Unattended
+/// Open positions with no running bot behind them, or one without a stop: a row above every screen
+/// for as long as the status says so.
+struct PositionsAlarm: View {
+  private let title: Text
+  private let detail: Text?
+
+  init(unattended: Unattended) {
+    title = Text(Self.title(unattended))
+    detail = Text(Self.detail(unattended))
+  }
+
+  /// A missing stop, in the words of Overview's headline.
+  init(headline: Headline) {
+    title = Text(verbatim: headline.text)
+    detail = headline.detail.map { Text(verbatim: $0) }
+  }
 
   /// SF Symbol of the banner.
   static let symbol = "exclamationmark.octagon.fill"
@@ -934,9 +956,10 @@ struct UnattendedBanner: View {
         .font(Tokens.Typography.symbol)
         .foregroundStyle(Palette.loss)
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(title)
+        title
           .font(Tokens.Typography.callout.weight(.semibold))
-        Text(detail)
+          .fixedSize(horizontal: false, vertical: true)
+        detail?
           .font(Tokens.Typography.caption)
           .foregroundStyle(Palette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
@@ -949,7 +972,7 @@ struct UnattendedBanner: View {
     .accessibilityElement(children: .combine)
   }
 
-  private var title: LocalizedStringResource {
+  private static func title(_ unattended: Unattended) -> LocalizedStringResource {
     switch unattended.reason {
     case .stopped: return L10n.Bot.stoppedTitle
     case .silent: return L10n.Bot.silentTitle
@@ -957,7 +980,7 @@ struct UnattendedBanner: View {
     }
   }
 
-  private var detail: LocalizedStringResource {
+  private static func detail(_ unattended: Unattended) -> LocalizedStringResource {
     switch unattended.reason {
     case .stopped: return L10n.Bot.stoppedOpen(unattended.count)
     case .silent: return L10n.Bot.silentOpen(unattended.count)
