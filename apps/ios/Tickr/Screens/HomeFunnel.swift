@@ -222,8 +222,8 @@ extension FunnelCard {
       }
     }
     let agrees = fences.isEmpty && agreement == .match
-    // Red on a mismatch or a fence, amber while the fences are only those of an ordinary close.
-    let failed: Tone = !fences.isEmpty && status.fencesOnlyClose ? .warning : .loss
+    // Red on a mismatch or a fence, amber while the fences are only a pause or an ordinary close.
+    let failed: Tone = !fences.isEmpty && status.fencesRaiseNoAlarm ? .warning : .loss
     let tone: Tone? = value == nil ? .neutral : agrees ? nil : failed
     return FunnelStage(stage: .reconcile, color: tone?.fill ?? PipelineStage.reconcile.fill,
       text: tone?.text ?? PipelineStage.reconcile.text, count: nil, value: value.map { String(localized: $0) })

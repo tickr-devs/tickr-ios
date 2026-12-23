@@ -13,15 +13,15 @@ enum FlowStages {
     let note: String?
     /// The broker and the bot's records agree; false on a fence or a mismatch, nil when unknown.
     var agrees: Bool?
-    /// The fences are only those of an ordinary close (`StatusV1.fencesOnlyClose`): amber, no alarm.
-    var closing = false
+    /// The fences are only a pause or an ordinary close (`StatusV1.fencesRaiseNoAlarm`): amber.
+    var calm = false
 
     /// The check's colour: its own lime only while the broker agrees, quiet while nothing has been
     /// compared yet (never a healthy colour for an unknown state), as on iOS.
     var tone: Tone? {
       switch agrees {
       case true?: nil
-      case false?: closing ? .warning : .loss
+      case false?: calm ? .warning : .loss
       case nil: .neutral
       }
     }
@@ -29,9 +29,9 @@ enum FlowStages {
 
   /// Live fences come first (they come from the status, newer than any reconciliation), then the
   /// latest reconciliation's mismatch or match; without one, unknown with the bot's cause.
-  static func reconcile(liveFences: [Fence]?, closing: Bool = false, latest: FlowReconcileV1?) -> Reconcile {
+  static func reconcile(liveFences: [Fence]?, calm: Bool = false, latest: FlowReconcileV1?) -> Reconcile {
     if let fences = liveFences, !fences.isEmpty {
-      return Reconcile(value: String(localized: L10n.Common.fences(fences.count)), note: nil, agrees: false, closing: closing)
+      return Reconcile(value: String(localized: L10n.Common.fences(fences.count)), note: nil, agrees: false, calm: calm)
     }
     switch latest?.agreement {
     case .mismatch: return Reconcile(value: String(localized: L10n.Screener.mismatch), note: nil, agrees: false)
@@ -465,7 +465,7 @@ extension AppModel {
     if !isLive, let clean = days.first(where: { $0.day == shownDay })?.clean {
       return FlowStages.reconcile(recorded: clean)
     }
-    return FlowStages.reconcile(liveFences: isLive ? status?.fences : nil, closing: status?.fencesOnlyClose == true,
+    return FlowStages.reconcile(liveFences: isLive ? status?.fences : nil, calm: status?.fencesRaiseNoAlarm == true,
       latest: flow?.reconcile)
   }
 }

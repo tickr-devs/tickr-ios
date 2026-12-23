@@ -19,11 +19,11 @@ struct FlowStagesTests {
     #expect(stage.agrees == false)
   }
 
-  @Test("The fences of an ordinary close are amber; any other fence and a mismatch are red")
-  func fencesOfAClose() throws {
+  @Test("The fences of a pause or an ordinary close are amber; any other fence and a mismatch are red")
+  func calmFences() throws {
     let latest = try latest("flow-v1.json")
     let fences = try #require(latest.fences)
-    #expect(FlowStages.reconcile(liveFences: fences, closing: true, latest: latest).tone == .warning)
+    #expect(FlowStages.reconcile(liveFences: fences, calm: true, latest: latest).tone == .warning)
     #expect(FlowStages.reconcile(liveFences: fences, latest: latest).tone == .loss)
     #expect(FlowStages.Reconcile(value: nil, note: nil, agrees: false).tone == .loss)
     #expect(FlowStages.Reconcile(value: nil, note: nil).tone == .neutral)

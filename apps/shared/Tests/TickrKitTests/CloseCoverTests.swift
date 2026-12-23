@@ -38,20 +38,20 @@ struct CloseCoverTests {
     #expect(Headline.make(response: response, readFailed: false).severity == .attention)
   }
 
-  @Test("Only the fences a sale sets itself are those of an ordinary close", arguments: [
-    (["closing:t1"], true), (["closing:t1", "unprotected:t1"], true), ([], false),
-    (["closing:t1", "foreign-position:EFGH"], false), (["closing:t1", "stops-refused"], false),
-    (["closing:t1", "exit-refused:t2"], false), (["unprotected:t1", "a-newer-fence"], false),
+  @Test("A pause and the fences a sale sets itself are no alarm; any other fence is", arguments: [
+    (["closing:t1"], true), (["closing:t1", "unprotected:t1"], true), (["entry-stop"], true),
+    (["closing:t1", "stops-refused"], true), ([], false), (["closing:t1", "foreign-position:EFGH"], false),
+    (["entry-stop", "exit-refused:t2"], false), (["unprotected:t1", "a-newer-fence"], false),
   ])
-  func fencesOfAnOrdinaryClose(fences: [String], only: Bool) throws {
+  func calmFences(fences: [String], calm: Bool) throws {
     let status = try #require(try served(fences: fences).status)
-    #expect(status.fencesOnlyClose == only)
+    #expect(status.fencesRaiseNoAlarm == calm)
     // Another position without a stop is an alarm of its own.
     let bare = try served(fences: fences) { status in
       guard let sold = (status["positions"] as? [[String: Any]])?.first else { return }
       status["positions"] = [sold, sold.merging(["symbol": "EFGH"]) { _, new in new }]
     }
-    #expect(bare.status?.fencesOnlyClose == false)
+    #expect(bare.status?.fencesRaiseNoAlarm == false)
   }
 
   @Test("A fence that may hold the close keeps the alarm", arguments: [
