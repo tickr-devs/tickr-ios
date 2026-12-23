@@ -1,7 +1,6 @@
 #if os(macOS)
 import SwiftUI
 import Testing
-import TickrKit
 @testable import TickrDesign
 
 /// The Mac's Positions card around a close, laid out offscreen: wherever the pointer finished a
@@ -22,7 +21,11 @@ import TickrKit
   @MainActor private final class Frames {
     private(set) var all: [String: CGRect] = [:]
 
-    func record(_ title: String, _ frame: CGRect) { all[title] = frame }
+    /// Notes the frame; the clear view it returns stands behind the card.
+    func note(_ title: String, _ frame: CGRect) -> Color {
+      all[title] = frame
+      return .clear
+    }
   }
 
   private func frames(_ titles: [String], above: CGFloat, width: CGFloat) -> [String: CGRect] {
@@ -35,8 +38,7 @@ import TickrKit
             symbol: Symbols.failure, tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds)) {}
             .background {
               GeometryReader { geometry in
-                let _ = frames.record(title, geometry.frame(in: .global))
-                Color.clear
+                frames.note(title, geometry.frame(in: .global))
               }
             }
         }
