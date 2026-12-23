@@ -459,7 +459,9 @@ extension AppModel {
   }
 
   /// Why no command can be sent now; nil while one can, or for the moment another is being sent.
-  var linkRest: CommandRest? { isCurrent ? nil : isLive ? .noLink : .pastDay }
+  var linkRest: CommandRest? {
+    isLive ? CommandRest.link(response, failed: fetchError != nil, offBySchedule: restsBySchedule) : .pastDay
+  }
 
   /// The presses of `botCards`.
   var shownPresses: [CommandPress] { botCards.presses(entries: shownPauseAction.command, stop: stopCard.press) }

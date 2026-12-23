@@ -53,6 +53,19 @@ struct StoppedBotTests {
     #expect(headline.pulse != .stale)
   }
 
+  @Test("A resting button names what holds the command: the link, the silence or the stop")
+  func commandRest() throws {
+    let stopped = try Self.response(Self.operatorStopped)
+    let silent = try Self.response(Self.operatorStopped, state: "running")
+    let fresh = try Wire.decoder().decode(StatusResponseV1.self, from: fixture("status-response-v1.json"))
+    #expect(CommandRest.link(nil, failed: false, offBySchedule: false) == .noLink)
+    #expect(CommandRest.link(silent, failed: true, offBySchedule: false) == .noLink)
+    #expect(CommandRest.link(silent, failed: false, offBySchedule: false) == .silent)
+    #expect(CommandRest.link(silent, failed: false, offBySchedule: true) == .stopped)
+    #expect(CommandRest.link(stopped, failed: false, offBySchedule: false) == .stopped)
+    #expect(!fresh.stale && CommandRest.link(fresh, failed: false, offBySchedule: false) == nil)
+  }
+
   @Test("A bot that went quiet while running keeps the alarm", arguments: [operatorStopped, leftOpen], [false, true])
   func wentSilent(name: String, flat: Bool) throws {
     let response = try Self.response(name, state: "running", flat: flat)

@@ -199,7 +199,9 @@ extension AppModel {
   }
 
   /// Why no command can be sent now; nil while one can, or for the moment another is being sent.
-  var linkRest: CommandRest? { isFresh ? nil : .noLink }
+  var linkRest: CommandRest? {
+    CommandRest.link(response, failed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
 
   /// The same for the commands a stopping bot no longer takes.
   var commandRest: CommandRest? { linkRest ?? (stopCard.phase == .loading ? .stopping : nil) }
