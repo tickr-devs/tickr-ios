@@ -22,6 +22,20 @@ public extension Tokens {
     /// How long a card shows its done state (a checkmark and the result title) once the bot
     /// accepted the command, in seconds, before it is ready again.
     public static let doneSeconds = 2.0
+    /// How long a card that appeared, moved or became ready takes no press, in seconds: the finger
+    /// was there first.
+    public static let settleSeconds = 0.5
+    /// How long nobody must touch the place of a finished hold before another card standing there
+    /// can be pressed, in seconds: longer than the pauses of a finger that repeats the hold. A
+    /// card learns of a touch a moment after it landed, so the pause a person makes is a little
+    /// shorter than this.
+    public static let repeatSeconds = 4.0
+    /// How long that wait can last at most once the other card stands there ready, in seconds,
+    /// however often it is pressed: a person in an emergency gets through.
+    public static let repeatLimitSeconds = 6.0
+    /// How far outside a card, in points, a touch can still reach it: iOS gives a touch between
+    /// two controls to the nearer one (at least 6 pt away on an iPhone; the rest is margin).
+    public static let touchReach: CGFloat = 20
     /// How far, in points, a finger or the pointer may move while holding before the hold is
     /// cancelled (a scroll then wins).
     public static let slop: CGFloat = 12
