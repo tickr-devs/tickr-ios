@@ -446,8 +446,6 @@ private struct Summary: View {
   static let ringLine: CGFloat = 10
   /// Clear share of the circumference between the ring's closed and open parts (board PTodayRing).
   static let partGap = 0.012
-  /// Width of the ring's figures as a share of its side: the opening at the result's height.
-  static let innerShare: CGFloat = 0.8
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -649,7 +647,7 @@ private struct Summary: View {
         RingFigure(parts.map { Money.signedUSD($0.total) } ?? Format.missing) { figure(parts: parts, font: $0) }
       }
       // Inside the ring's opening at every text size.
-      .frame(minWidth: 0, maxWidth: ringSide * Self.innerShare)
+      .frame(minWidth: 0, maxWidth: RingFigureLimit.width(side: ringSide, line: Self.ringLine))
       .padding(Tokens.Space.l)
     }
     // Beside the facts the ring keeps its scaled side, growing only when its figures need more;

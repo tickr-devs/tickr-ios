@@ -449,7 +449,7 @@ private struct DayResult: View {
             .accessibilityLabel(Text(L10n.Overview.dayResultUnavailable))
         } else {
           RingFigure(Money.signedUSD(parts?.total ?? counted)) { MoneyText(value: counted, font: $0) }
-            .frame(maxWidth: Self.ringSide - Self.ringLine - Self.ringLine)
+            .frame(maxWidth: RingFigureLimit.width(side: Self.ringSide, line: Self.ringLine))
         }
       }
     }
