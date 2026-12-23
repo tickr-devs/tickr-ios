@@ -18,14 +18,10 @@ struct TradingRulesScreen: View {
     .dimsOwnContent()
     .navigationDestination(isPresented: $showsHistory) { TradingRulesHistoryScreen().pushedScreen() }
     .refreshable { await model.refreshTradingRules() }
-<<<<<<< HEAD
-    .task(id: model.connection.url) { await model.refreshTradingRules() }
-    // The dollars in force are in the account document, read while this screen is open.
-    .task(id: model.connection.url) { await model.followAccount() }
-=======
     // Read again when the link comes back: the rules may have changed meanwhile.
     .task(id: Self.link(model)) { await model.refreshTradingRules() }
->>>>>>> claude/trading-rules-mac
+    // The dollars in force are in the account document, read while this screen is open.
+    .task(id: model.connection.url) { await model.followAccount() }
   }
 
   /// The bot's address while it answers, nil while it does not.
