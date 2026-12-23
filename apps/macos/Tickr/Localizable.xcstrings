@@ -3482,6 +3482,23 @@
         }
       }
     },
+    "chart.rangeChangeHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change from the first candle of this chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio desde la primera vela de este gráfico"
+          }
+        }
+      }
+    },
     "chart.rsi" : {
       "extractionState" : "manual",
       "localizations" : {
