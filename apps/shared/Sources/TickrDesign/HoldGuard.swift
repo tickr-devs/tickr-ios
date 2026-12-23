@@ -20,18 +20,31 @@ public final class HoldGuard {
     var touched: Date
   }
 
+  /// A finger on the screen.
+  private struct Finger {
+    /// When and where it had landed, and when it left.
+    let landed: Date
+    let origin: CGPoint
+    var lifted: Date?
+    /// Where it was when it last went a step (`Tokens.Hold.scrollStep`) up or down.
+    var last: CGPoint
+    /// It went further than a hold allows since it landed.
+    var dragged = false
+  }
+
   /// The last hold held to its end; nil once another card in its place was pressed on purpose.
   private var last: Held?
   /// A finger is on the screen (`FingerWatch`).
   private var fingerDown = false
   /// The last landing: when, and where in its window (the Mac: on the screen).
   private var landing: (at: Date, point: CGPoint?)?
-  /// Where each finger on the screen had landed.
-  private var origins: [ObjectIdentifier?: CGPoint] = [:]
+  private var fingers: [ObjectIdentifier?: Finger] = [:]
+  /// Where the finger on each pressed card had landed; another finger may have landed since.
+  private var presses: [UUID: CGPoint] = [:]
   /// When a key was last pressed: a press after it is the key's, not the last finger's.
   private var keyAt: Date?
-  /// A finger went further than a hold allows since it landed, and when it last moved up or down
-  /// after that: it scrolls.
+  /// A finger went further than a hold allows since it landed, and when one that did last went a
+  /// step up or down: it scrolls.
   private var dragged = false
   private var draggedAt: Date?
   /// When the last finger left the screen, and when the wheel or the trackpad last scrolled.
@@ -47,7 +60,7 @@ public final class HoldGuard {
   /// The hold on `card`, standing in `frame` of `window`, ran to its end. The finger is most often
   /// still down.
   func held(_ card: UUID, in frame: CGRect, of window: ObjectIdentifier? = nil, at now: Date) {
-    last = Held(card: card, frame: frame, window: window, ended: now, point: fingerDown ? touch?.point : nil,
+    last = Held(card: card, frame: frame, window: window, ended: now, point: presses[card] ?? (fingerDown ? touch?.point : nil),
       lifted: fingerDown ? nil : now, touched: now)
   }
 
@@ -61,8 +74,14 @@ public final class HoldGuard {
   }
 
   /// A finger landed on `card` in `frame`, or left it: on the place of the last hold it repeats it.
-  func touched(_ card: UUID, in frame: CGRect, of window: ObjectIdentifier? = nil, down: Bool, at now: Date) {
-    if down { pressed = (card, frame, window) }
+  /// `point`: where that finger had landed; nil takes the last landing.
+  func touched(
+    _ card: UUID, in frame: CGRect, of window: ObjectIdentifier? = nil, down: Bool, by point: CGPoint? = nil, at now: Date
+  ) {
+    if down {
+      pressed = (card, frame, window)
+      presses[card] = point ?? touch?.point
+    }
     if last?.window == window, last?.frame.intersects(Self.reach(frame)) == true { last?.touched = now }
   }
 
@@ -72,22 +91,27 @@ public final class HoldGuard {
     fingerDown = true
     landing = (now, point)
     if !beside {
-      origins = [:]
-      stopDrag()
+      forgetFingers()
       release(at: now)
     }
-    origins[finger] = point
+    fingers[finger] = point.map { Finger(landed: now, origin: $0, last: $0) }
   }
 
-  /// `finger` is at `point` now.
-  func fingerMoved(to point: CGPoint, finger: ObjectIdentifier? = nil, at now: Date) {
-    guard let from = origins[finger], hypot(point.x - from.x, point.y - from.y) > Tokens.Hold.slop else { return }
-    dragged = true
-    // The pages scroll up and down: a finger drawn along a chart moves none.
-    if abs(point.y - from.y) >= abs(point.x - from.x) { draggedAt = now }
+  /// `finger` is at `point` now. A finger that rests still reports small shifts: they scroll nothing.
+  func fingerMoved(to point: CGPoint, finger id: ObjectIdentifier? = nil, at now: Date) {
+    guard var finger = fingers[id] else { return }
+    finger.dragged = finger.dragged || hypot(point.x - finger.origin.x, point.y - finger.origin.y) > Tokens.Hold.slop
+    if finger.dragged, abs(point.y - finger.last.y) >= Tokens.Hold.scrollStep {
+      finger.last = point
+      draggedAt = now
+    }
+    dragged = dragged || finger.dragged
+    fingers[id] = finger
   }
 
-  private func stopDrag() {
+  private func forgetFingers() {
+    fingers = [:]
+    presses = [:]
     dragged = false
     draggedAt = nil
   }
@@ -103,8 +127,12 @@ public final class HoldGuard {
   /// The wheel or the trackpad scrolled.
   func scrolled(at now: Date) { scrolledAt = now }
 
+  /// One finger left while another stays down.
+  func fingerLeft(_ id: ObjectIdentifier, at now: Date) { fingers[id]?.lifted = now }
+
   /// The last finger left the screen.
   func fingerLifted(at now: Date) {
+    for id in fingers.keys where fingers[id]?.lifted == nil { fingers[id]?.lifted = now }
     fingerDown = false
     liftedAt = now
     pressed = nil
@@ -116,15 +144,17 @@ public final class HoldGuard {
   func fingerCancelled() {
     pressed = nil
     landing = nil
-    origins = [:]
-    stopDrag()
+    forgetFingers()
   }
 
-  /// When and where the finger of the press that begins now landed; nil for a key. A quick tap acts
-  /// after its lift.
-  func finger(at now: Date) -> (at: Date, point: CGPoint)? {
-    guard fingerDown || Self.just(liftedAt, now), let touch, let point = touch.point else { return nil }
-    return (touch.at, point)
+  /// When and where the finger of the press that begins now landed: the newest of those that landed
+  /// on the pressed card (`onCard`), else the newest; nil for a key. A quick tap acts after its lift.
+  func finger(at now: Date, onCard: (CGPoint) -> Bool = { _ in false }) -> (at: Date, point: CGPoint)? {
+    let known = fingers.values.filter { finger in
+      (finger.lifted == nil || Self.just(finger.lifted, now)) && keyAt.map { $0 > finger.landed } != true
+    }
+    let own = known.filter { onCard($0.origin) }
+    return (own.isEmpty ? known : own).max { $0.landed < $1.landed }.map { ($0.landed, $0.origin) }
   }
 
   /// Whether the cards that move now do so by a person's hand: a scroll, also while it glides on
@@ -206,12 +236,11 @@ public final class HoldGuard {
     return true
   }
 
-  /// Whether the last finger landed after the last hold in `window`, and further from where that hold
-  /// had landed than a finger that repeats it (`Tokens.Hold.samePlace`). A key has no place.
-  func landedAwayFromHold(of window: ObjectIdentifier? = nil) -> Bool {
-    guard let last, last.window == window, let from = last.point,
-      let touch, touch.at > last.ended, let to = touch.point else { return false }
-    return hypot(to.x - from.x, to.y - from.y) > Tokens.Hold.samePlace
+  /// Whether `press` (`finger(at:)`) landed after the last hold in `window`, and further from where that
+  /// hold had landed than a finger that repeats it (`Tokens.Hold.samePlace`). A key has no place.
+  func landedAwayFromHold(_ press: (at: Date, point: CGPoint)?, of window: ObjectIdentifier? = nil) -> Bool {
+    guard let last, last.window == window, let from = last.point, let press, press.at > last.ended else { return false }
+    return hypot(press.point.x - from.x, press.point.y - from.y) > Tokens.Hold.samePlace
   }
 
   /// Where a touch can land and still go to a card in `frame`.
@@ -276,16 +305,28 @@ final class HoldPlace {
   /// An answer to the hold before it (`ActionCard.AfterHold`) has nothing to wait for unless the
   /// finger may repeat that hold; it only has to land on the card once it stood there a moment.
   func allows(_ afterHold: ActionCard.AfterHold = .waits, at now: Date = .now) -> Bool {
-    let finger = holds.finger(at: now)
+    let finger = finger(at: now)
     let pressed = finger?.at ?? now
-    let point = finger.flatMap { local?($0.point) }.map { CGPoint(x: frame.minX + $0.x, y: frame.minY + $0.y) }
-    if afterHold == .welcomes || afterHold == .waitsAtTheFinger && holds.landedAwayFromHold(of: window) {
+    let point = finger.flatMap { inPage($0.point) }
+    if afterHold == .welcomes || afterHold == .waitsAtTheFinger && holds.landedAwayFromHold(finger, of: window) {
       return point.map(frame.contains) != false && pressed.timeIntervalSince(since) >= Tokens.Hold.settleSeconds
     }
     return aim.takes(point, in: frame, at: pressed)
       && holds.allows(card, in: frame, of: window, placed: placed, since: since, at: pressed)
   }
-  func touched(down: Bool, at now: Date = .now) { holds.touched(card, in: frame, of: window, down: down, at: now) }
+  /// The finger of the press that begins now on this card.
+  private func finger(at now: Date) -> (at: Date, point: CGPoint)? {
+    holds.finger(at: now) { inPage($0).map(frame.contains) == true }
+  }
+
+  /// `point` of the window where `frame` is measured; nil when the card is in none.
+  private func inPage(_ point: CGPoint) -> CGPoint? {
+    local?(point).map { CGPoint(x: frame.minX + $0.x, y: frame.minY + $0.y) }
+  }
+
+  func touched(down: Bool, at now: Date = .now) {
+    holds.touched(card, in: frame, of: window, down: down, by: down ? finger(at: now)?.point : nil, at: now)
+  }
   func vanished(at now: Date = .now) { holds.vanished(card, at: now) }
   func held(at now: Date = .now) { holds.held(card, in: frame, of: window, at: now) }
   func keyed(at now: Date = .now) { holds.keyPressed(at: now) }

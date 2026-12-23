@@ -99,4 +99,17 @@ import TickrKit
     holds.fingerLanded(at: press, on: point(far))
     #expect(answer.allows(.waitsAtTheFinger, at: press) && !answer.allows(at: press))
   }
+
+  @Test("A finger that lands elsewhere before the card learns of its own does not take the press over; a gap stays a gap")
+  func anotherFingerJustAfter() {
+    let place = card()
+    let (own, other) = (NSObject(), NSObject())
+    holds.fingerLanded(at: at(Self.later), on: point(), finger: ObjectIdentifier(own))
+    holds.fingerLanded(at: at(Self.later + 0.1), on: .zero, finger: ObjectIdentifier(other), beside: true)
+    #expect(place.allows(at: at(Self.later + 0.15)))
+    holds.fingerLeft(ObjectIdentifier(own), at: at(Self.later + 0.2))
+    let gap = CGPoint(x: Self.onCard.x, y: Self.frame.height + 3)
+    holds.fingerLanded(at: at(Self.later + 2), on: point(gap), finger: ObjectIdentifier(own), beside: true)
+    #expect(!place.allows(at: at(Self.later + 2)))
+  }
 }
