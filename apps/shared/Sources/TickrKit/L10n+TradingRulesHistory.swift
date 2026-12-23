@@ -12,6 +12,11 @@ extension TradingRulesText {
     LocalizedStringResource("kit.tradingRules.historyNote",
       defaultValue: "Open a change to put the rules back as they were before it.", bundle: L10n.bundle)
   }
+  /// In place of the put-back when the bot would also move a setting this screen does not show.
+  public static var putBackOthers: LocalizedStringResource {
+    LocalizedStringResource("kit.tradingRules.putBackOthers",
+      defaultValue: "This can’t be undone here: another setting of the bot changed since then.", bundle: L10n.bundle)
+  }
   /// A history badge: the change waits for the next trading day.
   public static var waits: LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.waits", defaultValue: "Waits", bundle: L10n.bundle)

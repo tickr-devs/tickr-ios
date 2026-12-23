@@ -71,7 +71,8 @@ struct RuleFigureField: View {
       if now {
         text = "\(amount)"
       } else {
-        amount = rules.clamped(rule, typed(text) ?? amount, figure)
+        // The buttons write the figure's words, which are the amount they set.
+        if text != words { amount = rules.clamped(rule, typed(text) ?? amount, figure) }
         text = words
         settled = true
       }

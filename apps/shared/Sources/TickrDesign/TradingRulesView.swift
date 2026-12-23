@@ -70,7 +70,7 @@ public struct TradingRulesView: View {
         #endif
       }
       if let error = store.changeError, editing == nil {
-        InfoCaption(TradingRulesText.notChanged(error), systemImage: Symbols.failure, tone: .warning)
+        InfoCaption(verbatim: error, systemImage: Symbols.failure, tone: .warning)
       }
       if let rules = store.rules {
         cards(rules)

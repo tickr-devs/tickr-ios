@@ -10,8 +10,11 @@ public struct TradingRules: Sendable {
   let versions: [SettingsVersionV1]
   let specs: [String: SettingSpecV1]
   private let limits: [SettingRuleV1]
-  private let present: [String: String]
-  private let waiting: [String: String]
+  let present: [String: String]
+  let waiting: [String: String]
+  /// Every owner's settings, strategies included: the history and a put-back reach them too.
+  let described: [SettingID: SettingSpecV1]
+  let held: [SettingID: String]
 
   public init(schema: SettingsSchemaV1, values: SettingsValuesV1, history: SettingsHistoryV1) {
     func mine(_ owner: String) -> Bool { owner == SettingKey.owner }
@@ -19,6 +22,10 @@ public struct TradingRules: Sendable {
     limits = schema.rules.filter { mine($0.owner) }
     present = Dictionary(values.values.filter { mine($0.owner) }.compactMap { value in
       value.value.map { (value.key, $0) }
+    }) { first, _ in first }
+    described = Dictionary(schema.settings.map { (SettingID($0.owner, $0.key), $0) }) { first, _ in first }
+    held = Dictionary(values.values.compactMap { value in
+      value.value.map { (SettingID(value.owner, value.key), $0) }
     }) { first, _ in first }
     base = values.files.filter { mine($0.owner) }
     nextDay = values.nextDayOpensAt?.date
@@ -28,13 +35,22 @@ public struct TradingRules: Sendable {
       .filter { mine($0.owner) && $0.isWaiting }.map { ($0.key, $0.after) }) { _, last in last }
   }
 
-  /// Whether the bot offers the rule: it describes every setting behind it and has their values.
+  /// Whether the bot offers the rule: it describes every setting behind it in words this app knows
+  /// and has their values.
   public func offers(_ rule: TradingRule) -> Bool { value(rule) != nil }
 
   /// The rule's value now.
   public func value(_ rule: TradingRule) -> RuleValue? {
-    guard rule.required.allSatisfy({ specs[$0] != nil }) else { return nil }
+    guard rule.required.allSatisfy(understands) else { return nil }
     return read(rule) { present[$0] }
+  }
+
+  /// Whether this app can say what a change of `key` does: when it works and which way loosens.
+  /// A setting that waits until the bot holds nothing, or a word of a newer bot, is not offered,
+  /// so no change is ever sent as milder than it is.
+  func understands(_ key: String) -> Bool {
+    guard let spec = specs[key] else { return false }
+    return Self.knownApplies.contains(spec.applies) && Self.knownLoosens.contains(spec.loosens)
   }
 
   /// The value that waits for the next trading day, without a figure that stays; nil when none does.
@@ -51,12 +67,12 @@ public struct TradingRules: Sendable {
   /// How many rules wait for the next trading day.
   public var waitingCount: Int { TradingRule.allCases.filter { waitingValue($0) != nil }.count }
 
-  private func read(_ rule: TradingRule, from text: (String) -> String?) -> RuleValue? {
+  func read(_ rule: TradingRule, from text: (String) -> String?) -> RuleValue? {
     let on = rule.switchKey.map { text($0) }
     if let on, on != Self.yes, on != Self.no { return nil }
     guard let amountKey = rule.amountKey else { return RuleValue(amount: nil, isOn: on == Self.yes) }
     guard let amount = text(amountKey).flatMap(Self.decimal) else { return nil }
-    let share = rule.shareKey.flatMap { specs[$0] == nil ? nil : text($0) }.flatMap(Self.decimal)
+    let share = rule.shareKey.flatMap { understands($0) ? text($0) : nil }.flatMap(Self.decimal)
     return RuleValue(amount: amount, isOn: rule.zeroIsOff ? amount != 0 : on.map { $0 == Self.yes } ?? true, share: share)
   }
 
@@ -86,9 +102,18 @@ public struct TradingRules: Sendable {
     return least
   }
 
-  /// The largest amount the bot takes; nil when it names none.
+  /// The largest amount the bot takes: its own bound, and below a setting it must stay under; nil
+  /// when it names none.
   public func most(_ rule: TradingRule, _ figure: RuleFigure = .amount) -> Decimal? {
-    rule.key(figure).flatMap { specs[$0]?.maximum?.value }
+    guard let key = rule.key(figure), let spec = specs[key] else { return nil }
+    let step = spec.step?.value ?? 1
+    var bounds = [spec.maximum?.value].compactMap { $0 }
+    for limit in limits where limit.left == key {
+      guard let right = present[limit.right].flatMap(Self.decimal) else { continue }
+      let last = Self.next(after: right - step, step: step)  // the last multiple at or below
+      bounds.append(limit.compare == Self.below && last == right ? last - step : last)
+    }
+    return bounds.min()
   }
 
   /// How much − and + change the amount: about a tenth of the present one, a round figure; a
@@ -119,11 +144,21 @@ public struct TradingRules: Sendable {
     return most(rule, figure).map { min(low, $0) } ?? low
   }
 
-  /// The amount a person typed ("$5,000", "30"); nil without a digit. Cents are left out, as the
-  /// bot counts these rules in whole dollars; `clamped` brings it within bounds.
+  /// The amount a person typed ("$5,000", "5.000", "30"); nil without one. The app writes amounts
+  /// one way in every region while a keyboard has its own marks, so a period and a comma are told
+  /// apart by what follows: three digits are thousands, up to two are cents, and anything else is
+  /// no amount. Cents are left out, as the bot counts these rules in whole dollars; `clamped`
+  /// brings it within bounds.
   public static func typed(_ text: String) -> Decimal? {
-    let whole = text.prefix { String($0) != decimalMark }.filter { $0.isASCII && $0.isNumber }
-    return whole.isEmpty ? nil : decimal(String(whole))
+    let groups = text.split(omittingEmptySubsequences: false) { marks.contains($0) }
+      .map { $0.filter { $0.isASCII && $0.isNumber } }
+    guard let first = groups.first, !first.isEmpty else { return nil }
+    let rest = groups.dropFirst()
+    let thousands = rest.prefix { $0.count == thousandDigits }
+    let cents = rest.dropFirst(thousands.count)
+    guard cents.count <= 1, cents.allSatisfy({ $0.count <= centDigits }),
+      thousands.isEmpty || first.count <= thousandDigits else { return nil }
+    return decimal(first + thousands.joined())
   }
 
   /// What setting `rule` to `new` means, by the bot's rules for each setting it changes.
@@ -131,7 +166,7 @@ public struct TradingRules: Sendable {
     .together(drafts(rule, new).map(effect))
   }
 
-  private func effect(_ draft: SettingDraft) -> RuleEffect {
+  func effect(_ draft: SettingDraft) -> RuleEffect {
     guard let spec = specs[draft.key], let old = present[draft.key], old != draft.value else { return .same }
     guard let before = Self.number(old), let after = Self.number(draft.value), before != after else { return .same }
     let raised = after > before
@@ -156,7 +191,7 @@ public struct TradingRules: Sendable {
       let off = rule.zeroIsOff && !new.isOn
       drafts.append(SettingDraft(owner: SettingKey.owner, key: key, value: "\(off ? 0 : amount)"))
     }
-    if let key = rule.shareKey, specs[key] != nil, let share = new.share {
+    if let key = rule.shareKey, understands(key), let share = new.share {
       drafts.append(SettingDraft(owner: SettingKey.owner, key: key, value: "\(share)"))
     }
     return drafts
@@ -173,126 +208,6 @@ public struct TradingRules: Sendable {
   }
 }
 
-// MARK: - the history
-
-/// One rule a change moved: `rule` nil for a setting the screen does not offer, whose own words (its
-/// key when the bot no longer describes it) are then in `other`.
-public struct RuleChangeLine: Hashable, Sendable {
-  public let rule: TradingRule?
-  public let other: String?
-  public let before: RuleValue
-  public let after: RuleValue
-}
-
-/// One change in the history, newest first on screen.
-public struct RulesHistoryEntry: Hashable, Sendable, Identifiable {
-  public let id: Int
-  public let at: Date
-  /// The device's own name; nil when the bot keeps none.
-  public let device: String?
-  public let lines: [RuleChangeLine]
-  /// A line of it still waits for the next trading day.
-  public let waits: Bool
-  /// It put earlier rules back.
-  public let putBack: Bool
-  /// The bot could not write it: the rules stayed as they were.
-  public let notSaved: Bool
-  /// It waited and never started: cancelled, or replaced by a later change.
-  public let dropped: Bool
-}
-
-/// What putting the rules back as they were before a change would do.
-public struct PutBackPlan: Hashable, Sendable {
-  public struct Line: Hashable, Sendable {
-    public let rule: TradingRule
-    public let now: RuleValue
-    public let then: RuleValue
-    /// `same`: only a waiting change of the rule is cancelled.
-    public let effect: RuleEffect
-  }
-
-  /// The version the bot goes back to.
-  let version: Int
-  public let lines: [Line]
-  public var effect: RuleEffect { .together(lines.map(\.effect)) }
-}
-
-extension TradingRules {
-  /// The changes made from an app, newest first. The bot's own entries (a waiting change it wrote
-  /// at its start) repeat a change already listed, so they are left out.
-  public var history: [RulesHistoryEntry] {
-    versions.reversed().compactMap { version in
-      guard version.kind != Self.promoted else { return nil }
-      let lines = lines(version.changes)
-      return lines.isEmpty ? nil : RulesHistoryEntry(id: version.version, at: version.at.date, device: version.deviceName,
-        lines: lines, waits: version.isDone && version.changes.contains(where: \.isWaiting),
-        putBack: version.kind == Self.rolledBack, notSaved: version.state == Self.notWritten,
-        dropped: version.isDone && version.changes.allSatisfy(\.isDropped))
-    }
-  }
-
-  private func lines(_ changes: [SettingsVersionChangeV1]) -> [RuleChangeLine] {
-    var lines: [RuleChangeLine] = []
-    var seen: Set<TradingRule> = []
-    for change in changes {
-      guard change.owner == SettingKey.owner, let rule = TradingRule.holding(change.key) else {
-        lines.append(RuleChangeLine(rule: nil, other: specs[change.key]?.words ?? change.key,
-          before: Self.plain(change.before), after: Self.plain(change.after)))
-        continue
-      }
-      guard seen.insert(rule).inserted else { continue }
-      let mine = Dictionary(changes.filter { rule.keys.contains($0.key) }.map { ($0.key, $0) }) { first, _ in first }
-      lines.append(RuleChangeLine(rule: rule, other: nil,
-        before: changed(rule) { mine[$0]?.before }, after: changed(rule) { mine[$0]?.after }))
-    }
-    return lines
-  }
-
-  /// The rule as a version recorded it: only the settings it changed.
-  private func changed(_ rule: TradingRule, _ text: (String) -> String?) -> RuleValue {
-    let amount = rule.amountKey.flatMap(text).flatMap(Self.decimal)
-    let on = rule.switchKey.flatMap(text).map { $0 == Self.yes }
-    return RuleValue(amount: amount, isOn: on ?? !(rule.zeroIsOff && amount == 0),
-      share: rule.shareKey.flatMap(text).flatMap(Self.decimal))
-  }
-
-  private static func plain(_ text: String) -> RuleValue {
-    RuleValue(amount: decimal(text), isOn: text != no)
-  }
-
-  /// What putting the rules back as they were before change `id` does; nil when that change is
-  /// not in the history or nothing would move.
-  public func putBack(before id: Int) -> PutBackPlan? {
-    guard versions.contains(where: { $0.version == id }) else { return nil }
-    // The bot goes back only to a version that applied.
-    let target = versions.last { $0.version < id && $0.isDone }?.version ?? 0
-    let landed = versions.filter { $0.state != Self.notWritten }
-    var then: [String: String] = [:]
-    for change in landed.filter({ $0.version > target }).flatMap(\.changes) where change.owner == SettingKey.owner {
-      if then[change.key] == nil { then[change.key] = change.before }
-    }
-    for change in landed.filter({ $0.version <= target }).flatMap(\.changes) where then[change.key] != nil {
-      if change.owner == SettingKey.owner { then[change.key] = change.after }
-    }
-    let lines = TradingRule.allCases.compactMap { rule -> PutBackPlan.Line? in
-      guard rule.keys.contains(where: { then[$0] != nil }), let now = value(rule),
-        let old = read(rule, from: { then[$0] ?? present[$0] }) else { return nil }
-      let moved = SettingsMove(effect: .together(rule.keys.compactMap { key in
-        then[key].map { effect(SettingDraft(owner: SettingKey.owner, key: key, value: $0)) }
-      }), cancels: rule.keys.contains { then[$0] != nil && waiting[$0] != nil })
-      guard moved.effect != .same || moved.cancels else { return nil }
-      return PutBackPlan.Line(rule: rule, now: now, then: old, effect: moved.effect)
-    }
-    return lines.isEmpty ? nil : PutBackPlan(version: target, lines: lines)
-  }
-
-  /// What a put-back does to one rule: how its value moves and whether a waiting change goes.
-  private struct SettingsMove {
-    let effect: RuleEffect
-    let cancels: Bool
-  }
-}
-
 // MARK: - the bot's words and figures
 
 extension TradingRules {
@@ -304,6 +219,11 @@ extension TradingRules {
   static let raise = "raise"
   static let lower = "lower"
   static let raiseOrOff = "raise_or_off"
+  static let never = "never"
+  static let atOnce = "at_once"
+  /// The words `effect` can answer for.
+  private static let knownApplies: Set<String> = [atOnce, nextSession]
+  private static let knownLoosens: Set<String> = [raise, lower, raiseOrOff, never]
   static let below = "<"
   static let promoted = "promote"
   static let rolledBack = "rollback"
@@ -311,8 +231,10 @@ extension TradingRules {
   static let done = "done"
   static let pending = "pending"
   static let superseded = "superseded"
-  /// Before the cents of a typed amount.
-  static let decimalMark = "."
+  /// What may stand before thousands or cents in a typed amount.
+  static let marks: Set<Character> = [".", ","]
+  private static let thousandDigits = 3
+  private static let centDigits = 2
   /// Dollars a weekly limit starts at when it is turned on.
   static let weekStartsAt: Decimal = 1000
   /// Losses in a row the stop starts at when it is turned on.
@@ -355,16 +277,28 @@ extension TradingRules {
   }
 }
 
-private extension SettingSpecV1 {
+/// A setting's name across every owner's file.
+struct SettingID: Hashable {
+  let owner: String
+  let key: String
+
+  init(_ owner: String, _ key: String) {
+    self.owner = owner
+    self.key = key
+  }
+}
+
+extension SettingSpecV1 {
   /// The bot's words for the setting, in the app's language.
   var words: String { Locale.current.language.languageCode == .spanish ? descriptionEs : descriptionEn }
 }
 
-private extension SettingsVersionV1 {
+extension SettingsVersionV1 {
   var isDone: Bool { state == TradingRules.done }
 }
 
-private extension SettingsVersionChangeV1 {
+extension SettingsVersionChangeV1 {
+  var id: SettingID { SettingID(owner, key) }
   var isWaiting: Bool { state == TradingRules.pending }
   var isDropped: Bool { state == TradingRules.superseded }
 }

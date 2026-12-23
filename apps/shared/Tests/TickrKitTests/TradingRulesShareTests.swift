@@ -36,6 +36,16 @@ import Testing
     #expect(rules.drafts(.dailyLoss, RuleValue(amount: 4000)).map(\.key) == ["risk.max_daily_loss_usd"])
   }
 
+  /// A share whose effect the app cannot say goes alone, and no put-back moves it unseen.
+  @Test func aShareWithAnUnknownEffectIsNeitherOfferedNorPutBack() throws {
+    let change = Rules.version(1, [.init(Self.dayKey, "0", "5", "written")])
+    let rules = try Rules.read([Self.dayKey: "5"], versions: [change], words: [Self.dayKey: ["applies": "when_flat"]])
+    #expect(rules.offers(.dailyLoss))
+    #expect(!rules.offersShare(.dailyLoss))
+    #expect(rules.putBack(before: 1) == nil)
+    #expect(rules.putBackMovesOthers(before: 1))
+  }
+
   @Test func aShareStartsStepsAndStopsWithinTheBotsBounds() throws {
     let rules = try Rules.read()
     #expect(rules.startingShare(.dailyLoss) == 5)

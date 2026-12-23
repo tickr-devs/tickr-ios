@@ -28,15 +28,15 @@ extension TradingRules {
 
   /// The share a person typed ("5%", "0.5", "0,5"); nil without a digit.
   public static func typedShare(_ text: String) -> Decimal? {
-    let parts = text.split(omittingEmptySubsequences: false) { decimalMarks.contains($0) }
+    let parts = text.split(omittingEmptySubsequences: false) { marks.contains($0) }
       .map { $0.filter { $0.isASCII && $0.isNumber } }
     guard let whole = parts.first, parts.contains(where: { !$0.isEmpty }) else { return nil }
     let cents = parts.dropFirst().first ?? ""
     return decimal((whole.isEmpty ? noWhole : whole) + (cents.isEmpty ? "" : decimalMark + cents))
   }
 
-  /// A period or a comma, as the keyboard of the person's region has it.
-  private static let decimalMarks: Set<Character> = [".", ","]
+  /// Before the decimals, as the bot writes them.
+  private static let decimalMark = "."
   /// Before the mark of a share typed without a whole part (".5").
   private static let noWhole = "0"
   /// Percent of the account each share starts at when it is turned on.
