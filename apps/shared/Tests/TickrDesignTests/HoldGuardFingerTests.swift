@@ -140,4 +140,22 @@ import Testing
     holds.fingerLanded(at: at(3), on: .zero)
     #expect(holds.landedAwayFromHold(holds.finger(at: at(3))))
   }
+
+  @Test("A hold by a key has no place, also after a finger touched its card or while it rests there")
+  func keyHoldAfterATouch() {
+    let (card, point) = (UUID(), CGPoint(x: 200, y: 600))
+    let frame = CGRect(x: 0, y: 560, width: 400, height: 80)
+    for lifts in [true, false] {
+      let holds = HoldGuard()
+      holds.fingerLanded(at: at(0), on: point)
+      holds.touched(card, in: frame, down: true, at: at(0))
+      if lifts { holds.fingerLifted(at: at(0.1)) }
+      holds.keyPressed(on: card, at: at(1))
+      holds.held(card, in: frame, at: at(2))
+      holds.fingerLanded(at: at(3), on: .zero)
+      #expect(!holds.landedAwayFromHold(holds.finger(at: at(3))))
+      holds.fingerLanded(at: at(3.5), on: point)
+      #expect(!holds.repeatsHold(at: at(3.6)), "a click repeats no key")
+    }
+  }
 }

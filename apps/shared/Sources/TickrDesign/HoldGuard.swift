@@ -116,8 +116,11 @@ public final class HoldGuard {
     draggedAt = nil
   }
 
-  /// A key was pressed.
-  func keyPressed(at now: Date) { keyAt = now }
+  /// A key was pressed; on `card` it starts a press of its own, which has no place.
+  func keyPressed(on card: UUID? = nil, at now: Date) {
+    keyAt = now
+    if let card { presses[card] = nil }
+  }
 
   /// The last landing, unless a key was pressed after it.
   private var touch: (at: Date, point: CGPoint?)? {
@@ -136,6 +139,7 @@ public final class HoldGuard {
     fingerDown = false
     liftedAt = now
     pressed = nil
+    presses = [:]
     release(at: now)
   }
 
@@ -329,5 +333,5 @@ final class HoldPlace {
   }
   func vanished(at now: Date = .now) { holds.vanished(card, at: now) }
   func held(at now: Date = .now) { holds.held(card, in: frame, of: window, at: now) }
-  func keyed(at now: Date = .now) { holds.keyPressed(at: now) }
+  func keyed(at now: Date = .now) { holds.keyPressed(on: card, at: now) }
 }
