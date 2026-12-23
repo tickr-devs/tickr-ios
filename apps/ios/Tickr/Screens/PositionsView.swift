@@ -109,7 +109,7 @@ struct PositionsView: View {
 }
 
 /// Close all under the positions (button library: a destructive card held 2 s), with their
-/// count and about what they are worth: POST /commands/emergency, which pauses entries, cancels
+/// count and about what they are worth: POST /commands/emergency, which cancels
 /// the bot's working entry orders and closes every position it holds at market. The hold is the
 /// confirmation.
 struct PositionsCloseAll: View {
@@ -311,7 +311,7 @@ private struct PositionDetail: View {
       .buttonStyle(.plain)
       .accessibilityHint(Text(L10n.Flow.openOnChart))
       .rise(step: Order.levels.rawValue)
-      let closing = model.status?.close(of: position.symbol)
+      let closing = model.status?.closeSteps(position)
       let soldElsewhere = model.status?.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
       let answering = model.phase(.soldByHand(position.symbol)) != .ready
       ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,

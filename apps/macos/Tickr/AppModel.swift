@@ -560,6 +560,12 @@ public final class AppModel {
     return dayDocument?.trades ?? []
   }
 
+  /// The shown day's document (its closed trades and its recorded symbols) was not read yet: an
+  /// empty list then says nothing about the day, so no card calls the day empty.
+  var dayUnread: Bool { isLive ? todayDocument == nil : dayDocument == nil }
+  /// Why it could not be read, in the person's language; nil while the read is under way.
+  var dayUnreadCause: String? { dayUnread ? (isLive ? historyError : dayError) : nil }
+
   /// A picked past day whose trades are still being read: its result and counts are not known
   /// yet, so the cards show a skeleton, never a zero.
   public var dayPending: Bool { shownDayState == .loading }

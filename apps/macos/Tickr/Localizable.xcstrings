@@ -279,13 +279,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The bot pauses entries, cancels its working entry orders and closes every position at market, so it does not enter again. Resume entries when you are ready."
+            "value" : "The bot sells every position at market and cancels buy orders still waiting. New entries go on."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bot pausa las entradas, cancela sus órdenes de entrada pendientes y cierra cada posición a mercado, así que no vuelve a entrar. Reanuda las entradas cuando quieras."
+            "value" : "El bot vende cada posición a mercado y cancela las órdenes de compra pendientes. Las entradas nuevas siguen."
           }
         }
       }
@@ -16875,13 +16875,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "decisive check · quote age"
+            "value" : "decisive check"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "comprobación decisiva · antigüedad de la cotización"
+            "value" : "comprobación decisiva"
           }
         }
       }
@@ -16971,23 +16971,6 @@
         }
       }
     },
-    "watching.quoteAgeHelp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Age of the quote when the strategy decided at %@ ET"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Antigüedad de la cotización cuando la estrategia decidió a las %@ ET"
-          }
-        }
-      }
-    },
     "watching.showAll" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17052,23 +17035,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Más reciente"
-          }
-        }
-      }
-    },
-    "watching.sortQuoteAge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quote age"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Antigüedad"
           }
         }
       }
