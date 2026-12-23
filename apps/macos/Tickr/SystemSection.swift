@@ -42,7 +42,8 @@ struct MorningCheckSection: View {
             ForEach(check.checks, id: \.name) { row($0) }
           }
         } else {
-          Text(verbatim: system.morningCheckCauseText ?? Format.missing)
+          Text(verbatim: SystemCard.notRunYet(system) ? String(localized: SystemText.notRunYet)
+            : system.morningCheckCauseText ?? Format.missing)
             .font(Tokens.Typography.callout)
             .foregroundStyle(Palette.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
