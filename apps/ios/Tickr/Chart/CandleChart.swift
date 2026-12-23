@@ -268,16 +268,7 @@ struct CandleChart: View {
           .frame(height: Self.paneHeight)
           // Clear of the × and the scale, whatever the text size.
           .overlay(alignment: .topLeading) {
-            Group {
-              if empty, let name = items.first?.name {
-                Text(name)
-                  .font(Tokens.Typography.annotation)
-                  .foregroundStyle(Palette.textTertiary)
-                  .padding(.top, Tokens.Space.xxs)
-              } else {
-                legend(items)
-              }
-            }
+            legend(paneLegend(pane))
               .padding(.trailing, axisWidth + (closePane == nil ? 0 : Tokens.Size.iconButtonCompact))
           }
           .overlay(alignment: .topTrailing) { closeButton(pane) }
