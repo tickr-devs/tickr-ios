@@ -146,11 +146,14 @@ enum ChartMarkers {
 
   /// A mark per ENTER or EXIT decision, and one where the trading strategy began watching (the
   /// first WATCH since the day began or since its last ENTER or EXIT). A shadow strategy's
-  /// decisions are left out: it never trades. A skipped ENTER sits at its what-if entry; otherwise
-  /// a mark sits at the close of the candle it was made in. A decision outside every candle has no
-  /// mark. `real` are the candles at their real times,
+  /// decisions are left out: it never trades. A skipped ENTER sits at its what-if entry and a filled
+  /// one at its entry price (`fills`: the symbol's entries); otherwise a mark sits at the close of
+  /// the candle it was made in. A decision outside every candle has no mark. `real` are the candles
+  /// at their real times,
   /// `place` gives a real time's drawn time (the chart's candles sit back to back).
-  static func decisionMarks(decisions: [DecisionV1], real: [Candle], place: (Date) -> Date?) -> [DecisionMark] {
+  static func decisionMarks(
+    decisions: [DecisionV1], real: [Candle], fills: [EntryFill] = [], place: (Date) -> Date?
+  ) -> [DecisionMark] {
     // The strategy's own decisions that change something: an IGNORE or HOLD between two WATCH
     // bars does not start a new watch.
     let strategy = decisions.indices.filter {
@@ -165,9 +168,9 @@ enum ChartMarkers {
         decision.action == .enter || decision.action == .exit || watchStarts.contains(index) else { return nil }
       let at = decision.at.date
       let candle = real.last { $0.start <= at && at < $0.end }
-      guard let price = decision.entryPrice.map({ double($0.value) }) ?? candle?.close, let drawn = place(at) else {
-        return nil
-      }
+      let fill = EntryFill.price(ofEnterAt: index, in: decisions, fills: fills)
+      guard let price = decision.entryPrice.map({ double($0.value) }) ?? fill ?? candle?.close,
+        let drawn = place(at) else { return nil }
       let title = String(localized: decision.action.title)
       let skipped = decision.entryPrice != nil
       let label = skipped ? L10n.Chart.skippedMark(title) : decision.action.title
