@@ -3,6 +3,11 @@
 import Foundation
 
 extension L10n {
+  /// A cause the API writes itself (`<field>_codes`). version_not_whole (values: version)
+  static var proseReasonVersionNotWhole: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.version_not_whole",
+      defaultValue: "A strategy's version {version} is not a whole number", bundle: bundle)
+  }
   /// A cause the API writes itself (`<field>_codes`). no_strategy_named (values: strategy)
   static var proseReasonNoStrategyNamed: LocalizedStringResource {
     LocalizedStringResource("kit.prose.no_strategy_named",
@@ -207,6 +212,16 @@ extension L10n {
   static var proseReasonCommandExpired: LocalizedStringResource {
     LocalizedStringResource("kit.prose.command_expired",
       defaultValue: "Expired: requested {seconds}\u{00A0}s ago (limit {limit}\u{00A0}s)", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). command_superseded
+  static var proseReasonCommandSuperseded: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.command_superseded",
+      defaultValue: "Not applied: you asked to resume entries after it", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). command_withdrawn
+  static var proseReasonCommandWithdrawn: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.command_withdrawn",
+      defaultValue: "Not applied: the bot was started again before it read this", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). not_for_bot (values: kind)
   static var proseReasonNotForBot: LocalizedStringResource {
