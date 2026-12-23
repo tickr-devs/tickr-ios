@@ -267,7 +267,7 @@ final class AppModel {
   /// schedule is unknown or the last status holds a position or an entry order.
   var botRun: BotRun? {
     let staleSeconds = settings.map { NSDecimalNumber(decimal: $0.statusStaleSeconds.value).doubleValue }
-    return BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: botNow)
+    return BotRun.make(response: response, staleSeconds: staleSeconds, now: botNow)
   }
 
   /// The bot is off by its schedule (or just starting): its last status is the last session's,
