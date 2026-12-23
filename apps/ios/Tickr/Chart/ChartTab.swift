@@ -105,9 +105,8 @@ struct ChartTab: View {
           // On iPhone there are no controls and nothing moves.
           .containerCornerOffset(.leading, sizeToFit: true)
           .padding(.horizontal, Tokens.Space.s)
-          // Under a status bar the bar follows it; at the display's edge it keeps a gap,
-          // except in landscape, where the height is the chart's.
-          .padding(.top, startsAtEdge && !compactHeight ? Tokens.Space.s : 0)
+          // Under a status bar the bar follows it; at the display's edge it keeps a gap.
+          .padding(.top, startsAtEdge ? Tokens.Space.s : 0)
       }
     }
     .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.top <= 0 } action: { startsAtEdge = $0 }
