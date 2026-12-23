@@ -168,6 +168,8 @@ struct CandleChart: View {
   var expand: (@MainActor () -> Void)?
   /// Closes a study pane, from the × in its top right corner; nil draws no ×.
   var closePane: ((Pane) -> Void)?
+  /// How much higher the panes are than `panesHeight`, in points: words that need more than a pane.
+  @State private var paneGrowth: CGFloat = 0
   /// The value scales' width, grown with Dynamic Type so a price such as 128.40 is never cut.
   @ScaledMetric(relativeTo: .caption2) private var axisWidth = CandleChart.axisLabelWidth
   /// A price tag's height on the scale, grown with Dynamic Type like the tag's text.
@@ -217,11 +219,13 @@ struct CandleChart: View {
         // Real figures read clearly; only the caption, while there are no candles, is faint.
         .foregroundStyle(legendIndex == nil ? Palette.textQuaternary : Palette.textSecondary)
       legend(priceLegend)
-      // The panes' width, and on the whole screen their heights, are read where they are laid out.
+      // The panes' width, and on the whole screen their heights, are read where they are laid out; in
+      // a card only a pane of words is higher at a large text size, by `paneGrowth`.
       GeometryReader { proxy in
         sized(proxy.size).panes
+          .onGeometryChange(for: CGFloat.self, of: { max($0.size.height - panesHeight, 0) }, action: { paneGrowth = $0 })
       }
-      .frame(height: framed ? heights.total(panes: lines.panes.count) : nil)
+      .frame(height: framed ? panesHeight + paneGrowth : nil)
       // Two fingers zoom every pane together, around the point between them; one finger still
       // scrolls and touch-and-hold still reads a candle.
       .simultaneousGesture(pinch)
@@ -252,6 +256,9 @@ struct CandleChart: View {
     .sensoryFeedback(.selection, trigger: selectedCandle)
   }
 
+  /// The height of the price pane and the study panes with their plots, in points.
+  private var panesHeight: CGFloat { heights.total(panes: lines.panes.count) }
+
   /// This chart with its panes laid out in `room`: as wide (`chartWidth`), and without a card also
   /// as tall. In the layout pass itself, so a turn of the phone draws the chart once.
   private func sized(_ room: CGSize) -> CandleChart {
@@ -270,36 +277,23 @@ struct CandleChart: View {
       ForEach(lines.panes, id: \.self) { pane in
         // Too few candles for the study's period: its name and why, instead of an empty plot.
         let items = paneLegend(pane)
-        let empty = Self.nothingDrawn(items)
-        paneChart(pane)
-          .opacity(empty ? 0 : 1)
-          .accessibilityHidden(empty)
-          .overlay {
-            if empty {
-              Text(ChartText.studyWaiting)
-                .font(Tokens.Typography.caption)
-                .foregroundStyle(Palette.textTertiary)
-                .allowsHitTesting(false)
-            }
-          }
-          .frame(height: heights.pane)
-          // Clear of the × and the scale, whatever the text size.
-          .overlay(alignment: .topLeading) {
-            // In a pane fitted smaller than its standard height the lines reach the names.
-            Group {
-              if empty, let name = items.first?.name {
-                Text(name)
-                  .font(Tokens.Typography.annotation)
-                  .foregroundStyle(Palette.textTertiary)
-                  .padding(.top, Tokens.Space.xxs)
-              } else if heights.isSmall {
-                Self.lowPaneLegend(items)
-              } else {
-                legend(items)
+        Group {
+          if Self.nothingDrawn(items), let name = items.first?.name {
+            waitingPane(name)
+              // On the whole screen every pane keeps the height fitted to it.
+              .frame(height: framed ? nil : heights.pane, alignment: .top)
+          } else {
+            paneChart(pane)
+              .frame(height: heights.pane)
+              .overlay(alignment: .topLeading) {
+                // In a pane fitted smaller than its standard height the lines reach the names.
+                Group {
+                  if heights.isSmall { Self.lowPaneLegend(items) } else { legend(items) }
+                }
+                .padding(.trailing, clearOfAxis)
               }
-            }
-              .padding(.trailing, axisWidth + (closePane == nil ? 0 : Tokens.Size.iconButtonCompact))
           }
+        }
           .overlay(alignment: .topTrailing) { closeButton(pane) }
           .overlay(alignment: .top) {
             Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.hairline)
@@ -307,6 +301,27 @@ struct CandleChart: View {
           .transition(.opacity)
       }
     }
+  }
+
+  /// The room a pane's words leave at their trailing edge for the × and the scale, whatever the
+  /// text size.
+  private var clearOfAxis: CGFloat { axisWidth + (closePane == nil ? 0 : Tokens.Size.iconButtonCompact) }
+
+  /// A study without a line: its name over why, one under the other, and the pane grows with them
+  /// at a large text size.
+  private func waitingPane(_ name: LocalizedStringResource) -> some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+      Text(name)
+        .font(Tokens.Typography.annotation)
+      Text(ChartText.studyWaiting)
+        .font(Tokens.Typography.caption)
+    }
+    .foregroundStyle(Palette.textTertiary)
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(.vertical, Tokens.Space.xxs)
+    .padding(.trailing, clearOfAxis)
+    .frame(maxWidth: .infinity, minHeight: heights.pane, alignment: .topLeading)
+    .accessibilityElement(children: .combine)
   }
 
   /// The pane's ×, left of its scale: the pane goes, its toggle under the chart turns off.
