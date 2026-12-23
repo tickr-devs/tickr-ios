@@ -429,3 +429,43 @@ struct ChartReadStub: APITransport {
     #expect(!chart.hasOlder)
   }
 }
+
+/// A device clock a test moves on by hand.
+final class MovingClock: Sendable {
+  /// A step the bot's clock takes notice of, inside the window its stamps count in, in seconds.
+  static let step = BotClock.windowSeconds / 2
+
+  private let time: Mutex<Date>
+
+  init(_ start: Date) { time = Mutex(start) }
+
+  var now: Date { time.withLock { $0 } }
+
+  func advance(_ seconds: TimeInterval) { time.withLock { $0 += seconds } }
+}
+
+/// The tour holds the demo day on one moment, and the app's copy of the bot's clock stands with it.
+@MainActor
+@Suite(.container, .serialized) struct TourClockTests {
+  @Test func theBotClockStandsWhileTheTourRuns() async throws {
+    let answers = ChartAnswers()
+    let body = try Data(contentsOf: fixturesDir.appending(path: "status-response-v1.json"))
+    answers.answer.withLock { $0 = (ChartAnswers.okStatus, body) }
+    Container.shared.apiClient.register { endpoint in
+      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: ChartReadStub(answers: answers))
+    }
+    let clock = MovingClock(try WireTime("2026-11-16T15:00:00.000Z").date)
+    Container.shared.now.register { { clock.now } }
+    let tour = Tour(enabled: false)
+    Container.shared.tour.register { tour }
+    tour.replay()
+    let model = AppModel()
+    model.connection.tour = true
+    await model.refresh()
+    #expect(model.response != nil)
+    let held = model.botNow
+    clock.advance(MovingClock.step)
+    await model.refresh()
+    #expect(abs(model.botNow.timeIntervalSince(held)) < 1)
+  }
+}
