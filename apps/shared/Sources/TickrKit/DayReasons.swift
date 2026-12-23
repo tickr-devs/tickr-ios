@@ -72,7 +72,7 @@ public struct DayReason: Hashable, Sendable, Identifiable {
         value: String(localized: from == to ? L10n.dayReasonAt(from) : L10n.dayReasonBetween(from, to))))
     }
     if cause.kind != .dayEndNotClean, !cause.occurrences.isEmpty {
-      facts.append(Fact(label: String(localized: L10n.dayReasonTimes), value: cause.occurrences.count.formatted()))
+      facts.append(Fact(label: String(localized: L10n.dayReasonTimes), value: cause.occurrences.count.formatted(.number.locale(Wire.numberLocale))))
     }
     if let seconds = cause.impactSeconds, let label = impactLabel(cause.kind) {
       facts.append(Fact(label: String(localized: label), value: Elapsed.text(seconds: seconds)))
