@@ -55,6 +55,13 @@ import TickrKit
     #expect(glyph.tone == .warning)
   }
 
+  /// A cause that is a sentence already loses its full stop inside "Entries blocked: …." (it read
+  /// "…..").
+  @Test func causeInsideTheSentenceHasOneFullStop() {
+    #expect(EntriesGlyph.clause("The bot is stopped.") == "The bot is stopped")
+    #expect(EntriesGlyph.clause("Pause after a loss") == "Pause after a loss")
+  }
+
   /// The bot sheet says that broker stops stay only while no card in it may sell the positions.
   @Test func stopsStayUnlessACardMaySell() {
     for cards in [CommandDesk.Cards.stop, .entriesAndStop] {
@@ -62,13 +69,6 @@ import TickrKit
       #expect(!cards.keepsStops(open: 1))
     }
     for cards in [CommandDesk.Cards.start, .none] { #expect(cards.keepsStops(open: 1)) }
-  }
-
-  /// A cause that is a sentence already loses its full stop inside "Entries blocked: …." (it read
-  /// "…..").
-  @Test func causeInsideTheSentenceHasOneFullStop() {
-    #expect(EntriesGlyph.clause("The bot is stopped.") == "The bot is stopped")
-    #expect(EntriesGlyph.clause("Pause after a loss") == "Pause after a loss")
   }
 
   @Test func connectionDot() throws {
