@@ -72,16 +72,16 @@ public struct ActionCard: View {
       Group {
         switch press {
         case .tap:
-          Button { Self.act(phase, action) } label: { content.title(in: phase) }
-            .accessibilityLabel(content.title(in: phase))
-            .accessibilityValue(spoken)
-            .buttonStyle(ActionCardTap(content: content, phase: phase))
+          ActionCardTap(content: content, phase: phase, spoken: spoken, action: action)
         case .hold(let seconds):
           ActionCardHold(content: content, phase: phase, seconds: seconds, spoken: spoken, action: action)
         }
       }
-      // Sent or done, the card answers nothing until the screen makes it ready again.
-      .allowsHitTesting(phase == .ready)
+      // Sent, done or dimmed, the button still takes the touch and does nothing with it: one that
+      // let it through gave a finger near its edge to the live button beside it.
+      .background {
+        Color.clear.contentShape(Rectangle()).onTapGesture {}.environment(\.isEnabled, true)
+      }
       if !lineShared {
         ZStack(alignment: .top) {
           content.consequence.commandLine().hidden()
@@ -136,24 +136,6 @@ public struct ActionCard: View {
   }
 }
 
-extension EnvironmentValues {
-  /// Where the screen's commands go now: true while they go to the demo day (its switch on, or
-  /// the tour running), false while they go to the bot. Set at the root of every scene that
-  /// shows hold cards; a hold card lets go when it changes. Unset (nil), a hold card never acts:
-  /// there is no default destination.
-  @Entry public var commandsOnDemo: Bool?
-}
-
-/// A tap card: the face, pressed while the finger or the pointer is down.
-private struct ActionCardTap: ButtonStyle {
-  let content: ActionCardContent
-  let phase: ActionCard.Phase
-
-  func makeBody(configuration: Configuration) -> some View {
-    ActionCardFace(content: content, phase: phase, pressed: configuration.isPressed, progress: 0)
-  }
-}
-
 /// A hold card. The action runs once the press has lasted `seconds`; released early, or moved
 /// further than `Tokens.Hold.slop`, it is cancelled and nothing runs.
 private struct ActionCardHold: View {
@@ -168,10 +150,11 @@ private struct ActionCardHold: View {
   @State private var began = 0
   @State private var completed = 0
   @State private var refusals = 0
+  /// Where the card stands, for a hold meant for another card (`HoldGuard`).
+  @State private var place = HoldPlace()
   /// The refused hold's amber fill is draining.
   @State private var refused = false
   @State private var refusalNotice = Container.shared.holdRefusals()
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let content: ActionCardContent
   let phase: ActionCard.Phase
   let seconds: Double
@@ -179,24 +162,15 @@ private struct ActionCardHold: View {
   let action: () -> Void
 
   var body: some View {
-    // The animator's closure is Sendable: it takes the setting's value, not the view's property.
-    let still = reduceMotion
-    return ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress, refused: refused)
-      // A refused hold shakes the card, once (none with Reduce Motion).
-      .keyframeAnimator(initialValue: CGFloat.zero, trigger: refusals) { view, x in
-        view.offset(x: still ? 0 : x)
-      } keyframes: { _ in
-        let step = Tokens.Hold.refuseSeconds / Double(Tokens.Hold.refuseShake.count)
-        let shake = Tokens.Hold.refuseShake
-        KeyframeTrack {
-          LinearKeyframe(shake[0], duration: step)
-          LinearKeyframe(shake[1], duration: step)
-          LinearKeyframe(shake[2], duration: step)
-          LinearKeyframe(shake[3], duration: step)
-          LinearKeyframe(shake[4], duration: step)
-        }
-      }
+    ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress, refused: refused)
+      .modifier(RefusedShake(refusals: refusals))
+      // Dimmed or waiting, the card keeps the finger: only the look and VoiceOver know it is off.
+      .environment(\.isEnabled, enabled)
       .holdPress(count)
+      .environment(\.isEnabled, true)
+      .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place.moved(to: $0) }
+      .onAppear { place.settle() }
+      .onChange(of: enabled && phase == .ready) { place.settle() }
       .focusable(enabled && phase == .ready)
       .holdKeys([.space, .return], count)
       .accessibilityElement(children: .ignore)
@@ -227,13 +201,15 @@ private struct ActionCardHold: View {
   }
 
   /// The shared hold: the fill runs while held, and the action runs once at its end (the card
-  /// then waits for the screen's new phase).
+  /// then waits for the screen's new phase). A hold meant for another card (`HoldGuard`) runs no
+  /// fill; held to its end the card shakes, so the person knows that nothing was sent.
   private var count: HoldCount {
     HoldCount(seconds: seconds, enabled: enabled && phase == .ready, progress: $progress, holding: $holding,
-      began: {
+      accepts: { place.allows() }, touched: { place.touched() }, ignored: { refuse() }, began: {
         began += 1
         holdOnDemo = onDemo
       }, action: {
+        place.held()
         if let cause = ActionCard.fakesRefusal(Self.fakeRefusalAsked, onDemo: onDemo) ? .switched
           : ActionCard.actAfterHold(phase, began: holdOnDemo, now: onDemo, action) {
           refuse(cause)
@@ -252,136 +228,12 @@ private struct ActionCardHold: View {
   #endif
 
   /// Held to the end and nothing sent: the fill turns amber and drains back as the card shakes,
-  /// the window's notice says why, and the card is ready to hold again.
-  private func refuse(_ cause: HoldRefusal.Cause) {
+  /// the window's notice says why where there is a `cause`, and the card is ready to hold again.
+  private func refuse(_ cause: HoldRefusal.Cause? = nil) {
     refusals += 1
     refused = true
-    refusalNotice.report(cause)
-    var still = Transaction()
-    still.disablesAnimations = true
-    withTransaction(still) { progress = 1 }
-    withAnimation(.easeOut(duration: Tokens.Hold.refuseSeconds)) {
-      progress = 0
-    } completion: {
-      refused = false
-    }
-  }
-}
-
-/// How an action card's button looks in each state.
-private struct ActionCardFace: View {
-  @Environment(\.isEnabled) private var enabled
-  @Environment(\.commandNote) private var note
-  @Environment(\.commandNoteKept) private var kept
-  @Environment(\.commandRest) private var rest
-  @Environment(\.commandAsking) private var asking
-  let content: ActionCardContent
-  let phase: ActionCard.Phase
-  let pressed: Bool
-  let progress: CGFloat
-  /// A refused hold drains in warning amber.
-  var refused = false
-
-  var body: some View {
-    // As tall as its tallest state from the start: a card that grew or shrank once pressed would
-    // bring the card below it, ready to be held, under the finger.
-    ZStack(alignment: .leading) {
-      ForEach(ActionCard.Phase.allCases, id: \.self) { other in
-        words(other, line: content.line(in: other, holding: false)).hidden()
-      }
-      if let kept { words(.ready, line: .refused(Text(verbatim: kept))).hidden() }
-      words(phase, line: line)
-    }
-    .font(Tokens.Buttons.title)
-    .modifier(ButtonFace(look: .glass(content.tone), pressed: pressed, enabled: enabled, answers: phase == .ready,
-      fills: true, progress: progress, refused: refused))
-  }
-
-  private func words(_ phase: ActionCard.Phase, line: ButtonLine?) -> some View {
-    ButtonWords(look: .glass(content.tone), tone: tone, enabled: enabled, waiting: phase == .loading && !asking,
-      held: progress > 0, line: line) {
-      Image(systemName: symbol)
-    } title: {
-      content.title(in: phase).contentTransition(.opacity)
-    }
-  }
-
-  /// Why the last press was not carried out, until the next one.
-  private var refusal: String? { phase == .ready && !pressed ? note : nil }
-
-  private var line: ButtonLine? {
-    if let refusal { return .refused(Text(verbatim: refusal)) }
-    if phase == .ready, !enabled, let rest { return .plain(Text(rest.text)) }
-    return content.line(in: phase, holding: pressed)
-  }
-
-  private var tone: Tone { phase == .done ? .profit : refusal != nil ? .warning : content.tone }
-
-  /// The command's symbol; a lock while the device asks the owner; a checkmark when done; an
-  /// exclamation mark after a refusal.
-  private var symbol: String {
-    switch phase {
-    case .loading: Symbols.ownerAsked
-    case .done: Symbols.done
-    case .ready: refusal != nil ? Symbols.refused : content.symbol
-    }
-  }
-}
-
-// MARK: - what a command's place tells its button
-
-extension EnvironmentValues {
-  /// Set by `SharedLineCards`: the cards inside leave their line to the group's one line.
-  @Entry var commandLineShared = false
-  /// Set by `FollowedCard`: why the last press was not carried out, and the words of the one before,
-  /// whose room the button keeps until the new press ended (`CommandDesk.keptNote`).
-  @Entry var commandNote: String?
-  @Entry var commandNoteKept: String?
-  /// Set by `FollowedCard` while the device asks the owner: nothing is sent yet.
-  @Entry var commandAsking = false
-  /// Why the command is off (`commandOff`).
-  @Entry var commandRest: CommandRest?
-}
-
-public extension View {
-  /// The screen writes the command's line itself, beside the button instead of under it.
-  func commandLineBeside() -> some View { environment(\.commandLineShared, true) }
-
-  /// Switches the command off while `off`, its button saying why (nil: the screen says it already).
-  func commandOff(_ off: Bool, _ reason: CommandRest?) -> some View {
-    disabled(off).environment(\.commandRest, off ? reason : nil)
-  }
-}
-
-extension Text {
-  /// The line under a command button: what it does.
-  func commandLine() -> some View {
-    font(Tokens.Buttons.line)
-      .foregroundStyle(Palette.textSecondary)
-      .multilineTextAlignment(.center)
-      .fixedSize(horizontal: false, vertical: true)
-      .contentTransition(.opacity)
-      .frame(idealWidth: Tokens.Buttons.lineIdeal, maxWidth: .infinity)
-  }
-}
-
-/// Commands that share one line under them, for a pair with the same consequence (Pause entries and
-/// Stop the bot both leave the positions' stops at the broker). What each waits for, and why its last
-/// press was not carried out, stand in its own button.
-public struct SharedLineCards<Cards: View>: View {
-  let line: LocalizedStringResource
-  let cards: Cards
-
-  public init(_ line: LocalizedStringResource, @ViewBuilder cards: () -> Cards) {
-    self.line = line
-    self.cards = cards()
-  }
-
-  public var body: some View {
-    VStack(spacing: Tokens.Buttons.lineGap) {
-      cards.environment(\.commandLineShared, true)
-      Text(line).commandLine()
-    }
+    if let cause { refusalNotice.report(cause) }
+    RefusedShake.drain($progress, $refused)
   }
 }
 
