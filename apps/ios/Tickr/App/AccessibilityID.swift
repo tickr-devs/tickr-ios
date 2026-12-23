@@ -39,3 +39,7 @@ enum AccessibilityID {
   /// The Chart top bar's button that opens the "Chart options" sheet (landscape only).
   static let chartOptions = "chart.options"
 }
+
+func warningTrial() {
+  let unused = 1
+}
