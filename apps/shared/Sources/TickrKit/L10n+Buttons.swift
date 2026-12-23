@@ -43,6 +43,17 @@ extension L10n {
   static var buttonCancel: LocalizedStringResource {
     LocalizedStringResource("kit.button.cancel", defaultValue: "Cancel", bundle: bundle)
   }
+  static var buttonMissedTap: LocalizedStringResource {
+    LocalizedStringResource("kit.button.missedTap",
+      defaultValue: "Not counted: the buttons had just moved. Tap again.", bundle: bundle)
+  }
+  static var buttonMissedHold: LocalizedStringResource {
+    LocalizedStringResource("kit.button.missedHold",
+      defaultValue: "Not counted: the buttons had just moved. Hold again.", bundle: bundle)
+  }
+  static var buttonMissedLong: LocalizedStringResource {
+    LocalizedStringResource("kit.button.missedLong", defaultValue: "Not counted: tap it briefly.", bundle: bundle)
+  }
   static var buttonRefusedSwitched: LocalizedStringResource {
     LocalizedStringResource("kit.button.refusedSwitched",
       defaultValue: "Not sent: the screen switched between the demo day and your bot. Hold again to send.", bundle: bundle)
@@ -110,6 +121,14 @@ public enum ButtonText {
     switch cause {
     case .switched: L10n.buttonRefusedSwitched
     case .unwired: L10n.buttonRefusedUnwired
+    }
+  }
+  /// Under a button whose press did not count, for a moment.
+  public static func missed(_ reason: PressMiss) -> LocalizedStringResource {
+    switch reason {
+    case .movedTap: L10n.buttonMissedTap
+    case .movedHold: L10n.buttonMissedHold
+    case .long: L10n.buttonMissedLong
     }
   }
 }

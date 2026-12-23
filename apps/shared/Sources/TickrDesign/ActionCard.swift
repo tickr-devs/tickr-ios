@@ -58,6 +58,8 @@ public struct ActionCard: View {
   @Environment(\.isEnabled) private var enabled
   @Environment(\.commandNote) private var note
   @Environment(\.commandRest) private var rest
+  @Environment(\.sharedMiss) private var sharedMiss
+  @State private var missed: MissedPress?
 
   /// - Parameters:
   ///   - title: the command, as "Stop the bot".
@@ -88,10 +90,11 @@ public struct ActionCard: View {
       Group {
         switch press {
         case .tap:
-          ActionCardTap(content: content, phase: phase, spoken: spoken, afterHold: afterHold, action: action)
+          ActionCardTap(content: content, phase: phase, spoken: spoken, afterHold: afterHold, miss: miss,
+            action: action)
         case .hold(let seconds):
           ActionCardHold(content: content, phase: phase, seconds: seconds, spoken: spoken, afterHold: afterHold,
-            action: action)
+            miss: miss, action: action)
         }
       }
       // Sent, done or dimmed, the button still takes the touch and does nothing with it: one that
@@ -100,16 +103,25 @@ public struct ActionCard: View {
         Color.clear.contentShape(Rectangle()).onTapGesture {}.environment(\.isEnabled, true)
       }
       if !lineShared {
-        ZStack(alignment: .top) {
-          content.consequence.commandLine().hidden()
-          content.doneLine.commandLine().hidden()
-          (phase == .done ? content.doneLine : content.consequence).commandLine()
-        }
+        CommandLine(text: phase == .done ? content.doneLine : content.consequence,
+          done: phase == .done ? content.consequence : content.doneLine, misses: misses, missed: $missed)
         // The button's value already says it.
         .accessibilityHidden(true)
       }
     }
     .animation(Tokens.Motion.quick, value: phase)
+    // The press after it counted: the line no longer says that one did not.
+    .onChange(of: phase) { miss(nil) }
+  }
+
+  /// Says why a press did not count (nil: no longer), in the line under the button or in the group's one line.
+  private func miss(_ press: MissedPress?) {
+    if let sharedMiss { sharedMiss.wrappedValue = press } else { missed = press }
+  }
+
+  /// The reasons a press on this button can be missed for.
+  private var misses: [PressMiss] {
+    (press == .tap ? [.movedTap] : [.movedHold]) + (afterHold == .takesShortTap ? [.long] : [])
   }
 
   /// What VoiceOver reads after the title: how the command stands, else what it does.
@@ -178,6 +190,8 @@ private struct ActionCardHold: View {
   let seconds: Double
   let spoken: Text
   let afterHold: ActionCard.AfterHold
+  /// Says why a hold did not count.
+  let miss: (MissedPress) -> Void
   let action: () -> Void
 
   var body: some View {
@@ -227,7 +241,10 @@ private struct ActionCardHold: View {
   private var count: HoldCount {
     HoldCount(seconds: seconds, enabled: enabled && phase == .ready, progress: $progress, holding: $holding,
       accepts: { place.allows(afterHold) }, touched: { place.touched(down: $0) }, keyed: { place.keyed() },
-      ignored: { refuse() }, began: {
+      ignored: {
+        refuse()
+        miss(MissedPress(place, held: true))
+      }, began: {
         began += 1
         holdOnDemo = onDemo
       }, action: {
