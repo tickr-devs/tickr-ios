@@ -8,10 +8,8 @@ import Testing
 @Suite("Explain a symbol")
 struct ExplainModelTests {
   static let base = APIClient.Endpoint(baseURL: URL(string: "http://127.0.0.1:8776")!)
-  /// How long the slow first read takes, ignoring cancellation, in milliseconds.
-  static let slowMilliseconds = 200
-  /// Longer than the slow read, so its late answer has arrived before the checks.
-  static let settleMilliseconds = 400
+  /// Time for a late answer to show, were it not dropped, in milliseconds.
+  static let settleMilliseconds = 200
 
   /// The decisions fixture as if it were recorded on `day` (and for `symbol` when given).
   static func decisions(day: String, symbol: String? = nil) throws -> DecisionsV1 {
@@ -26,17 +24,20 @@ struct ExplainModelTests {
   func oldDayDropped() async throws {
     let old = try Self.decisions(day: "2026-11-13")
     let new = try Self.decisions(day: "2026-11-16")
+    let gate = AnswerGate()
     let model = ExplainModel { _, _, day in
       if day.text == old.day.text {
         // A server that answers late whatever the app does: the cancelled read still returns.
-        try? await Task.sleep(for: .milliseconds(Self.slowMilliseconds))
+        await gate.pass()
         return old
       }
       return new
     }
     model.load(symbol: old.symbol, day: old.day, endpoint: Self.base)
+    await gate.reached()
     model.load(symbol: new.symbol, day: new.day, endpoint: Self.base)
     await model.settle()
+    gate.release()
     try await Task.sleep(for: .milliseconds(Self.settleMilliseconds))
     #expect(model.request == ExplainModel.Request(symbol: new.symbol, day: new.day))
     #expect(model.decisions?.day == new.day)
@@ -56,12 +57,15 @@ struct ExplainModelTests {
   @Test("Cancelling stops the read and forgets its answer")
   func cancelForgets() async throws {
     let answer = try Self.decisions(day: "2026-11-16")
+    let gate = AnswerGate()
     let model = ExplainModel { _, _, _ in
-      try? await Task.sleep(for: .milliseconds(Self.slowMilliseconds))
+      await gate.pass()
       return answer
     }
     model.load(symbol: answer.symbol, day: answer.day, endpoint: Self.base)
+    await gate.reached()
     model.cancel()
+    gate.release()
     try await Task.sleep(for: .milliseconds(Self.settleMilliseconds))
     #expect(model.request == nil)
     #expect(model.decisions == nil)
