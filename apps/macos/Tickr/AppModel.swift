@@ -485,6 +485,8 @@ public final class AppModel {
 
   /// The live day, with a status the app can trust (read without error and not stale).
   public var isCurrent: Bool { isLive && standingStatus != nil }
+  /// The bot runs and may buy: only then an empty list of positions waits for a setup.
+  public var waitsForSetup: Bool { isCurrent && status?.botState == .running && status?.entryBlock == nil }
 
   /// Today's trading as the Trades calendar's today tile marks it: a change (a trade closed, a
   /// position opened or closed) is one pulse of the tile; nil without a status.

@@ -654,8 +654,10 @@ extension LiveFlowCard {
 
   /// The stop line's figures: an open position whose stop does not protect it first (the status
   /// is newer than the flow), else the day's stops, one per trade, against the trades bought; nil
-  /// before any buy.
+  /// before any buy and while today's status is not current.
   fileprivate var stopLine: FunnelStops? {
+    // Nothing of the positions and stops of a bot that is silent, as on the iPhone.
+    guard model.isCurrent || !model.isLive else { return nil }
     // A position the bot is selling is left out: its stop is off on purpose.
     let status = model.isLive ? model.status : nil
     let open = (status.map { status in Board.positions(status).filter { !status.isClosing($0.symbol) } } ?? [])
@@ -1339,11 +1341,11 @@ private struct EmptyPositions: View {
           if model.isCurrent, let block = model.status?.entryBlock {
             // Paused, stopped or closed for entries: the bot's reason, as on the iPhone.
             Text(verbatim: ApiText.entryBlock(block))
-          } else if model.isCurrent {
+          } else if model.waitsForSetup {
             Text(L10n.Position.waitingForSetup)
           } else if model.isLive {
-            // Without a status of now nobody waits for a setup: what the bot's state is, as the
-            // headline says it.
+            // Without a status of now, or with a bot that does not run, nobody waits for a setup:
+            // what the bot's state is, as the headline says it.
             if model.dayKnown { Text(verbatim: model.headline.text) }
           } else {
             Text(L10n.Position.closedThisDay(model.shownTradeCount))
