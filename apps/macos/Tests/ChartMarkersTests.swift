@@ -204,4 +204,16 @@ struct ChartMarkersTests {
     let flat = [Candle(start: start, end: start.addingTimeInterval(60), open: 5, high: 5, low: 5, close: 5, volume: 1)]
     #expect(CandleChart.extremeTags(flat, in: flat.indices).count == 1)
   }
+
+  @Test("The price's tag follows the bid by itself; the chart is drawn again only a step later")
+  func priceTagFollowsTheBid() {
+    let price = AxisTag(value: 22.16, text: "22.16", color: .clear, isPrice: true)
+    #expect(price.following(22.26).value == 22.26)
+    #expect(price.following(22.26).text == Money.price(22.26))
+    #expect(price.following(nil).value == 22.16)
+    #expect(AxisTag(value: 21, text: "21.00", color: .clear).following(22.26).value == 21)
+    #expect(CandleChart.priceStep(22.26) != CandleChart.priceStep(22.16))
+    #expect(CandleChart.priceStep(22.26) == CandleChart.priceStep(22.261))
+    #expect(CandleChart.priceStep(nil) == nil && CandleChart.priceStep(22.26) != nil)
+  }
 }

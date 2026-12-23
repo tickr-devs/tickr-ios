@@ -17,8 +17,11 @@ struct CandleChart: View {
   let decisions: [DecisionMark]
   let live: Bool
   /// The live bid of the symbol (GET /quotes) while the live day is shown: the price tag sits at it
-  /// instead of the last closed candle's close, as the price above the chart does.
+  /// instead of the last closed candle's close, as the price above the chart does. The chart is
+  /// drawn again only once it has moved by a step (`priceStep`); the tag itself reads `currentPrice`.
   var livePrice: Double?
+  /// The same bid as it is now, read by the tag alone, so a new bid moves the tag and not the chart.
+  var currentPrice: @MainActor () -> Double? = { nil }
   /// When the forming candle closes, counted down under the last price; nil when no candle forms.
   var closesAt: Date?
   /// How far the bot's clock is ahead of this Mac's (`AppModel.botClockOffset`): `closesAt` is
@@ -408,7 +411,7 @@ struct CandleChart: View {
     var tags = levels.map { AxisTag(value: $0.price, text: Money.price($0.price), color: $0.color) }
     if let last = candles.last {
       let price = livePrice ?? last.close
-      tags.append(AxisTag(value: price, text: Money.price(price), color: color(last), closesAt: closesAt))
+      tags.append(AxisTag(value: price, text: Money.price(price), color: color(last), isPrice: true, closesAt: closesAt))
     }
     // A high or low next to a plate (the last price at the day's high) would sit under it.
     let span = priceScale
@@ -1187,10 +1190,18 @@ struct AxisTag: Identifiable {
   let color: Color
   /// Plain text after a short leader (the high and low on screen), not a coloured plate.
   var plain = false
+  /// The last price's tag, which follows the live bid.
+  var isPrice = false
   /// When the forming candle closes: the last price's tag counts down to it on a plate under it.
   var closesAt: Date?
 
   var id: String { "\(value) \(text)" }
+
+  /// The last price's tag at `price`, the bid now; any other tag, or without a bid, as it is.
+  func following(_ price: Double?) -> AxisTag {
+    guard isPrice, let price else { return self }
+    return AxisTag(value: price, text: Money.price(price), color: color, isPrice: true, closesAt: closesAt)
+  }
 }
 
 /// The time axis every pane shares (same domain, window and pointer), the pointer's hover in the
@@ -1230,7 +1241,7 @@ private struct SharedAxis: ViewModifier {
       .chartOverlay { proxy in
         ZStack {
           if pane == .price { chart.markPlates(proxy) }
-          AxisTags(tags: tags, proxy: proxy, botClockOffset: chart.botClockOffset)
+          AxisTags(tags: tags, proxy: proxy, botClockOffset: chart.botClockOffset, currentPrice: chart.currentPrice)
           Crosshair(pointer: pointer, plot: chart.plot, pane: pane, showsTime: showsTime, proxy: proxy,
             marks: { chart.pointedMarks(pane, $0) })
         }
@@ -1325,14 +1336,17 @@ private struct AxisTags: View {
   let proxy: ChartProxy
   /// How far the bot's clock is ahead of this Mac's, for the forming candle's countdown.
   let botClockOffset: TimeInterval
+  /// The live bid now (`CandleChart.currentPrice`): read here, so it redraws the tags alone.
+  let currentPrice: @MainActor () -> Double?
 
   var body: some View {
+    let price = currentPrice()
     GeometryReader { geometry in
       if let plotFrame = proxy.plotFrame {
         let plot = geometry[plotFrame]
         let frame = plot.intersection(CGRect(origin: .zero, size: geometry.size))
         if !frame.isNull {
-          let placed = Self.placed(tags, proxy: proxy, height: plot.height)
+          let placed = Self.placed(tags.map { $0.following(price) }, proxy: proxy, height: plot.height)
           let x = frame.maxX + CandleChart.axisLabelWidth / 2 + Tokens.Space.xs
           ForEach(placed, id: \.tag.id) { item in
             Group {
@@ -1743,12 +1757,23 @@ extension Candle {
 /// read (about once a second while live), which built the whole chart again with its candles and
 /// studies: about half a core with the chart open and nothing changing (Instruments, 2026-11-15).
 extension CandleChart: @MainActor Equatable {
+  /// Steps in one e-fold of the price: a step is a thousandth of the price, a point or two on the
+  /// scale, so the scale's labels and the high and low keep clear of the price's tag.
+  private static let stepsPerFold = 1_000.0
+
+  /// The step a live bid lies in; the chart is drawn again when the bid enters another one.
+  static func priceStep(_ price: Double?) -> Int? {
+    guard let price, price > 0 else { return nil }
+    return Int((log(price) * stepsPerFold).rounded())
+  }
+
   static func == (lhs: CandleChart, rhs: CandleChart) -> Bool {
     lhs.plot.revision == rhs.plot.revision && lhs.plot.range == rhs.plot.range
       && lhs.plot.starts == rhs.plot.starts && lhs.lines == rhs.lines && lhs.live == rhs.live
       && lhs.viewport == rhs.viewport && lhs.closesAt == rhs.closesAt && lhs.botClockOffset == rhs.botClockOffset
       && lhs.marks.map(\.key) == rhs.marks.map(\.key)
       && lhs.levels.map(\.key) == rhs.levels.map(\.key)
+      && priceStep(lhs.livePrice) == priceStep(rhs.livePrice)
       && lhs.decisions.map(\.key) == rhs.decisions.map(\.key)
   }
 }
