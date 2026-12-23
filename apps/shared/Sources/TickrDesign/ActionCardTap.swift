@@ -23,7 +23,7 @@ struct ActionCardTap: View {
       })
       .modifier(RefusedShake(refusals: refusals))
       .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place.moved(to: $0) }
-      .onAppear { place.settle() }
+      .onAppear { place.appeared() }
       .onChange(of: enabled && phase == .ready) { place.settle() }
       #if os(iOS)
       .sensoryFeedback(.warning, trigger: refusals)

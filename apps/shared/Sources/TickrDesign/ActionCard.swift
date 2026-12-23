@@ -152,7 +152,7 @@ private struct ActionCardHold: View {
       .holdPress(count)
       .environment(\.isEnabled, true)
       .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place.moved(to: $0) }
-      .onAppear { place.settle() }
+      .onAppear { place.appeared() }
       .onChange(of: enabled && phase == .ready) { place.settle() }
       .focusable(enabled && phase == .ready)
       .holdKeys([.space, .return], count)
