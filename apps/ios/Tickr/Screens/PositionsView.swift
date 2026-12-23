@@ -53,8 +53,11 @@ struct PositionsView: View {
           .tourTarget(.position)
           .rise()
         } else {
-          PositionChips(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
-            .rise(step: PositionDetail.Order.chips.rawValue)
+          // One position needs no choice: its chip would repeat the card's own title.
+          if positions.count > 1 {
+            PositionChips(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
+              .rise(step: PositionDetail.Order.chips.rawValue)
+          }
           if let position = positions.first(where: { $0.symbol == model.selectedSymbol }) ?? positions.first {
             PositionDetail(position: position, marks: prices.marks[position.symbol])
               .id(position.symbol)
@@ -153,8 +156,8 @@ private struct PositionChips: View {
     return Slots.free(status, limit: limit)
   }
 
-  /// Columns of the chip row: positions and free slots share them equally, so a lone position's
-  /// chip is a third of the row as on the design, never the whole width.
+  /// Columns of the chip row: positions and free slots share them equally, so a
+  /// chip is a third of the row as on the design at most.
   static let columns = 3
   /// Least height of a chip, in points.
   static let chipHeight: CGFloat = 40
