@@ -4,7 +4,7 @@ import TickrKit
 
 /// Risk & account, as the design's board (MacRisk v134): three columns of cards. The room left of
 /// the daily loss limit as a half gauge with whether entries are open, the market's session, and
-/// the planned request budget; the position slots, the configured limits with the last entry's
+/// the planned request budget; the position slots, the configured limits with the last calculated
 /// size, and the broker check with the safety stops; the broker account and the planned
 /// quote-stream health. Every card keeps its own height: the columns are independent, so a short
 /// card is never stretched to a taller neighbour's column or to the window's bottom.
@@ -653,7 +653,7 @@ private struct SlotsCard: View {
 }
 
 /// The configured risk limits (config/bot.toml, read through GET /settings, read only), then how
-/// the last entry was sized, the same block as on the iPhone (`EntrySizingSection`).
+/// the last size was calculated, the same block as on the iPhone (`EntrySizingSection`).
 private struct LimitsCard: View {
   @Environment(AppModel.self) private var model
 

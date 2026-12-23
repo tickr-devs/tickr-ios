@@ -139,7 +139,7 @@ public enum RiskRoomText {
   public static var positions: LocalizedStringResource {
     LocalizedStringResource("kit.riskRoom.positions", defaultValue: "Positions", bundle: L10n.bundle)
   }
-  /// The Risk room card's link to every sizing limit of the last entry, and its popover's title.
+  /// The Risk room card's link to every sizing limit of the last calculated size, and its popover's title.
   public static var limits: LocalizedStringResource {
     LocalizedStringResource("kit.riskRoom.limits", defaultValue: "Limits", bundle: L10n.bundle)
   }
