@@ -133,4 +133,31 @@ extension AppModelTests {
     #expect(asked.reasons == ["Resume entries"])
     #expect(Self.sentCount() == 1)
   }
+  @MainActor @Test("The iPad's check (`protect`) asks only for a live Resume: stopping, closing and an account choice go out unasked")
+  func protectAsksOnlyForWhatLetsTheBotTrade() async throws {
+    let live = try Self.status(environment: "production")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = live }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    let asked = OwnerAsks()
+    model.protect(name: "Face ID") { reason in
+      asked.reasons.append(reason)
+      return false
+    }
+    await model.refreshStatus()
+    let check = try #require(model.ownerCheck)
+    let unasked: [OperatorCommand] = [.entryStop(on: true), .stopBot, .stopBotMode(.closeAndStop), .flattenSymbol("ABCD"),
+      .emergency, .chooseAccount("handle-a")]
+    for command in unasked {
+      #expect(await check(command, "unasked"), "\(command)")
+    }
+    #expect(asked.reasons.isEmpty)
+    #expect(await !check(.entryStop(on: false), "Resume entries"))
+    #expect(await !check(nil, "Start the bot"))
+    #expect(asked.reasons == ["Resume entries", "Start the bot"])
+    let paper = try Self.status(environment: "sandbox")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = paper }
+    await model.refreshStatus()
+    #expect(await check(.entryStop(on: false), "paper"))
+    #expect(asked.reasons.count == 2)
+  }
 }
