@@ -73,8 +73,8 @@ emergency command tiers from the palette's values (`Swatch`) and fails below 4.5
 | `accentFill` / `onAccent` | Primary button fill and its text | `#0B766F` / `#FFFFFF` | `#2DD4BF` / `#04131A` |
 | `sheen` | Light gradient across a filled control (at `Opacity.wash`) | `#FFFFFF` | `#FFFFFF` |
 | `seriesVWAP` | VWAP line | = `warning` | = `warning` |
-| `seriesFastEMA` | EMA 9 line | = `accent` | = `accent` |
-| `seriesSlowEMA` | EMA 20 line | = `highlight` | = `highlight` |
+| `seriesFastEMA` | EMA 9 line | = `highlight` | = `highlight` |
+| `seriesSlowEMA` | EMA 20 line | = `accent` | = `accent` |
 | `seriesATR` / `seriesATRText` | ATR pane | `#EC4899` / `#BE185D` | `#F472B6` / `#F9A8D4` |
 | `cyan` / `cyanText` | Live-flow stage Priced (`PipelineStage.fill`, StageColour.swift) | `#0891B2` / `#0E7490` | `#22D3EE` / `#22D3EE` |
 | `orange` / `orangeText` | Live-flow stage Bought | `#EA580C` / `#C2410C` | `#FB923C` / `#FB923C` |

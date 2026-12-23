@@ -24,7 +24,7 @@ struct ChartTab: View {
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.dynamicTypeSize) private var typeSize
   @State private var chart = Container.shared.chartModel()
-  @State private var lines = CandleChart.Lines()
+  @State private var lines = CandleChart.Lines(kept: .standard)
   @State private var viewport = ChartViewport()
   /// The chart's controls are open in their sheet (landscape only).
   @State private var showsOptions = false
@@ -92,6 +92,7 @@ struct ChartTab: View {
     // status bar (the tab's name stays for VoiceOver). The chart follows the day live, and a
     // vertical pull would compete with the chart's own drags, so there is no pull-to-refresh.
     .tabRoot(.chart)
+    .onChange(of: lines) { _, chosen in chosen.keep(in: .standard) }
     .toolbarVisibility(.hidden, for: .navigationBar)
     // The symbol and the day stay on top as the screen's own bar, right under the status bar.
     .safeAreaBar(edge: .top) {
