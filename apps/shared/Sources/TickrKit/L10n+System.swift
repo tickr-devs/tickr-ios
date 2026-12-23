@@ -101,6 +101,10 @@ public enum SystemText {
     LocalizedStringResource("kit.system.ranByBotStart", defaultValue: "Before the bot started · \(day) · \(time) ET",
       bundle: bundle)
   }
+  /// The same for a job this app does not know.
+  public static func ranByOtherJob(_ day: String, _ time: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.system.ranByOtherJob", defaultValue: "Other job · \(day) · \(time) ET", bundle: bundle)
+  }
   /// Under a failed check that stops the bot from starting: the check that failed.
   public static func willNotStart(_ check: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.system.willNotStart", defaultValue: "Bot will not start: \(check)", bundle: bundle)
