@@ -9,13 +9,11 @@ import TickrKit
   @Test func amountsReadInTheirUnit() {
     #expect(TradingRule.dailyLoss.words(RuleValue(amount: 5000)) == "$5,000")
     #expect(TradingRule.openPositions.words(RuleValue(amount: 20)) == "20")
-    #expect(TradingRule.lossPause.words(RuleValue(amount: 30)) == "30\u{00A0}min")
   }
 
   @Test func aRuleThatIsOffShowsNoAmount() {
     let off = TradingRule.premarket.words(RuleValue(amount: nil, isOn: false))
     #expect(TradingRule.weeklyLoss.words(RuleValue(amount: 0, isOn: false)) == off)
-    #expect(TradingRule.lossPause.words(RuleValue(amount: 30, isOn: false)) == off)
     #expect(TradingRule.premarket.words(RuleValue(amount: nil)) != off)
   }
 

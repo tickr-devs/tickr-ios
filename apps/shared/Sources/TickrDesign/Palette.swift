@@ -186,7 +186,6 @@ public enum Palette {
   public static let ruleSize = Color(light: 0x3B82F6, dark: 0x3B82F6)
   public static let rulePositions = Color(light: 0x6366F1, dark: 0x6366F1)
   public static let ruleStreak = Color(light: 0xF97316, dark: 0xF97316)
-  public static let rulePause = Color(light: 0xF59E0B, dark: 0xF59E0B)
   public static let rulePremarket = Color(light: 0x0EA5E9, dark: 0x0EA5E9)
   public static let ruleRegular = Color(light: 0x22C55E, dark: 0x22C55E)
   public static let ruleAfterHours = Color(light: 0x7C3AED, dark: 0x7C3AED)
