@@ -77,7 +77,7 @@ public struct RegularScreens: View {
       ScreenColumn()
         .navigationTitle(Text(model.section.title))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { RegularToolbar(settings: columns == .detailOnly ? { openSettings(.status) } : nil) }
+        .toolbar { RegularToolbar(settings: gear) }
     }
     .modifier(SidebarOverScreen(over: !roomy))
     .modifier(SettingsOverScreens(shown: $showsSettings, demoDay: demoDay,
@@ -119,6 +119,12 @@ public struct RegularScreens: View {
 
   /// Whether the sidebar fits beside the screens: at its widest, beside the widest least screen.
   private var roomy: Bool { width >= RootView.sidebarMax + RootView.screenMinWidth }
+
+  /// The navigation bar's gear; nil while the sidebar with its own is open.
+  private var gear: (@MainActor () -> Void)? {
+    guard columns == .detailOnly else { return nil }
+    return { openSettings(.status) }
+  }
 
   /// Settings over the screens at a page.
   private func openSettings(_ tab: SettingsTab) {

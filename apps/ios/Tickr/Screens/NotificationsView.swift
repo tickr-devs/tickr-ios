@@ -1,6 +1,7 @@
 import SwiftUI
 import TickrDesign
 import TickrKit
+import TickrScreens
 
 /// Notifications (mockup p-notif: IOSNotif on the iPhone and a narrow iPad window, IPadNotif on a
 /// wide one), pushed from Settings: the shared `NotificationSettingsView` in this app's

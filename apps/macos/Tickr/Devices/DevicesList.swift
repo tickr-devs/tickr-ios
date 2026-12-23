@@ -104,7 +104,7 @@ public struct DevicesList: View {
   private func line(_ device: DeviceCard, own: Bool) -> Text {
     if !own, let active = device.active(now: list.readAt ?? .distantPast) { return Text(active) }
     let facts = [device.system, device.app].compactMap(\.self)
-    return facts.isEmpty ? Text(DeviceText.noDetails) : Text(verbatim: facts.joined(separator: Format.separator))
+    return facts.isEmpty ? Text(DeviceText.noDetails) : Text(verbatim: facts.joined(separator: Format.itemSeparator))
   }
 
   private func fact(_ title: LocalizedStringResource, _ value: String) -> some View {
