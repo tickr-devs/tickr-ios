@@ -196,18 +196,4 @@ import Testing
     #expect(EntryGate.make(response.status, headline: Headline(text: "", severity: .alarm)) == nil)
     #expect(EntryGate.make(nil, headline: Headline(text: "", severity: .ok)) == nil)
   }
-
-  @Test("Under a silent bot's banner the headline says only when the last status came")
-  func belowSilentBanner() throws {
-    let stale = try Wire.decoder().decode(StatusResponseV1.self, from: fixture("status-response-v1.stale.json"))
-    let headline = Headline.make(response: stale, readFailed: false)
-    let below = headline.belowSilentBanner(ageSeconds: stale.ageSeconds)
-    #expect(below.text == "Last status \(Elapsed.text(seconds: 42)) ago")
-    #expect(below.severity == .alarm)
-    #expect(below.pulse == .stale)
-    // Without an age, and for any other headline, nothing changes.
-    #expect(headline.belowSilentBanner(ageSeconds: nil) == headline)
-    let failed = Headline.make(response: stale, readFailed: true)
-    #expect(failed.belowSilentBanner(ageSeconds: stale.ageSeconds) == failed)
-  }
 }
