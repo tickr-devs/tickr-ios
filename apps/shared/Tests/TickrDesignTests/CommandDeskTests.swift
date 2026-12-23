@@ -70,7 +70,7 @@ import TickrKit
     #expect(desk.closeAllRests(sending: .flattenSymbol(symbol), open))
   }
 
-  @Test("Close all rests while the bot has not taken another position's close, and for a moment after it was refused")
+  @Test("Close all rests while another position's close runs, unless it is stuck, and for a moment after it was refused")
   func closeAllWaitsForAnotherClose() throws {
     let desk = CommandDesk()
     let open = try response("running")
@@ -87,6 +87,15 @@ import TickrKit
     let accepted = try JSONDecoder().decode(CommandAcceptedV1.self, from: Data(contentsOf: url))
     desk.queued(close, accepted.command, maxAge: nil)
     #expect(desk.closeAllRests(sending: nil, two))
+    func closing(_ step: String) throws -> StatusResponseV1 {
+      try response("running") { status in
+        let first = (status["positions"] as? [[String: Any]])?.first ?? [:]
+        status["positions"] = [first, first.merging(["symbol": "NEXT"]) { $1 }]
+        status["closes"] = [["symbol": position.symbol, "step": step, "sold_quantity": "0", "since": NSNull()]]
+      }
+    }
+    #expect(try desk.closeAllRests(sending: nil, closing("selling")))
+    #expect(try !desk.closeAllRests(sending: nil, closing("refused")))
     desk.read(try response("running") { status in
       status["recent_commands"] = [["command_id": accepted.command.commandId, "kind": "flatten",
         "requested_at": "2026-11-16T15:00:01.000Z", "processed_at": "2026-11-16T15:00:02.000Z", "outcome": "refused",
