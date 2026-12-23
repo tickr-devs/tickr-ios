@@ -352,16 +352,6 @@ private struct PositionDetail: View {
 private struct LevelsCard: View {
   /// Height of the band drawing, in points.
   static let height: CGFloat = 112
-  /// Room shown above the entry and below the stop, in R, as the design spaces them.
-  static let roomAbove: Decimal = 1.15
-  static let roomBelow: Decimal = 0.55
-  /// Space kept above the highest and below the lowest price when the scale has no R, as a
-  /// fraction of the height.
-  static let inset: CGFloat = 0.12
-  /// Where everything sits when the scale has no range (one price only), as a fraction from the top.
-  static let middle: CGFloat = 0.5
-  /// Room a level's label takes on its side of the line at `largestLabelSize`, in points.
-  static let labelRoom: CGFloat = 20
   /// Width of the price line, in points.
   static let priceLine: CGFloat = 2.4
   /// Largest text size of the level labels: they sit on their lines in a drawing of fixed height,
@@ -377,39 +367,8 @@ private struct LevelsCard: View {
   /// Whether the marks are current; an old last close does not pulse.
   let current: Bool
 
-  /// Entry minus stop, when the stop is below the entry.
-  private var risk: Decimal? {
-    guard let stop, stop < entry else { return nil }
-    return entry - stop
-  }
-
-  /// Highest and lowest price the drawing must show.
-  private var top: Decimal {
-    let room = risk.map { entry + $0 * Self.roomAbove } ?? entry
-    return max(room, marks?.high ?? entry)
-  }
-  private var bottom: Decimal {
-    let room = risk.map { entry - $0 - $0 * Self.roomBelow } ?? min(stop ?? entry, entry)
-    return min(room, marks?.low ?? entry)
-  }
-
-  /// Where `price` sits, as a fraction of the height from the top.
-  private func level(of price: Decimal) -> CGFloat {
-    let range = top - bottom
-    guard range > 0 else { return Self.middle }
-    let share = CGFloat(NSDecimalNumber(decimal: (top - price) / range).doubleValue)
-    let inset = risk == nil ? Self.inset : 0
-    return inset + share * (1 - inset - inset)
-  }
-
-  /// Where `price` sits in a drawing `height` points tall, from its top. A price many R away
-  /// squeezes both levels against an edge: the scale then ends short of that edge, so the label
-  /// there (above the upper level, under the lower one) stays in the card.
-  private func y(of price: Decimal, height: CGFloat) -> CGFloat {
-    let upper = max(entry, stop ?? entry)
-    let above = max(Self.labelRoom - height * level(of: upper), 0)
-    let below = stop.map { max(Self.labelRoom - height * (1 - level(of: min(entry, $0))), 0) } ?? 0
-    return above + level(of: price) * (height - above - below)
+  private var scale: RiskBandScale {
+    RiskBandScale(entry: entry, stop: stop, high: marks?.high, low: marks?.low)
   }
 
   var body: some View {
@@ -432,14 +391,14 @@ private struct LevelsCard: View {
             price(marks, width: width, height: height)
           }
           line(L10n.Positions.entryLevel(Money.price(entry)), color: Palette.textQuaternary,
-            textColor: Palette.textTertiary, y: y(of: entry, height: height), width: width,
-            below: stop.map { $0 > entry } ?? false)
+            textColor: Palette.textTertiary, y: scale.y(of: entry, height: height), width: width,
+            below: !scale.entryIsUpper)
           if let stop {
             // The upper level's label stands on its line and the lower one's hangs under its own, so
             // the two labels never meet, however close the levels are.
             let label = watched ? L10n.Home.stopWatched(Money.price(stop)) : L10n.Positions.stopLevel(Money.price(stop))
             line(label, color: Palette.loss, textColor: Palette.lossText,
-              y: y(of: stop, height: height), width: width, below: stop <= entry)
+              y: scale.y(of: stop, height: height), width: width, below: scale.entryIsUpper)
           }
         }
       }
@@ -462,7 +421,7 @@ private struct LevelsCard: View {
   private func price(_ marks: PositionMarks, width: CGFloat, height: CGFloat) -> some View {
     let points = marks.closes.enumerated().map { index, close in
       CGPoint(x: marks.closes.count > 1 ? width * CGFloat(index) / CGFloat(marks.closes.count - 1) : width,
-        y: y(of: close, height: height))
+        y: scale.y(of: close, height: height))
     }
     let color = current ? Palette.accent : Palette.textQuaternary
     return ZStack(alignment: .topLeading) {

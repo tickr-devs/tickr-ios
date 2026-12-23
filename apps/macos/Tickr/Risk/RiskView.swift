@@ -198,22 +198,18 @@ private struct LossRoomCard: View {
 
   var body: some View {
     Card(L10n.Risk.lossRoom, trailing: {
-      // One view: the header's layout places a title and one accessory, and left the second in
-      // the middle, over the title.
       let gate = RiskEntryGate(model.status, stands: model.standingStatus != nil, rests: model.restsBySchedule)
-      HStack(spacing: Tokens.Space.s) {
-        // How the room works, on hover: profits, open orders, sizing down, the minimum room.
-        Image(systemName: Self.infoSymbol)
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textQuaternary)
-          .plainTip(L10n.Risk.lossRoomNote)
-          .accessibilityLabel(Text(L10n.Risk.lossRoomNote))
-        // Why entries wait or are blocked, in the bot's words, on hover; with no status of now, why
-        // there is none.
-        StatusPill(gate.entriesTitle, tone: gate.tone, live: gate == .allowed, event: gate)
-          .plainTip(model.standingStatus.map { Self.gateCause($0) }
-            ?? model.fetchError ?? model.response?.unavailableCauseText ?? model.headline.text)
-      }
+      // How the room works, on hover: profits, open orders, sizing down, the minimum room.
+      Image(systemName: Self.infoSymbol)
+        .font(Tokens.Typography.annotation)
+        .foregroundStyle(Palette.textQuaternary)
+        .plainTip(L10n.Risk.lossRoomNote)
+        .accessibilityLabel(Text(L10n.Risk.lossRoomNote))
+      // Why entries wait or are blocked, in the bot's words, on hover; with no status of now, why
+      // there is none.
+      StatusPill(gate.entriesTitle, tone: gate.tone, live: gate == .allowed, event: gate)
+        .plainTip(model.standingStatus.map { Self.gateCause($0) }
+          ?? model.fetchError ?? model.response?.unavailableCauseText ?? model.headline.text)
     }, content: {
       VStack(spacing: Tokens.Space.m) {
         if !model.isLive {
@@ -1018,26 +1014,33 @@ private struct AccountCard: View {
     ]
   }
 
-  /// A broker position: symbol, quantity, average and last price, unrealized result; the symbol
-  /// goes above the numbers where one line does not hold them whole.
-  private func positionRow(_ position: AccountPositionV1) -> some View {
-    ViewThatFits(in: .horizontal) {
+  /// A broker row's two halves on one line, or the second under the first where one line does not
+  /// hold both whole. There the parts of a half that is wider than the card take more lines, each
+  /// part whole (a time or "Stop loss" never breaks inside).
+  private func brokerRow<Leading: View, Trailing: View>(
+    @ViewBuilder _ leading: () -> Leading, @ViewBuilder trailing: () -> Trailing
+  ) -> some View {
+    let (leading, trailing) = (leading(), trailing())
+    return ViewThatFits(in: .horizontal) {
       HStack(spacing: Tokens.Space.s) {
-        SymbolText(position.symbol).fontWeight(.bold)
+        leading
         Spacer()
-        positionNumbers(position)
+        trailing
       }
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        SymbolText(position.symbol).fontWeight(.bold)
-        positionNumbers(position)
+        ChipFlow(spacing: Tokens.Space.s) { leading }
+        ChipFlow(spacing: Tokens.Space.s) { trailing }
           .frame(maxWidth: .infinity, alignment: .trailing)
       }
     }
     .font(Tokens.Typography.calloutMono)
   }
 
-  private func positionNumbers(_ position: AccountPositionV1) -> some View {
-    HStack(spacing: Tokens.Space.s) {
+  /// A broker position: symbol, then quantity, average and last price, unrealized result.
+  private func positionRow(_ position: AccountPositionV1) -> some View {
+    brokerRow {
+      SymbolText(position.symbol).fontWeight(.bold)
+    } trailing: {
       Text(verbatim: position.quantity.text)
       Text(verbatim: position.avgPrice.map { Money.price($0.value) } ?? Format.missing)
         .foregroundStyle(Palette.textTertiary)
@@ -1045,39 +1048,16 @@ private struct AccountCard: View {
       Text(verbatim: position.unrealizedPlUsd.map { Money.signedUSD($0.value) } ?? Format.missing)
         .foregroundStyle(position.unrealizedPlUsd.map { Palette.result($0.value) } ?? Palette.textQuaternary)
     }
-    .fixedSize()
   }
 
-  /// An open order at the broker: symbol, side, type, quantity, its price and status, on two lines
-  /// like a fill where one does not hold them whole.
+  /// An open order at the broker: symbol, side, type, quantity, then its price and status.
   private func orderRow(_ order: AccountOrderV1) -> some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Tokens.Space.s) {
-        orderAsked(order)
-        Spacer()
-        orderStands(order)
-      }
-      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        orderAsked(order)
-        orderStands(order)
-          .frame(maxWidth: .infinity, alignment: .trailing)
-      }
-    }
-    .font(Tokens.Typography.calloutMono)
-  }
-
-  private func orderAsked(_ order: AccountOrderV1) -> some View {
-    HStack(spacing: Tokens.Space.s) {
+    brokerRow {
       SymbolText(order.symbol).fontWeight(.bold)
       Text(verbatim: ApiText.orderSide(order.side))
       Text(verbatim: ApiText.orderType(order.type))
       Text(verbatim: order.quantity.text)
-    }
-    .fixedSize()
-  }
-
-  private func orderStands(_ order: AccountOrderV1) -> some View {
-    HStack(spacing: Tokens.Space.s) {
+    } trailing: {
       if let price = order.stopPrice ?? order.limitPrice {
         Text(verbatim: Money.price(price.value))
       }
@@ -1086,46 +1066,19 @@ private struct AccountCard: View {
         Badge(L10n.Risk.notOurs, color: Palette.warningText)
       }
     }
-    .fixedSize()
   }
 
-  /// A fill: its time, symbol, side, type and quantity, then its price and fees. On one line when
-  /// it fits; else the order on the first line and price and fees on the second, each part whole
-  /// (a time or "Stop loss" never breaks inside).
+  /// A fill: its time, symbol, side, type and quantity, then its price at its tick (two decimals
+  /// from $1, four below; the exact fill stays in the records) and its fees.
   private func fillRow(_ fill: AccountFillV1) -> some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Tokens.Space.s) {
-        fillOrder(fill)
-        Spacer()
-        fillMoney(fill)
-      }
-      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        fillOrder(fill)
-        HStack(spacing: Tokens.Space.s) {
-          Spacer()
-          fillMoney(fill)
-        }
-      }
-    }
-    .font(Tokens.Typography.calloutMono)
-  }
-
-  private func fillOrder(_ fill: AccountFillV1) -> some View {
-    HStack(spacing: Tokens.Space.s) {
+    brokerRow {
       Text(verbatim: Format.marketTime(fill.filledAt?.date))
         .foregroundStyle(Palette.textTertiary)
       SymbolText(fill.symbol).fontWeight(.bold)
       Text(verbatim: ApiText.orderSide(fill.side))
       Text(verbatim: ApiText.orderType(fill.type))
       Text(verbatim: fill.quantity.text)
-    }
-    .fixedSize()
-  }
-
-  /// The price at its tick (two decimals from $1, four below); the exact fill stays in the
-  /// records, the screen shows what a price reads as everywhere else. Then the fees.
-  private func fillMoney(_ fill: AccountFillV1) -> some View {
-    HStack(spacing: Tokens.Space.s) {
+    } trailing: {
       Text(verbatim: (fill.exactPrice ?? fill.price).map { Money.price($0.value) } ?? Format.missing)
       Text(verbatim: fill.feesUsd.map { Money.usd($0.value) } ?? Format.missing)
         .foregroundStyle(Palette.warningText)
@@ -1133,7 +1086,6 @@ private struct AccountCard: View {
         Badge(L10n.Risk.notOurs, color: Palette.warningText)
       }
     }
-    .fixedSize()
   }
 
   private var empty: some View { nothing(Text(L10n.Risk.none)) }

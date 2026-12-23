@@ -311,6 +311,7 @@ extension DynamicTypeSize {
 /// beside it, both broke their words letter by letter ("PASSE D", "EN-TORN O").
 /// A control marked `cardControlYields()` (a line of facts, not a button) goes under the title
 /// whenever it does not fit whole beside it, so it never squeezes the title.
+/// Several controls (a note's icon and a state) stand in one row, as one control.
 public struct CardHeaderLayout: Layout {
   let spacing: CGFloat
   let beside: Bool
@@ -345,20 +346,47 @@ public struct CardHeaderLayout: Layout {
       return Sizes(title: subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)) ?? .zero,
         control: .zero, titleWidth: width, controlWidth: nil)
     }
-    let ideal = subviews[1].sizeThatFits(.unspecified)
+    let ideal = controls(nil, subviews)
     let titleIdeal = subviews[0].sizeThatFits(.unspecified).width
     if let width, Self.controlGoesUnder(
       width: width, titleIdeal: titleIdeal, controlIdeal: ideal.width, spacing: spacing,
-      yields: subviews[1][CardControlYields.self]) {
-      let control = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil))
+      yields: subviews.dropFirst().contains { $0[CardControlYields.self] }) {
+      let control = controls(width, subviews)
       let title = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
       return Sizes(title: title, control: control, titleWidth: width, controlWidth: width, under: true)
     }
     let controlWidth = ideal.width
-    let control = subviews[1].sizeThatFits(ProposedViewSize(width: controlWidth, height: nil))
+    let control = controls(controlWidth, subviews)
     let titleWidth = width.map { max($0 - control.width - spacing, 0) }
     let title = subviews[0].sizeThatFits(ProposedViewSize(width: titleWidth, height: nil))
     return Sizes(title: title, control: control, titleWidth: titleWidth, controlWidth: controlWidth)
+  }
+
+  /// What each control is offered in a row `width` wide: its ideal width, and the last one what the
+  /// others leave.
+  private func offers(_ width: CGFloat?, _ subviews: Subviews) -> [CGFloat?] {
+    let others = subviews.dropFirst().dropLast().map { $0.sizeThatFits(.unspecified).width }
+    let taken = others.reduce(0) { $0 + $1 + spacing }
+    return others + [width.map { max($0 - taken, 0) }]
+  }
+
+  /// The size of the controls' row in `width`; nil: their ideal size.
+  private func controls(_ width: CGFloat?, _ subviews: Subviews) -> CGSize {
+    let sizes = zip(subviews.dropFirst(), offers(width, subviews)).map { control, offer in
+      control.sizeThatFits(ProposedViewSize(width: offer, height: nil))
+    }
+    return CGSize(width: sizes.map(\.width).reduce(0, +) + spacing * CGFloat(max(sizes.count - 1, 0)),
+      height: sizes.map(\.height).max() ?? 0)
+  }
+
+  private func place(_ subviews: Subviews, at origin: CGPoint, width: CGFloat?, height: CGFloat) {
+    var x = origin.x
+    for (control, offer) in zip(subviews.dropFirst(), offers(width, subviews)) {
+      let proposal = ProposedViewSize(width: offer, height: nil)
+      let size = control.sizeThatFits(proposal)
+      control.place(at: CGPoint(x: x, y: origin.y + (height - size.height) / 2), proposal: proposal)
+      x += size.width + spacing
+    }
   }
 
   public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -378,12 +406,12 @@ public struct CardHeaderLayout: Layout {
     subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: s.titleWidth, height: nil))
     guard subviews.count > 1 else { return }
     if s.under {
-      subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.minY + s.title.height + spacing),
-        proposal: ProposedViewSize(width: s.controlWidth, height: nil))
+      place(subviews, at: CGPoint(x: bounds.minX, y: bounds.minY + s.title.height + spacing),
+        width: s.controlWidth, height: s.control.height)
       return
     }
     let x = beside ? bounds.minX + s.title.width + spacing : bounds.maxX - s.control.width
     let y = bounds.minY + (s.title.height - s.control.height) / 2
-    subviews[1].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: s.controlWidth, height: nil))
+    place(subviews, at: CGPoint(x: x, y: y), width: s.controlWidth, height: s.control.height)
   }
 }
