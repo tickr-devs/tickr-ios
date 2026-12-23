@@ -242,9 +242,10 @@ public final class HoldGuard {
 
   /// Whether that answer was a short tap (`Tokens.Hold.shortTapSeconds`): a finger that repeats the
   /// hold stays longer. A lift not told of (the Mac keeps it to the pressed button) is the answer
-  /// itself. A key, or an answer nobody landed for, has no length and counts as short.
+  /// itself. A key, or an answer nobody landed for, has no length: it is no tap, and `repeatsHold`
+  /// tells whether it is meant.
   public func answeredByShortTap(at now: Date) -> Bool {
-    guard let last, let touch, touch.at > last.ended else { return true }
+    guard let last, let touch, touch.at > last.ended else { return false }
     let left = liftedAt.flatMap { $0 > touch.at ? $0 : nil } ?? now
     return left.timeIntervalSince(touch.at) < Tokens.Hold.shortTapSeconds
   }
@@ -316,13 +317,17 @@ final class HoldPlace {
   /// and it repeats no hold of another (`HoldGuard.allows`). Judged by the moment the finger
   /// landed: inside a scrolling page the card learns of it a little later.
   /// An answer to the hold before it (`ActionCard.AfterHold`) has nothing to wait for unless the
-  /// finger may repeat that hold; it only has to land on the card once it stood there a moment.
+  /// press may repeat that hold; it only has to land on the card once it stood there a moment. A
+  /// press where that hold had landed may repeat it, and so may a key, which has no place; a short tap
+  /// (`Tokens.Hold.shortTapSeconds`) on an answer that takes one does not.
   func allows(_ afterHold: ActionCard.AfterHold = .waits, at now: Date = .now) -> Bool {
     let finger = finger(at: now)
     let pressed = finger?.at ?? now
     let point = finger.flatMap { inPage($0.point) }
-    if afterHold == .takesShortTap, now.timeIntervalSince(pressed) >= Tokens.Hold.shortTapSeconds { return false }
-    if afterHold == .takesShortTap || afterHold == .waitsAtTheFinger && holds.landedAwayFromHold(finger, of: window) {
+    let isShortTap = finger != nil && now.timeIntervalSince(pressed) < Tokens.Hold.shortTapSeconds
+    let isAnswer = afterHold == .takesShortTap && isShortTap
+      || afterHold != .waits && holds.landedAwayFromHold(finger, of: window)
+    if isAnswer {
       return point.map(frame.contains) != false && pressed.timeIntervalSince(since) >= Tokens.Hold.settleSeconds
     }
     return aim.takes(point, in: frame, at: pressed)
