@@ -180,7 +180,7 @@ public enum TradingRulesText {
   /// Argument: this device's check ("Face ID").
   public static func looserNote(_ check: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.looserNote",
-      defaultValue: "Today keeps the present limit. \(check) confirms.", bundle: L10n.bundle)
+      defaultValue: "Today keeps the present limit. Confirm with \(check).", bundle: L10n.bundle)
   }
   /// A session turned on; argument: when.
   public static func hoursLooser(_ day: String) -> LocalizedStringResource {
@@ -190,7 +190,7 @@ public enum TradingRulesText {
   /// Argument: this device's check.
   public static func hoursLooserNote(_ check: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.hoursLooserNote",
-      defaultValue: "Today’s hours stay as they are. \(check) confirms.", bundle: L10n.bundle)
+      defaultValue: "Today’s hours stay as they are. Confirm with \(check).", bundle: L10n.bundle)
   }
   /// A session turned off; argument: when.
   public static func starts(_ day: String) -> LocalizedStringResource {
@@ -208,7 +208,7 @@ public enum TradingRulesText {
   /// Why nothing was sent when this device's check broke before the owner could answer; argument: the check.
   public static func checkFailed(_ check: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.checkFailed",
-      defaultValue: "\(check) did not answer. Try again.", bundle: L10n.bundle)
+      defaultValue: "Couldn’t confirm with \(check). Try again.", bundle: L10n.bundle)
   }
   /// The key over the number pad that ends typing.
   public static var typed: LocalizedStringResource {
