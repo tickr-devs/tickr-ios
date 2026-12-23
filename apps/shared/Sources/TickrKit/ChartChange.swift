@@ -34,7 +34,7 @@ public struct ChartChange: Hashable, Sendable {
   public func words(now: Date = .now, locale: Locale = .autoupdatingCurrent) -> LocalizedStringResource {
     switch period {
     case .today: L10n.chartChangeToday
-    case .sinceTime(let start): L10n.chartChangeSince(ClockText.minutes(start))
+    case .sinceTime(let start): L10n.chartChangeSinceTime(ClockText.minutes(start))
     case .sinceDay(let start): L10n.chartChangeSince(Self.day(start, now: now, locale: locale))
     }
   }

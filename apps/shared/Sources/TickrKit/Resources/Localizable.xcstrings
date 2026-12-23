@@ -4119,6 +4119,23 @@
         }
       }
     },
+    "kit.chart.change.sinceTime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "since %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desde las %@"
+          }
+        }
+      }
+    },
     "kit.chart.change.today" : {
       "extractionState" : "manual",
       "localizations" : {

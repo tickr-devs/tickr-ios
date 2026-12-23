@@ -289,6 +289,24 @@ struct ChartReadStub: APITransport {
   }
 }
 
+/// Answers the status, the settings and the quotes with the contract's fixtures, all of one moment.
+struct LiveBidStub: APITransport {
+  /// The bid of `ABCD` in the quotes fixture, in dollars.
+  static let bid = 12.5
+  static let fixtures = ["status": "status-response-v1.json", "settings": "settings-v1.json",
+    "quotes": "quotes-response-v1.json"]
+
+  func response(to request: URLRequest) async throws -> (Data, URLResponse) {
+    let url = try #require(request.url)
+    let fixture = Self.fixtures[url.lastPathComponent]
+    let body = try fixture.map { try Data(contentsOf: fixturesDir.appending(path: $0)) } ?? Data()
+    let status = fixture == nil ? ChartAnswers.unavailable : ChartAnswers.okStatus
+    let response = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1",
+      headerFields: ["Content-Type": "application/json"]))
+    return (body, response)
+  }
+}
+
 /// The Chart tab's period row: a period reads its own range and interval, a change drops what
 /// was read for the period before, and the minutes chosen last stay for the minutes chip.
 @MainActor
@@ -372,6 +390,30 @@ struct ChartReadStub: APITransport {
     #expect(chart.followsLive)
     chart.selectedDay = nil
     #expect(!chart.followsLive)
+  }
+
+  @Test("With a live bid the price stands at it and follows the market on every period of today")
+  func liveBidOnEveryPeriod() async throws {
+    let noted = try WireTime("2026-11-16T15:00:02.123Z").date
+    Container.shared.now.register { { noted } }
+    Container.shared.apiClient.register { endpoint in
+      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: LiveBidStub())
+    }
+    let app = AppModel()
+    app.connection = Connection(address: Self.address)
+    Container.shared.appModel.register { app }
+    await app.refresh()
+    await app.refreshQuotes()
+    let chart = ChartModel()
+    chart.symbol = Self.symbol
+    chart.selectedDay = app.today
+    for period in [ChartPeriod.day, .week, .month] {
+      chart.choose(period: period)
+      #expect(chart.livePrice == LiveBidStub.bid && chart.headerPrice(close: Self.close) == LiveBidStub.bid)
+      #expect(chart.followsLive)
+    }
+    chart.selectedDay = nil
+    #expect(chart.livePrice == nil && chart.headerPrice(close: Self.close) == Self.close)
   }
 
   @Test("The minutes chosen last stay through the longer periods")
