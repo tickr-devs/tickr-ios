@@ -661,6 +661,8 @@ struct ChartView: View {
           place: plot.drawnTime) : [],
         decisions: marked
           ? ChartMarkers.decisionMarks(decisions: chart.decisions?.decisions ?? [], real: plot.real,
+            fills: EntryFill.all(trades: model.shownTrades.filter { $0.symbol == symbol },
+              position: model.isLive ? model.positions.first { $0.id == symbol }?.position : nil),
             place: plot.drawnTime) : [],
         // Only the shown live day and intraday ranges reaching today still change.
         live: model.isLive && (showsDay || interval.isIntraday),
