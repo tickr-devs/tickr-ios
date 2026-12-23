@@ -95,7 +95,9 @@ extension PositionCloseV1 {
     guard let previous, let fresh else { return [] }
     let open = Set(fresh.positions.map(\.symbol))
     return previous.closes.filter { !$0.step.stuck && !open.contains($0.symbol) }.compactMap { close in
-      fresh.tradesToday.filter { $0.symbol == close.symbol && !previous.tradesToday.contains($0) }
+      // By when it was opened: a listed trade's exact result and entry record still change.
+      let listed = Set(previous.tradesToday.filter { $0.symbol == close.symbol }.map(\.openedAt))
+      return fresh.tradesToday.filter { $0.symbol == close.symbol && !listed.contains($0.openedAt) }
         .max { $0.closedAt.date < $1.closedAt.date }
     }
   }
