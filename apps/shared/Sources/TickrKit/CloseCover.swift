@@ -7,22 +7,27 @@ extension StatusV1 {
   /// cancel the broker never confirmed keeps the close at its first step, and that must stay an
   /// alarm. The entry block says nothing here: it is about buying, and every close sets one.
   public func isClosing(_ symbol: String) -> Bool {
-    guard botState == .running || botState == .stopping, !fences.contains(where: Self.holdsClose)
+    guard botState == .running || botState == .stopping, let close = close(of: symbol), !close.step.stuck
     else { return false }
-    return close(of: symbol).map { !$0.step.stuck } ?? false
+    return !fences.contains { Self.holdsClose($0, at: close.step) }
   }
 
   /// Fences a close goes on under: the operator's own positions and orders, what the close itself
   /// sets (its shares have no stop from the cancel to the sale), and those that only end buying.
+  /// The market stream is one of these: a closing order in the regular session needs no price, and
+  /// a position outside it that lost its watched stop has a fence of its own (`watchBlind`).
   static let closesUnder: Set<FenceKind> = [
     .foreignPosition, .foreignOrder, .closing, .unprotected,
-    .entryStop, .stopsRefused, .diskLow, .watchdogStarted, .brokerAccount, .accountChanging,
+    .entryStop, .stopsRefused, .diskLow, .marketFeedDown, .watchdogStarted, .brokerAccount, .accountChanging,
   ]
 
-  /// Whether a fence may hold up a close: any but those of `closesUnder`, one unknown here too.
-  static func holdsClose(_ fence: Fence) -> Bool {
+  /// Whether a fence may hold up a close at `step`: any but those of `closesUnder`, one unknown
+  /// here too. A bot that shuts down lets a closing order work to its end, but starts none: it puts
+  /// the stop back instead, so a missing stop then is an alarm until the order works.
+  static func holdsClose(_ fence: Fence, at step: CloseStep) -> Bool {
     let name = fence.kind.split(separator: Fence.keySeparator, maxSplits: 1).first.map(String.init) ?? fence.kind
-    return ApiText.fenceKindCase(name).map { !closesUnder.contains($0) } ?? true
+    guard let kind = ApiText.fenceKindCase(name) else { return true }
+    return !closesUnder.contains(kind) && !(kind == .shuttingDown && step == .selling)
   }
 
   /// Whether a position is looked after: its stop protects it, or the bot is selling it.

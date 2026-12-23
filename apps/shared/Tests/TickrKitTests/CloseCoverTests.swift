@@ -26,6 +26,7 @@ struct CloseCoverTests {
   @Test("A close goes on under the fences it sets itself and those that only end buying", arguments: [
     ["closing:t1"], ["unprotected:t1"], ["entry-stop", "closing:t1"], ["stops-refused", "closing:t1"],
     ["foreign-position:EFGH", "closing:t1"], ["disk-low", "closing:t1"],
+    ["market-feed-down", "closing:t1"],
   ])
   func aWorkingCloseIsNoAlarm(fences: [String]) throws {
     // The entry block every one of them sets asks for attention, as the bot serves it.
@@ -38,7 +39,7 @@ struct CloseCoverTests {
 
   @Test("A fence that may hold the close keeps the alarm", arguments: [
     "cancel-unknown:ABCD-s1", "detail-unreadable:ABCD-s1", "unprotected-timeout:t1", "stop-rejected:t1",
-    "quantity-mismatch:t1", "broker-read-failed", "a-newer-fence:t1",
+    "quantity-mismatch:t1", "market-closed:t2", "broker-read-failed", "a-newer-fence:t1",
   ])
   func aHeldCloseKeepsTheAlarm(fence: String) throws {
     let response = try served(fences: ["closing:t1", fence])
@@ -46,9 +47,16 @@ struct CloseCoverTests {
     #expect(Headline.make(response: response, readFailed: false).severity == .alarm)
   }
 
-  @Test("Only a bot that runs carries a close on", arguments: [("stopping", true), ("stopped", false), ("starting", false)])
-  func aStoppedBotSellsNothing(state: String, closing: Bool) throws {
-    let response = try served(fences: ["closing:t1"]) { $0["bot_state"] = state }
+  @Test("A bot that shuts down ends a sale that works and starts none", arguments: [
+    ("running", "selling", true), ("stopping", "selling", true), ("stopping", "cancelling_stop", false),
+    ("stopped", "selling", false), ("starting", "selling", false),
+  ])
+  func onlyARunningBotCloses(state: String, step: String, closing: Bool) throws {
+    let response = try served(fences: state == "stopping" ? ["shutting-down", "closing:t1"] : ["closing:t1"]) { status in
+      status["bot_state"] = state
+      let close: [String: Any] = ["symbol": "ABCD", "step": step, "sold_quantity": "0", "since": NSNull()]
+      status["closes"] = [close]
+    }
     #expect(response.status?.isClosing("ABCD") == closing)
   }
 
