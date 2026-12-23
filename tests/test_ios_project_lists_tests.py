@@ -22,9 +22,15 @@ def objects(project: str, kind: str) -> dict[str, str]:
     return dict(re.findall(pattern, project, re.M | re.S))
 
 
-def field(text: str, name: str) -> str:
-    found = re.search(rf"\b{name} = \"?([^\";/]+?)\"?(?: /\*.*?\*/)?;", text)
-    return found[1] if found else ""
+def field(text: str, name: str, *, missing: str | None = None) -> str:
+    """A field's value, its quotes and comment left out. A field the project does not name reads as
+    `missing`; with none given that is refused."""
+    found = re.search(rf"\b{name} = (?:\"([^\"\n]*)\"|([^\s\";]+))(?: /\*[^\n]*?\*/)?;", text)
+    if found:
+        return found[1] if found[1] is not None else found[2]
+    if missing is None or re.search(rf"\b{name} = ", text):
+        raise ValueError(f"cannot read {name} in project.pbxproj: {' '.join(text.split())}")
+    return missing
 
 
 def ids(text: str, name: str) -> list[str]:
@@ -40,10 +46,13 @@ def compiled(ios: Path) -> dict[str, set[str]]:
     parent = {child: group for group, text in groups.items() for child in ids(text, "children")}
 
     def path(file: str) -> str:
-        parts, group = [field(files[file], "path")], parent.get(file)
-        while group:
-            parts.insert(0, field(groups[group], "path"))
-            group = parent.get(group)
+        parts, item, text = [field(files[file], "path")], file, files[file]
+        while field(text, "sourceTree") == "<group>" and item in parent:
+            item, text = parent[item], groups[parent[item]]
+            parts.insert(0, field(text, "path", missing=""))
+        # Only the project's own group, which has no path, stands in no other.
+        if field(text, "sourceTree") != "<group>" or item == file:
+            raise ValueError(f"no known folder for {parts[-1]} in project.pbxproj")
         return str(PurePosixPath(*parts))
 
     return {
@@ -99,3 +108,25 @@ def test_finds_a_new_a_moved_and_a_deleted_file(copy: Path):
 def test_names_the_fix_for_a_file_outside_the_targets_folders(copy: Path):
     (copy / "Tests" / "Helpers.swift").touch()
     assert problems(copy) == ["Tests/Helpers.swift: no test target compiles its folder (project.yml)"]
+
+
+@pytest.mark.parametrize(("old", "new", "said"), [
+    ('path = KeychainTests.swift; sourceTree = "<group>"', 'path = KeychainTests.swift; sourceTree = SOURCE_ROOT',
+      "no known folder for KeychainTests.swift"),
+    ("\t\t\t\tA8C246950A083E7740FFC9B3 /* KeychainTests.swift */,\n", "", "no known folder for KeychainTests.swift"),
+    ("path = KeychainTests.swift; ", "", "cannot read path"),
+])
+def test_refuses_a_file_whose_place_it_cannot_tell(copy: Path, old: str, new: str, said: str):
+    project = (copy / PROJECT).read_text(encoding="utf-8")
+    assert project.count(old) == 1
+    (copy / PROJECT).write_text(project.replace(old, new), encoding="utf-8")
+    with pytest.raises(ValueError, match=said):
+        problems(copy)
+
+
+def test_reads_a_path_with_folders(copy: Path):
+    project = (copy / PROJECT).read_text(encoding="utf-8")
+    old = "path = KeychainTests.swift;"
+    assert project.count(old) == 1
+    (copy / PROJECT).write_text(project.replace(old, "path = Sub/KeychainTests.swift;"), encoding="utf-8")
+    assert "Tests/TickrTests/Sub/KeychainTests.swift" in compiled(copy)["TickrTests"]
