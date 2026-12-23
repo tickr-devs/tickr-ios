@@ -10,22 +10,34 @@ import AppKit
 // gesture cannot tell: a card that left the screen under the finger never hears it lift.
 
 extension View {
-  /// Tells `HoldGuard` of every touch in this view's window, from before the first press here.
-  func watchesFingers() -> some View {
-    background { FingerWatchAnchor().allowsHitTesting(false).accessibilityHidden(true) }
+  /// Tells `HoldGuard` of every touch in this view's window, from before the first press here, and
+  /// `place` which window that is.
+  func watchesFingers(for place: HoldPlace) -> some View {
+    background { FingerWatchAnchor(place: place).allowsHitTesting(false).accessibilityHidden(true) }
   }
 }
 
 #if canImport(UIKit)
 /// Puts the one `FingerWatch` on the window it comes to stand in.
 private struct FingerWatchAnchor: UIViewRepresentable {
-  func makeUIView(context: Context) -> Anchor { Anchor() }
+  let place: HoldPlace
+
+  func makeUIView(context: Context) -> Anchor {
+    let view = Anchor()
+    view.place = place
+    return view
+  }
   func updateUIView(_ view: Anchor, context: Context) {}
 
   final class Anchor: UIView {
+    var place: HoldPlace?
+
     override func didMoveToWindow() {
       super.didMoveToWindow()
-      guard let window, window.gestureRecognizers?.contains(where: { $0 is FingerWatch }) != true else { return }
+      // Taken off its window the card keeps the last one: that is where it was held.
+      guard let window else { return }
+      place?.window = ObjectIdentifier(window)
+      guard window.gestureRecognizers?.contains(where: { $0 is FingerWatch }) != true else { return }
       window.addGestureRecognizer(FingerWatch())
     }
   }
@@ -59,7 +71,9 @@ private final class FingerWatch: UIGestureRecognizer, UIGestureRecognizerDelegat
   /// The system took the touch away: the finger may still be down, and its lift will not be told.
   /// The guard waits for the next landing instead.
   override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-    if left(event) { state = .failed }
+    guard left(event) else { return }
+    holds.fingerCancelled()
+    state = .failed
   }
 
   /// Whether no touch is left on the screen.
@@ -77,11 +91,24 @@ private final class FingerWatch: UIGestureRecognizer, UIGestureRecognizerDelegat
 #elseif canImport(AppKit)
 /// Starts the app's one mouse watch once a card stands in a window.
 private struct FingerWatchAnchor: NSViewRepresentable {
-  func makeNSView(context: Context) -> NSView {
+  let place: HoldPlace
+
+  func makeNSView(context: Context) -> Anchor {
     Container.shared.mouseWatch().start()
-    return NSView()
+    let view = Anchor()
+    view.place = place
+    return view
   }
-  func updateNSView(_ view: NSView, context: Context) {}
+  func updateNSView(_ view: Anchor, context: Context) {}
+
+  final class Anchor: NSView {
+    var place: HoldPlace?
+
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      if let window { place?.window = ObjectIdentifier(window) }
+    }
+  }
 }
 
 /// Follows the mouse button in all of the app's windows; every event goes on unchanged.
