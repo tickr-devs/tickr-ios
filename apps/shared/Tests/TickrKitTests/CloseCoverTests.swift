@@ -13,6 +13,7 @@ struct CloseCoverTests {
     #expect(status.isClosing("ABCD"))
     #expect(status.isCovered(position))
     #expect(status.coverState(position) == .pending)
+    #expect(status.coverTitle(position) == String(localized: CloseStepText.closing).lowercased())
     let headline = Headline.make(response: response, readFailed: false)
     #expect(headline.severity == .attention)
     #expect(headline.text == String(localized: L10n.headlineClosing("ABCD")))
@@ -72,6 +73,25 @@ struct CloseCoverTests {
     let status = try #require(response.status)
     #expect((status.close(of: "ABCD") != nil) == shown)
     #expect(!status.isClosing("ABCD"))
+  }
+
+  @Test("A missing stop is named in place of the close's steps, unless the bot is selling the position", arguments: [
+    ("selling", "missing", "closing:t1", true), ("cancelling_stop", "missing", "stop-rejected:t1", false),
+    ("cancelling_stop", "unknown", "stop-rejected:t1", false), ("cancelling_stop", "verified", "cancel-unknown:s1", true),
+    ("refused", "missing", "exit-refused:t1", false), ("refused", "pending", "exit-refused:t1", true),
+    ("not_filled", "verified", "exit-not-filled:t1", true), ("held", "watched", "closing:t1", true),
+  ])
+  func stepsNeverHideAMissingStop(step: String, stop: String, fence: String, shown: Bool) throws {
+    let response = try served(fences: [fence]) { status in
+      let close: [String: Any] = ["symbol": "ABCD", "step": step, "sold_quantity": "0", "since": NSNull()]
+      status["closes"] = [close]
+      guard var position = (status["positions"] as? [[String: Any]])?.first else { return }
+      position["stop"] = (position["stop"] as? [String: Any])?.merging(["state": stop]) { _, new in new }
+      status["positions"] = [position]
+    }
+    let status = try #require(response.status)
+    let position = try #require(status.positions.first)
+    #expect((status.closeSteps(position) != nil) == shown)
   }
 
   /// The sample of a working close with these fences and the entry block the bot serves for them.

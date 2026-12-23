@@ -293,12 +293,14 @@ extension StageDetail {
       return Row(id: stop.tradeId, symbol: stop.symbol,
         text: [title(stop.state), after].compactMap { $0 }.joined(separator: separator), tone: tone(stop.state))
     }
-    let open = (sources.status?.positions ?? []).map { position in
-      Row(id: position.symbol, symbol: position.symbol,
-        text: [Board.stopStateTitle(position.stop.state), position.stop.price.map { $0.text }].compactMap { $0 }
-          .joined(separator: separator),
-        tone: tone(position.stop.state))
-    }
+    let open = sources.status.map { status in
+      status.positions.map { position in
+        Row(id: position.symbol, symbol: position.symbol,
+          text: [status.coverTitle(position), position.stop.price.map { $0.text }].compactMap { $0 }
+            .joined(separator: separator),
+          tone: tone(status.coverState(position)))
+      }
+    } ?? []
     return (facts, [group(L10n.stageTradeStops, rows), group(L10n.stageOpenPositions, open)])
   }
 
