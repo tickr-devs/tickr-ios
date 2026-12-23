@@ -8,7 +8,7 @@ import Testing
 @MainActor @Suite struct HoldGuardMacLayoutTests {
   /// The Mac's two commands of a position, side by side or, in a narrow window, stacked.
   static let columns = 2
-  static let widths: [CGFloat] = [720, 300]
+  nonisolated static let widths: [CGFloat] = [720, 300]
   /// What stands above the commands, before and during the close (its steps leave the title row
   /// about this much lower), in points.
   static let above: CGFloat = 220
@@ -64,10 +64,11 @@ import Testing
           for y in stride(from: held.minY, to: held.maxY, by: Self.grid) where frame.contains(CGPoint(x: x, y: y)) {
             reached += 1
             let holds = HoldGuard()
+            holds.fingerLanded(at: Self.start.addingTimeInterval(-Tokens.Hold.closeSeconds))
             holds.held(close, in: held, at: Self.start)
-            // The pointer stayed: it touched the place again as the card came.
+            // The button stayed down until the card came.
             let came = Self.start.addingTimeInterval(seconds)
-            holds.touched(held, at: came)
+            holds.fingerLifted(at: came)
             let press = came.addingTimeInterval(1)
             #expect(!holds.allows(UUID(), in: frame, placed: came, since: came, at: press), "\(title) at \(x), \(y)")
           }
