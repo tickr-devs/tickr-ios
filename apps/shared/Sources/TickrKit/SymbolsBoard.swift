@@ -360,7 +360,7 @@ public enum SymbolsBoard {
   static let plus = "+"
 
   static func fixed(_ value: Decimal, digits: Int) -> String {
-    value.formatted(.number.precision(.fractionLength(digits)))
+    value.formatted(.number.precision(.fractionLength(digits)).locale(Wire.numberLocale))
   }
 
   static func signed(_ value: Decimal, digits: Int) -> String {

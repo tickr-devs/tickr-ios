@@ -308,7 +308,8 @@ public struct ConnectionMessage: Equatable, Sendable {
 
   /// "9.8 s": an answer's time to a tenth of a second.
   static func seconds(_ value: Double) -> String {
-    String(localized: L10n.connectionAnswerSeconds(value.formatted(.number.precision(.fractionLength(1)))))
+    let tenths = value.formatted(.number.precision(.fractionLength(1)).locale(Wire.numberLocale))
+    return String(localized: L10n.connectionAnswerSeconds(tenths))
   }
 
   /// Labels the connection views show.

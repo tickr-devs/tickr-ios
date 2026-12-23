@@ -126,7 +126,8 @@ final class ChartModel {
   /// found in their real candles and drawn on the same candles back to back.
   var events: [ChartEvent] {
     guard range == .oneDay, let series, let decisions = shownDecisions else { return [] }
-    return ChartEvent.make(decisions.decisions, candles: times.realCandles, drawn: series.candles)
+    return ChartEvent.make(decisions.decisions, candles: times.realCandles, drawn: series.candles,
+      fills: EntryFill.all(trades: trades, position: openPosition))
   }
 
   /// Seconds until today's chart is read again: at the market data's pace, else at the capture's.

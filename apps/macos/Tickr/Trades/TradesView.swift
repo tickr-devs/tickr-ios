@@ -558,6 +558,8 @@ private struct TradesTable: View {
     // On iPad a tap is the primary action, so it would leave for the chart before the trade's
     // details could be read: a tap selects, and the chart is in the long-press menu.
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu)
+    // iPadOS fills the selected row with the tint: at full strength it hid the row's own colours.
+    .tint(Palette.info.opacity(Tokens.Opacity.wash))
     // As tall as every row: in the Mac's row height a trade was cut or left out with no sign of it.
     .onScrollGeometryChange(for: CGFloat.self) {
       $0.contentSize.height + $0.contentInsets.top + $0.contentInsets.bottom
@@ -583,6 +585,11 @@ private struct TradesTable: View {
   private func cell(_ row: TradeRow, step: Int?, @ViewBuilder _ content: () -> some View) -> some View {
     let lit = hovered == row.id
     return content()
+      #if os(iOS)
+      // iPadOS writes a selected row's plain text in white, for a full tint; here the tint is a
+      // light wash (see `table`).
+      .foregroundStyle(Palette.textPrimary)
+      #endif
       .frame(maxWidth: .infinity, alignment: .leading)
       .background {
         Rectangle().fill(Palette.info.opacity(lit ? Tokens.Opacity.wash : 0))
