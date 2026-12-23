@@ -69,9 +69,16 @@ struct PositionsView: View {
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)
       } else {
-        NoStatusCard(title: L10n.App.positions)
+        NoStatusCard(title: L10n.App.positions) {
+          VStack(alignment: .leading, spacing: Tokens.Space.l) {
+            SkeletonTiles(Tokens.Loading.tiles)
+            SkeletonLines(Tokens.Loading.lines, leadingValue: true)
+          }
+        }
       }
     }
+    // The first status takes the skeleton's place without rising (design-system "Loading").
+    .loadsInPlace(!model.isLive || model.firstReadDone)
     .animation(Tokens.Motion.standard, value: model.selectedSymbol)
     .refreshable {
       await model.pull(AppModel.LiveOwner.status, AppModel.LiveOwner.quotes, AppModel.LiveOwner.account)

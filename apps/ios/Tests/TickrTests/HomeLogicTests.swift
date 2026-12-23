@@ -24,6 +24,14 @@ import TickrKit
     return try decode(StatusV1.self, object)
   }
 
+  @Test("A tab without a status waits for the first read, says why, or leaves it to the connection")
+  func tabWithoutAStatus() {
+    #expect(NoStatusContent.of(answered: false, failed: false) == .skeleton)
+    #expect(NoStatusContent.of(answered: true, failed: false) == .cause)
+    #expect(NoStatusContent.of(answered: false, failed: true) == .outline)
+    #expect(NoStatusContent.of(answered: true, failed: true) == .outline)
+  }
+
   @Test func noBlockMeansAllowed() throws {
     let glyph = EntriesGlyph.make(try status(block: nil))
     #expect(glyph.symbol == EntriesGlyph.entriesAllowedSymbol)
