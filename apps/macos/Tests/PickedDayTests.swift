@@ -114,8 +114,9 @@ extension AppModelTests {
   func todayUnread() async throws {
     let file = { (name: String) in try Data(contentsOf: fixturesDir.appendingPathComponent(name)) }
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    await model.refreshStatus()
+    // Before the status, whose first answer already reads the day list.
     #expect(model.dayUnread && model.dayUnreadCause == nil)
+    await model.refreshStatus()
     try RouteProtocol.routes.withLock {
       $0.bodies["/days"] = try file("days-v1.json")
       $0.bodies["/days/\(Self.tradesDay)"] = nil
