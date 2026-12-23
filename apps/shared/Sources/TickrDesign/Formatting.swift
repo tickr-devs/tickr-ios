@@ -223,7 +223,8 @@ public enum Risk {
   }
 
   /// How far the last price is from the stop, as a fraction of that price: below zero while the
-  /// stop is under it. Nil while either is unknown.
+  /// stop is under it. Nil while either is unknown, and for a last price that is not above zero: no
+  /// distance can be measured from it.
   public static func toStop(last: Decimal?, stop: Decimal?) -> Decimal? {
     guard let last, let stop, last > 0 else { return nil }
     return (stop - last) / last
