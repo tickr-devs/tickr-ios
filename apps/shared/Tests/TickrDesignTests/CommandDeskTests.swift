@@ -176,4 +176,32 @@ import TickrKit
     desk.disappeared(.start)
     #expect(!desk.shows(.start))
   }
+
+  @Test("A lost close found again after its position was sold is done at once, told by the next close card")
+  func lostCloseFoundAgain() throws {
+    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .appendingPathComponent("../../../../tests/api/fixtures/command-accepted-v1.json").standardizedFileURL
+    let record = try JSONDecoder().decode(CommandAcceptedV1.self, from: Data(contentsOf: url)).command
+    let open = try response("running")
+    let symbol = try #require(open.status?.positions.first?.symbol)
+    let close = OperatorCommand.flattenSymbol(symbol)
+    let sold = try response("running") { status in
+      let first = (status["positions"] as? [[String: Any]])?.first ?? [:]
+      status["positions"] = [first.merging(["symbol": "NEXT"]) { $1 }]
+      status["recent_commands"] = [["command_id": record.commandId, "kind": "flatten",
+        "requested_at": "2026-11-16T15:00:01.000Z", "processed_at": "2026-11-16T15:00:02.000Z", "outcome": "done",
+        "cause": NSNull(), "cause_codes": [Any]()] as [String: Any]]
+    }
+    let desk = CommandDesk()
+    desk.appeared(.command(.flattenSymbol("NEXT")))
+    #expect(!desk.queued(close, record, maxAge: nil, shown: open), "the bot has not answered yet")
+    #expect(desk.close(of: symbol, sending: nil, open).phase == .loading)
+    #expect(desk.queued(close, record, maxAge: nil, shown: sold))
+    let card = desk.close(of: "NEXT", sending: nil, sold)
+    #expect(card.symbol == symbol && card.phase == .done)
+    #expect(desk.tells(record.commandId))
+    let away = CommandDesk()
+    #expect(away.queued(close, record, maxAge: nil, shown: sold))
+    #expect(!away.tells(record.commandId), "no close card on screen: a notice says it")
+  }
 }

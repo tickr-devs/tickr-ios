@@ -973,11 +973,14 @@ final class AppModel {
   }
 
   /// A queued command: awaited in recent_commands and followed on its card; said in a notice when
-  /// no screen shows that card.
-  private func queued(_ accepted: CommandAcceptedV1, command: OperatorCommand, title: String) {
+  /// no screen shows that card. `shown` as in `CommandDesk.queued`.
+  private func queued(
+    _ accepted: CommandAcceptedV1, command: OperatorCommand, title: String, shown: StatusResponseV1? = nil
+  ) {
     awaited[accepted.command.commandId] = title
-    desk.queued(command, accepted.command, maxAge: keepSeconds)
+    let answered = desk.queued(command, accepted.command, maxAge: keepSeconds, shown: shown)
     entryWatch.queued(accepted.command)
+    if answered, let shown { return resolveAwaited(shown) }
     if let warning = accepted.warning {
       notice = Notice(L10n.Notice.queuedWarning(title, warning), tone: .failure)
     } else if !desk.shows(.command(command)) {
@@ -1007,7 +1010,7 @@ final class AppModel {
       switch outcome {
       case .queued(let accepted):
         keys.settled(command)
-        queued(accepted, command: command, title: title)
+        queued(accepted, command: command, title: title, shown: response)
       case .notQueued:
         keys.settled(command)
         failed(.command(command), L10n.Notice.notQueued(title))
