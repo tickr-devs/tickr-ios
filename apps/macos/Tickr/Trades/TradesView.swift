@@ -377,6 +377,9 @@ private struct TradesTable: View {
   #if os(iOS)
   /// The card's width for the table, in points: the table scrolls sideways only below its least.
   @State private var cardWidth = CGFloat.infinity
+  /// The height of the table's header and rows as iPadOS lays them out, in points; nil before the
+  /// first layout.
+  @State private var contentHeight: CGFloat?
   #endif
   @Binding var selection: DayTrade.ID?
   /// The row under the pointer, tinted as one.
@@ -448,6 +451,10 @@ private struct TradesTable: View {
   /// inside a box. Set from the trade count, because the screen scrolls and a table has no height
   /// of its own; a fixed height left empty striped rows under a day of two trades.
   private var tableHeight: CGFloat {
+    #if os(iOS)
+    // The rows of iPadOS are taller than the Mac's and grow with the text size: its own measure.
+    if let contentHeight { return contentHeight }
+    #endif
     let count = CGFloat(max(rows.count, Self.fewestRows))
     return Self.headerHeight + count * Self.rowHeight + Self.bottomInset
   }
@@ -598,6 +605,12 @@ private struct TradesTable: View {
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu)
     // iPadOS fills the selected row with the tint: at full strength it hid the row's own colours.
     .tint(Palette.info.opacity(Tokens.Opacity.wash))
+    // As tall as every row: in the Mac's row height a trade was cut or left out with no sign of it.
+    .onScrollGeometryChange(for: CGFloat.self) {
+      $0.contentSize.height + $0.contentInsets.top + $0.contentInsets.bottom
+    } action: { _, height in
+      if height > 0 { contentHeight = height.rounded(.up) }
+    }
     #endif
   }
 
