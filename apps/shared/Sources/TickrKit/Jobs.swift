@@ -152,9 +152,12 @@ public struct SessionTimesV1: Codable, Hashable, Sendable {
 /// weekends and holidays.
 public struct NextSessionV1: Codable, Hashable, Sendable {
   /// The calendar's kind of the day: a full regular session or a half day (an early close).
-  public enum Kind: String, Codable, Hashable, Sendable {
+  public enum Kind: String, FallbackDecodable, Codable, Hashable, Sendable {
     case regular
     case halfDay = "half_day"
+
+    /// A kind newer than the app reads as `regular`; the session's times are the bot's own.
+    public static let fallback = Self.regular
   }
 
   public let day: WireDate
@@ -174,7 +177,7 @@ public struct NextSessionV1: Codable, Hashable, Sendable {
 /// only, for the headline's countdown: the apps count to `at` and name `kind`, deciding nothing
 /// by the clock.
 public struct DayBoundaryV1: Codable, Hashable, Sendable {
-  public enum Kind: String, Codable, Hashable, Sendable {
+  public enum Kind: String, KnownDecodable, Codable, Hashable, Sendable {
     case opens, closes
   }
 
@@ -247,7 +250,7 @@ public struct JobsV1: Codable, Hashable, Sendable {
     nextSession = try c.decodeIfPresent(NextSessionV1.self, forKey: .nextSession)
     nextSessionCause = try c.decodeIfPresent(String.self, forKey: .nextSessionCause)
     nextSessionCauseCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .nextSessionCauseCodes) ?? []
-    dayBoundary = try c.decodeIfPresent(DayBoundaryV1.self, forKey: .dayBoundary)
+    dayBoundary = try c.decodeKnownIfPresent(DayBoundaryV1.self, forKey: .dayBoundary)
     dayBoundaryCause = try c.decodeIfPresent(String.self, forKey: .dayBoundaryCause)
     dayBoundaryCauseCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .dayBoundaryCauseCodes) ?? []
   }
