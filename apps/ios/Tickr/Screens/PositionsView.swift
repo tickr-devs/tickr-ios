@@ -288,6 +288,8 @@ private struct PositionDetail: View {
               .font(Tokens.Typography.metric)
               .foregroundStyle(current ? Palette.result(marks.unrealized) : Palette.textQuaternary)
               .contentTransition(.numericText())
+              // Whole on its line beside the entry facts, which wrap; under them it has the width.
+              .fixedSize(horizontal: !typeSize.stacksRows, vertical: true)
             Text(marks.resultR.map { (marks.isLive ? L10n.Positions.bidAndR : L10n.Positions.lastAndR)(
               Money.price(marks.last), Risk.text($0)) } ?? marks.priceText)
               .font(Tokens.Typography.annotation)
