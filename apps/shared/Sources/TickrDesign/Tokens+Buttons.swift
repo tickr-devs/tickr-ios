@@ -25,6 +25,11 @@ public extension Tokens {
     /// How long a card that appeared, moved or became ready takes no press, in seconds: the finger
     /// was there first.
     public static let settleSeconds = 0.5
+    /// How long a card takes no press where it did not stand before the page moved by itself, in
+    /// seconds: the time to look at a card, bring the finger to it and land.
+    public static let aimSeconds = 1.5
+    /// How far apart two moves of the cards can be and still be one scroll gliding on, in seconds.
+    public static let glideSeconds = 0.2
     /// How long nobody must touch the place of a finished hold before another card standing there
     /// can be pressed, in seconds: longer than the pauses of a finger that repeats the hold. A
     /// card learns of a touch a moment after it landed, so the pause a person makes is a little
