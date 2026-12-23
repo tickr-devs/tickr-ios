@@ -161,8 +161,8 @@ struct RootView: View {
   private var screen: some View { ScreenColumn() }
 }
 
-/// The shown section's screen under the event strip and the connection banner, with the
-/// unattended banner and the command toast over it: the Mac window's detail column, and the
+/// The shown section's screen under the event strip and the unattended banner, with the command
+/// toast over it: the Mac window's detail column, and the
 /// iPad's (`RegularScreens`).
 struct ScreenColumn: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -182,6 +182,14 @@ struct ScreenColumn: View {
       // comes and goes, which made the screen's safe area change during layout.
       VStack(spacing: 0) {
         if section != .overview { EventStrip() }
+        // Stacked too: over the screen it covered a position's result and the bot's buttons, just
+        // when both are needed. On Overview a stopped bot's positions have their own panel
+        // (StoppedPositionsPanel).
+        if let unattended = model.unattendedPositions, unattended.reason != .stopped || model.section != .overview {
+          UnattendedBanner(unattended: unattended)
+            .padding([.horizontal, .top], Tokens.Space.l)
+            .transition(.moving(from: .top, reduceMotion: reduceMotion))
+        }
         // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
         // section keeps its last known data, dimmed while the link is down (board PSockConn,
         // variant D).
@@ -202,13 +210,6 @@ struct ScreenColumn: View {
           // AppKit threw ("needs another Update Constraints in Window pass"). The room asks
           // for nothing; the least size is a constant of the section.
           .modifier(ScreenRoomFrame(least: screenLeast))
-      }
-      // On Overview a stopped bot's positions have their own panel (StoppedPositionsPanel).
-      if let unattended = model.unattendedPositions, unattended.reason != .stopped || model.section != .overview {
-        UnattendedBanner(unattended: unattended)
-          .padding(Tokens.Space.l)
-          .frame(maxHeight: .infinity, alignment: .top)
-          .transition(.moving(from: .top, reduceMotion: reduceMotion))
       }
       // A refused hold's notice over the command toast, at the bottom centre (the iPad's comes
       // with the phone's notices, over every layout).
