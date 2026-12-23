@@ -8912,6 +8912,24 @@
         }
       }
     },
+    "kit.fence.stops_refused" : {
+      "comment" : "A fence (a block on new entries): stops_refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker did not confirm stops several times in a row"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bróker no confirmó los stops varias veces seguidas"
+          }
+        }
+      }
+    },
     "kit.fence.unknown_order" : {
       "comment" : "A fence (a block on new entries): unknown_order",
       "extractionState" : "manual",
@@ -9825,6 +9843,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los stops cubren {covered} {covered#acción|acciones}, el bróker tiene {held}"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.stops_refused" : {
+      "comment" : "A fence's cause (`Fence.code`). stops_refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{broker} did not confirm stops on {trades} {trades#trade|trades} in a row"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{broker} no confirmó los stops de {trades} {trades#operación seguida|operaciones seguidas}"
           }
         }
       }
