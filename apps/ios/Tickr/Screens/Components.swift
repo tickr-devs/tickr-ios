@@ -404,16 +404,19 @@ extension Screen where Leading == EmptyView, Actions == EmptyView {
 extension View {
   /// A tab's own screen: the tab's name as its title (and as the name a pushed screen's back shows,
   /// "‹ Home"), and the design's tab bar under it. Pushed screens have no tab bar, as on the
-  /// design's Settings.
-  func tabRoot(_ tab: AppTab) -> some View {
+  /// design's Settings. With `barHidden` the screen has none either: the chart on the whole screen.
+  func tabRoot(_ tab: AppTab, barHidden: Bool = false) -> some View {
     navigationTitle(Text(tab.title))
       // The tour's bar stands in the room above the tab bar, which ends at the bar's own top.
       .modifier(TabTourRoom(tab: tab))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
-      .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar().reportsTop(of: tab) }
+      .safeAreaBar(edge: .bottom, spacing: 0) {
+        // Gone, not folded: a folded bar's buttons stay in the accessibility tree.
+        if !barHidden { TickrTabBar().reportsTop(of: tab) }
+      }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
-      .contentMargins(.bottom, Tokens.Space.l, for: .scrollContent)
+      .contentMargins(.bottom, barHidden ? .zero : Tokens.Space.l, for: .scrollContent)
   }
 }
 
@@ -541,6 +544,15 @@ private struct TabTourRoom: ViewModifier {
 }
 
 extension View {
+  /// Takes the view off the screen while `folded` without taking it apart: no height, nothing
+  /// drawn, tapped or read out.
+  func folded(_ folded: Bool) -> some View {
+    frame(height: folded ? .zero : nil, alignment: .top)
+      .opacity(folded ? 0 : 1)
+      .allowsHitTesting(!folded)
+      .accessibilityHidden(folded)
+  }
+
   /// Reports where this tab's bar starts while it is on screen (`EnvironmentValues.tabBarTops`).
   func reportsTop(of tab: AppTab) -> some View { modifier(TabBarTopReport(tab: tab)) }
 }
@@ -672,6 +684,8 @@ struct ConnectionPrompt: View {
 struct BotDownPill: View {
   @Environment(AppModel.self) private var model
   @Environment(\.verticalSizeClass) private var verticalSizeClass
+  /// The full-screen chart's one line has no room for the second half.
+  var saysDetail = true
 
   var body: some View {
     if model.unattended != nil {
@@ -679,8 +693,9 @@ struct BotDownPill: View {
       Button {
         model.selectedTab = .home
       } label: {
-        HeadlineBanner(headline.text, detail: headline.detail, tone: headline.tone, alarm: headline.severity == .alarm,
-          pulse: AnyHashable(headline.pulse), arrangement: verticalSizeClass == .compact ? .inline : .stacked)
+        HeadlineBanner(headline.text, detail: saysDetail ? headline.detail : nil, tone: headline.tone,
+          alarm: headline.severity == .alarm, pulse: AnyHashable(headline.pulse),
+          arrangement: verticalSizeClass == .compact ? .inline : .stacked)
           .leading()
       }
       .buttonStyle(.glyph)
