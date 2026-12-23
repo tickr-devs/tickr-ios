@@ -107,14 +107,6 @@ public struct ActionCard: View {
   }
 }
 
-extension EnvironmentValues {
-  /// Where the screen's commands go now: true while they go to the demo day (its switch on, or
-  /// the tour running), false while they go to the bot. Set at the root of every scene that
-  /// shows hold cards; a hold card lets go when it changes. Unset (nil), a hold card never acts:
-  /// there is no default destination.
-  @Entry public var commandsOnDemo: Bool?
-}
-
 /// A tap card: the face, pressed while the finger or the pointer is down.
 private struct ActionCardTap: ButtonStyle {
   let content: ActionCardContent
