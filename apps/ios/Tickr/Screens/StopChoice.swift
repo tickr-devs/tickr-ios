@@ -81,7 +81,7 @@ struct StopChoicePane: View {
       ActionCard(Text(title), done: Text(done), consequence: Text(detail), symbol: symbol, tone: tone,
         press: press, phase: phase, doneLine: Text(CommandCardText.stopDoneLine), busy: Text(sent.busyTitle),
         busyLine: Text(model.desk.line(sent)),
-        afterHold: command == .stopBotMode(.leaveOpen) ? .welcomes : .waitsAtTheFinger) { send(command) }
+        afterHold: command == .stopBotMode(.leaveOpen) ? .takesShortTap : .waitsAtTheFinger) { send(command) }
         // The other answer rests once one is on its way.
         .disabled(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready))
     }
