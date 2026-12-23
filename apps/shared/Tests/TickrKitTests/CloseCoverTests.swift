@@ -13,6 +13,7 @@ struct CloseCoverTests {
     #expect(status.isClosing("ABCD"))
     #expect(status.isCovered(position))
     #expect(status.coverState(position) == .pending)
+    #expect(status.coverTitle(position) == String(localized: CloseStepText.closing).lowercased())
     let headline = Headline.make(response: response, readFailed: false)
     #expect(headline.severity == .attention)
     #expect(headline.text == String(localized: L10n.headlineClosing("ABCD")))

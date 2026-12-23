@@ -704,7 +704,8 @@ private struct PositionSlots: View {
   }
 
   private func taken(_ row: PositionRow) -> some View {
-    let state = row.position.stop.state
+    let state = model.status?.coverState(row.position) ?? row.position.stop.state
+    let title = model.stopTitle(row.position)
     let colors = colors(state)
     return tile(frame: colors.frame) {
       SymbolText(row.position.symbol)
@@ -717,7 +718,7 @@ private struct PositionSlots: View {
         .fixedSize(horizontal: false, vertical: true)
       // Without a stop price the line says the state ("No stop"), never a bare dash.
       HStack(spacing: Tokens.Space.xxs) {
-        if let stop = row.stop { Text(L10n.Risk.slotStop(Format.price(stop))) } else { Text(verbatim: state.title) }
+        if let stop = row.stop { Text(L10n.Risk.slotStop(Format.price(stop))) } else { Text(verbatim: title) }
         if state.isProtected {
           Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
         }
@@ -726,9 +727,9 @@ private struct PositionSlots: View {
       .foregroundStyle(colors.text)
     }
     // The state in words too, not only in colour: read by VoiceOver and shown on hover.
-    .plainTip(state.title)
+    .plainTip(title)
     .accessibilityElement(children: .combine)
-    .accessibilityValue(Text(verbatim: state.title))
+    .accessibilityValue(Text(verbatim: title))
   }
 
   /// A slot a working entry holds: its symbol and label, framed in the entry's colour.
