@@ -27,7 +27,7 @@ import Testing
     let pause = Tokens.Hold.repeatSeconds
     #expect(!holds.allows(other, in: moved, placed: at(-9), since: at(-9), at: at(pause - 1)))
     #expect(holds.allows(close, in: Self.place, placed: at(-9), since: at(-9), at: at(pause - 1)))
-    holds.touched(moved, at: at(pause - 1))
+    holds.touched(other, in: moved, down: true, at: at(pause - 1))
     #expect(!holds.allows(other, in: moved, placed: at(-9), since: at(-9), at: at(pause)),
       "repeated without a pause it stays refused")
     #expect(holds.allows(other, in: moved, placed: at(-9), since: at(-9), at: at(pause * 2 - 1)))
@@ -39,7 +39,7 @@ import Testing
     holds.held(close, in: Self.place, at: at(0))
     let below = Self.place.offsetBy(dx: 0, dy: Self.place.height + Tokens.Hold.touchReach + 1)
     #expect(holds.allows(other, in: below, placed: at(-9), since: at(-9), at: at(1)))
-    holds.touched(below, at: at(2))
+    holds.touched(other, in: below, down: true, at: at(2))
     #expect(holds.allows(other, in: Self.place, placed: at(-9), since: at(-9), at: at(Tokens.Hold.repeatSeconds)),
       "touched elsewhere")
   }
@@ -52,7 +52,7 @@ import Testing
     let end = ready + Tokens.Hold.repeatLimitSeconds
     for second in stride(from: 1, to: end, by: 1) {
       if second > ready { #expect(!holds.allows(other, in: Self.place, placed: at(ready), since: at(ready), at: at(second))) }
-      holds.touched(Self.place, at: at(second))
+      holds.touched(other, in: Self.place, down: true, at: at(second))
     }
     #expect(holds.allows(other, in: Self.place, placed: at(ready), since: at(ready), at: at(end)))
   }
@@ -63,7 +63,7 @@ import Testing
     holds.held(close, in: Self.place, at: at(0))
     let paused = Tokens.Hold.repeatSeconds
     #expect(holds.allows(other, in: Self.place, placed: at(0), since: at(0), at: at(paused)))
-    holds.touched(Self.place, at: at(paused))
+    holds.touched(other, in: Self.place, down: true, at: at(paused))
     #expect(holds.allows(other, in: Self.place, placed: at(0), since: at(0), at: at(paused + 1)))
   }
 
@@ -74,5 +74,50 @@ import Testing
     let near = Self.place.offsetBy(dx: 0, dy: Self.place.height + 6)
     #expect(!holds.allows(other, in: near, placed: at(1), since: at(1), at: at(2)), "it moved there")
     #expect(holds.allows(other, in: near, placed: at(-9), since: at(1), at: at(2)), "it always stood there")
+  }
+
+  @Test("The wait starts when the finger leaves, however long it stayed after the hold's end")
+  func countsFromTheLift() {
+    let holds = HoldGuard()
+    let lift = Tokens.Hold.repeatLimitSeconds + 4
+    holds.fingerLanded(at: at(-2))
+    holds.held(close, in: Self.place, at: at(0))
+    func allowed(_ seconds: Double) -> Bool {
+      holds.allows(other, in: Self.place, placed: at(1), since: at(1), at: at(seconds))
+    }
+    #expect(!allowed(lift - 1), "the finger is still down")
+    holds.fingerLifted(at: at(lift))
+    #expect(!allowed(lift + Tokens.Hold.repeatSeconds - 1))
+    #expect(allowed(lift + Tokens.Hold.repeatSeconds))
+  }
+
+  @Test("A touch the system took away ends with the next landing, which starts the wait")
+  func cancelledTouch() {
+    let holds = HoldGuard()
+    holds.fingerLanded(at: at(-2))
+    holds.held(close, in: Self.place, at: at(0))
+    #expect(!holds.allows(other, in: Self.place, placed: at(1), since: at(1), at: at(20)))
+    holds.fingerLanded(at: at(20))
+    #expect(!holds.allows(other, in: Self.place, placed: at(1), since: at(1), at: at(21)))
+    holds.fingerLifted(at: at(21))
+    #expect(holds.allows(other, in: Self.place, placed: at(1), since: at(1), at: at(20 + Tokens.Hold.repeatSeconds)))
+  }
+
+  @Test("A card that leaves under the finger counts as held; one that leaves untouched does not")
+  func vanishes() {
+    let holds = HoldGuard()
+    func allowed(_ seconds: Double) -> Bool {
+      holds.allows(other, in: Self.place, placed: at(1), since: at(1), at: at(seconds))
+    }
+    holds.vanished(close, at: at(1))
+    #expect(allowed(2))
+    holds.fingerLanded(at: at(3))
+    holds.touched(close, in: Self.place, down: true, at: at(3))
+    holds.vanished(other, at: at(4))
+    #expect(allowed(4))
+    holds.vanished(close, at: at(4))
+    holds.fingerLifted(at: at(5))
+    #expect(!allowed(6))
+    #expect(allowed(5 + Tokens.Hold.repeatSeconds))
   }
 }

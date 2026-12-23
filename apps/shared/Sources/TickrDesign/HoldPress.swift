@@ -16,8 +16,8 @@ struct HoldCount {
   /// Whether a press that begins now counts; one that does not runs nothing, and `ignored` tells
   /// that it was held to the end all the same.
   var accepts: () -> Bool = { true }
-  /// A finger landed or left, whatever it does.
-  var touched: () -> Void = {}
+  /// A finger landed (true) or left, whatever it does.
+  var touched: (Bool) -> Void = { _ in }
   var ignored: () -> Void = {}
   var began: () -> Void = {}
   let action: () -> Void
@@ -56,7 +56,7 @@ extension View {
       count.finish()
     } onPressingChanged: { pressing in
       if pressing { count.start() } else { count.release() }
-      count.touched()
+      count.touched(pressing)
     }
   }
 
