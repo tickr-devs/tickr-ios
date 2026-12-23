@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import TickrDesign
+import TickrKit
 @testable import TickrScreens
 
 @Suite("Toolbar connection dot")
@@ -14,6 +15,14 @@ struct ConnectionStatusTests {
     #expect(ConnectionStatus.color(hasStatus: true, stale: false, failed: true) == Palette.textQuaternary)
     #expect(ConnectionStatus.color(hasStatus: false, stale: nil, failed: false) == Palette.warning)
     #expect(ConnectionStatus.color(hasStatus: false, stale: false, failed: false) == Palette.loss)
+  }
+
+  @Test("Without a status the line says what the dot shows: connecting, no answer, or an answer without a status")
+  func words() {
+    #expect(ConnectionStatus.words(answered: false, failed: false).key == LinkStatusText.connecting.key)
+    #expect(ConnectionStatus.words(answered: false, failed: true).key == LinkStatusText.noAnswer.key)
+    #expect(ConnectionStatus.words(answered: true, failed: false).key == LinkStatusText.noStatus.key)
+    #expect(ConnectionStatus.words(answered: true, failed: true).key == LinkStatusText.noAnswer.key)
   }
 }
 
