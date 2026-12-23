@@ -6,6 +6,8 @@ struct ActionCardTap: View {
   @Environment(\.isEnabled) private var enabled
   @State private var place = HoldPlace()
   /// Whether the press under way was not meant for this card.
+  /// Cleared just after the press ends, once its action ran: a quick
+  /// tap acts before it is reported as down, and what is noted then must not refuse the next.
   @State private var stray = false
   /// The refusal's amber fill: how much of it is left, and whether it is draining.
   @State private var progress: CGFloat = 0
@@ -22,7 +24,7 @@ struct ActionCardTap: View {
       .accessibilityLabel(content.title(in: phase))
       .accessibilityValue(spoken)
       .buttonStyle(ActionCardTapStyle(content: content, phase: phase, progress: progress, refused: refused) { down in
-        if down { stray = !place.allows() }
+        if down { stray = !place.allows() } else { Task { stray = false } }
         place.touched(down: down)
       })
       .modifier(RefusedShake(refusals: refusals))
