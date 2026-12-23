@@ -55,6 +55,15 @@ import TickrKit
     #expect(glyph.tone == .warning)
   }
 
+  /// The bot sheet says that broker stops stay only while no card in it may sell the positions.
+  @Test func stopsStayUnlessACardMaySell() {
+    for cards in [CommandDesk.Cards.stop, .entriesAndStop] {
+      #expect(cards.keepsStops(open: 0))
+      #expect(!cards.keepsStops(open: 1))
+    }
+    for cards in [CommandDesk.Cards.start, .none] { #expect(cards.keepsStops(open: 1)) }
+  }
+
   /// A cause that is a sentence already loses its full stop inside "Entries blocked: …." (it read
   /// "…..").
   @Test func causeInsideTheSentenceHasOneFullStop() {

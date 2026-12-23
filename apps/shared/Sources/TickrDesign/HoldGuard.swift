@@ -227,14 +227,15 @@ public final class HoldGuard {
     return true
   }
 
-  /// Whether a press on an answer in `window`, a window of its own over the held card, repeats that hold
-  /// (the Mac: a sheet). Frames of two windows cannot be compared, so the points on the screen are: it
-  /// repeats the hold when it landed within `Tokens.Hold.samePlace` of where the hold had landed. A key
+  /// Whether a press on `card`, an answer in `window`, repeats another card's hold. A sheet measures its
+  /// frames from its own corner, so an answer there is judged by where the two presses landed, on the Mac
+  /// (where it is a window too) on the screen, elsewhere in the window that holds the page and the sheet:
+  /// it repeats the hold when it landed within `Tokens.Hold.samePlace` of where the hold had landed. A key
   /// has no place and counts as a repeat. Such a press is meant only after `Tokens.Hold.repeatSeconds`
   /// without another try, and at the latest `Tokens.Hold.repeatLimitSeconds` after the lift: whoever
   /// keeps choosing it gets through. A lift nobody told of (`fingerCancelled`) counts from the hold's end.
-  func repeatsHold(over window: ObjectIdentifier?, at now: Date) -> Bool {
-    guard sharesScreen, let last, last.window != window else { return false }
+  func repeatsHold(on card: UUID? = nil, over window: ObjectIdentifier?, at now: Date) -> Bool {
+    guard let last, last.card != card, sharesScreen || last.window == window else { return false }
     let answer = touch.flatMap { $0.at > last.ended ? $0 : nil }
     if let answer {
       guard let from = last.point, let to = answer.point,
@@ -331,7 +332,7 @@ final class HoldPlace {
     // press then counts as a touch of the place itself, and its end, asked again, may be a long press.
     let isMeant = aim.takes(point, in: frame, at: pressed)
       && holds.allows(card, in: frame, of: window, placed: placed, since: since, at: pressed)
-    let repeats = afterHold != .waits && holds.repeatsHold(over: window, at: now)
+    let repeats = afterHold != .waits && holds.repeatsHold(on: card, over: window, at: now)
     if isAnswer {
       return point.map(frame.contains) != false && pressed.timeIntervalSince(since) >= Tokens.Hold.settleSeconds
     }

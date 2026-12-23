@@ -28,6 +28,13 @@ import Testing
     #expect(String(localized: StopText.leaveOpenDetail(2)).hasSuffix("protects the positions"))
   }
 
+  @Test("Stop the bot says that it asks next while positions are open, by their number")
+  func stopLineCounts() {
+    #expect(CommandCardText.stopLine(open: 0) == CommandCardText.stopLine)
+    #expect(String(localized: CommandCardText.stopLine(open: 1)).hasSuffix("what happens to 1 position"))
+    #expect(String(localized: CommandCardText.stopLine(open: 2)).hasSuffix("what happens to 2 positions"))
+  }
+
   @Test func stopBotAsksToChooseOnlyWithPositionsOpen() throws {
     let open = try status(Self.closing)
     #expect(StopQuestion.asked(positions: open.positions) == .choose(symbols: ["ABCD"]))

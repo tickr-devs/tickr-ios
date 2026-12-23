@@ -157,6 +157,33 @@ import TickrKit
     #expect(answer.allows(.waitsAtTheFinger, at: paused))
   }
 
+  @Test("On the iPad an answer in a sheet, in the page's window but with frames of its own, is judged by the same landings")
+  func answersInASheetOfTheSameWindow() {
+    let asked = card()
+    holds.fingerLanded(at: at(Self.later), on: point())
+    asked.held(at: at(Self.later + 1))
+    holds.fingerLifted(at: at(Self.later + 1))
+    // Over the held card on the screen, elsewhere by the sheet's own measure.
+    let answer = card(in: Self.frame.offsetBy(dx: 0, dy: 2 * Self.frame.height), since: Self.later + 1)
+    answer.local = { CGPoint(x: $0.x - Self.frame.minX, y: $0.y - Self.frame.minY) }
+    let far = CGPoint(x: Self.onCard.x + Tokens.Hold.samePlace + 1, y: Self.onCard.y)
+    let press = at(Self.later + 1 + Tokens.Hold.aimSeconds)
+    let end = press.addingTimeInterval(Tokens.Hold.shortTapSeconds)
+    holds.fingerLanded(at: press, on: point(far))
+    #expect(answer.allows(.waitsAtTheFinger, at: press) && answer.allows(.takesShortTap, at: end))
+    holds.fingerLanded(at: press, on: point())
+    #expect(!answer.allows(.waitsAtTheFinger, at: press), "the hold again")
+    #expect(answer.allows(.takesShortTap, at: press) && !answer.allows(.takesShortTap, at: end))
+    let paused = end.addingTimeInterval(Tokens.Hold.repeatSeconds)
+    holds.fingerLanded(at: paused, on: point())
+    #expect(answer.allows(.waitsAtTheFinger, at: paused))
+    // An answer held once and not carried out is held again at once: it repeats no other card.
+    answer.held(at: paused.addingTimeInterval(1))
+    holds.fingerLifted(at: paused.addingTimeInterval(1))
+    holds.fingerLanded(at: paused.addingTimeInterval(Tokens.Hold.aimSeconds), on: point())
+    #expect(answer.allows(.waitsAtTheFinger, at: paused.addingTimeInterval(Tokens.Hold.aimSeconds)))
+  }
+
   @Test("A finger that lands elsewhere before the card learns of its own does not take the press over; a gap stays a gap")
   func anotherFingerJustAfter() {
     let place = card()
