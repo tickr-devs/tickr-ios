@@ -24880,13 +24880,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ did not answer. Try again."
+            "value" : "Couldn’t confirm with %@. Try again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ no respondió. Vuelve a intentarlo."
+            "value" : "No se pudo confirmar con %@. Vuelve a intentarlo."
           }
         }
       }
@@ -25050,7 +25050,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today’s hours stay as they are. %@ confirms."
+            "value" : "Today’s hours stay as they are. Confirm with %@."
           }
         },
         "es" : {
@@ -25186,7 +25186,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today keeps the present limit. %@ confirms."
+            "value" : "Today keeps the present limit. Confirm with %@."
           }
         },
         "es" : {
