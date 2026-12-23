@@ -66,7 +66,6 @@ struct HomeView: View {
       }
       .accessibilityLabel(Text(L10n.Home.settings))
       .accessibilityIdentifier(AccessibilityID.settings)
-      .tourTarget(.settingsButton)
     } content: {
       // A newer App Store version (board IOSUpdates): nothing shows without one.
       UpdateAvailableCard()
