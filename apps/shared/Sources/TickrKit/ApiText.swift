@@ -51,7 +51,7 @@ public enum ApiText {
     var titles: [String] = []
     for cause in causes.split(separator: causeSeparator) {
       // A fence by its shape, "kind: …" or "kind:key: …", whether this app knows the kind or not.
-      guard let named = cause.prefixMatch(of: /([a-z]+(?:-[a-z]+)*(?::[^\s:]+)?): /) else { continue }
+      guard let named = cause.prefixMatch(of: #/([a-z]+(?:-[a-z]+)*(?::[^\s:]+)?): /#) else { continue }
       let kind = String(named.output.1)
       let title = fenceTitle(kind)
       if !titles.contains(title) { titles.append(title) }
