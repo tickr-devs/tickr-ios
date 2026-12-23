@@ -35,7 +35,7 @@ struct ActionCardContent {
     if compact != nil {
       return phase == .ready && held && !holding ? .plain(Text(ButtonText.hold)) : nil
     }
-    switch phase {
+    return switch phase {
     case .ready: held ? .plain(Text(holding ? ButtonText.keepHolding : ButtonText.hold)) : nil
     case .loading: .plain(busyLine)
     case .done: nil

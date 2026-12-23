@@ -168,7 +168,7 @@ private struct ActionCardHold: View {
   var body: some View {
     ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress, refused: refused)
       .modifier(RefusedShake(refusals: refusals))
-      // The small button is drawn lower than a finger needs.
+      // The small button is drawn less tall than a finger needs.
       .modifier(CompactReach(compact: content.compact != nil))
       // Dimmed or waiting, the card keeps the finger: only the look and VoiceOver know it is off.
       .environment(\.isEnabled, enabled)
@@ -245,12 +245,13 @@ private struct ActionCardHold: View {
   }
 }
 
-/// A small button takes the touches of a full target around it; a full one already is one.
+/// A small button is laid out as tall as a full touch target, so the frame its guard knows (`HoldPlace`)
+/// holds every point that presses it; a full one already is.
 private struct CompactReach: ViewModifier {
   let compact: Bool
 
   func body(content: Content) -> some View {
-    if compact { content.touchReach() } else { content }
+    if compact { content.touchTarget() } else { content }
   }
 }
 
