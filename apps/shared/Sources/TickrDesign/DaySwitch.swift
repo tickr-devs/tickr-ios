@@ -66,10 +66,10 @@ public struct DaySwitch<Face: View>: View {
   /// The trading day calendar (p-daypick); a pick closes the sheet.
   private var picker: some View {
     TradingDayPicker(days: days, today: today, shown: shown, next: next,
-      marked: places.calendarDay, mark: { places.markCalendar($0) }) { picked in
-      open = false
-      pick(picked)
-    }
+      marked: places.calendarDay, mark: { places.markCalendar($0) }, pick: { picked in
+        open = false
+        pick(picked)
+      })
   }
 }
 

@@ -24,10 +24,10 @@ struct TradingDaysPopover: View {
   var body: some View {
     TradingDayPicker(days: model.days, today: model.today, shown: model.shownDay,
       next: model.response?.nextSessionDay, swipeFirst: Self.swipeFirst,
-      marked: places.calendarDay, mark: { places.markCalendar($0) }) { picked in
-      if let picked, picked != model.today { model.selectedDay = picked } else { model.showToday() }
-      close()
-    }
+      marked: places.calendarDay, mark: { places.markCalendar($0) }, pick: { picked in
+        if let picked, picked != model.today { model.selectedDay = picked } else { model.showToday() }
+        close()
+      })
     .padding(Tokens.Space.l)
     .frame(width: Self.width)
     .scrollsWhereTaller()
