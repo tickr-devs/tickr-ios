@@ -22,6 +22,12 @@ import TickrKit
     #expect(Money.wholeUSD(1000) == "$1,000")
   }
 
+  @Test func anAmountBelowZeroKeepsItsMinus() {
+    #expect(Money.wholeUSD(-5000) == "\u{2212}$5,000")
+    #expect(Money.wholeUSD(Decimal(string: "-50.5") ?? 0) == "\u{2212}$50.50")
+    #expect(Money.wholeUSD(0) == "$0")
+  }
+
   /// Amber is only for more risk; a change that waits without loosening stays calm.
   @Test func onlyMoreRiskIsAmber() {
     #expect(RuleEffect.nextDay(loosens: true).tone == .warning)

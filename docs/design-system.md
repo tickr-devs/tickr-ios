@@ -84,7 +84,9 @@ emergency command tiers from the palette's values (`Swatch`) and fails below 4.5
 | `telegram`, `push` | The alert channels' chips (`ChannelChipStyle`): tint 20% fill, 75% stroke, check badge | `#2AABEE`, `#FF453A` | same |
 | `urgentTop`/`urgentBottom`, `soonTop`/`soonBottom`, `tradingTop`/`tradingBottom`, `dayTop`/`dayBottom`, `labTop`/`labBottom` | Notification settings card tiles (gradient top to bottom; the top colour is the card's glow) | `#FF6A5F`/`#E5243B`, `#FDBA74`/`#EA580C`, `#4ADE80`/`#16A34A`, `#7DD3FC`/`#0EA5E9`, `#C4B5FD`/`#8B5CF6` | same |
 | `themePositions`, `themeOrders`, `themeBot`, `themeWatchdog`, `themeSecurity`, `themeOther` | The Urgent card's theme tiles | `#FF453A`, `#FF9F0A`, `#FFB340`, `#BF5AF2`, `#FF375F`, `#8E8E93` | same |
-| `onTile` | Symbols on those tiles and on a channel chip's check badge | `#FFFFFF` | `#FFFFFF` |
+| `ruleDayLoss`, `ruleWeekLoss`, `ruleTradeLoss`, `ruleSize`, `rulePositions`, `ruleStreak` | The "Trading rules" tiles: the limits a day, a week and a trade may lose, the position's size, the open positions, losses in a row | `#EC4899`, `#8B5CF6`, `#EF4444`, `#3B82F6`, `#6366F1`, `#F97316` | same |
+| `rulePremarket`, `ruleRegular`, `ruleAfterHours`, `ruleFixed`, `ruleHistory`, `ruleSettings` | The same for the three sessions, the rules that never change, the history, and the row in Settings | `#0EA5E9`, `#22C55E`, `#7C3AED`, `#64748B`, `#475569`, `#0D9488` | same |
+| `onTile` | Symbols on the notification and trading-rule tiles and on a channel chip's check badge | `#FFFFFF` | `#FFFFFF` |
 | `notificationSample` | The Urgent card's sample notification (card tinted 7% toward `#8090C0`) | `#F6F7FB` | `#161C31` |
 | `tourTip` | The tour's tip and its arrow; raised above the cards in dark mode | `#FFFFFF` | `#222B52` |
 | `tourTipBorder` | The tour tip's border | `#CFD7E8` | `#45528A` |
@@ -128,6 +130,7 @@ Spanish.
 | `Money.signed` | "+0.6", "−1.0" | A signed figure that is not money, with its digits named (R, a delta of a count); a calendar cell's compact day result is the one figure on purpose without "$", marked `// figure:` |
 | `Money.priceChange` | "+0.06", "−0.0012" | A price's move per share, at that price's tick (the prices after an exit, the chart's change): a move, not an amount, so no "$" |
 | `Money.usd` | "$250.00", "$1,000,011.80", "−$4.10" | An amount that is not a result: room, limits, balances, fees (never a plus), grouped with "," |
+| `Money.wholeUSD` | "$5,000", "$50.50", "−$5,000" | An amount set in whole dollars (a trading rule's limit): cents only when it has some, a minus only below zero, grouped with "," |
 | `Money.plain`, `Money.number` | "12.30" / "−0.12" | A plain figure that is not money (statistics, seconds; not grouped), its digits named; with its minus only below zero |
 | `ClockText.minutes` / `.seconds` (TickrKit) | "14:06" / "16:58:34" | Every clock time: New York, 24-hour in every language (never "4:58:34 PM") |
 | `Percent.signed(fraction:)` / `(points:)` | "+6.21%", "−0.40%" | A price change: `changeDigits` 2 (the Chart's day change and readout, both apps); a screener's change `moverDigits` 1 |

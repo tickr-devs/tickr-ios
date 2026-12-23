@@ -4,7 +4,8 @@ import XCTest
 /// keeps a screenshot of each, for comparing the app with the design: every tab (Lab among them),
 /// Risk and Settings, Home's funnel sheet and a stage's symbols, the day sheet, Activity's panes,
 /// and Home and Chart in landscape with the chart options sheet. It sends no command: the
-/// bot-control sheet is opened and cancelled, every other sheet is closed with its own X.
+/// bot-control sheet is opened and cancelled, every other sheet is closed with its own X. Only
+/// `testTradingRules` changes settings, and it runs on `tickr demo` alone.
 ///
 /// Run on a booted Simulator (light or dark appearance set with `xcrun simctl ui`):
 ///   xcodebuild test -project apps/ios/Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" \
@@ -15,6 +16,10 @@ import XCTest
 final class ScreenTourUITests: XCTestCase {
   private static let defaultAPI = "http://127.0.0.1:8776"
   private static let defaultLanguage = "en"
+  /// The environment `tickr demo` runs as (config/demo.toml [demo] environment).
+  private static let demoEnvironment = "demo"
+  /// GET path of the bot status (APIClient.statusPath).
+  private static let statusPath = "status"
   /// Seconds the screens get to load and finish their entrance animations.
   private static let settle: UInt32 = 3
   /// Seconds to wait for an element to appear.
@@ -67,7 +72,6 @@ final class ScreenTourUITests: XCTestCase {
     static let figure = "tradingRules.figure"
     static let typed = "tradingRules.typed"
     static let set = "tradingRules.set"
-    static let cancelWaiting = "tradingRules.cancelWaiting"
     static let putBack = "tradingRules.putBack"
   }
   /// Seconds a rule's card is held: its 1 s hold (`Tokens.Hold.ruleSeconds`) and a margin.
@@ -114,10 +118,14 @@ final class ScreenTourUITests: XCTestCase {
 
   // MARK: - trading rules
 
-  /// Trading rules against a bot that serves its settings: a stricter limit works at once, a looser
-  /// one asks for the owner's check and waits, the waiting change is cancelled, and the history
-  /// offers the way back. It changes the settings of the bot it runs against: the demo only.
-  func testTradingRules() throws {
+  /// Trading rules: a stricter limit works at once, a looser one says when it would start (it is not
+  /// sent: nothing here answers the owner's check), and the history offers the way back. It changes
+  /// the settings of the bot it runs against, so it is skipped on any bot but `tickr demo`.
+  func testTradingRules() async throws {
+    let api = Self.variable("TOUR_API") ?? Self.defaultAPI
+    guard try await Self.environment(of: api) == Self.demoEnvironment else {
+      throw XCTSkip("TOUR_API \(api) is not `tickr demo`: this test changes the bot's settings")
+    }
     XCTAssertTrue(tap(app.buttons[Identifier.settings]))
     let row = app.buttons[Rules.row].firstMatch
     guard reveal(row) else { throw XCTSkip("this bot serves no settings") }
@@ -134,12 +142,8 @@ final class ScreenTourUITests: XCTestCase {
     holdSet()
     shot("rules-daily-changed")
     XCTAssertTrue(tap(app.buttons[Rules.dailyLoss]) && tap(app.buttons[Rules.more]) && tap(app.buttons[Rules.more]))
-    holdSet()
-    shot("rules-daily-waits")
-    XCTAssertTrue(tap(app.buttons[Rules.dailyLoss]))
-    shot("rules-daily-waiting-sheet")
-    XCTAssertTrue(tap(app.buttons[Rules.cancelWaiting]))
-    XCTAssertTrue(app.buttons[Rules.set].waitForNonExistence(timeout: Self.wait), "the sheet stayed open")
+    shot("rules-daily-looser-than-now")
+    closeSheet("the rule's sheet")
     XCTAssertTrue(tap(app.buttons[Rules.weeklyLoss]))
     shot("rules-weekly-off")
     XCTAssertTrue(tap(app.switches.firstMatch))
@@ -160,12 +164,19 @@ final class ScreenTourUITests: XCTestCase {
         closeSheet("the rule's sheet")
       }
     }
-    // The newest row is the change cancelled above, which nothing has to put back; the one before
-    // it is the lower daily limit that stands.
-    let change = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "→")).element(boundBy: 1)
-    XCTAssertTrue(tap(change))
+    // The newest row is the lower daily limit set above.
+    XCTAssertTrue(tap(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "→")).firstMatch))
     shot("rules-put-back")
     XCTAssertTrue(app.buttons[Rules.putBack].firstMatch.exists)
+  }
+
+  /// The environment the bot at `api` names in its status; nil when it names none.
+  private static func environment(of api: String) async throws -> String? {
+    guard let url = URL(string: api)?.appending(path: statusPath) else { return nil }
+    let (data, _) = try await URLSession.shared.data(from: url)
+    let body = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+    let status = body?["status"] as? [String: Any]
+    return status?["environment"] as? String
   }
 
   /// Holds the open rule's card until it acts, and waits for its sheet to close.

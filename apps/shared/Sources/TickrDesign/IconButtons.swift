@@ -26,8 +26,6 @@ private struct IconButtonBody: View {
   @Environment(\.isEnabled) private var enabled
   @State private var hovered = false
   let configuration: ButtonStyleConfiguration
-  /// Largest text size the glyph follows: over it the glyph outgrew its circle, which keeps its size.
-  static let largestGlyph = DynamicTypeSize.xxxLarge
   let tone: Tone
   let compact: Bool
   let filled: Bool
@@ -39,7 +37,6 @@ private struct IconButtonBody: View {
     configuration.label
       .labelStyle(.iconOnly)
       .font(compact ? Tokens.Typography.symbolCompact : Tokens.Typography.symbol)
-      .dynamicTypeSize(...Self.largestGlyph)
       .foregroundStyle(filled ? Palette.onAccent : neutral ? Palette.textPrimary : tone.text)
       .frame(width: side, height: side)
       .background(Circle().fill(filled

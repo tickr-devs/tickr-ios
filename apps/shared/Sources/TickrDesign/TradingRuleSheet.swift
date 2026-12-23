@@ -40,7 +40,7 @@ struct TradingRuleSheet: View {
   }
 
   var body: some View {
-    ChoicePanel(title: rule.title, popover: false, close: close) {
+    ChoicePanel(title: rule.title, popover: false, close: close, closes: store.phase != .sending) {
       VStack(alignment: .leading, spacing: Tokens.Space.l) {
         if let rules = store.rules, let present = rules.value(rule) {
           editor(rules, present)
