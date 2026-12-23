@@ -384,7 +384,7 @@ private enum FenceGroup: CaseIterable, Identifiable {
     case .foreign: [.foreignPosition, .foreignOrder]
     case .quantity: [.quantityMismatch, .overProtected, .resurrected]
     case .orderStatus: [.unknownOrder, .orderMissing, .statusUnknown, .detailUnreadable, .cancelUnknown, .replaceUnresolved]
-    case .protection: [.unprotected, .unprotectedTimeout, .stopRejected, .stopHeld, .watchBlind]
+    case .protection: [.unprotected, .unprotectedTimeout, .stopRejected, .stopsRefused, .stopHeld, .watchBlind]
     case .exits: [.closing, .exitRefused, .exitNotFilled, .extendedExitSlow, .cancelFailed, .cancelNotSent]
     case .brokerReads: [.startupReconcile, .brokerReadFailed, .detailBudget]
     case .session: [.shuttingDown, .marketClosed, .heldOutsideSessions]

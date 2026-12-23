@@ -269,6 +269,12 @@ GROUPS = [
                 "El stop de protección se rechazó tras los reintentos: cerrando la posición",
             ),
             (
+                "stops_refused",
+                "{broker} did not confirm stops on {trades} {trades#trade|trades} in a row",
+                "{broker} no confirmó los stops de {trades} "
+                "{trades#operación seguida|operaciones seguidas}",
+            ),
+            (
                 "exit_refused_no_stop",
                 "The close was refused and there is NO broker stop: "
                 "close the position in the {broker} app",
@@ -1325,31 +1331,6 @@ GROUPS = [
                 "watchdog_journal_unreadable",
                 "The watchdog's journal cannot be read ({error})",
                 "El registro del watchdog no se puede leer ({error})",
-            ),
-            (
-                "sleep_check_failed",
-                "The sleep check could not run ({error})",
-                "No se pudo comprobar el reposo ({error})",
-            ),
-            (
-                "sleep_check_exited",
-                "The sleep check ended with code {code}",
-                "La comprobación del reposo terminó con el código {code}",
-            ),
-            (
-                "restart_command_exited",
-                "The start command ended with code {code}",
-                "El comando de inicio terminó con el código {code}",
-            ),
-            (
-                "restart_command_failed",
-                "The start command failed ({error})",
-                "El comando de inicio falló ({error})",
-            ),
-            (
-                "restart_refused_operator_stop",
-                "You had stopped the bot: the watchdog never starts it then",
-                "Usted había detenido el bot: el watchdog nunca lo inicia entonces",
             ),
             (
                 "nightly_in_session",
