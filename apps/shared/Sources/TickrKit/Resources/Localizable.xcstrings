@@ -16105,7 +16105,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aún no hay verificación matinal registrada"
+            "value" : "Aún no hay verificación matutina registrada"
           }
         }
       }
@@ -16627,7 +16627,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El registro de la verificación matinal no se puede leer ({error})"
+            "value" : "El registro de la verificación matutina no se puede leer ({error})"
           }
         }
       }
@@ -23467,7 +23467,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verificación matinal"
+            "value" : "Verificación matutina"
           }
         }
       }
@@ -23569,7 +23569,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tarea matinal · %1$@ · %2$@ ET"
+            "value" : "Tarea matutina · %1$@ · %2$@ ET"
           }
         }
       }
