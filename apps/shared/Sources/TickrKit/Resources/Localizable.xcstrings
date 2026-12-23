@@ -24925,6 +24925,23 @@
         }
       }
     },
+    "kit.tradingRules.droppedBadge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never started"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No empezó"
+          }
+        }
+      }
+    },
     "kit.tradingRules.fixed" : {
       "extractionState" : "manual",
       "localizations" : {

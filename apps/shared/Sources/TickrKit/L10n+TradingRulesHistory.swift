@@ -24,6 +24,10 @@ extension TradingRulesText {
   public static var notSavedBadge: LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.notSavedBadge", defaultValue: "Not saved", bundle: L10n.bundle)
   }
+  /// A history badge: the change waited, and was cancelled or replaced before it started.
+  public static var droppedBadge: LocalizedStringResource {
+    LocalizedStringResource("kit.tradingRules.droppedBadge", defaultValue: "Never started", bundle: L10n.bundle)
+  }
   /// A rule's change; arguments: the value before and after.
   public static func change(_ before: String, _ after: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.change", defaultValue: "\(before) → \(after)", bundle: L10n.bundle)
