@@ -28,5 +28,18 @@ struct TradingDaysPopover: View {
     }
     .padding(Tokens.Space.l)
     .frame(width: Self.width)
+    .scrollsWhereTaller()
+  }
+}
+
+extension View {
+  /// A popover's content that scrolls where the popover got less height than it needs (the unfolded
+  /// Duo): laid out at its own height there, it lost its first and last lines.
+  func scrollsWhereTaller() -> some View {
+    ViewThatFits(in: .vertical) {
+      self
+      ScrollView { self }
+        .scrollEdgeHints(strip: false)
+    }
   }
 }

@@ -422,6 +422,7 @@ private struct ReplayCard: View {
     }
     .padding(Tokens.Space.l)
     .frame(width: TradingDaysPopover.width)
+    .scrollsWhereTaller()
   }
 
   private func item(_ folder: String) -> LabVersionV1? {
