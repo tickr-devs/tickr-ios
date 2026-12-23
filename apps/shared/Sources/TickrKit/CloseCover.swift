@@ -51,6 +51,33 @@ extension StatusV1 {
   public func coverState(_ position: Position) -> StopState {
     isClosing(position.symbol) ? .pending : position.stop.state
   }
+
+  /// How the open positions stand with their stops, for a row that counts those under one.
+  public struct StopsCheck: Equatable, Sendable {
+    /// What the row's mark says.
+    public enum Mark: Sendable {
+      /// Every position is under a stop.
+      case passed
+      /// The only positions without one are those the bot is selling.
+      case underWay
+      /// A position has neither a stop nor a sale under way.
+      case failed
+    }
+
+    /// Positions under a stop; one being sold has none, so it is not counted.
+    public let covered: Int
+    public let total: Int
+    public let mark: Mark
+  }
+
+  /// The stops of the open positions; nil without one.
+  public var stopsCheck: StopsCheck? {
+    guard !positions.isEmpty else { return nil }
+    let covered = positions.count { $0.stop.state.isProtected }
+    let mark: StopsCheck.Mark = covered == positions.count ? .passed
+      : positions.allSatisfy(isCovered) ? .underWay : .failed
+    return StopsCheck(covered: covered, total: positions.count, mark: mark)
+  }
 }
 
 extension StatusResponseV1 {
