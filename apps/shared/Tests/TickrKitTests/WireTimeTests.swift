@@ -13,7 +13,7 @@ import Testing
     #expect(time.text == text)
   }
 
-  @Test("A time in another form, or one no day has, is refused", arguments: [
+  @Test("A time in another form, or with a clock no day has, is refused", arguments: [
     "2026-11-14T18:44:39Z", "2026-11-14 18:44:39.123Z", "2026-11-14T18:44:39.123+00:00", "2026-13-01T10:00:00.000Z",
     "2026-11-14T24:00:00.000Z", "2026-11-14T10:60:00.000Z", "2026-11-14T10:00:60.000Z", "",
   ])
