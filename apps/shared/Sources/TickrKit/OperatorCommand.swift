@@ -16,7 +16,7 @@ public enum OperatorCommand: Hashable, Sendable {
   /// The same stop with what to do with the open positions (backlog V4): close them first, or
   /// leave them open under their broker stops.
   case stopBotMode(StopMode)
-  /// Entry stop on, cancel own orders, flatten everything.
+  /// Cancel own working entry orders and flatten everything; entries go on (docs/api.md).
   case emergency
   /// The position in one symbol was sold by hand in the broker's app: the bot closes its trade
   /// from the broker's fills. Refused when the fills do not prove the sale.
