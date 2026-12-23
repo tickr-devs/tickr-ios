@@ -23,6 +23,38 @@ public extension View {
   }
 }
 
+/// The rows of a list that a fitted sheet may show, `count` of them. A lazy stack only guesses the
+/// height of the rows it has not made, so the sheet took a height short of its last row and
+/// scrolled with room to spare on the screen. A list that can fit is therefore built whole; one too
+/// long for any screen, where the sheet stands at full height anyway, stays lazy.
+public struct FittedRows<Content: View>: View {
+  private let count: Int
+  private let spacing: CGFloat
+  private let content: Content
+
+  public init(count: Int, spacing: CGFloat, @ViewBuilder content: () -> Content) {
+    self.count = count
+    self.spacing = spacing
+    self.content = content()
+  }
+
+  public var body: some View {
+    if count <= FittedRowsLimit.whole {
+      VStack(alignment: .leading, spacing: spacing) { content }
+        // As wide as the lazy one.
+        .frame(maxWidth: .infinity, alignment: .leading)
+    } else {
+      LazyVStack(alignment: .leading, spacing: spacing) { content }
+    }
+  }
+}
+
+enum FittedRowsLimit {
+  /// The most rows built whole. A one-line row with its spacing takes about 30 points, so more
+  /// than this are taller than the tallest iPhone and iPad screens (956 and 1376 points).
+  static let whole = 50
+}
+
 /// What a fitted sheet and its scroll view tell each other: `SheetFit` hands it down the
 /// environment and names the sheet's coordinate space; the scroll view's `ScrollEdgeHints` tells
 /// it the two parts of the height the sheet needs, and the sheet takes their sum. An absolute
@@ -36,25 +68,17 @@ public extension View {
 /// between two heights for about two seconds before it stopped at either.
 @MainActor @Observable final class SheetFitting {
   /// The sheet's height around its scroll view (title, paddings, bars), in points: the sheet's
-  /// height less the scroll view's, both read in one layout pass.
+  /// height less the scroll view's, both read in one layout pass. The strip of the scroll chevron
+  /// is the scroll view's, not chrome: it stands there only while the content does not fit.
   @ObservationIgnored var chrome: CGFloat? { didSet { recount() } }
   /// The height of the shown page's scroll content, with the navigation bar over its top, in
   /// points.
   @ObservationIgnored var content: CGFloat? { didSet { recount() } }
-  /// The height the sheet has now, in points.
-  @ObservationIgnored var height: CGFloat? { didSet { recheck() } }
   /// The height the shown page needs, in points; nil until both are measured.
-  var needed: CGFloat? { didSet { recheck() } }
-  /// Whether the sheet has the height its page needs, so nothing in it scrolls.
-  private(set) var fits = false
+  var needed: CGFloat?
 
   private func recount() {
     if let height = SheetHeight.needed(chrome: chrome, content: content), height != needed { needed = height }
-  }
-
-  private func recheck() {
-    let now = SheetHeight.fits(height, needed: needed)
-    if now != fits { fits = now }
   }
 }
 
@@ -69,16 +93,17 @@ enum SheetHeight {
     return (chrome + content).rounded(.up)
   }
 
-  /// Whether a sheet of `height` points shows all of a page that needs `needed`.
-  static func fits(_ height: CGFloat?, needed: CGFloat?) -> Bool {
-    guard let height, let needed else { return false }
-    return height + Tokens.Scroll.edgeTolerance >= needed
-  }
-
   /// What a sheet of `sheet` points shows around a scroll view of `scroll` points.
   static func chrome(sheet: CGFloat, scroll: CGFloat) -> CGFloat? {
     sheet > 0 ? sheet - scroll : nil
   }
+}
+
+/// The height of a scroll view, the chevron's strip under it included, and of the fitted sheet
+/// around it (nil outside one), read in one layout pass.
+struct SheetRoom: Equatable {
+  let scroll: CGFloat
+  let sheet: CGFloat?
 }
 
 struct SheetFit: ViewModifier {

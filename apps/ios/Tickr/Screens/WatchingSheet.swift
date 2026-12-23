@@ -23,7 +23,7 @@ struct WatchingSheet: View {
       header(all)
       sortPicker
       ScrollView {
-        LazyVStack(alignment: .leading, spacing: Tokens.Space.m) {
+        FittedRows(count: rows.count, spacing: Tokens.Space.m) {
           if all.isEmpty {
             Text(L10n.Watching.none)
               .font(Tokens.Typography.callout)
