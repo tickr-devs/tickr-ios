@@ -19,6 +19,10 @@ public struct ChartReplay: Equatable, Sendable {
   public let start: Date
   public let end: Date
 
+  /// The events whose stop price the bot really put. A refused order also carries the price it
+  /// asked for, and a kind newer than the app may mean anything.
+  static let stopSetters: Set<DayEventKind> = [.entrySent, .stopPlaced, .stopMoved]
+
   /// A price the stop was put at, and when.
   struct StopLevel: Equatable, Sendable {
     let at: Date
@@ -33,9 +37,9 @@ public struct ChartReplay: Equatable, Sendable {
     day = bars.day
     self.bars = bars.bars
     self.trades = trades.filter { $0.symbol == bars.symbol }.sorted { $0.openedAt.date < $1.openedAt.date }
-    stops = events.filter { $0.symbol == bars.symbol }
+    stops = events.filter { $0.symbol == bars.symbol && $0.event.map(Self.stopSetters.contains) == true }
+      .sorted { ($0.at.date, $0.seq) < ($1.at.date, $1.seq) }
       .compactMap { event in event.stopPrice.map { StopLevel(at: event.at.date, price: $0.value) } }
-      .sorted { $0.at < $1.at }
     start = first.start.date
     end = last.start.date.addingTimeInterval(Self.minute)
   }

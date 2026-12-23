@@ -102,6 +102,17 @@ struct ChartReplayTests {
     #expect(try Self.replay(events: false).frame(at: try Self.date(33)).position?.stop == Decimal(string: "9.50"))
   }
 
+  @Test("A refused order and an unknown event move no stop; of two at one time the later one counts")
+  func stopSources() throws {
+    let trades = [try Self.trade("a", Self.time(20, 30), Self.time(35), prices: ("10.20", "10.10"), result: "-10")]
+    let events = [
+      try Self.stop(5, Self.time(24), "stop-moved", "9.80"), try Self.stop(4, Self.time(24), "stop-placed", "9.70"),
+      try Self.stop(6, Self.time(25), "order-refused", "9.95"), try Self.stop(7, Self.time(26), "stop-dreamt", "9.99"),
+    ]
+    let replay = try #require(ChartReplay(bars: try Self.bars(), trades: trades, events: events))
+    #expect(replay.frame(at: try Self.date(30)).position?.stop == Decimal(string: "9.80"))
+  }
+
   @Test("A day without a candle has no replay")
   func empty() throws {
     let json = #"{"environment": "test", "symbol": "ABCD", "day": "2026-11-16", "bars": [], "api_version": 1}"#
