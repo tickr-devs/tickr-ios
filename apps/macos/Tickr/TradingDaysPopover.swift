@@ -9,6 +9,7 @@ struct TradingDaysPopover: View {
   @Environment(AppModel.self) private var model
   /// Closes the popover.
   let close: () -> Void
+  @State private var places = Container.shared.openPlaces()
 
   /// The popover's width (the p-daypick board's 420 px).
   static let width: CGFloat = 420
@@ -22,7 +23,8 @@ struct TradingDaysPopover: View {
 
   var body: some View {
     TradingDayPicker(days: model.days, today: model.today, shown: model.shownDay,
-      next: model.response?.nextSessionDay, swipeFirst: Self.swipeFirst) { picked in
+      next: model.response?.nextSessionDay, swipeFirst: Self.swipeFirst,
+      marked: places.calendarDay, mark: { places.markCalendar($0) }) { picked in
       if let picked, picked != model.today { model.selectedDay = picked } else { model.showToday() }
       close()
     }

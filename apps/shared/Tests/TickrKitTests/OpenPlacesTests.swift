@@ -25,6 +25,50 @@ struct OpenPlacesTests {
     #expect(places.isShown(.wide) && !places.isShown(.phone))
   }
 
+  @Test("A fold puts the open calendar up in the other layout once the first one's has gone, both ways")
+  func calendarFollowsTheFold() {
+    let places = OpenPlaces()
+    places.layout = .phone
+    places.setCalendar(true, from: .phone)
+    places.calendarIs(up: true, in: .phone)
+    #expect(places.showsCalendar(.phone) && !places.showsCalendar(.wide))
+    for (from, to) in [(OpenPlaces.Layout.phone, OpenPlaces.Layout.wide), (.wide, .phone)] {
+      places.layout = to
+      // The first one still goes away, and says that it was closed.
+      #expect(!places.showsCalendar(to))
+      places.setCalendar(false, from: from)
+      places.calendarIs(up: false, in: from)
+      #expect(places.showsCalendar(to))
+      places.calendarIs(up: true, in: to)
+    }
+  }
+
+  @Test("A press on the button of a calendar that counts as open but is not seen opens it anew")
+  func buttonNeverDies() async {
+    let places = OpenPlaces()
+    places.setCalendar(true, from: .wide)
+    places.calendarIs(up: true, in: .phone)
+    #expect(!places.showsCalendar(.wide))
+    places.setCalendar(true, from: .wide)
+    #expect(!places.calendar)
+    while !places.calendar { await Task.yield() }
+    #expect(places.showsCalendar(.wide))
+  }
+
+  @Test("The day marked in the calendar goes along, and is forgotten as the calendar closes")
+  func markedDay() throws {
+    let places = OpenPlaces()
+    let day = try WireDate("2026-12-17")
+    places.markCalendar(day)
+    #expect(places.calendarDay == nil)
+    places.setCalendar(true, from: .wide)
+    places.markCalendar(day)
+    places.layout = .phone
+    #expect(places.calendarDay == day)
+    places.setCalendar(false, from: .phone)
+    #expect(places.calendarDay == nil)
+  }
+
   @Test("A trade has one name in the day's document, whichever screens read it")
   func tradeKey() throws {
     let trade = try #require(try Wire.decoder().decode(DayV1.self, from: fixture("day-v1.json")).trades.first)

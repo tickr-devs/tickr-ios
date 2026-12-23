@@ -25,8 +25,14 @@ public final class OpenPlaces {
   /// The layout shown now. A sheet that goes away with the layout it belonged to says it was
   /// closed; `isShown` tells that from the person closing it.
   public var layout: Layout = .wide
-  /// The trading days' calendar is open.
-  public var calendar = false
+  /// The trading days' calendar is open. `showsCalendar` says when a layout may put it up.
+  public private(set) var calendar = false {
+    didSet { if !calendar { calendarDay = nil } }
+  }
+  /// The day marked in the open calendar and not shown yet; nil: none marked.
+  public private(set) var calendarDay: WireDate?
+  /// The layouts whose own calendar is on screen, from its first frame until it has gone.
+  private var calendarsUp: Set<Layout> = []
   /// The Symbols screen's tab while that screen is open over Home or the Overview; nil: closed.
   public var symbolsTab: SymbolsTab? {
     didSet { if symbolsTab == nil { symbolsSearch = "" } }
@@ -40,6 +46,33 @@ public final class OpenPlaces {
 
   /// Whether `layout` is the one shown: only its views may close what is open.
   public func isShown(_ layout: Layout) -> Bool { self.layout == layout }
+
+  /// Whether `layout` puts its calendar up now: only once the other one's has gone. A sheet asked
+  /// for while another presentation still goes away is never shown, and says so to nobody.
+  public func showsCalendar(_ layout: Layout) -> Bool {
+    calendar && isShown(layout) && calendarsUp.subtracting([layout]).isEmpty
+  }
+
+  /// Opens or closes the calendar for `layout`, whose button was pressed or whose sheet went away.
+  /// Pressed while it counts as open, it opens anew, so the button never goes dead.
+  public func setCalendar(_ open: Bool, from layout: Layout) {
+    guard isShown(layout) else { return }
+    guard open, calendar else { return calendar = open }
+    calendar = false
+    calendarsUp = []
+    Task { calendar = true }
+  }
+
+  /// Remembers the day marked in the open calendar. The Mac's own window keeps its calendar itself,
+  /// so nothing is remembered there.
+  public func markCalendar(_ day: WireDate) {
+    if calendar { calendarDay = day }
+  }
+
+  /// The calendar of `layout` came on screen, or has gone from it.
+  public func calendarIs(up: Bool, in layout: Layout) {
+    if up { calendarsUp.insert(layout) } else { calendarsUp.remove(layout) }
+  }
 }
 
 extension DayTrade {
