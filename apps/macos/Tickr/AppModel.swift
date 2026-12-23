@@ -375,8 +375,9 @@ public final class AppModel {
   /// Held here, not in the view that asked: SwiftUI drops a view's own state whenever it rebuilds
   /// the view (Overview's cards change columns at a width breakpoint), and the question went with it.
   private(set) var confirming: PendingConfirmation?
-  /// Opens again a question answered by a repeated hold (`accept`), once its alert has closed.
-  @ObservationIgnored private var askingAgain: Task<Void, Never>?
+  /// Opens again a question answered by a repeated hold (`accept`), once its alert has closed;
+  /// `place` is where it was asked.
+  @ObservationIgnored private var askingAgain: (place: CommandPlace, task: Task<Void, Never>)?
   @ObservationIgnored @Injected(\.holdGuard) private var holds
   /// The close-and-stop the bot reports, followed across reads for its steps' times and its
   /// refusal (`StopWatch`, the Bot card's steps).
@@ -868,6 +869,7 @@ public final class AppModel {
   private func reconnect() {
     // A question asked of the other address (or the other side of the demo switch) is never
     // answered here: it names a command for where the app no longer points.
+    askingAgain?.task.cancel()
     confirming = nil
     link += 1
     // Keys of the server before mean nothing at this one.
@@ -1677,7 +1679,7 @@ public final class AppModel {
   /// asked or sent while commands are off.
   func press(_ action: BotAction, in place: CommandPlace, held: Bool = false) {
     guard commandsEnabled else { return }
-    askingAgain?.cancel()
+    askingAgain?.task.cancel()
     // A new command: an earlier close-and-stop's refusal is no longer the news.
     stopWatch.forget()
     let choosing = action == .stopBot && !(status?.positions ?? []).isEmpty
@@ -1719,13 +1721,13 @@ public final class AppModel {
   /// Asks `question` anew once its alert closed (a system alert closes on any answer), by what is
   /// open then. Not when commands went off, another question opened or its place closed meanwhile.
   private func askAgain(_ question: PendingConfirmation) {
-    askingAgain?.cancel()
-    askingAgain = Task {
+    askingAgain?.task.cancel()
+    askingAgain = (question.place, Task {
       try? await Task.sleep(for: .seconds(Tokens.Hold.settleSeconds))
       guard !Task.isCancelled, commandsEnabled, confirming == nil else { return }
       let stop = question.action == .stopBot ? StopQuestion.asked(positions: status?.positions ?? []) : .confirm
       confirming = PendingConfirmation(action: question.action, place: question.place, stop: stop)
-    }
+    })
   }
 
   /// Where an action's card stands: loading from the press until the bot's own answer, done for a
@@ -1796,9 +1798,10 @@ public final class AppModel {
   }
 
   /// Closes the question asked in `place`, if one is open: its window or panel closed, so it can
-  /// no longer be answered there and must not come back when that place opens again.
+  /// no longer be answered there and must not come back when that place opens again. The same for a
+  /// question about to be asked there again (`askAgain`).
   func withdrawQuestion(in place: CommandPlace) {
-    askingAgain?.cancel()
+    if askingAgain?.place == place { askingAgain?.task.cancel() }
     if confirming?.place == place { confirming = nil }
   }
 
@@ -1806,7 +1809,7 @@ public final class AppModel {
   /// day, a command being sent): it was asked in a state that no longer holds.
   private func withdrawIfCommandsOff() {
     if !commandsEnabled {
-      askingAgain?.cancel()
+      askingAgain?.task.cancel()
       confirming = nil
     }
   }
