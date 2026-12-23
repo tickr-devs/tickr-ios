@@ -670,9 +670,12 @@ extension LiveFlowCard {
 
   fileprivate var reconcile: FlowStages.Reconcile { model.shownReconcile }
 
-  /// The stop line's figures: the trades bought and the open positions' stops; nil before any buy.
+  /// The stop line's figures: the trades bought and the open positions' stops; nil before any buy
+  /// and while today's status is not current.
   fileprivate var stopLine: FunnelStops? {
-    FunnelStops(status: model.isLive ? model.status : nil, flow: model.flow, bought: flowCount(.order))
+    // Nothing of the positions and stops of a bot that is silent, as on the iPhone.
+    guard model.isCurrent || !model.isLive else { return nil }
+    return FunnelStops(status: model.isLive ? model.status : nil, flow: model.flow, bought: flowCount(.order))
   }
 }
 
@@ -1352,11 +1355,11 @@ private struct EmptyPositions: View {
           if model.isCurrent, let block = model.status?.entryBlock {
             // Paused, stopped or closed for entries: the bot's reason, as on the iPhone.
             Text(verbatim: ApiText.entryBlock(block))
-          } else if model.isCurrent {
+          } else if model.waitsForSetup {
             Text(L10n.Position.waitingForSetup)
           } else if model.isLive {
-            // Without a status of now nobody waits for a setup: what the bot's state is, as the
-            // headline says it.
+            // Without a status of now, or with a bot that does not run, nobody waits for a setup:
+            // what the bot's state is, as the headline says it.
             if model.dayKnown { Text(verbatim: model.headline.text) }
           } else {
             Text(L10n.Position.closedThisDay(model.shownTradeCount))
