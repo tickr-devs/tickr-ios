@@ -37,6 +37,13 @@ import Testing
     return "Since \(ClockText.minutes(since)) ET"
   }
 
+  @Test("Prices stand with a stopped or silent bot, whether or not a position is open", arguments: [0, 1])
+  func pricesStand(positions: Int) throws {
+    #expect(try Self.response(stale: false, positions: positions).pricesStand)
+    #expect(try Self.response(state: "running", positions: positions).pricesStand)
+    #expect(try !Self.response(state: "running", stale: false, positions: positions).pricesStand)
+  }
+
   @Test("Stopped with a position: amber, since when and how many, however old the status is", arguments: [false, true])
   func stopped(stale: Bool) throws {
     let response = try Self.response(stale: stale)
