@@ -7795,13 +7795,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg cupo"
+                      "value" : "%arg cupo ocupado"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg cupos"
+                      "value" : "%arg cupos ocupados"
                     }
                   }
                 }
