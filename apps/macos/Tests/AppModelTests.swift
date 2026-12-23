@@ -154,12 +154,22 @@ struct AppModelTests {
     return try JSONSerialization.data(withJSONObject: chart)
   }
 
-  /// The status fixture with the bot in `state`.
-  static func status(botState state: String, stale: Bool = false) throws -> Data {
+  /// Another bot's address: nothing is asked of it.
+  static let elsewhere = URL(string: "http://127.0.0.1:1") ?? APIClient.defaultBaseURL
+
+  /// The status fixture with the bot in `state`; with `answering`, the outcome of that command.
+  static func status(
+    botState state: String, stale: Bool = false, answering id: String? = nil, outcome: CommandOutcome = .done
+  ) throws -> Data {
     let data = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.json"))
     var response = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     var status = try #require(response["status"] as? [String: Any])
     status["bot_state"] = state
+    if let id {
+      status["recent_commands"] = [["command_id": id, "kind": "entry-stop-on", "requested_at": "2026-11-16T15:00:01.000Z",
+        "processed_at": "2026-11-16T15:00:02.000Z", "outcome": outcome.rawValue, "cause": NSNull(),
+        "cause_codes": [Any]()] as [String: Any]]
+    }
     response["status"] = status
     response["stale"] = stale
     return try JSONSerialization.data(withJSONObject: response)
@@ -420,6 +430,26 @@ struct AppModelTests {
       await model.refreshStatus()
       #expect(model.unattendedPositions == expected, "\(state), stale \(stale)")
     }
+  }
+
+  @Test("A command sent in one layout is answered in the other: a Duo folded meanwhile loses no outcome",
+    arguments: [CommandOutcome.done, .refused])
+  func outcomeReachesTheOtherLayout(outcome: CommandOutcome) async throws {
+    let accepted = try Data(contentsOf: fixturesDir.appendingPathComponent("command-accepted-v1.json"))
+    RouteProtocol.routes.withLock { $0.bodies["/commands/entry-stop"] = accepted }
+    let before = AppModel(baseURL: APIClient.defaultBaseURL)
+    await before.refreshStatus()
+    await before.send(.entryStop(on: true), title: "Pause entries")
+    let id = try JSONDecoder().decode(CommandAcceptedV1.self, from: accepted).command.commandId
+    let answered = try Self.status(botState: "running", answering: id, outcome: outcome)
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = answered }
+    // The other layout's model joins the same bot, and reads its first status after the outcome.
+    let after = AppModel(baseURL: Self.elsewhere)
+    after.connect(to: APIClient.defaultBaseURL)
+    await after.refreshStatus()
+    #expect(after.toast?.id == id && after.toast?.outcome == outcome && after.toast?.title == "Pause entries")
+    await before.refreshStatus()
+    #expect(before.toast?.outcome == nil, "said once")
   }
 
   @Test("Each command send carries its own idempotency key")

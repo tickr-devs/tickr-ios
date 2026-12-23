@@ -26,6 +26,11 @@ public final class CommandDesk {
   @ObservationIgnored private var shown: [CommandPress: Int] = [:]
   /// Commands whose outcome their card tells, by id.
   @ObservationIgnored private var told: Set<String> = []
+  /// Commands sent from this app whose outcome no status told yet: id → name. Here, not in a model:
+  /// a Duo folded or an iPad window resized meanwhile reads on with the other layout's model.
+  @ObservationIgnored private var awaited: [String: String] = [:]
+  /// The bot these commands went to (`use(_:)`); nil until the first read.
+  @ObservationIgnored private var server: URL?
   @ObservationIgnored private var doneClear: Task<Void, Never>?
 
   nonisolated public init() {}
@@ -258,9 +263,30 @@ public final class CommandDesk {
 
   public func read(_ system: SystemV1) { take(follow.read(system)) }
 
-  /// The app switched to another bot.
-  public func forget() {
+  /// The command `id`, sent as `title`, waits for its outcome (`outcomes(in:)`).
+  public func awaits(_ id: String, title: String) { awaited[id] = title }
+
+  /// The outcomes in `status` that a notice has to say, each once, whichever model reads them first.
+  /// A card on screen says its own, and a stop's record only says that the bot took it.
+  public func outcomes(in status: StatusV1?) -> [(title: String, record: CommandRecord)] {
+    (status?.recentCommands ?? []).compactMap { record in
+      guard let title = awaited.removeValue(forKey: record.commandId), !tells(record.commandId),
+        record.kind != .stopBot || record.outcome == .refused else { return nil }
+      return (title, record)
+    }
+  }
+
+  /// A model reads the bot at `server`. Another one forgets what was sent to the bot before; the
+  /// same one keeps it, so the other layout's model that joins goes on with it (`CommandKeyStore.use`).
+  public func use(_ server: URL?) {
+    guard server != self.server else { return }
+    self.server = server
+    forget()
+  }
+
+  private func forget() {
     follow.forget()
+    awaited = [:]
     notes = [:]
     room = nil
     told = []
@@ -333,68 +359,5 @@ extension Container {
   @MainActor
   public var commandDesk: Factory<CommandDesk> {
     self { CommandDesk() }.cached
-  }
-}
-
-/// A command's action card with, under it, why its last press was not carried out.
-public struct FollowedCard<Card: View>: View {
-  @State private var desk = Container.shared.commandDesk()
-  let press: CommandPress
-  let card: Card
-
-  public init(_ press: CommandPress, @ViewBuilder card: () -> Card) {
-    self.press = press
-    self.card = card()
-  }
-
-  public var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-      card
-      if let note = desk.note(press) {
-        CommandNote(note).transition(.opacity)
-      } else if let kept = desk.keptNote(press) {
-        CommandNote(kept).hidden()
-      }
-    }
-    .animation(Tokens.Motion.standard, value: desk.note(press))
-    .onChange(of: desk.note(press)) { _, note in
-      if let note { AccessibilityNotification.Announcement(note).post() }
-    }
-    .onAppear { desk.appeared(press) }
-    .onDisappear { desk.disappeared(press) }
-    // One view can turn to another press (Pause to Resume) without leaving the screen.
-    .onChange(of: press) { old, new in
-      desk.disappeared(old)
-      desk.appeared(new)
-    }
-  }
-}
-
-/// Why a command was not carried out, under the cards.
-private struct CommandNote: View {
-  let text: String
-
-  init(_ text: String) { self.text = text }
-
-  var body: some View {
-    Text(verbatim: text)
-      .font(Tokens.Typography.footnote)
-      .foregroundStyle(Palette.lossText)
-      .fixedSize(horizontal: false, vertical: true)
-  }
-}
-
-/// Why the bot's commands whose cards a place does not show now were not carried out
-/// (`CommandDesk.notes(besides:)`); nothing while there is nothing to say. It stands under the
-/// cards of every place that chooses which of them to show.
-public struct LeftNotes: View {
-  @State private var desk = Container.shared.commandDesk()
-  let shown: [CommandPress]
-
-  /// `shown`: the presses of the cards the place shows now.
-  public init(besides shown: [CommandPress]) { self.shown = shown }
-
-  public var body: some View {
-    ForEach(desk.notes(besides: shown), id: \.self) { CommandNote($0) }
   }
 }
