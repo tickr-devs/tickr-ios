@@ -25,12 +25,6 @@ public struct TradingDayPicker: View {
   let pick: @MainActor (WireDate?) -> Void
   /// Told each day marked in the grid, before Show this day.
   let mark: @MainActor (WireDate) -> Void
-  /// In a popover (`TradingDaysPopover`): the iPad's popover has its own dismissing pan, which takes
-  /// a sideways drag before any gesture of the calendar, so the month never turned and the popover
-  /// could close. There a sideways drag goes to the month before that pan (`SidewaysPan`); a
-  /// vertical one scrolls the popover. In the iPhone's sheet the swipe goes beside the other
-  /// gestures, so a vertical drag that starts on the month still scrolls the sheet.
-  let swipeFirst: Bool
   /// Only these days can be picked (the Lab's replay days), recorded or not; nil: every recorded
   /// day and today. Without it there are no quick chips (no live today to go back to).
   let only: Set<WireDate>?
@@ -39,13 +33,12 @@ public struct TradingDayPicker: View {
 
   /// `shown` the day shown now (today when live); `next` the day of the bot's next run by its
   /// schedule; `marked` the day the calendar opens on where it was open before in another layout;
-  /// `pick` shows a day (nil: today, live); `swipeFirst` in a popover.
+  /// `pick` shows a day (nil: today, live).
   public init(
-    days: [DaySummary], today: WireDate, shown: WireDate, next: WireDate?, swipeFirst: Bool = false,
+    days: [DaySummary], today: WireDate, shown: WireDate, next: WireDate?,
     only: Set<WireDate>? = nil, marked: WireDate? = nil, mark: @escaping @MainActor (WireDate) -> Void = { _ in },
     pick: @escaping @MainActor (WireDate?) -> Void
   ) {
-    self.swipeFirst = swipeFirst
     self.only = only
     self.days = days
     self.today = today
@@ -76,7 +69,7 @@ public struct TradingDayPicker: View {
         .dynamicTypeSize(...Self.largestGridText)
         .contentShape(Rectangle())
         // A tap ends before the swipe's least distance, so the cells' own taps still pick a day.
-        .modifier(MonthSwipe(first: swipeFirst, turn: turn))
+        .modifier(MonthSwipe(turn: turn))
       DayPickLegend(days: DayPick.recordedDays(in: month, days: days),
         total: DayCalendar.total(of: month, days: days.filter { $0.session != .closed }))
       DayPickSummary(day: chosen, summary: days.first { $0.day == chosen }, today: today)
@@ -240,31 +233,25 @@ public struct TradingDayPicker: View {
   }
 }
 
-/// The month's sideways swipe, before the pans around it (`first`, a popover) or beside them.
+/// The month's sideways swipe. On the iPhone and the iPad it is `SidewaysPan`: with a SwiftUI drag
+/// there, even one beside the other gestures, the sheet and the popover do not scroll by the days.
 private struct MonthSwipe: ViewModifier {
-  let first: Bool
   /// Told how far the finger went sideways, in points.
   let turn: @MainActor (CGFloat) -> Void
 
   func body(content: Content) -> some View {
     #if os(iOS)
-    if first {
-      content.gesture(SidewaysPan(ended: turn))
-    } else {
-      content.simultaneousGesture(drag)
-    }
+    content.gesture(SidewaysPan(ended: turn))
     #else
-    content.simultaneousGesture(drag)
+    content.simultaneousGesture(
+      DragGesture(minimumDistance: TradingDayPicker.swipeStart).onEnded { turn($0.translation.width) })
     #endif
-  }
-
-  private var drag: some Gesture {
-    DragGesture(minimumDistance: TradingDayPicker.swipeStart).onEnded { turn($0.translation.width) }
   }
 }
 
 #if os(iOS)
-/// A sideways drag that the scroll view and the popover around it wait for. A drag that starts
+/// A sideways drag that the scroll view and the popover around it wait for: an iPad popover's own
+/// dismissing pan would else take it, and the month would never turn. A drag that starts
 /// up or down is none, and fails at once, so the scroll view takes it: a SwiftUI drag put first
 /// takes every direction, and the calendar could not be scrolled by its days.
 private struct SidewaysPan: UIGestureRecognizerRepresentable {

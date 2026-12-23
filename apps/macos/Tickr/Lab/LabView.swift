@@ -441,7 +441,7 @@ private struct ReplayCard: View {
   private func calendar(_ pool: [WireDate]) -> some View {
     ScrollsWhenTall {
       TradingDayPicker(days: model.days, today: model.today, shown: chosenDay ?? pool[0], next: nil,
-        swipeFirst: TradingDaysPopover.swipeFirst, only: Set(pool)) { picked in
+        only: Set(pool)) { picked in
         choosing = nil
         if let picked, pool.contains(picked) { day = picked }
       }
