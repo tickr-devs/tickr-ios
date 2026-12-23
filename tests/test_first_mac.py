@@ -131,7 +131,7 @@ def test_a_free_github_mac_needs_no_xcode_cloud(play):
 def test_xcode_cloud_answers_when_no_mac_comes(play):
     machines, results = play({0: github("queued")},
                              {0: [], 60: cloud(None, None), 240: cloud("success", "success")})
-    assert (machines.asked, machines.now, results) == (180, 420, PASSED)
+    assert (machines.asked, machines.now, results) == (120, 360, PASSED)
 
 
 def test_a_failure_in_xcode_cloud_is_final(play):
@@ -140,7 +140,7 @@ def test_a_failure_in_xcode_cloud_is_final(play):
 
 
 def test_a_mac_that_comes_late_may_still_answer_first(play):
-    _, results = play({0: github("queued"), 210: github("in_progress"), 300: GITHUB_PASSED},
+    _, results = play({0: github("queued"), 150: github("in_progress"), 300: GITHUB_PASSED},
                       {0: cloud(None, None)})
     assert results == PASSED
 
