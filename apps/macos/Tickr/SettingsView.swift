@@ -987,7 +987,7 @@ struct JobsSection: View {
 /// Today's session as the design's strip: pre-market and post-market striped and dashed, marked
 /// "not traded" (the bot trades the regular session only), the regular session in the accent with the
 /// minutes after the flatten time in amber, the open, last entry, flatten and close times above
-/// and below, and a line at now with a dot on top.
+/// and below, and a line at now with a dot on it, both inside the bar, clear of the labels.
 ///
 /// Its motion, as the design's: the now line glides to each new minute (`Motion.nowGlide`), and
 /// its dot sends out one ring each time now passes a mark of the session (open, last entry,
@@ -1002,61 +1002,65 @@ struct SessionStrip: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// Height of the bar, and of the whole strip with a row of labels above and below, in points.
+  /// Height of the bar, in points.
   static let barHeight: CGFloat = 22
-  static let height: CGFloat = 62
-  /// Side of the dot on the now line, and how far the line starts above the bar, in points (the
-  /// design's 10 px and 10 px).
+  /// Side of the dot on the now line, in points (the design's 10 px).
   static let nowDot: CGFloat = 10
-  static let lineAbove: CGFloat = 10
 
   var body: some View {
-    let open = span.regularOpen
-    let close = span.regularClose
     let flatten = span.flatten
-    let barTop = (Self.height - Self.barHeight) / 2
-    let below = Self.height - Tokens.Typography.annotationSize - Tokens.Space.xs
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      StripMarks(places: [
+        .init(share: span.share(span.regularOpen)), .init(share: span.share(span.lastEntry), trailing: true),
+        .init(share: span.share(span.regularClose), inset: Tokens.Space.xs),
+      ], above: true) {
+        mark(L10n.Settings.markOpen(Format.marketMinute(span.regularOpen)), color: Palette.accentText)
+        mark(L10n.Settings.markLastEntry(Format.marketMinute(span.lastEntry)), color: Palette.warningText)
+        mark(L10n.Settings.markClose(Format.marketMinute(span.regularClose)), color: Palette.accentText)
+      }
+      bar
+      StripMarks(places: [
+        .init(share: 0, inset: Tokens.Space.s), .init(share: span.share(flatten), trailing: true),
+      ], above: false) {
+        mark(L10n.Settings.notTraded, color: Palette.textQuaternary)
+          .hint(L10n.Settings.notTradedHint)
+        mark(L10n.Settings.markFlatten(Format.marketMinute(flatten)), color: Palette.warningText)
+      }
+    }
+    .accessibilityElement(children: .combine)
+  }
+
+  private var bar: some View {
     let minute = SessionSpan.minute(now)
-    GeometryReader { proxy in
+    return GeometryReader { proxy in
       let width = proxy.size.width
       let x = { (date: Date) -> CGFloat in CGFloat(span.share(date)) * width }
+      let open = x(span.regularOpen)
+      let close = x(span.regularClose)
+      let flatten = x(span.flatten)
       ZStack(alignment: .topLeading) {
-        planned.frame(width: x(open), height: Self.barHeight).offset(y: barTop)
+        planned.frame(width: open)
         Rectangle().fill(Palette.accent.opacity(Tokens.Opacity.glow))
           .overlay(Rectangle().strokeBorder(Palette.accent, lineWidth: Tokens.Stroke.thin))
-          .frame(width: x(close) - x(open), height: Self.barHeight).offset(x: x(open), y: barTop)
+          .frame(width: close - open).offset(x: open)
         Rectangle().fill(Palette.warning.opacity(Tokens.Opacity.faint))
-          .frame(width: x(close) - x(flatten), height: Self.barHeight).offset(x: x(flatten), y: barTop)
-        planned.frame(width: width - x(close), height: Self.barHeight).offset(x: x(close), y: barTop)
+          .frame(width: close - flatten).offset(x: flatten)
+        planned.frame(width: width - close).offset(x: close)
         if span.contains(minute) {
           Rectangle().fill(Palette.textPrimary)
-            .frame(width: Tokens.Stroke.bold, height: Self.height - barTop + Self.lineAbove)
-            .offset(x: x(minute), y: barTop - Self.lineAbove)
+            .frame(width: Tokens.Stroke.bold)
+            .offset(x: x(minute))
             .animation(reduceMotion ? nil : Tokens.Motion.nowGlide, value: minute)
-        }
-        mark(L10n.Settings.markOpen(Format.marketMinute(open)), color: Palette.accentText, x: x(open))
-        mark(L10n.Settings.markLastEntry(Format.marketMinute(span.lastEntry)), color: Palette.warningText,
-          x: x(span.lastEntry), trailing: true)
-        mark(L10n.Settings.markClose(Format.marketMinute(close)), color: Palette.accentText,
-          x: x(close) + Tokens.Space.xs)
-        mark(L10n.Settings.notTraded, color: Palette.textQuaternary, x: Tokens.Space.s, y: below)
-          .hint(L10n.Settings.notTradedHint)
-        mark(L10n.Settings.markFlatten(Format.marketMinute(flatten)), color: Palette.warningText,
-          x: x(flatten), y: below, trailing: true)
-        // The dot over the labels, as the design's: the line passes behind them.
-        if span.contains(minute) {
           nowDot
-            .offset(x: x(minute) + (Tokens.Stroke.bold - Self.nowDot) / 2,
-              y: barTop - Self.lineAbove - Self.nowDot / 2)
+            .offset(x: x(minute) + (Tokens.Stroke.bold - Self.nowDot) / 2, y: (Self.barHeight - Self.nowDot) / 2)
             .animation(reduceMotion ? nil : Tokens.Motion.nowGlide, value: minute)
         }
       }
     }
-    .frame(height: Self.height)
-    .accessibilityElement(children: .combine)
+    .frame(height: Self.barHeight)
   }
 
-  /// The now line's dot, centred on the line's top end; its ring plays once per change of
+  /// The now line's dot, in the middle of the bar; its ring plays once per change of
   /// `phase`.
   private var nowDot: some View {
     Circle().fill(Palette.textPrimary)
@@ -1065,20 +1069,11 @@ struct SessionStrip: View {
         event: span.marksPassed(at: now))
   }
 
-  /// A label at `x` (its leading edge, or its trailing edge when `trailing`), `y` from the top.
-  private func mark(
-    _ text: LocalizedStringResource, color: Color, x: CGFloat, y: CGFloat = 0, trailing: Bool = false
-  ) -> some View {
-    // A trailing label ends at `x`: it sits at the end of a frame that reaches from the strip's
-    // leading edge to `x` (an alignment guide would move the whole strip instead).
+  private func mark(_ text: LocalizedStringResource, color: Color) -> some View {
     Text(text)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(color)
-      .fixedSize()
-      // On the card's colour, so the now line passes behind a label rather than through it.
-      .background(Palette.surface)
-      .frame(width: trailing ? max(x - Tokens.Space.xs, 0) : nil, alignment: .trailing)
-      .offset(x: trailing ? 0 : x, y: y)
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   /// A planned stretch: the highlight's stripes inside its dashed outline, as the design's.
@@ -1086,6 +1081,77 @@ struct SessionStrip: View {
     Hatch(Palette.highlight, moving: moving)
       .overlay(Rectangle().strokeBorder(Palette.highlight,
         style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine)))
+  }
+}
+
+/// The labels of a session strip in a row above or below its bar: each starts, or with `trailing`
+/// ends, at its moment on the bar, and stays inside the width, wrapping when it is longer than the
+/// bar. A label that would touch one already on its line goes a line further from the bar, so a
+/// narrow card or a longer language never runs two of them together.
+struct StripMarks: Layout {
+  /// Where a label stands: its moment's share (0 to 1) of the width, at its leading or trailing edge.
+  struct Place {
+    let share: Double
+    /// Between the moment and a leading label's start, in points.
+    var inset: CGFloat = 0
+    var trailing = false
+  }
+
+  /// One place for each label, in the labels' order.
+  let places: [Place]
+  /// Whether the row stands above the bar, its first line lowest.
+  let above: Bool
+
+  /// Between a trailing label and its moment, and the least room between two labels on one line.
+  static let gap = Tokens.Space.xs
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let sizes = Self.sizes(subviews, width: proposal.width)
+    let width = proposal.width ?? sizes.reduce(0) { $0 + $1.width + Self.gap }
+    let spots = Self.placements(width: width, sizes: sizes, places: places)
+    return CGSize(width: width, height: Self.lineHeights(spots, sizes: sizes).reduce(0, +))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let sizes = Self.sizes(subviews, width: bounds.width)
+    let spots = Self.placements(width: bounds.width, sizes: sizes, places: places)
+    let heights = Self.lineHeights(spots, sizes: sizes)
+    for (index, spot) in spots.enumerated() {
+      let nearer = heights[..<spot.line].reduce(0, +)
+      let y = above ? bounds.maxY - nearer - sizes[index].height : bounds.minY + nearer
+      subviews[index].place(at: CGPoint(x: bounds.minX + spot.x, y: y), proposal: ProposedViewSize(sizes[index]))
+    }
+  }
+
+  /// Each label's size on a bar `width` wide: on one line where it fits, wrapped where it does not.
+  private static func sizes(_ subviews: Subviews, width: CGFloat?) -> [CGSize] {
+    subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
+  }
+
+  /// Each label's leading edge, and its line counted from the bar: the first where it touches none.
+  static func placements(width: CGFloat, sizes: [CGSize], places: [Place]) -> [(x: CGFloat, line: Int)] {
+    var lines: [[ClosedRange<CGFloat>]] = []
+    return zip(sizes, places).map { size, place in
+      let moment = CGFloat(place.share) * width
+      let start = place.trailing ? moment - gap - size.width : moment + place.inset
+      let x = min(max(start, 0), max(width - size.width, 0))
+      let taken = x...(x + size.width + gap)
+      if let line = lines.firstIndex(where: { !$0.contains { $0.overlaps(taken) } }) {
+        lines[line].append(taken)
+        return (x, line)
+      }
+      lines.append([taken])
+      return (x, lines.count - 1)
+    }
+  }
+
+  /// The height of each line, from the bar outwards: its tallest label's.
+  static func lineHeights(_ spots: [(x: CGFloat, line: Int)], sizes: [CGSize]) -> [CGFloat] {
+    zip(spots, sizes).reduce(into: []) { heights, label in
+      let (spot, size) = label
+      if spot.line == heights.count { heights.append(0) }
+      heights[spot.line] = max(heights[spot.line], size.height)
+    }
   }
 }
 
