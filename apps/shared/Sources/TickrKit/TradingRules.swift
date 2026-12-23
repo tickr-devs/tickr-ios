@@ -61,7 +61,7 @@ public struct TradingRules: Sendable {
     guard let value = value(rule), let amount = value.amount else { return nil }
     guard rule.zeroIsOff, !value.isOn else { return amount }
     switch rule {
-    case .weeklyLoss: return (self.value(.dailyLoss)?.amount ?? 1) * Self.weekStartsAtDays
+    case .weeklyLoss: return Self.weekStartsAt
     default: return Self.streakStartsAt
     }
   }
@@ -302,10 +302,10 @@ extension TradingRules {
   static let superseded = "superseded"
   /// Before the cents of a typed amount.
   static let decimalMark = "."
-  /// A weekly limit turned on starts at this many daily limits.
-  static let weekStartsAtDays: Decimal = 2
+  /// Dollars a weekly limit starts at when it is turned on.
+  static let weekStartsAt: Decimal = 1000
   /// Losses in a row the stop starts at when it is turned on.
-  static let streakStartsAt: Decimal = 5
+  static let streakStartsAt: Decimal = 4
   /// Minutes − and + change the pause by.
   static let minuteStep: Decimal = 5
 
