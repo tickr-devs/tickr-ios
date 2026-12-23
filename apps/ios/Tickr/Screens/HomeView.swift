@@ -14,10 +14,9 @@ struct HomeView: View {
   private enum Order: Int { case day = 1, summary, ticker, positions, flow = 6, movers }
 
   @Environment(AppModel.self) private var model
-  @State private var tour = Container.shared.tour()
   @State private var prices = Container.shared.positionsModel()
   @State private var dayModel = Container.shared.homeDayModel()
-  /// The Symbols tab the funnel sheet picked, pushed on Home.
+  /// What is open over Home and stays open across a fold: the calendar, the Symbols screen.
   @State private var places = Container.shared.openPlaces()
   /// The Risk screen is pushed (from the funnel sheet's Risk row).
   @State private var riskShown = false
@@ -35,7 +34,6 @@ struct HomeView: View {
   }
 
   var body: some View {
-    // Pushed from the gear, or by the tour for its Settings tips.
     @Bindable var model = model
     Screen(L10n.App.name, tab: .home) {
       // The wordmark the opening flies into (LaunchHandoff), in place of the title (mockup v189,
@@ -81,6 +79,7 @@ struct HomeView: View {
     .brandTitle()
     .navigationDestination(isPresented: symbolsShown) { SymbolsView().pushedScreen() }
     .navigationDestination(isPresented: $riskShown) { RiskView().pushedScreen() }
+    // Pushed from the gear, or by the tour for its Settings tips.
     .navigationDestination(isPresented: $model.settingsShown) { SettingsView().pushedScreen() }
     // Another day lands at once: no crossfade of one day's figures over the other's.
     .jumps(on: model.shownDay)
