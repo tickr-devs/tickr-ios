@@ -46,7 +46,7 @@ extension AlertChannelV1 {
     if configured { return .good }
     switch cause {
     case .checkFailed: return .attention
-    case .preflightUnreadable: return .unknown
+    case .preflightUnreadable, .other: return .unknown
     case .noPreflight, .notConfigured, .notBuilt, nil: return .idle
     }
   }
@@ -59,6 +59,7 @@ extension AlertChannelV1 {
     case .checkFailed: return AlertText.checkFailed
     case .notConfigured: return AlertText.notConfigured
     case .notBuilt, nil: return AlertText.notBuilt
+    case .other: return AlertChannelCause.otherTitle
     }
   }
 }

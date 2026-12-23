@@ -10,8 +10,14 @@ public struct SymbolSourceV1: Codable, Hashable, Sendable {
 }
 
 /// The pipeline a screened symbol goes through, in order.
-public enum SymbolStage: String, Codable, Sendable, CaseIterable {
+public enum SymbolStage: String, KnownDecodable, Codable, Sendable, CaseIterable {
   case screeners, universe, quote, bars, strategy, risk, order, stop
+  /// Where a row stands when the bot names a stage newer than the app; never a place in the
+  /// pipeline, so it is not in `allCases`.
+  case other
+
+  /// The pipeline's stages in order.
+  public static let allCases: [Self] = [.screeners, .universe, .quote, .bars, .strategy, .risk, .order, .stop]
 }
 
 /// Where a symbol stands now at its current stage.
@@ -94,11 +100,11 @@ public struct SymbolRowV1: Codable, Hashable, Sendable {
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     symbol = try c.decode(String.self, forKey: .symbol)
-    sources = try c.decode([SymbolSourceV1].self, forKey: .sources)
+    sources = try c.decodeEachKnown(SymbolSourceV1.self, forKey: .sources)
     changePct = try c.decodeNullable(DecimalString.self, forKey: .changePct)
     firstSeen = try c.decodeNullable(WireTime.self, forKey: .firstSeen)
-    furthest = try c.decode(SymbolStage.self, forKey: .furthest)
-    stage = try c.decode(SymbolStage.self, forKey: .stage)
+    furthest = try c.decodeKnown(SymbolStage.self, forKey: .furthest) ?? .other
+    stage = try c.decodeKnown(SymbolStage.self, forKey: .stage) ?? .other
     state = try c.decode(SymbolState.self, forKey: .state)
     cause = try c.decodeNullable(String.self, forKey: .cause)
     check = try c.decodeNullable(CheckV1.self, forKey: .check)
@@ -107,7 +113,7 @@ public struct SymbolRowV1: Codable, Hashable, Sendable {
     setup = try c.decodeNullable(String.self, forKey: .setup)
     at = try c.decodeNullable(WireTime.self, forKey: .at)
     price = try c.decodeIfPresent(DecimalString.self, forKey: .price)
-    reached = try c.decodeIfPresent([SymbolReachV1].self, forKey: .reached) ?? []
+    reached = try c.decodeEachKnownIfPresent(SymbolReachV1.self, forKey: .reached)
     decidedAt = try c.decodeIfPresent(WireTime.self, forKey: .decidedAt)
     strategy = try c.decodeIfPresent(String.self, forKey: .strategy)
     checks = try c.decodeIfPresent([CheckV1].self, forKey: .checks) ?? []
@@ -167,7 +173,7 @@ public struct SymbolsV1: Codable, Hashable, Sendable {
     day = try c.decode(WireDate.self, forKey: .day)
     asOf = try c.decodeNullable(WireTime.self, forKey: .asOf)
     asOfCause = try c.decodeNullable(String.self, forKey: .asOfCause)
-    stages = try c.decode([SymbolStageCountV1].self, forKey: .stages)
+    stages = try c.decodeEachKnown(SymbolStageCountV1.self, forKey: .stages)
     rows = try c.decode([SymbolRowV1].self, forKey: .rows)
   }
 
