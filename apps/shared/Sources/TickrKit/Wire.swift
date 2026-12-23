@@ -15,7 +15,8 @@ public enum Wire {
   static let decimalPattern = "^-?[0-9]+(\\.[0-9]+)?$"
   /// A wire time: date, `timeSeparator`, clock with milliseconds, `utcSuffix`.
   static let datePart = "[0-9]{4}-[0-9]{2}-[0-9]{2}"
-  static let clockPart = "[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}"
+  /// Only clocks a day has: the parser would carry "10:60" over into the next hour.
+  static let clockPart = "([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]\\.[0-9]{3}"
   static let timeSeparator = "T"
   static let utcSuffix = "Z"
   static let timePattern = "^" + datePart + timeSeparator + clockPart + utcSuffix + "$"
@@ -113,10 +114,12 @@ public struct WireTime: Codable, Hashable, Sendable, CustomStringConvertible {
   public let text: String
   public let date: Date
 
+  /// Reads the wire's times. A value type made once: one answer holds thousands of times, and an
+  /// `ISO8601DateFormatter` made for each of them kept a whole processor core busy.
+  private static let style = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+
   public init(_ text: String) throws {
-    let formatter = ISO8601DateFormatter()
-    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    guard Wire.matches(Wire.timePattern, text), let date = formatter.date(from: text) else {
+    guard Wire.matches(Wire.timePattern, text), let date = try? Self.style.parse(text) else {
       throw ContractError(String(localized: L10n.badTime(text)))
     }
     self.text = text
