@@ -226,8 +226,7 @@ struct ActivityView: View {
         NotTaken(groups: activity.skipped, failure: activity.skippedFailure)
       case .journal:
         if let read = activity.journalDay == skippedKey.day ? activity.journal : nil {
-          let lines = Board.withResults(read, status.map { $0.tradesToday.map(Board.SaleResult.init) }
-            ?? activity.day?.trades.map(Board.SaleResult.init) ?? [])
+          let lines = Board.withResults(read, Board.sales(today: status?.tradesToday, recorded: activity.day?.trades))
           Journal(events: lines, focus: focus(in: lines), reveal: reveal)
         } else if let status {
           let lines = Board.events(status)
