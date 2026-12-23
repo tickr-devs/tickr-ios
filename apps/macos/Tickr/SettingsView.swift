@@ -1005,14 +1005,16 @@ struct SessionStrip: View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       StripMarks(places: [
         .init(share: span.share(span.regularOpen)), .init(share: span.share(span.lastEntry), trailing: true),
-        .init(share: span.share(span.regularClose)),
+        .init(share: span.share(span.regularClose), inset: Tokens.Space.xs),
       ], above: true) {
         mark(L10n.Settings.markOpen(Format.marketMinute(span.regularOpen)), color: Palette.accentText)
         mark(L10n.Settings.markLastEntry(Format.marketMinute(span.lastEntry)), color: Palette.warningText)
         mark(L10n.Settings.markClose(Format.marketMinute(span.regularClose)), color: Palette.accentText)
       }
       bar
-      StripMarks(places: [.init(share: 0), .init(share: span.share(flatten), trailing: true)], above: false) {
+      StripMarks(places: [
+        .init(share: 0, inset: Tokens.Space.s), .init(share: span.share(flatten), trailing: true),
+      ], above: false) {
         mark(L10n.Settings.notTraded, color: Palette.textQuaternary)
           .hint(L10n.Settings.notTradedHint)
         mark(L10n.Settings.markFlatten(Format.marketMinute(flatten)), color: Palette.warningText)
@@ -1064,7 +1066,7 @@ struct SessionStrip: View {
     Text(text)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(color)
-      .fixedSize()
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   /// A planned stretch: the highlight's stripes inside its dashed outline, as the design's.
@@ -1076,13 +1078,15 @@ struct SessionStrip: View {
 }
 
 /// The labels of a session strip in a row above or below its bar: each starts, or with `trailing`
-/// ends, at its moment on the bar, and stays inside the width. A label that would touch one already
-/// on its line goes a line further from the bar, so a narrow card or a longer language never runs
-/// two of them together.
+/// ends, at its moment on the bar, and stays inside the width, wrapping when it is longer than the
+/// bar. A label that would touch one already on its line goes a line further from the bar, so a
+/// narrow card or a longer language never runs two of them together.
 struct StripMarks: Layout {
   /// Where a label stands: its moment's share (0 to 1) of the width, at its leading or trailing edge.
   struct Place {
     let share: Double
+    /// Between the moment and a leading label's start, in points.
+    var inset: CGFloat = 0
     var trailing = false
   }
 
@@ -1091,24 +1095,30 @@ struct StripMarks: Layout {
   /// Whether the row stands above the bar, its first line lowest.
   let above: Bool
 
-  /// Between a label and its moment, and the least room between two labels on one line.
+  /// Between a trailing label and its moment, and the least room between two labels on one line.
   static let gap = Tokens.Space.xs
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+    let sizes = Self.sizes(subviews, width: proposal.width)
     let width = proposal.width ?? sizes.reduce(0) { $0 + $1.width + Self.gap }
-    let lines = Self.placements(width: width, sizes: sizes, places: places).map { $0.line + 1 }.max() ?? 0
-    return CGSize(width: width, height: CGFloat(lines) * (sizes.map(\.height).max() ?? 0))
+    let spots = Self.placements(width: width, sizes: sizes, places: places)
+    return CGSize(width: width, height: Self.lineHeights(spots, sizes: sizes).reduce(0, +))
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-    let height = sizes.map(\.height).max() ?? 0
-    for (index, spot) in Self.placements(width: bounds.width, sizes: sizes, places: places).enumerated() {
-      let line = CGFloat(spot.line) * height
-      let y = above ? bounds.maxY - line - height : bounds.minY + line
+    let sizes = Self.sizes(subviews, width: bounds.width)
+    let spots = Self.placements(width: bounds.width, sizes: sizes, places: places)
+    let heights = Self.lineHeights(spots, sizes: sizes)
+    for (index, spot) in spots.enumerated() {
+      let nearer = heights[..<spot.line].reduce(0, +)
+      let y = above ? bounds.maxY - nearer - sizes[index].height : bounds.minY + nearer
       subviews[index].place(at: CGPoint(x: bounds.minX + spot.x, y: y), proposal: ProposedViewSize(sizes[index]))
     }
+  }
+
+  /// Each label's size on a bar `width` wide: on one line where it fits, wrapped where it does not.
+  private static func sizes(_ subviews: Subviews, width: CGFloat?) -> [CGSize] {
+    subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
   }
 
   /// Each label's leading edge, and its line counted from the bar: the first where it touches none.
@@ -1116,7 +1126,8 @@ struct StripMarks: Layout {
     var lines: [[ClosedRange<CGFloat>]] = []
     return zip(sizes, places).map { size, place in
       let moment = CGFloat(place.share) * width
-      let x = min(max(place.trailing ? moment - gap - size.width : moment + gap, 0), max(width - size.width, 0))
+      let start = place.trailing ? moment - gap - size.width : moment + place.inset
+      let x = min(max(start, 0), max(width - size.width, 0))
       let taken = x...(x + size.width + gap)
       if let line = lines.firstIndex(where: { !$0.contains { $0.overlaps(taken) } }) {
         lines[line].append(taken)
@@ -1124,6 +1135,15 @@ struct StripMarks: Layout {
       }
       lines.append([taken])
       return (x, lines.count - 1)
+    }
+  }
+
+  /// The height of each line, from the bar outwards: its tallest label's.
+  static func lineHeights(_ spots: [(x: CGFloat, line: Int)], sizes: [CGSize]) -> [CGFloat] {
+    zip(spots, sizes).reduce(into: []) { heights, label in
+      let (spot, size) = label
+      if spot.line == heights.count { heights.append(0) }
+      heights[spot.line] = max(heights[spot.line], size.height)
     }
   }
 }
