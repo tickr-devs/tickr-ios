@@ -289,6 +289,11 @@ enum L10n {
         defaultValue: "Bot · \(state) · entries paused",
         bundle: L10n.bundle)
     }
+    static func stateBlocked(_ state: String) -> LocalizedStringResource {
+      LocalizedStringResource("control.stateBlocked",
+        defaultValue: "Bot · \(state) · entries blocked",
+        bundle: L10n.bundle)
+    }
     static func reason(_ command: String) -> LocalizedStringResource {
       LocalizedStringResource("control.reason", defaultValue: "\(command) on the trading bot", bundle: L10n.bundle)
     }

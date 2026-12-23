@@ -116,20 +116,28 @@ struct BotControl: ViewModifier {
 
   private var stateSymbol: String {
     guard let status = model.status else { return Self.unknownSymbol }
-    if status.entryStop { return Symbols.pause }
+    switch status.entriesHold {
+    case .paused: return Symbols.pause
+    case .stopsRefused: return EntriesGlyph.entriesBlockedSymbol
+    case nil: break
+    }
     return status.botState == .running ? Self.resumeSymbol : Self.stoppedSymbol
   }
 
   private var stateTone: Tone {
     guard let status = model.status else { return .neutral }
-    if status.entryStop { return .warning }
+    if status.entriesHold != nil { return .warning }
     return status.botState == .running ? .accent : .neutral
   }
 
   private var title: LocalizedStringResource {
     guard let status = model.status else { return L10n.Control.unknown }
     let state = String(localized: status.botState.title)
-    return status.entryStop ? L10n.Control.statePaused(state) : L10n.Control.state(state)
+    return switch status.entriesHold {
+    case .paused: L10n.Control.statePaused(state)
+    case .stopsRefused: L10n.Control.stateBlocked(state)
+    case nil: L10n.Control.state(state)
+    }
   }
 
   /// The commands this sheet sends that it closes after, once done; a close-and-stop keeps it
@@ -185,11 +193,11 @@ struct BotControl: ViewModifier {
 }
 
 extension AppModel {
-  /// The entries card's command: Pause while entries run, Resume while they are paused; the one
-  /// just pressed stays until its card showed done.
+  /// The entries card's command: Pause while entries run, Resume while they are paused or the bot
+  /// stopped buying after refused stops; the one just pressed stays until its card showed done.
   var entriesCommand: OperatorCommand {
     for on in [true, false] where phase(.entryStop(on: on)) != .ready { return .entryStop(on: on) }
-    return .entryStop(on: status?.entryStop != true)
+    return .entryStop(on: status?.entriesHold == nil)
   }
 
   /// The presses of `botCards`.
@@ -215,7 +223,8 @@ struct EntriesCard: View {
     let pausing = command == .entryStop(on: true)
     let phase = model.phase(command)
     let asks = BotControl.needsOwner(command, live: model.tradesLive)
-    let line = pausing ? CommandCardText.pauseLine : CommandCardText.resumeLine
+    let resume = model.status?.resumeLine ?? CommandCardText.resumeLine
+    let line = pausing ? CommandCardText.pauseLine : resume
     FollowedCard(.command(command)) {
       ActionCard(Text(pausing ? CommandCardText.pauseTitle : CommandCardText.resumeTitle),
         done: Text(pausing ? CommandCardText.pauseDone : CommandCardText.resumeDone),

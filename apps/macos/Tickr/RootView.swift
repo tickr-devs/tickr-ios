@@ -522,7 +522,11 @@ private struct BotStateCard: View {
     // Off by the schedule (mockup v190, page p-off): "Off · until Mon 04:00", in grey.
     if model.isLive, let calm = model.botRun?.shortText { return calm }
     if response.stale { return String(localized: L10n.Root.stale(status.botState.title)) }
-    return status.entryStop ? String(localized: L10n.Root.statePaused(status.botState.title)) : status.botState.title
+    return switch status.entriesHold {
+    case .paused: String(localized: L10n.Root.statePaused(status.botState.title))
+    case .stopsRefused: String(localized: L10n.Root.stateBlocked(status.botState.title))
+    case nil: status.botState.title
+    }
   }
 
   /// The colour of the bot's state dot.
@@ -532,7 +536,7 @@ private struct BotStateCard: View {
     if model.isLive, model.botRun?.calm == true { return Palette.textQuaternary }
     guard let response = model.response, let status = response.status, !response.stale else { return Palette.loss }
     switch status.botState {
-    case .running: return status.entryStop ? Palette.warning : Palette.profit
+    case .running: return status.entriesHold == nil ? Palette.profit : Palette.warning
     // A state newer than the app is never read as calm or running.
     case .starting, .stopping, .other: return Palette.warning
     case .stopped: return Palette.textQuaternary

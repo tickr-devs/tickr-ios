@@ -5,9 +5,10 @@ extension StatusV1 {
   /// cancels the broker stop on purpose before the sale, so the missing stop then is no alarm.
   /// Not while a fence (other than the operator's own positions or orders) or an entry block
   /// asks for the operator: a stop cancel the broker never confirmed keeps the close at its first
-  /// step, and that must stay an alarm.
+  /// step, and that must stay an alarm. The stop after refused broker stops only ends buying.
   public func isClosing(_ symbol: String) -> Bool {
-    guard !fences.contains(where: Self.holdsClose), entryBlock?.attention != true else { return false }
+    guard !fences.contains(where: Self.holdsClose), entryBlock?.attention != true || entriesHold == .stopsRefused
+    else { return false }
     return close(of: symbol).map { !$0.step.stuck } ?? false
   }
 
@@ -17,6 +18,7 @@ extension StatusV1 {
   /// Whether a fence may hold up a close: any but one about the operator's own positions or orders.
   static func holdsClose(_ fence: Fence) -> Bool {
     let name = fence.kind.split(separator: Fence.keySeparator, maxSplits: 1).first.map(String.init) ?? fence.kind
+    if name.replacing("-", with: "_") == EntryBlock.stopsRefused { return false }
     return ApiText.fenceKindCase(name).map { !operatorOwn.contains($0) } ?? true
   }
 

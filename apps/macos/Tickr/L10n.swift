@@ -102,6 +102,9 @@ enum L10n {
     static var entriesPaused: LocalizedStringResource {
       LocalizedStringResource("common.entriesPaused", defaultValue: "entries paused", bundle: L10n.bundle)
     }
+    static var entriesBlocked: LocalizedStringResource {
+      LocalizedStringResource("common.entriesBlocked", defaultValue: "entries blocked", bundle: L10n.bundle)
+    }
     static var strategy: LocalizedStringResource {
       LocalizedStringResource("common.strategy", defaultValue: "Strategy", bundle: L10n.bundle)
     }
@@ -356,6 +359,9 @@ enum L10n {
     }
     static func statePaused(_ state: String) -> LocalizedStringResource {
       LocalizedStringResource("root.statePaused", defaultValue: "\(state) · entries paused", bundle: L10n.bundle)
+    }
+    static func stateBlocked(_ state: String) -> LocalizedStringResource {
+      LocalizedStringResource("root.stateBlocked", defaultValue: "\(state) · entries blocked", bundle: L10n.bundle)
     }
     /// The bot card's time since the bot started ("running for 15h 54m").
     static func uptime(_ duration: String) -> LocalizedStringResource {
@@ -1035,6 +1041,9 @@ enum L10n {
     }
     static var entriesPaused: LocalizedStringResource {
       LocalizedStringResource("settings.entriesPaused", defaultValue: "paused", bundle: L10n.bundle)
+    }
+    static var entriesBlocked: LocalizedStringResource {
+      LocalizedStringResource("settings.entriesBlocked", defaultValue: "blocked", bundle: L10n.bundle)
     }
     static var entriesOff: LocalizedStringResource {
       LocalizedStringResource("settings.entriesOff", defaultValue: "off", bundle: L10n.bundle)

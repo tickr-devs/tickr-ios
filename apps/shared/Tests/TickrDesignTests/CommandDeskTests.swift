@@ -153,6 +153,21 @@ import TickrKit
     #expect(desk.note(stop) == nil)
   }
 
+  @Test("A Resume that failed keeps its note while the bot's own stop after refused stops is on")
+  func resumeNoteWhileStopsAreRefused() throws {
+    let desk = CommandDesk()
+    let resume = CommandPress.command(.entryStop(on: false))
+    desk.failed(resume, "resume")
+    desk.read(try response("running") { status in
+      status["entry_stop"] = false
+      status["entry_block"] = ["cause": "stops_refused", "text": "held", "attention": true, "params": [String: String]()]
+        as [String: Any]
+    })
+    #expect(desk.note(resume) == "resume")
+    desk.read(try response("running") { $0["entry_block"] = NSNull() })
+    #expect(desk.note(resume) == nil)
+  }
+
   @Test("While the owner is asked the card says so, not that it waits for the bot")
   func asking() {
     let desk = CommandDesk()

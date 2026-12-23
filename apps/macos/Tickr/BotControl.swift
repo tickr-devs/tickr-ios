@@ -311,7 +311,7 @@ struct BotCommandCard: View {
       return (CommandCardText.pauseTitle, CommandCardText.pauseDone, CommandCardText.pauseLine)
     case .resumeEntries:
       return (CommandCardText.resumeTitle, CommandCardText.resumeDone,
-        model.cardLine(CommandCardText.resumeLine, for: action.command))
+        model.cardLine(model.status?.resumeLine ?? CommandCardText.resumeLine, for: action.command))
     case .stopBot:
       return (CommandCardText.stopTitle, CommandCardText.stopDone, CommandCardText.stopLine)
     case .flatten(let symbol):
@@ -427,9 +427,9 @@ extension View {
 }
 
 extension AppModel {
-  /// Pause entries, or Resume entries while the operator's pause is on: the one pause command
-  /// of the Safety card and the menu bar.
-  var pauseAction: BotAction { status?.entryStop == true ? .resumeEntries : .pauseEntries }
+  /// Pause entries, or Resume entries while they are paused or the bot stopped buying after
+  /// refused stops: the one pause command of the Safety card and the menu bar.
+  var pauseAction: BotAction { status?.entriesHold == nil ? .pauseEntries : .resumeEntries }
 
   /// The pause card's command (Safety card, Settings' Bot card): Pause while entries run, Resume
   /// while they are paused; the one just pressed stays until its card showed done.
