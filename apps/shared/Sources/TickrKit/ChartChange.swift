@@ -43,10 +43,12 @@ public struct ChartChange: Hashable, Sendable {
   public static var todayWords: LocalizedStringResource { L10n.chartChangeToday }
 
   private static func day(_ date: Date, now: Date, locale: Locale) -> String {
-    let sameYear = WireDate.newYork.isDate(date, equalTo: now, toGranularity: .year)
-    var style = Date.FormatStyle.dateTime.month(.abbreviated).day().locale(locale)
-    if !sameYear { style = style.year() }
+    let day = WireDate.monthDayText(date, locale: locale)
+    guard !WireDate.newYork.isDate(date, equalTo: now, toGranularity: .year) else { return day }
+    var style = Date.FormatStyle.dateTime.year().locale(locale)
     style.timeZone = WireDate.newYork.timeZone
-    return date.formatted(style)
+    // Spanish writes no comma before the year ("1 dic 2025").
+    let comma = locale.language.languageCode == .spanish ? "" : ","
+    return day + comma + WireDate.daySpace + date.formatted(style)
   }
 }

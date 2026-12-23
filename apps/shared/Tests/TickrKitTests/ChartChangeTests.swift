@@ -29,6 +29,10 @@ struct ChartChangeTests {
     #expect(words(range, now: start) == "since Jun 22")
     let nextYear = start.addingTimeInterval(365 * 24 * 60 * 60)
     #expect(words(range, now: nextYear) == "since Jun 22, 2026")
+    // US Spanish puts the day first, which the system's own format does not ("jun 22, 2026").
+    var spanish = range.words(now: nextYear, locale: Locale(identifier: "es_US"))
+    spanish.locale = Locale(identifier: "en_US")
+    #expect(String(localized: spanish) == "since 22 jun 2026")
   }
 
   @Test("No open to count from, no percent")

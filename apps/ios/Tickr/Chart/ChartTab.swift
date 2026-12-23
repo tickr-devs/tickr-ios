@@ -448,18 +448,25 @@ private struct DayBar: View {
 
   var body: some View {
     // One row while it fits; at the largest text sizes the buttons flow onto a line of their own
-    // under the symbol and its quote, so the price never breaks inside its number.
+    // under the symbol and its quote, so the price never breaks inside its number. Where only the
+    // change's period is too long for the row ("desde el 1 dic 2025"), it moves beside "● Live" and
+    // the day's figures stay.
     ViewThatFits(in: .horizontal) {
-      HStack(alignment: .center, spacing: Tokens.Space.s) {
-        heading
-        Spacer(minLength: 0)
-        if !typeSize.stacksRows, !symbolless { dayStats }
-        controls
-      }
+      row(periodUnder: false)
+      row(periodUnder: true)
       VStack(alignment: .leading, spacing: Tokens.Space.s) {
-        heading
+        heading(periodUnder: false)
         ChipFlow(spacing: Tokens.Space.s) { controls }
       }
+    }
+  }
+
+  private func row(periodUnder: Bool) -> some View {
+    HStack(alignment: .center, spacing: Tokens.Space.s) {
+      heading(periodUnder: periodUnder)
+      Spacer(minLength: 0)
+      if !typeSize.stacksRows, !symbolless { dayStats }
+      controls
     }
   }
 
@@ -470,18 +477,18 @@ private struct DayBar: View {
   /// The symbol over its quote, and "● Live" on today while the link is up; the day alone on a
   /// day without symbols.
   @ViewBuilder
-  private var heading: some View {
+  private func heading(periodUnder: Bool) -> some View {
     if symbolless, let day = chart.selectedDay {
       Text(verbatim: DayText.day(day.noonInNewYork))
         .font(Tokens.Typography.metric)
         .foregroundStyle(Palette.textPrimary)
         .fixedSize(horizontal: false, vertical: true)
     } else {
-      symbolHeading
+      symbolHeading(periodUnder: periodUnder)
     }
   }
 
-  private var symbolHeading: some View {
+  private func symbolHeading(periodUnder: Bool) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       RowStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
         // While the day loads every piece stands as skeleton in its own size (sample values
@@ -491,14 +498,20 @@ private struct DayBar: View {
           .foregroundStyle(Palette.textPrimary)
           .fixedSize()
           .skeleton(chart.symbol == nil, .value)
-        quote
+        quote(saysPeriod: !periodUnder)
       }
       // Never "Live" while the link to the bot is down: the price then stands still, and the
       // header's connection state says why.
-      if chart.isToday, readContext?.connectionDown != true {
-        // It keeps its place while no candle is drawn or the price stands still, so the chart under
-        // the bar never moves: nothing on screen is live then.
-        if drawnCandles == nil || !chart.followsLive { live.hidden() } else { live }
+      let saysLive = chart.isToday && readContext?.connectionDown != true
+      if saysLive || periodUnder {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          // It keeps its place while no candle is drawn or the price stands still, so the chart under
+          // the bar never moves: nothing on screen is live then.
+          if saysLive {
+            if drawnCandles == nil || !chart.followsLive { live.hidden() } else { live }
+          }
+          if periodUnder, let quoted { period(quoted.change) }
+        }
       }
     }
   }
@@ -564,14 +577,30 @@ private struct DayBar: View {
     return candles
   }
 
-  /// The last price, its change and the time that change covers (`ChartChange`).
+  /// The last price and its change; nil while no candle is drawn.
+  private var quoted: (price: Double, change: ChartChange?)? {
+    guard let candles = drawnCandles, let first = candles.first, let last = candles.last else { return nil }
+    let price = chart.headerPrice(close: last.close)
+    let day = chart.range == .oneDay
+      ? DayChange.fraction(price: Money.decimal(price), previousClose: chart.previousClose) : nil
+    return (price, ChartChange(price: price, first: first, day: day, oneDay: chart.range == .oneDay))
+  }
+
+  /// The time the change covers ("today", "since Jun 22").
   @ViewBuilder
-  private var quote: some View {
-    if let candles = drawnCandles, let first = candles.first, let last = candles.last {
-      let price = chart.headerPrice(close: last.close)
-      let day = chart.range == .oneDay
-        ? DayChange.fraction(price: Money.decimal(price), previousClose: chart.previousClose) : nil
-      let change = ChartChange(price: price, first: first, day: day, oneDay: chart.range == .oneDay)
+  private func period(_ change: ChartChange?) -> some View {
+    if let change {
+      Text(change.words())
+        .font(Tokens.Typography.caption)
+        .foregroundStyle(Palette.textTertiary)
+        .fixedSize()
+    }
+  }
+
+  /// The last price, its change and, with `saysPeriod`, the time that change covers.
+  @ViewBuilder
+  private func quote(saysPeriod: Bool) -> some View {
+    if let (price, change) = quoted {
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
         Text(verbatim: Money.price(price))
           .font(Tokens.Typography.figure)
@@ -585,12 +614,7 @@ private struct DayBar: View {
       .foregroundStyle(Palette.result(change?.fraction ?? 0))
       .accessibilityElement(children: .combine)
       // At the largest text sizes the words take their own line (`RowStack`).
-      if let change {
-        Text(change.words())
-          .font(Tokens.Typography.caption)
-          .foregroundStyle(Palette.textTertiary)
-          .fixedSize()
-      }
+      if saysPeriod { period(change) }
     } else {
       // The price and change in their own fonts, as skeleton: the same height and place.
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
@@ -602,10 +626,12 @@ private struct DayBar: View {
           .skeleton(true)
       }
       .fixedSize()
-      Text(ChartChange.todayWords)
-        .font(Tokens.Typography.caption)
-        .fixedSize()
-        .skeleton(true)
+      if saysPeriod {
+        Text(ChartChange.todayWords)
+          .font(Tokens.Typography.caption)
+          .fixedSize()
+          .skeleton(true)
+      }
     }
   }
 }
