@@ -342,8 +342,11 @@ private struct AgeLine: View {
     let freshness = lastAnswer == nil
       ? ConnectionFreshness.color(response: model.response, fetchError: model.fetchError, rests: model.restsBySchedule)
       : Palette.textQuaternary
+    // The line names the quote stream while statuses are fresh; the dot is then the stream's.
+    let stream = isToday && fresh ? model.status?.freshness.stream : nil
+    let colour = stream.map { $0 == .fresh ? freshness : $0 == .off ? Palette.textQuaternary : Palette.warning } ?? freshness
     return HStack(spacing: Tokens.Space.xs) {
-      PulseDot(freshness, size: Tokens.Size.dotSmall, pulsing: isToday && fresh, event: freshness)
+      PulseDot(colour, size: Tokens.Size.dotSmall, pulsing: isToday && fresh, event: colour)
       // While the link is down the numbers above are the last answer's (`AppModel.pricesAt`):
       // "prices as of 12:23", quiet, since the header already speaks (board PSockConn, variant D).
       Text(lastAnswer.map(ConnectionMessage.asOf) ?? line(isToday: isToday, now: now))
