@@ -532,6 +532,19 @@ done by the minute (`ChartFacts`, the whole-screen chart's side column) and the 
 | `knob` | 18 | The knob |
 | `markWidth` / `markHeight` / `markRise` | 3 / 6 / 7 | A purchase's or sale's tick, and how far above the bar's middle it stands |
 
+## Drawings on the chart (`Tokens.Drawing`)
+
+`DrawingLayer` (TickrDesign) draws a person's lines over the candles in `cyan`, `warning`,
+`highlight`, `orange` and `info`, in that order for new ones; `DrawingBar` takes the chart's period
+row while the tool is open. A drawing whose time is not on the chart is not drawn.
+
+| Token | Value | Use |
+|---|---|---|
+| `line` / `selectedLine` | 1.7 / 2.4 pt | A drawing's line, and the selected one's |
+| `fill` | 0.12 | Opacity of an area's or a channel's inside |
+| `handle` / `ink` | 12 / 22 pt | A selected drawing's handle, a colour's circle in the bar |
+| `retracementDigits` | 1 | Decimals of a retracement's percent |
+
 ## Components
 
 | Component | Where | Rule |
