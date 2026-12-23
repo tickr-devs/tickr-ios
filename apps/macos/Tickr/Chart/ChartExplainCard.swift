@@ -54,7 +54,7 @@ struct ChartExplainCard: View {
       } else if !showsDay {
         note(L10n.Chart.decisionsDayOnly)
       } else if let error {
-        ReadFailureNote(L10n.Chart.decisionsUnavailable, detail: error)
+        ReadFailureNote(L10n.Chart.decisionsUnavailable, detail: error, standsAlone: true)
       } else if decisions != nil || symbol == nil {
         note(L10n.Chart.noDecisions)
       } else {

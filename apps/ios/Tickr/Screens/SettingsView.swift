@@ -49,7 +49,7 @@ struct SettingsView: View {
           BrokerAccountSection(accounts: accounts).cardRise(step: Order.brokerAccount.rawValue)
         } else if let error = model.brokerAccountsError {
           SettingsCard(BrokerAccountText.title) {
-            ReadFailureNote(BrokerAccountText.readFailed, detail: error)
+            ReadFailureNote(BrokerAccountText.readFailed, detail: error, standsAlone: true)
           }
           .cardRise(step: Order.brokerAccount.rawValue)
         }
