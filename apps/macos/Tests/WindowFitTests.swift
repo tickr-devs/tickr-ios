@@ -110,7 +110,7 @@ struct WindowFitTests {
     let three = OverviewView.threeColumnsMinWidth - OverviewView.padding * CardArrangement.paddedEdges
     #expect(OverviewView.layout(gridWidth: three) == .board)
     #expect(OverviewView.layout(gridWidth: three - 1) == .twoColumns)
-    let beside = OverviewView.headerBesideNarrowResultMinGridWidth
+    let beside = OverviewView.headerBesideResultMinGridWidth
     #expect(beside > OverviewView.twoColumnsMinGridWidth && beside < three)
     #expect(OverviewView.layout(gridWidth: beside - 1) == .twoColumnsResultBelow)
     #expect(OverviewView.layout(gridWidth: OverviewView.twoColumnsMinGridWidth - 1) == .oneColumn)
