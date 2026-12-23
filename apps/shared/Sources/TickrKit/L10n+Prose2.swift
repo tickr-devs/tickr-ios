@@ -356,6 +356,11 @@ extension L10n {
     LocalizedStringResource("kit.prose.nightly_low_disk",
       defaultValue: "Only {free_mb} MB free on disk, the refresh needs {min_mb} MB", bundle: bundle)
   }
+  /// A cause the API writes itself (`<field>_codes`). nightly_settings_unfit (values: setting, value, other, limit)
+  static var proseReasonNightlySettingsUnfit: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.nightly_settings_unfit",
+      defaultValue: "Refused: the setting {setting} ({value}) does not fit the bot's {other} ({limit})", bundle: bundle)
+  }
   /// A cause the API writes itself (`<field>_codes`). nightly_no_pool
   static var proseReasonNightlyNoPool: LocalizedStringResource {
     LocalizedStringResource("kit.prose.nightly_no_pool",
@@ -381,10 +386,5 @@ extension L10n {
   static var proseReasonNightlyStoppedBeforeOpen: LocalizedStringResource {
     LocalizedStringResource("kit.prose.nightly_stopped_before_open",
       defaultValue: "Stopped before the next session opens; the data is unchanged", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). nightly_refused (values: detail)
-  static var proseReasonNightlyRefused: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.nightly_refused",
-      defaultValue: "The nightly data refresh stopped: {detail}", bundle: bundle)
   }
 }
