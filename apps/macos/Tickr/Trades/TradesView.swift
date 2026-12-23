@@ -927,7 +927,7 @@ private struct AnotherStrategyView: View {
         .fontWeight(.semibold)
       if model.labReplay == nil {
         if let error = model.labReplayError {
-          ReadFailureNote(L10n.ReadFailed.replay, detail: error)
+          ReadFailureNote(L10n.ReadFailed.replay, detail: error, standsAlone: true)
         } else {
           Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.lines) }
         }
@@ -1099,7 +1099,7 @@ private struct NotTakenCard: View {
         }
         .onArrival(of: groups.map(\.id)) { arrived = $0 }
       } else if let error = model.skippedError {
-        ReadFailureNote(L10n.Trades.notTakenUnavailable, detail: error)
+        ReadFailureNote(L10n.Trades.notTakenUnavailable, detail: error, standsAlone: true)
       } else if model.skipped != nil {
         // The apps' empty state, centred in the card beside the trade's detail: a lone line at
         // the top left the card half empty.

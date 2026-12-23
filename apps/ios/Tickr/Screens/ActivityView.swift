@@ -701,7 +701,7 @@ private struct NotTaken: View {
       }
       .onArrival(of: groups.map(\.id)) { arrived = $0 }
     } else if let failure {
-      ReadFailureNote(L10n.Activity.notTakenFailed, detail: failure)
+      ReadFailureNote(L10n.Activity.notTakenFailed, detail: failure, standsAlone: true)
         .frame(maxWidth: .infinity, alignment: .leading)
     } else {
       Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.rows, badge: true) }

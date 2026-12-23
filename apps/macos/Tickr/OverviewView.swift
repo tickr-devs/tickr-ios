@@ -1537,7 +1537,7 @@ private struct RiskRoomCard: View {
         }, summary: true, roomNote: RiskRoomText.roomNote(model.status))
         Spacer(minLength: 0)
       } else if let error = model.settingsError {
-        ReadFailureNote(L10n.ReadFailed.settings, detail: error)
+        ReadFailureNote(L10n.ReadFailed.settings, detail: error, standsAlone: true)
       } else {
         Footnote(L10n.RiskRoom.reading)
       }
