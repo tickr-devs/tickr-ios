@@ -4,7 +4,8 @@ name: nightly-gives-way
 # queue, this workflow stops the scheduled run before it has a machine, waits until the queue is
 # empty and then starts the same workflow again, on the main of that moment.
 #
-# The check is made once, when the scheduled run is created.
+# The check is made once, when the scheduled run is created; a run that already has a machine goes
+# on. If this workflow fails, ci-alert.yml opens an issue: the stopped run was then not started again.
 on:
   workflow_run:
     workflows: [macos-app, ios-app, ui-tests, layout-sweep]
@@ -45,6 +46,10 @@ jobs:
             [ -n "$branches" ]
           }
           if ! busy; then echo "the merge queue is empty; the run goes on"; exit 0; fi
+          started=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq 'any(.jobs[]; (.labels | index("xcode-27")) != null
+              and (.status == "in_progress" or .status == "completed") and .conclusion != "skipped")')
+          if [ "$started" = true ]; then echo "the run already has a machine; it goes on"; exit 0; fi
           gh api -X POST "repos/$GH_REPO/actions/runs/$RUN_ID/cancel" --silent
           echo "stopped run $RUN_ID; waiting for the merge queue"
           while busy && [ "$SECONDS" -lt "$MOST_WAIT_SECONDS" ]; do sleep "$LOOK_SECONDS"; done
