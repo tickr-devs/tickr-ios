@@ -672,8 +672,13 @@ struct ChartView: View {
         .equatable()
         .id(ChartID(symbol: symbol, day: model.shownDay, timeframe: interval, range: range))
         .tourTarget(.chart)
-    } else if symbol == nil && model.connectionState.isNeverConnected {
-      // Nothing was ever read: not "nothing to chart", which says the day is empty.
+    } else if symbol == nil, let cause = model.dayUnreadCause {
+      // The day's symbols could not be read: why, never "nothing to chart".
+      inSlot {
+        UnavailableState(L10n.Chart.barsUnavailable, message: L10n.Chart.barsUnavailableDetail, cause: cause)
+      }
+    } else if symbol == nil && (model.connectionState.isNeverConnected || model.dayUnread) {
+      // Nothing was read yet: not "nothing to chart", which says the day is empty.
       inSlot { OfflineOutline(Tokens.Loading.manyLines).frame(maxHeight: .infinity, alignment: .top) }
     } else if symbol == nil {
       inSlot { empty(L10n.Chart.noSymbols, detail: L10n.Chart.noSymbolsDetail, symbol: "chart.xyaxis.line") }

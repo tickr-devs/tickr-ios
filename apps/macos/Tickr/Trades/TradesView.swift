@@ -439,7 +439,9 @@ private struct TradesTable: View {
     Card(L10n.Trades.tradesOfDay, trailing: { EmptyView() }, content: {
       if rows.isEmpty {
         Group {
-          if model.isLive {
+          if model.dayUnread {
+            unread
+          } else if model.isLive {
             EmptyState(L10n.Trades.noTradesToday)
           } else {
             EmptyState(L10n.Trades.noTradesOn(DayText.day(model.shownDay)), detail: L10n.Trades.noTradesOnDetail)
@@ -471,8 +473,24 @@ private struct TradesTable: View {
         .frame(height: tableHeight)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { cardWidth = $0 })
         #endif
+        // Only the open positions are known: the closed trades are missing from the table, not absent.
+        if let cause = model.dayUnreadCause {
+          ReadFailureNote(L10n.Trades.dayUnavailable(DayText.day(model.shownDay)), detail: cause)
+        }
       }
     })
+  }
+
+  /// In place of the day's trades until they are read: a skeleton, or why they could not be read.
+  @ViewBuilder private var unread: some View {
+    if let cause = model.dayUnreadCause {
+      UnavailableState(L10n.Trades.dayUnavailable(DayText.day(model.shownDay)),
+        message: L10n.Trades.dayUnavailableDetail, cause: cause)
+    } else {
+      Skeleton(L10n.Trades.loadingDay(DayText.day(model.shownDay))) {
+        SkeletonRows(Tokens.Loading.manyRows, badge: true)
+      }
+    }
   }
 
   private var table: some View {
