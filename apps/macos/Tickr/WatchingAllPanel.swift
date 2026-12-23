@@ -77,7 +77,6 @@ struct WatchingAllPanel: View {
   static let maxHeight: CGFloat = 720
   /// Gap above the panel, under the window's title bar, in points.
   static let topInset: CGFloat = 52
-  /// The panel's lift off the dimmed screen: shadow blur and downward offset, in points.
   /// The panel's shadow over the dimmed screen.
   static let lift = CardLift(color: Palette.scrim.opacity(Tokens.Opacity.border), radius: 30, drop: 12)
   /// The orders the Mac offers (the iPhone's "Latest" is not among them, as in the design).
