@@ -54,6 +54,26 @@ struct CloseCoverTests {
     #expect(bare.status?.fencesRaiseNoAlarm == false)
   }
 
+  @Test("A new purchase waits for its stop without an alarm, until the wait fails", arguments: [
+    ("pending", ["unprotected:t1"], "running", true), ("pending", ["unprotected:t1", "entry-stop"], "running", true),
+    ("pending", ["unprotected:t1"], "stopped", false), ("pending", ["unprotected:t1", "stops-refused"], "running", false),
+    ("pending", ["unprotected:t1", "unprotected-timeout:t1"], "running", false),
+    ("pending", ["unprotected:t1", "stop-rejected:t1"], "running", false),
+    ("missing", ["unprotected:t1"], "running", false), ("unknown", ["unprotected:t1"], "running", false),
+  ])
+  func aNewStopOnItsWay(stop: String, fences: [String], bot: String, calm: Bool) throws {
+    let response = try served(fences: fences) { status in
+      guard let held = (status["positions"] as? [[String: Any]])?.first, let old = held["stop"] as? [String: Any]
+      else { return }
+      status["positions"] = [held.merging(["stop": old.merging(["state": stop]) { _, new in new }]) { _, new in new }]
+      status["closes"] = [[String: Any]]()
+      status["bot_state"] = bot
+    }
+    let status = try #require(response.status)
+    #expect(status.positions.first?.stop.state.rawValue == stop)
+    #expect(status.fencesRaiseNoAlarm == calm)
+  }
+
   @Test("A fence that may hold the close keeps the alarm", arguments: [
     "cancel-unknown:ABCD-s1", "detail-unreadable:ABCD-s1", "unprotected-timeout:t1", "stop-rejected:t1",
     "quantity-mismatch:t1", "market-closed:t2", "broker-read-failed", "a-newer-fence:t1",

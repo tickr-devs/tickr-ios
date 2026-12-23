@@ -13,7 +13,8 @@ enum FlowStages {
     let note: String?
     /// The broker and the bot's records agree; false on a fence or a mismatch, nil when unknown.
     var agrees: Bool?
-    /// The fences are only a pause or an ordinary close (`StatusV1.fencesRaiseNoAlarm`): amber.
+    /// The fences are only a pause, an ordinary close or a new stop
+    /// on its way (`StatusV1.fencesRaiseNoAlarm`): amber.
     var calm = false
 
     /// The check's colour: its own lime only while the broker agrees, quiet while nothing has been
