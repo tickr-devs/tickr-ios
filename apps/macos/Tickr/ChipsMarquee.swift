@@ -39,7 +39,7 @@ struct ChipsMarquee<Item: Hashable, Chip: View>: View {
   /// Accessibility hint of a chip's button.
   let hint: (Item) -> LocalizedStringResource
   /// Hover help of a chip.
-  let help: (Item) -> Text
+  let help: (Item) -> String
   /// Whether a chip opens something; one that does not is neither outlined nor clicked.
   let opens: (Item) -> Bool
   /// Opens a chip.
@@ -73,9 +73,9 @@ struct ChipsMarquee<Item: Hashable, Chip: View>: View {
             ForEach(items, id: \.self) { item in
               if opens(item) {
                 LinkTile(hint(item)) { open(item) } label: { chip(item) }
-                  .tip(help(item))
+                  .tip(Text(verbatim: help(item)))
               } else {
-                chip(item).tip(help(item))
+                chip(item).plainTip(help(item))
               }
             }
           }
@@ -107,7 +107,7 @@ struct ChipsMarquee<Item: Hashable, Chip: View>: View {
       .onTapGesture {
         if let item = spot(at: handle.pointer.x)?.item, opens(item) { open(item) }
       }
-      .tip(spot(at: pointer).map { help($0.item) } ?? Text(verbatim: String()))
+      .tip(Text(verbatim: spot(at: pointer).map { help($0.item) } ?? String()))
       // The moving row takes no events, so VoiceOver gets the chips as buttons here; lazy, so
       // only the ones it reaches are built.
       .accessibilityRepresentation {
