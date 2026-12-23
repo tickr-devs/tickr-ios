@@ -109,7 +109,7 @@ struct SettingsView: View {
 
 // MARK: - General
 
-private struct GeneralSettings: View {
+struct GeneralSettings: View {
   @Environment(AppModel.self) private var model
   @AppStorage(Defaults.showMenuBarExtra) private var showMenuBarExtra = true
   @State private var signIn = Container.shared.signInState()
@@ -187,10 +187,22 @@ private struct GeneralSettings: View {
   /// SF Symbol of Sign Out's glyph tile.
   private static let signOutSymbol = "rectangle.portrait.and.arrow.right"
 
+  /// The link's words and tone: the app at it by itself is not a lost bot.
+  static func words(_ link: LinkAnswer) -> (text: LocalizedStringResource, tone: Tone) {
+    switch link {
+    case .connected: (L10n.Settings.linkConnected, .profit)
+    case .connecting: (LinkAnswer.connectingWords, .neutral)
+    case .reconnecting: (LinkAnswer.reconnectingWords, .warning)
+    case .unreachable: (L10n.Settings.notReachable, .loss)
+    }
+  }
+
   /// "Bot · api.tickr.bot · ● Connected": the address in mono, the state in the body font. One pulse
-  /// when the bot becomes reachable or unreachable, never per read.
+  /// when the state of the link changes, never per read.
   private var linkLine: some View {
-    let reachable = model.fetchError == nil
+    let link = LinkAnswer.of(answered: model.response != nil, failed: model.fetchError != nil,
+      message: model.connectionMessage)
+    let (words, tone) = Self.words(link)
     return HStack(spacing: Tokens.Space.s) {
       Text(L10n.SignIn.bot)
         .foregroundStyle(Palette.textTertiary)
@@ -199,14 +211,14 @@ private struct GeneralSettings: View {
         .foregroundStyle(Palette.textSecondary)
         .textSelection(.enabled)
       HStack(spacing: Tokens.Space.xs) {
-        PulseDot(reachable ? Palette.profit : Palette.loss, event: reachable)
+        PulseDot(tone.fill, event: link)
         if let error = model.fetchError {
-          ReadFailureNote(L10n.Settings.notReachable, detail: error, tone: .loss, defersToConnection: false)
+          ReadFailureNote(words, detail: error, tone: tone, defersToConnection: false)
         } else {
-          Text(L10n.Settings.linkConnected)
+          Text(words)
         }
       }
-      .foregroundStyle(reachable ? Palette.profitText : Palette.lossText)
+      .foregroundStyle(tone.text)
     }
     .font(Tokens.Typography.callout)
     .fixedSize(horizontal: false, vertical: true)
