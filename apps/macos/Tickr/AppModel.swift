@@ -1289,6 +1289,15 @@ public final class AppModel {
     }
   }
 
+  /// Reads the checks before live trading until cancelled, while Settings shows them: an answer is
+  /// about today, so one read when Settings opened would soon be an old one.
+  public func followReadiness() async {
+    while !Task.isCancelled {
+      await refreshReadiness()
+      try? await Task.sleep(for: .seconds(ReadinessCard.readSeconds))
+    }
+  }
+
   /// Reads the broker key's accounts whenever the bot writes them, until cancelled; used while
   /// Settings is open.
   public func followBrokerAccounts() async {

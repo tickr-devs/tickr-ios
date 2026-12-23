@@ -116,7 +116,7 @@ struct SettingsView: View {
     .task(id: model.connection.url) { if !prewarming { await model.followJobs() } }
     .task(id: model.connection.url) { if !prewarming { await model.followBrokerAccounts() } }
     .task(id: model.connection.url) { if !prewarming { await model.refreshConfig() } }
-    .task(id: model.connection.url) { if !prewarming { await model.refreshReadiness() } }
+    .task(id: model.connection.url) { if !prewarming { await model.followReadiness() } }
     .botControl(isPresented: $showControl)
     .confirmationDialog(Text(Self.isPad ? L10n.SignIn.signOutIPad : L10n.SignIn.signOutIPhone),
       isPresented: $confirmSignOut, titleVisibility: .visible) {

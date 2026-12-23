@@ -620,6 +620,15 @@ final class AppModel {
     }
   }
 
+  /// Reads the checks before live trading until cancelled, while Settings shows them: an answer is
+  /// about today, so one read when Settings opened would soon be an old one.
+  func followReadiness() async {
+    while !Task.isCancelled {
+      await refreshReadiness()
+      try? await Task.sleep(for: .seconds(ReadinessCard.readSeconds))
+    }
+  }
+
   func refreshJobs() async {
     guard let url = connection.url else { return }
     do {

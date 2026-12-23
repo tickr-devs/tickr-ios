@@ -26,6 +26,10 @@ public struct ReadinessCard: Hashable, Sendable {
     static let countSeparator: Character = "/"
   }
 
+  /// Seconds between two reads of the checks while the card is on screen: they change with the day
+  /// and a few times in it, and a read that failed is asked again after the same wait.
+  public static let readSeconds: Double = 30
+
   public let rows: [Row]
 
   public init(_ document: ReadinessV1) {

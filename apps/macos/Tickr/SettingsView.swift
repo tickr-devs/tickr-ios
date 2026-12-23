@@ -437,6 +437,8 @@ private struct EnvironmentSettings: View {
       }
       // The tour's Settings tip lights the trading mode.
       .tourTarget(.settings)
+      // On this card alone: a task on the group would run once for each of its cards.
+      .task(id: model.endpoint) { await model.followReadiness() }
       if let status = model.status {
         let gate = status.tradingGate
         let entries = NewEntries.of(status)
@@ -449,7 +451,6 @@ private struct EnvironmentSettings: View {
         }
       }
     }
-    .task(id: model.endpoint) { await model.refreshReadiness() }
   }
 }
 

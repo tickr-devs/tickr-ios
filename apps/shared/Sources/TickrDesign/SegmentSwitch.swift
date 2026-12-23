@@ -17,10 +17,10 @@ import SwiftUI
 /// at once. On iOS each segment answers taps over `Size.touchTarget`. The chosen segment carries
 /// VoiceOver's selected trait; name the group with `.accessibilityLabel` on the switch.
 ///
-/// `init(options:shown:)` draws a choice made elsewhere and only shown here (the iPhone Settings'
-/// Sandbox | Production, which only the Mac's config and the owner's authorization change): the
-/// same look, nothing to tap. A `locked` option carries a lock before its title and a dashed edge
-/// in `textQuaternary`, as the board draws "Production · locked".
+/// `init(options:shown:)` draws a choice made elsewhere and only shown here (the trading mode card's
+/// paper | live in both apps' Settings): the same look, and no segment picks anything. A `locked`
+/// option carries a lock before its title and a dashed edge in `textQuaternary`; with `onLocked` it
+/// is a button that says why it is locked.
 public struct SegmentSwitch<Value: Hashable>: View {
   /// One segment: its value, its title and an optional glyph before the title.
   public struct Option {
@@ -45,7 +45,8 @@ public struct SegmentSwitch<Value: Hashable>: View {
   let wraps: Bool
   /// Accessibility identifier of each segment (UI tests find them by it).
   let identifier: String?
-  /// Shows a choice made elsewhere: no segment can be tapped.
+  /// Shows a choice made elsewhere: no segment picks a value, and only a locked one with `onLocked`
+  /// answers a press.
   var readOnly = false
   /// What a press on a locked segment opens (why it is locked); nil leaves it without a press.
   var onLocked: (() -> Void)?
