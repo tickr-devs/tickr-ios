@@ -24848,13 +24848,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The bot’s answer was lost, so the change may still be made. Check the value before you try again."
+            "value" : "The bot’s answer was lost, so it may have made the change. Check the value before you try again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se perdió la respuesta del bot, así que el cambio aún puede hacerse. Revisa el valor antes de volver a intentarlo."
+            "value" : "Se perdió la respuesta del bot, así que puede haber hecho el cambio. Revisa el valor antes de volver a intentarlo."
           }
         }
       }

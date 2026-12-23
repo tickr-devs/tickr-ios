@@ -8,6 +8,7 @@ import Testing
     ("$5,000", 5000), ("30", 30), ("30\u{00A0}min", 30), ("50.75", 50), ("", nil), ("min", nil), (".5", nil),
     // The other region's marks, and a slip that is neither thousands nor cents.
     ("5.000", 5000), ("50,75", 50), ("1.234,50", 1234), ("1,234,567", 1_234_567), ("5,0000", nil), ("5000,000", nil),
+    ("0.500", nil), ("0,250", nil), ("0.50", 0),
   ] as [(String, Int?)])
   func aTypedFigureIsItsWholeDigits(text: String, amount: Int?) {
     #expect(TradingRules.typed(text) == amount.map { Decimal($0) })
