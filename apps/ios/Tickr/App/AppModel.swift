@@ -443,7 +443,7 @@ final class AppModel {
     do {
       fresh = try await Container.shared.apiClient(connection.endpoint(for: url)).status().shown
       guard asked == link else { return false }
-      sayFinishedCloses(previous: status, fresh: fresh.status)
+      let saleSaid = sayFinishedCloses(previous: status, fresh: fresh.status)
       RowMotion.show(fresh, over: response) { response = fresh }
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
@@ -451,7 +451,7 @@ final class AppModel {
       reads.answered(seconds: now().timeIntervalSince(started))
       lastReadAt = now()
       followBotClock(servedAt: fresh.servedAt.date)
-      resolveAwaited(fresh)
+      resolveAwaited(fresh, saleSaid: saleSaid)
       pushRegistrar.reached(connection.endpoint(for: url))
     } catch {
       if asked == link { reads.failed(error, hadAnswer: lastReadAt != nil, at: now()) }
@@ -984,7 +984,7 @@ final class AppModel {
   private func queued(
     _ accepted: CommandAcceptedV1, command: OperatorCommand, title: String, shown: StatusResponseV1? = nil
   ) {
-    desk.awaits(accepted.command.commandId, title: title)
+    desk.awaits(accepted.command.commandId, command, title: title)
     let answered = desk.queued(command, accepted.command, maxAge: keepSeconds, shown: shown)
     entryWatch.queued(accepted.command)
     if answered, let shown { return resolveAwaited(shown) }
@@ -1116,16 +1116,18 @@ final class AppModel {
   }
 
   /// A close that sold everything takes its position off the list; the notice says what it sold
-  /// at and made, once.
-  private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) {
-    for trade in PositionCloseV1.finished(previous: previous, fresh: fresh) {
+  /// at and made, once. True when it said so.
+  private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Bool {
+    let sold = PositionCloseV1.finished(previous: previous, fresh: fresh)
+    for trade in sold {
       notice = Notice(CloseStepText.soldNotice(trade.symbol, Money.price(trade.exitPrice.value),
         Money.signedUSD(trade.resultGrossUsd.value)), tone: .success)
     }
+    return !sold.isEmpty
   }
 
-  private func resolveAwaited(_ fresh: StatusResponseV1) {
-    for (title, record) in desk.outcomes(in: fresh.status) {
+  private func resolveAwaited(_ fresh: StatusResponseV1, saleSaid: Bool = false) {
+    for (title, record) in desk.outcomes(in: fresh.status, saleSaid: saleSaid) {
       switch record.outcome {
       case .done: notice = Notice(L10n.Notice.done(title), tone: .success)
       case .refused:

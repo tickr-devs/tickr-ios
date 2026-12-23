@@ -26,9 +26,9 @@ public final class CommandDesk {
   @ObservationIgnored private var shown: [CommandPress: Int] = [:]
   /// Commands whose outcome their card tells, by id.
   @ObservationIgnored private var told: Set<String> = []
-  /// Commands sent from this app whose outcome no status told yet: id → name. Here, not in a model:
+  /// Commands sent from this app whose outcome no status told yet, by id. Here, not in a model:
   /// a Duo folded or an iPad window resized meanwhile reads on with the other layout's model.
-  @ObservationIgnored private var awaited: [String: String] = [:]
+  @ObservationIgnored private var awaited: [String: (command: OperatorCommand, title: String)] = [:]
   /// The bot these commands went to (`use(_:)`); nil until the first read.
   @ObservationIgnored private var server: URL?
   @ObservationIgnored private var doneClear: Task<Void, Never>?
@@ -262,17 +262,39 @@ public final class CommandDesk {
 
   public func read(_ system: SystemV1) { take(follow.read(system)) }
 
-  /// The command `id`, sent as `title`, waits for its outcome (`outcomes(in:)`).
-  public func awaits(_ id: String, title: String) { awaited[id] = title }
+  /// `command`, queued as `id` and sent as `title`, waits for its outcome (`outcomes(in:saleSaid:)`).
+  public func awaits(_ id: String, _ command: OperatorCommand, title: String) { awaited[id] = (command, title) }
 
   /// The outcomes in `status` that a notice has to say, each once, whichever model reads them first.
-  /// A card on screen says its own, and a stop's record only says that the bot took it.
-  public func outcomes(in status: StatusV1?) -> [(title: String, record: CommandRecord)] {
-    (status?.recentCommands ?? []).compactMap { record in
-      guard let title = awaited.removeValue(forKey: record.commandId), !tells(record.commandId),
-        record.kind != .stopBot || record.outcome == .refused else { return nil }
-      return (title, record)
+  /// A card on screen says its own, and a stop's record only says that the bot took it. A close's
+  /// record says no more: it is done once its position is gone, unless the sale's own notice said so
+  /// with this status (`saleSaid`).
+  public func outcomes(in status: StatusV1?, saleSaid: Bool = false) -> [(title: String, record: CommandRecord)] {
+    guard let status else { return [] }
+    return status.recentCommands.compactMap { record in
+      let id = record.commandId
+      guard let sent = awaited[id] else { return nil }
+      let refused = record.outcome == .refused
+      if !refused, Self.sells(sent.command), follow.press(id) != nil { return nil }
+      awaited[id] = nil
+      guard !tells(id), refused || record.kind != .stopBot else { return nil }
+      if !refused, Self.sells(sent.command), saleSaid || Self.isOpen(sent.command, status) { return nil }
+      return (sent.title, record)
     }
+  }
+
+  /// Whether `command` closes positions.
+  private static func sells(_ command: OperatorCommand) -> Bool {
+    switch command {
+    case .flattenSymbol, .flatten, .emergency: true
+    default: false
+    }
+  }
+
+  /// Whether anything the close `command` was to sell is still open.
+  private static func isOpen(_ command: OperatorCommand, _ status: StatusV1) -> Bool {
+    guard case .flattenSymbol(let symbol) = command else { return !status.positions.isEmpty }
+    return status.positions.contains { $0.symbol == symbol }
   }
 
   /// A model reads the bot at `server`. Another one forgets what was sent to the bot before; the
