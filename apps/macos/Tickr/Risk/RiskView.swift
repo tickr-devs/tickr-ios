@@ -668,6 +668,7 @@ private struct LimitsCard: View {
 /// amber, missing or unknown red), and one word, "Free", for each unused slot. More positions than
 /// the limit (a broker mismatch) still show every one.
 private struct PositionSlots: View {
+  @Environment(AppModel.self) private var model
   let limit: Int
   let positions: [PositionRow]
   let entries: [EntryRow]
