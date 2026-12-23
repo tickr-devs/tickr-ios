@@ -22,11 +22,12 @@ public struct DaySwitch<Face: View>: View {
   /// The control's face; its argument says whether a tap opens the calendar.
   let face: (Bool) -> Face
   let pick: @MainActor (WireDate?) -> Void
-  @State private var open = false
+  /// The calendar is open.
+  @Binding var open: Bool
 
   public init(
     day: String, away: Bool, steps: DayArrows, days: [DaySummary], today: WireDate,
-    shown: WireDate, next: WireDate?, @ViewBuilder face: @escaping (_ opens: Bool) -> Face,
+    shown: WireDate, next: WireDate?, open: Binding<Bool>, @ViewBuilder face: @escaping (_ opens: Bool) -> Face,
     pick: @escaping @MainActor (WireDate?) -> Void
   ) {
     self.day = day
@@ -36,6 +37,7 @@ public struct DaySwitch<Face: View>: View {
     self.today = today
     self.shown = shown
     self.next = next
+    _open = open
     self.face = face
     self.pick = pick
   }
