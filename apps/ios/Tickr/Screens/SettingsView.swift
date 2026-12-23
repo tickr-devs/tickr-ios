@@ -34,13 +34,6 @@ struct SettingsView: View {
   @State private var notifications = Container.shared.notificationPermission()
   @State private var showControl = false
   @State private var tour = Container.shared.tour()
-  /// Keeps the demo day switch under the finger as it is turned: the cards above it are the bot's or
-  /// the demo day's, and turning it takes some away and brings others.
-  @State private var demoPlace = RowPlace()
-  /// How much stood between the first card and the switch as it was last turned, in points: the
-  /// skeleton takes it until the other side's first answer, so the page is never too short to hold
-  /// the switch in its place.
-  @State private var aboveDemo: CGFloat?
   @Environment(\.dismiss) private var dismiss
   @Environment(\.prewarming) private var prewarming
 
@@ -60,27 +53,15 @@ struct SettingsView: View {
           }
           .cardRise(step: Order.brokerAccount.rawValue)
         }
-        if let status = model.status {
-          botCard(status).cardRise(step: Order.bot.rawValue)
-        } else if let aboveDemo, demoUnread {
-          SettingsCard(L10n.Settings.bot) {
-            Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.manyLines) }
-              .frame(height: aboveDemo, alignment: .top)
-              .clipped()
-          }
-        }
+        if let status = model.status { botCard(status).cardRise(step: Order.bot.rawValue) }
 
         // The demo day switch (#411), in the design's card style.
         SettingsCard(L10n.Settings.demoDay, note: L10n.Settings.demoDayFooter) {
-          Toggle(isOn: Binding(get: { model.connection.demo }, set: {
-            aboveDemo = demoPlace.keep()
-            model.connection = model.connection.demo($0)
-          })) {
+          Toggle(isOn: Binding(get: { model.connection.demo }, set: { model.connection = model.connection.demo($0) })) {
             Label { Text(L10n.Settings.demoDay) } icon: { SettingsIcon(Self.demoSymbol, tone: .warning) }
           }
           .tint(Palette.warning)
           .accessibilityIdentifier(Self.demoDayID)
-          .background { RowPlaceMarker(place: demoPlace) }
         }
         .cardRise(step: Order.demo.rawValue)
 
@@ -125,7 +106,6 @@ struct SettingsView: View {
         .cardRise(step: Order.about.rawValue)
       }
       .tourScroll(reader, scrollView: true)
-      .loadsInPlace(!demoUnread)
     }
     .scrollEdgeFades()
     .scrollContentBackground(.hidden)
@@ -150,9 +130,6 @@ struct SettingsView: View {
       Text(L10n.SignIn.signOutMessage)
     }
   }
-
-  /// The demo day was turned on or off on this screen and the bot now shown has not answered yet.
-  private var demoUnread: Bool { aboveDemo != nil && model.response == nil && model.fetchError == nil }
 
   /// The bot as on the design: its state with what it holds and a Stop that opens bot control
   /// (where the stop is confirmed), the configuration file, then the trading gate and strategy.
