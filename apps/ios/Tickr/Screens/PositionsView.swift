@@ -280,6 +280,8 @@ private struct PositionDetail: View {
               .font(Tokens.Typography.metric)
               .foregroundStyle(current ? Palette.result(marks.unrealized) : Palette.textQuaternary)
               .contentTransition(.numericText())
+              // Never broken inside the number: the line under the symbol wraps instead.
+              .fixedSize()
             Text(marks.resultR.map { (marks.isLive ? L10n.Positions.bidAndR : L10n.Positions.lastAndR)(
               Money.price(marks.last), Risk.text($0)) } ?? marks.priceText)
               .font(Tokens.Typography.annotation)
