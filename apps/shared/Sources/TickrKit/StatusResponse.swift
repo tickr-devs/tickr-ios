@@ -107,8 +107,9 @@ public struct BotScheduleV1: Codable, Hashable, Sendable {
   /// The next run after `served_at`: its start and end.
   public let nextStartAt: WireTime
   public let nextEndAt: WireTime
-  /// The day of the latest run that has started: today only from the run's start on, so before it
-  /// the trading day before.
+  /// The day of the latest run that has started (tickr-bot 1a63b22b, `BotScheduleV1` in contract.py
+  /// and schedule.py: the last run with `run.start <= now`): today only from the run's start on,
+  /// before it the trading day before.
   public let lastTradingDay: WireDate
   /// When the run going now started; nil unless `expectedRunning` (added with tickr-bot#24).
   public let runStartedAt: WireTime?
@@ -127,11 +128,13 @@ public struct BotScheduleV1: Codable, Hashable, Sendable {
 
   /// While no run is meant to be going, when the latest one started: on `lastTradingDay`, at the
   /// New York time of day the next one starts (every run starts at the schedule's one time). nil
-  /// when the calendar cannot say.
+  /// when that is the next run itself: the schedule contradicts itself, so nothing is known of the
+  /// latest one.
   var latestStartWhileOff: Date? {
     let time = WireDate.newYork.dateComponents([.hour, .minute, .second], from: nextStartAt.date)
-    return WireDate.newYork.date(from: DateComponents(year: lastTradingDay.year, month: lastTradingDay.month,
+    let start = WireDate.newYork.date(from: DateComponents(year: lastTradingDay.year, month: lastTradingDay.month,
       day: lastTradingDay.day, hour: time.hour, minute: time.minute, second: time.second))
+    return start.flatMap { $0 < nextStartAt.date ? $0 : nil }
   }
 
   public init(from decoder: Decoder) throws {
