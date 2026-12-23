@@ -23,6 +23,22 @@ struct CloseCoverTests {
     #expect(stop.tag == String(localized: CloseStepText.closing))
   }
 
+  /// The Risk screen's row counts what is under a stop; a sale under way is neither that nor a fault.
+  @Test("The count of stops never takes a position being sold for one under a stop", arguments: [
+    (["closing:t1"], StatusV1.StopsCheck.Mark.underWay), (["closing:t1", "stop-rejected:t1"], .failed),
+  ])
+  func aSaleIsNoStop(fences: [String], mark: StatusV1.StopsCheck.Mark) throws {
+    let check = try #require(try served(fences: fences).status?.stopsCheck)
+    #expect(check == StatusV1.StopsCheck(covered: 0, total: 1, mark: mark))
+  }
+
+  @Test func theCountPassesOnlyWithEveryPositionUnderAStop() throws {
+    let status = try Wire.decoder().decode(StatusV1.self, from: fixture("status-v1.example.json"))
+    let check = try #require(status.stopsCheck)
+    #expect(status.positions.allSatisfy { $0.stop.state.isProtected })
+    #expect(check == StatusV1.StopsCheck(covered: status.positions.count, total: status.positions.count, mark: .passed))
+  }
+
   @Test("A close goes on under the fences it sets itself and those that only end buying", arguments: [
     ["closing:t1"], ["unprotected:t1"], ["entry-stop", "closing:t1"], ["stops-refused", "closing:t1"],
     ["foreign-position:EFGH", "closing:t1"], ["disk-low", "closing:t1"],
