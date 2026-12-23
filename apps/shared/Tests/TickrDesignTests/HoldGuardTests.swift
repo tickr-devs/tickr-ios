@@ -140,7 +140,7 @@ import Testing
     #expect(allowed(5 + Tokens.Hold.repeatSeconds))
   }
 
-  @Test("An alert's answer on the held place waits for a pause, however often it is tried; one beside it counts at once")
+  @Test("An alert's answer on the held place waits for a pause or the limit; one beside it counts at once")
   func alertAnswer() {
     let holds = HoldGuard()
     let pause = Tokens.Hold.repeatSeconds
@@ -156,12 +156,12 @@ import Testing
     holds.fingerLifted(at: at(1))
     let beside = CGPoint(x: point.x, y: point.y + Self.place.height + 1)
     #expect(!tap(1.9, beside))
-    var last = 1.0
-    for second in [1.9, 4.8, 8.5, 12.4] {
-      #expect(tap(second, CGPoint(x: point.x + 60, y: point.y - 10)))
-      last = second + 0.1
+    for second in [1.9, 4.8, 6.9] {
+      #expect(tap(second, CGPoint(x: point.x + 60, y: point.y - 10)), "each try starts the pause anew")
     }
-    #expect(!tap(last + pause + 0.1, point), "after the pause it is meant")
+    #expect(!tap(1.1 + Tokens.Hold.repeatLimitSeconds, point), "whoever keeps choosing it gets through")
+    holds.held(close, in: Self.place, at: at(20))
+    #expect(!tap(20.1 + pause, point), "after the pause it is meant")
   }
 
   @Test("An alert's answer by a key right after the hold repeats it; after the pause it is meant")

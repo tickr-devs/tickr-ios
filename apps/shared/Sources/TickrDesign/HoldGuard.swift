@@ -93,15 +93,17 @@ public final class HoldGuard {
   /// the held card, and the finger that repeats the hold hit its button. An alert's buttons have no
   /// frame to ask for, so the landing counts as the same place within the card's size of the hold's
   /// own landing; an answer by a key has no place and always counts. Such an answer is meant only
-  /// after `Tokens.Hold.repeatSeconds` without a touch there. It has no upper limit, unlike
-  /// `allows`: one tap answers an alert, and nothing more is held after it.
+  /// after `Tokens.Hold.repeatSeconds` without a touch there, and at the latest
+  /// `Tokens.Hold.repeatLimitSeconds` after the lift: whoever keeps choosing it gets through.
   public func repeatsHold(at now: Date) -> Bool {
     guard let last else { return false }
     let answer = landing.flatMap { $0.at > last.ended ? $0 : nil }
     if let from = last.point, let to = answer?.point,
       abs(to.x - from.x) > last.frame.width || abs(to.y - from.y) > last.frame.height { return false }
     guard let lifted = last.lifted else { return true }
-    guard (answer?.at ?? now).timeIntervalSince(max(last.touched, lifted)) < Tokens.Hold.repeatSeconds
+    let pressed = answer?.at ?? now
+    guard pressed.timeIntervalSince(max(last.touched, lifted)) < Tokens.Hold.repeatSeconds,
+      pressed.timeIntervalSince(lifted) < Tokens.Hold.repeatLimitSeconds
     else { return false }
     self.last?.touched = now
     return true
