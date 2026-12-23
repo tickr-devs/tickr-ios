@@ -15,8 +15,8 @@ struct CardAim {
 
   private var changes: [Change] = []
 
-  /// The card came to where it stands, from `from`. A person who moved the page (a scroll, a tap
-  /// that opened it) sees where it stopped; a page that moved by itself surprises a hand on its way.
+  /// The card came to where it stands, from `from`. A person who moved the page (a scroll) or
+  /// brought the card (a tap) sees where it stopped; a page that moved by itself surprises a hand on its way.
   mutating func changed(from: CGRect?, byPerson: Bool, at now: Date) {
     changes.removeAll { now.timeIntervalSince($0.at) >= $0.wait }
     changes.append(Change(from: from, at: now, wait: byPerson ? Tokens.Hold.settleSeconds : Tokens.Hold.aimSeconds))
