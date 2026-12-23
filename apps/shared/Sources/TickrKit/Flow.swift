@@ -279,7 +279,7 @@ public struct SizeLimitV1: Codable, Hashable, Sendable {
   }
 }
 
-/// The latest entry size the bot worked out today: for which symbol and decision, the quantity, and
+/// The latest calculated size the bot worked out today: for which symbol and decision, the quantity, and
 /// what bound it, if anything did.
 public struct LatestSizeV1: Codable, Hashable, Sendable {
   public let symbol: String
@@ -341,7 +341,7 @@ public struct WatchingV1: Codable, Hashable, Sendable {
   public let day: WireDate
   public let total: Int
   public let rows: [WatchingRowV1]
-  /// The latest entry size today, or nil before the first.
+  /// The latest calculated size today, or nil before the first.
   public let latestSize: LatestSizeV1?
   public let apiVersion: Int
 
