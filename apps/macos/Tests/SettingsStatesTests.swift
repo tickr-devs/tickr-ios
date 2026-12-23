@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TickrDesign
 import TickrKit
 @testable import TickrScreens
 
