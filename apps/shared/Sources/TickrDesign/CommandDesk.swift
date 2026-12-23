@@ -93,14 +93,15 @@ public final class CommandDesk {
 
   /// Whether Close all rests: every open position is already being closed, by the bot's own status
   /// or by a close sent from this app. It also rests while the screen around it moves, which can
-  /// bring it under the finger that repeats the hold: until the bot takes a close of any position
-  /// (it reads its commands in turn, so Close all would wait behind that one anyway), and for a
-  /// moment after a close ended.
+  /// bring it under the finger that repeats the hold: while this app's close of any position
+  /// runs, and for a moment after it ended. A stuck close no longer holds it back: Close all may be
+  /// what the person needs then.
   public func closeAllRests(sending: OperatorCommand?, _ response: StatusResponseV1?) -> Bool {
     guard let status = response?.status else { return false }
     if justSold != nil || closeEnded { return true }
-    let closes = status.positions.map { OperatorCommand.flattenSymbol($0.symbol) }
-    if closes.contains(where: { sending == $0 || follow.step(.command($0)) == .waiting }) { return true }
+    let working = status.positions.filter { status.close(of: $0.symbol)?.step.stuck != true }
+      .map { OperatorCommand.flattenSymbol($0.symbol) }
+    if working.contains(where: { sending == $0 || follow.step(.command($0)) != nil }) { return true }
     return status.positions.allSatisfy { position in
       let close = OperatorCommand.flattenSymbol(position.symbol)
       return status.isClosing(position.symbol) || phase(.command(close), sending: sending == close) == .loading
