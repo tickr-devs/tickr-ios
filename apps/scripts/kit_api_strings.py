@@ -424,6 +424,11 @@ for code, en, es in [
         "The bot's check of tickr.bot sign-ins changed",
         "Cambió la comprobación del bot de los inicios de sesión de tickr.bot",
     ),
+    (
+        "operator-hold",
+        "Daily reminder: you stopped the bot or paused entries",
+        "Recordatorio diario: detuviste el bot o pausaste las entradas",
+    ),
 ]:
     add("alert_" + code, "kit.alert." + code, en, es, AK + code)
 
