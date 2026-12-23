@@ -1027,7 +1027,7 @@ private struct AnotherStrategyView: View {
 
 /// The active strategy's entry signals of the shown day that did not become a position: refused
 /// by the platform (the rule in words, with its detail) or never evaluated, each with what it
-/// would have made, and the day's total in the header (MacTrades v139): the latest three, then
+/// would have made, and the day's total in dollars in the header (MacTrades v139): the latest three, then
 /// "Show all N ›" with every row in a sheet. A click opens a row's what-if levels and the price after. Repeats on one symbol for one reason are one row, as on iOS.
 private struct NotTakenCard: View {
   @Environment(AppModel.self) private var model
@@ -1048,9 +1048,6 @@ private struct NotTakenCard: View {
           Text(L10n.Trades.whatIfSummary)
             .font(Tokens.Typography.caption)
             .foregroundStyle(Palette.textTertiary)
-          Text(verbatim: Risk.text(summary.resultR))
-            .font(Tokens.Typography.captionMono.bold())
-            .foregroundStyle(Palette.result(summary.resultR))
           Text(verbatim: Money.signedUSD(summary.resultUsd))
             .font(Tokens.Typography.captionMono.bold())
             .foregroundStyle(Palette.result(summary.resultUsd))
