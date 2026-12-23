@@ -32,7 +32,7 @@ struct PositionsView: View {
           .tickrCard()
           .rise()
         // Of a finished day only what it recorded: with nothing recorded, no card about waiting "now".
-        if watching.watching.map({ !$0.rows.isEmpty || $0.latestSize != nil }) ?? true {
+        if watching.watching.map({ !$0.rows.isEmpty }) ?? true {
           WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
             .rise(step: PositionDetail.Order.watching.rawValue)
         }
@@ -72,7 +72,7 @@ struct PositionsView: View {
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)
-      } else if model.response != nil || model.fetchError != nil {
+      } else {
         NoStatusCard(title: L10n.App.positions)
       }
     }

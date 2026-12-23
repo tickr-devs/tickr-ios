@@ -235,6 +235,10 @@ struct SettingsView: View {
 
   private var connectionState: (text: LocalizedStringResource, tone: Tone) {
     if !model.isConfigured { return (L10n.Settings.notReachable, .warning) }
+    // The first minute without an answer reads as on Home: connecting, not lost.
+    if model.fetchError != nil, model.connectionMessage?.reconnectsItself == true {
+      return (L10n.Settings.connecting, .warning)
+    }
     if model.fetchError != nil { return (L10n.Settings.notReachable, .loss) }
     if model.response == nil { return (L10n.Settings.connecting, .neutral) }
     // Off by the schedule (mockup v190, page p-off): the API answers and the bot's silence is expected.

@@ -276,17 +276,24 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   }
 }
 
-/// A tab without a bot status to show anything from: why, in Home's words; the quiet outline while
-/// the link is down, when the connection's own state speaks.
+/// A tab without a bot status to show anything from: a skeleton until the first read answers or
+/// fails, then why, in Home's words; the quiet outline while the link is down, when the
+/// connection's own state speaks.
 struct NoStatusCard: View {
   @Environment(AppModel.self) private var model
   let title: LocalizedStringResource
 
   var body: some View {
-    UnavailableState(title, message: L10n.Control.unknown, cause: model.headline.text)
-      .padding(Tokens.Space.l)
-      .tickrCard()
-      .rise()
+    Group {
+      if model.response == nil && model.fetchError == nil {
+        Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.lines) }
+      } else {
+        UnavailableState(title, message: L10n.Control.unknown, cause: model.headline.text)
+      }
+    }
+    .padding(Tokens.Space.l)
+    .tickrCard()
+    .rise()
   }
 }
 

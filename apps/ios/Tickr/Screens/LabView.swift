@@ -41,7 +41,7 @@ struct LabView: View {
         RefusalsCard(counts: lab.refusals, failure: lab.refusalsFailure,
           day: model.isLive ? nil : model.shownDay)
           .rise(step: Order.refusals.rawValue)
-      } else if model.response != nil || model.fetchError != nil {
+      } else {
         NoStatusCard(title: L10n.Lab.title)
       }
     }
