@@ -26,10 +26,10 @@ public struct Headline: Equatable, Sendable {
 
   /// Whether the broker still has to confirm the stop of `position`: every entry waits so for some
   /// seconds, amber as on the position's own card. It is an alarm once the bot says that the wait is
-  /// over its limit or that a stop was refused.
+  /// over its limit or that a stop was refused, and while the bot is stopped: nobody then follows it.
   static func stopIsOnItsWay(_ position: Position, _ status: StatusV1) -> Bool {
     let failed: Set<FenceKind> = [.unprotectedTimeout, .stopRejected, .stopsRefused]
-    return position.stop.state == .pending && !status.fences.contains { fence in
+    return position.stop.state == .pending && status.botState != .stopped && !status.fences.contains { fence in
       let name = String(fence.kind.prefix { $0 != Fence.keySeparator })
       return ApiText.fenceKindCase(name).map(failed.contains) ?? false
     }
