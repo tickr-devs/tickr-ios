@@ -207,17 +207,25 @@ struct BotControls: View {
   static let columns = 2
 
   var body: some View {
-    // Pause and Stop leave the positions' stops at the broker alike: one line says it for both.
-    if model.botCards == .entriesAndStop, model.shownPauseAction == .pauseEntries, model.status?.botState == .running {
-      let pause = CommandPress.command(BotAction.pauseEntries.command)
-      let stop = model.stopCard
-      SharedLineCards(CommandCardText.stopLine, members: [
-        .init(pause, busyLine: model.phase(.pauseEntries) == .loading ? model.desk.line(pause) : nil),
-        .init(stop.press, busyLine: stop.phase == .loading ? stop.line : nil),
-      ]) { cards }
-    } else {
-      cards
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      // Pause and Stop leave the positions' stops at the broker alike: one line says it for both.
+      if model.botCards == .entriesAndStop, model.shownPauseAction == .pauseEntries, model.status?.botState == .running {
+        SharedLineCards(CommandCardText.stopLine) { cards }
+      } else {
+        cards
+      }
+      LeftNotes(besides: shown)
     }
+  }
+
+  private var stopped: Bool { model.isLive && model.status?.botState == .stopped }
+
+  /// The presses of the cards shown: with none to choose from, Start or the dimmed two stay.
+  private var shown: [CommandPress] {
+    guard model.botCards == .none else { return model.shownPresses }
+    if stopped { return [.start] }
+    let pause = CommandPress.command(model.shownPauseAction.command)
+    return model.status?.botState == .running ? [pause, model.stopCard.press] : [pause]
   }
 
   private var cards: some View {
@@ -228,7 +236,7 @@ struct BotControls: View {
       case .start: OverviewStartButton()
       case .stop: BotCommandCard(action: .stopBot, place: place)
       // Stopped, and the link is down: Start waits for it, off.
-      case .none where model.isLive && model.status?.botState == .stopped: OverviewStartButton()
+      case .none where stopped: OverviewStartButton()
       case .entriesAndStop, .none:
         BotCommandCard(action: model.shownPauseAction, place: place)
         if model.status?.botState == .running { BotCommandCard(action: .stopBot, place: place) }
@@ -437,6 +445,9 @@ extension AppModel {
     if phase(.resumeEntries) != .ready { return .resumeEntries }
     return pauseAction
   }
+
+  /// The presses of `botCards`.
+  var shownPresses: [CommandPress] { botCards.presses(entries: shownPauseAction.command, stop: stopCard.press) }
 
   /// The bot's working entries on the live day, with where each one's cancel stands, and those
   /// just cancelled (`EntryCancelWatch`).

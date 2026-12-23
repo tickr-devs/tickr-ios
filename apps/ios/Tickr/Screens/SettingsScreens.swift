@@ -159,16 +159,18 @@ struct StatusScreen: View {
       // and Stop bot, which opens bot control (its Stop card is held there), while it runs; Start
       // the bot's held card (preflight first) when stopped. A command on its way stands here until
       // the bot answers, as in bot control.
+      let runs = model.isFresh || model.desk.busy
       switch model.botCards {
       case .start: StartBotCard()
       case .stop: stopCard
       case .entriesAndStop:
-        if model.isFresh || model.desk.busy {
-          EntriesCard(status: status)
+        if runs {
+          EntriesCard()
           stopCard
         }
       case .none: EmptyView()
       }
+      LeftNotes(besides: model.botCards == .entriesAndStop && !runs ? [] : model.shownPresses)
     }
   }
 

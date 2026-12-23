@@ -17,6 +17,21 @@ import TickrKit
     #expect(!tapped.content.showsHold(in: .ready))
   }
 
+  /// A card that shrank once pressed brought the card below it under the finger that repeats the hold.
+  @Test("A card keeps its height from the press to the result, at every text size",
+    arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility3])
+  func keepsItsHeight(_ size: DynamicTypeSize) {
+    let long = Text(verbatim: "Sells 1,240 shares at market, and its stop is cancelled first at the broker")
+    let short = Text(ButtonText.waiting)
+    let heights = ActionCard.Phase.allCases.map { phase in
+      let card = ActionCard(short, done: short, consequence: long, symbol: Symbols.passed, tone: .loss,
+        press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase, doneLine: short, busy: short) {}
+      let renderer = ImageRenderer(content: card.frame(width: 300).dynamicTypeSize(size))
+      return renderer.cgImage?.height ?? 0
+    }
+    #expect(heights.allSatisfy { $0 > 0 && $0 == heights[0] }, "\(heights)")
+  }
+
   /// VoiceOver, Switch Control and the keyboard reach a card that hit testing has turned off:
   /// a sent or done card must still not run its command again.
   @Test("Only a ready card runs its action", arguments: [ActionCard.Phase.ready, .loading, .done])

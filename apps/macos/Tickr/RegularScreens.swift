@@ -40,7 +40,7 @@ public struct RegularScreens: View {
   let opening: (flying: Bool, landed: Bool)
   /// Where the Overview's wordmark stands on screen, for the opening to land on.
   let markMoved: (CGPoint) -> Void
-  let ownerCheck: (name: String, ask: @MainActor (String) async -> Bool)
+  let ownerCheck: @MainActor (OperatorCommand?, String) async -> Bool
   /// The iPad's "Demo day" switch, which its connection keeps.
   let demoDay: Binding<Bool>
   @State private var showsSettings = false
@@ -51,12 +51,12 @@ public struct RegularScreens: View {
   ///   - active: the scene is in front and this layout is the one shown.
   ///   - opening: whether the launch's wordmark flies, and whether it has landed.
   ///   - markMoved: told where the Overview's wordmark stands, while the opening may land on it.
-  ///   - ownerCheck: Face ID or the passcode, as a card names it and the check (`AppModel.protect`).
+  ///   - ownerCheck: Face ID or the passcode before a command (`AppModel.ownerCheck`).
   ///   - demoDay: the "Demo day" switch of the iPad's connection.
   public init(
     endpoint: APIClient.Endpoint, section: Binding<AppSection>, active: Bool,
     opening: (flying: Bool, landed: Bool), markMoved: @escaping (CGPoint) -> Void,
-    ownerCheck: (name: String, ask: @MainActor (String) async -> Bool),
+    ownerCheck: @escaping @MainActor (OperatorCommand?, String) async -> Bool,
     demoDay: Binding<Bool>
   ) {
     self.endpoint = endpoint
@@ -111,7 +111,7 @@ public struct RegularScreens: View {
     .onChange(of: model.overviewMarkCentre, initial: true) { _, centre in
       if let centre { markMoved(centre) }
     }
-    .onAppear { model.protect(name: ownerCheck.name, ask: ownerCheck.ask) }
+    .onAppear { model.ownerCheck = ownerCheck }
     .onChange(of: endpoint, initial: true) { _, new in model.connect(to: new) }
     .onChange(of: active, initial: true) { _, on in poll(on) }
     .onDisappear { poll(false) }

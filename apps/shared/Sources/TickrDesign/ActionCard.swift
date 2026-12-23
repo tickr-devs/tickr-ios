@@ -29,7 +29,7 @@ public struct ActionCard: View {
   }
 
   /// Where the command stands: ready to press, sent and waiting for the bot, or done.
-  public enum Phase: Hashable, Sendable {
+  public enum Phase: CaseIterable, Hashable, Sendable {
     case ready, loading, done
   }
 
@@ -311,46 +311,22 @@ extension Text {
 }
 
 /// Commands that share one line under them, for a pair with the same consequence (Pause entries and
-/// Stop the bot both leave the positions' stops at the broker). While one is on its way the line
-/// says what it waits for, and after a refusal why.
+/// Stop the bot both leave the positions' stops at the broker). What each waits for, and why its last
+/// press was not carried out, stand in its own button.
 public struct SharedLineCards<Cards: View>: View {
-  /// A command of the group: its press, and its line while it is on its way (nil at rest).
-  public struct Member {
-    let press: CommandPress
-    let busyLine: LocalizedStringResource?
-
-    public init(_ press: CommandPress, busyLine: LocalizedStringResource?) {
-      self.press = press
-      self.busyLine = busyLine
-    }
-  }
-
-  @State private var desk = Container.shared.commandDesk()
   let line: LocalizedStringResource
-  let members: [Member]
   let cards: Cards
 
-  public init(_ line: LocalizedStringResource, members: [Member], @ViewBuilder cards: () -> Cards) {
+  public init(_ line: LocalizedStringResource, @ViewBuilder cards: () -> Cards) {
     self.line = line
-    self.members = members
     self.cards = cards()
   }
 
   public var body: some View {
-    let busy = members.lazy.compactMap(\.busyLine).first
-    let refusal = busy == nil ? members.lazy.compactMap { desk.note($0.press) }.first : nil
     VStack(spacing: Tokens.Buttons.lineGap) {
       cards.environment(\.commandLineShared, true)
-      Group {
-        if let refusal {
-          Text(verbatim: refusal).commandLine(refused: true)
-        } else {
-          Text(busy ?? line).commandLine()
-        }
-      }
-      .transition(.opacity)
+      Text(line).commandLine()
     }
-    .animation(Tokens.Motion.quick, value: refusal)
   }
 }
 
