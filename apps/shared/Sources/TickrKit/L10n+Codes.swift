@@ -152,6 +152,11 @@ extension L10n {
   static var fenceStopRejected: LocalizedStringResource {
     LocalizedStringResource("kit.fence.stop_rejected", defaultValue: "The broker rejected a stop", bundle: bundle)
   }
+  /// A fence (a block on new entries): stops_refused
+  static var fenceStopsRefused: LocalizedStringResource {
+    LocalizedStringResource("kit.fence.stops_refused",
+      defaultValue: "The broker did not confirm stops several times in a row", bundle: bundle)
+  }
   /// A fence (a block on new entries): exit_refused
   static var fenceExitRefused: LocalizedStringResource {
     LocalizedStringResource("kit.fence.exit_refused", defaultValue: "An exit was refused", bundle: bundle)

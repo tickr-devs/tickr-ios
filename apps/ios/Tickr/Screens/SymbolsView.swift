@@ -863,7 +863,7 @@ extension SymbolRowV1 {
         case .notReached: return Palette.warning
         }
       }
-      return stage.order < self.stage.order || stage.order <= furthest.order ? Palette.accent : Palette.separatorStrong
+      return stage.order < self.stage.order || stage.order <= furthestOrder ? Palette.accent : Palette.separatorStrong
     }
   }
 }

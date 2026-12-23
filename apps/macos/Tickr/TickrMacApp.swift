@@ -254,9 +254,12 @@ private struct MacSignInGate: View {
     // last tip is about notifications, so the screen that asks follows the tour's end.
     .onChange(of: model.openingPlayed && !model.needsSignIn, initial: true) { _, ready in
       guard ready, !gate.blocks else { return }
-      if !MacAppDelegate.asksForNotifications || !tour.screensShown() { Task { await notifications.screensShown() } }
+      if !MacAppDelegate.asksForNotifications || !TourAccount.screensShown(model.botEndpoint, tour: tour) {
+        Task { await notifications.screensShown() }
+      }
     }
     .onChange(of: tour.endings) { _, _ in
+      Task { await TourAccount.share(model.botEndpoint, tour: tour) }
       guard !gate.blocks else { return }
       Task { await notifications.screensShown() }
     }

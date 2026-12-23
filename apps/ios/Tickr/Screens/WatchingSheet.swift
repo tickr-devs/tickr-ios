@@ -23,7 +23,7 @@ struct WatchingSheet: View {
       header(all)
       sortPicker
       ScrollView {
-        LazyVStack(alignment: .leading, spacing: Tokens.Space.m) {
+        FittedRows(count: rows.count, spacing: Tokens.Space.m) {
           if all.isEmpty {
             Text(L10n.Watching.none)
               .font(Tokens.Typography.callout)
@@ -91,7 +91,6 @@ extension WatchingSort {
     switch self {
     case .closest: L10n.Watching.sortClosest
     case .symbol: L10n.Watching.sortSymbol
-    case .quoteAge: L10n.Watching.sortQuoteAge
     case .latest: L10n.Watching.sortLatest
     }
   }
