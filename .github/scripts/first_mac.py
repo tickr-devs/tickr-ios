@@ -20,7 +20,7 @@ import subprocess
 import sys
 import time
 
-GITHUB_SECONDS = 180
+GITHUB_SECONDS = 120
 # Xcode Cloud was seen to begin 25 to 80 seconds after a push.
 CLOUD_SECONDS = 600
 POLL_SECONDS = 30
