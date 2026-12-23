@@ -3,7 +3,7 @@ import TickrDesign
 import TickrKit
 
 /// Risk (IOS2Risk board, mockup v155): what is left of the daily loss limit and what used it, how
-/// the last entry was sized, and the broker account's balances. Every figure is what the bot wrote
+/// the last size was calculated, and the broker account's balances. Every figure is what the bot wrote
 /// in its status or account file or reads from its configuration (GET /settings); the phone
 /// computes nothing the bot acts on. Whether entries are allowed is on Home, the fences on Home's
 /// broker check, the session and the trading gate in Settings, every limit in its configuration.
@@ -31,7 +31,7 @@ struct RiskView: View {
       await model.refreshAll()
     }
     .task(id: model.connection.url) { await model.followAccount() }
-    // The records' reconciliation and the latest entry size of the Risk room card.
+    // The records' reconciliation and the last calculated size of the Risk room card.
     .task(id: model.connection.url) { await model.refreshFlow() }
   }
 
@@ -99,8 +99,8 @@ private struct RiskLine: View {
 }
 
 /// The Risk room card both apps share (mockup IOSRisk): the room the bot says is left of the
-/// daily loss limit, the net day, the reservations, the positions and the records. How the last
-/// entry was sized is its own card under it.
+/// daily loss limit, the net day, the reservations, the positions and the records. How the last size
+/// was calculated is its own card under it.
 private struct RoomCard: View {
   let status: StatusV1
   let risk: RiskSettings?

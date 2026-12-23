@@ -49,7 +49,7 @@ public struct EntrySizingSummary: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  /// The limit that set a real entry's size, or why the record cannot say; the example's caption
+  /// The limit that set a calculated size, or why the record cannot say; the example's caption
   /// is in the popover only.
   @ViewBuilder private var caption: some View {
     if sizing.tone != .example, let text = sizing.caption {

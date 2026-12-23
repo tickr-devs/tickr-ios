@@ -150,7 +150,7 @@ public struct EntrySizing: Equatable, Sendable {
       limitedBy: size.binding.map(limitedByText) ?? size.bindingCauseText)
   }
 
-  /// "Set by the planned loss" when the planned loss sized the entry; else the limit that held
+  /// "Set by the planned loss" when the planned loss set the size; else the limit that held
   /// it down: "Limited by: position size cap".
   private static func limitedByText(_ kind: SizeBinding) -> String {
     switch kind {

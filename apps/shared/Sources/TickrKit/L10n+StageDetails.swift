@@ -102,7 +102,7 @@ extension L10n {
   static var stagePositionsUsed: LocalizedStringResource {
     LocalizedStringResource("kit.stage.positionsUsed", defaultValue: "Positions in use", bundle: bundle)
   }
-  /// The latest entry size.
+  /// The latest calculated size.
   static var stageLatestSize: LocalizedStringResource {
     LocalizedStringResource("kit.stage.latestSize", defaultValue: "Latest size", bundle: bundle)
   }

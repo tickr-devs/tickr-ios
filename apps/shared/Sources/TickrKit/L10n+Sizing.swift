@@ -77,11 +77,11 @@ extension L10n {
     LocalizedStringResource("kit.sizing.wouldBeSetBy",
       defaultValue: "Would be set by: \(limit) \(amount) · \(shares) sh", bundle: bundle)
   }
-  /// The Risk screens' headline of an entry: "3,521 shares".
+  /// The Risk screens' headline of a calculated size: "3,521 shares".
   static func sizingSharesLine(_ shares: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.sizing.sharesLine", defaultValue: "\(shares) shares", bundle: bundle)
   }
-  /// Where and when the entry was sized, on the Risk screens: "IQ at $0.7100 · 10:31 ET".
+  /// Where and when the size was calculated, on the Risk screens: "IQ at $0.7100 · 10:31 ET".
   static func sizingPlace(_ symbol: String, _ price: String, _ time: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.sizing.place", defaultValue: "\(symbol) at \(price) · \(time) ET", bundle: bundle)
   }
@@ -103,7 +103,7 @@ extension L10n {
   static func sizingPlainDailyRoom(_ amount: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.sizing.plain.dailyRoom", defaultValue: "Room left \(amount)", bundle: bundle)
   }
-  /// The Risk screens' caption when the planned loss sized the entry.
+  /// The Risk screens' caption when the planned loss set the size.
   static var sizingSetByPlannedLoss: LocalizedStringResource {
     LocalizedStringResource("kit.sizing.setByPlannedLoss", defaultValue: "Set by the planned loss", bundle: bundle)
   }
