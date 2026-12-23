@@ -26,10 +26,12 @@ public struct BotClock: Sendable {
   public init() {}
 
   /// Takes a stamp `servedAt` that arrived at `now` over connection `source`; true when the
-  /// offset changed.
+  /// offset changed. `standing` while the clock stands still (the tour holds the demo day on one
+  /// moment): each stamp counts alone, or the clock would run on from the first one and call the
+  /// held prices old.
   @discardableResult
-  public mutating func follow(servedAt: Date, now: Date, source: Int = .zero) -> Bool {
-    if source != self.source {
+  public mutating func follow(servedAt: Date, now: Date, source: Int = .zero, standing: Bool = false) -> Bool {
+    if source != self.source || standing {
       self.source = source
       stamps = []
     }
