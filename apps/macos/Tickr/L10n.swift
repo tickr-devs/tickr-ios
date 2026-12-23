@@ -1593,10 +1593,6 @@ enum L10n {
       LocalizedStringResource("chart.decisionsUnavailable", defaultValue: "The bot's API did not return decisions",
         bundle: L10n.bundle)
     }
-    /// A strategy name with its version.
-    static func strategyVersion(_ name: String, _ version: String) -> LocalizedStringResource {
-      LocalizedStringResource("chart.strategyVersion", defaultValue: "\(name) v\(version)", bundle: L10n.bundle)
-    }
     /// What-if entry and stop of an ENTER that was not taken (refused by the platform).
     static func entryStop(_ entry: String, _ stop: String) -> LocalizedStringResource {
       LocalizedStringResource("chart.entryStop", defaultValue: "Skipped entry \(entry) · stop \(stop)", bundle: L10n.bundle)
