@@ -1308,20 +1308,25 @@ struct CandleChart: View {
     var countdownAt: Double?
   }
 
-  /// The last close, then the open position's stop and entry: the order in which tags are kept when
-  /// the price area is too short for all of them. A closed trade has none: its marks say its prices,
-  /// and a bare price left on the scale would not say whose it was. Placed inside the price area of `scale` and apart from each other; a tag that
+  /// The last close, then the open position's stop and entry, then each trade's stop and entry,
+  /// latest opened first: the order in which tags are kept when the price area is too short for
+  /// all of them. Placed inside the price area of `scale` and apart from each other; a tag that
   /// does not fit is left out.
   private func priceTags(_ scale: PriceScale) -> [PriceTag] {
     var tags: [(price: Double, fill: Color)] = []
     if let last = series.candles.last {
       tags.append((livePrice ?? last.close, last.isUp ? Palette.candleUp : Palette.candleDown))
     }
+    var levels = trades.sorted { $0.openedAt.date > $1.openedAt.date }.map {
+      (ChartFormat.double($0.entryPrice), $0.stopPrice.map(ChartFormat.double), true)
+    }
     if let position = shownPosition {
-      if let stop = position.stop.price.map(ChartFormat.double) {
-        tags.append((stop, Self.stopColour(protected: position.stop.state.isProtected)))
-      }
-      tags.append((ChartFormat.double(position.entryPrice), Palette.info))
+      levels.insert((ChartFormat.double(position.entryPrice), position.stop.price.map(ChartFormat.double),
+        position.stop.state.isProtected), at: 0)
+    }
+    for (entry, stop, protected) in levels {
+      if let stop { tags.append((stop, Self.stopColour(protected: protected))) }
+      tags.append((entry, Palette.info))
     }
     // The price area is above the volume bars; half a tag's room keeps the whole tag inside it
     // and a whole one keeps two tags apart.
