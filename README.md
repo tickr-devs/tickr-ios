@@ -26,6 +26,7 @@ tickr-bot's `contract-sync` workflow opens a pull request here when it changes.
   Python tests in `tests/` (`uv run --no-project --with pytest==9.1.1 pytest -q tests`).
 - `macos-app`, `ios-app`: build and test; `apps-queue`: the same steps on one machine, in the merge
   queue; `ui-tests`, `layout-sweep`: by label or nightly.
+- `mac-machine`: asks again for a macOS machine when GitHub gave none to one of these jobs.
 
 ## Releases
 
