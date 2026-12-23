@@ -87,6 +87,13 @@ struct WindowFitTests {
     #expect(OverviewView.leastSize.height == 0)
   }
 
+  @Test("The day's counts are measured with a line that changes only past 99 trades")
+  func dayCountsSample() {
+    #expect(OverviewView.sampleCount(trades: 0) == 99)
+    #expect(OverviewView.sampleCount(trades: 99) == 99)
+    #expect(OverviewView.sampleCount(trades: 100) == 999)
+  }
+
   @Test("Overview stacks to two columns, then one column with the Safety card first, never wider than the room")
   func overviewStacks() {
     let grid = CardGrid(arrangements: OverviewView.arrangements, spacing: 16)
