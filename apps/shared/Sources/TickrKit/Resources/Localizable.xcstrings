@@ -22145,27 +22145,27 @@
             "value" : "Nothing is sold. Broker stops work until 4:00 PM ET, then nothing protects the position"
           }
         },
-    "kit.stop.leaveOpenOne" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leave open"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dejar abierta"
-          }
-        }
-      }
-    },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se vende nada. Los stops del bróker funcionan hasta las 4:00 PM ET; después nada protege la posición"
+          }
+        },
+        "kit.stop.leaveOpenOne" : {
+          "extractionState" : "manual",
+          "localizations" : {
+            "en" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "Leave open"
+              }
+            },
+            "es" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "Dejar abierta"
+              }
+            }
           }
         }
       }
