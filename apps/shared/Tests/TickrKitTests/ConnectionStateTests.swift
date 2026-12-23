@@ -51,6 +51,8 @@ struct ConnectionStateTests {
     #expect(String(localized: card.line(now: now)) == "It answered in 9.8\u{00A0}s. Data may lag a little.")
     #expect(card.footer(now: now) == nil)
     #expect(card.chain(now: now).map(\.health) == [.ok, .warning, .ok, .unknown])
+    // Tenths of a second, with one separator in every region.
+    #expect(ConnectionMessage.seconds(9.84) == String(localized: L10n.connectionAnswerSeconds("9.8")))
   }
 
   @Test("A link failing for less than a minute reconnects, counting down to the app's next read")
