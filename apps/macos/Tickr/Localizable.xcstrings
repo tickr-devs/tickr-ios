@@ -8970,13 +8970,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close all"
+            "value" : "Bot sells everything"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar todo"
+            "value" : "El bot vende todo"
           }
         }
       }
@@ -11047,13 +11047,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close all positions"
+            "value" : "Bot sells everything"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar todas las posiciones"
+            "value" : "El bot vende todo"
           }
         }
       }

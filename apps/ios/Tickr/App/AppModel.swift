@@ -1083,7 +1083,7 @@ final class AppModel {
   private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) {
     for trade in PositionCloseV1.finished(previous: previous, fresh: fresh) {
       notice = Notice(CloseStepText.soldNotice(trade.symbol, Money.price(trade.exitPrice.value),
-        Money.signedUSD(trade.resultGrossUsd.value)), tone: .success)
+        Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive), tone: .success)
     }
   }
 
