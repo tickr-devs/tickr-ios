@@ -25600,7 +25600,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "todas las operaciones abiertas arriesgan como máximo %@"
+            "value" : "entre todas arriesgan hasta %@"
           }
         }
       }
@@ -25702,7 +25702,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Como estaban antes del cambio de %@."
+            "value" : "Como estaban antes de este cambio: %@."
           }
         }
       }
