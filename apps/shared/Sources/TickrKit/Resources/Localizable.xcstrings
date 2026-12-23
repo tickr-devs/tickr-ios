@@ -3267,6 +3267,23 @@
         }
       }
     },
+    "kit.card.closeLineNoStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sells %@ shares at market"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vende %@ acciones a mercado"
+          }
+        }
+      }
+    },
     "kit.card.closeTitle" : {
       "extractionState" : "manual",
       "localizations" : {

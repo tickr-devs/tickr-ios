@@ -1140,7 +1140,7 @@ private struct PositionDetail: View {
       titleRow
       chart
       tiles
-      // Close this position, and Close all (the emergency: entries paused, the working entry
+      // Close this position, and with two or more Close all (the emergency: entries paused, the working entry
       // orders cancelled, every position closed), as the library's held cards. Both
       // keep their places while a close works or is stuck, so neither takes the other's under a
       // press. Once the broker holds none of the position there is
@@ -1160,8 +1160,10 @@ private struct PositionDetail: View {
             .id(card.symbol)
             .transition(.identity)
         }
-        BotCommandCard(action: .closeAll, place: .window)
-          .tourTarget(.closePositions)
+        if model.closeAllStands {
+          BotCommandCard(action: .closeAll, place: .window)
+            .tourTarget(.closePositions)
+        }
       }
     }
     .animation(Tokens.Motion.standard, value: closing)

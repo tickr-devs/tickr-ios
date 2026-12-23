@@ -62,9 +62,11 @@ struct PositionsView: View {
             PositionCloseCard(position: position)
               .rise(step: PositionDetail.Order.close.rawValue)
           }
-          PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
-            .tourTarget(.closePositions)
-            .rise(step: PositionDetail.Order.closeAll.rawValue)
+          if model.closeAllStands {
+            PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
+              .tourTarget(.closePositions)
+              .rise(step: PositionDetail.Order.closeAll.rawValue)
+          }
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)

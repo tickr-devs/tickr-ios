@@ -1719,6 +1719,14 @@ public final class AppModel {
 
   /// The close card of the position `symbol` on screen.
   func closeCard(_ symbol: String) -> CommandDesk.CloseCard { desk.close(of: symbol, sending: inFlight, response) }
+  /// Close all has something of its own to sell (`CommandDesk.closeAllStands`).
+  var closeAllStands: Bool {
+    let status = response?.status
+    let sold = status?.positions.first.map(\.symbol).map { symbol in
+      status?.close(of: symbol) == nil && status?.mismatch(of: symbol)?.brokerHoldsNone == true
+    }
+    return desk.closeAllStands(sending: inFlight, response, soldElsewhere: sold == true)
+  }
   /// Every open position is already being closed (`CommandDesk.closeAllRests`).
   var closeAllRests: Bool { desk.closeAllRests(sending: inFlight, response) }
   var closeAllRest: CommandRest? { desk.closeAllRest(sending: inFlight, response) }
