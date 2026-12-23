@@ -37,6 +37,9 @@ struct ChartTab: View {
   @State private var chipsBottoms: [Bool: CGFloat] = [:]
   /// The chart card's height less its price pane, in points; nil until measured.
   @State private var cardChrome: CGFloat?
+  /// The screen starts at the display's edge: no status bar above it (the folded Duo's clock
+  /// stands at the side).
+  @State private var startsAtEdge = false
 
   /// Everything above the price pane's bottom edge that is not the pane (the top margin, the
   /// symbols, the card's padding, readout and legend) plus everything under it in the card (the
@@ -109,8 +112,12 @@ struct ChartTab: View {
           // On iPhone there are no controls and nothing moves.
           .containerCornerOffset(.leading, sizeToFit: true)
           .padding(.horizontal, Tokens.Space.s)
+          // Under a status bar the bar follows it; at the display's edge it keeps a gap,
+          // except in landscape, where the height is the chart's.
+          .padding(.top, startsAtEdge && !compactHeight ? Tokens.Space.s : 0)
       }
     }
+    .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.top <= 0 } action: { startsAtEdge = $0 }
     .sheet(isPresented: $showsOptions) {
       let shown = $showsOptions
       CardSheet(title: ChartText.options, subtitle: nil, close: { shown.wrappedValue = false }, rows: {
