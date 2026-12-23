@@ -1067,3 +1067,28 @@ struct BoardColumns: Layout {
     return [.leading: (0, leading), .trailing: (leading + spacing, width - leading - spacing)]
   }
 }
+
+/// Where a form's row stands on screen, to hold it there while rows above it come and go. Plain
+/// storage, not observed: a scroll moves the row on every frame, and no view reads the frames.
+@MainActor
+final class RowPlace {
+  /// The row's and the form's frames, in the window's coordinates.
+  var row = CGRect.zero
+  var form = CGRect.zero
+  /// The held row's top below the form's, in points; nil while nothing is held.
+  private var held: CGFloat?
+
+  /// Holds the row where it stands now, until `release()`.
+  func hold() { held = row.minY - form.minY }
+
+  /// The row goes with the scroll again.
+  func release() { held = nil }
+
+  /// The anchor that scrolls the row to its held place (`ScrollViewProxy.scrollTo`): the point
+  /// that is as far down the row, as a share of its height, as it is down the form. Nil while
+  /// nothing is held, or the row stands there already.
+  var anchor: UnitPoint? {
+    guard let held, form.height > row.height, abs(row.minY - form.minY - held) >= 1 else { return nil }
+    return UnitPoint(x: 0, y: held / (form.height - row.height))
+  }
+}
