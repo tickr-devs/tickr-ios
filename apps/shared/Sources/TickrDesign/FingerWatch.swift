@@ -70,7 +70,10 @@ private final class FingerWatch: UIGestureRecognizer, UIGestureRecognizerDelegat
   }
 
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-    guard left(event) else { return }
+    guard left(event) else {
+      for touch in touches { holds.fingerLeft(ObjectIdentifier(touch), at: .now) }
+      return
+    }
     holds.fingerLifted(at: .now)
     state = .failed
   }
@@ -78,7 +81,10 @@ private final class FingerWatch: UIGestureRecognizer, UIGestureRecognizerDelegat
   /// The system took the touch away: the finger may still be down, and its lift will not be told.
   /// The guard waits for the next landing instead.
   override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-    guard left(event) else { return }
+    guard left(event) else {
+      for touch in touches { holds.fingerLeft(ObjectIdentifier(touch), at: .now) }
+      return
+    }
     holds.fingerCancelled()
     state = .failed
   }
