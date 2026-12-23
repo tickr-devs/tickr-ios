@@ -18,10 +18,18 @@ struct TradingRulesScreen: View {
     .dimsOwnContent()
     .navigationDestination(isPresented: $showsHistory) { TradingRulesHistoryScreen().pushedScreen() }
     .refreshable { await model.refreshTradingRules() }
+<<<<<<< HEAD
     .task(id: model.connection.url) { await model.refreshTradingRules() }
     // The dollars in force are in the account document, read while this screen is open.
     .task(id: model.connection.url) { await model.followAccount() }
+=======
+    // Read again when the link comes back: the rules may have changed meanwhile.
+    .task(id: Self.link(model)) { await model.refreshTradingRules() }
+>>>>>>> claude/trading-rules-mac
   }
+
+  /// The bot's address while it answers, nil while it does not.
+  static func link(_ model: AppModel) -> URL? { model.fetchError == nil ? model.connection.url : nil }
 
   /// The check this device asks for before a looser rule.
   static var owner: OwnerCheckLook { OwnerCheckLook(name: Biometrics.name, symbol: Biometrics.symbol) }
@@ -37,5 +45,6 @@ private struct TradingRulesHistoryScreen: View {
         actions: model.tradingRulesActions)
     }
     .refreshable { await model.refreshTradingRules() }
+    .task(id: TradingRulesScreen.link(model)) { await model.refreshTradingRules() }
   }
 }

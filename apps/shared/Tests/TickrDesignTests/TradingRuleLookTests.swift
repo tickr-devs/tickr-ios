@@ -35,6 +35,12 @@ import TickrKit
   }
 
   /// Amber is only for more risk; a change that waits without loosening stays calm.
+  @Test func aWaitingValueOpensItsLineWithACapital() {
+    #expect(RuleWords.opening("share off") == "Share off")
+    #expect(RuleWords.opening("5% of account") == "5% of account")
+    #expect(RuleWords.opening("").isEmpty)
+  }
+
   @Test func onlyMoreRiskIsAmber() {
     #expect(RuleEffect.nextDay(loosens: true).tone == .warning)
     #expect(RuleEffect.nextDay(loosens: false).tone == .accent)

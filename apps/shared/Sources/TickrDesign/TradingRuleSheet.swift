@@ -74,7 +74,7 @@ struct TradingRuleSheet: View {
     .fixedSize(horizontal: false, vertical: true)
     if let waiting = rules.waitingValue(rule) {
       VStack(alignment: .leading, spacing: Tokens.Space.s) {
-        WarningBanner(TradingRulesText.waitsFor(rule.words(waiting), RuleWords.moment(rules.nextDay)),
+        WarningBanner(TradingRulesText.waitsFor(RuleWords.opening(rule.words(waiting)), RuleWords.moment(rules.nextDay)),
           detail: rule.unit == nil ? TradingRulesText.startsNote : TradingRulesText.limitStartsNote,
           systemImage: RuleSymbol.waits)
         Button { Task { _ = await actions.cancelWaiting(rule) } } label: {

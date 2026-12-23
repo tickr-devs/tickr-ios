@@ -151,6 +151,9 @@ enum RuleWords {
   /// Between two facts on one line.
   static let separator = " · "
 
+  /// `words` where they begin a line: "Share off".
+  static func opening(_ words: String) -> String { words.prefix(1).localizedUppercase + words.dropFirst() }
+
   static func span(_ from: Date, _ to: Date) -> LocalizedStringResource {
     TradingRulesText.span(ClockText.minutes(from), ClockText.minutes(to))
   }

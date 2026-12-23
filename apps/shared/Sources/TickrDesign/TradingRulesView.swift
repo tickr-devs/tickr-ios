@@ -146,7 +146,7 @@ public struct TradingRulesView: View {
       } detail: {
         if let waiting = rules.waitingValue(rule) {
           Label {
-            Text(TradingRulesText.from(rule.words(waiting), RuleWords.short(rules.nextDay)))
+            Text(TradingRulesText.from(RuleWords.opening(rule.words(waiting)), RuleWords.short(rules.nextDay)))
           } icon: {
             Image(systemName: RuleSymbol.waits)
           }

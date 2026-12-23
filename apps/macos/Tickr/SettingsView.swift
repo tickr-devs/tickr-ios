@@ -365,7 +365,8 @@ private struct TradingSettings: View {
         }
       }
     }
-    .task(id: model.endpoint) { await model.refreshTradingRules() }
+    // Read again when the link comes back: the rules may have changed meanwhile.
+    .task(id: reachable ? model.endpoint : nil) { await model.refreshTradingRules() }
   }
 
   private var reachable: Bool { model.fetchError == nil }
