@@ -2122,13 +2122,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ refused stops on %2$@ trades in a row"
+            "value" : "%1$@ did not confirm stops on %2$@ trades in a row"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ rechazó los stops de %2$@ operaciones seguidas"
+            "value" : "%1$@ no confirmó los stops de %2$@ operaciones seguidas"
           }
         }
       }

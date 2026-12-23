@@ -170,9 +170,10 @@ public enum CommandCardText {
 }
 
 extension L10n {
-  /// Why entries are blocked: the broker refused the stops of `trades` trades in a row.
+  /// Why entries are blocked: the broker refused the stops of `trades` trades in a row, or never showed
+  /// them working.
   static func stopsRefused(_ broker: String, _ trades: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.block.stopsRefused",
-      defaultValue: "\(broker) refused stops on \(trades) trades in a row", bundle: bundle)
+      defaultValue: "\(broker) did not confirm stops on \(trades) trades in a row", bundle: bundle)
   }
 }
