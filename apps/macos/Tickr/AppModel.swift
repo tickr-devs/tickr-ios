@@ -571,6 +571,12 @@ public final class AppModel {
   /// Why it could not be read, in the person's language; nil while the read is under way.
   var dayUnreadCause: String? { dayUnread ? (isLive ? historyError : dayError) : nil }
 
+  /// What each closed trade of the shown day made, for the journal's sales.
+  public var shownSales: [Board.SaleResult] {
+    if isLive { return status?.tradesToday.map(Board.SaleResult.init) ?? [] }
+    return shownTrades.map(Board.SaleResult.init)
+  }
+
   /// A picked past day whose trades are still being read: its result and counts are not known
   /// yet, so the cards show a skeleton, never a zero.
   public var dayPending: Bool { shownDayState == .loading }

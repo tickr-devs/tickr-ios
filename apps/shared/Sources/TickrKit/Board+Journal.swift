@@ -21,10 +21,87 @@ extension Board {
   static let versionSeparator: Character = "@"
 
   /// The day's events (GET /events) as journal lines, newest first, in the person's language;
-  /// an event of a kind this app does not know is left out, never shown as its code. `price`
-  /// formats a price (TickrDesign `Money.price`).
+  /// an event of a kind this app does not know is left out, never shown as its code. A closed
+  /// trade is one line: the bot's exit request, the sale's fills and the close are the same sale.
+  /// `price` formats a price (TickrDesign `Money.price`).
   public static func journal(_ document: DayEventsV1, price: (Decimal) -> String) -> [Event] {
-    document.events.reversed().compactMap { line($0, price: price) }
+    var lines: [Int: Event] = [:]
+    // The rows of each symbol's sale under way, until its trade closes.
+    var selling: [String: [DayEventV1]] = [:]
+    for event in document.events {
+      lines[event.seq] = line(event, price: price)
+      guard let symbol = event.symbol else { continue }
+      switch event.event {
+      case .exitRequested:
+        selling[symbol, default: []].append(event)
+      case .filled where event.leg != OrderLeg.entry.rawValue:
+        selling[symbol, default: []].append(event)
+      case .tradeClosed:
+        let rows = selling.removeValue(forKey: symbol) ?? []
+        guard let sale = saleLine(event, symbol: symbol, rows: rows, price: price) else { continue }
+        for row in rows { lines[row.seq] = nil }
+        lines[event.seq] = sale
+      default:
+        continue
+      }
+    }
+    return document.events.reversed().compactMap { lines[$0.seq] }
+  }
+
+  /// "Sold NVRA 44 @ 22.75" for the trade `closed` ends: all its fills' shares at their average
+  /// price. Nil when a fill or its figures are missing: the rows then stay as they are.
+  static func saleLine(_ closed: DayEventV1, symbol: String, rows: [DayEventV1], price: (Decimal) -> String) -> Event? {
+    let fills = rows.filter { $0.event == .filled }
+    let figures = fills.compactMap { fill in
+      fill.quantity.flatMap { quantity in fill.price.map { (quantity: quantity.value, price: $0.value) } }
+    }
+    let shares = figures.reduce(Decimal.zero) { $0 + $1.quantity }
+    guard figures.count == fills.count, shares > 0 else { return nil }
+    let average = figures.reduce(Decimal.zero) { $0 + $1.quantity * $1.price } / shares
+    let cause = closed.cause ?? ""
+    return Event(id: "\(journalID)\(closed.seq)", time: closed.at.date, tag: String(localized: L10n.journalSold),
+      text: quantityAt(symbol, CheckValue.text(shares), price(average)),
+      tone: exitKind(cause) == .ordinary ? .blue : closedTone(cause), sold: symbol, note: saleNote(cause))
+  }
+
+  /// Why the shares were sold, in words; nil for an ordinary sale, which needs none.
+  static func saleNote(_ cause: String) -> String? {
+    switch ExitReason(rawValue: cause) {
+    case .closed, .strategyExit, .operatorExit: nil
+    default: journalReason(cause)
+    }
+  }
+
+  /// A closed trade's result, for its line in the journal.
+  public struct SaleResult: Sendable {
+    let symbol: String
+    let closedAt: Date
+    let result: Decimal
+
+    public init(_ trade: Trade) {
+      symbol = trade.symbol
+      closedAt = trade.closedAt.date
+      result = trade.resultUsd.value
+    }
+
+    public init(_ trade: DayTrade) {
+      symbol = trade.symbol
+      closedAt = trade.closedAt.date
+      result = trade.resultUsd.value
+    }
+  }
+
+  /// `lines` with what each sale made: the trade of its symbol closed within `focusWindow` of it.
+  /// A sale without such a trade says no result, never another's.
+  public static func withResults(_ lines: [Event], _ results: [SaleResult]) -> [Event] {
+    lines.map { line in
+      guard let symbol = line.sold else { return line }
+      func apart(_ trade: SaleResult) -> TimeInterval { abs(trade.closedAt.timeIntervalSince(line.time)) }
+      var told = line
+      told.result = results.filter { $0.symbol == symbol && apart($0) <= focusWindow }
+        .min { apart($0) < apart($1) }?.result
+      return told
+    }
   }
 
   /// A line's tag, text and tone.

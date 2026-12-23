@@ -123,7 +123,8 @@ public struct JournalLine: View {
     Circle().fill(Tone(event.tone).fill).frame(width: Self.dotSide, height: Self.dotSide)
   }
 
-  /// "Stop set ABCD 100 @ 3.95": the tag in plain words and the event's tone, then the line.
+  /// "Stop set ABCD 100 @ 3.95": the tag in plain words and the event's tone, then the line; a sale's result in its
+  /// own colour and why it was sold after it.
   private func words(_ event: Board.Event) -> some View {
     Text(Self.attributed(event))
       .font(Tokens.Typography.annotation)
@@ -137,7 +138,19 @@ public struct JournalLine: View {
     guard !event.text.isEmpty else { return tag }
     var text = AttributedString(Self.space + event.text)
     text.swiftUI.foregroundColor = Palette.textSecondary
-    return tag + text
+    var line = tag + text
+    if let result = event.result {
+      var made = AttributedString(Self.space + Money.signedUSD(result))
+      made.swiftUI.foregroundColor = Palette.result(result)
+      made.swiftUI.font = Tokens.Typography.annotationBold
+      line += made
+    }
+    if let note = event.note {
+      var why = AttributedString(Self.space + note)
+      why.swiftUI.foregroundColor = Palette.textTertiary
+      line += why
+    }
+    return line
   }
 
   /// Between the tag and the line.
