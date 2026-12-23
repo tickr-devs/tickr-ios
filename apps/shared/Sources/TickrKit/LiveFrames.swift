@@ -11,6 +11,8 @@ public enum LiveFrameType {
   public static let reply = "reply"
   /// The current answer of one watched route.
   public static let doc = "doc"
+  /// What changed in one watched route's answer since the last one sent.
+  public static let patch = "patch"
   /// The bot's sign of life with each watch's last build time.
   public static let beat = "beat"
   /// One read or one command from the app.
@@ -88,9 +90,12 @@ public struct LiveHelloV1: Codable, Hashable, Sendable {
   public let beatSeconds: DecimalString
   /// The bot closes a socket silent this long (4408).
   public let silentSeconds: DecimalString
+  /// Whether this bot sends patches to an app that asks for them; an older bot names no such key
+  /// and refuses a watch frame that has it.
+  public let patches: Bool
 
   enum CodingKeys: String, CodingKey {
-    case `protocol`, epoch, type
+    case `protocol`, epoch, type, patches
     case serverNow = "server_now"
     case accessExpiresAt = "access_expires_at"
     case beatSeconds = "beat_seconds"
@@ -106,6 +111,7 @@ public struct LiveHelloV1: Codable, Hashable, Sendable {
     accessExpiresAt = try c.decodeNullable(WireTime.self, forKey: .accessExpiresAt)
     beatSeconds = try c.decode(DecimalString.self, forKey: .beatSeconds)
     silentSeconds = try c.decode(DecimalString.self, forKey: .silentSeconds)
+    patches = try c.decodeIfPresent(Bool.self, forKey: .patches) ?? false
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -117,6 +123,7 @@ public struct LiveHelloV1: Codable, Hashable, Sendable {
     try c.encodeNullable(accessExpiresAt, forKey: .accessExpiresAt)
     try c.encode(beatSeconds, forKey: .beatSeconds)
     try c.encode(silentSeconds, forKey: .silentSeconds)
+    try c.encode(patches, forKey: .patches)
   }
 }
 
@@ -166,6 +173,16 @@ public struct LiveDocV1: Codable, Hashable, Sendable {
   enum CodingKeys: String, CodingKey {
     case watch, rev, status, sha256, body, type
     case builtAt = "built_at"
+  }
+
+  /// The document `patch` gives with `body`, the held one with its change.
+  init(_ patch: LivePatchV1, body: JSONValue) {
+    watch = patch.watch
+    rev = patch.rev
+    status = patch.status
+    builtAt = patch.builtAt
+    sha256 = patch.sha256
+    self.body = body
   }
 
   public init(from decoder: Decoder) throws {
@@ -323,14 +340,17 @@ public struct LiveWatchItemV1: Codable, Hashable, Sendable {
 public struct LiveWatchV1: Codable, Hashable, Sendable {
   public let id: String
   public let watches: [LiveWatchItemV1]
+  /// Whether the bot may send only what changed (`LivePatchV1`); named only to a bot that offers it.
+  public let patches: Bool
 
-  public init(id: String, watches: [LiveWatchItemV1]) {
+  public init(id: String, watches: [LiveWatchItemV1], patches: Bool) {
     self.id = id
     self.watches = watches
+    self.patches = patches
   }
 
   enum CodingKeys: String, CodingKey {
-    case id, watches, type
+    case id, watches, type, patches
   }
 
   public init(from decoder: Decoder) throws {
@@ -338,6 +358,7 @@ public struct LiveWatchV1: Codable, Hashable, Sendable {
     _ = try c.decodeFrameType(forKey: .type, expected: LiveFrameType.watch)
     id = try c.decode(String.self, forKey: .id)
     watches = try c.decode([LiveWatchItemV1].self, forKey: .watches)
+    patches = try c.decodeIfPresent(Bool.self, forKey: .patches) ?? false
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -345,6 +366,7 @@ public struct LiveWatchV1: Codable, Hashable, Sendable {
     try c.encode(LiveFrameType.watch, forKey: .type)
     try c.encode(id, forKey: .id)
     try c.encode(watches, forKey: .watches)
+    if patches { try c.encode(patches, forKey: .patches) }
   }
 }
 
@@ -354,6 +376,7 @@ public enum LiveFrame: Decodable, Hashable, Sendable {
   case hello(LiveHelloV1)
   case reply(LiveReplyV1)
   case doc(LiveDocV1)
+  case patch(LivePatchV1)
   case beat(LiveBeatV1)
   case unknown(String)
 
@@ -368,6 +391,7 @@ public enum LiveFrame: Decodable, Hashable, Sendable {
     case LiveFrameType.hello: self = .hello(try LiveHelloV1(from: decoder))
     case LiveFrameType.reply: self = .reply(try LiveReplyV1(from: decoder))
     case LiveFrameType.doc: self = .doc(try LiveDocV1(from: decoder))
+    case LiveFrameType.patch: self = .patch(try LivePatchV1(from: decoder))
     case LiveFrameType.beat: self = .beat(try LiveBeatV1(from: decoder))
     default: self = .unknown(type)
     }
