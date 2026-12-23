@@ -106,7 +106,8 @@ public struct ChartMarkPlates: View {
   /// What the plates keep clear of where they can: the candles drawn, and every mark's glyph.
   let columns: [Column]
   let glyphs: [Glyph]
-  /// The price lines' labels, placed before the plates.
+  /// The price lines' labels, placed before the plates, in priority order: a plot too short for
+  /// all of them leaves out the last ones (`PriceTagPlacement`).
   let levels: [Level]
   /// Labels drawn by the chart itself, kept clear like the levels.
   let spots: [Spot]
@@ -176,7 +177,7 @@ public struct ChartMarkPlates: View {
 
   /// Each level's label at the left edge of `frame`, centred on its price, kept inside `frame` and
   /// clear of the other levels' labels (an entry and its stop a few cents apart); nil for a price
-  /// off the scale.
+  /// off the scale, and for the last levels where the plot is too short for all.
   private func levelRects(origin: CGPoint, in frame: CGRect) -> [CGRect?] {
     let centres = levels.map { level in proxy.position(forY: level.price).map { origin.y + $0 } }
     let sizes = levels.map { size($0.label) }
