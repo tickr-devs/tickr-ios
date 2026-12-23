@@ -2868,6 +2868,23 @@
         }
       }
     },
+    "chart.decisions.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decisions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decisiones"
+          }
+        }
+      }
+    },
     "chart.decisions.entryStop" : {
       "extractionState" : "manual",
       "localizations" : {

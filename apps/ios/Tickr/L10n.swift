@@ -1968,6 +1968,8 @@ enum ChartText {
   static let captionShort = LocalizedStringResource("chart.captionShort", defaultValue: "touch and hold to read")
   static let decisions = LocalizedStringResource("chart.decisions",
     defaultValue: "Why the bot acted")
+  /// The sheet with every decision, watching and holding too.
+  static let allDecisions = LocalizedStringResource("chart.decisions.all", defaultValue: "Decisions")
   static let noDecisions = LocalizedStringResource("chart.decisions.none",
     defaultValue: "No decisions recorded for this symbol that day.")
   static let noEntries = LocalizedStringResource("chart.decisions.noEntries",
