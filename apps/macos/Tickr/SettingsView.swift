@@ -461,18 +461,11 @@ private struct NotificationSettings: View {
   @Environment(AppModel.self) private var model
   @State private var permission = Container.shared.notificationPermission()
 
-  /// What the "off" card is about: this Mac, or the app on a device.
-  #if os(macOS)
-  private static var device: LocalizedStringResource { SystemText.thisMac }
-  #else
-  private static var device: LocalizedStringResource { L10n.Settings.thisApp }
-  #endif
-
   var body: some View {
     let routing = model.alertRouting
     // Off on this device: said first, since no choice below reaches it until they are on.
     if permission.isOff {
-      SettingsCard(Self.device) { NotificationsOffRow(permission: permission) }
+      SettingsCard(L10n.Settings.thisApp) { NotificationsOffRow(permission: permission) }
     }
     Group {
       if let alerts = routing.alerts {
