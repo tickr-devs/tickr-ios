@@ -3,6 +3,11 @@
 import Foundation
 
 extension L10n {
+  /// A cause the API writes itself (`<field>_codes`). nightly_refused (values: detail)
+  static var proseReasonNightlyRefused: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.nightly_refused",
+      defaultValue: "The nightly data refresh stopped: {detail}", bundle: bundle)
+  }
   /// A cause the API writes itself (`<field>_codes`). no_status_file
   static var proseReasonNoStatusFile: LocalizedStringResource {
     LocalizedStringResource("kit.prose.no_status_file",
@@ -378,10 +383,5 @@ extension L10n {
   static var proseReasonIdeaNameWrong: LocalizedStringResource {
     LocalizedStringResource("kit.prose.idea_name_wrong",
       defaultValue: "The strategy idea's name {name} is not like name-v1", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). version_not_whole (values: version)
-  static var proseReasonVersionNotWhole: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.version_not_whole",
-      defaultValue: "A strategy's version {version} is not a whole number", bundle: bundle)
   }
 }
