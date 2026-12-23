@@ -18,12 +18,11 @@ final class ChipHelpUITests: XCTestCase {
   ]
   /// The Overview's Live flow card (LiveFlowCard.id).
   static let liveFlow = "overview-live-flow"
-  /// The skipped chip in flow-v1.json, and what its help says and no other chip's does.
+  /// The skipped chip in flow-v1.json.
   static let skipped = "SPY"
-  static let cause = "ETF"
   /// Times the pointer comes back to the chip.
   static let visits = 3
-  /// Points the pointer moves along the moving row to find the chip: half the least chip
+  /// Points the pointer moves along the moving row to find a chip with help: half the least chip
   /// (Tokens.Size.flowChip), so none is passed over.
   static let step: CGFloat = 48
   /// How long an element may take to appear, and how long the help may take to show or go after
@@ -51,9 +50,10 @@ final class ChipHelpUITests: XCTestCase {
   }
 
   /// The moving row draws its chips where Core Animation has taken them, which no element tells:
-  /// the pointer goes along the row, which stands still under it, until the skipped chip is there.
+  /// the pointer goes along the row, which stands still under it, until a chip shows help (the
+  /// skipped one, or the one whose change is unknown; the others have none).
   @MainActor
-  func testASkippedChipOfTheMovingRowSaysWhyEachTime() {
+  func testTheMovingRowShowsAChipsHelpEachTime() {
     let app = launch()
     let strip = row(app)
     XCTAssertTrue(strip.waitForExistence(timeout: Self.timeout), "chips\n\(app.debugDescription)")
@@ -81,12 +81,9 @@ final class ChipHelpUITests: XCTestCase {
   @MainActor
   private func row(_ app: XCUIApplication) -> XCUIElement { app.scrollViews[Self.liveFlow].firstMatch }
 
-  /// The help tag that says why the chip was skipped.
+  /// The system's help tag on the screen; it tells its frame but not its words.
   @MainActor
-  private func help(_ app: XCUIApplication) -> XCUIElement {
-    app.helpTags.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@ OR title CONTAINS %@",
-      Self.cause, Self.cause, Self.cause)).firstMatch
-  }
+  private func help(_ app: XCUIApplication) -> XCUIElement { app.helpTags.firstMatch }
 
   /// Keeps a picture of the help, then takes the pointer to the card's title, which has none.
   @MainActor

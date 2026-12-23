@@ -30,11 +30,11 @@ extension View {
 
   /// `tip` for a view that is not a control (a figure, a badge, a chip that opens nothing). On the
   /// Mac SwiftUI's `help` there showed only every other time the pointer came back (a control's
-  /// help shows each time), so an AppKit view lies over it and carries the tooltip itself.
+  /// help shows each time), so an AppKit view behind it carries the tooltip itself.
   @ViewBuilder
   func plainTip(_ text: String) -> some View {
     #if os(macOS)
-    overlay { ToolTipArea(text: text).accessibilityHidden(true) }
+    background { ToolTipArea(text: text).accessibilityHidden(true) }
       .accessibilityHint(Text(verbatim: text))
     #else
     tip(Text(verbatim: text))
@@ -54,7 +54,7 @@ private struct ToolTipArea: NSViewRepresentable {
   func updateNSView(_ view: NSView, context: Context) { view.showToolTip(text) }
 }
 
-/// Takes no clicks: they go to what it lies over.
+/// Takes no clicks: they go to the view it lies behind.
 private final class ToolTipView: NSView {
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
