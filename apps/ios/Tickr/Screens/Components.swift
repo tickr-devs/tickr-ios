@@ -667,8 +667,8 @@ struct ConnectionPrompt: View {
 }
 
 /// Home's headline on every other tab while open positions have no bot watching them (board
-/// PUnattended) or one of them has no stop (board PNoStop): the same pill with a chevron, and a press opens Home, where they and Start bot
-/// are. Nothing otherwise. In landscape, where height is short, it is one line.
+/// PUnattended) or one of them has no stop (board PNoStop): the same pill with a chevron, and a
+/// press opens Home, where they and Start bot are. Nothing otherwise. In landscape, where height is short, it is one line.
 struct BotDownPill: View {
   @Environment(AppModel.self) private var model
   @Environment(\.verticalSizeClass) private var verticalSizeClass

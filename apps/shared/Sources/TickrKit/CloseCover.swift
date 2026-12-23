@@ -35,11 +35,9 @@ extension StatusV1 {
     position.stop.state.isProtected || isClosing(position.symbol)
   }
 
-  /// The position whose missing or unreadable stop every screen says, not only the first: nil while
-  /// a stop is only on its way to the broker, which every purchase passes through.
-  var stopAlarm: Position? {
-    leastCovered.flatMap { $0.stop.state == .pending ? nil : $0 }
-  }
+  /// A stop is missing or cannot be read, so every screen says it, not only the first. One only on
+  /// its way to the broker does not count: every purchase passes through that.
+  var lacksStop: Bool { positions.contains { !isCovered($0) && $0.stop.state != .pending } }
 
   /// The stop state each position counts with in a colour that sums them up: a position the bot is
   /// selling counts as pending (amber, under way), never as a missing stop.
@@ -52,6 +50,6 @@ extension StatusResponseV1 {
   /// A running bot holds a position without a stop: every screen says so in the headline's words.
   /// false while the bot itself is down, when `Unattended` speaks for its positions.
   public var stopAlarmEverywhere: Bool {
-    Unattended.make(self) == nil && status?.stopAlarm != nil
+    Unattended.make(self) == nil && status?.lacksStop == true
   }
 }

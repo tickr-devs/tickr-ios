@@ -161,8 +161,8 @@ struct RootView: View {
   private var screen: some View { ScreenColumn() }
 }
 
-/// The shown section's screen under the event strip and the positions' alarm, with the
-/// command toast over it: the Mac window's detail column, and the
+/// The shown section's screen under the event strip and the connection banner, with the
+/// positions' alarm and the command toast over it: the Mac window's detail column, and the
 /// iPad's (`RegularScreens`).
 struct ScreenColumn: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -192,11 +192,6 @@ struct ScreenColumn: View {
       // comes and goes, which made the screen's safe area change during layout.
       VStack(spacing: 0) {
         if section != .overview { EventStrip() }
-        if let alarm {
-          alarm
-            .padding([.top, .horizontal], Tokens.Space.l)
-            .transition(.moving(from: .top, reduceMotion: reduceMotion))
-        }
         // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
         // section keeps its last known data, dimmed while the link is down (board PSockConn,
         // variant D).
@@ -217,6 +212,12 @@ struct ScreenColumn: View {
           // AppKit threw ("needs another Update Constraints in Window pass"). The room asks
           // for nothing; the least size is a constant of the section.
           .modifier(ScreenRoomFrame(least: screenLeast))
+      }
+      if let alarm {
+        alarm
+          .padding(Tokens.Space.l)
+          .frame(maxHeight: .infinity, alignment: .top)
+          .transition(.moving(from: .top, reduceMotion: reduceMotion))
       }
       // A refused hold's notice over the command toast, at the bottom centre (the iPad's comes
       // with the phone's notices, over every layout).
@@ -917,7 +918,7 @@ struct ConnectionStatus: View {
   }
 }
 
-/// Open positions with no running bot behind them, or one without a stop: a row above every screen
+/// Open positions with no running bot behind them, or one without a stop: shown above every screen
 /// for as long as the status says so.
 struct PositionsAlarm: View {
   private let title: Text
