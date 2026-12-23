@@ -2,7 +2,7 @@ name: ui-tests
 # The macOS app's UI tests (apps/macos/TickrUITests) and the no-truncated-text check. About eight
 # minutes of a macOS runner, and the account runs at most five macOS jobs at once, so they do not
 # run on every push: only with the `ui-tests` label on a pull request, a manual run, or nightly on
-# main. Every pull request still builds the app and this test runner (macos-app.yml).
+# main. The merge queue still builds the app and this test runner (apps-queue.yml).
 on:
   pull_request:
     types: [labeled, synchronize, reopened, ready_for_review]
