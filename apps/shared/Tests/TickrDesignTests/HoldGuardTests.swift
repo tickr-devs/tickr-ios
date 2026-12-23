@@ -161,8 +161,12 @@ import Testing
       #expect(tap(second, CGPoint(x: point.x + 30, y: point.y - 10)), "each try starts the pause anew")
     }
     #expect(!tap(1.1 + Tokens.Hold.repeatLimitSeconds, point), "whoever keeps choosing it gets through")
-    holds.held(close, in: Self.place, at: at(20))
-    #expect(!tap(20.1 + pause, point), "after the pause it is meant")
+    for (wait, repeats) in [(pause - 0.1, true), (pause, false)] {
+      holds.fingerLanded(at: at(19), on: point)
+      holds.held(close, in: Self.place, at: at(20))
+      holds.fingerLifted(at: at(21))
+      #expect(tap(21 + wait, point) == repeats, "after the pause it is meant")
+    }
   }
 
   @Test("An alert's answer by a key right after the hold repeats it; after the pause it is meant")
@@ -176,6 +180,25 @@ import Testing
     holds.held(close, in: Self.place, at: at(3))
     #expect(holds.repeatsHold(at: at(4)))
     #expect(!holds.repeatsHold(at: at(4 + Tokens.Hold.repeatSeconds)))
+  }
+
+  @Test("After a touch the system took away an answer by a key still gets through: after the pause, or at the limit")
+  func alertAnswerByKeyAfterACancel() {
+    let (pause, limit) = (Tokens.Hold.repeatSeconds, Tokens.Hold.repeatLimitSeconds)
+    func cancelledHold() -> HoldGuard {
+      let holds = HoldGuard()
+      holds.fingerLanded(at: at(-2), on: CGPoint(x: 40, y: 140))
+      holds.held(close, in: Self.place, at: at(0))
+      holds.fingerCancelled()
+      return holds
+    }
+    let paused = cancelledHold()
+    #expect(paused.repeatsHold(at: at(1)))
+    #expect(!paused.repeatsHold(at: at(1 + pause)))
+    let pressing = cancelledHold()
+    #expect(pressing.repeatsHold(at: at(3)))
+    #expect(pressing.repeatsHold(at: at(limit - 0.1)))
+    #expect(!pressing.repeatsHold(at: at(limit)))
   }
 
   @Test("A card that leaves after the system took the touch away was not held: the next card is free")
