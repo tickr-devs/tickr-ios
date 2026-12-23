@@ -38,9 +38,8 @@ struct AccountScreen: View {
       if model.connection.signedIn {
         // As the broker's row: a bot without the list, or the demo day, has no row.
         if signedInDevices.exists { SettingsCard(nil) { devices }.cardRise(step: Order.devices.rawValue) }
-        Section { signOut }
-          .listRowBackground(Color.clear)
-          .listRowInsets(EdgeInsets())
+        // In the section's footer: a row's rounded shape would cut the button's corners and shadow.
+        Section {} footer: { signOut.listRowInsets(EdgeInsets()) }
       }
     }
     .task(id: model.connection.url) { await signedInDevices.follow(model.devicesClient) }
