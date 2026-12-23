@@ -168,7 +168,7 @@ struct WatchingCard: View {
       Group {
         if let watching = model.watching {
           if watching.rows.isEmpty {
-            Footnote(model.isLive ? L10n.Watching.none : L10n.Trades.notRecorded)
+            Footnote(L10n.Watching.none)
           } else {
             let ordered = WatchingList.sorted(watching.rows, by: .closest)
             // Every card as tall as its rows (p-cardheights): the closest few, then the footer.

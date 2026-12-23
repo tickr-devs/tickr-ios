@@ -31,11 +31,8 @@ struct PositionsView: View {
           .padding(Tokens.Space.l)
           .tickrCard()
           .rise()
-        // Of a finished day only what it recorded: with nothing recorded, no card about waiting "now".
-        if watching.watching.map({ !$0.rows.isEmpty }) ?? true {
-          WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
-            .rise(step: PositionDetail.Order.watching.rawValue)
-        }
+        WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
+          .rise(step: PositionDetail.Order.watching.rawValue)
       } else if let status = model.status {
         let positions = Board.positions(status)
         if positions.isEmpty {
