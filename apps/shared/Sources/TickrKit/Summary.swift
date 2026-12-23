@@ -24,6 +24,17 @@ public struct Headline: Equatable, Sendable {
     status.entryBlock.map { FenceKind(rawValue: $0.cause) == .unprotected } ?? false
   }
 
+  /// Whether the broker still has to confirm the stop of `position`: every entry waits so for some
+  /// seconds, amber as on the position's own card. It is an alarm once the bot says that the wait is
+  /// over its limit or that a stop was refused.
+  static func stopIsOnItsWay(_ position: Position, _ status: StatusV1) -> Bool {
+    let failed: Set<FenceKind> = [.unprotectedTimeout, .stopRejected, .stopsRefused]
+    return position.stop.state == .pending && !status.fences.contains { fence in
+      let name = String(fence.kind.prefix { $0 != Fence.keySeparator })
+      return ApiText.fenceKindCase(name).map(failed.contains) ?? false
+    }
+  }
+
   /// The line after the headline about a trusted status: the open positions (`detail(_:)`), "stops
   /// verified" after the holding headline, or why entries are off; nil without a trusted status.
   public let detail: String?
@@ -83,7 +94,8 @@ public struct Headline: Equatable, Sendable {
       let start = String(localized: L10n.headlineNoVerifiedStop(position.symbol, Board.stopStateTitle(position.stop.state)))
       return Headline(
         text: saysMore ? start + summary(response) : start.trimmingCharacters(in: .whitespaces),
-        severity: .alarm, detail: detail(status), saysEntryBlock: status.entryBlock != nil)
+        severity: stopIsOnItsWay(position, status) ? .attention : .alarm,
+        detail: detail(status), saysEntryBlock: status.entryBlock != nil)
     }
     // A position the bot is selling: its stop is off on purpose, so the close is said, amber;
     // a stopped bot sells nothing.
