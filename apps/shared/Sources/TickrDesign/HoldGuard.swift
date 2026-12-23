@@ -4,12 +4,14 @@ import TickrKit
 /// Which presses a card must not take: those meant for another card. A finger that repeats a hold
 /// presses the place, not the card, so a card that comes to stand there would act for it.
 @MainActor
-final class HoldGuard {
+public final class HoldGuard {
   private struct Held {
     let card: UUID
     let frame: CGRect
     /// When the hold ran to its end.
     let ended: Date
+    /// Where the finger that held it had landed (`fingerLanded`); nil for a key, or untold.
+    let point: CGPoint?
     /// When the finger left after it; nil while it is still down.
     var lifted: Date?
     /// When a card in this place was last touched.
@@ -20,6 +22,8 @@ final class HoldGuard {
   private var last: Held?
   /// A finger is on the screen (`FingerWatch`).
   private var fingerDown = false
+  /// The last landing: when, and where in its window (the Mac: on the screen).
+  private var landing: (at: Date, point: CGPoint?)?
   /// The card the finger landed on, and where it stood.
   private var pressed: (card: UUID, frame: CGRect)?
 
@@ -27,7 +31,8 @@ final class HoldGuard {
 
   /// The hold on `card`, standing in `frame`, ran to its end. The finger is most often still down.
   func held(_ card: UUID, in frame: CGRect, at now: Date) {
-    last = Held(card: card, frame: frame, ended: now, lifted: fingerDown ? nil : now, touched: now)
+    last = Held(card: card, frame: frame, ended: now, point: fingerDown ? landing?.point : nil,
+      lifted: fingerDown ? nil : now, touched: now)
   }
 
   /// `card` left the screen. Under the finger that counts as held: whoever pressed it lifts and
@@ -43,9 +48,11 @@ final class HoldGuard {
     if last?.frame.intersects(Self.reach(frame)) == true { last?.touched = now }
   }
 
-  /// A finger came to a screen without one. A lift the system did not tell of was before it.
-  func fingerLanded(at now: Date) {
+  /// A finger came to a screen without one, at `point`. A lift the system did not tell of was
+  /// before it.
+  func fingerLanded(at now: Date, on point: CGPoint? = nil) {
     fingerDown = true
+    landing = (now, point)
     release(at: now)
   }
 
@@ -82,6 +89,24 @@ final class HoldGuard {
     return true
   }
 
+  /// Whether the answer just given to a system alert repeats the last hold: the alert opened over
+  /// the held card, and the finger that repeats the hold hit its button. An alert's buttons have no
+  /// frame to ask for, so the landing counts as the same place within the card's size of the hold's
+  /// own landing; an answer by a key has no place and always counts. Such an answer is meant only
+  /// after `Tokens.Hold.repeatSeconds` without a touch there. It has no upper limit, unlike
+  /// `allows`: one tap answers an alert, and nothing more is held after it.
+  public func repeatsHold(at now: Date) -> Bool {
+    guard let last else { return false }
+    let answer = landing.flatMap { $0.at > last.ended ? $0 : nil }
+    if let from = last.point, let to = answer?.point,
+      abs(to.x - from.x) > last.frame.width || abs(to.y - from.y) > last.frame.height { return false }
+    guard let lifted = last.lifted else { return true }
+    guard (answer?.at ?? now).timeIntervalSince(max(last.touched, lifted)) < Tokens.Hold.repeatSeconds
+    else { return false }
+    self.last?.touched = now
+    return true
+  }
+
   /// Where a touch can land and still go to a card in `frame`.
   private static func reach(_ frame: CGRect) -> CGRect {
     frame.insetBy(dx: -Tokens.Hold.touchReach, dy: -Tokens.Hold.touchReach)
@@ -91,7 +116,7 @@ final class HoldGuard {
 extension Container {
   /// The one guard of all action cards: what they know of each other's holds.
   @MainActor
-  var holdGuard: Factory<HoldGuard> {
+  public var holdGuard: Factory<HoldGuard> {
     self { HoldGuard() }.cached
   }
 }
