@@ -32,20 +32,31 @@ struct LabView: View {
   }
 
   var body: some View {
-    ScrollView {
-      CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
-        active
-        versions
-        replay
-        refusals
-        explain
+    ScrollViewReader { page in
+      ScrollView {
+        CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
+          active
+          versions
+          replay
+          refusals
+          explain
+        }
+        .filling()
+        .padding(Tokens.Space.l)
       }
-      .filling()
-      .padding(Tokens.Space.l)
+      .scrollEdgeHints()
+      // The replay's lists of versions have a search; only the explained symbol is typed here.
+      .keepsSizeUnderKeyboard(typing: typingSymbol)
+      #if os(iOS)
+      // The page makes room for the keyboard only once the field has it, after the system moved
+      // the field clear of it: on a short screen the field stayed under the keyboard. So it is
+      // brought into view when the page's visible height changes.
+      .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height - $0.contentInsets.bottom } action: { _, _ in
+        guard typingSymbol else { return }
+        withAnimation(Tokens.Motion.standard) { page.scrollTo(ExplainCard.fieldID, anchor: .center) }
+      }
+      #endif
     }
-    .scrollEdgeHints()
-    // The replay's lists of versions have a search; only the explained symbol is typed here.
-    .keepsSizeUnderKeyboard(typing: typingSymbol)
     // Session times for the chart's axis, and the reconcile clock other screens read.
     .task(id: model.endpoint) { await model.followJobs() }
   }
@@ -645,6 +656,8 @@ private struct ExplainCard: View {
 
   /// Width of the symbol field, in points.
   static let fieldWidth: CGFloat = 110
+  /// The symbol field, for the page to scroll to.
+  static let fieldID = "lab-explain-symbol"
   /// Size of a check's mark, in points.
   static let markSize: CGFloat = 14
   /// Symbols of a passed, a failed and a not-reached check.
@@ -680,6 +693,7 @@ private struct ExplainCard: View {
           .font(Tokens.Typography.calloutMono.bold())
           .frame(width: Self.fieldWidth)
           .focused(typing)
+          .id(Self.fieldID)
           .onSubmit { load() }
           Button {
             load()
