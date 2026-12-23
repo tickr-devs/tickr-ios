@@ -138,6 +138,7 @@ final class StubProtocol: URLProtocol {
 
   /// Close all sends the emergency command, which sells and stops nothing else.
   @Test func emergencyInFlightSaysClosing() {
+    #expect(OperatorCommand.emergency.inFlightTitle.key == OperatorCommand.flatten.inFlightTitle.key)
     #expect(String(localized: OperatorCommand.emergency.inFlightTitle) == "Closing all positions")
   }
 
