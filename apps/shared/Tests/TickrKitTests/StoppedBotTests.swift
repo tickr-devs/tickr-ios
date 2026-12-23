@@ -76,8 +76,13 @@ struct StoppedBotTests {
   }
 
   /// The status written at `written` with a position open, read between two runs, at `served`: the
-  /// latest run was due Tuesday Nov 17 at 04:00 in New York, the next one Wednesday.
-  static func betweenRuns(written: String, served: String = "2026-11-18T02:00:00.000Z") throws -> StatusResponseV1 {
+  /// latest run was due Tuesday Nov 17 at 04:00 in New York, the next one Wednesday. `lastDay` is
+  /// the day the bot names until Wednesday 04:00 (tickr-bot 1a63b22b, tests/api/test_schedule.py,
+  /// `test_before_the_start_and_at_the_close_the_bot_is_off`: a minute before a start it is still
+  /// the trading day before).
+  static func betweenRuns(
+    written: String, served: String = "2026-11-18T02:00:00.000Z", lastDay: String = "2026-11-17"
+  ) throws -> StatusResponseV1 {
     var json = try #require(try JSONSerialization.jsonObject(with: fixture(leftOpen)) as? [String: Any])
     json["served_at"] = served
     var status = try #require(json["status"] as? [String: Any])
@@ -89,7 +94,7 @@ struct StoppedBotTests {
     schedule["run_started_at"] = NSNull()
     schedule["next_start_at"] = "2026-11-18T09:00:00.000Z"
     schedule["next_end_at"] = "2026-11-19T01:00:00.000Z"
-    schedule["last_trading_day"] = "2026-11-17"
+    schedule["last_trading_day"] = lastDay
     json["schedule"] = schedule
     return try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: json))
   }
@@ -107,6 +112,14 @@ struct StoppedBotTests {
     let response = try Self.betweenRuns(written: "2026-11-18T01:00:00.000Z", served: "2026-11-18T07:00:00.000Z")
     #expect(response.restsStopped)
     #expect(!response.silent)
+  }
+
+  @Test("A schedule that names the coming run's day as the latest one contradicts itself: the alarm")
+  func contradictingSchedule() throws {
+    let response = try Self.betweenRuns(
+      written: "2026-11-18T01:00:00.000Z", served: "2026-11-18T07:00:00.000Z", lastDay: "2026-11-18")
+    #expect(!response.restsStopped)
+    #expect(Self.headline(response).severity == .alarm)
   }
 
   @Test("Between runs, stopped before the latest one, which never started: the alarm",
