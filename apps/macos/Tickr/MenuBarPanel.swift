@@ -252,7 +252,7 @@ private struct MenuControls: View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
       // Pause or Resume only once the status says which applies: never guessed while unknown.
       if model.status != nil {
-        BotCommandCard(action: model.pauseAction, place: .menuBar)
+        BotCommandCard(action: model.shownPauseAction, place: .menuBar)
       }
       Text(L10n.MenuBar.moreInApp)
         .font(Tokens.Typography.annotation)

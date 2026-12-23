@@ -128,13 +128,18 @@ struct BrokerAccountSection: View {
   private func holdCard(_ account: BrokerAccountV1, blocked: Bool) -> some View {
     let command = OperatorCommand.chooseAccount(account.handle)
     let name = BrokerAccountCard.name(account)
-    return ActionCard(Text(BrokerAccountText.holdTitle(name)), done: Text(BrokerAccountText.switching(name)),
-      consequence: Text(BrokerAccountText.holdLine), symbol: Self.chooseSymbol, tone: .accent,
-      press: .hold(seconds: Tokens.Hold.closeSeconds), phase: model.phase(command)) {
-      Task { await model.send(command) }
+    let sent = CommandPress.command(command)
+    return FollowedCard(sent) {
+      ActionCard(Text(BrokerAccountText.holdTitle(name)), done: Text(BrokerAccountText.switching(name)),
+        consequence: Text(BrokerAccountText.holdLine), symbol: Self.chooseSymbol, tone: .accent,
+        press: .hold(seconds: Tokens.Hold.closeSeconds), phase: model.phase(command), busy: Text(sent.busyTitle),
+        busyLine: Text(model.desk.line(sent))) {
+        Task { await model.send(command) }
+      }
+      // Dimmed only while it could be held: a sent choice shows its progress whatever blocks the next.
+      .disabled(model.phase(command) == .ready && (blocked || !model.canCommand))
+      .accessibilityIdentifier(Self.holdID)
     }
-    .disabled(blocked || !model.canCommand && model.phase(command) == .ready)
-    .accessibilityIdentifier(Self.holdID)
     // The card ends its group: no separator under it.
     .listRowSeparator(.hidden, edges: .bottom)
   }
