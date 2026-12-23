@@ -6,7 +6,7 @@ import TickrDesign
 import TickrKit
 @testable import TickrScreens
 
-/// tickr.bot's answers by path for the sign-in tests, each path's answers in turn.
+/// The sign-in service's answers by path for the sign-in tests, each path's answers in turn.
 final class SignInRoutes: URLProtocol {
   static let answers = Mutex<[String: [(Int, String)]]>([:])
 
@@ -50,20 +50,15 @@ struct ClosedSheet: PasskeySheet {
   }
 }
 
-/// The sign-in screens' steps (SignInModel.swift) against tickr.bot's recorded answers.
+/// The sign-in screens' steps (SignInModel.swift) against answers shaped like the sign-in service's.
 @MainActor
 @Suite("Sign-in model", .container, .serialized)
 struct SignInModelTests {
-  static let login = "/api/auth/app/v1/auth/login"
-  static let codeRequest = "/api/auth/app/v1/auth/code/request"
-  static let codeConfirm = "/api/auth/app/v1/auth/code/confirm"
-  static let passkeyLogin = "/api/auth/app/v1/auth/webauthn/login"
-  static let wrongPassword = #"{"status":400,"errors":[{"message":"No.","code":"email_password_mismatch"}]}"#
-  static let wrongCode = #"{"status":400,"errors":[{"message":"No.","code":"incorrect_code"}]}"#
-  static let codeSent = #"{"status":401,"data":{"flows":[{"id":"login_by_code","is_pending":true}]},"#
-    + #""meta":{"session_token":"s-1"}}"#
-  static let passkeyOptions = #"{"status":200,"data":{"request_options":{"publicKey":{"#
-    + #""challenge":"rx8Mbze0LVeLtgUaFhsF_U4mUHaqkW-IasCsUjXWFmw","rpId":"tickr.bot"}}}}"#
+  static let login = "/auth/v1/password/sign-in"
+  static let passkeyChallenge = "/auth/v1/passkey/challenge"
+  static let wrongPassword = #"{"error":"password_refused"}"#
+  static let challenge = #"{"challenge":"rx8Mbze0LVeLtgUaFhsF_U4mUHaqkW-IasCsUjXWFmw","rp_id":"tickr.bot","#
+    + #""timeout_ms":120000,"user_verification":"required"}"#
 
   func model(_ answers: [String: [(Int, String)]]) -> SignInModel {
     let session = SignInRoutes.session(answers)
@@ -80,37 +75,30 @@ struct SignInModelTests {
     #expect(model.problem == .wrongPassword && model.step == .main && model.busy == nil)
   }
 
-  @Test("An emailed code takes three wrong tries, then asks for a new one")
-  func codeTries() async {
-    let wrong = Array(repeating: (400, Self.wrongCode), count: SignInLimits.codeAttempts)
-    let model = model([Self.codeRequest: [(401, Self.codeSent)], Self.codeConfirm: wrong])
+  @Test("An emailed code is not offered by the sign-in service and sends nothing")
+  func noEmailedCode() async {
+    let model = model([:])
     model.email = "owner@example.com"
     await model.requestCode()
-    #expect(model.step == .code && model.attemptsLeft == SignInLimits.codeAttempts)
-    for left in (0..<SignInLimits.codeAttempts).reversed() {
-      model.code = "123-456"
-      await model.confirmCode()
-      #expect(model.attemptsLeft == left && model.code.isEmpty)
-    }
-    #expect(model.problem == .codeExpired && !model.canConfirmCode)
+    #expect(model.problem == .unreadable && model.step == .main)
   }
 
   @Test("Closing the passkey sheet says nothing")
   func closedPasskeySheet() async {
     Container.shared.passkeySheet.register { ClosedSheet() }
-    let model = model([Self.passkeyLogin: [(200, Self.passkeyOptions)]])
+    let model = model([Self.passkeyChallenge: [(200, Self.challenge)]])
     await model.signInWithPasskey()
     #expect(model.problem == nil && model.step == .main)
   }
 
-  @Test("A rate limit's banner waits as long as tickr.bot said, and names no time when it said none")
+  @Test("A rate limit's banner waits as long as the service said, and names no time when it said none")
   func rateLimitWait() {
-    let named = AccountError.refused(code: "too_many_login_attempts", message: "", retryAfter: Self.fifteenMinutes)
+    let named = AccountError.refused(code: "rate_limited", message: "", retryAfter: Self.fifteenMinutes)
     #expect(SignInProblem.of(named) == .tooMany(wait: Self.fifteenMinutes))
-    #expect(SignInProblem.of(AccountError.refused(code: "too_many_login_attempts", message: "")) == .tooMany(wait: nil))
+    #expect(SignInProblem.of(AccountError.refused(code: "rate_limited", message: "")) == .tooMany(wait: nil))
   }
 
-  /// tickr.bot's login_failed window (5 per 15 min), in seconds.
+  /// A Retry-After of 15 minutes, in seconds.
   static let fifteenMinutes = 900
 
   @Test("A kept sign-in that ended says why, in blue")

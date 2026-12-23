@@ -47,13 +47,14 @@ enum SignInProblem: Equatable {
       case .wrongPassword: .wrongPassword
       case .tooMany: .tooMany(wait: retryAfter)
       case .wrongCode: secondStep ? .authenticatorWrong : .codeWrong
-      case .other, nil: .refused(words)
+      case .wrongPasskey: .noPasskey
+      case .busy, .other, nil: .refused(words)
       }
     case .codeSpent: .codeExpired
     case .needsPasskeyOrAuthenticator: .needsStrongFactor
     case .notAllowed: .noAccount
     case .unreachable: .offline
-    case .unreadable: .unreadable
+    case .notOffered, .unreadable: .unreadable
     }
   }
 
