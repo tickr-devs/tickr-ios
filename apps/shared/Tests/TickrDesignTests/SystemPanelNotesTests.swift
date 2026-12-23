@@ -23,16 +23,13 @@ import TickrKit
     let system = try system("system-v1.json")
     #expect(SystemPanel.linkNote(system.brokerLink, SystemCard.link(system)) == nil)
     #expect(SystemPanel.morningNote(system.morningCheck, SystemCard.morningCheck(system)) == nil)
-    #expect(try SystemPanel.lastCheck(#require(system.mac).watchdog) == nil)
   }
 
   @Test func rowsNeedingALookSayWhy() throws {
     let system = try system("system-v1.attention.json")
-    // A stale link blocks entries, today's failed check stops the start, and the watchdog's last
-    // check found a trade left open.
+    // A stale link blocks entries, and today's failed check stops the start.
     #expect(SystemPanel.linkNote(system.brokerLink, SystemCard.link(system)) != nil)
     #expect(SystemPanel.morningNote(system.morningCheck, SystemCard.morningCheck(system)) != nil)
-    #expect(try SystemPanel.lastCheck(#require(system.mac).watchdog) != nil)
   }
 
   @Test func aJobNewerThanTheAppIsNotNamed() throws {

@@ -131,6 +131,11 @@ for code, en, es in [
     ),
     ("closing", "A position is being closed", "Se está cerrando una posición"),
     ("stop_rejected", "The broker rejected a stop", "El bróker rechazó un stop"),
+    (
+        "stops_refused",
+        "The broker did not confirm stops several times in a row",
+        "El bróker no confirmó los stops varias veces seguidas",
+    ),
     ("exit_refused", "An exit was refused", "Se rechazó una salida"),
     (
         "cancel_unknown",

@@ -92,7 +92,5 @@ extension BotState {
 
 // The system documents' states, read on their safe side.
 extension LinkState: FallbackDecodable { public static let fallback = Self.unknown }
-extension SleepState: FallbackDecodable { public static let fallback = Self.unknown }
 extension TrainingState: FallbackDecodable { public static let fallback = Self.failed }
-extension RestartOutcome: FallbackDecodable { public static let fallback = Self.failed }
 extension PreflightOutcome: FallbackDecodable { public static let fallback = Self.failed }
