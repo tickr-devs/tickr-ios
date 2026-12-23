@@ -88,7 +88,7 @@ struct TradingRuleSheet: View {
       systemImage: effect.symbol, tone: effect.tone)
       .animation(Tokens.Motion.quick, value: effect)
     if let error = store.changeError {
-      InfoCaption(TradingRulesText.notChanged(error), systemImage: Symbols.failure, tone: .warning)
+      InfoCaption(verbatim: error, systemImage: Symbols.failure, tone: .warning)
     }
     ActionCard(Text(command(effect)), done: Text(TradingRulesText.saved),
       consequence: Text(effect.title(rule, from: rules.nextDay)), consequenceShown: false,
@@ -146,7 +146,8 @@ struct TradingRuleSheet: View {
       if now {
         text = "\(amount)"
       } else {
-        amount = rules.clamped(rule, TradingRules.typed(text) ?? amount)
+        // The buttons write the figure's words, which are the amount they set.
+        if text != words { amount = rules.clamped(rule, TradingRules.typed(text) ?? amount) }
         text = words
       }
     }

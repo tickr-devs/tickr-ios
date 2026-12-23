@@ -157,11 +157,12 @@ private struct PutBackSheet: View {
             .fixedSize(horizontal: false, vertical: true)
           lines(plan)
           if let error = store.changeError {
-            InfoCaption(TradingRulesText.notChanged(error), systemImage: Symbols.failure, tone: .warning)
+            InfoCaption(verbatim: error, systemImage: Symbols.failure, tone: .warning)
           }
           card(plan)
         } else {
-          InfoCaption(TradingRulesText.putBackNothing)
+          InfoCaption(store.rules?.putBackMovesOthers(before: entry.id) == true
+            ? TradingRulesText.putBackOthers : TradingRulesText.putBackNothing)
         }
       }
     }
