@@ -162,6 +162,7 @@ extension Verdict {
     case .enter: return ChartText.verdictEnter
     case .hold: return ChartText.verdictHold
     case .exit: return ChartText.verdictExit
+    case .other: return Verdict.otherTitle
     }
   }
 
@@ -172,7 +173,7 @@ extension Verdict {
     case .enter: return Palette.profit
     case .watch: return Palette.warning
     case .exit: return Palette.info
-    case .ignore, .hold: return Palette.textQuaternary
+    case .ignore, .hold, .other: return Palette.textQuaternary
     }
   }
 }

@@ -154,7 +154,7 @@ enum ChartMarkers {
     // The strategy's own decisions that change something: an IGNORE or HOLD between two WATCH
     // bars does not start a new watch.
     let strategy = decisions.indices.filter {
-      !decisions[$0].observer && decisions[$0].action != .ignore && decisions[$0].action != .hold
+      !decisions[$0].observer && ![.ignore, .hold, .other].contains(decisions[$0].action)
     }
     let watchStarts = Set(strategy.enumerated().compactMap { position, index -> Int? in
       guard decisions[index].action == .watch else { return nil }

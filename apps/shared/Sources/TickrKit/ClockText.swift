@@ -18,4 +18,11 @@ public enum ClockText {
       format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits):\(second: .twoDigits)",
       timeZone: WireDate.newYork.timeZone, calendar: WireDate.newYork))
   }
+
+  /// "Tue 04:00", "mar 04:00": the New York weekday before the time, for a moment within a week.
+  public static func weekdayMinutes(_ date: Date, locale: Locale = .autoupdatingCurrent) -> String {
+    var weekday = Date.FormatStyle.dateTime.weekday(.abbreviated).locale(locale)
+    weekday.timeZone = WireDate.newYork.timeZone
+    return date.formatted(weekday) + WireDate.daySpace + minutes(date)
+  }
 }
