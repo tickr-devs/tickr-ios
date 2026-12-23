@@ -74,6 +74,7 @@ struct ActiveVersionCard: View {
   /// while the result does not count them yet.
   private var summary: String {
     let day = model.isLive ? String(localized: L10n.Common.today) : DayText.day(model.shownDay)
+    guard model.dayKnown else { return day }
     var parts = [L10n.Lab.daySummary(day, model.shownTradeCount, model.shownWins, model.shownLosses)]
     if model.isLive { parts.append(L10n.Overview.openCount(model.positions.count)) }
     if model.shownResultBeforeFees { parts.append(L10n.Overview.beforeFees) }

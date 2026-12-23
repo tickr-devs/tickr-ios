@@ -417,6 +417,10 @@ public final class AppModel {
   // MARK: derived
 
   public var status: StatusV1? { response?.status }
+  /// The status while it still stands: the last read came through and the bot wrote it lately.
+  /// What says that something is allowed or in order now reads this one, never a silent bot's
+  /// last status.
+  var standingStatus: StatusV1? { response?.stale == false && fetchError == nil ? status : nil }
   public var headline: Headline {
     Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
@@ -427,7 +431,7 @@ public final class AppModel {
   /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {
     let staleSeconds = settings.map { NSDecimalNumber(decimal: $0.statusStaleSeconds.value).doubleValue }
-    return BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: botNow)
+    return BotRun.make(response: response, staleSeconds: staleSeconds, now: botNow)
   }
   /// The facts beside the live headline (mockup v108): the gate of the status, and the countdown
   /// to the next start or end of the bot's trading day from /jobs, on the bot's clock.
@@ -480,7 +484,7 @@ public final class AppModel {
   public var shownDay: WireDate { selectedDay ?? today }
 
   /// The live day, with a status the app can trust (read without error and not stale).
-  public var isCurrent: Bool { isLive && status != nil && response?.stale == false && fetchError == nil }
+  public var isCurrent: Bool { isLive && standingStatus != nil }
 
   /// Today's trading as the Trades calendar's today tile marks it: a change (a trade closed, a
   /// position opened or closed) is one pulse of the tile; nil without a status.
@@ -573,6 +577,10 @@ public final class AppModel {
   /// The same for the picked day's flow.
   public var flowPending: Bool { !isLive && flow == nil && flowError == nil }
 
+  /// The shown day's trades and positions are known: on the live day only from a status. Without
+  /// one the counts, results and slots are unknown, never zero.
+  var dayKnown: Bool { !isLive || status != nil }
+
   public var shownResult: Decimal {
     if isLive { return status?.resultTodayUsd.value ?? 0 }
     return dayDocument?.resultUsd.value ?? 0
@@ -582,9 +590,19 @@ public final class AppModel {
   /// live bid, else a fresh bar's close) on top of the closed trades (`Board.todayResult`). Nil
   /// before a status and while any row has no current price ("—", never the closed trades alone).
   public var todayTotal: Decimal? {
+    todayResultParts?.total
+  }
+
+  /// Today's result in its two parts, whatever day is picked; nil as `todayTotal`.
+  var todayResultParts: Board.DayParts? {
     guard let status else { return nil }
     let open = rows(status).reduce(into: [String: Decimal]()) { found, row in found[row.id] = row.unrealized }
-    return Board.todayResult(status, open: open)
+    return Board.todayParts(status, open: open)
+  }
+
+  /// What stands in for `todayResultParts` while it waits for prices (`Board.todayPartsWaiting`).
+  var todayWaitingParts: Board.DayParts? {
+    status.map { Board.todayPartsWaiting($0, sample: Decimal(SkeletonSample.price)) }
   }
 
   /// The shown day's result as Today shows it: `todayTotal` live (nil until every open position
@@ -596,10 +614,7 @@ public final class AppModel {
   /// Today's result in its two parts for the Today ring (board PTodayRing): nil before a status
   /// and while any open position has no current price; a recorded day's closed trades only.
   public var shownDayParts: Board.DayParts? {
-    guard isLive else { return Board.DayParts(closed: shownResult, open: 0) }
-    guard let status else { return nil }
-    let open = rows(status).reduce(into: [String: Decimal]()) { found, row in found[row.id] = row.unrealized }
-    return Board.todayParts(status, open: open)
+    isLive ? todayResultParts : Board.DayParts(closed: shownResult, open: 0)
   }
 
   /// The shown result does not count the broker's fees yet: today before the bot has read every

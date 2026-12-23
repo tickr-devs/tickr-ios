@@ -12,11 +12,12 @@ struct RiskView: View {
   private enum Order: Int { case room = 1, sizing, account }
 
   @Environment(AppModel.self) private var model
+  @State private var prices = Container.shared.positionsModel()
 
   var body: some View {
     Screen(L10n.Risk.title, back: L10n.App.home) {
       if let status = model.status {
-        RoomCard(status: status, risk: model.settings?.risk).rise(step: Order.room.rawValue)
+        RoomCard(status: status, risk: model.settings?.risk, open: prices.openResults).rise(step: Order.room.rawValue)
       }
       if let sizing {
         EntrySizingSection(sizing: sizing)
@@ -33,6 +34,17 @@ struct RiskView: View {
     .task(id: model.connection.url) { await model.followAccount() }
     // The records' reconciliation and the last calculated size of the Risk room card.
     .task(id: model.connection.url) { await model.refreshFlow() }
+    // The open positions' prices, for the day's result.
+    .task(id: PriceKey(url: model.connection.url, holds: model.status?.positions.isEmpty == false)) {
+      guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
+      await prices.follow(url)
+    }
+  }
+
+  /// When the prices are read anew: another bot, or a first position opened.
+  private struct PriceKey: Hashable {
+    let url: URL?
+    let holds: Bool
   }
 
   /// "Last calculated size" (mockup IOSRisk), its own card: nil while the day's latest size is not
@@ -104,6 +116,8 @@ private struct RiskLine: View {
 private struct RoomCard: View {
   let status: StatusV1
   let risk: RiskSettings?
+  /// The open positions' results by symbol at their current price (`Board.todayParts`).
+  let open: [String: Decimal]
   @Environment(AppModel.self) private var model
 
   var body: some View {
@@ -115,15 +129,17 @@ private struct RoomCard: View {
       }
       if let risk {
         let reservations = status.openReservationsUsd?.value
-        let result = status.resultTodayUsd.value
+        let parts = Board.todayParts(status, open: open)
         let room = status.dailyRoomUsd?.value
         RiskRoomPanel(room: room, limit: risk.maxDailyLossUsd.value, reserved: reservations, facts: [
-          RiskFact(.netResult, RiskRoomText.netResult, value: Money.signedUSD(result), color: Palette.result(result)),
+          RiskFact(.netResult, RiskRoomText.netResult, value: parts.map { Money.signedUSD($0.total) } ?? Format.missing,
+            color: parts.map { Palette.result($0.total) } ?? Palette.textQuaternary,
+            parts: DayPartsLine(parts, waiting: Board.todayPartsWaiting(status, sample: Decimal(SkeletonSample.price)))),
           RiskFact(.reservations, RiskRoomText.reservations, value: RiskFormat.amount(reservations),
             color: reservations.map { Tone.amount($0, .warning).text } ?? Palette.textQuaternary),
           RiskFact(.positions, RiskRoomText.positions,
             value: String(localized: L10n.Risk.positionsOf(status.positions.count, risk.maxOpenPositions))),
-          .records(RecordsAgreement(fences: status.fences, latest: model.isLive ? model.flow?.reconcile : nil)),
+          .records(RecordsAgreement(fences: status.fences, latest: model.isLive && model.isFresh ? model.flow?.reconcile : nil)),
         ], sizing: nil, roomNote: RiskRoomText.roomNote(status))
       } else {
         RiskLine(label: L10n.Risk.room, value: RiskFormat.amount(status.dailyRoomUsd?.value))

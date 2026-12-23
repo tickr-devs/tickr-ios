@@ -8596,13 +8596,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Positions, orders and stops"
+            "value" : "Positions and orders"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posiciones, órdenes y stops"
+            "value" : "Posiciones y órdenes"
           }
         }
       }
@@ -9615,6 +9615,23 @@
         }
       }
     },
+    "risk.reservationsUnknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Held for open orders"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reservado por órdenes"
+          }
+        }
+      }
+    },
     "risk.resultToday" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9971,13 +9988,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "net day result"
+            "value" : "day result"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "resultado neto del día"
+            "value" : "resultado del día"
           }
         }
       }
@@ -16010,13 +16027,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Result"
+            "value" : "Closed trades"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resultado"
+            "value" : "Operaciones cerradas"
           }
         }
       }

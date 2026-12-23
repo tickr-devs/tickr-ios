@@ -53,6 +53,12 @@ public enum Board {
         .map { (String(localized: $0.1(amount($0.0))), $0.0) }
     }
 
+    /// Both parts in words with `amount` their signed dollars, a zero one too: "Closed $0.00",
+    /// "Open +$16.53".
+    public func words(_ amount: (Decimal) -> String) -> [String] {
+      [L10n.dayPartsClosed(amount(closed)), L10n.dayPartsOpen(amount(open))].map { String(localized: $0) }
+    }
+
     private func share(_ part: Decimal) -> Double {
       let whole = abs(closed) + abs(open)
       guard whole > 0 else { return 0 }
