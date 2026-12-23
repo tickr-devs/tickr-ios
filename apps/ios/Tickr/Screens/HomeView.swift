@@ -439,7 +439,7 @@ enum EntriesGlyph {
 
 /// The headline on its own row, and under it the ring with the day's result; in landscape, where
 /// the board has no room for the ring, the result as a figure over the facts.
-private struct Summary: View {
+struct Summary: View {
   /// Side of the result ring and the width of its track and arc, in points (board PTodayRing).
   static let ringSide: CGFloat = 170
   static let ringLine: CGFloat = 10
