@@ -4,7 +4,7 @@ import Foundation
 // (backlog V4); their own file to keep Contract.swift within the file length limit.
 
 /// What a stop-bot does with open positions (backlog V4); nil keeps the old rule (refused while any is open).
-public enum StopMode: String, Codable, Sendable, CaseIterable {
+public enum StopMode: String, KnownDecodable, Codable, Sendable, CaseIterable {
   case closeAndStop = "close_and_stop"
   case leaveOpen = "leave_open"
 }
@@ -38,7 +38,7 @@ public struct StopProgress: Codable, Hashable, Sendable {
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     commandId = try c.decode(String.self, forKey: .commandId)
-    mode = try c.decodeNullable(StopMode.self, forKey: .mode)
+    mode = try c.decodeKnown(StopMode.self, forKey: .mode)
     step = try c.decode(StopStep.self, forKey: .step)
     since = try c.decode(WireTime.self, forKey: .since)
     openTrades = try c.decode(Int.self, forKey: .openTrades)
@@ -87,7 +87,7 @@ public struct CommandV1: Codable, Hashable, Sendable {
     requestedAt = try c.decode(WireTime.self, forKey: .requestedAt)
     source = try c.decode(String.self, forKey: .source)
     symbol = try c.decodeNullable(String.self, forKey: .symbol)
-    mode = try c.decodeIfPresent(StopMode.self, forKey: .mode)
+    mode = try c.decodeKnownIfPresent(StopMode.self, forKey: .mode)
     environment = try c.decodeIfPresent(String.self, forKey: .environment)
     generation = try c.decodeIfPresent(Int.self, forKey: .generation)
     account = try c.decodeIfPresent(String.self, forKey: .account)
