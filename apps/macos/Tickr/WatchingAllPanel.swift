@@ -77,7 +77,7 @@ struct WatchingAllPanel: View {
   static let shadowRadius: CGFloat = 30
   static let shadowOffset: CGFloat = 12
   /// The orders the Mac offers (the iPhone's "Latest" is not among them, as in the design).
-  static let sorts: [WatchingSort] = [.closest, .symbol, .quoteAge]
+  static let sorts: [WatchingSort] = [.closest, .symbol]
   /// Accessibility id of the panel, for the UI tests.
   static let id = "overview-watching-all"
 
@@ -167,7 +167,6 @@ extension WatchingSort {
     switch self {
     case .closest: L10n.Watching.sortClosest
     case .symbol: L10n.Watching.sortSymbol
-    case .quoteAge: L10n.Watching.sortQuoteAge
     case .latest: L10n.Watching.sortLatest
     }
   }
