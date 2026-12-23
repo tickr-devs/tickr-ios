@@ -253,6 +253,7 @@ final class TickrUITests: XCTestCase {
     add(shot)
     print("PROBE why \(why.frame) hittable \(why.isHittable) window \(app.windows.firstMatch.frame)")
     let rail = app.scrollViews.containing(.button, identifier: Self.decisionWhy).firstMatch
+    print("PROBE screen \(app.descendants(matching: .any)["screen-chart"].firstMatch.frame)")
     print("PROBE rail \(rail.frame) hittable \(rail.isHittable)")
     for button in rail.buttons.allElementsBoundByIndex {
       print("PROBE button \(button.label) \(button.identifier) \(button.frame) hittable \(button.isHittable)")

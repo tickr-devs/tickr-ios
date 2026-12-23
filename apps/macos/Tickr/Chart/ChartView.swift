@@ -633,6 +633,9 @@ struct ChartView: View {
       .controlSize(.small)
       .disabled(viewport.shown(total: total) == nil)
     }
+    // A group of its own: without it the screen's accessibility group takes the frame of this
+    // AppKit slider, and nothing above the slider is found by its place on the screen.
+    .accessibilityElement(children: .contain)
     .tip(Text(L10n.Chart.scrollHistoryHelp))
   }
 
