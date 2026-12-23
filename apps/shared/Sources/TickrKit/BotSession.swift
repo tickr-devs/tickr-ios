@@ -15,9 +15,16 @@ public struct SessionV1: Codable, Hashable, Sendable {
   /// Whether this device has a Face ID or Touch ID key registered for live-on; nil from an older
   /// API.
   public let stepUpKey: Bool?
+  /// Whether Apple confirmed that key, which turning live trading on asks for; nil from an older API.
+  public let stepUpAttested: Bool?
+  /// Whether the refresh token is bound to a key this device proved at sign-in: it then stays the
+  /// same at every renewal. Nil from an older API, which replaces it each time.
+  public let refreshBound: Bool?
 
   enum CodingKeys: String, CodingKey {
     case stepUpKey = "step_up_key"
+    case stepUpAttested = "step_up_attested"
+    case refreshBound = "refresh_bound"
     case accessToken = "access_token"
     case accessExpiresIn = "access_expires_in"
     case refreshToken = "refresh_token"
@@ -33,6 +40,8 @@ public struct SessionV1: Codable, Hashable, Sendable {
     refreshToken = try c.decode(String.self, forKey: .refreshToken)
     refreshExpiresIn = try c.decode(Int.self, forKey: .refreshExpiresIn)
     stepUpKey = try c.decodeIfPresent(Bool.self, forKey: .stepUpKey)
+    stepUpAttested = try c.decodeIfPresent(Bool.self, forKey: .stepUpAttested)
+    refreshBound = try c.decodeIfPresent(Bool.self, forKey: .refreshBound)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -43,6 +52,8 @@ public struct SessionV1: Codable, Hashable, Sendable {
     try c.encode(refreshExpiresIn, forKey: .refreshExpiresIn)
     try c.encode(apiVersion, forKey: .apiVersion)
     if let stepUpKey { try c.encode(stepUpKey, forKey: .stepUpKey) }
+    if let stepUpAttested { try c.encode(stepUpAttested, forKey: .stepUpAttested) }
+    if let refreshBound { try c.encode(refreshBound, forKey: .refreshBound) }
   }
 }
 
