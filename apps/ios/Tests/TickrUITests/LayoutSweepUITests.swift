@@ -40,7 +40,8 @@ final class LayoutSweepUITests: XCTestCase {
   /// Home's sheets: the funnel row and the day capsule (a button only where the day can change),
   /// in the order the sweep opens them; and the X that closes every card sheet
   /// (TickrDesign's `ListCap.closeID`).
-  private static let homeSheets = ["home.funnel", "home.daySwitch"]
+  private static let homeSheets = ["home.funnel", daySwitch]
+  private static let daySwitch = "home.daySwitch"
   private static let sheetClose = "card-sheet.close"
   /// The Chart top bar's button for the "Chart options" sheet, there only in landscape.
   private static let chartOptions = "chart.options"
@@ -99,7 +100,11 @@ final class LayoutSweepUITests: XCTestCase {
   private func home(_ app: XCUIApplication, _ prefix: String) {
     for (index, id) in Self.homeSheets.enumerated() {
       let button = app.buttons[id].firstMatch
-      guard reach(button, in: app) else { continue }
+      guard reach(button, in: app) else {
+        // There is no day switch where the day cannot change.
+        if button.exists || id != Self.daySwitch { XCTFail("\(id) cannot be tapped (\(prefix))") }
+        continue
+      }
       button.tap()
       sleep(Self.settle)
       capture(app, "\(prefix)-tab0-sheet\(index)")
@@ -108,18 +113,28 @@ final class LayoutSweepUITests: XCTestCase {
     for (index, id) in Self.homeScreens.enumerated() {
       if let sheet = Self.screenSheets[id] {
         let opener = app.buttons[sheet].firstMatch
-        guard reach(opener, in: app) else { continue }
+        guard reach(opener, in: app) else {
+          XCTFail("\(sheet) cannot be tapped (\(prefix))")
+          continue
+        }
         opener.tap()
         sleep(Self.settle)
       }
       let button = app.buttons[id].firstMatch
-      guard reach(button, in: app) else { continue }
+      // A sheet opens at its top, and at the largest text its row is further down.
+      let inSheet = Self.screenSheets[id] != nil
+      guard reach(button, in: app, below: inSheet) else {
+        XCTFail("\(id) cannot be tapped (\(prefix))")
+        // An open sheet would cover every screen after it.
+        if let sheet = Self.screenSheets[id] { closeSheet(app, sheet) }
+        continue
+      }
       button.tap()
       sleep(Self.settle)
       capture(app, "\(prefix)-tab0-screen\(index)")
       // The screen's own back button scrolls with it: back to the top first.
       let back = app.buttons[Self.back].firstMatch
-      if reach(back, in: app) { back.tap() }
+      if reach(back, in: app) { back.tap() } else { XCTFail("no way back from \(id) (\(prefix))") }
       sleep(Self.settle)
     }
   }
@@ -167,10 +182,11 @@ final class LayoutSweepUITests: XCTestCase {
     sleep(Self.settle)
   }
 
-  /// Scrolls back up until `element` is on the screen; false when it never is.
-  private func reach(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+  /// Scrolls back up, or on down for one `below`, until `element` is on the screen; false when it
+  /// never is.
+  private func reach(_ element: XCUIElement, in app: XCUIApplication, below: Bool = false) -> Bool {
     for _ in 0...Self.maxScrolls where !onScreen(element, in: app) {
-      app.swipeDown()
+      if below { app.swipeUp() } else { app.swipeDown() }
     }
     return onScreen(element, in: app)
   }
