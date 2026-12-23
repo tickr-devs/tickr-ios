@@ -1017,7 +1017,7 @@ struct CandleChart: View {
     .monospacedDigit()
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.top, Tokens.Space.xxs)
-    .dynamicTypeSize(.large)
+    .dynamicTypeSize(...DynamicTypeSize.large)
   }
 
   /// Names at their own width on the surface, so the lines under them do not read through.
