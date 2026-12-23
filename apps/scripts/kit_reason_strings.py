@@ -269,6 +269,12 @@ GROUPS = [
                 "El stop de protección se rechazó tras los reintentos: cerrando la posición",
             ),
             (
+                "stops_refused",
+                "{broker} did not confirm stops on {trades} {trades#trade|trades} in a row",
+                "{broker} no confirmó los stops de {trades} "
+                "{trades#operación seguida|operaciones seguidas}",
+            ),
+            (
                 "exit_refused_no_stop",
                 "The close was refused and there is NO broker stop: "
                 "close the position in the {broker} app",
