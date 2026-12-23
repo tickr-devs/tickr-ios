@@ -570,15 +570,22 @@ private struct TradesList: View {
   /// 11.90 · Verified"), plus how many times the entry was sent when it was not once.
   private func openRow(_ position: Position) -> some View {
     let mark = marks[position.symbol]
+    let result = mark.flatMap { mark in
+      mark.resultR.flatMap { r in
+        mark.unrealized.map { resultText(Risk.text(r), tone: Tone.result($0)) }
+      }
+    }
     return HStack(spacing: Tokens.Space.s) {
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-        ChipFlow {
-          headerText(position.symbol)
-          timeText(Format.time((position.entry.filledAt ?? position.openedAt).date))
-          Badge(L10n.Activity.openTag, tone: Tone.openPosition)
-          if let r = mark?.resultR, let unrealized = mark?.unrealized {
-            resultText(Risk.text(r), tone: Tone.result(unrealized))
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          ChipFlow {
+            headerText(position.symbol)
+            timeText(Format.time((position.entry.filledAt ?? position.openedAt).date))
+            Badge(L10n.Activity.openTag, tone: Tone.openPosition)
+            if typeSize.stacksRows { result }
           }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          if !typeSize.stacksRows { result?.fixedSize() }
         }
         Text(Self.openLine(position, mark: mark))
           .font(Tokens.Typography.captionMono)
