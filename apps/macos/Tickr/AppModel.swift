@@ -1894,12 +1894,16 @@ public final class AppModel {
   }
 
   /// A queued command: kept until its outcome appears in the status, and shown.
-  private func queued(_ accepted: CommandAcceptedV1, command: OperatorCommand, title: String) {
-    desk.queued(command, accepted.command, maxAge: keepSeconds)
+  /// `shown` as in `CommandDesk.queued`.
+  private func queued(
+    _ accepted: CommandAcceptedV1, command: OperatorCommand, title: String, shown: StatusResponseV1? = nil
+  ) {
+    let answered = desk.queued(command, accepted.command, maxAge: keepSeconds, shown: shown)
     let record = SentCommand(id: accepted.command.commandId, kind: accepted.command.kind, title: title,
       outcome: nil, cause: nil, warning: accepted.warning)
     sent.insert(record, at: 0)
     entryWatch.queued(accepted.command)
+    if answered { return resolveSentCommands() }
     show(record, of: command)
   }
 
@@ -1927,7 +1931,7 @@ public final class AppModel {
       case .queued(let accepted):
         keys.settled(command)
         lostTitles[key] = nil
-        queued(accepted, command: command, title: title)
+        queued(accepted, command: command, title: title, shown: response)
       case .notQueued:
         keys.settled(command)
         lostTitles[key] = nil
