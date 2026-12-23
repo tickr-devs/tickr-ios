@@ -503,7 +503,7 @@ private struct ReconciliationCard: View {
       Text(L10n.Risk.checkCovers)
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textTertiary)
-      if let mismatch = response.account.mismatch {
+      if let mismatch = response.account.mismatch.flatMap(ApiText.mismatch) {
         Text(verbatim: mismatch)
           .font(Tokens.Typography.caption)
           .foregroundStyle(Palette.lossText)
