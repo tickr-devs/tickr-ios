@@ -16,7 +16,7 @@ struct PositionsView: View {
     Screen(L10n.App.positions, tab: .positions) {
       // The slots in use, mono and dim at the end of the title row, as on the design.
       if model.isLive, let status = model.status, let limit = model.settings?.risk.maxOpenPositions {
-        Text(L10n.Positions.slots(Slots.used(status), limit))
+        Text(verbatim: Slots.withPending(String(localized: L10n.Positions.slots(Slots.used(status), limit)), status))
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
           .contentTransition(.numericText())
@@ -157,8 +157,8 @@ private struct PositionChips: View {
     return Slots.free(status, limit: limit)
   }
 
-  /// Columns of the chip row: positions and free slots share them equally, so a
-  /// chip is a third of the row as on the design at most.
+  /// Columns of the chip row: positions and free slots share them equally, so a lone position's
+  /// chip is a third of the row as on the design, never the whole width.
   static let columns = 3
   /// Least height of a chip, in points.
   static let chipHeight: CGFloat = 40
