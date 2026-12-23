@@ -223,7 +223,8 @@ struct CandleChart: View {
       // a card only a pane of words is higher at a large text size, by `paneGrowth`.
       GeometryReader { proxy in
         sized(proxy.size).panes
-          .onGeometryChange(for: CGFloat.self, of: { max($0.size.height - panesHeight, 0) }, action: { paneGrowth = $0 })
+          .onGeometryChange(for: CGFloat.self, of: { [panesHeight] in max($0.size.height - panesHeight, 0) },
+            action: { paneGrowth = $0 })
       }
       .frame(height: framed ? panesHeight + paneGrowth : nil)
       // Two fingers zoom every pane together, around the point between them; one finger still
