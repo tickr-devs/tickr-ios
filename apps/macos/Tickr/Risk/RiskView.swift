@@ -112,14 +112,41 @@ private struct FigureRow: View {
   let label: Text
   let value: String
   var color: Color = Palette.textSecondary
+  /// The value goes under the label where the two do not fit on one line: a value of several words
+  /// would leave the label less than a word's width.
+  var stacks = false
 
-  init(_ label: LocalizedStringResource, value: String, color: Color = Palette.textSecondary) {
+  init(_ label: LocalizedStringResource, value: String, color: Color = Palette.textSecondary, stacks: Bool = false) {
     self.label = Text(label)
     self.value = value
     self.color = color
+    self.stacks = stacks
   }
 
   var body: some View {
+    Group {
+      if stacks {
+        ViewThatFits(in: .horizontal) {
+          line
+          VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+            label
+              .foregroundStyle(Palette.textTertiary)
+            Text(verbatim: value)
+              .foregroundStyle(color)
+              .monospacedDigit()
+              .frame(maxWidth: .infinity, alignment: .trailing)
+          }
+          .fixedSize(horizontal: false, vertical: true)
+        }
+      } else {
+        line
+      }
+    }
+    .font(Tokens.Typography.calloutMono)
+    .accessibilityElement(children: .combine)
+  }
+
+  private var line: some View {
     HStack(spacing: Tokens.Space.s) {
       label
         .foregroundStyle(Palette.textTertiary)
@@ -130,8 +157,6 @@ private struct FigureRow: View {
         .monospacedDigit()
         .layoutPriority(1)
     }
-    .font(Tokens.Typography.calloutMono)
-    .accessibilityElement(children: .combine)
   }
 }
 
@@ -833,9 +858,9 @@ private struct SessionCard: View {
   private func figures(_ settings: SessionSettings) -> some View {
     VStack(spacing: Tokens.Space.xs) {
       FigureRow(L10n.Risk.lastEntry,
-        value: String(localized: L10n.Risk.minutesBeforeClose(settings.lastEntryMinutesBeforeClose)))
+        value: String(localized: L10n.Risk.minutesBeforeClose(settings.lastEntryMinutesBeforeClose)), stacks: true)
       FigureRow(L10n.Risk.flatten,
-        value: String(localized: L10n.Risk.minutesBeforeClose(settings.flattenMinutesBeforeClose)))
+        value: String(localized: L10n.Risk.minutesBeforeClose(settings.flattenMinutesBeforeClose)), stacks: true)
       FigureRow(L10n.Risk.halfDays, value: String(localized: settings.halfDaysEnabled ? L10n.Common.on : L10n.Common.off))
     }
   }
@@ -961,11 +986,26 @@ private struct AccountCard: View {
     ]
   }
 
-  /// A broker position: symbol, quantity, average and last price, unrealized result.
+  /// A broker position: symbol, quantity, average and last price, unrealized result; the symbol
+  /// goes above the numbers where one line does not hold them whole.
   private func positionRow(_ position: AccountPositionV1) -> some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Tokens.Space.s) {
+        SymbolText(position.symbol).fontWeight(.bold)
+        Spacer()
+        positionNumbers(position)
+      }
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        SymbolText(position.symbol).fontWeight(.bold)
+        positionNumbers(position)
+          .frame(maxWidth: .infinity, alignment: .trailing)
+      }
+    }
+    .font(Tokens.Typography.calloutMono)
+  }
+
+  private func positionNumbers(_ position: AccountPositionV1) -> some View {
     HStack(spacing: Tokens.Space.s) {
-      SymbolText(position.symbol).fontWeight(.bold)
-      Spacer()
       Text(verbatim: position.quantity.text)
       Text(verbatim: position.avgPrice.map { Money.price($0.value) } ?? Format.missing)
         .foregroundStyle(Palette.textTertiary)
@@ -973,17 +1013,39 @@ private struct AccountCard: View {
       Text(verbatim: position.unrealizedPlUsd.map { Money.signedUSD($0.value) } ?? Format.missing)
         .foregroundStyle(position.unrealizedPlUsd.map { Palette.result($0.value) } ?? Palette.textQuaternary)
     }
+    .fixedSize()
+  }
+
+  /// An open order at the broker: symbol, side, type, quantity, its price and status, on two lines
+  /// like a fill where one does not hold them whole.
+  private func orderRow(_ order: AccountOrderV1) -> some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Tokens.Space.s) {
+        orderAsked(order)
+        Spacer()
+        orderStands(order)
+      }
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        orderAsked(order)
+        orderStands(order)
+          .frame(maxWidth: .infinity, alignment: .trailing)
+      }
+    }
     .font(Tokens.Typography.calloutMono)
   }
 
-  /// An open order at the broker: symbol, side, type, quantity, its price and status.
-  private func orderRow(_ order: AccountOrderV1) -> some View {
+  private func orderAsked(_ order: AccountOrderV1) -> some View {
     HStack(spacing: Tokens.Space.s) {
       SymbolText(order.symbol).fontWeight(.bold)
       Text(verbatim: ApiText.orderSide(order.side))
       Text(verbatim: ApiText.orderType(order.type))
       Text(verbatim: order.quantity.text)
-      Spacer()
+    }
+    .fixedSize()
+  }
+
+  private func orderStands(_ order: AccountOrderV1) -> some View {
+    HStack(spacing: Tokens.Space.s) {
       if let price = order.stopPrice ?? order.limitPrice {
         Text(verbatim: Money.price(price.value))
       }
@@ -992,7 +1054,7 @@ private struct AccountCard: View {
         Badge(L10n.Risk.notOurs, color: Palette.warningText)
       }
     }
-    .font(Tokens.Typography.calloutMono)
+    .fixedSize()
   }
 
   /// A fill: its time, symbol, side, type and quantity, then its price and fees. On one line when

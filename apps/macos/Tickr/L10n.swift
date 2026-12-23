@@ -2716,9 +2716,9 @@ enum L10n {
     static var tagCandidate: LocalizedStringResource {
       LocalizedStringResource("lab.tagCandidate", defaultValue: "Candidate", bundle: L10n.bundle)
     }
-    /// After a version name: its version.
+    /// After a version name: its version; the dot stays on the name's line.
     static func versionSuffix(_ version: String) -> LocalizedStringResource {
-      LocalizedStringResource("lab.versionSuffix", defaultValue: " · v\(version)", bundle: L10n.bundle)
+      LocalizedStringResource("lab.versionSuffix", defaultValue: "\u{00A0}· v\(version)", bundle: L10n.bundle)
     }
     /// Beside the refusals' total on the live day.
     static var refusalsToday: LocalizedStringResource {
