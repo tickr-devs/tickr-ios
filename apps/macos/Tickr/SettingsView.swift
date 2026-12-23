@@ -69,6 +69,7 @@ struct SettingsView: View {
     .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { inset in
       if titleInset == 0 { titleInset = inset }
     }
+    .botCommandQuestions(in: .settings)
     .task(id: model.endpoint) { await model.followJobs() }
     .onChange(of: tour.step, initial: true) { old, step in
       switch step {
@@ -587,7 +588,7 @@ private struct BotServiceCard: View {
         .buttonStyle(.action(.primary, size: .compact))
         .disabled(!model.canStartBot)
         .hint(L10n.Settings.startBotHint)
-        Button(role: .destructive) { askingStop = true } label: {
+        Button(role: .destructive, action: askStop) {
           Label { Text(L10n.Settings.stopBotAction) } icon: { Image(systemName: BotAction.stopSymbol) }
         }
         .buttonStyle(.command(.destructive))
@@ -621,6 +622,11 @@ private struct BotServiceCard: View {
     .onChange(of: model.canStopBot) { _, enabled in
       if !enabled { askingStop = false }
     }
+  }
+
+  /// With positions open Stop asks what happens to them, as on Overview; without, the card's own question.
+  private func askStop() {
+    if model.status?.positions.isEmpty ?? true { askingStop = true } else { model.press(.stopBot, in: .settings) }
   }
 
   /// The design's question inside the card: what happens, then Cancel and Stop.

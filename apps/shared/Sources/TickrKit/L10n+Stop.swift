@@ -11,17 +11,13 @@ public enum StopText {
     LocalizedStringResource("kit.stop.chooseTitle", defaultValue: "Stop the bot with \(count) positions open?",
       bundle: L10n.bundle)
   }
-  /// Under the title on the iPhone: "Choose what happens to ABCD and KLMN.".
-  public static func chooseBody(_ symbols: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.stop.chooseBody", defaultValue: "Choose what happens to \(symbols).", bundle: L10n.bundle)
-  }
   /// The first answer, and the steps' heading.
   public static var closeAndStop: LocalizedStringResource {
     LocalizedStringResource("kit.stop.closeAndStop", defaultValue: "Close and stop", bundle: L10n.bundle)
   }
-  /// What Close and stop does: "The bot closes ABCD and KLMN at market, then stops.".
+  /// What Close and stop does: "Sells ABCD and KLMN at market, then the bot stops".
   public static func closeAndStopDetail(_ symbols: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.stop.closeAndStopDetail", defaultValue: "The bot closes \(symbols) at market, then stops.",
+    LocalizedStringResource("kit.stop.closeAndStopDetail", defaultValue: "Sells \(symbols) at market, then the bot stops",
       bundle: L10n.bundle)
   }
   /// The second answer.
@@ -31,8 +27,7 @@ public enum StopText {
   /// What Leave open does, with the broker stops' end at the close.
   public static var leaveOpenDetail: LocalizedStringResource {
     LocalizedStringResource("kit.stop.leaveOpenDetail",
-      // swiftlint:disable:next line_length
-      defaultValue: "The bot stops at once and nothing closes them. Positions stay open. They close only at the broker, by their stop or your own orders. Broker stops are day orders and expire at 4:00 PM ET, so a position can stay overnight without a stop.",
+      defaultValue: "Nothing is sold. Broker stops work until 4:00 PM ET, then nothing protects the positions",
       bundle: L10n.bundle)
   }
 
