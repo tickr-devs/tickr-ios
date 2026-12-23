@@ -19,6 +19,7 @@ public struct RingFigure<Figure: View>: View {
       sized(Tokens.Typography.title3MonoBold)
       sized(Tokens.Typography.headlineMonoBold)
       sized(Tokens.Typography.subheadlineMonoBold)
+      sized(Tokens.Typography.footnoteMonoBold)
       sized(Tokens.Typography.annotationBold)
       sized(Tokens.Typography.annotationBold).dynamicTypeSize(...RingFigureLimit.smallest)
     }
