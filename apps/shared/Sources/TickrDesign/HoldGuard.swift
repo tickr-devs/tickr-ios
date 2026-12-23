@@ -240,6 +240,16 @@ public final class HoldGuard {
     return true
   }
 
+  /// Whether that answer was a short tap (`Tokens.Hold.shortTapSeconds`): a finger that repeats the
+  /// hold stays longer. A lift not told of (the Mac keeps it to the pressed button) is the answer
+  /// itself. A key, or an answer nobody landed for, has no length: it is no tap, and `repeatsHold`
+  /// tells whether it is meant.
+  public func answeredByShortTap(at now: Date) -> Bool {
+    guard let last, let touch, touch.at > last.ended else { return false }
+    let left = liftedAt.flatMap { $0 > touch.at ? $0 : nil } ?? now
+    return left.timeIntervalSince(touch.at) < Tokens.Hold.shortTapSeconds
+  }
+
   /// Whether `press` (`finger(at:)`) landed after the last hold in `window`, and further from where that
   /// hold had landed than a finger that repeats it (`Tokens.Hold.samePlace`). A key has no place.
   func landedAwayFromHold(_ press: (at: Date, point: CGPoint)?, of window: ObjectIdentifier? = nil) -> Bool {
@@ -307,16 +317,24 @@ final class HoldPlace {
   /// and it repeats no hold of another (`HoldGuard.allows`). Judged by the moment the finger
   /// landed: inside a scrolling page the card learns of it a little later.
   /// An answer to the hold before it (`ActionCard.AfterHold`) has nothing to wait for unless the
-  /// finger may repeat that hold; it only has to land on the card once it stood there a moment.
+  /// press may repeat that hold; it only has to land on the card once it stood there a moment. A
+  /// press where that hold had landed may repeat it, and so may a key, which has no place; a short tap
+  /// (`Tokens.Hold.shortTapSeconds`) on an answer that takes one does not.
   func allows(_ afterHold: ActionCard.AfterHold = .waits, at now: Date = .now) -> Bool {
     let finger = finger(at: now)
     let pressed = finger?.at ?? now
     let point = finger.flatMap { inPage($0.point) }
-    if afterHold == .welcomes || afterHold == .waitsAtTheFinger && holds.landedAwayFromHold(finger, of: window) {
+    let isShortTap = finger != nil && now.timeIntervalSince(pressed) < Tokens.Hold.shortTapSeconds
+    let isAnswer = afterHold == .takesShortTap && isShortTap
+      || afterHold != .waits && holds.landedAwayFromHold(finger, of: window)
+    // Asked for an answer too: when its press goes down, the pause before it can still be told. The
+    // press then counts as a touch of the place itself, and its end, asked again, may be a long press.
+    let isMeant = aim.takes(point, in: frame, at: pressed)
+      && holds.allows(card, in: frame, of: window, placed: placed, since: since, at: pressed)
+    if isAnswer {
       return point.map(frame.contains) != false && pressed.timeIntervalSince(since) >= Tokens.Hold.settleSeconds
     }
-    return aim.takes(point, in: frame, at: pressed)
-      && holds.allows(card, in: frame, of: window, placed: placed, since: since, at: pressed)
+    return isMeant
   }
   /// The finger of the press that begins now on this card.
   private func finger(at now: Date) -> (at: Date, point: CGPoint)? {
