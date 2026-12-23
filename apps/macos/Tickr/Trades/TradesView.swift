@@ -615,6 +615,11 @@ private struct TradesTable: View {
   private func cell(_ row: TradeRow, step: Int?, @ViewBuilder _ content: () -> some View) -> some View {
     let lit = hovered == row.id
     return content()
+      #if os(iOS)
+      // iPadOS writes a selected row's plain text in white, for a full tint; here the tint is a
+      // light wash (see `table`).
+      .foregroundStyle(Palette.textPrimary)
+      #endif
       .frame(maxWidth: .infinity, alignment: .leading)
       .background {
         Rectangle().fill(Palette.info.opacity(lit ? Tokens.Opacity.wash : 0))
