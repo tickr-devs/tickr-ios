@@ -44,12 +44,16 @@ public struct PriceAfterV1: Codable, Hashable, Sendable {
 }
 
 /// How a what-if replay of a skipped signal ended.
-public enum WhatIfExit: String, Codable, Sendable {
+public enum WhatIfExit: String, FallbackDecodable, Codable, Sendable {
   case stop
   case strategyExit = "strategy_exit"
   case flatten
   /// The captured bars ran out with the replay still open.
   case endOfData = "end_of_data"
+  case other
+
+  /// A value newer than the app reads as `other`.
+  public static let fallback = Self.other
 }
 
 /// What a skipped signal would have made had it been taken; every figure nil with `cause` when

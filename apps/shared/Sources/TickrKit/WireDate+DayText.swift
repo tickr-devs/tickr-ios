@@ -9,10 +9,16 @@ extension WireDate {
   /// names in a reason).
   public static func dayText(_ date: Date, locale: Locale = .autoupdatingCurrent) -> String {
     var weekday = Date.FormatStyle.dateTime.weekday(.abbreviated).locale(locale)
-    var monthDay = Date.FormatStyle.dateTime.month(.abbreviated).day().locale(locale)
+    var month = Date.FormatStyle.dateTime.month(.abbreviated).locale(locale)
+    var day = Date.FormatStyle.dateTime.day().locale(locale)
     weekday.timeZone = newYork.timeZone
-    monthDay.timeZone = newYork.timeZone
-    return date.formatted(weekday) + daySpace + date.formatted(monthDay)
+    month.timeZone = newYork.timeZone
+    day.timeZone = newYork.timeZone
+    // Spanish puts the day before its month; the system's own US Spanish format does not ("nov 13").
+    let dayFirst = locale.language.languageCode == .spanish
+    let number = date.formatted(day)
+    let name = date.formatted(month)
+    return [date.formatted(weekday), dayFirst ? number : name, dayFirst ? name : number].joined(separator: daySpace)
   }
 
   /// This day as `dayText(_:locale:)` writes it.

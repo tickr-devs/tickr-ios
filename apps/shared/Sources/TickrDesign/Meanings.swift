@@ -181,13 +181,14 @@ extension Verdict {
   /// The text colour of a verdict wherever it is written (the Chart's decisions, Watching
   /// closely), as the boards draw it: ENTER and HOLD in the accent (MacChart's explain card),
   /// WATCH in info, IGNORE in the series pink (Main, MacChart), EXIT in warning (no board draws
-  /// an EXIT verdict; the Mac's existing colour). Always a text role.
+  /// an EXIT verdict; the Mac's existing colour), one newer than the app grey. Always a text role.
   public var color: Color {
     switch self {
     case .enter, .hold: return Palette.accentText
     case .watch: return Palette.infoText
     case .ignore: return Palette.seriesATRText
     case .exit: return Palette.warningText
+    case .other: return Palette.textTertiary
     }
   }
 
@@ -198,6 +199,7 @@ extension Verdict {
     case .watch: return .infoText
     case .ignore: return .seriesATRText
     case .exit: return .warningText
+    case .other: return .textTertiary
     }
   }
 }

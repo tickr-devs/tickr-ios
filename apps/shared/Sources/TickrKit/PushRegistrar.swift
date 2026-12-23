@@ -37,6 +37,9 @@ public final class PushRegistrar {
   private var failedSends: Set<Sent> = []
   private let log = Logger(subsystem: ApiText.diagnosticsSubsystem, category: logCategory)
 
+  /// This build's APNs environment; nil when it registers nothing.
+  public var environment: ApsEnvironment? { identity?.environment }
+
   public init(identity: PushIdentity?) {
     self.identity = identity
     if identity == nil { log.error("\(Self.noIdentity, privacy: .public)") }

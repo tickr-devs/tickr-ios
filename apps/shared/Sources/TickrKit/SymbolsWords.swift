@@ -36,7 +36,7 @@ extension SymbolsBoard {
     if row.stage == .risk, let detail = row.detail, RefusalCause(detail).hasCode {
       return String(localized: L10n.refusedByRisk)
     }
-    if row.state == .dropped, ![.risk, .stop].contains(row.stage), let code = row.cause,
+    if row.state == .dropped, ![.risk, .stop, .other].contains(row.stage), let code = row.cause,
       let known = DiscoveryCause(rawValue: code) {
       return String(localized: known.title)
     }
@@ -98,7 +98,8 @@ extension SymbolsBoard {
   /// "$250K": the least dollar volume of a fast bar.
   static func barFloor(_ rules: FastMoverRulesV1) -> String {
     rules.minBarDollarVolumeUsd.value.formatted(
-      .currency(code: dollarCode).notation(.compactName).precision(.fractionLength(0...ratioDigits)))
+      .currency(code: dollarCode).notation(.compactName).precision(.fractionLength(0...ratioDigits))
+        .locale(Wire.numberLocale))
   }
 }
 
@@ -115,6 +116,7 @@ extension SymbolStage {
     case .risk: L10n.symbolsCaptionRisk
     case .order: L10n.symbolsCaptionOrder
     case .stop: L10n.symbolsCaptionStop
+    case .other: L10n.symbolStageOther
     }
   }
 }
