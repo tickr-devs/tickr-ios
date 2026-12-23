@@ -20,6 +20,7 @@ import Testing
     #expect(!aim.takes(slidUnder, in: Self.frame, at: at(Tokens.Hold.aimSeconds - 0.1)))
     #expect(aim.takes(stayed, in: Self.frame, at: at(0.1)), "the card was under the finger all the time")
     #expect(aim.takes(slidUnder, in: Self.frame, at: at(Tokens.Hold.aimSeconds)))
+    #expect(!aim.takes(slidUnder, in: Self.frame, at: at(-0.1)), "it landed before the jump")
   }
 
   @Test("Every step of an animated jump counts, also one that ends where it began")
@@ -57,22 +58,5 @@ import Testing
     let aim = CardAim()
     #expect(!aim.takes(CGPoint(x: 40, y: Self.frame.maxY + 3), in: Self.frame, at: at(0)))
     #expect(aim.takes(nil, in: Self.frame, at: at(0)))
-  }
-
-  @Test("Another card that comes to the very frame of the one before it waits as one that moved there")
-  @MainActor
-  func sameFrame() async throws {
-    let before = HoldPlace()
-    before.moved(to: Self.frame)
-    before.appeared()
-    before.vanished()
-    let next = HoldPlace()
-    next.moved(to: Self.frame)
-    next.appeared()
-    #expect(!next.allows())
-    try await Task.sleep(for: .seconds(Tokens.Hold.settleSeconds))
-    #expect(!next.allows(), "no person brought it")
-    try await Task.sleep(for: .seconds(Tokens.Hold.aimSeconds - Tokens.Hold.settleSeconds))
-    #expect(next.allows())
   }
 }

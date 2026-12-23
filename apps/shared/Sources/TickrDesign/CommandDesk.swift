@@ -183,6 +183,14 @@ public final class CommandDesk {
   /// Whether the card of `press` is on screen.
   public func shows(_ press: CommandPress) -> Bool { shown[press, default: 0] > 0 }
 
+  /// Whether the close card of any position is on screen.
+  private var showsClose: Bool {
+    shown.contains { press, views in
+      guard case .command(.flattenSymbol) = press else { return false }
+      return views > 0
+    }
+  }
+
   /// Whether the outcome of the command `id` is told by its card on screen.
   public func tells(_ id: String) -> Bool { told.contains(id) || follow.press(id).map(shows) == true }
 
@@ -208,12 +216,24 @@ public final class CommandDesk {
   func keptNote(_ press: CommandPress) -> String? { room?.press == press ? room?.text : nil }
 
   /// The API queued `command`; `maxAge` is the bot's command age limit (`CommandFollow.queued`).
-  public func queued(_ command: OperatorCommand, _ record: CommandV1, maxAge: Decimal?) {
+  /// `shown` is the status on screen when a lost answer is found again (its receipt): the bot may
+  /// have taken the command by then, and that is the news. True when it says so.
+  @discardableResult
+  public func queued(
+    _ command: OperatorCommand, _ record: CommandV1, maxAge: Decimal?, shown: StatusResponseV1? = nil
+  ) -> Bool {
     let press = CommandPress.command(command)
     notes[press] = nil
-    guard CommandFollow.follows(command) else { return finish(press) }
+    guard CommandFollow.follows(command) else {
+      finish(press)
+      return false
+    }
     clearDone()
     follow.queued(command, record, maxAge: maxAge)
+    guard let shown, shown.status?.recentCommands.contains(where: { $0.commandId == record.commandId }) == true
+    else { return false }
+    read(shown)
+    return true
   }
 
   /// The API passed Start on to the bot's host.
@@ -278,6 +298,8 @@ public final class CommandDesk {
   /// record that comes later is still news), nor a refused close whose position is gone: its card
   /// goes with it.
   private func tells(_ end: CommandFollow.Ended, _ status: StatusV1?) -> Bool {
+    // A sold position's done stands on the close card of the next one (`close(of:)`).
+    if end.result == .done, case .command(.flattenSymbol) = end.press, showsClose { return true }
     guard shows(end.press) else { return false }
     switch (end.result, end.press) {
     case (.gone, _): return false

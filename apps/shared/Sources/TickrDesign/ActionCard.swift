@@ -35,9 +35,21 @@ public struct ActionCard: View {
     case ready, loading, done
   }
 
+  /// How the card treats a finger that may still repeat the hold just before it.
+  public enum AfterHold: Hashable, Sendable {
+    /// Another command: it waits where that hold was, until the finger paused (`HoldGuard.allows`).
+    case waits
+    /// An answer to the question that hold opened: it waits only for a finger that lands where the
+    /// hold had landed (`Tokens.Hold.samePlace`).
+    case waitsAtTheFinger
+    /// It does no more than that hold asked ("Leave open" after Stop): a repeat is welcome.
+    case welcomes
+  }
+
   let content: ActionCardContent
   let press: Press
   let phase: Phase
+  let afterHold: AfterHold
   let action: () -> Void
   /// The line is written once under the whole group (`SharedLineCards`).
   @Environment(\.commandLineShared) private var lineShared
@@ -57,16 +69,18 @@ public struct ActionCard: View {
   ///   - compact: the short title of a small button in a header, which hugs its words and has no line
   ///     under it: VoiceOver and its question still say `title` and `consequence`, and the screen shows
   ///     under the header why a press was not carried out (`CommandNoteLine`).
+  ///   - afterHold: whether a finger that repeats the hold just before it may press this card.
   public init(
     _ title: Text, done: Text, consequence: Text, symbol: String, tone: Tone, press: Press = .tap,
     phase: Phase = .ready, doneLine: Text? = nil, busy: Text? = nil, busyLine: Text? = nil,
-    compact: Text? = nil, action: @escaping () -> Void
+    compact: Text? = nil, afterHold: AfterHold = .waits, action: @escaping () -> Void
   ) {
     content = ActionCardContent(title: title, compact: compact, done: done, consequence: consequence, symbol: symbol,
       tone: tone, held: press != .tap, doneLine: doneLine ?? consequence, busy: busy ?? title,
       busyLine: busyLine ?? Text(ButtonText.waiting))
     self.press = press
     self.phase = phase
+    self.afterHold = afterHold
     self.action = action
   }
 
@@ -75,9 +89,10 @@ public struct ActionCard: View {
       Group {
         switch press {
         case .tap:
-          ActionCardTap(content: content, phase: phase, spoken: spoken, action: action)
+          ActionCardTap(content: content, phase: phase, spoken: spoken, afterHold: afterHold, action: action)
         case .hold(let seconds):
-          ActionCardHold(content: content, phase: phase, seconds: seconds, spoken: spoken, action: action)
+          ActionCardHold(content: content, phase: phase, seconds: seconds, spoken: spoken, afterHold: afterHold,
+            action: action)
         }
       }
       // Sent, done or dimmed, the button still takes the touch and does nothing with it: one that
@@ -163,6 +178,7 @@ private struct ActionCardHold: View {
   let phase: ActionCard.Phase
   let seconds: Double
   let spoken: Text
+  let afterHold: ActionCard.AfterHold
   let action: () -> Void
 
   var body: some View {
@@ -213,7 +229,8 @@ private struct ActionCardHold: View {
   /// fill; held to its end the card shakes, so the person knows that nothing was sent.
   private var count: HoldCount {
     HoldCount(seconds: seconds, enabled: enabled && phase == .ready, progress: $progress, holding: $holding,
-      accepts: { place.allows() }, touched: { place.touched(down: $0) }, ignored: { refuse() }, began: {
+      accepts: { place.allows(afterHold) }, touched: { place.touched(down: $0) }, keyed: { place.keyed() },
+      ignored: { refuse() }, began: {
         began += 1
         holdOnDemo = onDemo
       }, action: {

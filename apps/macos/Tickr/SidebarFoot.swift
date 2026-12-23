@@ -75,7 +75,7 @@ struct SidebarFoot: View {
     .padding(.vertical, Tokens.Space.xs)
     .frame(minHeight: Self.stateHeight)
     // The run's id is a code for the logs, not for reading here: it stays on hover only.
-    .tip(model.status?.runId.map { Text(L10n.Root.run($0)) } ?? Text(verbatim: String()))
+    .plainTip(model.status?.runId.map { String(localized: L10n.Root.run($0)) } ?? String())
   }
 
   /// When the running bot started; nil while it is not running or the time is unknown.
@@ -97,7 +97,7 @@ struct SidebarRailFoot: View {
   var body: some View {
     VStack(spacing: Tokens.Space.xs) {
       PulseDot(BotStateText.color(model), pulsing: model.isLive, event: model.status?.botState)
-        .tip(Text(verbatim: BotStateText.words(model)))
+        .plainTip(BotStateText.words(model))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: BotStateText.words(model)))
         .padding(.bottom, Tokens.Space.xs)

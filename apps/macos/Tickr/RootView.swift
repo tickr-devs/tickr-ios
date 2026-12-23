@@ -725,7 +725,7 @@ struct ConnectionStatus: View {
     let words = String(localized: message.statusLine)
     if compact {
       PulseDot(message.health.tint, size: Tokens.Size.dot)
-        .tip(Text(verbatim: words))
+        .plainTip(words)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: words))
         .accessibilityIdentifier(ConnectionTitle.id)
@@ -745,7 +745,7 @@ struct ConnectionStatus: View {
       #endif
       .contentShape(Rectangle())
       .linkPointer()
-      .tip(Text(message.title))
+      .plainTip(message.title)
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier(ConnectionTitle.id)
     }
@@ -760,7 +760,7 @@ struct ConnectionStatus: View {
     } else if compact {
       // The text as of the latest status read: no ticking clock redraws the title bar.
       dot
-        .tip(Text(verbatim: text(now: model.botTime(.now))))
+        .plainTip(text(now: model.botTime(.now)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: text(now: model.botTime(.now))))
         .accessibilityIdentifier(Self.id)
@@ -788,7 +788,7 @@ struct ConnectionStatus: View {
       }
       .frame(width: Self.width, alignment: .trailing)
     }
-    .tip(Text(verbatim: model.headline.text))
+    .plainTip(model.headline.text)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(Self.id)
     #else
@@ -804,7 +804,7 @@ struct ConnectionStatus: View {
         .fixedSize()
         .accessibilityIdentifier(Self.id)
     }
-    .tip(Text(verbatim: model.headline.text))
+    .plainTip(model.headline.text)
     #endif
   }
 

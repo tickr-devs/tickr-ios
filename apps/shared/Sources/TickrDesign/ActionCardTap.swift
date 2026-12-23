@@ -17,6 +17,8 @@ struct ActionCardTap: View {
   let phase: ActionCard.Phase
   /// What VoiceOver reads after the title.
   let spoken: Text
+  /// See `ActionCard`.
+  let afterHold: ActionCard.AfterHold
   let action: () -> Void
 
   var body: some View {
@@ -24,7 +26,7 @@ struct ActionCardTap: View {
       .accessibilityLabel(content.title(in: phase))
       .accessibilityValue(spoken)
       .buttonStyle(ActionCardTapStyle(content: content, phase: phase, progress: progress, refused: refused) { down in
-        if down { stray = !place.allows() } else { Task { stray = false } }
+        if down { stray = !allows() } else { Task { stray = false } }
         place.touched(down: down)
       })
       .modifier(RefusedShake(refusals: refusals))
@@ -38,11 +40,13 @@ struct ActionCardTap: View {
       #endif
   }
 
+  private func allows() -> Bool { place.allows(afterHold) }
+
   private func tapped() {
     let strayed = stray
     stray = false
     // A quick tap can act before the style reports it as pressed, so the place is asked here too.
-    guard !Self.act(phase, stray: strayed, allowed: place.allows, action) else { return }
+    guard !Self.act(phase, stray: strayed, allowed: allows, action) else { return }
     place.touched(down: false)
     refusals += 1
     refused = true
