@@ -140,7 +140,11 @@ public struct SystemPanel: View {
   static func ranBy(_ check: MorningCheckV1) -> LocalizedStringResource {
     let day = DayText.day(check.day)
     let time = ClockText.minutes(check.startedAt.date)
-    return check.job == .preflight ? SystemText.ranByMorningJob(day, time) : SystemText.ranByBotStart(day, time)
+    switch check.job {
+    case .preflight: return SystemText.ranByMorningJob(day, time)
+    case .botStart: return SystemText.ranByBotStart(day, time)
+    case .other: return SystemText.ranByOtherJob(day, time)
+    }
   }
 
   static func outcome(_ check: MorningCheckV1) -> LocalizedStringResource {
