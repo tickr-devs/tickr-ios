@@ -93,6 +93,22 @@ struct CloseCoverTests {
     #expect((status.closeSteps(position) != nil) == shown)
   }
 
+  @Test("A sale works on while the broker holds none of the position: its steps stay", arguments: [("0", true), ("4", false)])
+  func stepsStayOnceNothingIsHeld(held: String, shown: Bool) throws {
+    let response = try served(fences: ["quantity-mismatch:t1"]) { status in
+      status["closes"] = [["symbol": "ABCD", "step": "selling", "sold_quantity": "0", "since": NSNull()] as [String: Any]]
+      status["mismatches"] = [["symbol": "ABCD", "quantity": "10", "broker_quantity": held]]
+      guard var position = (status["positions"] as? [[String: Any]])?.first else { return }
+      position["stop"] = (position["stop"] as? [String: Any])?.merging(["state": "missing"]) { _, new in new }
+      status["positions"] = [position]
+    }
+    let status = try #require(response.status)
+    let position = try #require(status.positions.first)
+    #expect(!status.isClosing("ABCD"))
+    #expect((status.closeSteps(position) != nil) == shown)
+    #expect(status.close(of: "ABCD") != nil)
+  }
+
   /// The sample of a working close with these fences and the entry block the bot serves for them.
   private func served(
     fences: [String], change: (inout [String: Any]) -> Void = { _ in }

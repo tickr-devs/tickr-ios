@@ -308,6 +308,7 @@ private struct PositionDetail: View {
       .accessibilityHint(Text(L10n.Flow.openOnChart))
       .rise(step: Order.levels.rawValue)
       let closing = model.status?.closeSteps(position)
+      let closeAsked = model.status?.close(of: position.symbol) != nil
       let soldElsewhere = model.status?.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
       let answering = model.phase(.soldByHand(position.symbol)) != .ready
       ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,
@@ -315,18 +316,19 @@ private struct PositionDetail: View {
         soldElsewhere: soldElsewhere, kept: keptOpen, answering: answering)
         .rise(step: Order.protection.rawValue)
 
-      // While a close works or is stuck its steps stand in the Protection card: the button goes,
-      // as a second close would only be refused. Once the broker holds none of the position there is
-      // nothing to sell: the held answer that closes the trade from the owner's own sale stands
-      // there instead, until the answer is "I did not sell it".
-      if closing == nil, soldElsewhere != nil {
+      // While a close works or is stuck the button goes, as a second close would only be refused,
+      // also where the Protection card names a missing stop in place of the close's steps. Once
+      // the broker holds none of the position there is nothing to sell: the held answer that closes
+      // the trade from the owner's own sale stands there instead, until the answer is "I did not
+      // sell it".
+      if !closeAsked, soldElsewhere != nil {
         // Once sent, the held answer stays with its progress whatever is tapped above it.
         if !keptOpen.wrappedValue || answering {
           handSaleCard
             .rise(step: Order.close.rawValue)
             .transition(.opacity)
         }
-      } else if closing == nil {
+      } else if !closeAsked {
         let close = OperatorCommand.flattenSymbol(position.symbol)
         let phase = model.phase(close)
         ActionCard(Text(CommandCardText.closeTitle(position.symbol)), done: Text(CommandCardText.closeDone(position.symbol)),
