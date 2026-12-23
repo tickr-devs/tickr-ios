@@ -102,6 +102,12 @@ private struct PhoneSignInGate: View {
     model.connection.url.map { model.connection.endpoint(for: $0) }
   }
 
+  /// The bot's own endpoint, also while the tour shows the demo day.
+  private var botEndpoint: APIClient.Endpoint? {
+    let bot = model.connection.touring(false)
+    return bot.url.map { bot.endpoint(for: $0) }
+  }
+
   /// What starts a read of the minimum: another bot, or the app coming to the front.
   private struct SupportCheck: Equatable {
     let endpoint: APIClient.Endpoint?
@@ -141,9 +147,10 @@ private struct PhoneSignInGate: View {
     // notifications, so the screen that asks follows the tour's end.
     .onChange(of: !opening && !model.connection.needsSignIn, initial: true) { _, ready in
       guard ready, !gate.blocks else { return }
-      if !tour.screensShown() { Task { await notifications.screensShown() } }
+      if !TourAccount.screensShown(botEndpoint, tour: tour) { Task { await notifications.screensShown() } }
     }
     .onChange(of: tour.endings) { _, _ in
+      Task { await TourAccount.share(botEndpoint, tour: tour) }
       guard !gate.blocks else { return }
       Task { await notifications.screensShown() }
     }
@@ -157,8 +164,7 @@ private struct PhoneSignInGate: View {
     // The bot's own status is still read while the tour shows the demo day: its alarm ends it.
     .task(id: tour.running) {
       guard tour.running else { return }
-      let bot = model.connection.touring(false)
-      await TourWatch.watch(bot.url.map { bot.endpoint(for: $0) }, tour: tour)
+      await TourWatch.watch(botEndpoint, tour: tour)
     }
     // Update required takes the screen from the tour at once.
     .onChange(of: gate.blocks, initial: true) { _, blocks in
