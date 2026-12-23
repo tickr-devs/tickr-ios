@@ -67,7 +67,33 @@ import TickrKit
     #expect(desk.close(of: symbol, sending: .emergency, open).rests)
     #expect(!desk.close(of: symbol, sending: nil, open).rests)
     #expect(!desk.closeAllRests(sending: nil, open))
-    #expect(desk.closeAllRests(sending: .flattenSymbol(symbol), open) == (positions.count == 1))
+    #expect(desk.closeAllRests(sending: .flattenSymbol(symbol), open))
+  }
+
+  @Test("Close all rests while the bot has not taken another position's close, and for a moment after it was refused")
+  func closeAllWaitsForAnotherClose() throws {
+    let desk = CommandDesk()
+    let open = try response("running")
+    let position = try #require(open.status?.positions.first)
+    let two = try response("running") { status in
+      let first = (status["positions"] as? [[String: Any]])?.first ?? [:]
+      status["positions"] = [first, first.merging(["symbol": "NEXT"]) { $1 }]
+    }
+    let close = OperatorCommand.flattenSymbol(position.symbol)
+    #expect(two.status?.positions.count == 2 && !desk.closeAllRests(sending: nil, two))
+    #expect(desk.closeAllRests(sending: close, two))
+    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .appendingPathComponent("../../../../tests/api/fixtures/command-accepted-v1.json").standardizedFileURL
+    let accepted = try JSONDecoder().decode(CommandAcceptedV1.self, from: Data(contentsOf: url))
+    desk.queued(close, accepted.command, maxAge: nil)
+    #expect(desk.closeAllRests(sending: nil, two))
+    desk.read(try response("running") { status in
+      status["recent_commands"] = [["command_id": accepted.command.commandId, "kind": "flatten",
+        "requested_at": "2026-11-16T15:00:01.000Z", "processed_at": "2026-11-16T15:00:02.000Z", "outcome": "refused",
+        "cause": NSNull(), "cause_codes": [Any]()] as [String: Any]]
+    })
+    #expect(desk.note(.command(close)) != nil)
+    #expect(desk.closeAllRests(sending: nil, two), "the screen settles first")
   }
 
   @Test("What went wrong stays under its card until the next press")
@@ -76,8 +102,11 @@ import TickrKit
     let press = CommandPress.command(.entryStop(on: true))
     desk.failed(press, "cause")
     #expect(desk.note(press) == "cause" && desk.note(.start) == nil)
-    desk.pressed()
+    desk.pressed(press)
     #expect(desk.note(press) == nil)
+    #expect(desk.keptNote(press) == "cause" && desk.keptNote(.start) == nil, "its room stays until the press ended")
+    desk.dropped(press)
+    #expect(desk.keptNote(press) == nil)
   }
 
   @Test("What went wrong is said by the place itself when the press's card is not among those it shows")
@@ -89,7 +118,7 @@ import TickrKit
     #expect(none == .none)
     #expect(desk.notes(besides: none.presses(entries: pause, stop: .command(.stopBot))) == ["start"])
     #expect(desk.notes(besides: CommandDesk.Cards.start.presses(entries: pause, stop: .command(.stopBot))).isEmpty)
-    desk.pressed()
+    desk.pressed(.command(pause))
     desk.failed(.command(pause), "pause")
     let both = CommandDesk.Cards.entriesAndStop
     #expect(desk.notes(besides: both.presses(entries: pause, stop: .command(.stopBot))).isEmpty)

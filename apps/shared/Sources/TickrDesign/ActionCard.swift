@@ -29,7 +29,7 @@ public struct ActionCard: View {
   }
 
   /// Where the command stands: ready to press, sent and waiting for the bot, or done.
-  public enum Phase: Hashable, Sendable {
+  public enum Phase: CaseIterable, Hashable, Sendable {
     case ready, loading, done
   }
 
@@ -255,25 +255,13 @@ private struct ActionCardFace: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: Tokens.ActionCard.radius, style: .continuous)
     let tone = content.tone
-    // At accessibility text sizes the tile and the tag take a row of their own above the words,
-    // so the title and the line get the card's whole width and break only between words.
-    Group {
-      if typeSize.isAccessibilitySize {
-        VStack(alignment: .leading, spacing: Tokens.ActionCard.gap) {
-          HStack(spacing: Tokens.ActionCard.gap) {
-            tile
-            Spacer(minLength: Tokens.ActionCard.gap)
-            tag
-          }
-          words
-        }
-      } else {
-        HStack(spacing: Tokens.ActionCard.gap) {
-          tile
-          words
-          tag
-        }
+    // As tall as its tallest state from the start: a card that shrank once pressed would bring the
+    // card below it, ready to be held, under the finger.
+    ZStack(alignment: .leading) {
+      ForEach(ActionCard.Phase.allCases, id: \.self) { other in
+        row(other) { Color.clear.frame(width: tileSide, height: tileSide) }.hidden()
       }
+      row(phase) { tile }
     }
     .padding(.leading, Tokens.ActionCard.leading)
     .padding(.trailing, Tokens.ActionCard.trailing)
@@ -300,10 +288,32 @@ private struct ActionCardFace: View {
     .onHover { hovered = $0 }
   }
 
+  /// The card's words in `phase` with the tile and the tag. At accessibility text sizes the two take
+  /// a row of their own above the words, so the title and the line get the card's whole width and
+  /// break only between words.
+  @ViewBuilder private func row(_ phase: ActionCard.Phase, @ViewBuilder tile: () -> some View) -> some View {
+    if typeSize.isAccessibilitySize {
+      VStack(alignment: .leading, spacing: Tokens.ActionCard.gap) {
+        HStack(spacing: Tokens.ActionCard.gap) {
+          tile()
+          Spacer(minLength: Tokens.ActionCard.gap)
+          tag(phase)
+        }
+        words(phase)
+      }
+    } else {
+      HStack(spacing: Tokens.ActionCard.gap) {
+        tile()
+        words(phase)
+        tag(phase)
+      }
+    }
+  }
+
   /// The title over the line on what the command does.
-  private var words: some View {
+  private func words(_ phase: ActionCard.Phase) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-      title.fixedSize(horizontal: false, vertical: true)
+      title(phase).fixedSize(horizontal: false, vertical: true)
       content.line(in: phase)
         .font(Tokens.ActionCard.consequence)
         .foregroundStyle(Palette.textSecondary)
@@ -315,7 +325,7 @@ private struct ActionCardFace: View {
   }
 
   /// HOLD at the trailing end of a card that is ready to be held.
-  @ViewBuilder private var tag: some View {
+  @ViewBuilder private func tag(_ phase: ActionCard.Phase) -> some View {
     if content.showsHold(in: phase) {
       Text(ButtonText.hold)
         .font(Tokens.Typography.badge)
@@ -325,7 +335,7 @@ private struct ActionCardFace: View {
     }
   }
 
-  private var title: some View {
+  private func title(_ phase: ActionCard.Phase) -> some View {
     content.title(in: phase)
       .font(Tokens.ActionCard.title)
       .foregroundStyle(Palette.textPrimary)
