@@ -1182,6 +1182,8 @@ private struct PositionDetail: View {
         }
         .font(Tokens.PositionChart.resultFont)
         .contentTransition(.numericText())
+        // Whole beside the close's steps, whose words wrap: a cut amount is a wrong one.
+        .fixedSize()
         .hint(L10n.Position.unrealized)
       }
       Spacer(minLength: Tokens.Space.s)
