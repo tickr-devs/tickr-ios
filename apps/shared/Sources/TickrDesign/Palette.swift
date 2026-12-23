@@ -121,10 +121,10 @@ public enum Palette {
   public static let candleDown = seriesATR
   /// VWAP line.
   public static let seriesVWAP = warning
-  /// Fast EMA line.
-  public static let seriesFastEMA = accent
+  /// Fast EMA line: violet, apart from the rising candles' green.
+  public static let seriesFastEMA = highlight
   /// Slow EMA line.
-  public static let seriesSlowEMA = highlight
+  public static let seriesSlowEMA = accent
   /// ATR line and its label.
   public static let seriesATR = Color(Swatch.seriesATR)
   public static let seriesATRText = Color(Swatch.seriesATRText)

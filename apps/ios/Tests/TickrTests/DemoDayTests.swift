@@ -4,6 +4,7 @@ import Testing
 @testable import Tickr
 import TickrDesign
 import TickrKit
+import TickrScreens
 
 /// The "Demo day" switch on the phone: the address and the sign-in never change, requests go to
 /// the demo day the app carries (never the network, no token), and off is the bot with the sign-in.
@@ -210,6 +211,29 @@ import TickrKit
     #expect(lines.panes.isEmpty)
     #expect(lines.volume)
   }
+
+  /// A phone's folded and unfolded charts read the same choices: the phone's own set until one is
+  /// made, then what was chosen in either layout.
+  @Test func linesAreKeptForBothLayouts() throws {
+    let suite = "chart-lines-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    ChartKeys.registerDefaults(phone: true, in: defaults)
+    #expect(CandleChart.Lines(kept: defaults) == CandleChart.Lines())
+    #expect(!defaults.bool(forKey: ChartKeys.rsi))
+    // Chosen on the unfolded screen.
+    defaults.set(true, forKey: ChartKeys.rsi)
+    var lines = CandleChart.Lines(kept: defaults)
+    #expect(lines.panes == [.rsi])
+    // Chosen on the folded one.
+    lines.vwap = false
+    lines.kind = .bars
+    lines.keep(in: defaults)
+    #expect(!defaults.bool(forKey: ChartKeys.vwap))
+    #expect(defaults.bool(forKey: ChartKeys.fastEMA))
+    #expect(defaults.string(forKey: ChartKeys.style) == ChartKind.bars.rawValue)
+    #expect(CandleChart.Lines(kept: defaults) == lines)
+  }
 }
 
 /// The answers of one test's `ChartReadStub`: GET /chart reads get `answer`; reads of an older
@@ -289,6 +313,26 @@ struct ChartReadStub: APITransport {
     #expect(chart.rangeChart != nil)
     chart.choose(period: .month)
     #expect(chart.rangeChart == nil, "Month kept Week's candles")
+  }
+
+  @Test("Another symbol takes the last one's candles off at once, before its own are read")
+  func candlesStayWithTheirSymbol() async throws {
+    try answer(ChartAnswers.okStatus, "bars-v1.json")
+    let chart = ChartModel()
+    chart.selectedDay = try WireDate("2026-11-16")
+    chart.symbol = Self.symbol
+    await chart.reloadBars(Self.address)
+    #expect(chart.series != nil && chart.holdsDayBars)
+    chart.symbol = ChartOlderPagesTests.otherSymbol
+    #expect(chart.series == nil && !chart.holdsDayBars, "one symbol's candles under another's name")
+    try answer(ChartAnswers.unavailable, "error-v1.json")
+    await chart.show(symbol: ChartOlderPagesTests.otherSymbol, from: Self.address)
+    #expect(chart.series == nil && chart.barsFailure != nil)
+    // The failure stands in the chart's place only: the next reload takes it off.
+    #expect(chart.phase == .idle)
+    try answer(ChartAnswers.okStatus, "bars-v1.json")
+    await chart.show(symbol: Self.symbol, from: Self.address)
+    #expect(chart.series != nil && chart.barsFailure == nil)
   }
 
   @Test("The minutes chosen last stay through the longer periods")
