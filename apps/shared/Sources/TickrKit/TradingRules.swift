@@ -147,7 +147,7 @@ public struct TradingRules: Sendable {
     let thousands = rest.prefix { $0.count == thousandDigits }
     let cents = rest.dropFirst(thousands.count)
     guard cents.count <= 1, cents.allSatisfy({ $0.count <= centDigits }),
-      thousands.isEmpty || first.count <= thousandDigits else { return nil }
+      thousands.isEmpty || (first.count <= thousandDigits && !first.hasPrefix(noDollars)) else { return nil }
     return decimal(first + thousands.joined())
   }
 
@@ -221,6 +221,8 @@ extension TradingRules {
   /// What may stand before thousands or cents in a typed amount.
   static let marks: Set<Character> = [".", ","]
   private static let thousandDigits = 3
+  /// What no amount in thousands starts with ("0.500" is half a dollar).
+  private static let noDollars = "0"
   private static let centDigits = 2
   /// Dollars a weekly limit starts at when it is turned on.
   static let weekStartsAt: Decimal = 1000
