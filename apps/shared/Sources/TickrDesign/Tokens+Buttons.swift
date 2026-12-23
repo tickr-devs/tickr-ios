@@ -30,6 +30,9 @@ public extension Tokens {
     public static let aimSeconds = 1.5
     /// How far apart two moves of the cards can be and still be one scroll gliding on, in seconds.
     public static let glideSeconds = 0.1
+    /// How far up or down, in points, a finger that scrolls goes between two moves that count: a
+    /// finger that rests shifts by less.
+    public static let scrollStep: CGFloat = 2
     /// How long nobody must touch the place of a finished hold before another card standing there
     /// can be pressed, in seconds: longer than the pauses of a finger that repeats the hold.
     public static let repeatSeconds = 4.0
