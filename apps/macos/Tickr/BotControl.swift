@@ -175,10 +175,10 @@ enum BotAction: Identifiable, Equatable {
   }
 }
 
-/// Where a bot command was pressed: the main window, Settings or the menu-bar panel. Each presents only
+/// Where a bot command was pressed: the main window or the menu-bar panel. Each presents only
 /// its own questions, so one press never asks twice.
 enum CommandPlace: Sendable, Hashable {
-  case window, settings, menuBar
+  case window, menuBar
 }
 
 /// A bot command waiting for the operator's yes (`AppModel.confirming`). Each press asks anew:
