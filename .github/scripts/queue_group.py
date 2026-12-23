@@ -114,22 +114,26 @@ class Queue:
         self.app_entries: dict[str, bool] = {}
         self.final: dict[str, str] = {}
 
-    def fetch(self) -> list[str]:
-        """The queue's commits in order, without the entries that touch no app; none when this
-        entry itself has left the queue."""
+    def others(self) -> list[str] | None:
+        """The other entries ahead of and behind this one that touch an app, in the queue's order;
+        None when this entry itself has left the queue."""
         run("git", "fetch", "--quiet", "--prune", "origin", f"+{QUEUE_REFS}:{LOCAL_REFS}/*",
             "+refs/heads/main:refs/remotes/origin/main")
         commits = run("git", "for-each-ref", "--format=%(objectname)", LOCAL_REFS).split()
         if self.head not in commits:
-            return []
+            return None
         related = [c for c in commits if contains(c, self.head) or contains(self.head, c)]
         related.sort(key=lambda c: int(run("git", "rev-list", "--count", c)))
-        return [c for c in related if self.is_app_entry(c)]
+        return [c for n, c in enumerate(related)
+                if c != self.head and self.is_app_entry(c, related[:n])]
 
-    def is_app_entry(self, commit: str) -> bool:
+    def is_app_entry(self, commit: str, ahead: list[str]) -> bool:
+        """`ahead`: the entries before it, nearest last. Its own change begins at the nearest one it
+        holds, or at main, so an entry may have any number of commits."""
         if commit not in self.app_entries:
-            # An entry is one commit on the one ahead of it (the queue squashes).
-            self.app_entries[commit] = any(touched(f"{commit}^", commit).values())
+            base = next((c for c in reversed(ahead) if contains(commit, c)), None)
+            base = base or run("git", "merge-base", "origin/main", commit).strip()
+            self.app_entries[commit] = any(touched(base, commit).values())
         return self.app_entries[commit]
 
     def entry(self, commit: str) -> Entry:
@@ -145,13 +149,13 @@ class Queue:
 
     def later(self) -> list[Entry] | None:
         """The app entries behind this one, nearest first; None when it has left the queue."""
-        commits = self.fetch()
-        if not commits:
+        commits = self.others()
+        if commits is None:
             return None
-        return [self.entry(c) for c in commits if c != self.head and contains(c, self.head)]
+        return [self.entry(c) for c in commits if contains(c, self.head)]
 
     def ahead(self) -> Entry | None:
-        commits = [c for c in self.fetch() if c != self.head and contains(self.head, c)
+        commits = [c for c in self.others() or [] if contains(self.head, c)
                    and not contains("origin/main", c)]
         return self.entry(commits[-1]) if commits else None
 

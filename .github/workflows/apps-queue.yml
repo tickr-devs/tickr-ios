@@ -12,7 +12,6 @@ name: apps-queue
 on:
   merge_group:
 permissions:
-  actions: read
   contents: read
 jobs:
   changes:
@@ -40,6 +39,9 @@ jobs:
     if: ${{ needs.changes.outputs.macos == 'true' || needs.changes.outputs.ios == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 65
+    permissions:
+      actions: read
+      contents: read
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
       macos: ${{ steps.plan.outputs.macos }}
@@ -89,6 +91,9 @@ jobs:
     if: ${{ !cancelled() && needs.apps.result == 'failure' && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 65
+    permissions:
+      actions: read
+      contents: read
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}

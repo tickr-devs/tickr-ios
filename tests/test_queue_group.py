@@ -101,10 +101,10 @@ class FakeQueue:
         self.git(self.origin, "commit", "-q", "-m", path)
         return self.git(self.origin, "rev-parse", "HEAD")
 
-    def enter(self, number, path, job=None):
-        """An entry behind the ones already there, as the queue makes it."""
+    def enter(self, number, *paths, job=None):
+        """An entry behind the ones already there, with one commit for each path."""
         self.git(self.origin, "checkout", "-q", "-B", "work", self.last())
-        sha = self.commit(path)
+        sha = [self.commit(path) for path in paths][-1]
         self.git(self.origin, "branch", f"gh-readonly-queue/main/pr-{number}-{self.main}", sha)
         self.git(self.origin, "checkout", "-q", "main")
         self.jobs[sha] = job
@@ -157,7 +157,7 @@ def test_the_last_entry_builds_what_all_of_them_touch(queue, monkeypatch, capsys
 
 def test_an_entry_ahead_takes_the_result_of_the_last(queue, monkeypatch, capsys):
     first = queue.enter(1, "apps/ios/a.swift")
-    last = queue.enter(2, "apps/ios/b.swift", RUNNING)
+    last = queue.enter(2, "apps/ios/b.swift", job=RUNNING)
     play(monkeypatch, nothing_happens, lambda: queue.jobs.update({last: ended("success")}))
     queue_group.plan(first)
     assert answers(capsys)["mode"] == "covered"
@@ -165,7 +165,7 @@ def test_an_entry_ahead_takes_the_result_of_the_last(queue, monkeypatch, capsys)
 
 def test_an_entry_builds_itself_after_the_shared_build_failed(queue, monkeypatch, capsys):
     first = queue.enter(1, "apps/ios/a.swift")
-    last = queue.enter(2, "apps/macos/Launch/b.swift", RUNNING)
+    last = queue.enter(2, "apps/macos/Launch/b.swift", job=RUNNING)
     play(monkeypatch, nothing_happens, lambda: queue.jobs.update({last: ended("failure")}))
     queue_group.plan(first)
     assert answers(capsys) == {"mode": "build", "macos": "false", "ios": "true"}
@@ -179,17 +179,46 @@ def test_an_entry_does_not_wait_for_one_that_builds_nothing(queue, monkeypatch, 
     assert answers(capsys)["mode"] == "build"
 
 
+def test_an_entry_of_several_commits_is_judged_by_all_of_them(queue, monkeypatch, capsys):
+    first = queue.enter(1, "apps/ios/a.swift", "docs/a.md")
+    last = queue.enter(2, "apps/ios/b.swift", "docs/b.md", job=RUNNING)
+    play(monkeypatch, nothing_happens, lambda: queue.jobs.update({last: ended("success")}))
+    queue_group.plan(first)
+    assert answers(capsys)["mode"] == "covered"
+
+
+def test_the_last_entry_of_several_commits_builds(queue, monkeypatch, capsys):
+    only = queue.enter(1, "apps/ios/a.swift", "docs/a.md")
+    play(monkeypatch, nothing_happens)
+    queue_group.plan(only)
+    assert answers(capsys) == {"mode": "build", "macos": "false", "ios": "true"}
+
+
+def test_a_failure_waits_for_an_entry_of_several_commits_ahead(queue, monkeypatch):
+    first = queue.enter(1, "apps/ios/a.swift", "docs/a.md", job=RUNNING)
+    last = queue.enter(2, "apps/ios/b.swift", job=ended("failure"))
+    waits = []
+
+    def ahead_passes():
+        waits.append(1)
+        queue.jobs[first] = ended("success")
+
+    play(monkeypatch, ahead_passes)
+    queue_group.settle(last)
+    assert waits == [1]
+
+
 def test_an_entry_that_left_the_queue_asks_for_no_machine(queue, monkeypatch, capsys):
     first = queue.enter(1, "apps/ios/a.swift")
-    queue.enter(2, "apps/ios/b.swift", RUNNING)
+    queue.enter(2, "apps/ios/b.swift", job=RUNNING)
     play(monkeypatch, nothing_happens, lambda: queue.leave(1))
     queue_group.plan(first)
     assert answers(capsys) == {"mode": "gone"}
 
 
 def test_a_failure_waits_for_the_entry_ahead(queue, monkeypatch):
-    first = queue.enter(1, "apps/ios/a.swift", RUNNING)
-    last = queue.enter(2, "apps/ios/b.swift", ended("failure"))
+    first = queue.enter(1, "apps/ios/a.swift", job=RUNNING)
+    last = queue.enter(2, "apps/ios/b.swift", job=ended("failure"))
     waits = []
 
     def ahead_passes():
@@ -202,7 +231,7 @@ def test_a_failure_waits_for_the_entry_ahead(queue, monkeypatch):
 
 
 def test_the_first_entry_reports_its_failure_at_once(queue, monkeypatch):
-    first = queue.enter(1, "apps/ios/a.swift", ended("failure"))
-    queue.enter(2, "apps/ios/b.swift", ended("failure"))
+    first = queue.enter(1, "apps/ios/a.swift", job=ended("failure"))
+    queue.enter(2, "apps/ios/b.swift", job=ended("failure"))
     play(monkeypatch)
     queue_group.settle(first)
