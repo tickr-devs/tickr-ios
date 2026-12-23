@@ -9,4 +9,10 @@ extension DecisionV1 {
     let passed = checks.indices.filter { checks[$0].passed }
     return failed + [checks.count] + passed
   }
+
+  /// The checks alone in that order, the failed ones first: in a list longer than its card a failed
+  /// check otherwise waits under the ones that passed.
+  public var checksWhyFirst: [CheckV1] {
+    explainLines.filter(checks.indices.contains).map { checks[$0] }
+  }
 }

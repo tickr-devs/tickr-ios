@@ -1,8 +1,9 @@
 name: mac-machine
 # Asks again for a macOS machine that GitHub never gave. When no `xcode-27` runner is free for about
 # 15 minutes, GitHub cancels the waiting job before its first step: nothing was built or tested, yet
-# the pull request stays red or leaves the merge queue. This workflow then starts that job again
-# (pull request) or puts the approved pull request back in the queue (merge queue).
+# a run started by hand on a branch stays red, or the pull request leaves the merge queue. This
+# workflow then starts that job again (branch) or puts the approved pull request back in the queue
+# (merge queue).
 #
 # Here it acts only when the macOS job ran no step AND carries GitHub's own note that no runner took
 # it. Any other failure in the run is final.
@@ -31,7 +32,7 @@ defaults:
 env:
   GH_REPO: ${{ github.repository }}
   GH_TOKEN: ${{ github.token }}
-  # How many times in all a machine is asked for, for one pull request run or for one pull request
+  # How many times in all a machine is asked for, for one run on a branch or for one pull request
   # in the queue within QUEUE_HOURS. Then a person looks at it.
   MOST_REQUESTS: 6
   QUEUE_HOURS: 6
@@ -39,7 +40,7 @@ jobs:
   look:
     if: >-
       ${{ contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
-      && contains(fromJSON('["pull_request", "merge_group"]'), github.event.workflow_run.event)
+      && contains(fromJSON('["workflow_dispatch", "merge_group"]'), github.event.workflow_run.event)
       && github.event.workflow_run.head_repository.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -151,7 +152,7 @@ jobs:
     needs: look
     if: >-
       ${{ needs.look.outputs.no-machine == 'true'
-      && github.event.workflow_run.event == 'pull_request' }}
+      && github.event.workflow_run.event == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -171,7 +172,7 @@ jobs:
           fi
           open=$(gh api -X GET "repos/$GH_REPO/pulls" -f state=open \
             -f head="${GH_REPO%%/*}:$HEAD_BRANCH" \
-            | jq --arg sha "$HEAD_SHA" 'any(.[]; .head.sha == $sha and (.draft | not))')
+            | jq --arg sha "$HEAD_SHA" 'any(.[]; .head.sha == $sha)')
           if [ "$open" != true ]; then
             echo "no open pull request has this commit as its head any more"
             exit 0
