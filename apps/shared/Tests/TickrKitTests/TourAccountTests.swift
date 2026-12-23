@@ -12,18 +12,22 @@ private final class OnboardingAnswers: APITransport {
   private struct State {
     var seen: Bool
     var asked: [String] = []
+    var held: Bool
   }
 
   private let state: Mutex<State>
   private let status: Int
-  private let delay: Duration
+  /// How often a held answer looks whether it may go.
+  private static let heldPause = Duration.milliseconds(5)
 
-  /// `status` other than 200 refuses every request; `delay` comes before each answer.
-  init(seen: Bool, status: Int = 200, delay: Duration = .zero) {
-    state = Mutex(State(seen: seen))
+  /// `status` other than 200 refuses every request; `held` answers wait for `release()`.
+  init(seen: Bool, status: Int = 200, held: Bool = false) {
+    state = Mutex(State(seen: seen, held: held))
     self.status = status
-    self.delay = delay
   }
+
+  /// The held answers go out now: a slow bot by the test's word, not by a clock a busy machine outruns.
+  func release() { state.withLock { $0.held = false } }
 
   /// "GET /account/onboarding", in the order asked.
   var asked: [String] { state.withLock { $0.asked } }
@@ -31,7 +35,7 @@ private final class OnboardingAnswers: APITransport {
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     let url = try #require(request.url)
     let method = try #require(request.httpMethod)
-    try await Task.sleep(for: delay)
+    while state.withLock({ $0.held }) { try await Task.sleep(for: Self.heldPause) }
     let seen = state.withLock { state in
       state.asked.append("\(method) \(url.path())")
       if method == APIClient.post { state.seen = true }
@@ -63,10 +67,9 @@ private final class SignedIn {
   /// How often, and how long apart, a test looks for what it waits for.
   static let tries = 100
   static let pauseMilliseconds = 20
-  /// A wait no answer of a test outlasts, and one that every slow answer does.
+  /// A wait no answer of a test outlasts, and one that every held answer does.
   static let longWait = 60.0
   static let shortWait = 0.05
-  static let slowMilliseconds = 500
 
   private static let account = "one@example.com"
   private static let otherAccount = "two@example.com"
@@ -119,12 +122,13 @@ private final class SignedIn {
   }
 
   @Test func aSlowAnswerDoesNotHoldTheTourAndEndsNothing() async throws {
-    let answers = OnboardingAnswers(seen: true, delay: .milliseconds(Self.slowMilliseconds))
+    let answers = OnboardingAnswers(seen: true, held: true)
     serve(answers)
     let tour = try tour()
     #expect(TourAccount.screensShown(bot, tour: tour, waitSeconds: Self.shortWait))
     try await wait { tour.running }
     #expect(tour.running && answers.asked.isEmpty)
+    answers.release()
     try await wait { tour.seen }
     #expect(tour.seen && tour.running)
     #expect(tour.endings == 0)
@@ -217,12 +221,13 @@ private final class SignedIn {
   }
 
   @Test func anAnswerAboutTheLastAccountSaysNothingAboutTheNext() async throws {
-    let answers = OnboardingAnswers(seen: true, delay: .milliseconds(Self.slowMilliseconds))
+    let answers = OnboardingAnswers(seen: true, held: true)
     serve(answers)
     let signedIn = SignedIn(Self.account)
     let tour = Tour(enabled: true, defaults: try device()) { signedIn.account }
     #expect(TourAccount.screensShown(bot, tour: tour, waitSeconds: Self.longWait))
     signedIn.next(Self.otherAccount)
+    answers.release()
     try await wait { tour.running }
     #expect(answers.asked == [Self.read])
     #expect(!tour.seen && tour.endings == 0)
