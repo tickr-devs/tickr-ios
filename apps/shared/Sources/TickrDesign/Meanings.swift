@@ -159,13 +159,13 @@ extension Headline {
 }
 
 extension EntryGate {
-  /// The gate badge's tone beside the headline: open in profit (green), paused in warning
-  /// (amber), closed neutral grey (mockup v109: a setting, not a fault).
+  /// The gate badge's tone beside the headline: open in profit (green), paused and blocked in
+  /// warning (amber), waiting and closed neutral grey (an ordinary state and a setting, not a fault).
   public var tone: Tone {
     switch self {
     case .open: return .profit
-    case .paused: return .warning
-    case .closed: return .neutral
+    case .paused, .blocked: return .warning
+    case .waiting, .closed: return .neutral
     }
   }
 

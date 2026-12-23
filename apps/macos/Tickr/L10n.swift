@@ -2409,7 +2409,7 @@ enum L10n {
     }
     /// Loss card pill: entries wait for an ordinary reason that passes on its own.
     static var entriesWaiting: LocalizedStringResource {
-      LocalizedStringResource("risk.entriesWaiting", defaultValue: "Entries wait", bundle: L10n.bundle)
+      LocalizedStringResource("risk.entriesWaiting", defaultValue: "No new entries", bundle: L10n.bundle)
     }
     /// Loss card pill: entries are blocked for a reason to look at.
     static var entriesBlocked: LocalizedStringResource {
