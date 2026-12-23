@@ -139,7 +139,8 @@ final class LayoutSweepUITests: XCTestCase {
         XCTFail("no tab bar in landscape (\(prefix))")
         return
       }
-      tapLowEdge(tab, prefix)
+      // The whole-screen chart hides the tab bar: its symbol says that the tap opened it.
+      tapLowEdge(tab, prefix, opens: index == Self.chartTab ? app.buttons[Self.chartSymbol].firstMatch : nil)
       sleep(Self.settle)
       capture(app, "\(prefix)-landscape-tab\(index)")
     }
@@ -155,12 +156,17 @@ final class LayoutSweepUITests: XCTestCase {
   }
 
   /// Taps a tab in its lowest part, which lies in the home indicator's strip: the whole height of the
-  /// bar takes touches there too. Fails if the tab is not chosen by it.
-  private func tapLowEdge(_ tab: XCUIElement, _ prefix: String) {
+  /// bar takes touches there too. Fails if the tap does not choose the tab, or does not bring
+  /// `screen` where the tab opens one without the bar.
+  private func tapLowEdge(_ tab: XCUIElement, _ prefix: String, opens screen: XCUIElement? = nil) {
+    let name = tab.identifier
     tab.coordinate(withNormalizedOffset: Self.lowEdge).tap()
-    let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: tab)
-    XCTAssertEqual(XCTWaiter.wait(for: [chosen], timeout: Self.wait), .completed,
-      "\(tab.identifier) took no touch at its lower edge (\(prefix))")
+    let opened = if let screen {
+      screen.waitForExistence(timeout: Self.wait)
+    } else {
+      tab.wait(for: \.isSelected, toEqual: true, timeout: Self.wait)
+    }
+    XCTAssertTrue(opened, "\(name) took no touch at its lower edge (\(prefix))")
   }
 
   /// Closes the open card sheet with its X; fails if the X is missing or the sheet stays (the
