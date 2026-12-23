@@ -87,14 +87,15 @@ enum Format {
   /// "updated 3 s ago": the API's age of the status document when it was read at `readAt`, plus
   /// the time since then up to `now` (this device's clock), so it keeps counting while no read
   /// answers. `stale`: whether an old status says so ("· stale"), as the bot marked it or once the
-  /// reads fail (`failed`); not while the bot rests by its schedule, when an old status is expected.
+  /// reads fail (`failed`); not while the bot rests by its schedule or said it stopped, when an old
+  /// status is expected.
   static func age(
     _ response: StatusResponseV1?, readAt: Date?, now: Date, stale: Bool = true, failed: Bool = false
   ) -> LocalizedStringResource {
     guard let response, let age = response.ageSeconds, let readAt else { return L10n.Age.none }
     let since = max(0, Int(now.timeIntervalSince(readAt)))
     let text = Elapsed.text(seconds: NSDecimalNumber(decimal: age.value).intValue + since)
-    return stale && (response.stale || failed) ? L10n.Age.stale(text) : L10n.Age.updated(text)
+    return stale && (response.silent || failed) ? L10n.Age.stale(text) : L10n.Age.updated(text)
   }
 }
 
