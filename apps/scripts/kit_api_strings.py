@@ -426,8 +426,8 @@ for code, en, es in [
     ),
     (
         "operator-hold",
-        "Daily reminder: you stopped the bot or paused entries",
-        "Recordatorio diario: detuviste el bot o pausaste las entradas",
+        "Daily reminder: the bot is stopped or entries are paused",
+        "Recordatorio diario: el bot está detenido o las entradas están en pausa",
     ),
 ]:
     add("alert_" + code, "kit.alert." + code, en, es, AK + code)
