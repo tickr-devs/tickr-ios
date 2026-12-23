@@ -26252,6 +26252,24 @@
         }
       }
     },
+    "kit.waitingOtherTrades" : {
+      "comment" : "Why entries are blocked: model_version_open, without its symbols",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for other trades to close."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A la espera de que se cierren otras operaciones."
+          }
+        }
+      }
+    },
     "kit.watching.aboveTrigger" : {
       "extractionState" : "manual",
       "localizations" : {

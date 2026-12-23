@@ -22,13 +22,14 @@ public enum ApiText {
   }
 
   /// An entry block's cause code (`EntryBlock.cause`: a block code or the fence that blocks) in
-  /// words; nil for a code this app does not know, or when `params` lacks the value its
-  /// sentence names.
+  /// words; nil only for a code this app does not know. Without the symbols its sentence names
+  /// (a Live Activity carries the code alone) the sentence leaves them out.
   public static func blockCause(_ cause: String, params: [String: String] = [:]) -> String? {
     if let code = BlockCode(rawValue: cause) {
       let words = String(localized: code.title)
       guard words.contains(symbolsToken) else { return words }
-      return params[symbolsParam].map { words.replacing(symbolsToken, with: $0) }
+      guard let symbols = params[symbolsParam] else { return String(localized: L10n.waitingOtherTrades) }
+      return words.replacing(symbolsToken, with: symbols)
     }
     if let kind = FenceKind(rawValue: cause) { return String(localized: kind.title) }
     return nil

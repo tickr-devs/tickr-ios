@@ -4,7 +4,7 @@ import Foundation
 // (docs/api.md in the bot's repository).
 
 /// Live trading of one environment. A state from a newer bot reads as `other`.
-public enum LiveState: String, Codable, Sendable {
+public enum LiveState: String, FallbackDecodable {
   case off
   /// Turned on; the bot moves there once no paper trade is open.
   case starting
@@ -15,15 +15,12 @@ public enum LiveState: String, Codable, Sendable {
   case turningOff = "turning_off"
   case other
 
-  public init(from decoder: Decoder) throws {
-    let raw = try decoder.singleValueContainer().decode(String.self)
-    self = Self(rawValue: raw) ?? .other
-  }
+  public static let fallback = Self.other
 }
 
 /// What a live trading confirmation is for. A purpose from a newer bot reads as `other`, which
 /// this app never signs.
-public enum LiveConfirms: String, Codable, Sendable {
+public enum LiveConfirms: String, FallbackDecodable {
   case liveOn = "live_on"
   /// Changed limits, which stopped new trades.
   case limits
@@ -31,10 +28,7 @@ public enum LiveConfirms: String, Codable, Sendable {
   case nextLimits = "next_limits"
   case other
 
-  public init(from decoder: Decoder) throws {
-    let raw = try decoder.singleValueContainer().decode(String.self)
-    self = Self(rawValue: raw) ?? .other
-  }
+  public static let fallback = Self.other
 }
 
 /// The money limits a confirmation covers.

@@ -104,6 +104,14 @@ for code, en, es in [
     ),
 ]:
     add("block_" + code, "kit.block." + code, en, es, B + code)
+# the same cause where the bot sends no values (the Live Activity carries the code alone)
+add(
+    "waiting_other_trades",
+    "kit.waitingOtherTrades",
+    "Waiting for other trades to close.",
+    "A la espera de que se cierren otras operaciones.",
+    B + "model_version_open, without its symbols",
+)
 
 # fence kinds (entry_block.cause uses them with "_" for "-")
 F = "A fence (a block on new entries): "
