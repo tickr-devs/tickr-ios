@@ -26,6 +26,11 @@ public final class CommandDesk {
   @ObservationIgnored private var shown: [CommandPress: Int] = [:]
   /// Commands whose outcome their card tells, by id.
   @ObservationIgnored private var told: Set<String> = []
+  /// Commands sent from this app whose outcome no status told yet: id → name. Here, not in a model:
+  /// a Duo folded or an iPad window resized meanwhile reads on with the other layout's model.
+  @ObservationIgnored private var awaited: [String: String] = [:]
+  /// The bot these commands went to (`use(_:)`); nil until the first read.
+  @ObservationIgnored private var server: URL?
   @ObservationIgnored private var doneClear: Task<Void, Never>?
 
   nonisolated public init() {}
@@ -257,9 +262,30 @@ public final class CommandDesk {
 
   public func read(_ system: SystemV1) { take(follow.read(system)) }
 
-  /// The app switched to another bot.
-  public func forget() {
+  /// The command `id`, sent as `title`, waits for its outcome (`outcomes(in:)`).
+  public func awaits(_ id: String, title: String) { awaited[id] = title }
+
+  /// The outcomes in `status` that a notice has to say, each once, whichever model reads them first.
+  /// A card on screen says its own, and a stop's record only says that the bot took it.
+  public func outcomes(in status: StatusV1?) -> [(title: String, record: CommandRecord)] {
+    (status?.recentCommands ?? []).compactMap { record in
+      guard let title = awaited.removeValue(forKey: record.commandId), !tells(record.commandId),
+        record.kind != .stopBot || record.outcome == .refused else { return nil }
+      return (title, record)
+    }
+  }
+
+  /// A model reads the bot at `server`. Another one forgets what was sent to the bot before; the
+  /// same one keeps it, so the other layout's model that joins goes on with it (`CommandKeyStore.use`).
+  public func use(_ server: URL?) {
+    guard server != self.server else { return }
+    self.server = server
+    forget()
+  }
+
+  private func forget() {
     follow.forget()
+    awaited = [:]
     notes = [:]
     room = nil
     told = []
