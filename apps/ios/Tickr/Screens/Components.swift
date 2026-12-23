@@ -410,8 +410,8 @@ extension View {
       .modifier(TabTourRoom(tab: tab))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
       // Only the bar's room and that edge: the bar itself reaches into the home indicator's strip,
-      // where nothing drawn in this inset gets a touch. The copy marks nothing for the tour.
-      .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar(fromEdge: false).hidden().environment(\.prewarming, true) }
+      // where nothing drawn in this inset gets a touch.
+      .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar(fromEdge: false).hidden() }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
       .contentMargins(.bottom, Tokens.Space.l, for: .scrollContent)
@@ -577,7 +577,8 @@ struct TickrTabBar: View {
   static let compactBottomGap: CGFloat = 4
 
   @Environment(AppModel.self) private var model
-  /// Laid out down to the screen's edge; false where it stands above the home indicator's strip.
+  /// Laid out down to the screen's edge, the bar a person sees; false for the hidden copy that keeps
+  /// its room above the home indicator's strip and is nothing for the tour to point at.
   let fromEdge: Bool
 
   @Environment(\.screenBottomInset) private var bottomInset
@@ -652,7 +653,7 @@ struct TickrTabBar: View {
     }
     .accessibilityAddTraits(selected ? [.isSelected] : [])
     .accessibilityIdentifier(tab.identifier)
-    .background { if let screen = tab.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
+    .background { if fromEdge, let screen = tab.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
   }
 }
 
