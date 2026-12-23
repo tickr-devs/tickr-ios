@@ -72,7 +72,7 @@ struct SettingsView: View {
     .task(id: model.endpoint) { await model.followJobs() }
     .onChange(of: tour.step, initial: true) { old, step in
       switch step {
-      case .settings: tab = .trading
+      case .settings: tab = .environment
       case .alerts: tab = .notifications
       default:
         // The tour left its Settings tips: the window it opened for them goes.
@@ -365,8 +365,6 @@ private struct TradingSettings: View {
         }
       }
       .fixedSize(horizontal: false, vertical: true)
-      // The tour's Settings tip lights the trading cards.
-      .tourTarget(.settings)
       Text(L10n.Settings.configFootnote)
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textQuaternary)
@@ -437,6 +435,8 @@ private struct EnvironmentSettings: View {
           EnvironmentBadge(ApiText.environment(raw), raw: raw, accessibilityLabel: ApiText.environmentLabel(raw))
         }
       }
+      // The tour's Settings tip lights the trading mode.
+      .tourTarget(.settings)
       if let status = model.status {
         let gate = status.tradingGate
         let entries = NewEntries.of(status)

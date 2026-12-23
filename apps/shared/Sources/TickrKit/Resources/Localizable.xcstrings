@@ -25116,13 +25116,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Live, broker key and limits"
+            "value" : "Paper or live trading"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Live, clave del bróker y límites"
+            "value" : "Trading simulado o real"
           }
         }
       }
@@ -25133,13 +25133,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn on live trading, check your broker key and see your limits."
+            "value" : "Live unlocks when every safety check passes."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Active el trading real, revise su clave del bróker y vea sus límites."
+            "value" : "El real se desbloquea cuando pasan todas las comprobaciones de seguridad."
           }
         }
       }
