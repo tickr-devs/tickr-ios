@@ -30,6 +30,10 @@ private struct IconButtonBody: View {
   let compact: Bool
   let filled: Bool
 
+  /// Largest text size the glyph grows to: the circle keeps its size, so a larger glyph would
+  /// reach past its edge.
+  static let largestGlyph = DynamicTypeSize.xxLarge
+
   var body: some View {
     let side = compact ? Tokens.Size.iconButtonCompact : Tokens.Size.iconButton
     let neutral = tone == .neutral
@@ -37,6 +41,7 @@ private struct IconButtonBody: View {
     configuration.label
       .labelStyle(.iconOnly)
       .font(compact ? Tokens.Typography.symbolCompact : Tokens.Typography.symbol)
+      .dynamicTypeSize(...Self.largestGlyph)
       .foregroundStyle(filled ? Palette.onAccent : neutral ? Palette.textPrimary : tone.text)
       .frame(width: side, height: side)
       .background(Circle().fill(filled
