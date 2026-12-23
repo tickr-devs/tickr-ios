@@ -140,6 +140,44 @@ import Testing
     #expect(allowed(5 + Tokens.Hold.repeatSeconds))
   }
 
+  @Test("An alert's answer on the held place waits for a pause or the limit; one beside it counts at once")
+  func alertAnswer() {
+    let holds = HoldGuard()
+    let pause = Tokens.Hold.repeatSeconds
+    let point = CGPoint(x: 40, y: 140)
+    #expect(!holds.repeatsHold(at: at(-3)), "nothing was held")
+    func tap(_ seconds: Double, _ point: CGPoint) -> Bool {
+      holds.fingerLanded(at: at(seconds), on: point)
+      holds.fingerLifted(at: at(seconds + 0.1))
+      return holds.repeatsHold(at: at(seconds + 0.1))
+    }
+    holds.fingerLanded(at: at(-2), on: point)
+    holds.held(close, in: Self.place, at: at(0))
+    holds.fingerLifted(at: at(1))
+    let away = Tokens.Hold.samePlace + 1
+    #expect(!tap(1.8, CGPoint(x: point.x + away, y: point.y)), "another button over the same card is meant")
+    #expect(!tap(1.8, CGPoint(x: point.x, y: point.y + away)))
+    for second in [1.9, 4.8, 6.9] {
+      #expect(tap(second, CGPoint(x: point.x + 30, y: point.y - 10)), "each try starts the pause anew")
+    }
+    #expect(!tap(1.1 + Tokens.Hold.repeatLimitSeconds, point), "whoever keeps choosing it gets through")
+    holds.held(close, in: Self.place, at: at(20))
+    #expect(!tap(20.1 + pause, point), "after the pause it is meant")
+  }
+
+  @Test("An alert's answer by a key right after the hold repeats it; after the pause it is meant")
+  func alertAnswerByKey() {
+    let holds = HoldGuard()
+    holds.held(close, in: Self.place, at: at(0))
+    #expect(holds.repeatsHold(at: at(1)))
+    holds.fingerLanded(at: at(2), on: CGPoint(x: 40, y: 140))
+    #expect(!holds.repeatsHold(at: at(2)), "a finger does not repeat a key")
+    holds.fingerLifted(at: at(2))
+    holds.held(close, in: Self.place, at: at(3))
+    #expect(holds.repeatsHold(at: at(4)))
+    #expect(!holds.repeatsHold(at: at(4 + Tokens.Hold.repeatSeconds)))
+  }
+
   @Test("A card that leaves after the system took the touch away was not held: the next card is free")
   func vanishesAfterACancel() {
     let holds = HoldGuard()
