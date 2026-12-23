@@ -284,12 +284,9 @@ private struct PositionDetail: View {
           // dated, never as a live result.
           let current = model.isCurrent(marks)
           VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
-            Text(verbatim: Money.signedUSD(marks.unrealized))
-              .font(Tokens.Typography.metric)
+            result(marks.unrealized)
               .foregroundStyle(current ? Palette.result(marks.unrealized) : Palette.textQuaternary)
               .contentTransition(.numericText())
-              // Whole on its line beside the entry facts, which wrap; under them it has the width.
-              .fixedSize(horizontal: !typeSize.stacksRows, vertical: true)
             Text(marks.resultR.map { (marks.isLive ? L10n.Positions.bidAndR : L10n.Positions.lastAndR)(
               Money.price(marks.last), Risk.text($0)) } ?? marks.priceText)
               .font(Tokens.Typography.annotation)
@@ -351,6 +348,22 @@ private struct PositionDetail: View {
     }
     // The held answer comes and goes with "I did not sell it" and "Ask again"; Close all moves with it.
     .animation(Tokens.Motion.standard, value: keptOpen.wrappedValue)
+  }
+
+  /// The open result, always whole on one line: beside the entry facts they wrap for it; under them,
+  /// at the largest text sizes, a long one ("+$233,331.84") takes the first size that fits.
+  @ViewBuilder
+  private func result(_ unrealized: Decimal) -> some View {
+    let figure = Text(verbatim: Money.signedUSD(unrealized))
+    if typeSize.stacksRows {
+      ViewThatFits(in: .horizontal) {
+        figure.font(Tokens.Typography.metric)
+        figure.font(Tokens.Typography.calloutMono.bold())
+        figure.font(Tokens.Typography.captionMono.bold())
+      }
+    } else {
+      figure.font(Tokens.Typography.metric).fixedSize()
+    }
   }
 
   /// "Did you sell it by hand?" over the held answer that closes the trade from the broker's fills.
