@@ -31,6 +31,9 @@ public extension Tokens {
     /// How long that wait can last at most once the other card stands there ready, in seconds,
     /// however often it is pressed: a person in an emergency gets through.
     public static let repeatLimitSeconds = 6.0
+    /// How far outside a card, in points, a touch can still reach it: iOS gives a touch between
+    /// two controls to the nearer one (at least 6 pt away on an iPhone; the rest is margin).
+    public static let touchReach: CGFloat = 20
     /// How far, in points, a finger or the pointer may move while holding before the hold is
     /// cancelled (a scroll then wins).
     public static let slop: CGFloat = 12
