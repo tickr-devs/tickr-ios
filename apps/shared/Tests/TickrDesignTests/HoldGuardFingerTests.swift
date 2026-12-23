@@ -53,4 +53,20 @@ import Testing
     holds.fingerCancelled()
     #expect(holds.finger(at: at(13.1)) == nil)
   }
+
+  @Test("An answer is away from the hold before it by where both fingers landed, not by the cards")
+  func answerAwayFromHold() {
+    let holds = HoldGuard()
+    let from = CGPoint(x: 200, y: 600)
+    holds.fingerLanded(at: at(-1), on: from)
+    holds.held(UUID(), in: CGRect(x: 0, y: 560, width: 400, height: 80), at: at(0))
+    #expect(!holds.landedAwayFromHold(), "the finger of the hold itself")
+    holds.fingerLifted(at: at(0.2))
+    holds.fingerLanded(at: at(1), on: CGPoint(x: from.x, y: from.y - Tokens.Hold.samePlace))
+    #expect(!holds.landedAwayFromHold())
+    holds.fingerLanded(at: at(2), on: CGPoint(x: from.x, y: from.y - Tokens.Hold.samePlace - 1))
+    #expect(holds.landedAwayFromHold())
+    holds.fingerCancelled()
+    #expect(!holds.landedAwayFromHold(), "no place is known")
+  }
 }

@@ -178,6 +178,14 @@ public final class HoldGuard {
     return true
   }
 
+  /// Whether the last finger landed after the last hold in `window`, and further from where that hold
+  /// had landed than a finger that repeats it (`Tokens.Hold.samePlace`). A key has no place.
+  func landedAwayFromHold(of window: ObjectIdentifier? = nil) -> Bool {
+    guard let last, last.window == window, let from = last.point,
+      let landing, landing.at > last.ended, let to = landing.point else { return false }
+    return hypot(to.x - from.x, to.y - from.y) > Tokens.Hold.samePlace
+  }
+
   /// Where a touch can land and still go to a card in `frame`.
   private static func reach(_ frame: CGRect) -> CGRect {
     frame.insetBy(dx: -Tokens.Hold.touchReach, dy: -Tokens.Hold.touchReach)
@@ -239,14 +247,14 @@ final class HoldPlace {
   /// Whether a press that begins now is meant for this card: the finger aimed at it (`CardAim`),
   /// and it repeats no hold of another (`HoldGuard.allows`). Judged by the moment the finger
   /// landed: inside a scrolling page the card learns of it a little later.
-  /// `takesRepeat`: the card does no more than the hold just before it asked, so a finger that
-  /// repeats that hold is welcome; it only has to land on the card once it stood there a moment.
-  func allows(takesRepeat: Bool = false) -> Bool {
+  /// An answer to the hold before it (`ActionCard.AfterHold`) has nothing to wait for unless the
+  /// finger may repeat that hold; it only has to land on the card once it stood there a moment.
+  func allows(_ afterHold: ActionCard.AfterHold = .waits) -> Bool {
     let now = Date.now
     let finger = holds.finger(at: now)
     let pressed = finger?.at ?? now
     let point = finger.flatMap { local?($0.point) }.map { CGPoint(x: frame.minX + $0.x, y: frame.minY + $0.y) }
-    if takesRepeat {
+    if afterHold == .welcomes || afterHold == .waitsAtTheFinger && holds.landedAwayFromHold(of: window) {
       return point.map(frame.contains) != false && pressed.timeIntervalSince(since) >= Tokens.Hold.settleSeconds
     }
     return aim.takes(point, in: frame, at: pressed)

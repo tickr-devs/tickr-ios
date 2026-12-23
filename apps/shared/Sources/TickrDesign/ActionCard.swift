@@ -33,10 +33,21 @@ public struct ActionCard: View {
     case ready, loading, done
   }
 
+  /// How the card treats a finger that may still repeat the hold just before it.
+  public enum AfterHold: Hashable, Sendable {
+    /// Another command: it waits where that hold was, until the finger paused (`HoldGuard.allows`).
+    case waits
+    /// An answer to the question that hold opened: it waits only for a finger that lands where the
+    /// hold had landed (`Tokens.Hold.samePlace`).
+    case waitsAtTheFinger
+    /// It does no more than that hold asked ("Leave open" after Stop): a repeat is welcome.
+    case welcomes
+  }
+
   let content: ActionCardContent
   let press: Press
   let phase: Phase
-  let takesRepeat: Bool
+  let afterHold: AfterHold
   let action: () -> Void
 
   /// - Parameters:
@@ -45,17 +56,16 @@ public struct ActionCard: View {
   ///   - consequence: one line on what it does, as "Positions stay at the broker with their stops".
   ///   - symbol: the SF Symbol on the tile.
   ///   - tone: the card's colour, by meaning (see the type's description).
-  ///   - takesRepeat: a tap card that only does what the hold just before it asked ("Leave open"
-  ///     after Stop): a finger that repeats that hold is taken at once.
+  ///   - afterHold: whether a finger that repeats the hold just before it may press this card.
   public init(
     _ title: Text, done: Text, consequence: Text, symbol: String, tone: Tone, press: Press = .tap,
-    phase: Phase = .ready, takesRepeat: Bool = false, action: @escaping () -> Void
+    phase: Phase = .ready, afterHold: AfterHold = .waits, action: @escaping () -> Void
   ) {
     content = ActionCardContent(title: title, done: done, consequence: consequence, symbol: symbol, tone: tone,
       held: press != .tap)
     self.press = press
     self.phase = phase
-    self.takesRepeat = takesRepeat
+    self.afterHold = afterHold
     self.action = action
   }
 
@@ -63,9 +73,9 @@ public struct ActionCard: View {
     Group {
       switch press {
       case .tap:
-        ActionCardTap(content: content, phase: phase, takesRepeat: takesRepeat, action: action)
+        ActionCardTap(content: content, phase: phase, afterHold: afterHold, action: action)
       case .hold(let seconds):
-        ActionCardHold(content: content, phase: phase, seconds: seconds, action: action)
+        ActionCardHold(content: content, phase: phase, seconds: seconds, afterHold: afterHold, action: action)
       }
     }
     // Sent, done or dimmed, the card still takes the touch and does nothing with it: a card that
@@ -147,6 +157,7 @@ private struct ActionCardHold: View {
   let content: ActionCardContent
   let phase: ActionCard.Phase
   let seconds: Double
+  let afterHold: ActionCard.AfterHold
   let action: () -> Void
 
   var body: some View {
@@ -195,7 +206,7 @@ private struct ActionCardHold: View {
   /// wash; held to its end the card shakes, so the person knows that nothing was sent.
   private var count: HoldCount {
     HoldCount(seconds: seconds, enabled: enabled && phase == .ready, progress: $progress, holding: $holding,
-      accepts: { place.allows() }, touched: { place.touched(down: $0) }, ignored: { refuse() }, began: {
+      accepts: { place.allows(afterHold) }, touched: { place.touched(down: $0) }, ignored: { refuse() }, began: {
         began += 1
         holdOnDemo = onDemo
       }, action: {
