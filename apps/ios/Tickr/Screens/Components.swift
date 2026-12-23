@@ -177,6 +177,9 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
           content
             .linkDownDimmed(enabled: dimsContent)
         }
+        // The whole width, whatever is in it: with nothing to show yet the screen's background
+        // would otherwise shrink to the content.
+        .frame(maxWidth: .infinity, alignment: .leading)
         // The gap from the bar to the first card: never less than under the old title row.
         .padding(.top, ScreenBarMetrics.gapBelow)
         .padding(.horizontal, Tokens.Space.l)
@@ -271,6 +274,55 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
         .sharedBackgroundVisibility(.hidden)
       }
   }
+}
+
+/// What a tab shows in place of its content while it has no bot status.
+enum NoStatusContent: Equatable {
+  /// The first read is still on its way.
+  case skeleton
+  /// The link is down: the connection's own state speaks, the tab keeps the quiet outline.
+  case outline
+  /// The API answers without a status: why, in Home's words.
+  case cause
+
+  /// `answered`: a read of the status has answered; `failed`: the last one failed.
+  static func of(answered: Bool, failed: Bool) -> NoStatusContent {
+    if failed { return .outline }
+    return answered ? .cause : .skeleton
+  }
+}
+
+/// A tab without a bot status to show anything from (`NoStatusContent`). `placeholder` is the
+/// skeleton in the shape of the tab's first content.
+struct NoStatusCard<Placeholder: View>: View {
+  @Environment(AppModel.self) private var model
+  private let title: LocalizedStringResource
+  private let placeholder: Placeholder
+
+  init(title: LocalizedStringResource, @ViewBuilder placeholder: () -> Placeholder) {
+    self.title = title
+    self.placeholder = placeholder()
+  }
+
+  var body: some View {
+    Group {
+      switch model.noStatusContent {
+      case .skeleton: Skeleton(L10n.Common.loading) { placeholder }
+      case .outline: OfflineOutline()
+      case .cause: UnavailableState(title, message: L10n.Control.unknown, cause: model.headline.text)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(Tokens.Space.l)
+    .tickrCard()
+    .rise()
+  }
+}
+
+extension AppModel {
+  var noStatusContent: NoStatusContent { .of(answered: response != nil, failed: fetchError != nil) }
+  /// The first read answered or failed: a tab's skeleton has gone (`loadsInPlace`).
+  var firstReadDone: Bool { noStatusContent != .skeleton }
 }
 
 /// What stands in the bar's centre where no title shows (Home beside its wordmark, Chart under
