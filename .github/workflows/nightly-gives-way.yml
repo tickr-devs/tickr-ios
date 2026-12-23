@@ -1,0 +1,53 @@
+name: nightly-gives-way
+# macOS machines are scarce, and a nightly or weekly run on main takes up to four of them. GitHub
+# often starts it hours late, in the middle of the working day. While a pull request is in the merge
+# queue, this workflow stops the scheduled run before it has a machine, waits until the queue is
+# empty and then starts the same workflow again, on the main of that moment.
+#
+# The check is made once, when the scheduled run is created.
+on:
+  workflow_run:
+    workflows: [macos-app, ios-app, ui-tests, layout-sweep]
+    types: [requested]
+permissions: {}
+jobs:
+  give-way:
+    # The run started below has the event `workflow_dispatch`, so it is never stopped here.
+    if: github.event.workflow_run.event == 'schedule'
+    runs-on: ubuntu-latest
+    # The longest wait (MOST_WAIT_SECONDS) and half an hour.
+    timeout-minutes: 330
+    permissions:
+      actions: write
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+      # After this long (5 hours) the run starts even if the queue is not empty, so that a busy day
+      # does not go without it.
+      MOST_WAIT_SECONDS: 18000
+      # The time between two looks at the queue.
+      LOOK_SECONDS: 300
+    steps:
+      - name: Let the merge queue go first
+        run: |
+          # An entry in the queue has a branch of its own. A failed read counts as busy: the run is
+          # then only later, never lost.
+          busy() {
+            local branches
+            branches=$(gh api "repos/$GH_REPO/git/matching-refs/heads/gh-readonly-queue" \
+              --jq '.[].ref') || return 0
+            [ -n "$branches" ]
+          }
+          if ! busy; then echo "the merge queue is empty; the run goes on"; exit 0; fi
+          gh api -X POST "repos/$GH_REPO/actions/runs/$RUN_ID/cancel" --silent
+          echo "stopped run $RUN_ID; waiting for the merge queue"
+          while busy && [ "$SECONDS" -lt "$MOST_WAIT_SECONDS" ]; do sleep "$LOOK_SECONDS"; done
+          gh api -X POST "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/dispatches" \
+            -f ref=main --silent
+          echo "started the workflow again after $SECONDS seconds"
