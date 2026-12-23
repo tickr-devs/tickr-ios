@@ -1,6 +1,6 @@
 import Foundation
 
-// The "Last calculated size" block of the Risk room card, the same on both apps (mockup v115): what
+// The "Last entry size" block of the Risk room card, the same on both apps (mockup v115): what
 // the latest sized decision bought, the shares each sizing limit allowed, and which limit set the
 // size. Pure functions over GET /watching's `latest_size`; the limits' figures are the bot's own,
 // worked out from what its strategy recorded. Only the example for a day with no entry is worked

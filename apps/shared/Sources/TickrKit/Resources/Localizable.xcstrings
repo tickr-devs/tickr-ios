@@ -20208,13 +20208,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last calculated size"
+            "value" : "Last entry size"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Último tamaño calculado"
+            "value" : "Tamaño de la última entrada"
           }
         }
       }

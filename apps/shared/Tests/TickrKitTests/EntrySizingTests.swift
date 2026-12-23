@@ -3,7 +3,7 @@ import Testing
 
 @testable import TickrKit
 
-@Suite("Last calculated size")
+@Suite("Last entry size")
 struct EntrySizingTests {
   /// Plain figures, so the expectations read the numbers the bot sent.
   static let text = SizeText(usd: { "$\($0)" }, price: { "$\($0)" }, shares: { "\($0)" })

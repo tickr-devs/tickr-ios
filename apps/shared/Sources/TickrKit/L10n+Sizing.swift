@@ -1,10 +1,10 @@
 import Foundation
 
-/// Texts of the "Last calculated size" block of the Risk room card (`EntrySizing`, mockup v115).
+/// Texts of the "Last entry size" block of the Risk room card (`EntrySizing`, mockup v115).
 extension L10n {
   /// The block's title.
   static var sizingTitle: LocalizedStringResource {
-    LocalizedStringResource("kit.sizing.title", defaultValue: "Last calculated size", bundle: bundle)
+    LocalizedStringResource("kit.sizing.title", defaultValue: "Last entry size", bundle: bundle)
   }
   /// The symbol and minute of the latest sized decision: "IQ · 10:31".
   static func sizingMeta(_ symbol: String, _ time: String) -> LocalizedStringResource {

@@ -202,7 +202,7 @@ public enum Shares {
 }
 
 extension SizeText {
-  /// The apps' one money, price and share-count rules for the "Last calculated size" block: a price per
+  /// The apps' one money, price and share-count rules for the "Last entry size" block: a price per
   /// share is an amount here, so it carries the dollar sign ("$0.7100").
   public static let money = SizeText(usd: Money.usd, price: Money.usdPrice, shares: Shares.text)
 }

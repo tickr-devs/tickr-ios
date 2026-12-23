@@ -35,7 +35,7 @@ struct RiskView: View {
     .task(id: model.connection.url) { await model.refreshFlow() }
   }
 
-  /// "Last calculated size" (mockup IOSRisk), its own card: nil while the day's latest size is not
+  /// "Last entry size" (mockup IOSRisk), its own card: nil while the day's latest size is not
   /// read (never "no entry"), or on a recorded day (this screen is live only).
   private var sizing: EntrySizing? {
     guard model.isLive, let risk = model.settings?.risk else { return nil }
