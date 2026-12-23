@@ -16,7 +16,7 @@ struct ActionCardTap: View {
   let content: ActionCardContent
   let phase: ActionCard.Phase
   /// See `ActionCard`.
-  let takesRepeat: Bool
+  let afterHold: ActionCard.AfterHold
   let action: () -> Void
 
   var body: some View {
@@ -38,7 +38,7 @@ struct ActionCardTap: View {
       #endif
   }
 
-  private func allows() -> Bool { place.allows(takesRepeat: takesRepeat) }
+  private func allows() -> Bool { place.allows(afterHold) }
 
   private func tapped() {
     let strayed = stray
