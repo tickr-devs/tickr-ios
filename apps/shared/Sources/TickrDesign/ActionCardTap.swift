@@ -15,6 +15,8 @@ struct ActionCardTap: View {
   @State private var refusals = 0
   let content: ActionCardContent
   let phase: ActionCard.Phase
+  /// See `ActionCard`.
+  let takesRepeat: Bool
   let action: () -> Void
 
   var body: some View {
@@ -22,7 +24,7 @@ struct ActionCardTap: View {
       .accessibilityLabel(content.title(in: phase))
       .accessibilityValue(content.line(in: phase))
       .buttonStyle(ActionCardTapStyle(content: content, phase: phase, progress: progress, refused: refused) { down in
-        if down { stray = !place.allows() } else { Task { stray = false } }
+        if down { stray = !allows() } else { Task { stray = false } }
         place.touched(down: down)
       })
       .modifier(RefusedShake(refusals: refusals))
@@ -36,11 +38,13 @@ struct ActionCardTap: View {
       #endif
   }
 
+  private func allows() -> Bool { place.allows(takesRepeat: takesRepeat) }
+
   private func tapped() {
     let strayed = stray
     stray = false
     // A quick tap can act before the style reports it as pressed, so the place is asked here too.
-    guard !Self.act(phase, stray: strayed, allowed: place.allows, action) else { return }
+    guard !Self.act(phase, stray: strayed, allowed: allows, action) else { return }
     place.touched(down: false)
     refusals += 1
     refused = true

@@ -20528,13 +20528,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last entry size"
+            "value" : "Last calculated size"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tamaño de la última entrada"
+            "value" : "Último tamaño calculado"
           }
         }
       }
