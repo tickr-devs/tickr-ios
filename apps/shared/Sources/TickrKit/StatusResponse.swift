@@ -81,8 +81,8 @@ public struct StatusResponseV1: Codable, Hashable, Sendable {
     guard let schedule else {
       return scheduleCauseCodes.contains { $0.code == ProseReason.operatorStopped.rawValue }
     }
-    guard schedule.expectedRunning else { return schedule.nextStartAt.date > servedAt.date }
-    return schedule.runStartedAt.map { $0.date <= status.writtenAt.date } ?? false
+    let latestStart = schedule.expectedRunning ? schedule.runStartedAt?.date : schedule.latestStartWhileOff
+    return latestStart.map { $0 <= status.writtenAt.date } ?? false
   }
 
   /// The status is old and the bot did not say it stopped: it may be down.
@@ -122,6 +122,15 @@ public struct BotScheduleV1: Codable, Hashable, Sendable {
     case nextEndAt = "next_end_at"
     case lastTradingDay = "last_trading_day"
     case runStartedAt = "run_started_at"
+  }
+
+  /// While no run is meant to be going, when the latest one started: on `lastTradingDay`, at the
+  /// New York time of day the next one starts (every run starts at the schedule's one time). nil
+  /// when the calendar cannot say.
+  var latestStartWhileOff: Date? {
+    let time = WireDate.newYork.dateComponents([.hour, .minute, .second], from: nextStartAt.date)
+    return WireDate.newYork.date(from: DateComponents(year: lastTradingDay.year, month: lastTradingDay.month,
+      day: lastTradingDay.day, hour: time.hour, minute: time.minute, second: time.second))
   }
 
   public init(from decoder: Decoder) throws {

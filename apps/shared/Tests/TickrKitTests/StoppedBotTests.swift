@@ -75,6 +75,43 @@ struct StoppedBotTests {
     #expect(Self.headline(response).severity == .alarm)
   }
 
+  /// The status written at `written` with a position open, read between two runs: the latest run
+  /// was due Tuesday Nov 17 at 04:00 in New York, the next one Wednesday.
+  static func betweenRuns(written: String) throws -> StatusResponseV1 {
+    var json = try #require(try JSONSerialization.jsonObject(with: fixture(leftOpen)) as? [String: Any])
+    json["served_at"] = "2026-11-18T02:00:00.000Z"
+    var status = try #require(json["status"] as? [String: Any])
+    status["written_at"] = written
+    json["status"] = status
+    var schedule = try #require(json["schedule"] as? [String: Any])
+    schedule["expected_running"] = false
+    schedule["run_ends_at"] = NSNull()
+    schedule["run_started_at"] = NSNull()
+    schedule["next_start_at"] = "2026-11-18T09:00:00.000Z"
+    schedule["next_end_at"] = "2026-11-19T01:00:00.000Z"
+    schedule["last_trading_day"] = "2026-11-17"
+    json["schedule"] = schedule
+    return try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: json))
+  }
+
+  @Test("Between runs, stopped during or after the latest one: no alarm",
+    arguments: ["2026-11-17T15:00:00.000Z", "2026-11-18T01:00:00.000Z"])
+  func stoppedSinceLatestRun(written: String) throws {
+    let response = try Self.betweenRuns(written: written)
+    #expect(response.restsStopped)
+    #expect(Self.headline(response).pulse != .stale)
+  }
+
+  @Test("Between runs, stopped before the latest one, which never started: the alarm",
+    arguments: ["2026-11-17T01:00:00.000Z", "2026-11-17T08:59:59.000Z"])
+  func missedLatestRun(written: String) throws {
+    let response = try Self.betweenRuns(written: written)
+    #expect(!response.restsStopped)
+    #expect(response.silent)
+    #expect(Self.headline(response).severity == .alarm)
+    #expect(Self.headline(response).pulse == .stale)
+  }
+
   @Test("The schedule unknown for another cause than the operator's stop: the alarm")
   func scheduleUnknown() throws {
     let response = try Self.response(Self.operatorStopped, cause: "calendar_unreadable")
