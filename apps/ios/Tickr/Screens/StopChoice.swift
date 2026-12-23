@@ -40,13 +40,6 @@ struct StopChoicePane: View {
         .foregroundStyle(Palette.textPrimary)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-      if sent == nil {
-        Text(StopText.chooseBody(list))
-          .font(Tokens.Typography.subheadline)
-          .foregroundStyle(Palette.textTertiary)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
-      }
       // Close and stop stands first: the sheet's Stop was held where the second answer stands.
       answer(.stopBotMode(.closeAndStop), title: StopText.closeAndStop, done: CommandCardText.stopDone,
         detail: StopText.closeAndStopDetail(list), symbol: Self.closeSymbol, tone: .loss,
