@@ -92,6 +92,15 @@ import TickrKit
     }
   }
 
+  /// A selected row reads as one beside a row under the pointer, and its plain text stays readable.
+  @Test(arguments: Appearance.allCases)
+  func selectedRowStandsOut(_ appearance: Appearance) {
+    #expect(Tokens.Opacity.selectedRow >= Tokens.Opacity.wash * 2)
+    let surface = RGB(Swatch.surface, appearance)
+    let selected = RGB(Swatch.info, appearance).over(surface, opacity: Tokens.Opacity.selectedRow)
+    #expect(Self.ratio(RGB(Swatch.textPrimary, appearance), selected) >= Self.minimum)
+  }
+
   /// Why a fill is never text: `info` itself is below 4.5:1 on `surface` in light mode.
   @Test func infoFillIsNotText() {
     #expect(Self.ratio(RGB(Swatch.info, .light), RGB(Swatch.surface, .light)) < Self.minimum)
