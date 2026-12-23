@@ -19,7 +19,7 @@ struct CleanMark: View {
       }
     }
     .font(Tokens.Typography.caption)
-    .tip(Text(verbatim: Self.text(clean)))
+    .plainTip(Self.text(clean))
     .accessibilityLabel(Text(verbatim: Self.text(clean)))
   }
 
@@ -74,7 +74,7 @@ struct CleanBadge: View {
       Badge(verbatim: title, color: color)
       if showsNote { self.note(note) }
     }
-    .tip(Text(verbatim: CleanMark.text(clean)))
+    .plainTip(CleanMark.text(clean))
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(Self.id)
   }

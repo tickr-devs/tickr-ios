@@ -350,7 +350,7 @@ struct ChartView: View {
           .foregroundStyle(Palette.textTertiary)
       }
       .fixedSize()
-      .tip(change.period == .today ? Text(L10n.Chart.dayChangeHelp) : Text(L10n.Chart.rangeChangeHelp))
+      .plainTip(change.period == .today ? L10n.Chart.dayChangeHelp : L10n.Chart.rangeChangeHelp)
     }
   }
 

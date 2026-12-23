@@ -43,9 +43,8 @@ final class TickrUITests: XCTestCase {
   /// status-response-v1.json), as its English text reads (environmentLabel, upper-cased as every
   /// badge is).
   static let environmentBadge = "ENVIRONMENT: PAPER TRADING"
-  /// The title bar's status age (ConnectionStatus.id) and link state (ConnectionTitle.id): shown
-  /// only while the status is old or the link is down.
-  static let connectionItems = ["toolbar-connection", "connection-state"]
+  /// The toolbar's connection status (ConnectionStatus.id).
+  static let connectionItem = "toolbar-connection"
   /// The refusal detail of the first signal in skipped-v1.json, as the English app words it
   /// (kit.refusal.POSITION_LIMIT_REACHED with open 1, limit 1).
   static let refusalCause = "1 open, limit 1"
@@ -231,11 +230,9 @@ final class TickrUITests: XCTestCase {
     // the separate FIXTURES badge: one badge, no second tag beside it).
     XCTAssertTrue(app.staticTexts[Self.environmentBadge].firstMatch.waitForExistence(timeout: Self.timeout),
       "environment badge\n\(app.debugDescription)")
-    // With fresh statuses and the link up the title bar says nothing about either.
-    for item in Self.connectionItems {
-      let line = app.descendants(matching: .any)[item].firstMatch
-      XCTAssertTrue(line.waitForNonExistence(timeout: Self.timeout), "\(item) shown\n\(app.debugDescription)")
-    }
+    // The title bar names the bot's address (the fixture API answers whatever address the app reads).
+    let connection = app.descendants(matching: .any)[Self.connectionItem].firstMatch
+    XCTAssertTrue(connection.waitForExistence(timeout: Self.timeout), "connection\n\(app.debugDescription)")
   }
 
   @MainActor

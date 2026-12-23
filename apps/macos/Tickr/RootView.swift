@@ -404,7 +404,7 @@ private struct SidebarRail: View {
       }
       Spacer(minLength: 0)
       PulseDot(BotStateCard.color(model), pulsing: model.isLive, event: model.status?.botState)
-        .tip(Text(verbatim: BotStateCard.stateText(model)))
+        .plainTip(BotStateCard.stateText(model))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: BotStateCard.stateText(model)))
     }
@@ -499,7 +499,7 @@ private struct BotStateCard: View {
       // The run's id is a code for the logs, not for reading here: it stays
       // on hover only.
     }
-    .tip(model.status?.runId.map { Text(L10n.Root.run($0)) } ?? Text(verbatim: String()))
+    .plainTip(model.status?.runId.map { String(localized: L10n.Root.run($0)) } ?? String())
     .padding(Tokens.Space.m)
     .frame(maxWidth: .infinity, alignment: .leading)
     .tickrCard(radius: Tokens.Radius.large)
@@ -813,7 +813,7 @@ struct ConnectionStatus: View {
     let words = String(localized: message.statusLine)
     if compact {
       PulseDot(message.health.tint, size: Tokens.Size.dot)
-        .tip(Text(verbatim: words))
+        .plainTip(words)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: words))
         .accessibilityIdentifier(ConnectionTitle.id)
@@ -833,7 +833,7 @@ struct ConnectionStatus: View {
       #endif
       .contentShape(Rectangle())
       .linkPointer()
-      .tip(Text(message.title))
+      .plainTip(message.title)
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier(ConnectionTitle.id)
     }
@@ -848,7 +848,7 @@ struct ConnectionStatus: View {
     } else if compact {
       // The text as of the latest status read: no ticking clock redraws the title bar.
       dot
-        .tip(Text(verbatim: text(now: model.botTime(.now))))
+        .plainTip(text(now: model.botTime(.now)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: text(now: model.botTime(.now))))
         .accessibilityIdentifier(Self.id)
@@ -876,7 +876,7 @@ struct ConnectionStatus: View {
       }
       .frame(width: Self.width, alignment: .trailing)
     }
-    .tip(Text(verbatim: model.headline.text))
+    .plainTip(model.headline.text)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(Self.id)
     #else
@@ -892,7 +892,7 @@ struct ConnectionStatus: View {
         .fixedSize()
         .accessibilityIdentifier(Self.id)
     }
-    .tip(Text(verbatim: model.headline.text))
+    .plainTip(model.headline.text)
     #endif
   }
 
