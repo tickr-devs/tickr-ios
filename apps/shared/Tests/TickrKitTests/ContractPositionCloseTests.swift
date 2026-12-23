@@ -63,4 +63,19 @@ struct PositionCloseFinishedTests {
       from: fixture("status-response-v1.close-selling.json")).status)
     #expect(PositionCloseV1.finished(previous: selling, fresh: selling).isEmpty)
   }
+
+  @Test func anEarlierTradeOfTheSymbolIsNotThisSale() throws {
+    /// The sample's status, its trade of the day (WXYZ) named `symbol` instead.
+    func status(_ name: String, tradeOf symbol: String) throws -> StatusV1 {
+      let text = String(decoding: try fixture(name), as: UTF8.self).replacingOccurrences(of: "WXYZ", with: symbol)
+      return try #require(try Wire.decoder().decode(StatusResponseV1.self, from: Data(text.utf8)).status)
+    }
+    var sold = try status("status-response-v1.json", tradeOf: "ABCD")
+    sold.positions = []
+    sold.position = nil
+    let traded = try status("status-response-v1.close-selling.json", tradeOf: "ABCD")
+    #expect(PositionCloseV1.finished(previous: traded, fresh: sold).isEmpty, "it was listed before the sale ended")
+    let untraded = try status("status-response-v1.close-selling.json", tradeOf: "WXYZ")
+    #expect(PositionCloseV1.finished(previous: untraded, fresh: sold) == sold.tradesToday)
+  }
 }
