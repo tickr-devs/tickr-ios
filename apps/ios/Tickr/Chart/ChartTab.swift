@@ -304,7 +304,7 @@ struct ChartTab: View {
   /// chart moves between candles, loading and these states.
   @ViewBuilder
   private var notDrawn: some View {
-    if chart.range != .oneDay, let failure = chart.rangeFailure {
+    if let failure = chart.range == .oneDay ? chart.barsFailure : chart.rangeFailure {
       inSlot { UnavailableState(ChartText.barsUnavailable, message: ChartText.candlesUnavailable, cause: failure) }
     } else if chart.range != .oneDay, let answer = chart.rangeChart, answer.symbol == chart.symbol,
       answer.range == chart.range, answer.interval == chart.timeframe {
@@ -340,13 +340,13 @@ struct ChartTab: View {
       .overlay { state() }
   }
 
-  /// One day's bars are still on their way: the days or the day are being read, or today was read
-  /// in another interval.
+  /// One day's bars are still on their way: the days or the day are being read, today was read in
+  /// another interval, or the bars read last are another symbol's.
   private var barsAwaited: Bool {
     switch chart.phase {
     case .idle, .loading: true
     case .failed: false
-    case .loaded: chart.needsTodayRead
+    case .loaded: chart.needsTodayRead || (chart.symbol != nil && !chart.holdsDayBars)
     }
   }
 
@@ -495,7 +495,10 @@ private struct DayBar: View {
       }
       // Never "Live" while the link to the bot is down: the price then stands still, and the
       // header's connection state says why.
-      if chart.isToday, readContext?.connectionDown != true { live }
+      if chart.isToday, readContext?.connectionDown != true {
+        // It keeps its place while no candle is drawn: nothing on screen is live then.
+        if drawnCandles == nil { live.hidden() } else { live }
+      }
     }
   }
 
