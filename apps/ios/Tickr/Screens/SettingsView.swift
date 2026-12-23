@@ -191,7 +191,7 @@ enum BotLink: Equatable {
     if model.response == nil { return .connecting }
     // Off by the schedule (mockup v190, page p-off): the API answers and the bot's silence is expected.
     if model.botRun?.calm == true { return .connected }
-    return model.status == nil || model.response?.stale == true ? .notCurrent : .connected
+    return model.status == nil || model.response?.silent == true ? .notCurrent : .connected
   }
 
   var text: LocalizedStringResource {

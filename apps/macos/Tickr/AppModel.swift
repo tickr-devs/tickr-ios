@@ -1024,9 +1024,13 @@ public final class AppModel {
   }
 
   /// Takes the bot's clock from a status served at `servedAt` (`BotClock`: a stamp held up on its
-  /// way never turns it back).
+  /// way never turns it back, except while the tour holds the day on one moment, when the clock
+  /// stands with each stamp).
   private func followBotClock(servedAt: Date) {
-    if botClock.follow(servedAt: servedAt, now: now(), source: link) { botClockOffset = botClock.offset }
+    let standing = Container.shared.tour().running
+    if botClock.follow(servedAt: servedAt, now: now(), source: link, standing: standing) {
+      botClockOffset = botClock.offset
+    }
   }
 
   public func refreshSettings() async {
@@ -1701,8 +1705,8 @@ public final class AppModel {
   /// A Stop bot asked with positions open is answered with a mode (Close and stop, Leave open)
   /// and sends it; without one it sends nothing.
   /// The alert opens over the card just held, so an answer by a finger that only repeats the hold
-  /// (`HoldGuard.repeatsHold`) sends nothing either: the same question is asked again. Leave open
-  /// is always taken: it only stops the bot, which is what was held.
+  /// (`HoldGuard.repeatsHold`) sends nothing either: the same question is asked again. A short
+  /// tap on Leave open is always taken: it only stops the bot, which is what was held.
   @discardableResult
   func accept(_ question: PendingConfirmation, mode: StopMode? = nil) -> Task<Void, Never>? {
     guard confirming == question else { return nil }
@@ -1713,7 +1717,8 @@ public final class AppModel {
     case (.choose, nil): return nil
     }
     confirming = nil
-    guard mode == .leaveOpen || !holds.repeatsHold(at: .now) else {
+    let now = Date.now
+    guard mode == .leaveOpen && holds.answeredByShortTap(at: now) || !holds.repeatsHold(at: now) else {
       askAgain(question)
       return nil
     }

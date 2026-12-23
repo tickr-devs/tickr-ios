@@ -42,8 +42,10 @@ public struct ActionCard: View {
     /// An answer to the question that hold opened: it waits only for a finger that lands where the
     /// hold had landed (`Tokens.Hold.samePlace`).
     case waitsAtTheFinger
-    /// It does no more than that hold asked ("Leave open" after Stop): a repeat is welcome.
-    case welcomes
+    /// A tap on an answer that does no more than that hold asked ("Leave open" after Stop): it waits
+    /// for nothing. A longer press waits as `waitsAtTheFinger` does: where the hold had landed it may be
+    /// that hold again.
+    case takesShortTap
   }
 
   let content: ActionCardContent

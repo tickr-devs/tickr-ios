@@ -175,6 +175,27 @@ import Testing
     }
   }
 
+  @Test("How long the finger of an alert's answer stayed tells a tap from the hold again")
+  func alertAnswerLength() {
+    let holds = HoldGuard()
+    let (point, short) = (CGPoint(x: 40, y: 140), Tokens.Hold.shortTapSeconds)
+    #expect(!holds.answeredByShortTap(at: at(-3)), "nothing was held")
+    holds.fingerLanded(at: at(-2), on: point)
+    holds.held(close, in: Self.place, at: at(0))
+    holds.fingerLifted(at: at(1))
+    #expect(!holds.answeredByShortTap(at: at(2)), "nobody landed for it")
+    holds.fingerLanded(at: at(3), on: point)
+    #expect(holds.answeredByShortTap(at: at(3 + short / 2)), "its lift is not told")
+    #expect(!holds.answeredByShortTap(at: at(3 + short)))
+    holds.fingerLifted(at: at(3 + short / 2))
+    #expect(holds.answeredByShortTap(at: at(5)), "the alert acts later than the lift")
+    holds.fingerLanded(at: at(6), on: point)
+    holds.fingerLifted(at: at(6 + short))
+    #expect(!holds.answeredByShortTap(at: at(6 + short)))
+    holds.keyPressed(at: at(7))
+    #expect(!holds.answeredByShortTap(at: at(9)), "a key has no length")
+  }
+
   @Test("An alert's answer by a key right after the hold repeats it; after the pause it is meant")
   func alertAnswerByKey() {
     let holds = HoldGuard()

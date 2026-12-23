@@ -755,7 +755,7 @@ struct ConnectionStatus: View {
   /// status is old: then its age ("updated 41 s ago").
   @ViewBuilder private var idle: some View {
     // Nor while the bot is off by its schedule: the headline says until when.
-    if (model.response?.stale != true || model.restsBySchedule) && model.status != nil {
+    if (model.response?.silent != true || model.restsBySchedule) && model.status != nil {
       EmptyView()
     } else if compact {
       // The text as of the latest status read: no ticking clock redraws the title bar.

@@ -642,7 +642,7 @@ private struct BotServiceCard: View {
     }
   }
 
-  private var stale: Bool { model.response?.stale == true }
+  private var stale: Bool { model.response?.silent == true }
   private var running: Bool { model.status?.botState == .running && !stale }
 
   private var tone: Tone {

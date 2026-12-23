@@ -121,17 +121,66 @@ import TickrKit
   }
 }
 
+/// Holds a test server's answers back until the test lets them go: a slow server by the test's word,
+/// not by a clock that a busy machine outruns. A held answer waits also after its read was cancelled,
+/// as a real server's would.
+final class AnswerGate: Sendable {
+  private struct State {
+    var held = true
+    var waiting: [CheckedContinuation<Void, Never>] = []
+  }
+
+  private let state = Mutex(State())
+
+  /// An answer goes out here: at once, or when `release()` lets it go.
+  func pass() async {
+    await withCheckedContinuation { answer in
+      let waits = state.withLock { state in
+        if state.held { state.waiting.append(answer) }
+        return state.held
+      }
+      if !waits { answer.resume() }
+    }
+  }
+
+  /// How long `reached()` waits for a read that never comes: it only bounds a failure, so it is far
+  /// longer than any machine needs for one that does.
+  static let patience: Duration = .seconds(60)
+
+  /// Returns once a read waits here; a read that never comes fails the test by name.
+  func reached(sourceLocation: SourceLocation = #_sourceLocation) async {
+    let deadline = ContinuousClock.now.advanced(by: Self.patience)
+    while state.withLock({ $0.waiting.isEmpty }) {
+      guard ContinuousClock.now < deadline else {
+        Issue.record("no read reached the gate", sourceLocation: sourceLocation)
+        return
+      }
+      await Task.yield()
+    }
+  }
+
+  /// The held answers go out, and later ones at once.
+  func release() {
+    let waiting = state.withLock { state in
+      defer { state.waiting = [] }
+      state.held = false
+      return state.waiting
+    }
+    for answer in waiting { answer.resume() }
+  }
+}
+
 /// Answers GET /broker-accounts with the document and HTTP status the test sets; answers of
-/// `slowHost` come only after `slowSeconds`, as a server that is slow to answer.
+/// `slowHost` come only once `gate` lets them go, as a server that is slow to answer.
 struct BrokerAccountsStub: APITransport {
+  let gate: AnswerGate
   static let answer = Mutex((status: okStatus, body: Data()))
   static let okStatus = 200
   static let slowHost = "old.test"
-  static let slowSeconds = 0.4
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     let url = try #require(request.url)
-    if url.host() == Self.slowHost { try await Task.sleep(for: .seconds(Self.slowSeconds)) }
+    if url.host() == Self.slowHost { await gate.pass() }
     let (status, body) = Self.answer.withLock { ($0.status, $0.body) }
     let response = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1",
       headerFields: ["Content-Type": "application/json"]))
@@ -146,10 +195,11 @@ struct BrokerAccountsStub: APITransport {
   static let otherAddress = URL(string: "http://\(BrokerAccountsStub.slowHost)")!
   static let forbidden = 403
   static let notFound = 404
+  private let gate = AnswerGate()
 
   init() {
-    Container.shared.apiClient.register { endpoint in
-      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: BrokerAccountsStub())
+    Container.shared.apiClient.register { [gate] endpoint in
+      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: BrokerAccountsStub(gate: gate))
     }
   }
 
@@ -191,8 +241,9 @@ struct BrokerAccountsStub: APITransport {
     let model = model(at: Self.otherAddress)
     answer(BrokerAccountsStub.okStatus, try Data(contentsOf: fixturesDir.appending(path: "broker-accounts-v1.json")))
     let late = Task { await model.refreshBrokerAccounts() }
-    try await Task.sleep(for: .seconds(BrokerAccountsStub.slowSeconds / 2))
+    await gate.reached()
     model.connection = Connection(address: Self.address)
+    gate.release()
     await late.value
     #expect(model.brokerAccounts == nil, "the old address's list replaced the new one's")
   }
