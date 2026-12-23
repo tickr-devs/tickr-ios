@@ -77,9 +77,6 @@ public struct TradingRules: Sendable {
       guard let left = present[limit.left].flatMap(Self.decimal) else { continue }
       least = max(least, limit.compare == Self.below ? Self.next(after: left, step: step) : left)
     }
-    // Turned on again, the pause lasts at least as long as before: a shorter one would wait for
-    // the next day while the pause itself starts now, two answers to one change.
-    if rule == .lossPause, let value = value(rule), !value.isOn, let amount = value.amount { least = max(least, amount) }
     return least
   }
 
@@ -89,7 +86,6 @@ public struct TradingRules: Sendable {
   /// How much − and + change the amount: about a tenth of the present one, a round figure.
   public func step(_ rule: TradingRule) -> Decimal {
     switch rule.unit {
-    case .minutes: return Self.minuteStep
     case .count, nil: return 1
     case .dollars: return Self.roundTenth(startingAmount(rule) ?? 1)
     }
@@ -237,8 +233,7 @@ extension TradingRules {
     return lines
   }
 
-  /// The rule as a version recorded it: only the settings it changed. A pause whose length alone
-  /// changed was on; one only turned on or off has no length.
+  /// The rule as a version recorded it: only the settings it changed.
   private func changed(_ rule: TradingRule, _ text: (String) -> String?) -> RuleValue {
     let amount = rule.amountKey.flatMap(text).flatMap(Self.decimal)
     let on = rule.switchKey.flatMap(text).map { $0 == Self.yes }
@@ -306,8 +301,6 @@ extension TradingRules {
   static let weekStartsAt: Decimal = 1000
   /// Losses in a row the stop starts at when it is turned on.
   static let streakStartsAt: Decimal = 4
-  /// Minutes − and + change the pause by.
-  static let minuteStep: Decimal = 5
 
   static func decimal(_ text: String) -> Decimal? { (try? DecimalString(text))?.value }
 

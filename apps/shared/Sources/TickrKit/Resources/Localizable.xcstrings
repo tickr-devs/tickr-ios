@@ -25214,40 +25214,6 @@
         }
       }
     },
-    "kit.tradingRules.lossPause" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause after a loss"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pausa tras una pérdida"
-          }
-        }
-      }
-    },
-    "kit.tradingRules.lossPauseNote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No new entry in the same stock for this long after it lost."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin entradas en la misma acción durante este tiempo tras perder."
-          }
-        }
-      }
-    },
     "kit.tradingRules.lossStreak" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25278,23 +25244,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tras tantos stops seguidos, sin entradas nuevas hasta mañana."
-          }
-        }
-      }
-    },
-    "kit.tradingRules.minutes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ min"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ min"
           }
         }
       }
@@ -26077,23 +26026,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usar este límite"
-          }
-        }
-      }
-    },
-    "kit.tradingRules.usePause" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use this pause"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar esta pausa"
           }
         }
       }

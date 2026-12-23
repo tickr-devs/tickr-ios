@@ -25,7 +25,6 @@ import Testing
     #expect(TradingRule.allCases.allSatisfy(rules.offers))
     #expect(rules.value(.dailyLoss) == RuleValue(amount: 5000))
     #expect(rules.value(.weeklyLoss) == RuleValue(amount: 0, isOn: false))
-    #expect(rules.value(.lossPause) == RuleValue(amount: 30))
     #expect(rules.value(.premarket) == RuleValue(amount: nil))
     #expect(rules.nextDay == (try WireTime(Rules.day)).date)
     #expect(rules.waitingCount == 0)
@@ -43,10 +42,6 @@ import Testing
     (.dailyLoss, RuleValue(amount: 5000), .same),
     // Off is the loosest: any limit is stricter.
     (.weeklyLoss, RuleValue(amount: 10000), .atOnce),
-    // A shorter pause and no pause loosen, a longer one does not.
-    (.lossPause, RuleValue(amount: 15), .nextDay(loosens: true)),
-    (.lossPause, RuleValue(amount: 30, isOn: false), .nextDay(loosens: true)),
-    (.lossPause, RuleValue(amount: 45), .atOnce),
     // Hours wait for the next day both ways; turning one on allows more.
     (.premarket, RuleValue(amount: nil, isOn: false), .nextDay(loosens: false)),
   ])
@@ -87,10 +82,6 @@ import Testing
     let rules = try Rules.read()
     #expect(rules.startingAmount(.weeklyLoss) == 1000)
     #expect(rules.startingAmount(.lossStreak) == 4)
-    // Turned on again the pause is never shorter than it was: that part would wait a day.
-    let paused = try Rules.read(["risk.symbol_cooldown_after_loss_enabled": "false"])
-    #expect(paused.least(.lossPause) == 30)
-    #expect(paused.effect(.lossPause, RuleValue(amount: 30)) == .atOnce)
   }
 
   @Test func theOpenRiskIsTheLossOfEveryTradeTogether() throws {
@@ -131,9 +122,9 @@ import Testing
     #expect(history[4].device == "iPhone")
     #expect(history[4].lines == [RuleChangeLine(rule: .tradeLoss, other: nil, before: RuleValue(amount: 60),
       after: RuleValue(amount: 50))])
-    // Both settings of the pause are one line.
-    #expect(history[2].lines == [RuleChangeLine(rule: .lossPause, other: nil, before: RuleValue(amount: 30),
-      after: RuleValue(amount: 45, isOn: false))])
+    // Settings the bot no longer has keep their own line and name.
+    #expect(history[2].lines.map(\.rule) == [nil, nil])
+    #expect(history[2].lines.first?.other == "risk.symbol_cooldown_after_loss_enabled")
     #expect(history[1].lines.first?.rule == nil)
   }
 

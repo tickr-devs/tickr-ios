@@ -55,10 +55,6 @@ public enum TradingRulesText {
   public static var off: LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.off", defaultValue: "Off", bundle: L10n.bundle)
   }
-  /// A pause's length; argument: the minutes.
-  public static func minutes(_ count: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.tradingRules.minutes", defaultValue: "\(count)\u{00A0}min", bundle: L10n.bundle)
-  }
   public static var dailyLoss: LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.dailyLoss", defaultValue: "Daily loss limit", bundle: L10n.bundle)
   }
@@ -109,13 +105,6 @@ public enum TradingRulesText {
     LocalizedStringResource("kit.tradingRules.lossStreakNote",
       defaultValue: "After this many stop-outs in a row, no new entries until tomorrow.", bundle: L10n.bundle)
   }
-  public static var lossPause: LocalizedStringResource {
-    LocalizedStringResource("kit.tradingRules.lossPause", defaultValue: "Pause after a loss", bundle: L10n.bundle)
-  }
-  public static var lossPauseNote: LocalizedStringResource {
-    LocalizedStringResource("kit.tradingRules.lossPauseNote",
-      defaultValue: "No new entry in the same stock for this long after it lost.", bundle: L10n.bundle)
-  }
   public static var premarket: LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.premarket", defaultValue: "Pre-market", bundle: L10n.bundle)
   }
@@ -136,10 +125,6 @@ public enum TradingRulesText {
   /// The switch of a limit that can be off.
   public static var useLimit: LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.useLimit", defaultValue: "Use this limit", bundle: L10n.bundle)
-  }
-  /// The switch of the pause.
-  public static var usePause: LocalizedStringResource {
-    LocalizedStringResource("kit.tradingRules.usePause", defaultValue: "Use this pause", bundle: L10n.bundle)
   }
   /// The switch of a session.
   public static var tradeHours: LocalizedStringResource {

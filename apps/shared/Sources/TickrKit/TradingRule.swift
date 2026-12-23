@@ -9,7 +9,6 @@ public enum TradingRule: String, CaseIterable, Hashable, Sendable, Identifiable 
   case positionSize = "position-size"
   case openPositions = "open-positions"
   case lossStreak = "loss-streak"
-  case lossPause = "loss-pause"
   case premarket
   case afterHours = "after-hours"
 
@@ -17,19 +16,18 @@ public enum TradingRule: String, CaseIterable, Hashable, Sendable, Identifiable 
 
   /// The limits, then the hours: the screen's two cards.
   public static let limits: [TradingRule] = [
-    .dailyLoss, .weeklyLoss, .tradeLoss, .positionSize, .openPositions, .lossStreak, .lossPause,
+    .dailyLoss, .weeklyLoss, .tradeLoss, .positionSize, .openPositions, .lossStreak,
   ]
 
   /// What the rule's amount counts; nil for a rule that is only on or off.
   public enum Unit: Hashable, Sendable {
-    case dollars, count, minutes
+    case dollars, count
   }
 
   public var unit: Unit? {
     switch self {
     case .dailyLoss, .weeklyLoss, .tradeLoss, .positionSize: .dollars
     case .openPositions, .lossStreak: .count
-    case .lossPause: .minutes
     case .premarket, .afterHours: nil
     }
   }
@@ -43,7 +41,6 @@ public enum TradingRule: String, CaseIterable, Hashable, Sendable, Identifiable 
     case .positionSize: SettingKey.positionSize
     case .openPositions: SettingKey.openPositions
     case .lossStreak: SettingKey.lossStreak
-    case .lossPause: SettingKey.pauseMinutes
     case .premarket, .afterHours: nil
     }
   }
@@ -51,7 +48,6 @@ public enum TradingRule: String, CaseIterable, Hashable, Sendable, Identifiable 
   /// The setting that turns the rule on and off, when it is one of its own.
   var switchKey: String? {
     switch self {
-    case .lossPause: SettingKey.pauseOn
     case .premarket: SettingKey.premarket
     case .afterHours: SettingKey.afterHours
     default: nil
@@ -79,8 +75,6 @@ enum SettingKey {
   static let positionSize = "risk.position_notional_cap_usd"
   static let openPositions = "risk.max_open_positions"
   static let lossStreak = "risk.stop_out_streak_limit"
-  static let pauseOn = "risk.symbol_cooldown_after_loss_enabled"
-  static let pauseMinutes = "risk.symbol_cooldown_minutes_after_loss"
   static let premarket = "session.premarket_enabled"
   static let afterHours = "session.postmarket_enabled"
 }

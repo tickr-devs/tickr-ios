@@ -36,9 +36,7 @@ enum Rules {
     Setting(key: "risk.max_weekly_loss_usd", value: "0", loosens: "raise_or_off", minimum: "0"),
     Setting(key: "risk.max_open_positions", value: "20", loosens: "raise", minimum: "1"),
     Setting(key: "risk.stop_out_streak_limit", value: "0", loosens: "raise_or_off", minimum: "0"),
-    Setting(key: "risk.symbol_cooldown_minutes_after_loss", value: "30", loosens: "lower", minimum: "1"),
     Setting(key: "risk.min_daily_room_usd", value: "25", loosens: "lower", minimum: "0"),
-    Setting(key: "risk.symbol_cooldown_after_loss_enabled", value: "true", loosens: "lower", kind: "bool"),
     Setting(key: "session.premarket_enabled", value: "true", loosens: "raise", kind: "bool", applies: "next_session"),
     Setting(key: "session.postmarket_enabled", value: "true", loosens: "raise", kind: "bool", applies: "next_session"),
   ]
