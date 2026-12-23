@@ -521,7 +521,7 @@ private struct BotStateCard: View {
     guard let status = response.status else { return String(localized: L10n.Common.unavailable) }
     // Off by the schedule (mockup v190, page p-off): "Off · until Mon 04:00", in grey.
     if model.isLive, let calm = model.botRun?.shortText { return calm }
-    if response.stale { return String(localized: L10n.Root.stale(status.botState.title)) }
+    if response.silent { return String(localized: L10n.Root.stale(status.botState.title)) }
     return status.entryStop ? String(localized: L10n.Root.statePaused(status.botState.title)) : status.botState.title
   }
 
@@ -530,7 +530,7 @@ private struct BotStateCard: View {
     // No connection says nothing about the bot: a quiet grey, never the red of danger.
     guard model.fetchError == nil else { return Palette.textQuaternary }
     if model.isLive, model.botRun?.calm == true { return Palette.textQuaternary }
-    guard let response = model.response, let status = response.status, !response.stale else { return Palette.loss }
+    guard let response = model.response, let status = response.status, !response.silent else { return Palette.loss }
     switch status.botState {
     case .running: return status.entryStop ? Palette.warning : Palette.profit
     // A state newer than the app is never read as calm or running.
@@ -834,7 +834,7 @@ struct ConnectionStatus: View {
   /// status is old: then its age ("updated 41 s ago").
   @ViewBuilder private var idle: some View {
     // Nor while the bot is off by its schedule: the headline says until when.
-    if (model.response?.stale != true || model.restsBySchedule) && model.status != nil {
+    if (model.response?.silent != true || model.restsBySchedule) && model.status != nil {
       EmptyView()
     } else if compact {
       // The text as of the latest status read: no ticking clock redraws the title bar.
