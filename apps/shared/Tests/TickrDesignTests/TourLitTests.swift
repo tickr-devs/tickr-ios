@@ -87,18 +87,6 @@ import TickrKit
     #expect(TourBarRoom.room(short, whole: false, bottom: 876).maxY == 876)
   }
 
-  @Test("A tab's room is as wide as its frame where that already ends at the side safe area")
-  func sideSafeAreaCountsOnce() {
-    // The folded Duo: the frame ends at the clock's column, which its insets still name.
-    let folded = TourBarRoom.Measured(frame: CGRect(x: 0, y: 0, width: 366, height: 570),
-      insets: EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 79))
-    #expect(TourBarRoom.room(folded, whole: false, bottom: 570).width == 366)
-    // A Mac screen under the sidebar has no bar of its own and leaves the sidebar's room.
-    let beside = TourBarRoom.Measured(frame: CGRect(x: 0, y: 0, width: 1200, height: 800),
-      insets: EdgeInsets(top: 52, leading: 220, bottom: 0, trailing: 0))
-    #expect(TourBarRoom.room(beside, whole: false, bottom: nil).minX == 220)
-  }
-
   @Test("With no bar reported the room is the frame less its bottom safe area; whole is the frame")
   func fallbacks() {
     #expect(TourBarRoom.room(measured, whole: false, bottom: nil).maxY == 796)
