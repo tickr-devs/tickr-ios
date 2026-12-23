@@ -81,8 +81,8 @@ jobs:
     # Did the queue's limit take the entry out because its macOS job waited for a machine: it still
     # waits, or it has had one for less time than a build may take and nothing in it failed. A job
     # that has run longer is final: its build or tests used up the time. An entry that still waited
-    # for the result of another entry (jobs `plan` and `settle`) goes back too: nothing says yet that
-    # it is at fault.
+    # for the build of an entry behind it (job `plan`) goes back too: it has begun no build of its
+    # own. One whose own build failed (job `settle`) stays out.
     if: ${{ github.event.action == 'dequeued' && github.event.reason == 'CI_TIMEOUT' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -108,8 +108,7 @@ jobs:
           if [ -z "$run" ]; then echo "#$PR has no queue run"; exit 0; fi
           id=$(jq -r .id <<< "$run")
           waiting=$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" \
-            | jq --argjson most "$MOST_BUILD_MINUTES" 'any(.jobs[]; .status == "in_progress"
-                and (.name == "plan" or .name == "settle"))
+            | jq --argjson most "$MOST_BUILD_MINUTES" 'any(.jobs[]; .status == "in_progress" and .name == "plan")
               or any(.jobs[] | select(.name == "apps");
                 (.status == "queued" and (.steps | length) == 0)
                 or ((.status == "in_progress" or .conclusion == "cancelled")
