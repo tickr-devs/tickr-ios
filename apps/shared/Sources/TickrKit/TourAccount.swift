@@ -28,12 +28,12 @@ public enum TourAccount {
       try? await Task.sleep(for: .seconds(waitSeconds))
       if !Task.isCancelled { tour.hold(.account, false) }
     }
-    let account = tour.account
+    let account = tour.account()
     Task {
       let marks = try? await client.onboarding()
       deadline.cancel()
       // Another account may have signed in since: the answer is not about it.
-      if marks?.tourSeenAt != nil, tour.account == account { tour.seenOnAccount() }
+      if marks?.tourSeenAt != nil, tour.account() == account { tour.seenOnAccount() }
       tour.hold(.account, false)
     }
     return true
