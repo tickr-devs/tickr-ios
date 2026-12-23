@@ -1026,7 +1026,10 @@ public final class AppModel {
   /// Takes the bot's clock from a status served at `servedAt` (`BotClock`: a stamp held up on its
   /// way never turns it back).
   private func followBotClock(servedAt: Date) {
-    if botClock.follow(servedAt: servedAt, now: now(), source: link) { botClockOffset = botClock.offset }
+    let standing = Container.shared.tour().running
+    if botClock.follow(servedAt: servedAt, now: now(), source: link, standing: standing) {
+      botClockOffset = botClock.offset
+    }
   }
 
   public func refreshSettings() async {
