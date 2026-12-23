@@ -1489,7 +1489,7 @@ private struct BotSection: View {
       }
       if !model.isLive {
         Footnote(L10n.Safety.offWhileRecorded)
-      } else if model.response?.stale == true && !linkDown {
+      } else if model.response?.silent == true && !linkDown {
         Footnote(L10n.Safety.offWhileUntrusted, color: Palette.lossText)
       }
     }
