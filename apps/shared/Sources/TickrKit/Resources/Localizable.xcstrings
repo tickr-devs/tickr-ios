@@ -9160,6 +9160,24 @@
         }
       }
     },
+    "kit.fence.stops_refused" : {
+      "comment" : "A fence (a block on new entries): stops_refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The broker did not confirm stops several times in a row"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bróker no confirmó los stops varias veces seguidas"
+          }
+        }
+      }
+    },
     "kit.fence.unknown_order" : {
       "comment" : "A fence (a block on new entries): unknown_order",
       "extractionState" : "manual",
@@ -10073,6 +10091,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los stops cubren {covered} {covered#acción|acciones}, el bróker tiene {held}"
+          }
+        }
+      }
+    },
+    "kit.fenceReason.stops_refused" : {
+      "comment" : "A fence's cause (`Fence.code`). stops_refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{broker} did not confirm stops on {trades} {trades#trade|trades} in a row"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{broker} no confirmó los stops de {trades} {trades#operación seguida|operaciones seguidas}"
           }
         }
       }
@@ -17222,60 +17258,6 @@
         }
       }
     },
-    "kit.prose.restart_command_exited" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). restart_command_exited",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The start command ended with code {code}"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El comando de inicio terminó con el código {code}"
-          }
-        }
-      }
-    },
-    "kit.prose.restart_command_failed" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). restart_command_failed",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The start command failed ({error})"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El comando de inicio falló ({error})"
-          }
-        }
-      }
-    },
-    "kit.prose.restart_refused_operator_stop" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). restart_refused_operator_stop",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You had stopped the bot: the watchdog never starts it then"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usted había detenido el bot: el watchdog nunca lo inicia entonces"
-          }
-        }
-      }
-    },
     "kit.prose.result_in_r_only" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). result_in_r_only",
       "extractionState" : "manual",
@@ -17560,42 +17542,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La misma señal (setup {setup}, disparador {trigger}) ya generó una operación simulada de {symbol} ese día"
-          }
-        }
-      }
-    },
-    "kit.prose.sleep_check_exited" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). sleep_check_exited",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The sleep check ended with code {code}"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La comprobación del reposo terminó con el código {code}"
-          }
-        }
-      }
-    },
-    "kit.prose.sleep_check_failed" : {
-      "comment" : "A cause the API writes itself (`<field>_codes`). sleep_check_failed",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The sleep check could not run ({error})"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo comprobar el reposo ({error})"
           }
         }
       }
@@ -23689,57 +23635,6 @@
         }
       }
     },
-    "kit.system.keptAwake" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yes"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sí"
-          }
-        }
-      }
-    },
-    "kit.system.lastCheckFailed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last check %@ ET · broker read failed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Última revisión %@ ET · falló la lectura del bróker"
-          }
-        }
-      }
-    },
-    "kit.system.lastCheckOpen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last check %@ ET · something left open"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Última revisión %@ ET · algo quedó abierto"
-          }
-        }
-      }
-    },
     "kit.system.link" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23787,23 +23682,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las entradas nuevas necesitan una lectura del bróker de menos de %@ s"
-          }
-        }
-      }
-    },
-    "kit.system.maySleep" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mac may sleep"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El Mac puede dormir"
           }
         }
       }
@@ -23859,23 +23737,6 @@
         }
       }
     },
-    "kit.system.noRestarts" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "None yet"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ninguno aún"
-          }
-        }
-      }
-    },
     "kit.system.noSession" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23889,23 +23750,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin sesión ese día"
-          }
-        }
-      }
-    },
-    "kit.system.notStartedToday" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not started today"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No iniciado hoy"
           }
         }
       }
@@ -24012,108 +23856,6 @@
         }
       }
     },
-    "kit.system.restartDown" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bot down · open trades: %lld"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bot caído · operaciones abiertas: %lld"
-          }
-        }
-      }
-    },
-    "kit.system.restartEarly" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bot down with an entry resting"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bot caído con una entrada pendiente"
-          }
-        }
-      }
-    },
-    "kit.system.restartFailed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Failed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Falló"
-          }
-        }
-      }
-    },
-    "kit.system.restartRefused" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Refused"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rechazado"
-          }
-        }
-      }
-    },
-    "kit.system.restarts" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watchdog restarts"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reinicios del watchdog"
-          }
-        }
-      }
-    },
-    "kit.system.restartStarted" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Started"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciado"
-          }
-        }
-      }
-    },
     "kit.system.secondsAgo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24127,23 +23869,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "hace %lld s"
-          }
-        }
-      }
-    },
-    "kit.system.sleep" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stays awake"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se mantiene despierto"
           }
         }
       }
@@ -24212,23 +23937,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cotizaciones en pausa"
-          }
-        }
-      }
-    },
-    "kit.system.thisMac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This Mac"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este Mac"
           }
         }
       }
@@ -24331,40 +24039,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desconocido"
-          }
-        }
-      }
-    },
-    "kit.system.watchdog" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watchdog"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watchdog"
-          }
-        }
-      }
-    },
-    "kit.system.watching" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watching"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vigilando"
           }
         }
       }
