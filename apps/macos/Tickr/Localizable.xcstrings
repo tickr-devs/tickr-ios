@@ -16875,13 +16875,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "decisive check"
+            "value" : "decisive check · quote age"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "comprobación decisiva"
+            "value" : "comprobación decisiva · antigüedad de la cotización"
           }
         }
       }
@@ -16971,6 +16971,23 @@
         }
       }
     },
+    "watching.quoteAgeHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Age of the quote when the strategy decided at %@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigüedad de la cotización cuando la estrategia decidió a las %@ ET"
+          }
+        }
+      }
+    },
     "watching.showAll" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17035,6 +17052,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Más reciente"
+          }
+        }
+      }
+    },
+    "watching.sortQuoteAge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quote age"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigüedad"
           }
         }
       }

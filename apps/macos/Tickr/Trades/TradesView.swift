@@ -542,9 +542,6 @@ private struct TradesTable: View {
       .width(min: Column.moneyMin, ideal: Column.money)
     }
     .withoutScrollIndicators()
-    // The rows stand on the card: the table's own background is another colour (black on a dark
-    // iPad).
-    .scrollContentBackground(.hidden)
     #if os(macOS)
     // A double-click opens the trade's chart; a click selects it.
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu) { ids in

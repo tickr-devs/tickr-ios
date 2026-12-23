@@ -10464,6 +10464,23 @@
         }
       }
     },
+    "watching.sortQuoteAge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quote age"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigüedad"
+          }
+        }
+      }
+    },
     "watching.sortSymbol" : {
       "extractionState" : "manual",
       "localizations" : {

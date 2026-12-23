@@ -23,6 +23,9 @@ struct OverviewView: View {
   /// The design's column widths (CSS fr units): Watching closely over Risk room, Positions over
   /// Fast movers, Safety and the bot over the journal (Main v115, p-cardheights).
   static let columnWeights: [CGFloat] = [1, 1.4, 1]
+  /// Width of the day's result beside the header on the two-column board, in points
+  /// (MainNarrow v110, 1024-point board: `width:250px`).
+  static let dayResultNarrowWidth: CGFloat = 250
   /// Positions beside Safety · bot on the two-column board (MainNarrow v110, 1024-point board:
   /// `grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)`), and two equal columns below them.
   static let positionsSafetyWeights: [CGFloat] = [1.15, 1]
@@ -47,15 +50,14 @@ struct OverviewView: View {
   /// The board for a grid `width` points wide: the arrangement `arrangements` picks for it.
   static func layout(gridWidth width: CGFloat) -> OverviewLayout {
     if width >= threeColumnsMinWidth - padding * CardArrangement.paddedEdges { return .board }
-    if width >= headerBesideResultMinGridWidth { return .twoColumns }
+    if width >= headerBesideNarrowResultMinGridWidth { return .twoColumns }
     return width >= twoColumnsMinGridWidth ? .twoColumnsResultBelow : .oneColumn
   }
 
   /// Narrowest two-column grid, in points, with the day's result beside the header: the result's
-  /// column (its ring and the words beside it, each on one line) and its gap, beside the wordmark
-  /// and the day controls (`DayControls`) side by side, the parts of the header that never wrap.
-  /// Narrower, the result is one line under it.
-  static let headerBesideResultMinGridWidth: CGFloat = Tokens.Size.dayResultWidth + Tokens.Space.xl
+  /// narrow column and its gap, beside the wordmark and the day controls (`DayControls`) side by side,
+  /// the parts of the header that never wrap. Narrower, the result is one line under it.
+  static let headerBesideNarrowResultMinGridWidth: CGFloat = OverviewView.dayResultNarrowWidth + Tokens.Space.xl
     + Wordmark.width(height: Tokens.Size.wordmark) + Tokens.Space.m
     + DayControls.stepperWidth(today: String(localized: L10n.Common.today))
 
@@ -72,8 +74,8 @@ struct OverviewView: View {
       CardRow(columns: zip(columnWeights, [[Slot.watching, .riskRoom], [.positions, .fastMovers], [.safety, .journal]])
         .map { CardColumn(width: .share($0), cards: $1.map(\.rawValue)) }),
     ]),
-    CardArrangement(minWidth: headerBesideResultMinGridWidth,
-      rows: [headerBesideResult(Tokens.Size.dayResultWidth)] + twoColumnRows),
+    CardArrangement(minWidth: headerBesideNarrowResultMinGridWidth,
+      rows: [headerBesideResult(OverviewView.dayResultNarrowWidth)] + twoColumnRows),
     CardArrangement(minWidth: twoColumnsMinGridWidth, rows: [single(.header), single(.result)] + twoColumnRows),
     CardArrangement(minWidth: 0, rows: [
       single(.header), single(.result), single(.safety), single(.flow), single(.positions), single(.watching),

@@ -8,6 +8,8 @@ public enum WatchingSort: String, CaseIterable, Sendable {
   case closest
   /// By symbol, A to Z.
   case symbol
+  /// Oldest quote first; rows without a recorded quote age last, closest first among equals.
+  case quoteAge
   /// Latest decision first, closest first among equals.
   case latest
 }
@@ -32,6 +34,15 @@ public enum WatchingList {
     switch sort {
     case .closest: return rows.sorted(by: closer)
     case .symbol: return rows.sorted { $0.symbol < $1.symbol }
+    case .quoteAge:
+      return rows.sorted { a, b in
+        switch (a.quoteAgeSeconds?.value, b.quoteAgeSeconds?.value) {
+        case let (x?, y?) where x != y: return x > y
+        case (.some, nil): return true
+        case (nil, .some): return false
+        default: return closer(a, b)
+        }
+      }
     case .latest:
       return rows.sorted { a, b in a.at.date == b.at.date ? closer(a, b) : a.at.date > b.at.date }
     }

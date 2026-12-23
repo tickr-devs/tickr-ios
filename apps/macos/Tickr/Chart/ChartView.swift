@@ -17,8 +17,8 @@ struct ChartView: View {
   /// How many times the link came back over a failed chart read (`LoadKey.recoveries`).
   @State private var recoveries = 0
   @AppStorage(Keys.symbol) private var picked = ""
-  /// The symbol shown on a day, kept while the day is shown (`ShownSymbol`).
-  @State private var kept: ShownSymbol?
+  /// The symbol shown on a bot's day, kept while that day is shown.
+  @State private var kept: ChartSymbol?
   @AppStorage(Keys.timeframe) private var timeframe: Timeframe = ChartRange.oneDay.openingInterval
   @AppStorage(Keys.range) private var range: ChartRange = .oneDay
   /// The minutes chip's last choice, kept while a longer period is shown.
@@ -204,12 +204,6 @@ struct ChartView: View {
     let live: Bool
   }
 
-  /// A symbol and the day it was shown on.
-  private struct ShownSymbol: Equatable {
-    let day: WireDate
-    let symbol: String
-  }
-
   // MARK: Data
 
   /// Symbols with something to show: open positions first, then symbols with recorded bars,
@@ -223,27 +217,20 @@ struct ChartView: View {
     return all.filter { seen.insert($0).inserted }
   }
 
-  /// The picked symbol while it has something to show, else the one already shown on this day (a
-  /// sold position or a candidate the screeners dropped leaves the lists, and the chart being read
-  /// must not turn into another symbol's), else the first that has something. Read many times
-  /// per update: it scans the sources once each instead of building `symbols` (well over a
-  /// thousand on a live day) on every read.
+  /// The picked symbol, the one already shown on this day, or the first of the day's
+  /// (`ChartSymbol.shown`), the sources in `symbols`' order.
   private var symbol: String? {
     let document = model.isLive ? model.todayDocument : model.dayDocument
-    // In `symbols`' order, each source read only when the ones before did not answer.
-    let sources: [() -> [String]] = [{ model.positionSymbols }, { document?.barSymbols ?? [] },
-      { model.shownTrades.map(\.symbol) }, { ChartRail.watched(model.watching) },
-      { ChartRail.candidates(model.flow).map(\.symbol) }]
-    if !picked.isEmpty, sources.contains(where: { $0().contains(picked) }) { return picked }
-    if let kept, kept.day == model.shownDay { return kept.symbol }
-    return sources.lazy.compactMap { $0().first }.first
+    return ChartSymbol.shown(picked: picked, kept: kept, endpoint: model.endpoint, day: model.shownDay, sources: [
+      { model.positionSymbols }, { document?.barSymbols ?? [] }, { model.shownTrades.map(\.symbol) },
+      { ChartRail.watched(model.watching) }, { ChartRail.candidates(model.flow).map(\.symbol) },
+    ])
   }
 
-  /// The day and symbol shown, once the day's document, and on the live day the status, are read.
-  private var settled: ShownSymbol? {
-    guard let symbol, model.isLive ? model.todayDocument != nil && model.status != nil : model.dayDocument != nil
-    else { return nil }
-    return ShownSymbol(day: model.shownDay, symbol: symbol)
+  /// The symbol shown, once the day's document, and on the live day the status, are read.
+  private var settled: ChartSymbol? {
+    ChartSymbol.settled(symbol, endpoint: model.endpoint, day: model.shownDay,
+      read: model.isLive ? model.todayDocument != nil && model.status != nil : model.dayDocument != nil)
   }
 
   /// The picked interval while the range offers it, else the one the range opens on.

@@ -2974,6 +2974,10 @@ enum L10n {
     static var sortSymbol: LocalizedStringResource {
       LocalizedStringResource("watching.sortSymbol", defaultValue: "Symbol", bundle: L10n.bundle)
     }
+    /// Sort segment: oldest quote first.
+    static var sortQuoteAge: LocalizedStringResource {
+      LocalizedStringResource("watching.sortQuoteAge", defaultValue: "Quote age", bundle: L10n.bundle)
+    }
     /// Sort segment: latest decision first.
     static var sortLatest: LocalizedStringResource {
       LocalizedStringResource("watching.sortLatest", defaultValue: "Latest", bundle: L10n.bundle)
@@ -3002,9 +3006,14 @@ enum L10n {
     }
     /// The card's caption: what each row shows besides the symbol.
     static var columns: LocalizedStringResource {
-      LocalizedStringResource("watching.columns", defaultValue: "decisive check", bundle: L10n.bundle)
+      LocalizedStringResource("watching.columns", defaultValue: "decisive check · quote age", bundle: L10n.bundle)
     }
-    /// When the strategy decided, a row's tooltip.
+    /// Tooltip of a row's quote age.
+    static func quoteAgeHelp(_ time: String) -> LocalizedStringResource {
+      LocalizedStringResource("watching.quoteAgeHelp", defaultValue: "Age of the quote when the strategy decided at \(time) ET",
+        bundle: L10n.bundle)
+    }
+    /// When the strategy decided, for a row without a quote age.
     static func decidedAt(_ time: String) -> LocalizedStringResource {
       LocalizedStringResource("watching.decidedAt", defaultValue: "Decided at \(time) ET", bundle: L10n.bundle)
     }

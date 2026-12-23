@@ -39,8 +39,6 @@ private struct WatchingAllPresenter: ViewModifier {
         ZStack(alignment: .top) {
           if open {
             Palette.scrim.opacity(Tokens.Opacity.faint)
-              // To the screen's lower edge on an iPad, under its home indicator too.
-              .ignoresSafeArea(edges: .bottom)
               .contentShape(Rectangle())
               .onTapGesture { close() }
               .accessibilityHidden(true)
@@ -79,7 +77,7 @@ struct WatchingAllPanel: View {
   static let shadowRadius: CGFloat = 30
   static let shadowOffset: CGFloat = 12
   /// The orders the Mac offers (the iPhone's "Latest" is not among them, as in the design).
-  static let sorts: [WatchingSort] = [.closest, .symbol]
+  static let sorts: [WatchingSort] = [.closest, .symbol, .quoteAge]
   /// Accessibility id of the panel, for the UI tests.
   static let id = "overview-watching-all"
 
@@ -112,11 +110,7 @@ struct WatchingAllPanel: View {
     .frame(maxWidth: Self.width)
     // As tall as its rows up to the cap; the card hugs them, the rest above the cap scrolls.
     .tickrCard(radius: Tokens.Radius.large)
-    // The panel's own shape casts the lift: a shadow on the content falls from every row and
-    // control inside it too, onto the panel.
-    .background(RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous)
-      .fill(Palette.surface)
-      .shadow(color: Palette.scrim.opacity(Tokens.Opacity.border), radius: Self.shadowRadius, y: Self.shadowOffset))
+    .shadow(color: Palette.scrim.opacity(Tokens.Opacity.border), radius: Self.shadowRadius, y: Self.shadowOffset)
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
     .accessibilityLabel(Text(L10n.Watching.panelLabel))
@@ -173,6 +167,7 @@ extension WatchingSort {
     switch self {
     case .closest: L10n.Watching.sortClosest
     case .symbol: L10n.Watching.sortSymbol
+    case .quoteAge: L10n.Watching.sortQuoteAge
     case .latest: L10n.Watching.sortLatest
     }
   }
