@@ -247,10 +247,20 @@ struct SettingsView: View {
     return Self.isPad ? L10n.SignIn.signedInIPad(email) : L10n.SignIn.signedInIPhone(email)
   }
 
+  /// The status row's words while the last read has no answer; nil once it has one. While the app
+  /// reconnects by itself (the first minute, `ConnectionMessage`) it is connecting, as on Home.
+  static func unansweredWords(
+    failed: Bool, reconnects: Bool, answered: Bool
+  ) -> (text: LocalizedStringResource, tone: Tone)? {
+    if failed { return reconnects ? (L10n.Settings.connecting, .warning) : (L10n.Settings.notReachable, .loss) }
+    return answered ? nil : (L10n.Settings.connecting, .neutral)
+  }
+
   private var connectionState: (text: LocalizedStringResource, tone: Tone) {
     if !model.isConfigured { return (L10n.Settings.notReachable, .warning) }
-    if model.fetchError != nil { return (L10n.Settings.notReachable, .loss) }
-    if model.response == nil { return (L10n.Settings.connecting, .neutral) }
+    if let words = Self.unansweredWords(
+      failed: model.fetchError != nil, reconnects: model.connectionMessage?.reconnectsItself == true,
+      answered: model.response != nil) { return words }
     // Off by the schedule (mockup v190, page p-off): the API answers and the bot's silence is expected.
     if model.botRun?.calm == true { return (L10n.Settings.connected, .profit) }
     if model.status == nil || model.response?.silent == true { return (L10n.Settings.notCurrent, .warning) }
