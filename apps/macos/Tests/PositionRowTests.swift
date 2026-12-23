@@ -32,6 +32,32 @@ struct PositionRowTests {
     #expect(!fresh.isStale)
     #expect(fresh.resultRColor == Palette.result(try #require(fresh.resultR)))
   }
+
+  @Test("In the trades table a position without a stop price says its stop's state once")
+  func openLine() throws {
+    #expect(try Self.line(state: "verified", price: "11.90").hasSuffix(" · stop 11.90"))
+    let line = try Self.line(state: "missing", price: nil)
+    #expect(line.hasSuffix(" · No stop"))
+    #expect(!line.contains("stop No stop"))
+  }
+
+  /// The trades table's line of the fixture's first position, its stop in `state` at `price`.
+  private static func line(state: String, price: String?) throws -> String {
+    let data = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.json"))
+    var response = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    var status = try #require(response["status"] as? [String: Any])
+    var positions = try #require(status["positions"] as? [[String: Any]])
+    var stop = try #require(positions[0]["stop"] as? [String: Any])
+    stop["state"] = state
+    stop["price"] = price ?? NSNull()
+    positions[0]["stop"] = stop
+    status["positions"] = positions
+    response["status"] = status
+    let read = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: response))
+    let position = try #require(read.status?.positions.first)
+    let row = PositionRow(position: position, lastBarClose: nil, lastBarAt: Date(), closes: [])
+    return String(localized: OpenLine.text(row))
+  }
 }
 
 @Suite("When the newest captured bar is still the current price")
