@@ -95,6 +95,14 @@ struct NoKeys: DeviceKeys {
     return try #require(try JSONSerialization.jsonObject(with: part(parts[1])) as? [String: Any])
   }
 
+  @Test func theBotsBoundAnswerKeepsTheKeyAndItsUnboundOneDoesNot() throws {
+    let key = try #require(keys.make())
+    for (name, kept) in [("session-v1.bound.json", key.stored), ("session-v1.json", nil)] {
+      let answer = try Wire.decoder().decode(SessionV1.self, from: fixture(name))
+      #expect(BotTokens(answer, receivedAt: clock.now, key: key.stored).deviceKey == kept, "\(name)")
+    }
+  }
+
   @Test func aRenewalSignsTheNonceAndKeepsItsRefreshToken() async throws {
     let transport = ScriptedTransport([Self.asks("n1"), .http(200, Self.bound("a2"))])
     let (bot, key) = try await ranOut(transport)
