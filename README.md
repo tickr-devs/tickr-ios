@@ -32,3 +32,7 @@ tickr-bot's `contract-sync` workflow opens a pull request here when it changes.
 ## Releases
 
 Actions > release > Run workflow tags main with the next semver and opens a GitHub Release.
+
+## License
+
+All rights reserved; see [LICENSE](LICENSE).
