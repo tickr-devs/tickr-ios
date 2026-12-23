@@ -295,6 +295,9 @@
   "order_not_listed": [
    []
   ],
+  "pause_unknown": [
+   []
+  ],
   "positions_read_failed": [
    [
     "error"
@@ -430,6 +433,14 @@
     "keys"
    ]
   ],
+  "authorization_no_revision": [
+   []
+  ],
+  "authorization_not_checked": [
+   [
+    "cause"
+   ]
+  ],
   "authorization_not_toml": [
    []
   ],
@@ -463,6 +474,21 @@
    [
     "variable"
    ]
+  ],
+  "live_limits_changed": [
+   []
+  ],
+  "live_off": [
+   []
+  ],
+  "live_starting": [
+   []
+  ],
+  "live_turning_off": [
+   []
+  ],
+  "live_unreadable": [
+   []
   ],
   "no_broker_key": [
    []
