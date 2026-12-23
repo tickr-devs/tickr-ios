@@ -760,23 +760,43 @@ struct AppModelTests {
     #expect(Self.sentCount() == 1)
   }
 
-  @Test("Leave open is taken at once, also from a finger that repeats the hold: it only stops the bot")
-  func repeatedHoldMayLeaveOpen() async throws {
+  @Test("Leave open takes a short tap at once, also on the held spot; the hold repeated there is asked again",
+    arguments: [true, false])
+  func repeatedHoldMayLeaveOpen(short: Bool) async throws {
     RouteProtocol.routes.withLock { $0.bodies["/commands/stop-bot"] = try? Data(contentsOf:
       fixturesDir.appendingPathComponent("command-accepted-v1.json")) }
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     await model.refreshStatus()
     let holds = Container.shared.holdGuard()
     let point = CGPoint(x: 20, y: 40)
-    holds.fingerLanded(at: .now, on: point)
+    let landed = Date.now.addingTimeInterval(short ? 0 : -Tokens.Hold.shortTapSeconds)
+    let before = landed.addingTimeInterval(-Tokens.Hold.settleSeconds)
+    holds.fingerLanded(at: before, on: point)
+    holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: before)
+    model.press(.stopBot, in: .window, held: true)
+    let question = try #require(model.confirming)
+    holds.fingerLifted(at: before)
+    holds.fingerLanded(at: landed, on: point)
+    let send = model.accept(question, mode: .leaveOpen)
+    #expect((send != nil) == short)
+    await send?.value
+    #expect(Self.sentCount() == (short ? 1 : 0))
+    if !short { #expect(try await Self.askedAgain(model)?.stop == question.stop) }
+  }
+
+  @Test("A key that answers Leave open right after the hold sends nothing: the question is asked again")
+  func keyRepeatsHoldOnLeaveOpen() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let holds = Container.shared.holdGuard()
+    holds.keyPressed(at: .now)
     holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: .now)
     model.press(.stopBot, in: .window, held: true)
     let question = try #require(model.confirming)
-    holds.fingerLifted(at: .now)
-    holds.fingerLanded(at: .now, on: point)
-    let send = try #require(model.accept(question, mode: .leaveOpen))
-    await send.value
-    #expect(Self.sentCount() == 1)
+    holds.keyPressed(at: .now)
+    #expect(model.accept(question, mode: .leaveOpen) == nil)
+    #expect(try await Self.askedAgain(model)?.stop == question.stop)
+    #expect(Self.sentCount() == 0)
   }
 
   /// How often, and how many times at most, the test looks for the question asked again.
