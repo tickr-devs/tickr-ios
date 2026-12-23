@@ -113,7 +113,8 @@ struct BotStatusLine: View {
     TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
       let now = model.botTime(context.date)
       if model.isLive, let status = model.status {
-        let checks = BotChecks.checks(status, limits: BrokerReadAge.Limits(model.settings), now: now)
+        // A bot at rest reads no broker: the age of its last read is not judged.
+        let checks = BotChecks.checks(status, limits: atRest ? nil : BrokerReadAge.Limits(model.settings), now: now)
         Button { open = true } label: {
           face(checks, status: status, now: now)
         }
@@ -133,15 +134,24 @@ struct BotStatusLine: View {
     .accessibilityIdentifier(Self.id)
   }
 
+  /// The status is old and that is expected: the bot said it stopped, or is off by its schedule.
+  private var atRest: Bool {
+    model.response?.stale == true && (model.restsBySchedule || model.response?.restsStopped == true)
+  }
+
+  /// At rest with nothing failing the line is grey and says when the broker was last read, never
+  /// that all checks pass now or that the bot does not answer.
   private func face(_ checks: [BotCheck], status: StatusV1, now: Date) -> some View {
     let summary = BotChecks.summary(checks)
-    let worst = checks.first { $0.id == summary.worst }
-    let silent = model.response?.stale == true
+    let failing = checks.first { $0.id == summary.worst }
+    let worst = failing ?? (atRest ? checks.first { $0.id == .read } : nil)
+    let silent = model.response?.silent == true && !atRest
     let tone: Tone = silent ? .loss : worst?.tone ?? .profit
     let head = silent ? String(localized: L10n.Bot.notAnswering)
       : worst.map { [String(localized: $0.label), $0.value].joined(separator: Format.itemSeparator) }
         ?? String(localized: L10n.Bot.checksPass)
-    let read = status.freshness.lastBrokerReadAt?.date
+    // Said once: not under a line that is the last read itself.
+    let read = worst?.id == .read ? nil : status.freshness.lastBrokerReadAt?.date
     let sub = read.map { L10n.Bot.checksCountRead(summary.passed, summary.total, Format.age(since: $0, now: now)) }
       ?? L10n.Bot.checksCount(summary.passed, summary.total)
     return HStack(spacing: Tokens.Space.m) {
@@ -245,7 +255,7 @@ struct BotPill: View {
       if model.isLive, let calm = model.botRun?.shortText {
         // Off by the schedule (mockup v190, page p-off): grey, never "no answer".
         StatusPill(verbatim: calm, tone: .neutral)
-      } else if model.isLive, model.response?.stale == true {
+      } else if model.isLive, model.response?.silent == true {
         TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
           StatusPill(L10n.Bot.noAnswer(BotChecks.silence(since: status.writtenAt.date, now: model.botTime(context.date))),
             tone: .loss)
