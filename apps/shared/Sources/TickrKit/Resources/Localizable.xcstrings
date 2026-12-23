@@ -22145,6 +22145,23 @@
             "value" : "Nothing is sold. Broker stops work until 4:00 PM ET, then nothing protects the position"
           }
         },
+    "kit.stop.leaveOpenOne" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave open"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar abierta"
+          }
+        }
+      }
+    },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
