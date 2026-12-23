@@ -72,6 +72,22 @@ public struct StatusResponseV1: Codable, Hashable, Sendable {
     }
   }
 
+  /// The bot said "stopped" and no run was due after that: `stopped` is the last status a run
+  /// writes, so its age says nothing. After the operator's stop no run is due until Start (the
+  /// schedule is then unknown with that cause). A run that should have started since the stop, or
+  /// a schedule unknown for another cause, is not covered: that silence keeps its alarm.
+  public var restsStopped: Bool {
+    guard let status, status.botState == .stopped else { return false }
+    guard let schedule else {
+      return scheduleCauseCodes.contains { $0.code == ProseReason.operatorStopped.rawValue }
+    }
+    let latestStart = schedule.expectedRunning ? schedule.runStartedAt?.date : schedule.latestStartWhileOff
+    return latestStart.map { $0 <= status.writtenAt.date } ?? false
+  }
+
+  /// The status is old and the bot did not say it stopped: it may be down.
+  public var silent: Bool { stale && !restsStopped }
+
   /// Why the bot's status is unavailable, in the person's language (the bot's words for an unknown code).
   public var unavailableCauseText: String? { ApiText.prose(unavailableCauseCodes, text: unavailableCause) }
 
@@ -91,7 +107,9 @@ public struct BotScheduleV1: Codable, Hashable, Sendable {
   /// The next run after `served_at`: its start and end.
   public let nextStartAt: WireTime
   public let nextEndAt: WireTime
-  /// The last trading day before or on `served_at`'s date.
+  /// The day of the latest run that has started (tickr-bot 1a63b22b, `BotScheduleV1` in contract.py
+  /// and schedule.py: the last run with `run.start <= now`): today only from the run's start on,
+  /// before it the trading day before.
   public let lastTradingDay: WireDate
   /// When the run going now started; nil unless `expectedRunning` (added with tickr-bot#24).
   public let runStartedAt: WireTime?
@@ -106,6 +124,17 @@ public struct BotScheduleV1: Codable, Hashable, Sendable {
     case nextEndAt = "next_end_at"
     case lastTradingDay = "last_trading_day"
     case runStartedAt = "run_started_at"
+  }
+
+  /// While no run is meant to be going, when the latest one started: on `lastTradingDay`, at the
+  /// New York time of day the next one starts (every run starts at the schedule's one time). nil
+  /// when that is the next run itself: the schedule contradicts itself, so nothing is known of the
+  /// latest one.
+  var latestStartWhileOff: Date? {
+    let time = WireDate.newYork.dateComponents([.hour, .minute, .second], from: nextStartAt.date)
+    let start = WireDate.newYork.date(from: DateComponents(year: lastTradingDay.year, month: lastTradingDay.month,
+      day: lastTradingDay.day, hour: time.hour, minute: time.minute, second: time.second))
+    return start.flatMap { $0 < nextStartAt.date ? $0 : nil }
   }
 
   public init(from decoder: Decoder) throws {
