@@ -82,28 +82,3 @@ final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
       && navigationController.transitionCoordinator == nil
   }
 }
-
-/// Sets a stack in the language the app is shown in. Without it a title's line is as tall as the
-/// tallest script among the device's languages (Thai) needs, and the large title of a screen pushed
-/// over an inline bar opened collapsed. The stack itself has the language, not its bar alone, which
-/// leaves the title collapsed. Placed behind the stack's root (`tabRoot`), before anything is pushed.
-struct BarLanguage: UIViewControllerRepresentable {
-  func makeUIViewController(context: Context) -> Anchor { Anchor() }
-
-  func updateUIViewController(_ anchor: Anchor, context: Context) {}
-
-  /// An invisible child of the root screen, which reaches the stack as it appears.
-  final class Anchor: UIViewController {
-    override func loadView() {
-      let view = UIView()
-      view.isUserInteractionEnabled = false
-      self.view = view
-    }
-
-    override func viewWillAppear(_ animated: Bool) {
-      super.viewWillAppear(animated)
-      guard let shown = Bundle.main.preferredLocalizations.first else { return }
-      navigationController?.traitOverrides.typesettingLanguage = Locale.Language(identifier: shown)
-    }
-  }
-}
