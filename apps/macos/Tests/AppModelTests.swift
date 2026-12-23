@@ -1,3 +1,4 @@
+import CoreGraphics
 import FactoryTesting
 import Foundation
 import Synchronization
