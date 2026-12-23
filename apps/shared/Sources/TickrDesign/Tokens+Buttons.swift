@@ -25,7 +25,7 @@ public extension Tokens {
     /// How long a card that appeared, moved or became ready takes no press, in seconds: the finger
     /// was there first.
     public static let settleSeconds = 0.5
-    /// How long a short tap lasts at most, in seconds: a finger that stays longer holds.
+    /// A short tap lasts less than this, in seconds; a finger that stays this long or longer holds.
     public static let shortTapSeconds = 0.5
     /// How long a card takes no press where it did not stand before the page moved by itself, in
     /// seconds: the time to look at a card, bring the finger to it and land.

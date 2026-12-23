@@ -39,7 +39,10 @@ import TickrKit
     let alone = card()
     #expect(!alone.allows(at: at(Tokens.Hold.settleSeconds)))
     #expect(!alone.allows(.takesShortTap, at: at(0)))
+    #expect(!alone.allows(.takesShortTap, at: at(Tokens.Hold.settleSeconds)), "a key is no tap")
+    holds.fingerLanded(at: at(Tokens.Hold.settleSeconds), on: point())
     #expect(alone.allows(.takesShortTap, at: at(Tokens.Hold.settleSeconds)))
+    holds.fingerLifted(at: at(Tokens.Hold.settleSeconds))
     #expect(alone.allows(at: at(Tokens.Hold.aimSeconds)))
     holds.fingerLanded(at: at(Self.later), on: .zero)
     holds.fingerLifted(at: at(Self.later + 0.1))
@@ -100,6 +103,34 @@ import TickrKit
     #expect(!answer.allows(.takesShortTap, at: held), "the hold again, not a tap")
     holds.fingerLanded(at: press, on: point(far))
     #expect(answer.allows(.waitsAtTheFinger, at: press) && !answer.allows(at: press))
+    #expect(answer.allows(.takesShortTap, at: held), "a long press elsewhere on the card is meant")
+    answer.keyed(at: held)
+    #expect(!answer.allows(.takesShortTap, at: held), "a key right after the hold may be the hold again")
+  }
+
+  @Test("A long press where the hold had landed is taken after the pause, and from one who keeps pressing")
+  func longPressAfterThePause() {
+    for keepsPressing in [false, true] {
+      let asked = card()
+      holds.fingerLanded(at: at(Self.later), on: point())
+      asked.held(at: at(Self.later + 1))
+      holds.fingerLifted(at: at(Self.later + 1))
+      asked.vanished(at: at(Self.later + 1))
+      let answer = card(since: Self.later + 1)
+      let tries = keepsPressing ? Array(stride(from: 2, to: 1 + Tokens.Hold.repeatLimitSeconds, by: 1)) : []
+      for seconds in tries {
+        let press = at(Self.later + seconds)
+        holds.fingerLanded(at: press, on: point())
+        answer.touched(down: true, at: press)
+        #expect(!answer.allows(.takesShortTap, at: press.addingTimeInterval(Tokens.Hold.shortTapSeconds)))
+        holds.fingerLifted(at: press.addingTimeInterval(Tokens.Hold.shortTapSeconds))
+      }
+      let pause = keepsPressing ? Tokens.Hold.repeatLimitSeconds : Tokens.Hold.repeatSeconds
+      let press = at(Self.later + 1 + pause)
+      holds.fingerLanded(at: press, on: point())
+      #expect(answer.allows(.takesShortTap, at: press.addingTimeInterval(Tokens.Hold.shortTapSeconds)))
+      holds.fingerLifted(at: press.addingTimeInterval(1))
+    }
   }
 
   @Test("A finger that lands elsewhere before the card learns of its own does not take the press over; a gap stays a gap")

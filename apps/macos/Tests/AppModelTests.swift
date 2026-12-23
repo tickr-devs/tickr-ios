@@ -698,6 +698,21 @@ struct AppModelTests {
     if !short { #expect(try await Self.askedAgain(model)?.stop == question.stop) }
   }
 
+  @Test("A key that answers Leave open right after the hold sends nothing: the question is asked again")
+  func keyRepeatsHoldOnLeaveOpen() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let holds = Container.shared.holdGuard()
+    holds.keyPressed(at: .now)
+    holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: .now)
+    model.press(.stopBot, in: .window, held: true)
+    let question = try #require(model.confirming)
+    holds.keyPressed(at: .now)
+    #expect(model.accept(question, mode: .leaveOpen) == nil)
+    #expect(try await Self.askedAgain(model)?.stop == question.stop)
+    #expect(Self.sentCount() == 0)
+  }
+
   /// How often, and how many times at most, the test looks for the question asked again.
   static let askAgainPoll = Duration.milliseconds(50)
   static let askAgainPolls = 100
