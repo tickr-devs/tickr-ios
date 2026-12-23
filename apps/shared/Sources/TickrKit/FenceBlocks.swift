@@ -1,11 +1,13 @@
 import Foundation
 
 extension Sequence where Element == Fence {
-  /// The fences that keep entries out for a reason of the bot's. The operator's own pause is none
-  /// of them: the pause control says it, and the records may agree while it stands.
+  /// The fences that keep entries out for a reason of the bot's. The operator's own pause and the
+  /// bot's stop are none of them: the pause control and the headline say those, and the records may
+  /// agree while they stand.
   public var blocks: [Fence] {
     filter { fence in
-      ApiText.fenceKindCase(String(fence.kind.prefix { $0 != Fence.keySeparator })) != .entryStop
+      let kind = ApiText.fenceKindCase(String(fence.kind.prefix { $0 != Fence.keySeparator }))
+      return kind != .entryStop && kind != .shuttingDown
     }
   }
 }

@@ -338,8 +338,8 @@ GROUPS = [
             ),
             (
                 "operator_command",
-                "Stopped by an operator command",
-                "Detenido por un comando del operador",
+                "Entries paused by you",
+                "Entradas pausadas por ti",
             ),
             (
                 "operator_emergency",

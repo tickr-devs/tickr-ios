@@ -9650,13 +9650,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stopped by an operator command"
+            "value" : "Entries paused by you"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detenido por un comando del operador"
+            "value" : "Entradas pausadas por ti"
           }
         }
       }
