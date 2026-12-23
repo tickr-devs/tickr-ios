@@ -215,6 +215,7 @@ extension Verdict {
     case .enter: L10n.Lab.verdictEnter
     case .hold: L10n.Lab.verdictHold
     case .exit: L10n.Lab.verdictExit
+    case .other: Verdict.otherTitle
     }
   }
 }
