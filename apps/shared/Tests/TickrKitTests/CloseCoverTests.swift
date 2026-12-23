@@ -63,10 +63,12 @@ struct CloseCoverTests {
     let read = try #require(held.status)
     #expect(read.isClosing("ABCD"))
     #expect(read.entriesHold == .stopsRefused)
-    let line = String(localized: L10n.stopsRefused("Some Broker", "3"))
-    #expect(String(localized: read.resumeLine) == line)
+    let line = try #require(FenceReason.stopsRefused.text(params))
+    #expect(line.contains("Some Broker") && line.contains("3"))
+    #expect(read.resumeLine == line)
     #expect(try ApiText.entryBlock(#require(read.entryBlock)) == line)
-    // Without its values the bot's own words show.
-    #expect(ApiText.entryBlock(EntryBlock(cause: "stops_refused", text: "bot words", attention: true)) == "bot words")
+    // Without its values the fence's name shows.
+    #expect(ApiText.entryBlock(EntryBlock(cause: "stops_refused", text: "bot words", attention: true))
+      == String(localized: L10n.fenceStopsRefused))
   }
 }

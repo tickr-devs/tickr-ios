@@ -17,23 +17,17 @@ extension StatusV1 {
   }
 
   /// The line under Resume entries: why the bot stopped buying, else what Resume does.
-  public var resumeLine: LocalizedStringResource {
-    (entriesHold == .stopsRefused ? entryBlock?.stopsRefusedText : nil) ?? CommandCardText.resumeLine
+  public var resumeLine: String {
+    (entriesHold == .stopsRefused ? entryBlock?.stopsRefusedText : nil) ?? String(localized: CommandCardText.resumeLine)
   }
 }
 
 extension EntryBlock {
   /// The cause, also the fence's name, of the bot's own stop after refused broker stops.
-  static let stopsRefused = "stops_refused"
-  /// The values it carries: the broker's name and how many trades in a row.
-  static let brokerParam = "broker"
-  static let tradesParam = "trades"
+  static let stopsRefused = FenceKind.stopsRefused.rawValue
 
-  /// This block in words with its values; nil for another cause or without them (the bot's own
-  /// text shows then).
-  var stopsRefusedText: LocalizedStringResource? {
-    guard cause == Self.stopsRefused, let broker = params[Self.brokerParam], let trades = params[Self.tradesParam]
-    else { return nil }
-    return L10n.stopsRefused(broker, trades)
+  /// This block in words with its values, as the fence says it; nil for another cause or without them.
+  var stopsRefusedText: String? {
+    cause == Self.stopsRefused ? FenceReason.stopsRefused.text(params) : nil
   }
 }

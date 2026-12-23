@@ -14,7 +14,7 @@ public enum ApiText {
 
   /// Why entries are blocked.
   public static func entryBlock(_ block: EntryBlock) -> String {
-    block.stopsRefusedText.map { String(localized: $0) } ?? blockCause(block.cause) ?? block.text
+    block.stopsRefusedText ?? blockCause(block.cause) ?? block.text
   }
 
   /// An entry block's cause code (`EntryBlock.cause`: a block code or the fence that blocks) in

@@ -2152,23 +2152,6 @@
         }
       }
     },
-    "kit.block.stopsRefused" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ did not confirm stops on %2$@ trades in a row"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ no confirmó los stops de %2$@ operaciones seguidas"
-          }
-        }
-      }
-    },
     "kit.block.strategy_not_extended" : {
       "comment" : "Why entries are blocked: strategy_not_extended",
       "extractionState" : "manual",

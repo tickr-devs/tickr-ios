@@ -223,12 +223,12 @@ struct EntriesCard: View {
     let pausing = command == .entryStop(on: true)
     let phase = model.phase(command)
     let asks = BotControl.needsOwner(command, live: model.tradesLive)
-    let resume = model.status?.resumeLine ?? CommandCardText.resumeLine
-    let line = pausing ? CommandCardText.pauseLine : resume
+    let resume = model.status?.resumeLine ?? String(localized: CommandCardText.resumeLine)
+    let line = pausing ? String(localized: CommandCardText.pauseLine) : resume
     FollowedCard(.command(command)) {
       ActionCard(Text(pausing ? CommandCardText.pauseTitle : CommandCardText.resumeTitle),
         done: Text(pausing ? CommandCardText.pauseDone : CommandCardText.resumeDone),
-        consequence: Text(asks ? CommandCardText.thenBiometry(String(localized: line), Biometrics.name) : line),
+        consequence: asks ? Text(CommandCardText.thenBiometry(line, Biometrics.name)) : Text(line),
         symbol: pausing ? Symbols.pause : BotControl.resumeSymbol, tone: pausing ? .warning : .accent,
         press: pausing ? .tap : .hold(seconds: Tokens.Hold.startSeconds), phase: phase,
         busy: Text(command.inFlightTitle), busyLine: Text(model.desk.line(.command(command)))) {
