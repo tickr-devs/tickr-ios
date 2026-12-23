@@ -160,7 +160,8 @@ public struct GroupChannelChip: View {
       }
       .padding(.horizontal, Tokens.Notifications.bigChipPadding)
       .padding(.vertical, Tokens.Space.xs)
-      .frame(maxWidth: .infinity, minHeight: Tokens.Notifications.bigChipHeight)
+      // As tall as the chip beside it, whose words may take one line more.
+      .frame(maxWidth: .infinity, minHeight: Tokens.Notifications.bigChipHeight, maxHeight: .infinity)
       .background { shape.fill(all ? channel.tint.opacity(Tokens.Notifications.chipFill) : .clear) }
       .overlay { shape.strokeBorder(outline, lineWidth: Tokens.Stroke.regular) }
       .overlay(alignment: .topTrailing) { ChipBadge(channel: channel, shown: all) }
