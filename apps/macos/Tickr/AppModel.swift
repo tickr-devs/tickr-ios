@@ -573,6 +573,12 @@ public final class AppModel {
     return dayDocument?.trades ?? []
   }
 
+  /// What each closed trade of the shown day made, for the journal's sales.
+  public var shownSales: [Board.SaleResult] {
+    if isLive { return status?.tradesToday.map(Board.SaleResult.init) ?? [] }
+    return shownTrades.map(Board.SaleResult.init)
+  }
+
   /// A picked past day whose trades are still being read: its result and counts are not known
   /// yet, so the cards show a skeleton, never a zero.
   public var dayPending: Bool { shownDayState == .loading }

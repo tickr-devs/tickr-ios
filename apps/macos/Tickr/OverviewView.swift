@@ -1582,7 +1582,9 @@ private struct JournalCard: View {
 
   /// The shown day's journal; without it (an older bot), today's events from the status.
   private var lines: [Board.Event] {
-    if let read = model.events { return Board.journal(read, price: Money.price) }
+    if let read = model.events {
+      return Board.withResults(Board.journal(read, price: Money.price), model.shownSales)
+    }
     return model.isLive ? (model.status.map(Board.events) ?? []) : []
   }
 }
