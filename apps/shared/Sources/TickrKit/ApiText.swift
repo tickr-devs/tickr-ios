@@ -59,8 +59,7 @@ public enum ApiText {
   /// The fence in words followed by what it says.
   public static func fenceWithDetail(_ fence: Fence) -> String {
     let title = Self.fence(fence)
-    let detail = fenceDetail(fence)
-    return detail.isEmpty ? title : title + detailSeparator + detail
+    return joined(title, fenceDetail(fence), name: Self.fence(fence))
   }
 
   /// The fence's title about `symbol`, when the apps know which position it concerns: the
@@ -76,8 +75,13 @@ public enum ApiText {
   /// `fence(_:symbol:)` followed by what the fence says, so the symbol survives a cut line.
   public static func fenceWithDetail(_ fence: Fence, symbol: String?) -> String {
     let title = Self.fence(fence, symbol: symbol)
-    let detail = fenceDetail(fence)
-    return detail.isEmpty ? title : title + detailSeparator + detail
+    return joined(title, fenceDetail(fence), name: Self.fence(fence))
+  }
+
+  /// `title` followed by `detail`; the title alone where the detail only repeats its `name` ("Entries
+  /// paused by you", which is both the block's name and its cause).
+  private static func joined(_ title: String, _ detail: String, name: String) -> String {
+    detail.isEmpty || detail == name ? title : title + detailSeparator + detail
   }
 
   /// The trading gate's cause in the person's language, else the bot's own words.
