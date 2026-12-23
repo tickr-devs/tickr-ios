@@ -13,12 +13,18 @@ struct HoldCount {
   var enabled = true
   @Binding var progress: CGFloat
   @Binding var holding: Bool
+  /// Whether a press that begins now counts; one that does not runs nothing, and `ignored` tells
+  /// that it was held to the end all the same.
+  var accepts: () -> Bool = { true }
+  /// A finger landed or left, whatever it does.
+  var touched: () -> Void = {}
+  var ignored: () -> Void = {}
   var began: () -> Void = {}
   let action: () -> Void
 
   /// A press began: the count runs to the end over `seconds`.
   func start() {
-    guard enabled, !holding else { return }
+    guard enabled, !holding, accepts() else { return }
     holding = true
     began()
     withAnimation(.linear(duration: seconds)) { progress = 1 }
@@ -33,7 +39,8 @@ struct HoldCount {
 
   /// Held to the end: the action runs once.
   func finish() {
-    guard enabled, holding else { return }
+    guard enabled else { return }
+    guard holding else { return ignored() }
     holding = false
     var still = Transaction()
     still.disablesAnimations = true
@@ -48,7 +55,8 @@ extension View {
     onLongPressGesture(minimumDuration: count.seconds, maximumDistance: slop) {
       count.finish()
     } onPressingChanged: { pressing in
-      pressing ? count.start() : count.release()
+      if pressing { count.start() } else { count.release() }
+      count.touched()
     }
   }
 
