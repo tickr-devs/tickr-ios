@@ -4,7 +4,7 @@ import TickrKit
 
 /// Risk & account, as the design's board (MacRisk v134): three columns of cards. The room left of
 /// the daily loss limit as a half gauge with whether entries are open, the market's session, and
-/// the planned request budget; the position slots, the configured limits with the last entry's
+/// the planned request budget; the position slots, the configured limits with the last calculated
 /// size, and the broker check with the safety stops; the broker account and the planned
 /// quote-stream health. Every card keeps its own height: the columns are independent, so a short
 /// card is never stretched to a taller neighbour's column or to the window's bottom.
@@ -224,15 +224,15 @@ private struct LossRoomCard: View {
         Image(systemName: Self.infoSymbol)
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
-          .tip(Text(L10n.Risk.lossRoomNote))
+          .plainTip(L10n.Risk.lossRoomNote)
           .accessibilityLabel(Text(L10n.Risk.lossRoomNote))
         if let status = model.status {
           // Why entries wait or are blocked, in the bot's words, on hover.
           StatusPill(gate.entriesTitle, tone: gate.tone, live: gate == .allowed, event: gate)
-            .tip(Text(verbatim: Self.gateCause(status)))
+            .plainTip(Self.gateCause(status))
         } else {
           StatusPill(L10n.Risk.entriesUnknown, tone: .warning)
-            .tip(Text(verbatim: model.fetchError ?? model.response?.unavailableCauseText ?? String()))
+            .plainTip(model.fetchError ?? model.response?.unavailableCauseText ?? String())
         }
       }
     }, content: {
@@ -402,7 +402,7 @@ private enum FenceGroup: CaseIterable, Identifiable {
     case .foreign: [.foreignPosition, .foreignOrder]
     case .quantity: [.quantityMismatch, .overProtected, .resurrected]
     case .orderStatus: [.unknownOrder, .orderMissing, .statusUnknown, .detailUnreadable, .cancelUnknown, .replaceUnresolved]
-    case .protection: [.unprotected, .unprotectedTimeout, .stopRejected, .stopHeld, .watchBlind]
+    case .protection: [.unprotected, .unprotectedTimeout, .stopRejected, .stopsRefused, .stopHeld, .watchBlind]
     case .exits: [.closing, .exitRefused, .exitNotFilled, .extendedExitSlow, .cancelFailed, .cancelNotSent]
     case .brokerReads: [.startupReconcile, .brokerReadFailed, .detailBudget]
     case .session: [.shuttingDown, .marketClosed, .heldOutsideSessions]
@@ -626,7 +626,7 @@ private struct ReconciliationCard: View {
       .foregroundStyle(on ? Palette.warningText : switched ? Palette.textQuaternary : Palette.profitText)
     }
     // What each active fence says, and since when, on hover: it often says what to do.
-    .tip(Text(verbatim: active.map(detail).joined(separator: Format.lineSeparator)))
+    .plainTip(active.map(detail).joined(separator: Format.lineSeparator))
     .accessibilityElement(children: .combine)
   }
 
@@ -658,7 +658,7 @@ private struct SlotsCard: View {
 }
 
 /// The configured risk limits (config/bot.toml, read through GET /settings, read only), then how
-/// the last entry was sized, the same block as on the iPhone (`EntrySizingSection`).
+/// the last size was calculated, the same block as on the iPhone (`EntrySizingSection`).
 private struct LimitsCard: View {
   @Environment(AppModel.self) private var model
 
@@ -755,7 +755,7 @@ private struct PositionSlots: View {
       .foregroundStyle(colors.text)
     }
     // The state in words too, not only in colour: read by VoiceOver and shown on hover.
-    .tip(Text(verbatim: state.title))
+    .plainTip(state.title)
     .accessibilityElement(children: .combine)
     .accessibilityValue(Text(verbatim: state.title))
   }
@@ -914,7 +914,7 @@ private struct AccountCard: View {
           .joined(separator: Format.itemSeparator))
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
-          .tip(Text(L10n.Risk.accountKindHelp))
+          .plainTip(L10n.Risk.accountKindHelp)
       }
     }, content: {
       if let response = model.account {

@@ -32,7 +32,7 @@ public struct ChartEvent: Hashable, Sendable, Identifiable {
   /// The same marks on candles drawn back to back (`ChartSeries.gapless`): a decision is found in
   /// its real candle (`candles`) and marked at the drawn candle of the same index (`drawn`).
   public static func make(_ decisions: [DecisionV1], candles: [Candle], drawn: [Candle]) -> [ChartEvent] {
-    let strategy = decisions.filter { !$0.observer && $0.action != .ignore && $0.action != .hold }
+    let strategy = decisions.filter { !$0.observer && ![.ignore, .hold, .other].contains($0.action) }
     var events: [ChartEvent] = []
     var previous: Kind?
     for decision in strategy {
@@ -59,7 +59,7 @@ public struct ChartEvent: Hashable, Sendable, Identifiable {
       // Never evaluated (a shadow strategy's) or without an admission: nothing to claim on the chart.
       case .notEvaluated, .notApplicable: nil
       }
-    case .ignore, .hold, .exit: nil
+    case .ignore, .hold, .exit, .other: nil
     }
   }
 }

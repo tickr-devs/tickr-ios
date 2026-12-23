@@ -163,7 +163,7 @@ private struct RefusalsCard: View {
 
   private func row(_ count: RefusalCount, share: Double, color: Color, step: Int) -> some View {
     HStack(spacing: Tokens.Space.s) {
-      title(count.cause)
+      Text(verbatim: title(count.cause))
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textSecondary)
         .frame(width: Self.labelWidth, alignment: .leading)
@@ -184,20 +184,20 @@ private struct RefusalsCard: View {
         .foregroundStyle(Palette.textPrimary)
         .frame(width: Self.countWidth, alignment: .trailing)
     }
-    .tip(help(count.cause))
+    .plainTip(help(count.cause))
     .accessibilityElement(children: .combine)
   }
 
-  private func title(_ cause: RefusalCause?) -> Text {
-    if let code = cause?.known { return Text(L10n.Cause.title(code)) }
-    if let cause { return cause.hasCode ? Text(L10n.Cause.other) : Text(verbatim: cause.code) }
-    return Text(L10n.Lab.noCause)
+  private func title(_ cause: RefusalCause?) -> String {
+    if let code = cause?.known { return String(localized: L10n.Cause.title(code)) }
+    if let cause { return cause.hasCode ? String(localized: L10n.Cause.other) : cause.code }
+    return String(localized: L10n.Lab.noCause)
   }
 
   /// The tooltip: the bot's detail of the first refusal with this cause, else the title.
-  private func help(_ cause: RefusalCause?) -> Text {
+  private func help(_ cause: RefusalCause?) -> String {
     guard let cause, cause.hasCode, !cause.detail.isEmpty else { return title(cause) }
-    return Text(verbatim: cause.readable(time: Format.marketMinute))
+    return cause.readable(time: Format.marketMinute)
   }
 }
 
@@ -210,6 +210,7 @@ extension Verdict {
     case .enter: L10n.Lab.verdictEnter
     case .hold: L10n.Lab.verdictHold
     case .exit: L10n.Lab.verdictExit
+    case .other: Verdict.otherTitle
     }
   }
 }
@@ -778,7 +779,7 @@ private struct ExplainCard: View {
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textQuaternary)
     }
-    .tip(check.note.isEmpty ? Text(verbatim: ApiText.rule(check.rule)) : Text(verbatim: check.note))
+    .plainTip(check.note.isEmpty ? ApiText.rule(check.rule) : check.note)
     .accessibilityElement(children: .combine)
     .accessibilityValue(Text(check.passed ? L10n.Chart.checkPassed : L10n.Chart.checkFailed))
   }

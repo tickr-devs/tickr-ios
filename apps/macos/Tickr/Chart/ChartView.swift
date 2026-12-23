@@ -381,7 +381,7 @@ struct ChartView: View {
       Text(verbatim: Percent.signed(fraction: change))
         .font(Tokens.Typography.calloutMono)
         .foregroundStyle(Palette.result(change))
-        .tip(Text(L10n.Chart.dayChangeHelp))
+        .plainTip(L10n.Chart.dayChangeHelp)
     }
   }
 
