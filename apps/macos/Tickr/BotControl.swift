@@ -274,7 +274,7 @@ struct BotCommandCard: View {
     let sent = stop?.press ?? .command(action.command)
     let phase = stop?.phase ?? close?.phase ?? model.phase(action)
     FollowedCard(sent) {
-      ActionCard(Text(words.title), done: Text(words.done), consequence: words.line, symbol: action.symbol,
+      ActionCard(Text(words.title), done: Text(words.done), consequence: line, symbol: action.symbol,
         tone: action.tone, press: action.press, phase: phase,
         doneLine: doneLine.map { Text($0) }, busy: Text(sent.busyTitle),
         busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent))) {
@@ -305,27 +305,33 @@ struct BotCommandCard: View {
   }
 
   /// The card's title, its title once done, and its consequence line.
-  private var words: (title: LocalizedStringResource, done: LocalizedStringResource, line: Text) {
+  private var words: (title: LocalizedStringResource, done: LocalizedStringResource, line: LocalizedStringResource) {
     switch action {
     case .pauseEntries:
-      return (CommandCardText.pauseTitle, CommandCardText.pauseDone, Text(CommandCardText.pauseLine))
+      return (CommandCardText.pauseTitle, CommandCardText.pauseDone, CommandCardText.pauseLine)
     case .resumeEntries:
-      return (CommandCardText.resumeTitle, CommandCardText.resumeDone,
-        Text(model.cardLine(model.status?.resumeLine ?? String(localized: CommandCardText.resumeLine), for: action.command)))
+      return (CommandCardText.resumeTitle, CommandCardText.resumeDone, CommandCardText.resumeLine)
     case .stopBot:
-      return (CommandCardText.stopTitle, CommandCardText.stopDone, Text(CommandCardText.stopLine))
+      return (CommandCardText.stopTitle, CommandCardText.stopDone, CommandCardText.stopLine)
     case .flatten(let symbol):
       let quantity = model.positions.first { $0.position.symbol == symbol }?.position.quantity.text ?? Format.missing
-      return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol), Text(CommandCardText.closeLine(quantity)))
+      return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol), CommandCardText.closeLine(quantity))
     case .closeAll:
       let rows = model.positions
       return (CommandCardText.closeAllTitle(rows.count), CommandCardText.closeAllDone,
-        Text(CommandCardText.closeAllLine(Money.usd(Self.worth(rows)))))
+        CommandCardText.closeAllLine(Money.usd(Self.worth(rows))))
     case .cancelEntry(let row):
-      return (CommandCardText.cancelTitle(row.symbol), CommandCardText.cancelDone, Text(CommandCardText.cancelLine))
+      return (CommandCardText.cancelTitle(row.symbol), CommandCardText.cancelDone, CommandCardText.cancelLine)
     case .soldByHand:
-      return (HandSaleText.yes, HandSaleText.yesDone, Text(HandSaleText.yesLine))
+      return (HandSaleText.yes, HandSaleText.yesDone, HandSaleText.yesLine)
     }
+  }
+
+  /// The consequence line as shown: Resume says why the bot stopped buying and what is asked after the hold.
+  private var line: Text {
+    guard action == .resumeEntries else { return Text(words.line) }
+    let line = model.status?.resumeLine ?? String(localized: CommandCardText.resumeLine)
+    return Text(model.cardLine(line, for: action.command))
   }
 
   /// About what the positions are worth: quantity times the current price, else the entry price.
