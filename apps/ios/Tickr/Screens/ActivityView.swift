@@ -588,7 +588,6 @@ private struct TradesList: View {
           .font(Tokens.Typography.captionMono)
           .fixedSize(horizontal: false, vertical: true)
       }
-      Spacer(minLength: 0)
       Chevron()
     }
     .padding(Tokens.Space.m)
@@ -628,21 +627,24 @@ private struct TradesList: View {
     return text
   }
 
-  /// A closed trade: symbol, open–close time and the exit reason's tag, then the result at the
-  /// trailing edge, so the rows' results stand in one column. At the largest text sizes the result
-  /// flows after the tag, which then has the row's whole width.
+  /// A closed trade: symbol, open–close time and the exit reason's tag, then the result before the
+  /// row's chevron, as on an open row, so the results of all rows stand in one column. At the
+  /// largest text sizes the result flows after the tag, which then has the row's whole width.
   private func closedRow(_ trade: TradeLine) -> some View {
     let result = resultText(Money.signedUSD(trade.result), tone: Tone.result(trade.result))
-    return HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      ChipFlow {
-        headerText(trade.symbol)
-        timeText(Format.time(trade.openedAt) + Format.timeRange + Format.time(trade.closedAt))
-        // The reason's own tone (strategy exit teal, stopped out pink, other closes grey).
-        Badge(verbatim: Board.exitReasonTitle(trade.exitReason).uppercased(), tone: Tone.exit(trade.exitReason))
-        if typeSize.stacksRows { result }
+    return HStack(spacing: Tokens.Space.s) {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        ChipFlow {
+          headerText(trade.symbol)
+          timeText(Format.time(trade.openedAt) + Format.timeRange + Format.time(trade.closedAt))
+          // The reason's own tone (strategy exit teal, stopped out pink, other closes grey).
+          Badge(verbatim: Board.exitReasonTitle(trade.exitReason).uppercased(), tone: Tone.exit(trade.exitReason))
+          if typeSize.stacksRows { result }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        if !typeSize.stacksRows { result.fixedSize() }
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      if !typeSize.stacksRows { result.fixedSize() }
+      Chevron()
     }
     .padding(Tokens.Space.m)
     .frame(maxWidth: .infinity, alignment: .leading)
