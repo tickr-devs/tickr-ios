@@ -162,8 +162,8 @@ private struct PositionChips: View {
     return max(0, limit - positions.count)
   }
 
-  /// Columns of the chip row: positions and free slots share them equally, so two
-  /// positions' chips take two thirds of the row, never the whole width.
+  /// Least columns of the chip row. Positions and free slots share the row equally and empty
+  /// columns fill the rest, so two chips without a free slot take two thirds of it, never all.
   static let columns = 3
   /// Least height of a chip, in points.
   static let chipHeight: CGFloat = 40
