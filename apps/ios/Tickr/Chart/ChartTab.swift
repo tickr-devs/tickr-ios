@@ -478,7 +478,8 @@ private struct DayBar: View {
         ChartQuote(chart: chart, figure: Tokens.Typography.figure, saysPeriod: !periodUnder)
       }
       // Never "Live" while the link to the bot is down: the price then stands still, and the
-      // header's connection state says why; nor while the bot is down with a position open.
+      // header's connection state says why; nor while the bot is stopped, silent or has no status,
+      // with or without a position open.
       let saysLive = chart.isToday && readContext?.connectionDown != true && !app.pricesStand
       if saysLive || periodUnder {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {

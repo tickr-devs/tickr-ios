@@ -44,7 +44,7 @@ public struct Headline: Equatable, Sendable {
   /// The chosen broker account is missing and entries are stopped: a press on the headline opens
   /// Settings at the broker account card (board PBrokerAccount).
   public let choosesAccount: Bool
-  /// The bot is stopped, silent or in an unknown state and the headline says since when (`botDown`):
+  /// The bot is stopped or silent and the headline says since when (`botDown`):
   /// its last status's age and gate are not said beside it.
   public let botDown: Bool
 
