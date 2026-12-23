@@ -75,11 +75,11 @@ struct StoppedBotTests {
     #expect(Self.headline(response).severity == .alarm)
   }
 
-  /// The status written at `written` with a position open, read between two runs: the latest run
-  /// was due Tuesday Nov 17 at 04:00 in New York, the next one Wednesday.
-  static func betweenRuns(written: String) throws -> StatusResponseV1 {
+  /// The status written at `written` with a position open, read between two runs, at `served`: the
+  /// latest run was due Tuesday Nov 17 at 04:00 in New York, the next one Wednesday.
+  static func betweenRuns(written: String, served: String = "2026-11-18T02:00:00.000Z") throws -> StatusResponseV1 {
     var json = try #require(try JSONSerialization.jsonObject(with: fixture(leftOpen)) as? [String: Any])
-    json["served_at"] = "2026-11-18T02:00:00.000Z"
+    json["served_at"] = served
     var status = try #require(json["status"] as? [String: Any])
     status["written_at"] = written
     json["status"] = status
@@ -100,6 +100,13 @@ struct StoppedBotTests {
     let response = try Self.betweenRuns(written: written)
     #expect(response.restsStopped)
     #expect(Self.headline(response).pulse != .stale)
+  }
+
+  @Test("Stopped at the run's end, read at 02:00 in New York before the next day's run: no alarm")
+  func nightBeforeTheNextRun() throws {
+    let response = try Self.betweenRuns(written: "2026-11-18T01:00:00.000Z", served: "2026-11-18T07:00:00.000Z")
+    #expect(response.restsStopped)
+    #expect(!response.silent)
   }
 
   @Test("Between runs, stopped before the latest one, which never started: the alarm",
