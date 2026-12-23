@@ -133,7 +133,7 @@ extension AppModelTests {
     #expect(asked.reasons == ["Resume entries"])
     #expect(Self.sentCount() == 1)
   }
-  @MainActor @Test("The iPad's check (`protect`) asks only for a live Resume: stopping, closing and an account choice go out unasked")
+  @MainActor @Test("The iPad's check (`protect`) asks only for a live Resume or Start; what lowers the risk goes out unasked")
   func protectAsksOnlyForWhatLetsTheBotTrade() async throws {
     let live = try Self.status(environment: "production")
     RouteProtocol.routes.withLock { $0.bodies["/status"] = live }
