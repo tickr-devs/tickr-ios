@@ -64,7 +64,7 @@ public struct TradingRulesView: View {
         let note = TradingRulesText.noLinkNote(ClockText.minutes(readAt))
         #if os(iOS)
         // The screen's own connection line already says the bot is out of reach.
-        InfoCaption(note)
+        InfoCaption(Text(note).foregroundStyle(Palette.textSecondary))
         #else
         WarningBanner(TradingRulesText.noLink, detail: note, systemImage: Symbols.failure)
         #endif
@@ -73,7 +73,8 @@ public struct TradingRulesView: View {
         InfoCaption(verbatim: error, systemImage: Symbols.failure, tone: .warning)
       }
       if let rules = store.rules {
-        cards(rules)
+        VStack(alignment: .leading, spacing: Tokens.Space.m) { cards(rules) }
+          .linkDownDimmed(enabled: Self.dimsCards)
       } else if let error = store.readError {
         ReadFailureNote(TradingRulesText.readFailed, detail: error)
       } else {
@@ -89,6 +90,13 @@ public struct TradingRulesView: View {
     }
     .onAppear { flashed = store.changeCount }
   }
+
+  #if os(iOS)
+  /// The cards dim while the link is down and the note over them does not, so its time stays readable.
+  static let dimsCards = true
+  #else
+  static let dimsCards = false
+  #endif
 
   @ViewBuilder private func cards(_ rules: TradingRules) -> some View {
     RuleCard(TradingRulesText.risk) {
@@ -297,7 +305,14 @@ struct RuleRow<Title: View, Detail: View, Value: View>: View {
     .touchTarget()
   }
 
-  private var figure: some View { value.font(Tokens.Rules.value) }
+  /// Largest text size the value follows: over it "Desactivado" broke inside the word on an iPhone.
+  static var largestValue: DynamicTypeSize { .accessibility2 }
+
+  private var figure: some View {
+    value
+      .font(Tokens.Rules.value)
+      .dynamicTypeSize(...Self.largestValue)
+  }
 }
 
 extension View {
