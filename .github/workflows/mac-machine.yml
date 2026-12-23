@@ -1,0 +1,165 @@
+name: mac-machine
+# Asks again for a macOS machine that GitHub never gave. When no `xcode-27` runner is free for about
+# 15 minutes, GitHub cancels the waiting job before its first step: nothing was built or tested, yet
+# the pull request stays red or leaves the merge queue. This workflow then starts that job again
+# (pull request) or puts the approved pull request back in the queue (merge queue).
+#
+# It never repeats a build or a test: it acts only when the macOS job ran no step AND carries
+# GitHub's own note that no runner took it. Any other failure in the run is final.
+#
+# workflow_run: this file always comes from main, and no code of a pull request is checked out.
+on:
+  workflow_run:
+    workflows: [macos-app, ios-app, apps-queue]
+    types: [completed]
+permissions: {}
+env:
+  GH_REPO: ${{ github.repository }}
+  GH_TOKEN: ${{ github.token }}
+  RUN_ID: ${{ github.event.workflow_run.id }}
+  ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+  # How many times in all a machine is asked for, for one pull request run or for one pull request
+  # in the queue within QUEUE_HOURS. Then a person looks at it.
+  MOST_REQUESTS: 6
+  QUEUE_HOURS: 6
+jobs:
+  look:
+    if: >-
+      ${{ contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
+      && contains(fromJSON('["pull_request", "merge_group"]'), github.event.workflow_run.event)
+      && github.event.workflow_run.head_repository.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      checks: read
+    outputs:
+      no-machine: ${{ steps.look.outputs.no-machine }}
+    steps:
+      - name: Did GitHub give the macOS job no machine
+        id: look
+        run: |
+          jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100")
+          # `waiting`: a macOS job that ended without a step. The queue's two result jobs only repeat
+          # what its macOS job says, so they are left out; any other job that did not pass counts.
+          rules='def waiting: (.labels | index("xcode-27")) != null and .conclusion == "cancelled"
+              and (.steps | length) == 0;
+            def result: .labels == ["ubuntu-latest"]
+              and (.name == "macos-build-and-test" or .name == "ios-build-and-test");
+            def passed: .conclusion == "success" or .conclusion == "skipped";
+            .jobs[]'
+          waiting=$(jq -r "$rules | select(waiting) | .id" <<< "$jobs")
+          others=$(jq -r "$rules | select((passed or waiting or result) | not) | .name" <<< "$jobs")
+          answer=false
+          if [ -n "$waiting" ] && [ -z "$others" ]; then
+            answer=true
+            for job in $waiting; do
+              notes=$(gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message')
+              grep -q "job was not acquired by Runner" <<< "$notes" || answer=false
+            done
+          fi
+          echo "no machine: $answer; other jobs that did not pass: ${others:-none}"
+          echo "no-machine=$answer" >> "$GITHUB_OUTPUT"
+  pull-request:
+    # Starts the job again on the same commit, while that commit is still the pull request's head.
+    needs: look
+    if: >-
+      ${{ needs.look.outputs.no-machine == 'true'
+      && github.event.workflow_run.event == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+    env:
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Start the job again
+        run: |
+          if [ "$ATTEMPT" -ge "$MOST_REQUESTS" ]; then
+            echo "::warning::no macOS machine after $ATTEMPT requests; not asked again"
+            exit 0
+          fi
+          open=$(gh api -X GET "repos/$GH_REPO/pulls" -f state=open \
+            -f head="${GH_REPO%%/*}:$HEAD_BRANCH" \
+            | jq --arg sha "$HEAD_SHA" 'any(.[]; .head.sha == $sha and (.draft | not))')
+          if [ "$open" != true ]; then
+            echo "no open pull request has this commit as its head any more"
+            exit 0
+          fi
+          gh api -X POST "repos/$GH_REPO/actions/runs/$RUN_ID/rerun-failed-jobs" --silent
+  merge-queue:
+    # Puts the pull request back with the App that queued it (a queue entry made with the
+    # workflow's own token would start no checks). The branch rules still decide what may merge.
+    needs: look
+    if: >-
+      ${{ needs.look.outputs.no-machine == 'true'
+      && github.event.workflow_run.event == 'merge_group' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      pull-requests: read
+    env:
+      # gh-readonly-queue/main/pr-<number>-<commit it was queued on>
+      QUEUE_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      RUN_CREATED: ${{ github.event.workflow_run.created_at }}
+    steps:
+      - name: Is the pull request still approved and out of the queue
+        id: check
+        run: |
+          if ! [[ "$QUEUE_BRANCH" =~ ^gh-readonly-queue/main/pr-([0-9]+)-[0-9a-f]{40}$ ]]; then
+            echo "::error::not a branch of main's merge queue: $QUEUE_BRANCH"
+            exit 1
+          fi
+          pr=${BASH_REMATCH[1]}
+          since=$(date -u -d "-$QUEUE_HOURS hours" +%Y-%m-%dT%H:%M:%SZ)
+          requests=$(gh api -X GET "repos/$GH_REPO/actions/workflows/apps-queue.yml/runs" \
+            -f event=merge_group -f created=">=$since" -F per_page=100 \
+            | jq --arg part "/pr-$pr-" '[.workflow_runs[]
+                | select((.head_branch | contains($part)) and .conclusion != "success")] | length')
+          if [ "$requests" -ge "$MOST_REQUESTS" ]; then
+            echo "::warning::#$pr left the queue $requests times in $QUEUE_HOURS hours; not put back"
+            exit 0
+          fi
+          # GitHub takes the entry out shortly after the run ends; before that it would count as
+          # queued already. A pull request put back by someone else meanwhile is left alone.
+          for _ in $(seq 1 20); do
+            last=$(gh api --paginate "repos/$GH_REPO/issues/$pr/timeline?per_page=100" \
+              --jq '.[] | select(.event | test("_merge_queue$")) | "\(.event) \(.created_at)"' | tail -1)
+            [[ "$last" == added_to_merge_queue* && "${last#* }" < "$RUN_CREATED" ]] || break
+            sleep 10
+          done
+          if [[ "$last" != removed_from_merge_queue* ]]; then
+            echo "#$pr is in the queue; nothing to do"
+            exit 0
+          fi
+          head=$(gh api "repos/$GH_REPO/pulls/$pr" \
+            --jq 'select(.state == "open" and (.draft | not)) | .head.sha')
+          approved=$(gh api --paginate "repos/$GH_REPO/pulls/$pr/reviews?per_page=100" \
+            --jq '.[] | select(.state == "APPROVED") | .commit_id')
+          if [ -z "$head" ] || ! grep -qx "$head" <<< "$approved"; then
+            echo "#$pr is closed, a draft, or its newest commit is not approved; not put back"
+            exit 0
+          fi
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+      - name: Get the merge token
+        id: merge-token
+        if: steps.check.outputs.pr
+        # actions/create-github-app-token v3.4.0, pinned by commit because the step holds the key.
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          app-id: ${{ vars.TICKR_MERGE_APP_ID }}
+          private-key: ${{ secrets.TICKR_MERGE_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Put it back in the queue
+        if: steps.check.outputs.pr
+        env:
+          GH_TOKEN: ${{ steps.merge-token.outputs.token }}
+          PR: ${{ steps.check.outputs.pr }}
+          HEAD_SHA: ${{ steps.check.outputs.head }}
+        # --match-head-commit: a push since the check above makes GitHub refuse the request.
+        run: gh pr merge "$PR" --auto --match-head-commit "$HEAD_SHA"
