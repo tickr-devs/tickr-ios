@@ -1,4 +1,3 @@
-import FactoryTesting
 import Foundation
 import Synchronization
 import Testing
