@@ -106,15 +106,16 @@ public struct CloseProgress: View {
         Spacer(minLength: 0)
         if !typeSize.isAccessibilitySize { startedAt }
       }
-      // At accessibility sizes a third of the card is too narrow for "Selling 310": the steps
-      // stack, each with the card's width.
-      let steps = typeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.s))
-        : AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Space.s))
-      steps {
-        step(Text(stopLabel), marks[0])
-        step(Text(sellingLabel), marks[1])
-        step(Text(CloseStepText.sold), marks[2])
+      // Three in a row; at accessibility sizes a third of the card is too narrow for "Selling 310",
+      // as it is for a six-figure count of shares, which would break inside the number: then the
+      // steps stack, each with the card's width.
+      if typeSize.isAccessibilitySize {
+        stacked(marks)
+      } else {
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .top, spacing: Tokens.Space.s) { steps(marks) }
+          stacked(marks)
+        }
       }
       if let line {
         Text(line)
@@ -157,15 +158,40 @@ public struct CloseProgress: View {
     }
   }
 
-  private func step(_ label: Text, _ mark: Mark) -> some View {
+  private func stacked(_ marks: [Mark]) -> some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.s) { steps(marks) }
+  }
+
+  @ViewBuilder
+  private func steps(_ marks: [Mark]) -> some View {
+    step(String(localized: stopLabel), marks[0])
+    step(String(localized: sellingLabel), marks[1])
+    step(String(localized: CloseStepText.sold), marks[2])
+  }
+
+  /// The words of a step's label: each stays whole, the line breaks only between them.
+  static func words(_ label: String) -> [String] { label.split(separator: " ").map(String.init) }
+
+  private func step(_ label: String, _ mark: Mark) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       Capsule()
         .fill(color(mark))
         .frame(height: Self.barHeight)
-      label
-        .font(Tokens.Typography.caption.weight(mark == .current ? .semibold : .regular))
-        .foregroundStyle(textColor(mark))
-        .fixedSize(horizontal: false, vertical: true)
+      ZStack(alignment: .topLeading) {
+        // Never drawn: gives the step the width of its longest word, and the row its least width.
+        VStack(spacing: 0) {
+          ForEach(Array(Self.words(label).enumerated()), id: \.offset) { _, word in
+            Text(verbatim: word).fixedSize()
+          }
+        }
+        .frame(height: 0)
+        .hidden()
+        Text(verbatim: label)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+      }
+      .font(Tokens.Typography.caption.weight(mark == .current ? .semibold : .regular))
+      .foregroundStyle(textColor(mark))
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
