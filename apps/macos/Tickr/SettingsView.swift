@@ -975,7 +975,7 @@ struct JobsSection: View {
 /// Today's session as the design's strip: pre-market and post-market striped and dashed, marked
 /// "not traded" (the bot trades the regular session only), the regular session in the accent with the
 /// minutes after the flatten time in amber, the open, last entry, flatten and close times above
-/// and below, and a line at now with a dot on top.
+/// and below, and a line at now with a dot on it, both inside the bar, clear of the labels.
 ///
 /// Its motion, as the design's: the now line glides to each new minute (`Motion.nowGlide`), and
 /// its dot sends out one ring each time now passes a mark of the session (open, last entry,
@@ -993,10 +993,8 @@ struct SessionStrip: View {
   /// Height of the bar, and of the whole strip with a row of labels above and below, in points.
   static let barHeight: CGFloat = 22
   static let height: CGFloat = 62
-  /// Side of the dot on the now line, and how far the line starts above the bar, in points (the
-  /// design's 10 px and 10 px).
+  /// Side of the dot on the now line, in points (the design's 10 px).
   static let nowDot: CGFloat = 10
-  static let lineAbove: CGFloat = 10
 
   var body: some View {
     let open = span.regularOpen
@@ -1018,8 +1016,8 @@ struct SessionStrip: View {
         planned.frame(width: width - x(close), height: Self.barHeight).offset(x: x(close), y: barTop)
         if span.contains(minute) {
           Rectangle().fill(Palette.textPrimary)
-            .frame(width: Tokens.Stroke.bold, height: Self.height - barTop + Self.lineAbove)
-            .offset(x: x(minute), y: barTop - Self.lineAbove)
+            .frame(width: Tokens.Stroke.bold, height: Self.barHeight)
+            .offset(x: x(minute), y: barTop)
             .animation(reduceMotion ? nil : Tokens.Motion.nowGlide, value: minute)
         }
         mark(L10n.Settings.markOpen(Format.marketMinute(open)), color: Palette.accentText, x: x(open))
@@ -1031,11 +1029,10 @@ struct SessionStrip: View {
           .hint(L10n.Settings.notTradedHint)
         mark(L10n.Settings.markFlatten(Format.marketMinute(flatten)), color: Palette.warningText,
           x: x(flatten), y: below, trailing: true)
-        // The dot over the labels, as the design's: the line passes behind them.
         if span.contains(minute) {
           nowDot
             .offset(x: x(minute) + (Tokens.Stroke.bold - Self.nowDot) / 2,
-              y: barTop - Self.lineAbove - Self.nowDot / 2)
+              y: barTop + (Self.barHeight - Self.nowDot) / 2)
             .animation(reduceMotion ? nil : Tokens.Motion.nowGlide, value: minute)
         }
       }
@@ -1044,7 +1041,7 @@ struct SessionStrip: View {
     .accessibilityElement(children: .combine)
   }
 
-  /// The now line's dot, centred on the line's top end; its ring plays once per change of
+  /// The now line's dot, in the middle of the bar; its ring plays once per change of
   /// `phase`.
   private var nowDot: some View {
     Circle().fill(Palette.textPrimary)
@@ -1063,8 +1060,6 @@ struct SessionStrip: View {
       .font(Tokens.Typography.annotation)
       .foregroundStyle(color)
       .fixedSize()
-      // On the card's colour, so the now line passes behind a label rather than through it.
-      .background(Palette.surface)
       .frame(width: trailing ? max(x - Tokens.Space.xs, 0) : nil, alignment: .trailing)
       .offset(x: trailing ? 0 : x, y: y)
   }
