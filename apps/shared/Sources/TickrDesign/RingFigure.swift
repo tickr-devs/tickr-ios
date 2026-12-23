@@ -17,6 +17,7 @@ public struct RingFigure<Figure: View>: View {
     ViewThatFits(in: .horizontal) {
       sized(Tokens.Typography.ringFigure)
       sized(Tokens.Typography.title3MonoBold)
+      sized(Tokens.Typography.headlineMonoBold)
       sized(Tokens.Typography.subheadlineMonoBold)
       sized(Tokens.Typography.annotationBold)
       sized(Tokens.Typography.annotationBold).dynamicTypeSize(...RingFigureLimit.smallest)
@@ -33,7 +34,16 @@ public struct RingFigure<Figure: View>: View {
 }
 
 /// Kept outside the generic type, which cannot hold statics.
-enum RingFigureLimit {
+public enum RingFigureLimit {
+  /// The figure's room as a share of the ring's opening, so the ring keeps clear space on both
+  /// sides of it: the opening is narrower above and below its middle, where the figure's corners are.
+  static let clearShare: CGFloat = 0.86
+
+  /// The widest figure in a ring of `side` points whose line is `line` points wide.
+  public static func width(side: CGFloat, line: CGFloat) -> CGFloat {
+    max(side - line - line, 0) * clearShare
+  }
+
   /// The largest text size of a figure that fits at no font of its own size.
   static let smallest = DynamicTypeSize.accessibility1
 }
