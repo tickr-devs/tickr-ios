@@ -4,7 +4,7 @@ import Foundation
 // flow (screeners to stop) and the symbols the strategy is watching closely.
 
 /// A screener that put a symbol on the board.
-public enum ScreenerSource: String, Codable, Sendable {
+public enum ScreenerSource: String, KnownDecodable, Codable, Sendable {
   case gainers = "GAINERS"
   case losers = "LOSERS"
   case topActives = "TOP_ACTIVES"
@@ -42,13 +42,13 @@ public struct FlowChipV1: Codable, Hashable, Sendable {
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     symbol = try c.decode(String.self, forKey: .symbol)
-    sources = try c.decode([ScreenerSource].self, forKey: .sources)
+    sources = try c.decodeEachKnown(ScreenerSource.self, forKey: .sources)
     changePct = try c.decodeNullable(DecimalString.self, forKey: .changePct)
     changeCause = try c.decodeNullable(String.self, forKey: .changeCause)
     changeCauseCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .changeCauseCodes) ?? []
     excludedCause = try c.decodeNullable(String.self, forKey: .excludedCause)
     excludedCauseCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .excludedCauseCodes) ?? []
-    ranks = try c.decodeIfPresent([SymbolSourceV1].self, forKey: .ranks) ?? []
+    ranks = try c.decodeEachKnownIfPresent(SymbolSourceV1.self, forKey: .ranks)
     price = try c.decodeIfPresent(DecimalString.self, forKey: .price)
   }
 
@@ -73,7 +73,7 @@ public struct FlowChipV1: Codable, Hashable, Sendable {
 }
 
 /// A stage of the flow, in the order a symbol passes them.
-public enum FlowStage: String, Codable, Sendable, CaseIterable {
+public enum FlowStage: String, KnownDecodable, Codable, Sendable, CaseIterable {
   case screeners, universe, strategy, risk, order, stop
 }
 
@@ -84,7 +84,7 @@ public struct FlowStageV1: Codable, Hashable, Sendable {
   public let symbols: [String]
 }
 
-public enum Agreement: String, Codable, Sendable {
+public enum Agreement: String, KnownDecodable, Codable, Sendable {
   case match, mismatch
 }
 
@@ -113,7 +113,7 @@ public struct FlowReconcileV1: Codable, Hashable, Sendable {
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
-    agreement = try c.decodeNullable(Agreement.self, forKey: .agreement)
+    agreement = try c.decodeKnown(Agreement.self, forKey: .agreement)
     agreementCause = try c.decodeNullable(String.self, forKey: .agreementCause)
     agreementCauseCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .agreementCauseCodes) ?? []
     readAt = try c.decodeNullable(WireTime.self, forKey: .readAt)
@@ -163,7 +163,7 @@ public struct FlowV1: Codable, Hashable, Sendable {
     environment = try c.decode(String.self, forKey: .environment)
     day = try c.decode(WireDate.self, forKey: .day)
     chips = try c.decode([FlowChipV1].self, forKey: .chips)
-    stages = try c.decode([FlowStageV1].self, forKey: .stages)
+    stages = try c.decodeEachKnown(FlowStageV1.self, forKey: .stages)
     stops = try c.decode([FlowStopV1].self, forKey: .stops)
     reconcile = try c.decode(FlowReconcileV1.self, forKey: .reconcile)
   }
@@ -255,7 +255,7 @@ public struct WatchingRowV1: Codable, Hashable, Sendable {
 }
 
 /// A limit that sizes an entry: the shares it allows are its amount over a price per share.
-public enum SizeBinding: String, Codable, Sendable, CaseIterable {
+public enum SizeBinding: String, KnownDecodable, Codable, Sendable, CaseIterable {
   /// The planned loss per trade over the sizing risk per share.
   case plannedLoss = "planned_loss"
   /// The notional cap per position over the price per share.
@@ -310,12 +310,12 @@ public struct LatestSizeV1: Codable, Hashable, Sendable {
     strategy = try c.decode(StrategyId.self, forKey: .strategy)
     verdict = try c.decode(Verdict.self, forKey: .verdict)
     quantity = try c.decode(DecimalString.self, forKey: .quantity)
-    binding = try c.decodeNullable(SizeBinding.self, forKey: .binding)
+    binding = try c.decodeKnown(SizeBinding.self, forKey: .binding)
     bindingCause = try c.decodeNullable(String.self, forKey: .bindingCause)
     bindingCauseCodes = try c.decodeIfPresent([ReasonV1].self, forKey: .bindingCauseCodes) ?? []
     // Both added after version 1 shipped: absent from an older API.
     price = try c.decodeIfPresent(DecimalString.self, forKey: .price)
-    limits = try c.decodeIfPresent([SizeLimitV1].self, forKey: .limits) ?? []
+    limits = try c.decodeEachKnownIfPresent(SizeLimitV1.self, forKey: .limits)
   }
 
   public func encode(to encoder: Encoder) throws {
