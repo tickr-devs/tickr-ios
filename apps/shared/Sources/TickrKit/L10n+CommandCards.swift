@@ -13,6 +13,18 @@ public enum CommandCardText {
   public static func pausedLine(_ state: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.pausedLine", defaultValue: "\(state) · new entries paused", bundle: L10n.bundle)
   }
+  /// The same line while the bot itself stopped buying ("1 open · new entries blocked").
+  public static func blockedLine(_ state: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.blockedLine", defaultValue: "\(state) · new entries blocked", bundle: L10n.bundle)
+  }
+  /// Settings' Bot line: `state`, and what holds new entries.
+  public static func heldLine(_ state: LocalizedStringResource, _ hold: EntriesHold?) -> LocalizedStringResource {
+    switch hold {
+    case nil: state
+    case .paused: pausedLine(String(localized: state))
+    case .stopsRefused: blockedLine(String(localized: state))
+    }
+  }
   public static var pauseDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.pauseDone", defaultValue: "Entries paused", bundle: L10n.bundle)
   }

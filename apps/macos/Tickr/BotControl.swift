@@ -274,7 +274,7 @@ struct BotCommandCard: View {
     let sent = stop?.press ?? .command(action.command)
     let phase = stop?.phase ?? close?.phase ?? model.phase(action)
     FollowedCard(sent) {
-      ActionCard(Text(words.title), done: Text(words.done), consequence: Text(words.line), symbol: action.symbol,
+      ActionCard(Text(words.title), done: Text(words.done), consequence: words.line, symbol: action.symbol,
         tone: action.tone, press: action.press, phase: phase,
         doneLine: doneLine.map { Text($0) }, busy: Text(sent.busyTitle),
         busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent))) {
@@ -305,26 +305,26 @@ struct BotCommandCard: View {
   }
 
   /// The card's title, its title once done, and its consequence line.
-  private var words: (title: LocalizedStringResource, done: LocalizedStringResource, line: LocalizedStringResource) {
+  private var words: (title: LocalizedStringResource, done: LocalizedStringResource, line: Text) {
     switch action {
     case .pauseEntries:
-      return (CommandCardText.pauseTitle, CommandCardText.pauseDone, CommandCardText.pauseLine)
+      return (CommandCardText.pauseTitle, CommandCardText.pauseDone, Text(CommandCardText.pauseLine))
     case .resumeEntries:
       return (CommandCardText.resumeTitle, CommandCardText.resumeDone,
-        model.cardLine(CommandCardText.resumeLine, for: action.command))
+        Text(model.cardLine(model.status?.resumeLine ?? String(localized: CommandCardText.resumeLine), for: action.command)))
     case .stopBot:
-      return (CommandCardText.stopTitle, CommandCardText.stopDone, CommandCardText.stopLine)
+      return (CommandCardText.stopTitle, CommandCardText.stopDone, Text(CommandCardText.stopLine))
     case .flatten(let symbol):
       let quantity = model.positions.first { $0.position.symbol == symbol }?.position.quantity.text ?? Format.missing
-      return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol), CommandCardText.closeLine(quantity))
+      return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol), Text(CommandCardText.closeLine(quantity)))
     case .closeAll:
       let rows = model.positions
       return (CommandCardText.closeAllTitle(rows.count), CommandCardText.closeAllDone,
-        CommandCardText.closeAllLine(Money.usd(Self.worth(rows))))
+        Text(CommandCardText.closeAllLine(Money.usd(Self.worth(rows)))))
     case .cancelEntry(let row):
-      return (CommandCardText.cancelTitle(row.symbol), CommandCardText.cancelDone, CommandCardText.cancelLine)
+      return (CommandCardText.cancelTitle(row.symbol), CommandCardText.cancelDone, Text(CommandCardText.cancelLine))
     case .soldByHand:
-      return (HandSaleText.yes, HandSaleText.yesDone, HandSaleText.yesLine)
+      return (HandSaleText.yes, HandSaleText.yesDone, Text(HandSaleText.yesLine))
     }
   }
 
@@ -427,9 +427,9 @@ extension View {
 }
 
 extension AppModel {
-  /// Pause entries, or Resume entries while the operator's pause is on: the one pause command
-  /// of the Safety card and the menu bar.
-  var pauseAction: BotAction { status?.entryStop == true ? .resumeEntries : .pauseEntries }
+  /// Pause entries, or Resume entries while they are paused or the bot stopped buying after
+  /// refused stops: the one pause command of the Safety card and the menu bar.
+  var pauseAction: BotAction { status?.entriesHold == nil ? .pauseEntries : .resumeEntries }
 
   /// The pause card's command (Safety card, Settings' Bot card): Pause while entries run, Resume
   /// while they are paused; the one just pressed stays until its card showed done.

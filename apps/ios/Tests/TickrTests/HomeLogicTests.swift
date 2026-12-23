@@ -55,6 +55,14 @@ import TickrKit
     #expect(glyph.tone == .warning)
   }
 
+  /// The bot's own stop after refused broker stops offers Resume; Pause otherwise.
+  @Test func refusedStopsOfferResume() throws {
+    #expect(try status(block: "stops_refused").entriesHold == .stopsRefused)
+    #expect(try status(block: "stops_refused", entryStop: true).entriesHold == .paused)
+    #expect(try status(block: "daily_ceiling").entriesHold == nil)
+    #expect(EntriesGlyph.make(try status(block: "stops_refused")).tone == .warning)
+  }
+
   /// A cause that is a sentence already loses its full stop inside "Entries blocked: …." (it read
   /// "…..").
   @Test func causeInsideTheSentenceHasOneFullStop() {

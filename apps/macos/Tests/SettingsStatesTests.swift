@@ -36,6 +36,9 @@ struct SettingsStatesTests {
   func newEntries() throws {
     #expect(NewEntries.of(try status { _ in }) == .allowed)
     #expect(NewEntries.of(try status { $0["entry_stop"] = true }) == .paused)
+    let refused = try status { $0["entry_block"] = Self.stopsRefused }
+    #expect(NewEntries.of(refused) == .blocked)
+    #expect(BotPill.title(refused) == String(localized: L10n.Common.entriesBlocked))
     let closed = try status { object in
       var gate = object["trading_gate"] as? [String: Any] ?? [:]
       gate["open"] = false
@@ -44,6 +47,10 @@ struct SettingsStatesTests {
     }
     #expect(NewEntries.of(closed) == .off)
   }
+
+  /// The bot's own stop after the broker refused the stops of three trades in a row.
+  private static let stopsRefused: [String: Any] = ["cause": "stops_refused", "text": "stops-refused: 3 in a row",
+    "attention": true, "params": ["fence": "stops_refused", "broker": "Some Broker", "trades": "3"]]
 
   /// The passing morning check of `system-v1.json`, changed by `edit`.
   private func morningCheck(_ edit: (inout [String: Any]) -> Void) throws -> MorningCheckV1 {

@@ -3024,6 +3024,23 @@
         }
       }
     },
+    "kit.card.blockedLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · new entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · nuevas entradas bloqueadas"
+          }
+        }
+      }
+    },
     "kit.card.cancelDone" : {
       "extractionState" : "manual",
       "localizations" : {

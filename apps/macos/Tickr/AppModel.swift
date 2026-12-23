@@ -1802,9 +1802,9 @@ public final class AppModel {
 
   /// A card's consequence line, followed by the owner's check where this device asks one after
   /// the hold ("… · then Touch ID").
-  func cardLine(_ line: LocalizedStringResource, for command: OperatorCommand?) -> LocalizedStringResource {
+  func cardLine(_ line: String, for command: OperatorCommand?) -> String {
     guard let ownerName, Self.needsOwner(command, live: tradesLive) else { return line }
-    return CommandCardText.thenBiometry(String(localized: line), ownerName)
+    return String(localized: CommandCardText.thenBiometry(line, ownerName))
   }
 
   /// Closes `question` unanswered (Cancel or Escape); a newer question stays.

@@ -71,8 +71,7 @@ extension AppModelTests {
       return false
     }
     await model.refreshStatus()
-    #expect(String(localized: model.cardLine(CommandCardText.resumeLine, for: .entryStop(on: false)))
-      .hasSuffix("Touch ID"))
+    #expect(model.cardLine(String(localized: CommandCardText.resumeLine), for: .entryStop(on: false)).hasSuffix("Touch ID"))
     await model.send(.entryStop(on: false), title: "Resume entries")
     #expect(asked.reasons == ["Resume entries"])
     #expect(Self.sentCount() == 0)
@@ -97,8 +96,8 @@ extension AppModelTests {
       return false
     }
     await model.refreshStatus()
-    let line = CommandCardText.resumeLine
-    #expect(String(localized: model.cardLine(line, for: .entryStop(on: false))) == String(localized: line))
+    let line = String(localized: CommandCardText.resumeLine)
+    #expect(model.cardLine(line, for: .entryStop(on: false)) == line)
     await model.send(.entryStop(on: false), title: "Resume entries")
     #expect(asked.reasons.isEmpty)
     #expect(Self.sentCount() == 1)
