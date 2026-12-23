@@ -338,6 +338,8 @@ public enum AlertKindCode: String, CaseIterable, Sendable {
   case remoteAuthBlocked = "remote-auth-blocked"
   case riskCommandUsed = "risk-command-used"
   case deviceSession = "device-session"
+  case authAuthority = "auth-authority"
+  case operatorHold = "operator-hold"
 
   public var title: LocalizedStringResource {
     switch self {
@@ -375,6 +377,8 @@ public enum AlertKindCode: String, CaseIterable, Sendable {
     case .remoteAuthBlocked: L10n.alertRemoteAuthBlocked
     case .riskCommandUsed: L10n.alertRiskCommandUsed
     case .deviceSession: L10n.alertDeviceSession
+    case .authAuthority: L10n.alertAuthAuthority
+    case .operatorHold: L10n.alertOperatorHold
     }
   }
 }

@@ -1066,7 +1066,7 @@ struct AppModelTests {
   /// The bot's answer to a sign-in (docs/api.md, POST /session): an access token for 900 s.
   static let sessionBody = #"{"access_token":"a1","access_expires_in":900,"refresh_token":"r1","#
     + #""refresh_expires_in":2592000,"api_version":1}"#
-  /// Rounds of `pollPause` the polling loops get to send their first read.
+  /// Rounds of `pollPause` a polling loop waits for: the first read sent, or the last one finished.
   static let pollRounds = 100
   static let pollPause = Duration.milliseconds(20)
 
@@ -1081,11 +1081,13 @@ struct AppModelTests {
 
   @Test("Reads start on the live socket after sign-in, none as plain HTTP, and stop on sign-out")
   func readsFollowTheSignIn() async throws {
+    let network = RouteProtocol.session()
+    Container.shared.urlSession.register { network }
     try await Self.signInHeld()
     let dialer = CountingDialer()
     Container.shared.liveSocket.register {
       LiveSocket(baseURL: BotAddress.url, session: Container.shared.botSession(), dialer: dialer,
-        http: RouteProtocol.session())
+        http: network)
     }
     let model = AppModel(baseURL: BotAddress.url)
     model.start()
@@ -1096,6 +1098,14 @@ struct AppModelTests {
     #expect(upgrade.value(forHTTPHeaderField: "Authorization") == "Bearer a1")
     #expect(!Self.asked().contains("/status"))
     model.use(signedIn: false)
+    // A request sent before the sign-out may still be on its way to the stub, which records it
+    // only when it loads: it must land before the count starts over.
+    for _ in 0..<Self.pollRounds {
+      if await network.allTasks.isEmpty { break }
+      try await Task.sleep(for: Self.pollPause)
+    }
+    let open = await network.allTasks.compactMap { $0.originalRequest?.url?.path }
+    try #require(open.isEmpty, "still open: \(open)")
     Self.forgetPaths()
     await Self.readEverything(model)
     model.stop()
