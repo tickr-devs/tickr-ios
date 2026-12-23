@@ -1,33 +1,33 @@
 name: macos-app
 on:
   pull_request:
-    # ready_for_review: a draft skips this job; marking it ready runs it.
-    types: [opened, synchronize, reopened, ready_for_review]
-  # The merge queue runs the same steps on one machine for both apps (apps-queue.yml).
+    # Only reports the required check, as skipped, so that the pull request can join the merge queue.
+    # The build and tests that decide the merge run there, on the exact code that lands, on one
+    # machine for both apps (apps-queue.yml). macOS machines are too few to run them twice.
   # Every merge to main that touches the app: a conflict between two separately green pull requests
-  # shows up at once, and the SwiftPM cache that pull requests restore is saved from the newest main.
+  # shows up at once, and the SwiftPM cache that the merge queue restores is saved from the newest main.
   push:
     branches: [main]
+  # On demand, for a branch whose author has no Mac: Run workflow on that branch. The result shows
+  # on the pull request.
   workflow_dispatch:
   # Nightly build of main (07:17 UTC, outside US market hours; not on the hour, when GitHub is
   # busiest and may drop scheduled runs): the release app bundle is checked too. The UI tests run
   # nightly in ui-tests.yml. A failure on main opens an issue (ci-alert.yml).
   schedule:
     - cron: "17 7 * * *"
-# One run per pull request: a new push cancels the run still going for the previous one. macOS
-# runner minutes cost ten times Linux ones. Runs on main are never cancelled: they share one group,
-# so one runs at a time and, of those waiting behind it, GitHub keeps only the newest.
+# Runs on main are never cancelled: they share one group, so one runs at a time and, of those waiting
+# behind it, GitHub keeps only the newest.
 concurrency:
   group: macos-app-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 # The workflow only reads the repository: its token can change nothing.
 permissions:
   contents: read
 jobs:
   macos-changes:
-    # Says whether this pull request touches the macOS app. A workflow skipped by a `paths`
-    # filter never reports its checks, and `macos-build-and-test` is a required check of main, so the filter
-    # lives here: the job below is skipped (which satisfies the requirement) instead of missing.
+    # Says whether a push to main touches the macOS app; nightly and manual runs always build.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -39,18 +39,16 @@ jobs:
       - id: diff
         env:
           EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
         run: .github/scripts/app_changes.sh macos >> "$GITHUB_OUTPUT"
   macos-build-and-test:
-    # Drafts skip the macOS runner (the bottleneck); run it on a draft through workflow_dispatch.
     needs: macos-changes
-    # Runs when the app changed, and also when `macos-changes` failed, so a broken diff never skips
-    # the build into a pass. Skipped (reported as passing) for other pull requests.
+    # A required check of main: on a pull request it is skipped, which satisfies the requirement
+    # there, and in the merge queue apps-queue.yml reports it under the same name. Runs also when
+    # `macos-changes` failed, so a broken diff never skips the build.
     if: >-
-      ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+      ${{ !cancelled() && github.event_name != 'pull_request'
       && (needs.macos-changes.result != 'success' || needs.macos-changes.outputs.app == 'true') }}
     # The Xcode 27 image: the one Xcode every app job builds with is the owner's Xcode 27
     # (apps/scripts/select-xcode.sh); macos-latest (macOS 26) has Xcode 26.x only. The iOS app
