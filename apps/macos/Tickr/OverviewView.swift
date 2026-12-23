@@ -866,7 +866,7 @@ private struct Pipeline: View {
         Text(verbatim: Format.missing)
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
-          .tip(stage.note.map { Text(verbatim: $0) } ?? Text(L10n.Flow.notReported))
+          .plainTip(stage.note ?? String(localized: L10n.Flow.notReported))
       }
       outLine(stage)
       let here = stage.id.flowStage.map { flowStage in
@@ -1125,19 +1125,24 @@ private struct PositionDetail: View {
       chart
       tiles
       // Close this position, and Close all (the emergency: entries paused, the working entry
-      // orders cancelled, every position closed), as the library's held cards. While this
-      // position's close works or is stuck its steps stand in the title row and its own card goes,
-      // as a second close would only be refused. Once the broker holds none of the position there is
+      // orders cancelled, every position closed), as the library's held cards. Both
+      // keep their places while a close works or is stuck, so neither takes the other's under a
+      // press. Once the broker holds none of the position there is
       // nothing to sell: the held answer that closes the trade from the owner's own sale stands there
       // instead, until the answer is "I did not sell it".
       CommandColumns(columns: BotControls.columns) {
-        if closing == nil, soldElsewhere != nil {
+        let card = model.closeCard(symbol)
+        if closing == nil, soldElsewhere != nil, card.symbol == symbol {
           // Once sent, the held answer stays with its progress whatever is clicked above it.
           if !keptOpen.wrappedValue || answering {
             BotCommandCard(action: .soldByHand(symbol: symbol), place: .window)
           }
-        } else if closing == nil {
-          BotCommandCard(action: .flatten(symbol: symbol), place: .window, identifier: Self.closePrefix + symbol)
+        } else {
+          BotCommandCard(action: .flatten(symbol: card.symbol), place: .window, identifier: Self.closePrefix + card.symbol,
+            close: card)
+            // Another position is another card: a hold begun on one never ends on the other.
+            .id(card.symbol)
+            .transition(.identity)
         }
         BotCommandCard(action: .closeAll, place: .window)
           .tourTarget(.closePositions)
@@ -1232,10 +1237,10 @@ private struct PositionDetail: View {
       tile(Text(L10n.Position.sharesTile),
         value: String(localized: L10n.Position.quantityAt(Format.quantity(row.quantity), Format.price(row.entry))))
       tile(nowCaption, value: [price, result].joined(separator: Format.itemSeparator), muted: stale)
-        .tip(stale ? row.lastBarAt.map { Text(L10n.Position.staleHelp(Format.marketMinute($0))) }
-          ?? Text(L10n.Position.lastBarClose) : Text(L10n.Position.now))
+        .plainTip(stale ? row.lastBarAt.map { L10n.Position.staleHelp(Format.marketMinute($0)) }
+          ?? L10n.Position.lastBarClose : L10n.Position.now)
       tile(Text(L10n.Position.maxLossTile), value: maxLoss ?? Format.missing)
-        .tip(Text(L10n.Position.maxLossHelp))
+        .plainTip(L10n.Position.maxLossHelp)
     }
   }
 
@@ -1461,7 +1466,7 @@ private struct BotSection: View {
       }
       if !model.isLive {
         Footnote(L10n.Safety.offWhileRecorded)
-      } else if model.response?.stale == true && !linkDown {
+      } else if model.response?.silent == true && !linkDown {
         Footnote(L10n.Safety.offWhileUntrusted, color: Palette.lossText)
       }
     }
@@ -1482,7 +1487,7 @@ private struct RiskRoomCard: View {
       if !model.isLive {
         recorded
       } else if let risk = model.settings?.risk {
-        // The shared card (mockup Main): the bot's own room, three facts, then the last entry in
+        // The shared card (mockup Main): the bot's own room, three facts, then the last size in
         // one line with "Limits ›" opening every sizing limit. The app never computes a room the
         // bot did not report; whether the records agree is the Bot card's first check.
         let reservations = model.status?.openReservationsUsd?.value
@@ -1507,7 +1512,7 @@ private struct RiskRoomCard: View {
   }
 
   /// A recorded day: its own net result against the limit and whether its records agreed, then
-  /// how its last entry was sized. The room left, the reservations and the positions are today's
+  /// its last calculated size. The room left, the reservations and the positions are today's
   /// (Details), never mixed in here.
   @ViewBuilder private var recorded: some View {
     if model.dayPending {
@@ -1519,7 +1524,7 @@ private struct RiskRoomCard: View {
         let records = model.shownReconcile
         StatLine(L10n.RiskRoom.recordsAgree, value: records.value ?? Format.missing,
           color: records.agrees.map { $0 ? Palette.profitText : Palette.warningText } ?? Palette.textQuaternary)
-          .tip(records.note.map { Text(verbatim: $0) } ?? Text(L10n.RiskRoom.recordsAgree))
+          .plainTip(records.note ?? String(localized: L10n.RiskRoom.recordsAgree))
       }
       if let size = model.watching?.latestSize {
         EntrySizingSummary(sizing: EntrySizing(size: size, configured: nil, text: .money))

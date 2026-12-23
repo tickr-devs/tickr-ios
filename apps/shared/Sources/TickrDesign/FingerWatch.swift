@@ -37,6 +37,7 @@ private struct FingerWatchAnchor: UIViewRepresentable {
       // Taken off its window the card keeps the last one: that is where it was held.
       guard let window else { return }
       place?.window = ObjectIdentifier(window)
+      place?.local = { [weak self] in self?.convert($0, from: nil) }
       guard window.gestureRecognizers?.contains(where: { $0 is FingerWatch }) != true else { return }
       window.addGestureRecognizer(FingerWatch())
     }
@@ -57,13 +58,22 @@ private final class FingerWatch: UIGestureRecognizer, UIGestureRecognizerDelegat
   }
 
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-    // A second finger beside one that stays down is not a new press.
-    guard event.allTouches?.contains(where: { $0.phase == .moved || $0.phase == .stationary }) != true else { return }
-    holds.fingerLanded(at: .now)
+    var beside = event.allTouches?.contains { $0.phase == .moved || $0.phase == .stationary } == true
+    for touch in touches {
+      holds.fingerLanded(at: .now, on: touch.location(in: nil), finger: ObjectIdentifier(touch), beside: beside)
+      beside = true
+    }
+  }
+
+  override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+    for touch in touches { holds.fingerMoved(to: touch.location(in: nil), finger: ObjectIdentifier(touch), at: .now) }
   }
 
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-    guard left(event) else { return }
+    guard left(event) else {
+      for touch in touches { holds.fingerLeft(ObjectIdentifier(touch), at: .now) }
+      return
+    }
     holds.fingerLifted(at: .now)
     state = .failed
   }
@@ -71,7 +81,10 @@ private final class FingerWatch: UIGestureRecognizer, UIGestureRecognizerDelegat
   /// The system took the touch away: the finger may still be down, and its lift will not be told.
   /// The guard waits for the next landing instead.
   override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-    guard left(event) else { return }
+    guard left(event) else {
+      for touch in touches { holds.fingerLeft(ObjectIdentifier(touch), at: .now) }
+      return
+    }
     holds.fingerCancelled()
     state = .failed
   }
@@ -106,12 +119,21 @@ private struct FingerWatchAnchor: NSViewRepresentable {
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
-      if let window { place?.window = ObjectIdentifier(window) }
+      guard let window else { return }
+      place?.window = ObjectIdentifier(window)
+      place?.local = { [weak self] in self?.fromTop($0) }
+    }
+
+    /// Where in the card the point `screen` of the screen is, from the card's top left corner.
+    private func fromTop(_ screen: CGPoint) -> CGPoint? {
+      guard let window else { return nil }
+      let point = convert(window.convertPoint(fromScreen: screen), from: nil)
+      return CGPoint(x: point.x, y: isFlipped ? point.y : bounds.height - point.y)
     }
   }
 }
 
-/// Follows the mouse button in all of the app's windows; every event goes on unchanged.
+/// Follows the mouse button, the wheel and the keys in all of the app's windows; every event goes on unchanged.
 @MainActor
 final class MouseWatch {
   private var monitor: Any?
@@ -121,8 +143,14 @@ final class MouseWatch {
   func start() {
     guard monitor == nil else { return }
     let holds = Container.shared.holdGuard()
-    monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { event in
-      if event.type == .leftMouseDown { holds.fingerLanded(at: .now) } else { holds.fingerLifted(at: .now) }
+    monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp, .scrollWheel, .keyDown]) { event in
+      switch event.type {
+      // On the screen: an alert is a window of its own.
+      case .leftMouseDown: holds.fingerLanded(at: .now, on: NSEvent.mouseLocation)
+      case .scrollWheel: holds.scrolled(at: .now)
+      case .keyDown: if !event.isARepeat { holds.keyPressed(at: .now) }
+      default: holds.fingerLifted(at: .now)
+      }
       return event
     }
   }

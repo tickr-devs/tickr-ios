@@ -138,6 +138,8 @@ struct SymbolsBoardTests {
   @Test("A fast mover reads as the design writes it")
   func moverTexts() throws {
     let klmn = try #require(movers.movers.first)
+    // One decimal separator in every region.
+    #expect(SymbolsBoard.fixed(4.8, digits: 1) == "4.8")
     #expect(SymbolsBoard.volume(klmn) == String(localized: L10n.moverVolume(SymbolsBoard.fixed(13.3, digits: 1))))
     #expect(SymbolsBoard.move(klmn) == String(localized: L10n.moverMove("+" + SymbolsBoard.fixed(4.8, digits: 1))))
     let efgh = try #require(movers.movers.last)

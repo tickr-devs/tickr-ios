@@ -80,21 +80,27 @@ extension StatusV1 {
     mismatches.first { $0.symbol == symbol }
   }
 
-  /// The close of `symbol`'s position under way or stuck; nil while none is.
+  /// The close of `symbol`'s position under way or stuck; nil while none is. Also nil once the
+  /// broker holds none of the position and no closing order works: the bot has nothing to sell and
+  /// the close cannot go on, so the question whether it was sold by hand stands in its place.
   public func close(of symbol: String) -> PositionCloseV1? {
-    closes.first { $0.symbol == symbol }
+    closes.first { $0.symbol == symbol && ($0.step == .selling || mismatch(of: symbol)?.brokerHoldsNone != true) }
   }
 }
 
 extension PositionCloseV1 {
   /// The trades a close finished between two statuses: a position whose close was under way in
   /// `previous` and that `fresh` no longer lists, with its trade in `fresh`'s trades of the day
-  /// (the newest of that symbol). The apps say each once ("ABCD sold at 12.55 · +$2.10").
+  /// (the newest of that symbol that `previous` did not list: an earlier trade of the symbol is not
+  /// this sale). The apps say each once ("ABCD sold at 12.55 · +$2.10").
   public static func finished(previous: StatusV1?, fresh: StatusV1?) -> [Trade] {
     guard let previous, let fresh else { return [] }
     let open = Set(fresh.positions.map(\.symbol))
     return previous.closes.filter { !$0.step.stuck && !open.contains($0.symbol) }.compactMap { close in
-      fresh.tradesToday.filter { $0.symbol == close.symbol }.max { $0.closedAt.date < $1.closedAt.date }
+      // By when it was opened: a listed trade's exact result and entry record still change.
+      let listed = Set(previous.tradesToday.filter { $0.symbol == close.symbol }.map(\.openedAt))
+      return fresh.tradesToday.filter { $0.symbol == close.symbol && !listed.contains($0.openedAt) }
+        .max { $0.closedAt.date < $1.closedAt.date }
     }
   }
 }
