@@ -45,12 +45,14 @@ public enum ApiText {
 
   /// Why the broker differs from the bot's records, in the person's language: the title of each
   /// fence the bot names ("quantity-mismatch:t1: broker holds 0, …"), each once, never its code or
-  /// its trade's id. Nil when it names none: that they differ is said beside it.
+  /// its trade's id. A kind from a newer bot reads as "Other block". Nil when the bot names no
+  /// fence, only its general sentence: that they differ is said beside it.
   public static func mismatch(_ causes: String) -> String? {
     var titles: [String] = []
-    for cause in causes.split(separator: causeSeparator).map(String.init) {
-      let kind = cause.split(separator: detailSeparator, maxSplits: 1).first.map(String.init) ?? cause
-      guard fenceKindCase(String(kind.prefix { $0 != Fence.keySeparator })) != nil else { continue }
+    for cause in causes.split(separator: causeSeparator) {
+      // A fence by its shape, "kind: …" or "kind:key: …", whether this app knows the kind or not.
+      guard let named = cause.prefixMatch(of: /([a-z]+(?:-[a-z]+)*(?::[^\s:]+)?): /) else { continue }
+      let kind = String(named.output.1)
       let title = fenceTitle(kind)
       if !titles.contains(title) { titles.append(title) }
     }
