@@ -188,7 +188,7 @@ private struct PositionChips: View {
             HStack(spacing: Tokens.Space.xs) {
               // Every tab carries its stop's dot, as on the Mac and the Main board: green verified,
               // amber pending, red missing (`StopState.tone`); the words are the tab's accessibility value.
-              StopDot(position.stop.state)
+              StopDot(model.status?.coverState(position) ?? position.stop.state)
               SymbolText(position.symbol)
             }
             .font(Tokens.Typography.footnoteMonoBold)
@@ -213,7 +213,7 @@ private struct PositionChips: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityValue(Text(verbatim: Board.stopStateTitle(position.stop.state)))
+        .accessibilityValue(Text(verbatim: model.status?.coverTitle(position) ?? Board.stopStateTitle(position.stop.state)))
         .transition(.scale(scale: Tokens.Motion.enterScale).combined(with: .opacity))
       }
       ForEach(0..<freeSlots, id: \.self) { _ in
@@ -312,11 +312,13 @@ private struct PositionDetail: View {
       .accessibilityHint(Text(L10n.Flow.openOnChart))
       .rise(step: Order.levels.rawValue)
       let closing = model.status?.closeSteps(position)
+      let cover = (state: model.status?.coverState(position) ?? position.stop.state,
+        title: model.status?.coverTitle(position) ?? Board.stopStateTitle(position.stop.state))
       let soldElsewhere = model.status?.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
       let answering = model.phase(.soldByHand(position.symbol)) != .ready
       ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,
         reconciled: model.isFresh && model.account?.stale == false, closing: closing,
-        soldElsewhere: soldElsewhere, kept: keptOpen, answering: answering)
+        cover: cover, soldElsewhere: soldElsewhere, kept: keptOpen, answering: answering)
         .rise(step: Order.protection.rawValue)
     }
   }
@@ -484,6 +486,9 @@ private struct ProtectionCard: View {
   let reconciled: Bool
   /// The close of this position under way or stuck; its steps stand in place of the stop's line.
   let closing: PositionCloseV1?
+  /// Its stop's state and name for the steps of "How it was protected": pending and "closing" while
+  /// the bot sells the position.
+  let cover: (state: StopState, title: String)
   /// The broker holds none of the position: the question whether it was sold by hand stands in
   /// place of the stop's line and figures (`HandSaleQuestion`).
   let soldElsewhere: PositionMismatchV1?
@@ -543,7 +548,8 @@ private struct ProtectionCard: View {
         summary: String(localized: L10n.Positions.checkedAt(brokerReadAt.map(Format.clock) ?? Format.missing)),
         summaryColor: reconciled && brokerReadAt != nil ? Palette.textQuaternary : Palette.warningText,
         endsCard: false) {
-        ProtectionSteps(position: position, brokerReadAt: brokerReadAt, reconciled: reconciled)
+        ProtectionSteps(position: position, stop: cover.state, stopTitle: cover.title, brokerReadAt: brokerReadAt,
+          reconciled: reconciled)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -590,6 +596,9 @@ private struct ProtectionSteps: View {
   /// Once the chain has assembled, a dot that changes pops at once instead of in its turn.
   @State private var assembled = false
   let position: Position
+  /// Its stop's state and its name; pending and "closing" while the bot sells the position.
+  let stop: StopState
+  let stopTitle: String
   /// When the bot last read the broker's positions and orders, and whether that read is current:
   /// the status is current and GET /account says the read is within account_stale_seconds. A
   /// failing reconciliation stops the read while the status keeps updating, so the status alone
@@ -612,19 +621,20 @@ private struct ProtectionSteps: View {
           ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
             HStack(spacing: Tokens.Space.m) {
               Circle()
-                .fill(step.ok ? Palette.profit : Palette.loss)
+                .fill(step.tone.fill)
                 .frame(width: Self.dotSide, height: Self.dotSide)
-                .shadow(color: (step.ok ? Palette.profit : Palette.loss).opacity(Tokens.Opacity.medium),
+                .shadow(color: step.tone.fill.opacity(Tokens.Opacity.medium),
                   radius: Self.glowRadius)
                 // As on the board: the dots pop in one after another as the line comes down, and
                 // a step pops again when the bot proves it (or loses it): one pop per real change.
                 .popIn(delay: assembled ? 0 : Self.firstDelay + Double(index) * Tokens.Motion.popStagger)
-                .id(step.ok)
+                .id(step.tone)
               Text(step.label).font(Tokens.Typography.footnote)
               Spacer()
               if step.badge {
-                // The stop's state as a tag, as on the design: green VERIFIED, red otherwise.
-                Badge(verbatim: step.detail, color: step.ok ? Palette.profitText : Palette.lossText)
+                // The stop's state as a tag, as on the design: green VERIFIED, amber while it is on
+                // its way or the bot sells the position, red otherwise (`StopState.tone`).
+                Badge(verbatim: step.detail, color: step.tone.text)
               } else {
                 Text(verbatim: step.detail)
                   .font(Tokens.Typography.annotation)
@@ -679,18 +689,21 @@ private struct ProtectionSteps: View {
     let detail: String
     var badge = false
     let ok: Bool
+    /// The colour of its dot and tag; nil for the plain one (green proven, red not).
+    var stateTone: Tone?
+    var tone: Tone { stateTone ?? (ok ? .profit : .loss) }
   }
 
   private var steps: [Step] {
-    let state = position.stop.state
-    return [
+    [
       Step(label: L10n.Positions.entrySent, detail: entryDetail, ok: entryProven),
       Step(label: L10n.Positions.filled(position.quantity.text, Money.price(position.entryPrice.value)),
         detail: Format.clock((position.entry.filledAt ?? position.openedAt).date), ok: true),
       // No time: the status does not say when the stop was sent, and its order id means nothing here.
       Step(label: L10n.Positions.stopSent(position.stop.price.map { Money.price($0.value) } ?? Format.missing),
-        detail: "", ok: state == .pending || state == .verified),
-      Step(label: L10n.Positions.stopWorking, detail: Board.stopStateTitle(state), badge: true, ok: state.isProtected),
+        detail: "", ok: stop == .pending || stop == .verified),
+      Step(label: L10n.Positions.stopWorking, detail: stopTitle, badge: true, ok: stop.isProtected,
+        stateTone: stop.tone),
       Step(label: L10n.Positions.reconciled, detail: brokerReadAt.map(Format.clock) ?? Format.missing,
         ok: brokerReadAt != nil && reconciled),
     ]
