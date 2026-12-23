@@ -24825,6 +24825,23 @@
         }
       }
     },
+    "kit.tradingRules.answerLost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot’s answer was lost, so the change may still be made. Check the value before you try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perdió la respuesta del bot, así que el cambio aún puede hacerse. Revisa el valor antes de volver a intentarlo."
+          }
+        }
+      }
+    },
     "kit.tradingRules.atOnce" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25709,6 +25726,23 @@
         }
       }
     },
+    "kit.tradingRules.putBackOthers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This can’t be undone here: another setting of the bot changed since then."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto no se puede deshacer aquí: otro ajuste del bot cambió desde entonces."
+          }
+        }
+      }
+    },
     "kit.tradingRules.putBackTitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25824,6 +25858,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Guardado"
+          }
+        }
+      }
+    },
+    "kit.tradingRules.savedUnread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot took the change, but the rules could not be read again. The values here may be old."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot aceptó el cambio, pero no se pudieron volver a leer las reglas. Los valores de aquí pueden ser antiguos."
           }
         }
       }
