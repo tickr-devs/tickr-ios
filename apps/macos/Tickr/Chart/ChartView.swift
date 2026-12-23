@@ -44,49 +44,7 @@ struct ChartView: View {
   @State private var showsTools = false
   @AppStorage(Keys.decisions) private var showDecisions = true
 
-  /// Settings keys of the chart's choices; Trades sets `symbol` for "Show on Chart".
-  enum Keys {
-    /// The symbol the chart shows.
-    static let symbol = "chart.symbol"
-    /// The candle timeframe.
-    static let timeframe = "chart.timeframe"
-    /// How far back the chart reaches.
-    static let range = "chart.range"
-    /// The minutes chip's candle length.
-    static let minutes = "chart.minutes"
-    /// Whether the VWAP line is drawn.
-    static let vwap = "chart.vwap"
-    /// Whether the fast EMA line is drawn.
-    static let fastEMA = "chart.emaFast"
-    /// Whether the slow EMA line is drawn.
-    static let slowEMA = "chart.emaSlow"
-    /// Whether the volume pane is shown.
-    static let volume = "chart.volume"
-    /// Whether the ATR pane is shown.
-    static let atr = "chart.atr"
-    /// The chart type (`ChartKind`), stored by its raw value.
-    static let style = "chart.style"
-    /// Whether the moving-average lines are drawn.
-    static let movingAverages = "chart.movingAverages"
-    /// Whether the Bollinger bands are drawn.
-    static let bollinger = "chart.bollinger"
-    /// Whether the MACD pane is shown.
-    static let macd = "chart.macd"
-    /// Whether the RSI pane is shown.
-    static let rsi = "chart.rsi"
-    /// Whether the stochastic pane is shown.
-    static let stochastic = "chart.stochastic"
-    /// Whether the on-balance volume pane is shown.
-    static let obv = "chart.obv"
-    /// Whether the trades and the decisions are drawn on the price pane.
-    static let marks = "chart.marks"
-    /// Whether the open position's entry and stop lines are drawn, labeled.
-    static let orderLines = "chart.orderLines"
-    /// Whether the highest and lowest price on screen are marked.
-    static let extremes = "chart.extremes"
-    /// Whether the rail (symbols, the explain card, the position) is shown beside the chart.
-    static let decisions = "chart.decisions"
-  }
+  typealias Keys = ChartKeys
 
   /// Height of the separators between chip groups, in points.
   static let separatorHeight: CGFloat = 20
@@ -378,7 +336,7 @@ struct ChartView: View {
       Text(verbatim: Percent.signed(fraction: change))
         .font(Tokens.Typography.calloutMono)
         .foregroundStyle(Palette.result(change))
-        .tip(Text(L10n.Chart.dayChangeHelp))
+        .plainTip(L10n.Chart.dayChangeHelp)
     }
   }
 
@@ -402,8 +360,8 @@ struct ChartView: View {
 
   /// Whether the shown symbol's bars are being read (nothing of them is on screen yet).
   private var loadingBars: Bool {
-    guard symbol != nil, plot == nil, chart.error == nil else { return false }
-    return chart.loading || !chart.hasRead(timeframe: interval, range: range)
+    guard let symbol, plot == nil, chart.error == nil else { return false }
+    return chart.loading || !chart.holds(symbol) || !chart.hasRead(timeframe: interval, range: range)
   }
 
   /// The day's change of the shown symbol at `price` from the previous close (`DayChange`), as
@@ -670,9 +628,11 @@ struct ChartView: View {
 
   /// The shown bars or range as candles and lines; built once per new read, range or interval
   /// (ChartModel).
-  /// On a recorded day a range beyond one day ends on that day, not today.
+  /// On a recorded day a range beyond one day ends on that day, not today. Nil while the candles
+  /// read last are another symbol's.
   private var plot: ChartPlot? {
-    chart.plot(timeframe: interval, range: range, today: todaySession, through: model.isLive ? nil : model.shownDay)
+    guard let symbol, chart.holds(symbol) else { return nil }
+    return chart.plot(timeframe: interval, range: range, today: todaySession, through: model.isLive ? nil : model.shownDay)
   }
 
   /// Today's session from the calendar (GET /jobs) while the shown day is today: the Day chart

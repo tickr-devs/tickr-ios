@@ -40,6 +40,15 @@ import Testing
     #expect(wait.held(bot, now: at(7)) == nil)
   }
 
+  @Test func aLongRetryAfterHoldsTheChartNoLongerThanTheConnection() {
+    let wait = MarketDataWait()
+    let longest = ReadFailure.longestWaitSeconds
+    let limited = APIError.limited(cause: "auth", retryAfter: longest * 2)
+    wait.refused(bot, limited, now: at(0))
+    #expect(wait.held(bot, now: at(TimeInterval(longest - 1))) == limited)
+    #expect(wait.held(bot, now: at(TimeInterval(longest))) == nil)
+  }
+
   @Test func anAnswerEndsTheHoldAndTheWaitStartsOver() {
     let wait = MarketDataWait()
     wait.refused(bot, off, now: at(0))

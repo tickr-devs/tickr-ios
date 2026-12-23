@@ -131,6 +131,11 @@ for code, en, es in [
     ),
     ("closing", "A position is being closed", "Se está cerrando una posición"),
     ("stop_rejected", "The broker rejected a stop", "El bróker rechazó un stop"),
+    (
+        "stops_refused",
+        "The broker did not confirm stops several times in a row",
+        "El bróker no confirmó los stops varias veces seguidas",
+    ),
     ("exit_refused", "An exit was refused", "Se rechazó una salida"),
     (
         "cancel_unknown",
@@ -426,8 +431,8 @@ for code, en, es in [
     ),
     (
         "operator-hold",
-        "Daily reminder: you stopped the bot or paused entries",
-        "Recordatorio diario: detuviste el bot o pausaste las entradas",
+        "Daily reminder: the bot is stopped or entries are paused",
+        "Recordatorio diario: el bot está detenido o las entradas están en pausa",
     ),
 ]:
     add("alert_" + code, "kit.alert." + code, en, es, AK + code)

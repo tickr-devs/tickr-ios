@@ -212,6 +212,11 @@ extension L10n {
     LocalizedStringResource("kit.fenceReason.stop_rejected_exiting",
       defaultValue: "The protective stop was refused after retries: closing the position", bundle: bundle)
   }
+  /// A fence's cause (`Fence.code`). stops_refused (values: broker, trades)
+  static var fenceReasonStopsRefused: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.stops_refused",
+      defaultValue: "{broker} did not confirm stops on {trades} {trades#trade|trades} in a row", bundle: bundle)
+  }
   /// A fence's cause (`Fence.code`). exit_refused_no_stop (values: broker)
   static var fenceReasonExitRefusedNoStop: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.exit_refused_no_stop",
@@ -376,11 +381,5 @@ extension L10n {
     LocalizedStringResource("kit.fenceReason.watchdog_extended_record_unreadable",
       // swiftlint:disable:next line_length
       defaultValue: "The watchdog's extended-hours restart record is unreadable; no new entry until you clear this (tickr clear-fence watchdog-started)", bundle: bundle)
-  }
-  /// A fence's cause (`Fence.code`). close_not_sent (values: quantity, expected, symbol, broker)
-  static var fenceReasonCloseNotSent: LocalizedStringResource {
-    LocalizedStringResource("kit.fenceReason.close_not_sent",
-      // swiftlint:disable:next line_length
-      defaultValue: "Close of {quantity} of {expected} {symbol} not sent outside the regular session; the stop stays. Close it in the {broker} app, or clear this in the next regular session and the bot sends the close", bundle: bundle)
   }
 }

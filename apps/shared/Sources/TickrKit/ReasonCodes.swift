@@ -155,6 +155,7 @@ public enum FenceReason: String, CaseIterable, Sendable {
   case unprotectedExiting = "unprotected_exiting"
   case unprotectedStopUnreadable = "unprotected_stop_unreadable"
   case stopRejectedExiting = "stop_rejected_exiting"
+  case stopsRefused = "stops_refused"
   case exitRefusedNoStop = "exit_refused_no_stop"
   case exitRefusedStopAgain = "exit_refused_stop_again"
   case cancelOutcomeUnknown = "cancel_outcome_unknown"
