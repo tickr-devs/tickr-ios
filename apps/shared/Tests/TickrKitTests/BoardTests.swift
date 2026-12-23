@@ -179,8 +179,7 @@ import Testing
   }
 
   /// The sample status with one position per stop state and no entry block.
-  private static func response(stops: [(symbol: String, state: String)], fences: [String] = []) throws
-    -> StatusResponseV1 {
+  private static func response(stops: [(symbol: String, state: String)]) throws -> StatusResponseV1 {
     var response = try #require(try JSONSerialization.jsonObject(with: fixture("status-response-v1.json")) as? [String: Any])
     var status = try #require(response["status"] as? [String: Any])
     let first = try #require((status["positions"] as? [[String: Any]])?.first)
@@ -189,9 +188,6 @@ import Testing
       first.merging(["symbol": symbol, "stop": stop.merging(["state": state]) { $1 }]) { $1 }
     }
     status["entry_block"] = NSNull()
-    status["fences"] = fences.map {
-      ["kind": $0, "since": "2026-11-20T14:31:00.000Z", "text": "", "code": "", "params": [String: String]()]
-    }
     response["status"] = status
     return try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: response))
   }
@@ -206,20 +202,6 @@ import Testing
     // Entries are open meanwhile: the alarm does not say so.
     #expect(decoded.status?.entryBlock == nil)
     #expect(!headline.text.contains(String(localized: L10n.headlineAllowed)))
-  }
-
-  @Test("A stop the broker still has to confirm is amber; past the bot's limit, or refused, it is an alarm")
-  func pendingStopIsNoAlarmYet() throws {
-    func severity(_ state: String, fences: [String]) throws -> Severity {
-      let decoded = try Self.response(stops: [("ABCD", "verified"), ("EFGH", state)], fences: fences)
-      return Headline.make(response: decoded, readFailed: false).severity
-    }
-    #expect(try severity("pending", fences: []) == .attention)
-    #expect(try severity("pending", fences: ["unprotected:trade-1"]) == .attention)
-    #expect(try severity("pending", fences: ["unprotected-timeout:trade-1"]) == .alarm)
-    #expect(try severity("pending", fences: ["stop-rejected:trade-1"]) == .alarm)
-    #expect(try severity("missing", fences: ["unprotected:trade-1"]) == .alarm)
-    #expect(try severity("unknown", fences: []) == .alarm)
   }
 
   @Test("A stop nobody knows the state of is named before one waiting for the broker, a newer bot's state too",

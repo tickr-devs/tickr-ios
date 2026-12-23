@@ -1,0 +1,46 @@
+import Foundation
+import Testing
+@testable import TickrKit
+
+/// The headline of a position whose stop the broker still has to confirm.
+@Suite struct PendingStopTests {
+  /// The sample status, its position's stop in `stop`, with these fences and no entry block.
+  private static func severity(_ stop: String, fences: [String], state: String = "running") throws -> Severity {
+    var json = try #require(JSONSerialization.jsonObject(with: fixture("status-response-v1.json")) as? [String: Any])
+    var status = try #require(json["status"] as? [String: Any])
+    var positions = try #require(status["positions"] as? [[String: Any]])
+    let held = try #require(positions[0]["stop"] as? [String: Any])
+    positions[0]["stop"] = held.merging(["state": stop]) { $1 }
+    status["positions"] = positions
+    status["bot_state"] = state
+    status["entry_block"] = NSNull()
+    status["fences"] = fences.map {
+      ["kind": $0, "since": "2026-11-20T14:31:00.000Z", "text": "", "code": "", "params": [String: String]()]
+    }
+    json["status"] = status
+    let response = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: json))
+    return Headline.make(response: response, readFailed: false).severity
+  }
+
+  @Test("Every entry waits a moment for its stop: amber")
+  func waiting() throws {
+    #expect(try Self.severity("pending", fences: []) == .attention)
+    #expect(try Self.severity("pending", fences: ["unprotected:trade-1"]) == .attention)
+  }
+
+  @Test("Past the bot's limit, or once a stop was refused, the wait is an alarm",
+    arguments: ["unprotected-timeout:trade-1", "stop-rejected:trade-1", "stops-refused"])
+  func failed(fence: String) throws {
+    #expect(try Self.severity("pending", fences: ["unprotected:trade-1", fence]) == .alarm)
+  }
+
+  @Test("Nobody follows the stop of a stopped bot: an alarm")
+  func stopped() throws {
+    #expect(try Self.severity("pending", fences: [], state: "stopped") == .alarm)
+  }
+
+  @Test("A stop that is missing or cannot be read is an alarm at once", arguments: ["missing", "unknown"])
+  func noStop(state: String) throws {
+    #expect(try Self.severity(state, fences: ["unprotected:trade-1"]) == .alarm)
+  }
+}
