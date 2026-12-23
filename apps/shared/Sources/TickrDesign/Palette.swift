@@ -178,8 +178,8 @@ public enum Palette {
 
   /// The "Trading rules" rows' tiles, one hue per rule so a row is found by colour: the limits a
   /// day, a week and a trade may lose, the position's size, how many are open, losses in a
-  /// row; the three sessions from dawn blue to night violet; the rules that never change; the
-  /// history; and the row in Settings that opens the screen.
+  /// row; the three sessions from dawn blue to night violet; the rules that never change;
+  /// and the history.
   public static let ruleDayLoss = Color(light: 0xEC4899, dark: 0xEC4899)
   public static let ruleWeekLoss = Color(light: 0x8B5CF6, dark: 0x8B5CF6)
   public static let ruleTradeLoss = Color(light: 0xEF4444, dark: 0xEF4444)
@@ -191,7 +191,6 @@ public enum Palette {
   public static let ruleAfterHours = Color(light: 0x7C3AED, dark: 0x7C3AED)
   public static let ruleFixed = Color(light: 0x64748B, dark: 0x64748B)
   public static let ruleHistory = Color(light: 0x475569, dark: 0x475569)
-  public static let ruleSettings = Color(light: 0x0D9488, dark: 0x0D9488)
 
   /// Symbols on the notification and trading-rule tiles and on the channel chips' check badge.
   public static let onTile = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
