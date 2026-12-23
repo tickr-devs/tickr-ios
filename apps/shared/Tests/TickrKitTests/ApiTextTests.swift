@@ -30,6 +30,13 @@ struct ApiTextTests {
     #expect(ApiText.environment("") == String(localized: L10n.environmentUnknown))
   }
 
+  @Test("The demo day is on the paper side of the trading mode; only production is live", arguments: [
+    (BotEnvironment.sandbox, BotEnvironment.sandbox), (.demo, .sandbox), (.production, .production),
+  ])
+  func tradingModes(environment: BotEnvironment, mode: BotEnvironment) {
+    #expect(environment.tradingMode == mode)
+  }
+
   @Test("The environment badge reads its name after the word Environment, the same on every screen")
   func environmentLabels() {
     #expect(ApiText.environmentLabel("sandbox") == String(localized: L10n.environmentLabel(ApiText.environment("sandbox"))))

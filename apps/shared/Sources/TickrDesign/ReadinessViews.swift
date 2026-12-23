@@ -61,7 +61,7 @@ public struct TradingModePanel: View {
       SegmentSwitch<BotEnvironment?>(options: [
         .init(BotEnvironment.sandbox, title: Text(BotEnvironment.sandbox.title), locked: current == .production),
         .init(BotEnvironment.production, title: Text(BotEnvironment.production.title), locked: current != .production),
-      ], shown: current, onLocked: explain)
+      ], shown: current?.tradingMode, onLocked: explain)
       .accessibilityLabel(Text(ReadinessText.tradingMode))
       #if os(macOS)
       .popover(isPresented: $explains, arrowEdge: .bottom) { lockedSheet.inPopover() }
