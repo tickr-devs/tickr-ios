@@ -999,8 +999,12 @@ struct CandleChart: View {
         HStack(spacing: spacing) { legendItems(items) }
           .background(Palette.surface.opacity(plate ? Tokens.Opacity.overlay : 0),
             in: .rect(cornerRadius: Tokens.Radius.small))
-      } wrapped: { _ in
-        VStack(alignment: .leading, spacing: 0) { legendItems(items) }
+      } wrapped: { spacing in
+        // On a low pane's plate a second line would cover the pane: only the first name stays, the
+        // colours say which value is which.
+        let layout = plate ? AnyLayout(HStackLayout(spacing: spacing))
+          : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+        layout { legendItems(items, firstNameOnly: plate) }
           .padding(.trailing, Tokens.Space.xxs)
           .background(Palette.surface.opacity(Tokens.Opacity.overlay), in: .rect(cornerRadius: Tokens.Radius.small))
       }
@@ -1009,13 +1013,16 @@ struct CandleChart: View {
     }
   }
 
-  private static func legendItems(_ items: [LegendItem]) -> some View {
-    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+  private static func legendItems(_ items: [LegendItem], firstNameOnly: Bool = false) -> some View {
+    ForEach(Array(items.enumerated()), id: \.offset) { index, item in
       // A clear gap between a name ending in a number and its value ("EMA9  28.84").
       HStack(spacing: Tokens.Space.xs) {
-        Text(item.name)
+        if index == 0 || !firstNameOnly { Text(item.name) }
         SteadyFigure(item.value.map(item.format) ?? ChartFormat.missing, shapes: item.shapes)
       }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(item.name))
+      .accessibilityValue(Text(verbatim: item.value.map(item.format) ?? ChartFormat.missing))
       .foregroundStyle(item.colour)
     }
   }

@@ -38,27 +38,31 @@ struct ChartTab: View {
   private var sideOpen: Bool { sideChoice ?? FullChartFit.opensSide(screenLength: screenLength) }
 
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        // On the whole screen the top line says it (`FullChartTopLine`).
-        if !full { ConnectionPrompt() }
-        if let url = app.connection.url {
-          content(url)
+    // On the whole screen the content takes exactly the height between the bars. It is read here and
+    // not from the scroll view, which gives its new height an update late: a turn then drew the
+    // chart three times.
+    GeometryReader { room in
+      ScrollView {
+        VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          // On the whole screen the top line says it (`FullChartTopLine`).
+          if !full { ConnectionPrompt() }
+          if let url = app.connection.url {
+            content(url)
+          }
         }
+        // The design's gap between the top bar and the symbol chips: without it the chips sat
+        // right under the bar's glass. On the whole screen the chart takes every point.
+        .padding(.top, full ? .zero : Tokens.Space.m)
+        .padding(.horizontal, full ? Tokens.Space.s : Tokens.Space.l)
+        .padding(.bottom, full ? .zero : Tokens.Space.xl)
+        .frame(height: full ? room.size.height : nil, alignment: .top)
       }
-      // The design's gap between the top bar and the symbol chips: without it the chips sat
-      // right under the bar's glass. On the whole screen the chart takes every point.
-      .padding(.top, full ? .zero : Tokens.Space.m)
-      .padding(.horizontal, full ? Tokens.Space.s : Tokens.Space.l)
-      .padding(.bottom, full ? .zero : Tokens.Space.xl)
-      // On the whole screen exactly the height between the bars, in the layout pass itself.
-      .containerRelativeFrame(full ? .vertical : [], alignment: .top)
+      // The whole-screen chart is fitted to the height, so nothing moves under a drag.
+      .scrollBounceBehavior(full ? .basedOnSize : .automatic)
+      // A strip's height would come out of the whole-screen chart, which never needs it: it fits.
+      .scrollEdgeHints(strip: !full)
+      .scrollContentBackground(.hidden)
     }
-    // The whole-screen chart is fitted to the height, so nothing moves under a drag.
-    .scrollBounceBehavior(full ? .basedOnSize : .automatic)
-    // A strip's height would come out of the whole-screen chart, which never needs it: it fits.
-    .scrollEdgeHints(strip: !full)
-    .scrollContentBackground(.hidden)
     .safeAreaInset(edge: .trailing, spacing: .zero) {
       if full {
         FullChartSide(quote: chart.quote, position: chart.openPosition,
@@ -104,8 +108,6 @@ struct ChartTab: View {
           .overlay(alignment: .top) { FullChartRule() }
       }
     }
-    .statusBarHidden(full)
-    .persistentSystemOverlays(full ? .hidden : .automatic)
     .onGeometryChange(for: CGFloat.self) { max($0.size.width, $0.size.height) } action: { length in
       if length > screenLength { screenLength = length }
     }

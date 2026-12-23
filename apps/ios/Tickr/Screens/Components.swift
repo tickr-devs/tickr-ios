@@ -650,6 +650,7 @@ struct TickrTabBar: View {
       Label { Text(tab.title) } icon: { DesignGlyphView(tab.glyph, side: Tokens.Size.tabGlyph) }
     }
     .accessibilityAddTraits(selected ? [.isSelected] : [])
+    .accessibilityHidden(hidden)
     .accessibilityIdentifier(tab.identifier)
     .background { if let screen = tab.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
   }
