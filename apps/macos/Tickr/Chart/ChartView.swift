@@ -145,9 +145,9 @@ struct ChartView: View {
       }
     }
     .padding(Tokens.Space.l)
-    // The chart has no text field of its own: the symbol list's search brings the iPad's keyboard
-    // over the chart, which keeps its size under it.
-    .ignoresSafeArea(.keyboard)
+    // The screen has no text field of its own: the iPad's keyboard comes from the search of the
+    // symbol menu (`SymbolMenu`, a `ChoiceSheet` over the chart).
+    .keepsSizeUnderKeyboard()
     .animation(Tokens.Motion.standard, value: showDecisions)
     // A range and interval kept from before the period row (five days, a year of weeks) show as
     // the minutes chip's choice instead.
