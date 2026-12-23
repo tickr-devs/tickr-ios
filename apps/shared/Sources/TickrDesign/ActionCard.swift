@@ -175,6 +175,8 @@ private struct ActionCardHold: View {
       .environment(\.isEnabled, true)
       .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place.moved(to: $0) }
       .onAppear { place.appeared() }
+      .onDisappear { place.vanished() }
+      .watchesFingers()
       .onChange(of: enabled && phase == .ready) { place.settle() }
       .focusable(enabled && phase == .ready)
       .holdKeys([.space, .return], count)
@@ -210,7 +212,7 @@ private struct ActionCardHold: View {
   /// fill; held to its end the card shakes, so the person knows that nothing was sent.
   private var count: HoldCount {
     HoldCount(seconds: seconds, enabled: enabled && phase == .ready, progress: $progress, holding: $holding,
-      accepts: { place.allows() }, touched: { place.touched() }, ignored: { refuse() }, began: {
+      accepts: { place.allows() }, touched: { place.touched(down: $0) }, ignored: { refuse() }, began: {
         began += 1
         holdOnDemo = onDemo
       }, action: {

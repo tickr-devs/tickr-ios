@@ -23,11 +23,13 @@ struct ActionCardTap: View {
       .accessibilityValue(spoken)
       .buttonStyle(ActionCardTapStyle(content: content, phase: phase, progress: progress, refused: refused) { down in
         if down { stray = !place.allows() }
-        place.touched()
+        place.touched(down: down)
       })
       .modifier(RefusedShake(refusals: refusals))
       .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place.moved(to: $0) }
       .onAppear { place.appeared() }
+      .onDisappear { place.vanished() }
+      .watchesFingers()
       .onChange(of: enabled && phase == .ready) { place.settle() }
       #if os(iOS)
       .sensoryFeedback(.warning, trigger: refusals)
@@ -40,7 +42,7 @@ struct ActionCardTap: View {
     let meant = !stray && place.allows()
     stray = false
     guard meant else {
-      place.touched()
+      place.touched(down: false)
       refusals += 1
       refused = true
       return RefusedShake.drain($progress, $refused)
