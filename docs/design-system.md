@@ -284,7 +284,7 @@ Which component shows which fact, on both apps:
 | Fact | Component | Board |
 |---|---|---|
 | Configuration valid / invalid | `StatusPill` with `Symbols.passed` / `Symbols.failed` (Mac Settings › Config, iOS Settings and Configuration) | MacSystem, IOSSystem ("✓ VALID") |
-| Trading gate open / closed | `Badge` (`profitText` open, `warning` closed; the cause in the hint or the caption under it): Mac Overview header, iOS Settings | Main ("ENTRIES OPEN") |
+| Trading gate open / closed | `Badge` (`profitText` open, `warning` closed; the cause in the caption under it): iOS Settings. Beside a status headline the badge says whether the bot may enter now (`EntryGate`, the headline's row above) | Main ("ENTRIES OPEN") |
 | A strategy version ("v3") | `Badge(verbatim:color:keepingCase: true)` / `Badge(keepingCase:)`: a version keeps its own case, never "V3" | MacLab, IOSHome |
 | Planned, not built yet | `Badge(_:tone: .highlight, planned: true)` (the Mac's `Badge.backlog` adds the BACKLOG hint) | every board's `.bl` |
 | A day's clean-day verdict | `Badge` (`profitText` "Clean day · broker and records agree", `warningText` "Needs a look · N ›"); a not-clean badge is a button (`NeedsLookButton`) that opens every cause with its facts and occurrences, a popover from the badge on the Mac and a sheet on the iPhone and iPad, never codes or journal rows. Mac Trades and Overview headers (`CleanBadge`), iOS Home's recorded day; only the own-trades line (`OwnTradesLine`, "Your own trades in the account: SOFI, UK.") runs under it | MacTrades, Main, IOSHome |
