@@ -249,6 +249,18 @@ public enum TradingRulesText {
   public static func notChanged(_ cause: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.notChanged", defaultValue: "Not changed. \(cause)", bundle: L10n.bundle)
   }
+  /// A change whose answer never came and which the rules read since do not show.
+  public static var answerLost: LocalizedStringResource {
+    LocalizedStringResource("kit.tradingRules.answerLost",
+      defaultValue: "The bot’s answer was lost, so the change may still be made. Check the value before you try again.",
+      bundle: L10n.bundle)
+  }
+  /// A change the bot took, while the rules could not be read after it.
+  public static var savedUnread: LocalizedStringResource {
+    LocalizedStringResource("kit.tradingRules.savedUnread",
+      defaultValue: "The bot took the change, but the rules could not be read again. The values here may be old.",
+      bundle: L10n.bundle)
+  }
   public static var noLink: LocalizedStringResource {
     LocalizedStringResource("kit.tradingRules.noLink", defaultValue: "Can’t reach the bot", bundle: L10n.bundle)
   }
