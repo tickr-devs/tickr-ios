@@ -3,8 +3,8 @@ import Synchronization
 
 /// Keeps every screen from asking GET /chart again while the bot's market data refuses it.
 /// A 503 (market data off or not ready) or a 429 (the chart's request budget is spent) holds
-/// GET /chart at that bot's address until the bot's `Retry-After`, else for a wait that doubles
-/// with each refusal: the screens get the same refusal without a request, so they show and fall
+/// GET /chart at that bot's address until the bot's `Retry-After` (at most
+/// `ReadFailure.longestWaitSeconds`), else for a wait that doubles with each refusal: the screens get the same refusal without a request, so they show and fall
 /// back exactly as they did (the position cards and today's chart read the capture, GET /bars).
 /// The first answer after the wait ends it. One per app run (`Container.marketDataWait`), shared
 /// by the Chart, the position cards and the Symbols detail, which all read the same symbols.
@@ -46,7 +46,8 @@ public final class MarketDataWait: Sendable {
     holds.withLock { holds in
       let last = holds[address]
       if let last, now < last.until { return }
-      let wait = asked ?? last.map { min($0.wait * Self.growth, Self.longestWait) } ?? Self.firstWait
+      let capped = asked.map { min($0, TimeInterval(ReadFailure.longestWaitSeconds)) }
+      let wait = capped ?? last.map { min($0.wait * Self.growth, Self.longestWait) } ?? Self.firstWait
       holds[address] = Hold(until: now.addingTimeInterval(wait), wait: wait, refusal: refusal)
     }
   }
