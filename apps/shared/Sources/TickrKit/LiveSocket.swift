@@ -102,8 +102,9 @@ public actor LiveSocket {
   /// The watches whose held document the bot sent or named fresh on this socket: only those
   /// answer a read. A document kept from an earlier socket, or one a pull asked again, waits.
   var confirmed: Set<String> = []
-  /// Watches whose path changed on this socket: their documents in flight still answer the old
-  /// path, so none is taken until the bot replied to the watch frame that changed them.
+  /// Watches whose path changed on this socket, or whose patch did not apply: their frames in
+  /// flight are about the old document, so none is taken until the bot replied to the watch frame
+  /// that set them anew.
   var settling: Set<String> = []
   /// The id of the last watch frame sent.
   var lastWatchId: String?
@@ -188,11 +189,7 @@ public actor LiveSocket {
     }
     let names = Set(owners.flatMap { self.owners[$0] ?? [] }.map(\.name))
     guard !names.isEmpty else { return }
-    confirmed.subtract(names)
-    let frames = [watchFrame(without: names), watchFrame(asking: names)].compactMap { $0 }
-    Task {
-      for frame in frames { await self.transmit(frame, failing: nil) }
-    }
+    askAgain(names)
   }
 
   /// Whether the socket is open and the bot said hello.

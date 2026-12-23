@@ -19,6 +19,8 @@ extension LiveSocket {
       replies.removeValue(forKey: reply.id)?.resume(returning: reply)
     case .doc(let doc):
       take(doc)
+    case .patch(let patch):
+      take(patch)
     case .beat(let beat):
       take(beat)
     case .unknown:
@@ -48,6 +50,22 @@ extension LiveSocket {
     confirmed.insert(doc.watch)
     builds[doc.watch] = doc.builtAt.date
     notify(doc.watch)
+  }
+
+  /// The held document with only what changed in it. After a patch of a document this app does not
+  /// hold, or one it cannot apply, the held document is known to be old: it is dropped, and the bot
+  /// is asked for the whole one. Frames of this watch still in flight are about the old state, so
+  /// none is taken until the bot replied to that ask.
+  func take(_ patch: LivePatchV1) {
+    guard !settling.contains(patch.watch), let watch = watched().first(where: { $0.name == patch.watch }) else { return }
+    guard let held = docs[patch.watch], held.epoch == hello?.epoch, held.path == watch.path,
+      held.doc.sha256 == patch.base, let body = try? patch.change.applied(to: held.doc.body) else {
+      docs[patch.watch] = nil
+      settling.insert(patch.watch)
+      askAgain([patch.watch])
+      return
+    }
+    take(LiveDocV1(patch, body: body))
   }
 
   func notify(_ name: String) {

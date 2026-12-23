@@ -24,7 +24,7 @@ struct ChartTab: View {
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.dynamicTypeSize) private var typeSize
   @State private var chart = Container.shared.chartModel()
-  @State private var lines = CandleChart.Lines()
+  @State private var lines = CandleChart.Lines(kept: .standard)
   @State private var viewport = ChartViewport()
   /// The chart's controls are open in their sheet (landscape only).
   @State private var showsOptions = false
@@ -92,6 +92,7 @@ struct ChartTab: View {
     // status bar (the tab's name stays for VoiceOver). The chart follows the day live, and a
     // vertical pull would compete with the chart's own drags, so there is no pull-to-refresh.
     .tabRoot(.chart)
+    .onChange(of: lines) { _, chosen in chosen.keep(in: .standard) }
     .toolbarVisibility(.hidden, for: .navigationBar)
     // The symbol and the day stay on top as the screen's own bar, right under the status bar.
     .safeAreaBar(edge: .top) {
@@ -303,7 +304,7 @@ struct ChartTab: View {
   /// chart moves between candles, loading and these states.
   @ViewBuilder
   private var notDrawn: some View {
-    if chart.range != .oneDay, let failure = chart.rangeFailure {
+    if let failure = chart.range == .oneDay ? chart.barsFailure : chart.rangeFailure {
       inSlot { UnavailableState(ChartText.barsUnavailable, message: ChartText.candlesUnavailable, cause: failure) }
     } else if chart.range != .oneDay, let answer = chart.rangeChart, answer.symbol == chart.symbol,
       answer.range == chart.range, answer.interval == chart.timeframe {
@@ -339,13 +340,13 @@ struct ChartTab: View {
       .overlay { state() }
   }
 
-  /// One day's bars are still on their way: the days or the day are being read, or today was read
-  /// in another interval.
+  /// One day's bars are still on their way: the days or the day are being read, today was read in
+  /// another interval, or the bars read last are another symbol's.
   private var barsAwaited: Bool {
     switch chart.phase {
     case .idle, .loading: true
     case .failed: false
-    case .loaded: chart.needsTodayRead
+    case .loaded: chart.needsTodayRead || (chart.symbol != nil && !chart.holdsDayBars)
     }
   }
 
@@ -494,7 +495,10 @@ private struct DayBar: View {
       }
       // Never "Live" while the link to the bot is down: the price then stands still, and the
       // header's connection state says why.
-      if chart.isToday, readContext?.connectionDown != true { live }
+      if chart.isToday, readContext?.connectionDown != true {
+        // It keeps its place while no candle is drawn: nothing on screen is live then.
+        if drawnCandles == nil { live.hidden() } else { live }
+      }
     }
   }
 

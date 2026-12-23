@@ -184,6 +184,11 @@ extension APIClientTests {
     #expect(StubProtocol.seen.count == 1)
   }
 
+  @MainActor @Test func registrarNamesItsIdentitysEnvironment() {
+    #expect(PushRegistrar(identity: Self.identity).environment == .development)
+    #expect(PushRegistrar(identity: nil).environment == nil)
+  }
+
   @MainActor @Test func registrarIgnoresTheDemoDayAndABuildWithoutIdentity() async throws {
     Container.shared.urlSession.register { StubProtocol.session() }
     let demo = PushRegistrar(identity: Self.identity)

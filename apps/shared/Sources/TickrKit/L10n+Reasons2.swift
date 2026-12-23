@@ -3,6 +3,12 @@
 import Foundation
 
 extension L10n {
+  /// A fence's cause (`Fence.code`). close_not_sent (values: quantity, expected, symbol, broker)
+  static var fenceReasonCloseNotSent: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.close_not_sent",
+      // swiftlint:disable:next line_length
+      defaultValue: "Close of {quantity} of {expected} {symbol} not sent outside the regular session; the stop stays. Close it in the {broker} app, or clear this in the next regular session and the bot sends the close", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. CLOCK_INVALID (values: seconds)
   static var refusalReasonClockInvalid: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.CLOCK_INVALID",
@@ -122,12 +128,6 @@ extension L10n {
   static var refusalReasonPriceOutsideWindow: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.PRICE_OUTSIDE_WINDOW",
       defaultValue: "Ask {ask} outside the entry range {entry_low}–{limit}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. PRICE_COLLAR_BREACH (values: limit, bar_distance, bar_close, bar_max, quote_distance, previous_ask, quote_max)
-  static var refusalReasonPriceCollarBreach: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.PRICE_COLLAR_BREACH",
-      // swiftlint:disable:next line_length
-      defaultValue: "Limit {limit} is {bar_distance} from the last bar's close {bar_close} (maximum {bar_max}) and {quote_distance} from the previous ask {previous_ask} (maximum {quote_max}); a maximum of 0 is off", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. QUANTITY_NOT_WHOLE (values: quantity)
   static var refusalReasonQuantityNotWhole: LocalizedStringResource {
