@@ -379,6 +379,8 @@ private struct LevelsCard: View {
   static let inset: CGFloat = 0.12
   /// Where everything sits when the scale has no range (one price only), as a fraction from the top.
   static let middle: CGFloat = 0.5
+  /// Room a level's label takes on its side of the line at `largestLabelSize`, in points.
+  static let labelRoom: CGFloat = 20
   /// Width of the price line, in points.
   static let priceLine: CGFloat = 2.4
   /// Largest text size of the level labels: they sit on their lines in a drawing of fixed height,
@@ -419,6 +421,16 @@ private struct LevelsCard: View {
     return inset + share * (1 - inset - inset)
   }
 
+  /// Where `price` sits in a drawing `height` points tall, from its top. A price many R away
+  /// squeezes both levels against an edge: the scale then ends short of that edge, so the label
+  /// there (above the upper level, under the lower one) stays in the card.
+  private func y(of price: Decimal, height: CGFloat) -> CGFloat {
+    let upper = max(entry, stop ?? entry)
+    let above = max(Self.labelRoom - height * level(of: upper), 0)
+    let below = stop.map { max(Self.labelRoom - height * (1 - level(of: min(entry, $0))), 0) } ?? 0
+    return above + level(of: price) * (height - above - below)
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       // No label (the board's chart speaks for itself); a note while the price line waits for bars.
@@ -439,14 +451,14 @@ private struct LevelsCard: View {
             price(marks, width: width, height: height)
           }
           line(L10n.Positions.entryLevel(Money.price(entry)), color: Palette.textQuaternary,
-            textColor: Palette.textTertiary, y: height * level(of: entry), width: width,
+            textColor: Palette.textTertiary, y: y(of: entry, height: height), width: width,
             below: stop.map { $0 > entry } ?? false)
           if let stop {
             // The upper level's label stands on its line and the lower one's hangs under its own, so
             // the two labels never meet, however close the levels are.
             let label = watched ? L10n.Home.stopWatched(Money.price(stop)) : L10n.Positions.stopLevel(Money.price(stop))
             line(label, color: Palette.loss, textColor: Palette.lossText,
-              y: height * level(of: stop), width: width, below: stop <= entry)
+              y: y(of: stop, height: height), width: width, below: stop <= entry)
           }
         }
       }
@@ -469,7 +481,7 @@ private struct LevelsCard: View {
   private func price(_ marks: PositionMarks, width: CGFloat, height: CGFloat) -> some View {
     let points = marks.closes.enumerated().map { index, close in
       CGPoint(x: marks.closes.count > 1 ? width * CGFloat(index) / CGFloat(marks.closes.count - 1) : width,
-        y: height * level(of: close))
+        y: y(of: close, height: height))
     }
     let color = current ? Palette.accent : Palette.textQuaternary
     return ZStack(alignment: .topLeading) {
