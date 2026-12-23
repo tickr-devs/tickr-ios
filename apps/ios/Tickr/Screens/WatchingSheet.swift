@@ -91,6 +91,7 @@ extension WatchingSort {
     switch self {
     case .closest: L10n.Watching.sortClosest
     case .symbol: L10n.Watching.sortSymbol
+    case .quoteAge: L10n.Watching.sortQuoteAge
     case .latest: L10n.Watching.sortLatest
     }
   }
