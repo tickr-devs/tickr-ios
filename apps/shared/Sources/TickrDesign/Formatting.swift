@@ -222,6 +222,14 @@ public enum Risk {
     return (price - entry) / (entry - stop)
   }
 
+  /// How far the last price is from the stop, as a fraction of that price: below zero while the
+  /// stop is under it. Nil while either is unknown, and for a last price that is not above zero: no
+  /// distance can be measured from it.
+  public static func toStop(last: Decimal?, stop: Decimal?) -> Decimal? {
+    guard let last, let stop, last > 0 else { return nil }
+    return (stop - last) / last
+  }
+
   /// The unit of a result in R (risk multiples); the same in every language.
   static let unit = "R"
 
