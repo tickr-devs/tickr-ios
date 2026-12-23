@@ -66,9 +66,11 @@ struct TourScrollID: ViewModifier {
   }
 }
 
-/// Reports the marked screen's room, its frame less its safe area at the sides and bottom, to the
-/// one `Tour` until the screen leaves. The top is the frame's own: a large title that folds as
-/// the screen scrolls changes the top safe area, and the bar needs only the bottom.
+/// Reports the marked screen's room to the one `Tour` until the screen leaves: the frame's width
+/// down to the screen's own bar where it reports one, else the frame less its side and bottom safe
+/// areas; `TourLayer.room` cuts the sides at the layer's safe area later. The top is the frame's
+/// own: a large title that folds as the screen scrolls changes the top safe area, and the bar
+/// needs only the bottom.
 struct TourBarRoom: ViewModifier {
   /// The whole frame, its safe area included (`tourBarRoom(whole:)`).
   let whole: Bool
@@ -108,9 +110,9 @@ struct TourBarRoom: ViewModifier {
   /// The room in `measured`: the whole frame (`whole`), down to `bottom` where given; else the
   /// frame's width down to `bottom` where the screen's bar reports it, or the frame less its side
   /// and bottom safe areas where not.
-  /// A screen with its own bar fills the window's width, whose safe area cuts the room when the
-  /// bar is drawn (`TourLayer.room`): its side safe area is not taken off here, since the folded
-  /// Duo's frame already ends at it and the bar would stand off centre by half of it.
+  /// The side safe area of a screen with its own bar is not taken off here: the layer's own safe
+  /// area cuts the room's sides when the bar is drawn (`TourLayer.room`), and a frame that already
+  /// ends at it, as the folded Duo's, would lose it twice and the bar stand off centre by half.
   /// The frame and its safe area do not tell where a bar drawn in that safe area starts (each
   /// can already count it): the bar's own top is the one bottom that holds.
   static func room(_ measured: Measured, whole: Bool, bottom: CGFloat?) -> CGRect {
