@@ -12,11 +12,58 @@ import Testing
 
   private func at(_ seconds: Double) -> Date { Self.start.addingTimeInterval(seconds) }
 
-  @Test("A card that just appeared or moved takes no hold until it settled")
-  func settles() {
+  @Test("The held card that goes by itself starts the pause anew for the card that takes its place")
+  func placeGivenAway() {
     let holds = HoldGuard()
-    #expect(!holds.allows(close, in: Self.place, placed: at(0), since: at(0), at: at(Tokens.Hold.settleSeconds / 2)))
-    #expect(holds.allows(close, in: Self.place, placed: at(0), since: at(0), at: at(Tokens.Hold.settleSeconds)))
+    let gone = 30.0
+    holds.held(close, in: Self.place, at: at(0))
+    holds.vanished(close, at: at(gone))
+    func allowed(_ seconds: Double) -> Bool {
+      holds.allows(other, in: Self.place, placed: at(gone), since: at(gone), at: at(gone + seconds))
+    }
+    #expect(!allowed(Tokens.Hold.repeatSeconds - 0.1))
+    #expect(allowed(Tokens.Hold.repeatSeconds))
+  }
+
+  @Test("A person's scroll and tap move the cards by hand, also while the scroll glides on; a jump does not")
+  func whoMoves() {
+    let point = CGPoint(x: 40, y: 140)
+    let jumped = HoldGuard()
+    #expect(!jumped.movedByPerson(at: at(0)), "nobody touched anything")
+    jumped.fingerLanded(at: at(1), on: point)
+    #expect(!jumped.movedByPerson(at: at(2)), "under a finger that rests")
+    jumped.fingerLifted(at: at(3))
+    #expect(!jumped.movedByPerson(at: at(3.1)), "after a hold let go")
+    let tapped = HoldGuard()
+    tapped.fingerLanded(at: at(0), on: point)
+    tapped.fingerLifted(at: at(0.1))
+    #expect(tapped.movedByPerson(at: at(0.3)))
+    #expect(!tapped.movedByPerson(at: at(2)))
+    let scrolled = HoldGuard()
+    scrolled.fingerLanded(at: at(0), on: point)
+    scrolled.fingerMoved(to: CGPoint(x: point.x, y: point.y + Tokens.Hold.slop + 1))
+    #expect(scrolled.movedByPerson(at: at(1)))
+    scrolled.fingerLifted(at: at(1.1))
+    for tick in 12...30 { #expect(scrolled.movedByPerson(at: at(Double(tick) / 10)), "it glides on") }
+    #expect(!scrolled.movedByPerson(at: at(3.5)))
+    let wheel = HoldGuard()
+    wheel.scrolled(at: at(0))
+    #expect(wheel.movedByPerson(at: at(0.1)))
+  }
+
+  @Test("The finger's place is known while it is down and just after a tap, never for a key or a cancelled touch")
+  func fingerPlace() {
+    let holds = HoldGuard()
+    let point = CGPoint(x: 40, y: 140)
+    #expect(holds.finger(at: at(0)) == nil)
+    holds.fingerLanded(at: at(1), on: point)
+    #expect(holds.finger(at: at(9)) == point)
+    holds.fingerLifted(at: at(10))
+    #expect(holds.finger(at: at(10.1)) == point)
+    #expect(holds.finger(at: at(12)) == nil)
+    holds.fingerLanded(at: at(13), on: point)
+    holds.fingerCancelled()
+    #expect(holds.finger(at: at(13.1)) == nil)
   }
 
   @Test("Another card in the place of a finished hold waits until the finger paused there; the same card does not")
