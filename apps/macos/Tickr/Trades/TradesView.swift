@@ -439,7 +439,9 @@ private struct TradesTable: View {
     Card(L10n.Trades.tradesOfDay, trailing: { EmptyView() }, content: {
       if rows.isEmpty {
         Group {
-          if model.isLive {
+          if model.dayUnread {
+            unread
+          } else if model.isLive {
             EmptyState(L10n.Trades.noTradesToday)
           } else {
             EmptyState(L10n.Trades.noTradesOn(DayText.day(model.shownDay)), detail: L10n.Trades.noTradesOnDetail)
@@ -471,8 +473,24 @@ private struct TradesTable: View {
         .frame(height: tableHeight)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { cardWidth = $0 })
         #endif
+        // Only the open positions are known: the closed trades are missing from the table, not absent.
+        if let cause = model.dayUnreadCause {
+          ReadFailureNote(L10n.Trades.dayUnavailableDetail, detail: cause)
+        }
       }
     })
+  }
+
+  /// In place of the day's trades until they are read: a skeleton, or why they could not be read.
+  @ViewBuilder private var unread: some View {
+    if let cause = model.dayUnreadCause {
+      UnavailableState(L10n.Trades.dayUnavailable(DayText.day(model.shownDay)),
+        message: L10n.Trades.dayUnavailableDetail, cause: cause)
+    } else {
+      Skeleton(L10n.Trades.loadingDay(DayText.day(model.shownDay))) {
+        SkeletonRows(Tokens.Loading.manyRows, badge: true)
+      }
+    }
   }
 
   private var table: some View {
@@ -671,7 +689,7 @@ private struct OpenLine: View {
     .font(Tokens.Typography.captionMono)
     .foregroundStyle(state.isProtected ? Palette.textSecondary : state.tone.text)
     .fixedSize()
-    .tip(Text(verbatim: state.title))
+    .plainTip(state.title)
   }
 }
 
@@ -765,7 +783,7 @@ private struct TradeDetailCard: View {
         Text(L10n.Trades.stopConfirmedAfter).foregroundStyle(Palette.textSecondary)
           .frame(maxWidth: .infinity, alignment: .leading)
           .fixedSize(horizontal: false, vertical: true)
-          .tip(Text(L10n.Trades.stopConfirmedHelp))
+          .plainTip(L10n.Trades.stopConfirmedHelp)
         if let seconds = trade.stopConfirmedAfterSeconds {
           Text(verbatim: Format.seconds(seconds.value)).font(Tokens.Typography.calloutMono)
             // The values line up on the right, as in the design; the labels take the rest.
@@ -787,7 +805,7 @@ private struct TradeDetailCard: View {
           .fixedSize(horizontal: false, vertical: true)
         // A tooltip only when there is something to add (the bot's cause of a missing record).
         if let help = sent.help {
-          value.tip(Text(verbatim: help))
+          value.plainTip(help)
         } else {
           value
         }
@@ -800,7 +818,7 @@ private struct TradeDetailCard: View {
           .fixedSize(horizontal: false, vertical: true)
         if let code = trade.codeVersion {
           Text(verbatim: CodeVersion.short(code)).font(Tokens.Typography.calloutMono)
-            .tip(Text(L10n.Trades.codeVersionHelp(code)))
+            .plainTip(L10n.Trades.codeVersionHelp(code))
         } else {
           notRecorded
         }
@@ -809,7 +827,7 @@ private struct TradeDetailCard: View {
         Text(L10n.Trades.overshoot).foregroundStyle(Palette.textSecondary)
           .frame(maxWidth: .infinity, alignment: .leading)
           .fixedSize(horizontal: false, vertical: true)
-          .tip(Text(L10n.Trades.overshootHelp))
+          .plainTip(L10n.Trades.overshootHelp)
         if let usd = trade.overshootUsd?.value {
           Text(L10n.Trades.overshootValue(Money.signedUSD(usd), trade.overshootR.map { Risk.text($0.value) }
             ?? Format.missing))
@@ -818,7 +836,7 @@ private struct TradeDetailCard: View {
             .foregroundStyle(Palette.textPrimary)
         } else {
           Text(L10n.Trades.unknown).foregroundStyle(Palette.textQuaternary)
-            .tip(Text(verbatim: ApiText.prose(trade.overshootCauseCodes, text: trade.overshootCause) ?? Format.missing))
+            .plainTip(ApiText.prose(trade.overshootCauseCodes, text: trade.overshootCause) ?? Format.missing)
         }
       }
     }
@@ -828,7 +846,7 @@ private struct TradeDetailCard: View {
         .font(Tokens.Typography.captionMono)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
-        .tip(Text(L10n.Trades.priceAfterExit))
+        .plainTip(L10n.Trades.priceAfterExit)
     }
     Footnote(L10n.Trades.excursionLowerBound)
   }
@@ -1014,7 +1032,7 @@ private struct AnotherStrategyView: View {
 
 /// The active strategy's entry signals of the shown day that did not become a position: refused
 /// by the platform (the rule in words, with its detail) or never evaluated, each with what it
-/// would have made, and the day's total in the header (MacTrades v139): the latest three, then
+/// would have made, and the day's total in dollars in the header (MacTrades v139): the latest three, then
 /// "Show all N ›" with every row in a sheet. A click opens a row's what-if levels and the price after. Repeats on one symbol for one reason are one row, as on iOS.
 private struct NotTakenCard: View {
   @Environment(AppModel.self) private var model
@@ -1035,16 +1053,13 @@ private struct NotTakenCard: View {
           Text(L10n.Trades.whatIfSummary)
             .font(Tokens.Typography.caption)
             .foregroundStyle(Palette.textTertiary)
-          Text(verbatim: Risk.text(summary.resultR))
-            .font(Tokens.Typography.captionMono.bold())
-            .foregroundStyle(Palette.result(summary.resultR))
           Text(verbatim: Money.signedUSD(summary.resultUsd))
             .font(Tokens.Typography.captionMono.bold())
             .foregroundStyle(Palette.result(summary.resultUsd))
         }
         // How the total was worked out, and how many it counts, on hover.
-        .tip(Text.joined(Text(L10n.Trades.whatIfHelp), Text(verbatim: Format.itemSeparator),
-          Text(L10n.Trades.whatIfCounts(summary.wins, summary.losses, summary.notReplayed))))
+        .plainTip([L10n.Trades.whatIfHelp, L10n.Trades.whatIfCounts(summary.wins, summary.losses, summary.notReplayed)]
+          .map { String(localized: $0) }.joined(separator: Format.itemSeparator))
       }
     }, content: {
       if let signals = model.skipped?.signals, !signals.isEmpty {
@@ -1111,7 +1126,7 @@ private struct SkippedRow: View {
             Text(verbatim: ([when] + [cause?.detail].compactMap { $0 }).joined(separator: Format.itemSeparator))
               .font(Tokens.Typography.captionMono)
               .foregroundStyle(Palette.textTertiary)
-              .tip(cause?.help.map { Text(verbatim: $0) } ?? Text(verbatim: when))
+              .plainTip(cause?.help ?? when)
           }
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)

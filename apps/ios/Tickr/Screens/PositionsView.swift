@@ -59,13 +59,12 @@ struct PositionsView: View {
             PositionDetail(position: position, marks: prices.marks[position.symbol])
               .id(position.symbol)
               .transition(.asymmetric(insertion: .moving(from: .trailing, reduceMotion: reduceMotion), removal: .opacity))
+            PositionCloseCard(position: position)
+              .rise(step: PositionDetail.Order.close.rawValue)
           }
-          // While the bot already sells every position, a second close of them all is left out.
-          if !positions.allSatisfy({ status.isClosing($0.symbol) }) {
-            PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
-              .tourTarget(.closePositions)
-              .rise(step: PositionDetail.Order.closeAll.rawValue)
-          }
+          PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
+            .tourTarget(.closePositions)
+            .rise(step: PositionDetail.Order.closeAll.rawValue)
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)
@@ -110,7 +109,7 @@ struct PositionsView: View {
 }
 
 /// Close all under the positions (button library: a destructive card held 2 s), with their
-/// count and about what they are worth: POST /commands/emergency, which pauses entries, cancels
+/// count and about what they are worth: POST /commands/emergency, which cancels
 /// the bot's working entry orders and closes every position it holds at market. The hold is the
 /// confirmation.
 struct PositionsCloseAll: View {
@@ -132,13 +131,18 @@ struct PositionsCloseAll: View {
   var body: some View {
     let phase = model.phase(Self.command)
     let count = positions.count
-    ActionCard(Text(CommandCardText.closeAllTitle(count)), done: Text(CommandCardText.closeAllDone(count)),
-      consequence: Text(CommandCardText.closeAllLine(Money.usd(Self.worth(positions, marks: marks)))),
-      symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
-      phase: phase) {
-      Task { await BotControl.send(Self.command, model: model) }
+    let sent = CommandPress.command(Self.command)
+    FollowedCard(sent) {
+      ActionCard(Text(CommandCardText.closeAllTitle(count)), done: Text(CommandCardText.closeAllDone),
+        consequence: Text(CommandCardText.closeAllLine(Money.usd(Self.worth(positions, marks: marks)))),
+        symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
+        phase: phase, busy: Text(sent.busyTitle), busyLine: Text(model.desk.line(sent))) {
+        Task { await BotControl.send(Self.command, model: model) }
+      }
+      // It stays where it is while the bot already sells every position, and rests: a second close
+      // of them all would only be refused.
+      .disabled(phase == .ready && (!model.canCommand || model.closeAllRests))
     }
-    .disabled(phase == .ready && !model.canCommand)
   }
 }
 
@@ -314,50 +318,6 @@ private struct PositionDetail: View {
         reconciled: model.isFresh && model.account?.stale == false, closing: closing,
         soldElsewhere: soldElsewhere, kept: keptOpen, answering: answering)
         .rise(step: Order.protection.rawValue)
-
-      // While a close works or is stuck its steps stand in the Protection card: the button goes,
-      // as a second close would only be refused. Once the broker holds none of the position there is
-      // nothing to sell: the held answer that closes the trade from the owner's own sale stands
-      // there instead, until the answer is "I did not sell it".
-      if closing == nil, soldElsewhere != nil {
-        // Once sent, the held answer stays with its progress whatever is tapped above it.
-        if !keptOpen.wrappedValue || answering {
-          handSaleCard
-            .rise(step: Order.close.rawValue)
-            .transition(.opacity)
-        }
-      } else if closing == nil {
-        let close = OperatorCommand.flattenSymbol(position.symbol)
-        let phase = model.phase(close)
-        ActionCard(Text(CommandCardText.closeTitle(position.symbol)), done: Text(CommandCardText.closeDone(position.symbol)),
-          consequence: Text(CommandCardText.closeLine(position.quantity.text)), symbol: BotControl.flattenSymbol,
-          tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase) {
-          Task { await BotControl.send(close, model: model) }
-        }
-        .disabled(phase == .ready && !model.canCommand)
-        .rise(step: Order.close.rawValue)
-        .transition(.opacity)
-      }
-    }
-    // The held answer comes and goes with "I did not sell it" and "Ask again"; Close all moves with it.
-    .animation(Tokens.Motion.standard, value: keptOpen.wrappedValue)
-  }
-
-  /// "Did you sell it by hand?" over the held answer that closes the trade from the broker's fills.
-  private var handSaleCard: some View {
-    let command = OperatorCommand.soldByHand(position.symbol)
-    let phase = model.phase(command)
-    return VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      Text(HandSaleText.question)
-        .font(Tokens.Typography.subheadlineStrong)
-        .foregroundStyle(Palette.textPrimary)
-        .padding(.horizontal, Tokens.Space.xxs)
-      ActionCard(Text(HandSaleText.yes), done: Text(HandSaleText.yesDone), consequence: Text(HandSaleText.yesLine),
-        symbol: HandSaleQuestion.answerSymbol, tone: .warning, press: .hold(seconds: Tokens.Hold.closeSeconds),
-        phase: phase) {
-        Task { await BotControl.send(command, model: model) }
-      }
-      .disabled(phase == .ready && !model.canCommand)
     }
   }
 }

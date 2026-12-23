@@ -6,23 +6,54 @@ import TickrKit
 /// The button library's action card and hold policy.
 @MainActor
 @Suite struct ActionCardTests {
-  @Test("A hold card shows HOLD, a tap card TAP")
+  @Test("Only a card that must be held, and can be now, shows HOLD")
   func pressTag() {
-    let text = Text(ButtonText.tap)
+    let text = Text(ButtonText.hold)
     let held = ActionCard(text, done: text, consequence: text, symbol: Symbols.passed, tone: .accent,
       press: .hold(seconds: Tokens.Hold.startSeconds)) {}
     let tapped = ActionCard(text, done: text, consequence: text, symbol: Symbols.passed, tone: .warning) {}
-    #expect(held.content.held)
-    #expect(!tapped.content.held)
+    #expect(held.content.showsHold(in: .ready))
+    #expect(!held.content.showsHold(in: .loading) && !held.content.showsHold(in: .done))
+    #expect(!tapped.content.showsHold(in: .ready))
   }
 
-  /// VoiceOver, Switch Control and the keyboard reach a card that hit testing has turned off:
-  /// a sent or done card must still not run its command again.
+  /// A card that shrank once pressed brought the card below it under the finger that repeats the hold.
+  @Test("A card keeps its height from the press to the result, at every text size",
+    arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility3])
+  func keepsItsHeight(_ size: DynamicTypeSize) {
+    let long = Text(verbatim: "Sells 1,240 shares at market, and its stop is cancelled first at the broker")
+    let short = Text(ButtonText.waiting)
+    let heights = ActionCard.Phase.allCases.map { phase in
+      let card = ActionCard(short, done: short, consequence: long, symbol: Symbols.passed, tone: .loss,
+        press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase, doneLine: short, busy: short) {}
+      let renderer = ImageRenderer(content: card.frame(width: 300).dynamicTypeSize(size))
+      return renderer.cgImage?.height ?? 0
+    }
+    #expect(heights.allSatisfy { $0 > 0 && $0 == heights[0] }, "\(heights)")
+  }
+
+  /// A sent or done card still gets every press, by finger, pointer, key or VoiceOver: it must not
+  /// run its command again.
   @Test("Only a ready card runs its action", arguments: [ActionCard.Phase.ready, .loading, .done])
   func onlyReadyActs(_ phase: ActionCard.Phase) {
     var runs = 0
     ActionCard.act(phase) { runs += 1 }
     #expect(runs == (phase == .ready ? 1 : 0))
+  }
+
+  @Test("A tap acts once when it is meant for the card, and is refused when astray or not allowed")
+  func tapDecision() {
+    var runs = 0
+    func tap(_ phase: ActionCard.Phase, stray: Bool, allowed: Bool) -> Bool {
+      ActionCardTap.act(phase, stray: stray, allowed: { allowed }, { runs += 1 })
+    }
+    #expect(tap(.ready, stray: false, allowed: true))
+    #expect(runs == 1)
+    #expect(!tap(.ready, stray: true, allowed: true))
+    #expect(!tap(.ready, stray: false, allowed: false))
+    #expect(tap(.loading, stray: true, allowed: false), "nothing to refuse")
+    #expect(tap(.done, stray: true, allowed: false), "nothing to refuse")
+    #expect(runs == 1)
   }
 
   /// The tour can end by itself during a hold: the commands then go to the bot, not the demo day.
