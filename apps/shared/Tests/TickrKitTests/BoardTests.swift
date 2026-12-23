@@ -187,12 +187,16 @@ import Testing
     status["positions"] = [("ABCD", "verified"), ("EFGH", "pending"), ("WXYZ", "missing")].map { symbol, state in
       first.merging(["symbol": symbol, "stop": stop.merging(["state": state]) { $1 }]) { $1 }
     }
+    status["entry_block"] = NSNull()
     response["status"] = status
     let decoded = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: response))
     #expect(decoded.status?.leastCovered?.symbol == "WXYZ")
     let headline = Headline.make(response: decoded, readFailed: false)
     #expect(headline.severity == .alarm)
     #expect(headline.text.contains("WXYZ") && !headline.text.contains("EFGH"))
+    // Entries are open meanwhile: the alarm does not say so.
+    #expect(decoded.status?.entryBlock == nil)
+    #expect(!headline.text.contains(String(localized: L10n.headlineAllowed)))
   }
 
   @Test func eventsCoverEverythingNewestFirst() throws {

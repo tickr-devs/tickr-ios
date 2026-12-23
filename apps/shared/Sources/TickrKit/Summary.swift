@@ -82,9 +82,11 @@ public struct Headline: Equatable, Sendable {
     }
     if let position = status.leastCovered {
       // The bot's block is usually this same fence ("A position has no verified stop"): said once.
+      // Without a block nothing follows: "Entries allowed" in an alarm would read as an all-clear.
+      let saysMore = status.entryBlock != nil && !blocksForThisFence(status)
       let start = String(localized: L10n.headlineNoVerifiedStop(position.symbol, Board.stopStateTitle(position.stop.state)))
       return Headline(
-        text: blocksForThisFence(status) ? start.trimmingCharacters(in: .whitespaces) : start + summary(response),
+        text: saysMore ? start + summary(response) : start.trimmingCharacters(in: .whitespaces),
         severity: .alarm, detail: detail(status), saysEntryBlock: status.entryBlock != nil)
     }
     // A position the bot is selling: its stop is off on purpose, so the close is said, amber;
