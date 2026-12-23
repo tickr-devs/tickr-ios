@@ -174,8 +174,8 @@ extension SymbolsBoard {
         return order.ascending ? key == .orderedAscending : key == .orderedDescending
       }
       if key == nil { return value(a, order.column, fastMovers) != nil }  // missing values last
-      let reachA = a.row?.furthest.order ?? 0
-      let reachB = b.row?.furthest.order ?? 0
+      let reachA = a.row?.furthestOrder ?? 0
+      let reachB = b.row?.furthestOrder ?? 0
       return reachA != reachB ? reachA > reachB : a.symbol < b.symbol
     }
   }
@@ -212,7 +212,7 @@ extension SymbolsBoard {
   /// The stage column's key: the furthest stage, and within it a symbol dropped there below one
   /// that stands there otherwise.
   private static func stageKey(_ row: SymbolRowV1) -> Decimal {
-    Decimal(row.furthest.order * outcomeOrder.count + (row.state == .dropped ? 0 : 1))
+    Decimal(row.furthestOrder * outcomeOrder.count + (row.state == .dropped ? 0 : 1))
   }
 
   /// Outcomes from worst to best, as the outcome column sorts them.

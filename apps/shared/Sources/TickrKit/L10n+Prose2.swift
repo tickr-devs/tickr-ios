@@ -321,31 +321,6 @@ extension L10n {
     LocalizedStringResource("kit.prose.watchdog_journal_unreadable",
       defaultValue: "The watchdog's journal cannot be read ({error})", bundle: bundle)
   }
-  /// A cause the API writes itself (`<field>_codes`). sleep_check_failed (values: error)
-  static var proseReasonSleepCheckFailed: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.sleep_check_failed",
-      defaultValue: "The sleep check could not run ({error})", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). sleep_check_exited (values: code)
-  static var proseReasonSleepCheckExited: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.sleep_check_exited",
-      defaultValue: "The sleep check ended with code {code}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). restart_command_exited (values: code)
-  static var proseReasonRestartCommandExited: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.restart_command_exited",
-      defaultValue: "The start command ended with code {code}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). restart_command_failed (values: error)
-  static var proseReasonRestartCommandFailed: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.restart_command_failed",
-      defaultValue: "The start command failed ({error})", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). restart_refused_operator_stop
-  static var proseReasonRestartRefusedOperatorStop: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.restart_refused_operator_stop",
-      defaultValue: "You had stopped the bot: the watchdog never starts it then", bundle: bundle)
-  }
   /// A cause the API writes itself (`<field>_codes`). nightly_in_session
   static var proseReasonNightlyInSession: LocalizedStringResource {
     LocalizedStringResource("kit.prose.nightly_in_session",
@@ -355,6 +330,11 @@ extension L10n {
   static var proseReasonNightlyLowDisk: LocalizedStringResource {
     LocalizedStringResource("kit.prose.nightly_low_disk",
       defaultValue: "Only {free_mb} MB free on disk, the refresh needs {min_mb} MB", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). nightly_settings_unfit (values: setting, value, other, limit)
+  static var proseReasonNightlySettingsUnfit: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.nightly_settings_unfit",
+      defaultValue: "Refused: the setting {setting} ({value}) does not fit the bot's {other} ({limit})", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). nightly_no_pool
   static var proseReasonNightlyNoPool: LocalizedStringResource {
@@ -386,5 +366,25 @@ extension L10n {
   static var proseReasonNightlyRefused: LocalizedStringResource {
     LocalizedStringResource("kit.prose.nightly_refused",
       defaultValue: "The nightly data refresh stopped: {detail}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). no_status_file
+  static var proseReasonNoStatusFile: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.no_status_file",
+      defaultValue: "The bot has not written its status yet", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). status_file_invalid (values: detail)
+  static var proseReasonStatusFileInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.status_file_invalid",
+      defaultValue: "The bot's status file is invalid: {detail}", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). status_from_future
+  static var proseReasonStatusFromFuture: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.status_from_future",
+      defaultValue: "The bot's status is dated in the future", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). account_file_invalid (values: detail)
+  static var proseReasonAccountFileInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_file_invalid",
+      defaultValue: "The bot's account file is invalid: {detail}", bundle: bundle)
   }
 }
