@@ -58,7 +58,7 @@ struct ApiTextTests {
   @Test("A detail that only repeats the block's name is said once", arguments: [nil, "ABCD"])
   func fenceNamedOnce(symbol: String?) throws {
     let name = String(localized: L10n.fenceEntryStop)
-    let paused = #"{"kind":"entry-stop","text":"\#(name)","since":"2026-10-19T14:00:00Z","code":"","params":{}}"#
+    let paused = #"{"kind":"entry-stop","text":"\#(name)","since":"2026-10-19T14:00:00.000Z","code":"","params":{}}"#
     let fence = try Wire.decoder().decode(Fence.self, from: Data(paused.utf8))
     #expect(ApiText.fenceWithDetail(fence, symbol: symbol)
       == (symbol.map { $0 + ApiText.keySeparator } ?? "") + name)
