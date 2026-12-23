@@ -19,6 +19,24 @@
         }
       }
     },
+    "kit.alert.auth-authority" : {
+      "comment" : "An alert the owner can receive: auth-authority",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot's check of tickr.bot sign-ins changed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambió la comprobación del bot de los inicios de sesión de tickr.bot"
+          }
+        }
+      }
+    },
     "kit.alert.bot-crashed" : {
       "comment" : "An alert the owner can receive: bot-crashed",
       "extractionState" : "manual",
@@ -339,6 +357,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los observadores se detuvieron por hoy"
+          }
+        }
+      }
+    },
+    "kit.alert.operator-hold" : {
+      "comment" : "An alert the owner can receive: operator-hold",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily reminder: you stopped the bot or paused entries"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordatorio diario: detuviste el bot o pausaste las entradas"
           }
         }
       }
@@ -14925,6 +14961,42 @@
         }
       }
     },
+    "kit.prose.command_superseded" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). command_superseded",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not applied: you asked to resume entries after it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se aplicó: después pediste reanudar las entradas"
+          }
+        }
+      }
+    },
+    "kit.prose.command_withdrawn" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). command_withdrawn",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not applied: the bot was started again before it read this"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se aplicó: el bot se volvió a arrancar antes de leerlo"
+          }
+        }
+      }
+    },
     "kit.prose.compare_same_version" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). compare_same_version",
       "extractionState" : "manual",
@@ -15641,6 +15713,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La actualización nocturna de datos se detuvo: {detail}"
+          }
+        }
+      }
+    },
+    "kit.prose.nightly_settings_unfit" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). nightly_settings_unfit",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refused: the setting {setting} ({value}) does not fit the bot's {other} ({limit})"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechazado: el ajuste {setting} ({value}) no es compatible con {other} ({limit}) del bot"
           }
         }
       }
@@ -18862,24 +18952,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{open} {open#abierta|abiertas}, límite {limit}"
-          }
-        }
-      }
-    },
-    "kit.refusal.PRICE_COLLAR_BREACH" : {
-      "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. PRICE_COLLAR_BREACH",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Limit {limit} is {bar_distance} from the last bar's close {bar_close} (maximum {bar_max}) and {quote_distance} from the previous ask {previous_ask} (maximum {quote_max}); a maximum of 0 is off"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El límite {limit} está a {bar_distance} del cierre de la última barra {bar_close} (máximo {bar_max}) y a {quote_distance} del ask anterior {previous_ask} (máximo {quote_max}); un máximo de 0 está desactivado"
           }
         }
       }

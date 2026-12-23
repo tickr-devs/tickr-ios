@@ -15,12 +15,12 @@ public struct OnboardingV1: Codable, Hashable, Sendable {
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     apiVersion = try c.decodeVersion(forKey: .apiVersion, expected: Wire.apiVersion)
-    tourSeenAt = try c.decode(WireTime?.self, forKey: .tourSeenAt)
+    tourSeenAt = try c.decodeNullable(WireTime.self, forKey: .tourSeenAt)
   }
 
   public func encode(to encoder: Encoder) throws {
     var c = encoder.container(keyedBy: CodingKeys.self)
-    try c.encode(tourSeenAt, forKey: .tourSeenAt)
+    try c.encodeNullable(tourSeenAt, forKey: .tourSeenAt)
     try c.encode(apiVersion, forKey: .apiVersion)
   }
 }
