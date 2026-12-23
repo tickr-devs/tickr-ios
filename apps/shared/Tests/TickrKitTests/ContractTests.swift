@@ -62,7 +62,7 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "chart-v1": { try roundTrip(ChartV1.self, $0) }, "chart-live-response-v1": { try roundTrip(ChartLiveResponseV1.self, $0) },
   "jobs-v1": { try roundTrip(JobsV1.self, $0) }, "broker-accounts-v1": { try roundTrip(BrokerAccountsV1.self, $0) },
   "journal-v1": { try roundTrip(JournalV1.self, $0) }, "devices-v1": { try roundTrip(DevicesV1.self, $0) },
-  "system-v1": { try roundTrip(SystemV1.self, $0) },
+  "system-v1": { try roundTrip(SystemV1.self, $0) }, "onboarding-v1": { try roundTrip(OnboardingV1.self, $0) },
   "readiness-v1": { try roundTrip(ReadinessV1.self, $0) },
   "alerts-v1": { try roundTrip(AlertsV1.self, $0) },
   "day-events-v1": { try roundTrip(DayEventsV1.self, $0) },
@@ -108,7 +108,7 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       "chart-v1", "chart-live-response-v1", "jobs-v1", "journal-v1", "lab-replay-v1", "bot-start-v1", "config-v1",
       "trade-whatif-v1", "quotes-v1", "quotes-response-v1", "day-events-v1", "system-v1", "devices-v1",
       "settings-schema-v1", "settings-values-v1", "settings-draft-v1", "settings-history-v1",
-      "settings-applied-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1", "live-watch-v1",
+      "settings-applied-v1", "onboarding-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1", "live-watch-v1",
       "broker-v1", "broker-accounts-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
       "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-patch-v1", "live-beat-v1", "live-request-v1"])
   }
