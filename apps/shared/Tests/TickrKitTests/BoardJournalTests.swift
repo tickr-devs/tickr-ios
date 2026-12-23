@@ -69,12 +69,12 @@ import Testing
     #expect(stopped.note == String(localized: L10n.exitStoppedOut))
     #expect(try !lines().contains { $0.id == "journal-745" })
     let sold = try Self.journal("""
-      {"seq": 1, "at": "2026-11-16T15:00:00Z", "kind": "exit-requested", "symbol": "NVRA", "cause": "closed", \(Self.none)},
-      {"seq": 2, "at": "2026-11-16T15:00:01Z", "kind": "filled", "symbol": "NVRA", "leg": "exit", "quantity": "30",
+      {"seq": 1, "at": "2026-11-16T15:00:00.000Z", "kind": "exit-requested", "symbol": "NVRA", "cause": "closed", \(Self.none)},
+      {"seq": 2, "at": "2026-11-16T15:00:01.000Z", "kind": "filled", "symbol": "NVRA", "leg": "exit", "quantity": "30",
        "price": "22.70", "stop_price": null, "subject": null, "cause": null},
-      {"seq": 3, "at": "2026-11-16T15:00:02Z", "kind": "filled", "symbol": "NVRA", "leg": "exit", "quantity": "10",
+      {"seq": 3, "at": "2026-11-16T15:00:02.000Z", "kind": "filled", "symbol": "NVRA", "leg": "exit", "quantity": "10",
        "price": "22.90", "stop_price": null, "subject": null, "cause": null},
-      {"seq": 4, "at": "2026-11-16T15:00:02Z", "kind": "trade-closed", "symbol": "NVRA", "cause": "closed", \(Self.none)}
+      {"seq": 4, "at": "2026-11-16T15:00:02.000Z", "kind": "trade-closed", "symbol": "NVRA", "cause": "closed", \(Self.none)}
       """)
     #expect(sold.map(\.id) == ["journal-4"])
     #expect(sold.first?.text == "NVRA 40 @ 22.75" && sold.first?.note == nil && sold.first?.tone == .blue)
@@ -83,11 +83,11 @@ import Testing
   /// A sale still under way, or closed without a recorded fill, keeps each of its rows.
   @Test func anUnfinishedSaleKeepsItsRows() throws {
     let request = """
-      {"seq": 1, "at": "2026-11-16T15:00:00Z", "kind": "exit-requested", "symbol": "NVRA", "cause": "closed", \(Self.none)}
+      {"seq": 1, "at": "2026-11-16T15:00:00.000Z", "kind": "exit-requested", "symbol": "NVRA", "cause": "closed", \(Self.none)}
       """
     #expect(try Self.journal(request).map(\.id) == ["journal-1"])
     let closed = """
-      {"seq": 2, "at": "2026-11-16T15:00:02Z", "kind": "trade-closed", "symbol": "NVRA", "cause": "closed", \(Self.none)}
+      {"seq": 2, "at": "2026-11-16T15:00:02.000Z", "kind": "trade-closed", "symbol": "NVRA", "cause": "closed", \(Self.none)}
       """
     #expect(try Self.journal("\(request),\(closed)").map(\.id) == ["journal-2", "journal-1"])
   }
