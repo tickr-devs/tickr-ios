@@ -49,7 +49,7 @@ struct PositionRowTests {
     var positions = try #require(status["positions"] as? [[String: Any]])
     var stop = try #require(positions[0]["stop"] as? [String: Any])
     stop["state"] = state
-    stop["price"] = price ?? NSNull()
+    stop["price"] = price.map { $0 as Any } ?? NSNull()
     positions[0]["stop"] = stop
     status["positions"] = positions
     response["status"] = status
