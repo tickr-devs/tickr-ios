@@ -120,7 +120,9 @@ struct TradesView: View {
         .padding(.vertical, beside ? Self.verticalPadding : 0)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnHeights[part] = $0 }
     }
-    .scrollEdgeHints()
+    // A still area has no strip for the chevron: the strip takes height, and in an area exactly as
+    // tall as its content that alone leaves more below, so it would never go again.
+    .scrollEdgeHints(strip: beside)
     .scrollDisabled(!beside)
     .frame(height: beside ? screenSize.height : columnHeights[part] ?? 0)
   }
