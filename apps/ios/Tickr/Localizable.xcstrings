@@ -5679,13 +5679,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg espacio libre"
+                      "value" : "%arg cupo libre"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg espacios libres"
+                      "value" : "%arg cupos libres"
                     }
                   }
                 }
@@ -9023,7 +9023,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No válido"
+            "value" : "No válida"
           }
         }
       }
@@ -9074,7 +9074,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Válido"
+            "value" : "Válida"
           }
         }
       }
