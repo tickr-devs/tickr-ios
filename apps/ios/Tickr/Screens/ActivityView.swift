@@ -748,11 +748,12 @@ private struct NotTakenHeader: View {
   @ViewBuilder
   private var totalText: some View {
     if let replayed {
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
+      // One line at ordinary text sizes; at the large ones each figure has a line of its own, whole.
+      RowStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
         Text(L10n.Activity.ifTaken)
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textTertiary)
-        Text(verbatim: Money.signedUSD(replayed.resultUsd))
+        Text(verbatim: Money.unbroken(Money.signedUSD(replayed.resultUsd)))
           .font(Tokens.Typography.calloutMono.bold())
           .foregroundStyle(Palette.result(replayed.resultUsd))
       }
