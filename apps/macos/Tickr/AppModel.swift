@@ -1787,6 +1787,8 @@ public final class AppModel {
     if action.needsConfirmation && (!held || choosing) {
       // Stop bot asks by what is open now: a choice with positions, the plain question without.
       let stop = action == .stopBot ? StopQuestion.asked(positions: status?.positions ?? []) : .confirm
+      // The question already stands there: asked anew, its sheet would close and open again.
+      if let open = confirming, open.action == action, open.place == place, open.stop == stop { return }
       confirming = PendingConfirmation(action: action, place: place, stop: stop)
     } else {
       Task { await send(action.command, title: action.title) }
