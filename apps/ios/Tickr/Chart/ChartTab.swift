@@ -19,6 +19,9 @@ struct ChartTab: View {
   @State private var chart = Container.shared.chartModel()
   @State private var lines = CandleChart.Lines(kept: .standard)
   @State private var viewport = ChartViewport()
+  /// The screen starts at the display's edge: no status bar above it (the folded Duo's clock
+  /// stands at the side).
+  @State private var startsAtEdge = false
   /// The side column of the whole-screen chart is open; nil until the person chooses, and then
   /// the screen's length decides (`FullChartFit.opensSide`).
   @AppStorage(ChartTab.sideKey) private var sideChoice: Bool?
@@ -99,8 +102,11 @@ struct ChartTab: View {
           // On iPhone there are no controls and nothing moves.
           .containerCornerOffset(.leading, sizeToFit: true)
           .padding(.horizontal, Tokens.Space.s)
+          // Under a status bar the bar follows it; at the display's edge it keeps a gap.
+          .padding(.top, startsAtEdge ? Tokens.Space.s : 0)
       }
     }
+    .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.top <= 0 } action: { startsAtEdge = $0 }
     // The period row, the chart type and the tools under the whole-screen chart.
     .safeAreaInset(edge: .bottom, spacing: .zero) {
       if full {
@@ -158,7 +164,7 @@ struct ChartTab: View {
       // Plain words, the cause behind Details; while the link is down the card waits calmly and
       // the connection banner above speaks (and retries) for every screen.
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        ReadFailureNote(ChartText.failedTitle, detail: cause)
+        ReadFailureNote(ChartText.failedTitle, detail: cause, standsAlone: true)
         if app.connectionState.failure == nil {
           Button { Task { await chart.load(url, preferring: chart.symbol) } } label: { Text(ChartText.retry) }
             .buttonStyle(.action(.secondary, size: .compact))
@@ -841,12 +847,13 @@ private struct DayTrades: View {
 
   /// The open position: when it filled, what was bought and its stop in the stop's state colour.
   private func openRow(_ position: Position) -> some View {
-    let state = position.stop.state
+    let state = app.status?.coverState(position) ?? position.stop.state
     var line = AttributedString(String(localized: ChartText.bought(position.quantity.text,
       Money.price(position.entryPrice.value))))
     line.swiftUI.foregroundColor = Palette.textSecondary
     var stop = AttributedString(Format.separator + String(localized: L10n.Activity.stopDetail(
-      position.stop.price.map { Money.price($0.value) } ?? Format.missing, Board.stopStateTitle(state))))
+      position.stop.price.map { Money.price($0.value) } ?? Format.missing,
+      app.status?.coverTitle(position) ?? Board.stopStateTitle(state))))
     stop.swiftUI.foregroundColor = state.tone.text
     return row(time: (position.entry.filledAt ?? position.openedAt).date, what: line + stop) {
       Text(ChartText.openResult)
