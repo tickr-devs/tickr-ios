@@ -1103,7 +1103,7 @@ struct ChartView: View {
   }
 
   /// `state` centred in the chart's place at the loading chart's size, which is the chart's.
-  private func inSlot<Shown: View>(@ViewBuilder _ state: () -> Shown) -> some View {
+  private func inSlot<Shown: View>(@ViewBuilder _ state: @escaping () -> Shown) -> some View {
     ChartStateSlot(studies: studyCount, state: state)
   }
 
