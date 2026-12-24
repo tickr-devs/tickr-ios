@@ -4247,6 +4247,23 @@
         }
       }
     },
+    "common.entriesBlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "entradas bloqueadas"
+          }
+        }
+      }
+    },
     "common.entriesPaused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9914,6 +9931,23 @@
         }
       }
     },
+    "root.stateBlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · entradas bloqueadas"
+          }
+        }
+      }
+    },
     "root.statePaused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10697,6 +10731,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "permitidas"
+          }
+        }
+      }
+    },
+    "settings.entriesBlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bloqueadas"
           }
         }
       }

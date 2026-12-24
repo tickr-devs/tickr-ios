@@ -4811,6 +4811,23 @@
         }
       }
     },
+    "control.stateBlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot · %@ · entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot · %@ · entradas bloqueadas"
+          }
+        }
+      }
+    },
     "control.statePaused" : {
       "extractionState" : "manual",
       "localizations" : {
