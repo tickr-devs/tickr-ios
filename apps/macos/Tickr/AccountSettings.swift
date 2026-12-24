@@ -24,14 +24,17 @@ extension AppModel {
   }
 }
 
-/// Settings' account page: who is signed in, the way to the broker's page, and Sign Out. The bot's
-/// address and controls are under "Status and control", not here.
+/// Settings' account page: who is signed in, the ways to the broker's and the devices' pages, and
+/// Sign Out. The bot's address and controls are under "Status and control", not
+/// here.
 struct AccountSettings: View {
   @Environment(AppModel.self) private var model
   @State private var signIn = Container.shared.signInState()
   @State private var signingOut = false
-  /// Opens the broker's page.
+  @State private var signedInDevices = Container.shared.signedInDevices()
+  /// Opens the broker's page and the devices' page.
   let openBroker: () -> Void
+  let openDevices: () -> Void
 
   /// Side of the avatar, in points.
   static let avatar: CGFloat = 52
@@ -41,6 +44,8 @@ struct AccountSettings: View {
   static let signOutSymbol = "rectangle.portrait.and.arrow.right"
   /// Accessibility ids of the broker row and Sign Out, for the UI tests.
   static let brokerID = "settings-broker"
+  /// Accessibility id of the devices row, for the UI tests.
+  static let devicesID = "settings-devices"
   static let signOutID = "settings-sign-out"
 
   /// Which device Sign Out signs out.
@@ -55,10 +60,13 @@ struct AccountSettings: View {
   private var signedIn: Bool { model.accountSignedIn(signIn) }
 
   var body: some View {
-    identity
+    identity.task(id: model.endpoint) { await signedInDevices.follow(model.devicesClient) }
     // A bot without the list and the keys (an older one) has no row; a failed read says so on its page.
     if model.showsBroker { BrokerRow(action: openBroker) }
-    if signedIn { signOut }
+    if signedIn {
+      if signedInDevices.exists { devices }
+      signOut
+    }
   }
 
   private var identity: some View {
@@ -81,6 +89,29 @@ struct AccountSettings: View {
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, alignment: .leading)
     .tickrCard(radius: Tokens.Notifications.cardRadius)
+  }
+
+  private var devices: some View {
+    Button(action: openDevices) {
+      HStack(spacing: Tokens.Space.m) {
+        SettingsTile(systemImage: SettingsTab.devicesSymbol)
+        Text(DeviceText.title)
+          .font(Tokens.Typography.body.weight(.semibold))
+          .foregroundStyle(Palette.textPrimary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        if let count = signedInDevices.count {
+          Text(verbatim: String(count))
+            .font(Tokens.Typography.callout)
+            .foregroundStyle(Palette.textTertiary)
+        }
+        Chevron().foregroundStyle(Palette.textQuaternary)
+      }
+      .padding(Tokens.Space.m)
+      .contentShape(Rectangle())
+      .tickrCard(radius: Tokens.Notifications.cardRadius)
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier(Self.devicesID)
   }
 
   /// Held, not asked about twice: the hold is the confirmation, and the line beside it says what

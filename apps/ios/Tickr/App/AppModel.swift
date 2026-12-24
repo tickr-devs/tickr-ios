@@ -974,6 +974,9 @@ final class AppModel {
     Container.shared.apiClient(connection.url.map { connection.endpoint(for: $0) } ?? APIClient.Endpoint(baseURL: BotAddress.url))
   }
 
+  /// What the account's devices are read and signed out with.
+  var devicesClient: APIClient { client }
+
   /// The live socket the shown address is read over, when it is (signed in with the bot).
   private var liveSocket: LiveSocket? { connection.url == nil ? nil : client.liveSocket }
 
