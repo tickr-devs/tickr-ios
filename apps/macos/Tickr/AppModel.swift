@@ -197,6 +197,8 @@ public final class AppModel {
   public private(set) var readiness: ReadinessV1?
   /// Why the checks could not be read, if they could not.
   public private(set) var readinessError: String?
+  /// The broker keys (GET /broker), read while Settings shows them.
+  public let broker = BrokerDesk()
   /// The Settings tab a press elsewhere asked the Settings window to show (the headline's "Choose
   /// one in Settings ›" asks for General, where the broker account card is); nil once shown.
   var settingsTabRequest: SettingsTab?
@@ -521,6 +523,24 @@ public final class AppModel {
 
   /// Open positions with no running bot behind them (TickrKit `Unattended`).
   public var unattendedPositions: Unattended? { Unattended.make(response) }
+
+  /// What an alarm above every screen is about.
+  enum ScreenAlarm: Equatable {
+    /// Open positions no bot watches.
+    case unattended(Unattended)
+    /// A running bot holds a position without a stop.
+    case missingStop
+  }
+
+  /// The alarm above the shown section. On Overview a stopped bot's positions have their own panel
+  /// (`StoppedPositionsPanel`), and its headline says a missing stop.
+  var screenAlarm: ScreenAlarm? {
+    if let unattended = unattendedPositions {
+      return unattended.reason == .stopped && section == .overview ? nil : .unattended(unattended)
+    }
+    let missing = fetchError == nil && response?.stopAlarmEverywhere == true && section != .overview
+    return missing ? .missingStop : nil
+  }
 
   /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
   public var pricesStand: Bool { isLive && response?.pricesStand == true }
@@ -913,6 +933,7 @@ public final class AppModel {
     brokerAccountsError = nil
     readiness = nil
     readinessError = nil
+    broker.reset()
     jobs = nil
     jobsError = nil
     jobsReadDay = nil
@@ -994,7 +1015,7 @@ public final class AppModel {
       guard asked == link else { return false }
       current = !fresh.stale && fresh.status != nil
       let dayBefore = today
-      sayFinishedCloses(previous: status, fresh: fresh.status)
+      let sold = sayFinishedCloses(previous: status, fresh: fresh.status)
       RowMotion.show(fresh, over: response) { response = fresh }
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
@@ -1009,7 +1030,7 @@ public final class AppModel {
         barsBySymbol = [:]
         await refreshHistory()
       }
-      resolveSentCommands()
+      resolveSentCommands(sold: sold)
       pushRegistrar.reached(endpoint)
       await settleLost()
       // The jobs for the headline's countdown: read once per bot day, and again once the bot's
@@ -1318,6 +1339,9 @@ public final class AppModel {
       readinessError = ReadinessCard.notServed(error) ? nil : Self.describe(error) ?? readinessError
     }
   }
+
+  /// Reads the broker keys until cancelled, while Settings shows them.
+  func followBroker() async { await broker.follow(client: client) }
 
   /// Reads the checks before live trading until cancelled, while Settings shows them: an answer is
   /// about today, so one read when Settings opened would soon be an old one.
@@ -1960,7 +1984,7 @@ public final class AppModel {
     let record = SentCommand(id: accepted.command.commandId, kind: accepted.command.kind, title: title,
       outcome: nil, cause: nil, warning: accepted.warning)
     sent.insert(record, at: 0)
-    desk.awaits(record.id, title: title)
+    desk.awaits(record.id, command, title: title)
     entryWatch.queued(accepted.command)
     if answered { return resolveSentCommands() }
     show(record, of: command)
@@ -2012,7 +2036,7 @@ public final class AppModel {
       cause: String(localized: L10n.Bot.outcomeNotKnown), warning: nil), of: command)
   }
 
-  private func resolveSentCommands() {
+  private func resolveSentCommands(sold: Set<String> = []) {
     guard let records = status?.recentCommands else { return }
     for index in sent.indices where sent[index].outcome == nil {
       if let record = records.first(where: { $0.commandId == sent[index].id }) {
@@ -2021,14 +2045,16 @@ public final class AppModel {
       }
     }
     // Also those the iPhone screens sent before the Duo was unfolded.
-    for (title, record) in desk.outcomes(in: status) {
+    for (title, record) in desk.outcomes(in: status, sold: sold) {
       show(sent.first { $0.id == record.commandId } ?? SentCommand(id: record.commandId, kind: record.kind,
         title: title, outcome: record.outcome, cause: record.causeText, warning: nil))
     }
   }
 
-  private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) {
-    for trade in PositionCloseV1.finished(previous: previous, fresh: fresh) {
+  /// Says each sale a close finished with this read, once. Returns their symbols.
+  private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Set<String> {
+    let trades = PositionCloseV1.finished(previous: previous, fresh: fresh)
+    for trade in trades {
       let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
         Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive)))
       soldNotice = notice
@@ -2037,6 +2063,7 @@ public final class AppModel {
         if soldNotice?.id == notice.id { soldNotice = nil }
       }
     }
+    return Set(trades.map(\.symbol))
   }
 
   /// Shows what became of `sent`: under its card when it was not carried out or that is not known,

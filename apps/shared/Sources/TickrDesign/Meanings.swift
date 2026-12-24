@@ -23,6 +23,19 @@ extension StreamHealth {
 
 // MARK: - stop protection
 
+extension BrokerCheck {
+  /// The check stage's colour; nil is the stage's own, only while the broker agrees. An unknown
+  /// state is quiet, never a healthy colour.
+  public var tone: Tone? {
+    switch self {
+    case .agrees: nil
+    case .calmFences: .warning
+    case .fails: .loss
+    case .unknown: .neutral
+    }
+  }
+}
+
 extension StopState {
   /// A stop the broker confirmed working: a shield with a check (the Main board's badge).
   public static let verifiedSymbol = "checkmark.shield"
