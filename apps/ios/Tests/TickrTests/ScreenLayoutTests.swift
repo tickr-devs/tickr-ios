@@ -80,11 +80,6 @@ import TickrScreens
     #expect(AppTab(AppSection.risk) == .home)
     #expect(AppSection(AppTab.positions) == .overview)
   }
-
-  @Test("Settings' back button names the section its sheet covers", arguments: AppSection.allCases)
-  @MainActor func settingsGoBackToTheSection(section: AppSection) {
-    #expect(String(localized: SettingsView(over: section).back) == String(localized: section.title))
-  }
 }
 
 /// The design's pull-to-refresh ring (p-refresh v220): its arc fills with the pull and is full
@@ -206,13 +201,12 @@ import TickrScreens
     #expect(!LaunchLanding.isWhole(sliding, height: height))
   }
 
-  @Test("The iPhone screens' model reads the bot under the Settings sheet over the Mac screens, never in the background")
-  func settingsOverTheMacScreensReadsTheBot() {
-    #expect(ScreenLayout.compact.readsAppModel(active: true, settingsShown: false))
-    #expect(!ScreenLayout.regular.readsAppModel(active: true, settingsShown: false))
-    #expect(ScreenLayout.regular.readsAppModel(active: true, settingsShown: true))
-    #expect(!ScreenLayout.regular.readsAppModel(active: false, settingsShown: true))
-    #expect(!ScreenLayout.compact.readsAppModel(active: false, settingsShown: false))
+  @Test("The iPhone screens' model reads the bot only while its screens show, never in the background")
+  func onlyTheShownScreensReadTheBot() {
+    #expect(ScreenLayout.compact.readsAppModel(active: true))
+    #expect(!ScreenLayout.regular.readsAppModel(active: true))
+    #expect(!ScreenLayout.compact.readsAppModel(active: false))
+    #expect(!ScreenLayout.regular.readsAppModel(active: false))
   }
 }
 

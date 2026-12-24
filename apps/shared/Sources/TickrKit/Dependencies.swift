@@ -114,6 +114,16 @@ extension Container {
     self { EnclaveKeys() }
   }
 
+  /// Makes and uses this device's Face ID or Touch ID keys for live trading. Tests give keys in memory.
+  public var stepUpKeys: Factory<any StepUpKeys> {
+    self { EnclaveStepUpKeys() }
+  }
+
+  /// Asks Apple to prove this device's step-up key (App Attest). Tests give a fixed answer.
+  public var deviceAttester: Factory<any DeviceAttester> {
+    self { AppleAttester() }
+  }
+
   /// This device's sign-in with the bot (`BotSession`): one per app run, so the access token is
   /// renewed by one caller at a time. Tests give their own.
   public var botSession: Factory<BotSession> {
@@ -146,7 +156,8 @@ extension Container {
     self { OpenPlaces() }.cached
   }
 
-  /// The latest hold card held to its end that sent nothing, for the windows' notices.
+  /// The latest press the windows' notices explain: a hold held to its end that sent nothing, or a press
+  /// a small card did not count.
   @MainActor
   public var holdRefusals: Factory<HoldRefusals> {
     self { HoldRefusals() }.cached
@@ -155,7 +166,8 @@ extension Container {
   /// A new sign-in with the owner's tickr.bot account for this app (`AccountSignIn`).
   public var accountSignIn: ParameterFactory<AccountSignIn.Client, AccountSignIn> {
     self { client in
-      AccountSignIn(client: client, transport: self.urlSession(), keys: self.deviceKeys(), now: self.now())
+      AccountSignIn(client: client, transport: self.urlSession(), keys: self.deviceKeys(),
+        stepUpKeys: self.stepUpKeys(), attester: self.deviceAttester(), now: self.now())
     }
   }
 

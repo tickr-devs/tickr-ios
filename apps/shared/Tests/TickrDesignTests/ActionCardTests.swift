@@ -1,3 +1,4 @@
+import FactoryTesting
 import SwiftUI
 import Testing
 @testable import TickrDesign
@@ -52,6 +53,24 @@ import TickrKit
     let refused = height(size, note: long, kept: long)
     #expect(refused > ready)
     #expect(height(size, kept: long) == refused, "the long refusal dropped")
+  }
+
+  /// The header's small button has room for one or two words: held, "Keep holding" takes the title's
+  /// place; its spinner alone says it waits, and no line widens it then.
+  @Test("A compact card keeps its short title on its way and says how to press it only while ready")
+  func compactWords() {
+    let short = Text(ButtonText.cancel)
+    let full = Text(ButtonText.waiting)
+    let card = ActionCard(full, done: full, consequence: full, symbol: Symbols.passed, tone: .loss,
+      press: .hold(seconds: Tokens.Hold.closeAllSeconds), compact: short) {}
+    #expect(card.content.shownTitle(in: .ready, holding: false) == short)
+    #expect(card.content.shownTitle(in: .ready, holding: true) == Text(ButtonText.keepHolding))
+    #expect(card.content.shownTitle(in: .loading, holding: false) == short)
+    #expect(card.content.shownTitle(in: .done, holding: false) == full)
+    #expect(card.content.line(in: .ready, holding: false) != nil)
+    #expect(card.content.line(in: .ready, holding: true) == nil)
+    #expect(card.content.line(in: .loading, holding: false) == nil)
+    #expect(card.content.title(in: .ready) == full, "VoiceOver keeps the whole title")
   }
 
   /// A sent or done card still gets every press, by finger, pointer, key or VoiceOver: it must not
@@ -135,5 +154,30 @@ import TickrKit
     #expect(Tokens.Hold.closeSeconds < Tokens.Hold.closeAllSeconds)
     #expect(Tokens.Hold.closeAllSeconds == Tokens.Hold.liveOnSeconds)
     #expect(Tokens.Hold.rollbackSeconds < Tokens.Hold.startSeconds)
+  }
+}
+
+/// Where a card says that a press did not count.
+@MainActor
+@Suite(.container) struct MissedPressPlaceTests {
+  private func content(compact: Text?) -> ActionCardContent {
+    let words = Text(ButtonText.waiting)
+    return ActionCard(words, done: words, consequence: words, symbol: Symbols.failure, tone: .loss,
+      press: .hold(seconds: Tokens.Hold.closeAllSeconds), compact: compact) {}.content
+  }
+
+  @Test("A small card, which has no line, says it in the window's notice")
+  func smallCard() {
+    let refusals = Container.shared.holdRefusals()
+    let small = content(compact: Text(ButtonText.cancel))
+    #expect(ActionCard.noticeSays(nil, small) && refusals.shown == nil, "nothing to say yet")
+    #expect(ActionCard.noticeSays(MissedPress(HoldPlace(), held: true), small))
+    #expect(refusals.shown?.cause == .missed(.movedHold))
+  }
+
+  @Test("A full card says it in its own line, never in the notice")
+  func fullCard() {
+    #expect(!ActionCard.noticeSays(MissedPress(HoldPlace(), held: true), content(compact: nil)))
+    #expect(Container.shared.holdRefusals().shown == nil)
   }
 }
