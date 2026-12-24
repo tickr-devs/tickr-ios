@@ -81,6 +81,13 @@ struct ChartViewportTests {
     viewport.zoom(to: 40, keeping: 1, day)
     viewport.zoom(to: 1_000, keeping: 0, day)
     #expect(viewport.isFitted && viewport.scroll == Self.origin)
+    // The button's zoom keeps the right edge: from the first candles and from a window past the range.
+    for start in [0, 290] {
+      viewport.zoom(to: 40, keeping: 0, day)
+      viewport.scroll = Self.origin.addingTimeInterval(Double(start) * Self.minute)
+      viewport.zoom(by: 100, day)
+      #expect(viewport.isFitted && viewport.scroll == Self.origin)
+    }
   }
 
   @Test("A zoomed window at the live edge follows the new candle to the right edge")

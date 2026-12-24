@@ -57,8 +57,8 @@ public struct ChartViewport: Equatable, Sendable {
     stayInRange(series)
   }
 
-  /// Keeps the window inside the range drawn. The chart itself would show such a window moved
-  /// back, while its price scale is fitted to the candles `scroll` names.
+  /// Keeps the window inside the range drawn. The chart itself would show a window that leaves the
+  /// range moved back into it, while its price scale stays fitted to the candles `scroll` names.
   private mutating func stayInRange(_ series: ChartSeries) {
     guard let first = series.candles.first, let last = series.candles.last else { return }
     let window = window(series)
