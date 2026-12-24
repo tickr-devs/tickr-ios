@@ -118,7 +118,7 @@ public struct FullChartSide: View {
   private func positionRows(_ position: Position) -> some View {
     section(FullChartWords.position) {
       row(FullChartWords.shares,
-        FullChartWords.sharesAt(position.quantity.text, Money.price(position.entryPrice.value)))
+        FullChartWords.sharesAt(position.quantity.grouped, Money.price(position.entryPrice.value)))
       if let quote {
         let entry = position.entryPrice.value
         let result = quote.unrealized(entry: entry, quantity: position.quantity.value)
@@ -140,14 +140,14 @@ public struct FullChartSide: View {
     }
     if let position {
       row(FullChartWords.bought(ClockText.minutes((position.entry.filledAt ?? position.openedAt).date)),
-        FullChartWords.sharesAt(position.quantity.text, Money.price(position.entryPrice.value)))
+        FullChartWords.sharesAt(position.quantity.grouped, Money.price(position.entryPrice.value)))
     }
     ForEach((trades ?? []).sorted { $0.closedAt.date > $1.closedAt.date }) { trade in
       row(FullChartWords.sold(ClockText.minutes(trade.closedAt.date)),
-        FullChartWords.sharesAt(trade.quantity.text, Money.price(trade.exitPrice.value)))
+        FullChartWords.sharesAt(trade.quantity.grouped, Money.price(trade.exitPrice.value)))
       row(FullChartWords.tradeResult, Money.signedUSD(trade.resultUsd.value), Palette.result(trade.resultUsd.value))
       row(FullChartWords.bought(ClockText.minutes(trade.openedAt.date)),
-        FullChartWords.sharesAt(trade.quantity.text, Money.price(trade.entryPrice.value)))
+        FullChartWords.sharesAt(trade.quantity.grouped, Money.price(trade.entryPrice.value)))
     }
   }
 
