@@ -457,7 +457,7 @@ enum BrokerVerdict: Equatable {
   }
 }
 
-/// "Broker check": whether the broker's positions, orders and stops match the bot's records, big;
+/// "Broker check": whether the broker's positions and orders match the bot's records, big;
 /// how many stops cover the positions and when the bot reads the broker next (GET /jobs); then the
 /// safety stops (fences) in one line that opens to every kind with its state.
 private struct ReconciliationCard: View {
