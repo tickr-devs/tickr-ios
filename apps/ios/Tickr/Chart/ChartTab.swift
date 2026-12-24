@@ -38,6 +38,12 @@ struct ChartTab: View {
   /// The chart fills the screen: an iPhone in landscape with a chart to show.
   private var full: Bool { compactHeight && showsBoard && app.connection.url != nil }
 
+  /// At an accessibility text size the symbol and the day stand five lines tall: kept on top they
+  /// took a third of the screen from the chart, so there they scroll away with the page.
+  private var headerScrolls: Bool {
+    typeSize.isAccessibilitySize && !full && showsBoard && app.connection.url != nil
+  }
+
   /// The whole-screen chart's side column is open.
   private var sideOpen: Bool { sideChoice ?? sideFits }
 
@@ -53,6 +59,7 @@ struct ChartTab: View {
             ConnectionPrompt()
             BotDownPill()
           }
+          if headerScrolls { dayBar }
           if let url = app.connection.url {
             content(url)
           }
@@ -69,6 +76,8 @@ struct ChartTab: View {
       // A strip's height would come out of the whole-screen chart, which never needs it: it fits.
       .scrollEdgeHints(strip: !full, sideInLandscape: !full)
       .scrollContentBackground(.hidden)
+      // With the header scrolled away nothing else stands behind the status bar.
+      .groundUnderBar(headerScrolls)
     }
     .safeAreaInset(edge: .trailing, spacing: .zero) {
       if full {
@@ -89,18 +98,14 @@ struct ChartTab: View {
     .tabRoot(.chart, barHidden: full)
     .onChange(of: lines) { _, chosen in chosen.keep(in: .standard) }
     .toolbarVisibility(.hidden, for: .navigationBar)
-    // The symbol and the day stay on top as the screen's own bar, right under the status bar.
+    // The symbol and the day stay on top as the screen's own bar, right under the status bar
+    // (at an accessibility text size they scroll with the page: `headerScrolls`).
     .safeAreaBar(edge: .top) {
       if full {
         FullChartTopLine(chart: chart, url: app.connection.url) { Self.turn(to: .portrait) }
           .dynamicTypeSize(...CandleChart.largestText)
-      } else if app.connection.url != nil, showsBoard {
-        DayBar(chart: chart)
-          .padding(.horizontal, Tokens.Space.m)
-          .padding(.vertical, Tokens.Space.s)
-          // On Liquid Glass, as the system's own bars: the chart scrolling under it never shows
-          // through the symbol and its price.
-          .glassEffect(.regular, in: .rect(cornerRadius: Tokens.Radius.large))
+      } else if app.connection.url != nil, showsBoard, !headerScrolls {
+        dayBar
           // In an iPad window (Stage Manager, a narrow window shows this layout) the window
           // controls sit in the top leading corner: the bar moves past them and narrows to fit.
           // On iPhone there are no controls and nothing moves.
@@ -160,6 +165,16 @@ struct ChartTab: View {
       else { return }
       Task { await chart.loadOlder(url) }
     }
+  }
+
+  /// The symbol, its price and the day.
+  private var dayBar: some View {
+    DayBar(chart: chart)
+      .padding(.horizontal, Tokens.Space.m)
+      .padding(.vertical, Tokens.Space.s)
+      // On Liquid Glass, as the system's own bars: the chart scrolling under it never shows
+      // through the symbol and its price.
+      .glassEffect(.regular, in: .rect(cornerRadius: Tokens.Radius.large))
   }
 
   /// One layout from the first read on (no jerky loaders): the bar, the symbol
