@@ -28,6 +28,8 @@ public struct RegularScreens: View {
   /// The shown section, kept by the app across its layouts: folding a Duo or narrowing an iPad
   /// window and back shows the same screen.
   @Binding var section: AppSection
+  /// The shown day (nil: today), kept by the app across its layouts like the section.
+  @Binding var day: WireDate?
   /// Settings key of the Chart screen's symbol, for the iOS app to carry the shown symbol between
   /// its layouts.
   public static let chartSymbolKey = ChartView.Keys.symbol
@@ -46,19 +48,21 @@ public struct RegularScreens: View {
   /// - Parameters:
   ///   - endpoint: the iPad's connection: where to read and send, with its token.
   ///   - section: the shown section, shared with the iPhone screens' tab.
+  ///   - day: the shown day, shared with the iPhone screens' day; nil is today.
   ///   - active: the scene is in front and this layout is the one shown.
   ///   - opening: whether the launch's wordmark flies, and whether it has landed.
   ///   - markMoved: told where the Overview's wordmark stands, while the opening may land on it.
   ///   - ownerCheck: Face ID or the passcode, as a card names it and the check (`AppModel.protect`).
   ///   - settings: opens the iPad's settings.
   public init(
-    endpoint: APIClient.Endpoint, section: Binding<AppSection>, active: Bool,
+    endpoint: APIClient.Endpoint, section: Binding<AppSection>, day: Binding<WireDate?>, active: Bool,
     opening: (flying: Bool, landed: Bool), markMoved: @escaping (CGPoint) -> Void,
     ownerCheck: (name: String, ask: @MainActor (String) async -> Bool),
     settings: @escaping @MainActor () -> Void
   ) {
     self.endpoint = endpoint
     _section = section
+    _day = day
     self.active = active
     self.opening = opening
     self.markMoved = markMoved
@@ -109,6 +113,13 @@ public struct RegularScreens: View {
     }
     .onAppear { model.protect(name: ownerCheck.name, ask: ownerCheck.ask) }
     .onChange(of: endpoint, initial: true) { _, new in model.connect(to: new) }
+    // After the connection: a new one starts on today.
+    .onChange(of: day, initial: true) { _, new in
+      if model.selectedDay != new { model.selectedDay = new }
+    }
+    .onChange(of: model.selectedDay) { _, new in
+      if day != new { day = new }
+    }
     .onChange(of: active, initial: true) { _, on in poll(on) }
     .onDisappear { poll(false) }
   }
@@ -169,13 +180,13 @@ private struct RegularToolbar: ToolbarContent {
 /// is shown, and off on the demo day, which has no other day.
 private struct DayCalendarButton: View {
   @Environment(AppModel.self) private var model
-  @State private var open = false
+  @State private var places = Container.shared.openPlaces()
 
   /// SF Symbol of the calendar.
   static let calendarSymbol = "calendar"
 
   var body: some View {
-    Button { open = true } label: {
+    Button { open.wrappedValue = true } label: {
       Label { Text(L10n.Toolbar.pickDayHelp) } icon: { Image(systemName: Self.calendarSymbol) }
     }
     .tint(model.isLive ? Palette.textTertiary : Palette.highlightText)
@@ -183,11 +194,19 @@ private struct DayCalendarButton: View {
     .accessibilityValue(Text(verbatim: DayText.day(model.isLive ? model.today : model.shownDay)))
     // Under the bar item, its arrow on the popover's top edge pointing up at the button (with the
     // arrow at the bottom the popover had to stand above the bar and was laid over the button).
-    .popover(isPresented: $open, arrowEdge: .top) {
-      TradingDaysPopover { open = false }
+    .popover(isPresented: open, arrowEdge: .top) {
+      TradingDaysPopover { open.wrappedValue = false }
         .presentationCompactAdaptation(.popover)
+        .onAppear { places.calendarIs(up: true, in: .wide) }
+        .onDisappear { places.calendarIs(up: false, in: .wide) }
     }
     .tourTarget(.daySwitch)
+  }
+
+  /// Leaving the Mac screens takes the popover away without closing the calendar: the iPhone screens
+  /// then show theirs (`OpenPlaces`).
+  private var open: Binding<Bool> {
+    Binding(get: { places.showsCalendar(.wide) }, set: { places.setCalendar($0, from: .wide) })
   }
 }
 #endif

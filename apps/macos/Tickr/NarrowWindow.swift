@@ -41,7 +41,7 @@ struct TitleBarFit: Equatable {
   /// The day stepper ‹ day › and Today stay in the title bar; otherwise they sit in Overview's
   /// header beside the wordmark (MainNarrow v110).
   var stepper: Bool
-  /// The connection status as "127.0.0.1 · age 2 s"; otherwise as its dot alone, the text in its
+  /// The connection status as "updated 2 s ago"; otherwise as its dot alone, the text in its
   /// tooltip and accessibility label (MainNarrow v110, 640-point board).
   var statusText: Bool
 

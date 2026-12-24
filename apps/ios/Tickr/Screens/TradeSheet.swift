@@ -16,33 +16,20 @@ struct TradeSheet: View {
   @State private var another = false
 
   var body: some View {
-    NavigationStack {
-      ScrollView {
-        VStack(alignment: .leading, spacing: Tokens.Space.m) {
-          result
-          row(L10n.Activity.tradeExit) {
-            Badge(verbatim: Board.exitReasonTitle(trade.exitReason).uppercased(), tone: Tone.exit(trade.exitReason))
-          }
-          FooterDetail(L10n.Activity.tradeDetails, endsCard: false) { detailRows }
-          if url != nil {
-            HeaderLink(L10n.Activity.anotherHelp) { another = true }
-          }
+    // The title and the small grey X of every other sheet.
+    CardSheet(title: Text(verbatim: trade.symbol + Format.separator + Format.time(trade.openedAt)
+      + Format.timeRange + Format.time(trade.closedAt)), subtitle: nil, close: { dismiss() }, rows: {
+      VStack(alignment: .leading, spacing: Tokens.Space.m) {
+        result
+        row(L10n.Activity.tradeExit) {
+          Badge(verbatim: Board.exitReasonTitle(trade.exitReason).uppercased(), tone: Tone.exit(trade.exitReason))
         }
-        .padding(Tokens.Space.l)
-      }
-      .scrollEdgeHints()
-      .sheetFitArea()
-      .background(Palette.background)
-      .navigationTitle(Text(verbatim: trade.symbol + Format.separator + Format.time(trade.openedAt)
-        + Format.timeRange + Format.time(trade.closedAt)))
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button(role: .close) { dismiss() }
+        FooterDetail(L10n.Activity.tradeDetails, endsCard: false) { detailRows }
+        if url != nil {
+          HeaderLink(L10n.Activity.anotherHelp) { another = true }
         }
       }
-    }
-    .sheetFitsContent()
+    })
     .sheet(isPresented: $another) {
       if let url {
         AnotherStrategySheet(activity: activity, url: url, symbol: trade.symbol, day: trade.day,

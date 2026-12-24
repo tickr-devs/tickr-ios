@@ -1,150 +1,117 @@
 import SwiftUI
 import TickrKit
 
-/// How an action card looks in each state.
+/// How an action card's button looks in each state.
 struct ActionCardFace: View {
   @Environment(\.isEnabled) private var enabled
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.dynamicTypeSize) private var typeSize
-  @ScaledMetric(relativeTo: .body) private var tileSide = Tokens.ActionCard.tile
-  @State private var hovered = false
+  @Environment(\.commandNote) private var note
+  @Environment(\.commandNoteKept) private var kept
+  @Environment(\.commandRest) private var rest
+  @Environment(\.commandAsking) private var asking
   let content: ActionCardContent
   let phase: ActionCard.Phase
   let pressed: Bool
   let progress: CGFloat
-  /// A refused hold drains: the wash and its bar in warning amber.
+  /// A refused hold drains in warning amber.
   var refused = false
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: Tokens.ActionCard.radius, style: .continuous)
-    let tone = content.tone
-    // As tall as its tallest state from the start: a card that shrank once pressed would bring the
-    // card below it, ready to be held, under the finger.
+    // As tall as its tallest state from the start: a card that grew or shrank once pressed would
+    // bring the card below it, ready to be held, under the finger.
     ZStack(alignment: .leading) {
       ForEach(ActionCard.Phase.allCases, id: \.self) { other in
-        row(other) { Color.clear.frame(width: tileSide, height: tileSide) }.hidden()
+        words(other, line: content.line(in: other, holding: false)).hidden()
       }
-      row(phase) { tile }
+      if let kept { words(.ready, line: .refused(Text(verbatim: kept))).hidden() }
+      words(phase, line: line)
     }
-    .padding(.leading, Tokens.ActionCard.leading)
-    .padding(.trailing, Tokens.ActionCard.trailing)
-    .padding(.top, Tokens.ActionCard.top)
-    .padding(.bottom, Tokens.ActionCard.bottom)
-    .frame(maxWidth: .infinity, minHeight: Tokens.ActionCard.height, alignment: .leading)
-    .background {
-      shape.fill(Palette.surface)
-        .overlay(shape.fill(LinearGradient(
-          colors: [tone.fill.opacity(Tokens.ActionCard.tintTop), tone.fill.opacity(Tokens.ActionCard.tintBottom)],
-          startPoint: .top, endPoint: .bottom)))
-    }
-    .overlay { holdFill.clipShape(shape) }
-    .overlay {
-      shape.strokeBorder(tone.fill.opacity(lit ? Tokens.ActionCard.borderHover : Tokens.ActionCard.border),
-        lineWidth: Tokens.Stroke.thin)
-    }
-    .contentShape(shape)
-    .opacity(enabled ? 1 : Tokens.ActionCard.disabledOpacity)
-    .scaleEffect(pressed && enabled && !reduceMotion ? Tokens.ActionCard.pressedScale : 1)
-    .animation(Tokens.Motion.quick, value: pressed)
-    .animation(Tokens.Motion.quick, value: hovered)
-    .animation(Tokens.Motion.quick, value: phase)
-    .onHover { hovered = $0 }
+    .font(Tokens.Buttons.title)
+    .modifier(ButtonFace(look: .glass(content.tone), pressed: pressed, enabled: enabled, answers: phase == .ready,
+      fills: true, progress: progress, refused: refused))
   }
 
-  /// The card's words in `phase` with the tile and the tag. At accessibility text sizes the two take
-  /// a row of their own above the words, so the title and the line get the card's whole width and
-  /// break only between words.
-  @ViewBuilder private func row(_ phase: ActionCard.Phase, @ViewBuilder tile: () -> some View) -> some View {
-    if typeSize.isAccessibilitySize {
-      VStack(alignment: .leading, spacing: Tokens.ActionCard.gap) {
-        HStack(spacing: Tokens.ActionCard.gap) {
-          tile()
-          Spacer(minLength: Tokens.ActionCard.gap)
-          tag(phase)
-        }
-        words(phase)
-      }
-    } else {
-      HStack(spacing: Tokens.ActionCard.gap) {
-        tile()
-        words(phase)
-        tag(phase)
-      }
+  private func words(_ phase: ActionCard.Phase, line: ButtonLine?) -> some View {
+    ButtonWords(look: .glass(content.tone), tone: tone, enabled: enabled,
+      waiting: phase == .loading && !asking, held: progress > 0, line: line) {
+      Image(systemName: symbol)
+    } title: {
+      content.title(in: phase).contentTransition(.opacity)
     }
   }
 
-  /// The title over the line on what the command does.
-  private func words(_ phase: ActionCard.Phase) -> some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-      title(phase).fixedSize(horizontal: false, vertical: true)
-      if content.consequenceShown {
-        content.line(in: phase)
-          .font(Tokens.ActionCard.consequence)
-          .foregroundStyle(Palette.textSecondary)
-          .fixedSize(horizontal: false, vertical: true)
-          .contentTransition(.opacity)
-      }
-    }
-    .multilineTextAlignment(.leading)
-    .frame(maxWidth: .infinity, alignment: .leading)
+  /// Why the last press was not carried out, until the next one.
+  private var refusal: String? { phase == .ready && !pressed ? note : nil }
+
+  private var line: ButtonLine? {
+    if let refusal { return .refused(Text(verbatim: refusal)) }
+    if phase == .ready, !enabled, let rest { return .plain(Text(rest.text)) }
+    return content.line(in: phase, holding: pressed)
   }
 
-  /// HOLD at the trailing end of a card that is ready to be held.
-  @ViewBuilder private func tag(_ phase: ActionCard.Phase) -> some View {
-    if content.showsHold(in: phase) {
-      Text(ButtonText.hold)
-        .font(Tokens.Typography.badge)
-        // A disabled card's tag is quiet: a bright HOLD would invite a press that does nothing.
-        .foregroundStyle(enabled ? content.tone.text : Palette.textTertiary)
-        .fixedSize()
+  private var tone: Tone { phase == .done ? .profit : refusal != nil ? .warning : content.tone }
+
+  /// The command's symbol; a lock while the device asks the owner; a checkmark when done; an
+  /// exclamation mark after a refusal.
+  private var symbol: String {
+    switch phase {
+    case .loading: Symbols.ownerAsked
+    case .done: Symbols.done
+    case .ready: refusal != nil ? Symbols.refused : content.symbol
     }
   }
+}
 
-  private func title(_ phase: ActionCard.Phase) -> some View {
-    content.title(in: phase)
-      .font(Tokens.ActionCard.title)
-      .foregroundStyle(Palette.textPrimary)
+// MARK: - what a command's place tells its button
+
+extension EnvironmentValues {
+  /// Set by `SharedLineCards`, whose cards leave their line to the group's one line, and by a screen
+  /// that already says what the command does above it (a trading rule's sheet).
+  @Entry var commandLineShared = false
+  /// Set by `FollowedCard`: why the last press was not carried out, and the words of the one before,
+  /// whose room the button keeps until the new press ended (`CommandDesk.keptNote`).
+  @Entry var commandNote: String?
+  @Entry var commandNoteKept: String?
+  /// Set by `FollowedCard` while the device asks the owner: nothing is sent yet.
+  @Entry var commandAsking = false
+  /// Why the command is off (`commandOff`).
+  @Entry var commandRest: CommandRest?
+}
+
+public extension View {
+  /// Switches the command off while `off`, its button saying why (nil: the screen says it already).
+  func commandOff(_ off: Bool, _ reason: CommandRest?) -> some View {
+    disabled(off).environment(\.commandRest, off ? reason : nil)
+  }
+}
+
+extension Text {
+  /// The line under a command button: what it does.
+  func commandLine() -> some View {
+    font(Tokens.Buttons.line)
+      .foregroundStyle(Palette.textSecondary)
+      .multilineTextAlignment(.center)
+      .fixedSize(horizontal: false, vertical: true)
       .contentTransition(.opacity)
+      .frame(idealWidth: Tokens.Buttons.lineIdeal, maxWidth: .infinity)
+  }
+}
+
+/// Commands that share one line under them, for a pair with the same consequence (Pause entries and
+/// Stop the bot both leave the positions' stops at the broker). What each waits for, and why its last
+/// press was not carried out, stand in its own button.
+public struct SharedLineCards<Cards: View>: View {
+  let line: LocalizedStringResource
+  let cards: Cards
+
+  public init(_ line: LocalizedStringResource, @ViewBuilder cards: () -> Cards) {
+    self.line = line
+    self.cards = cards()
   }
 
-  /// Under the pointer an enabled, ready card lights its border.
-  private var lit: Bool { enabled && hovered && phase == .ready }
-
-  /// The hold's wash over the card and its bar along the bottom edge, as wide as the hold has run.
-  private var holdFill: some View {
-    GeometryReader { geometry in
-      let width = geometry.size.width * progress
-      let fill = refused ? Palette.warning : content.tone.fill
-      ZStack(alignment: .bottomLeading) {
-        Rectangle().fill(fill.opacity(Tokens.ActionCard.wash))
-          .frame(width: width)
-        Rectangle().fill(fill)
-          .frame(width: width, height: Tokens.ActionCard.bar)
-      }
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+  public var body: some View {
+    VStack(spacing: Tokens.Buttons.lineGap) {
+      cards.environment(\.commandLineShared, true)
+      Text(line).commandLine()
     }
-    .allowsHitTesting(false)
-  }
-
-  /// The tile: the symbol on the tone; a spinner while the command waits; a checkmark when done.
-  private var tile: some View {
-    let shape = RoundedRectangle(cornerRadius: Tokens.ActionCard.tileRadius, style: .continuous)
-    return ZStack {
-      shape.fill(phase == .loading ? content.tone.fill.opacity(Tokens.ActionCard.tileLoading) : content.tone.fill)
-      switch phase {
-      case .loading:
-        Spinner(color: content.tone.text)
-      case .done:
-        Image(systemName: Symbols.passed)
-          .font(Tokens.ActionCard.tileSymbol)
-          .foregroundStyle(Palette.onActionTile)
-      case .ready:
-        Image(systemName: content.symbol)
-          .font(Tokens.ActionCard.tileSymbol)
-          .foregroundStyle(Palette.onActionTile)
-      }
-    }
-    .frame(width: tileSide, height: tileSide)
-    .accessibilityHidden(true)
   }
 }

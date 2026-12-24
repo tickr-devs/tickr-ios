@@ -66,13 +66,6 @@ extension L10n.Position {
   }
 }
 
-extension L10n.Flow {
-  /// Under a stage's count: how many symbols it dropped or entries it refused ("−144 out").
-  static func dropped(_ count: Int) -> LocalizedStringResource {
-    LocalizedStringResource("flow.dropped", defaultValue: "−\(count) out", bundle: L10n.bundle)
-  }
-}
-
 extension L10n.FastMovers {
   /// The info button beside the card's title, which shows the rule.
   static var ruleHint: LocalizedStringResource {

@@ -1345,12 +1345,12 @@ GROUPS = [
             (
                 "no_preflight_record",
                 "No morning check recorded yet",
-                "Aún no hay verificación matinal registrada",
+                "Aún no hay verificación matutina registrada",
             ),
             (
                 "preflight_record_unreadable",
                 "The morning check's record cannot be read ({error})",
-                "El registro de la verificación matinal no se puede leer ({error})",
+                "El registro de la verificación matutina no se puede leer ({error})",
             ),
             (
                 "no_training_job",

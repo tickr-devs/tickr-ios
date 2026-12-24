@@ -440,8 +440,10 @@ struct ChartView: View {
     HStack(spacing: Tokens.Space.xs) {
       zoomButtons
       decisionsToggle
-      // LIVE claims fresh bars: never while a read failed or the link to the bot is down.
-      if model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil { livePill }
+      // LIVE claims fresh bars: never while a read failed, the link to the bot is down, or the bot
+      // is stopped, silent or has no status, with or without a position open.
+      if model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
+        && !model.pricesStand { livePill }
     }
     .fixedSize()
   }
