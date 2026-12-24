@@ -8,7 +8,7 @@ import Testing
 @MainActor
 @Suite struct FunnelStopTitleLineTests {
   /// Widths of a card's title row, from one the line wraps in to one that holds it beside the title.
-  static let widths: [CGFloat] = [440, 480, 520, 560, 600, 640, 700, 900]
+  nonisolated static let widths: [CGFloat] = [440, 480, 520, 560, 600, 640, 700, 900]
 
   @Test("Selling the last position leaves the row as tall as it was", arguments: widths)
   func rowKeepsItsHeight(width: CGFloat) throws {
