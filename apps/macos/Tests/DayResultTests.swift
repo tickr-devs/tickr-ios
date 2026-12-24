@@ -1,7 +1,8 @@
 import Foundation
+import Synchronization
 import Testing
-@testable import Tickr
 import TickrKit
+@testable import TickrScreens
 
 /// Today's result in its two parts, which the Overview's ring and both Risk cards show.
 extension AppModelTests {
