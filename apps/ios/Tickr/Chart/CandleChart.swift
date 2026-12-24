@@ -1862,6 +1862,47 @@ private struct GrowingCandle: View {
   }
 }
 
+/// Two charts are the same when they draw the same thing. The Chart tab's body runs on every status
+/// read, and a chart holding closures always looks changed to SwiftUI: every candle, line and pane
+/// was built again with nothing changed. `readoutShapes` follow from the candles of `series`; of
+/// the buttons only whether they are there is drawn. `HeldChart` applies it.
+extension CandleChart: @MainActor Equatable {
+  static func == (lhs: CandleChart, rhs: CandleChart) -> Bool {
+    lhs.series == rhs.series && lhs.times == rhs.times && lhs.studies == rhs.studies && lhs.atr == rhs.atr
+      && lhs.trades == rhs.trades && lhs.position == rhs.position && lhs.events == rhs.events
+      && lhs.lines == rhs.lines && lhs.livePrice == rhs.livePrice && lhs.viewport == rhs.viewport
+      && lhs.closesAt == rhs.closesAt && lhs.botClockOffset == rhs.botClockOffset
+      && lhs.heights == rhs.heights && lhs.framed == rhs.framed && lhs.chartWidth == rhs.chartWidth
+      && (lhs.expand == nil) == (rhs.expand == nil) && (lhs.closePane == nil) == (rhs.closePane == nil)
+  }
+}
+
+/// The candle chart, redrawn only when what it draws changes, and not at all behind another tab.
+/// The tab view keeps the Chart tab built, and a new price, bar or trade drew the whole chart there
+/// too, a stall in the scroll of the tab in front. Hidden, it keeps the chart it was left with;
+/// shown again, it draws once what changed meanwhile.
+struct HeldChart: View {
+  let chart: CandleChart
+  /// The Chart tab is in front.
+  let shown: Bool
+  /// The chart as the tab was left; nil while it is in front.
+  @State private var held: CandleChart?
+
+  var body: some View {
+    Self.drawn(chart, held: held, shown: shown)
+      .equatable()
+      .onChange(of: shown, initial: true) { _, now in held = Self.kept(chart, shown: now) }
+  }
+
+  /// The chart on screen: the newest in front, behind another tab the one the tab was left with.
+  static func drawn(_ chart: CandleChart, held: CandleChart?, shown: Bool) -> CandleChart {
+    shown ? chart : held ?? chart
+  }
+
+  /// What is kept when the tab comes to the front (nothing) or leaves it (the chart of that moment).
+  static func kept(_ chart: CandleChart, shown: Bool) -> CandleChart? { shown ? nil : chart }
+}
+
 /// What tells a new bar from another chart: the interval, the first candle and the newest one.
 private struct GrowthKey: Equatable {
   let timeframe: Timeframe

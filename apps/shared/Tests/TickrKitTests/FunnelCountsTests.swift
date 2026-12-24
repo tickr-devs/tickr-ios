@@ -14,8 +14,8 @@ struct FunnelCountsTests {
   }
 
   /// Four symbols end at the quote, one of them unchecked; three at the bars, two unchecked; twenty
-  /// reach the model, seven dropped and five waiting; one is refused by risk; of seven bought one
-  /// waits for its stop.
+  /// reach the model, seven dropped and five waiting; one is refused by risk; of seven bought two
+  /// wait for their stops.
   private static let day: [Group] = [
     .init(furthest: "quote", state: "dropped", count: 3),
     .init(furthest: "quote", state: "not_reached", count: 1),
@@ -24,8 +24,8 @@ struct FunnelCountsTests {
     .init(furthest: "strategy", state: "dropped", count: 7),
     .init(furthest: "strategy", state: "waiting", count: 5),
     .init(furthest: "risk", state: "dropped", count: 1),
-    .init(furthest: "order", state: "waiting", count: 1),
-    .init(furthest: "stop", state: "passed", count: 6),
+    .init(furthest: "order", state: "waiting", count: 2),
+    .init(furthest: "stop", state: "passed", count: 5),
   ]
 
   /// The document of `groups`, its stages counted as the bot counts them: `furthest` at or beyond.
@@ -64,7 +64,7 @@ struct FunnelCountsTests {
     #expect(counts.note(.bars) == "−1 · 2 wait")
     #expect(counts.note(.strategy) == "−7 · 5 wait")
     #expect(counts.note(.risk) == "−1")
-    #expect(counts.note(.order) == "1 wait")
+    #expect(counts.note(.order) == "2 wait")
     #expect(counts.note(.stop) == nil)
   }
 
