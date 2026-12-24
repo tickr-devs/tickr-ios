@@ -8,7 +8,8 @@ import TickrScreens
 /// screen. Each chip is one change sent to the bot at once.
 struct NotificationsView: View {
   @Environment(AppModel.self) private var model
-  /// The screen's width: a wide one (an iPad in a narrow window) gets the wide layout.
+  /// The screen's width: a wide one (an iPad at the accessibility text sizes, which
+  /// shows this app's screens) gets the wide layout.
   @State private var width: CGFloat = 0
   @State private var permission = Container.shared.notificationPermission()
 
