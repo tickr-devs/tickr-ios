@@ -261,7 +261,7 @@ struct CandleChart: View {
       let tall = tag.closesAt != nil && AxisLabels.countdownFits(under: y, spacing: spacing, height: Double(priceHeight))
       return AxisLabels.Tag(y: y, plain: tag.plain, tall: tall)
     }
-    let placed = AxisLabels.placed(axis, spacing: spacing)
+    let placed = AxisLabels.placed(axis, spacing: spacing, height: Double(priceHeight))
     // A countdown under the last price hides the scale's label there too.
     let countdowns = zip(axis, placed).compactMap { tag, y in tag.tall ? y.map { $0 + spacing } : nil }
     // The price's tag follows a live bid by itself, up to `tagSlack` either way, its countdown with it.
@@ -1442,7 +1442,7 @@ private struct AxisTags: View {
       return (tag: tag, axis: AxisLabels.Tag(y: Double(y), plain: tag.plain, tall: tall))
     }
     // The axis's own labels give way to the very places drawn here (`AxisLabels`).
-    let shown = AxisLabels.placed(inside.map(\.axis), spacing: spacing)
+    let shown = AxisLabels.placed(inside.map(\.axis), spacing: spacing, height: Double(height))
     return zip(inside, shown).compactMap { item, y in
       y.map { (tag: item.tag, y: CGFloat($0), countdown: item.axis.tall ? CGFloat($0 + spacing) : nil) }
     }
