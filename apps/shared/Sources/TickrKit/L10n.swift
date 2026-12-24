@@ -85,6 +85,10 @@ enum L10n {
   static var stateWatched: LocalizedStringResource {
     LocalizedStringResource("kit.state.watched", defaultValue: "watched by the bot", bundle: bundle)
   }
+  /// In place of the stop's state while the bot sells the position (`StatusV1.coverTitle`).
+  static var stateClosing: LocalizedStringResource {
+    LocalizedStringResource("kit.state.closing", defaultValue: "closing", bundle: bundle)
+  }
 
   // MARK: Operator commands
 

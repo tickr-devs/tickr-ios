@@ -1228,7 +1228,7 @@ enum L10n {
     }
     /// A study pane (MACD, RSI, stochastic) before its line has a value.
     static var studyWaiting: LocalizedStringResource {
-      LocalizedStringResource("chart.studyWaiting", defaultValue: "Not enough candles yet", bundle: L10n.bundle)
+      LocalizedStringResource("chart.studyWaiting", defaultValue: "Not enough bars for this period", bundle: L10n.bundle)
     }
     /// Zoom-in button.
     static var zoomIn: LocalizedStringResource {
@@ -1416,6 +1416,10 @@ enum L10n {
       LocalizedStringResource("chart.dayChangeHelp", defaultValue: "Change from the previous close, as the screeners report it",
         bundle: L10n.bundle)
     }
+    static var rangeChangeHelp: LocalizedStringResource {
+      LocalizedStringResource("chart.rangeChangeHelp", defaultValue: "Change from the first candle of this chart",
+        bundle: L10n.bundle)
+    }
     /// The right rail's symbol list: the open positions, the waiting symbols and the screeners'.
     static var rail: LocalizedStringResource {
       LocalizedStringResource("chart.rail", defaultValue: "Symbols", bundle: L10n.bundle)
@@ -1592,10 +1596,6 @@ enum L10n {
     static var decisionsUnavailable: LocalizedStringResource {
       LocalizedStringResource("chart.decisionsUnavailable", defaultValue: "The bot's API did not return decisions",
         bundle: L10n.bundle)
-    }
-    /// A strategy name with its version.
-    static func strategyVersion(_ name: String, _ version: String) -> LocalizedStringResource {
-      LocalizedStringResource("chart.strategyVersion", defaultValue: "\(name) v\(version)", bundle: L10n.bundle)
     }
     /// What-if entry and stop of an ENTER that was not taken (refused by the platform).
     static func entryStop(_ entry: String, _ stop: String) -> LocalizedStringResource {
