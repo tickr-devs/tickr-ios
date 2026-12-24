@@ -29,9 +29,13 @@ private struct IconButtonBody: View {
   let tone: Tone
   let compact: Bool
   let filled: Bool
+  /// The least room for the symbol, which grows with the text: at the largest text sizes it passes
+  /// the circle's own side, and the circle grows with it.
+  @ScaledMetric(relativeTo: .subheadline) private var symbolRoom = Tokens.Size.glyph
+  @ScaledMetric(relativeTo: .footnote) private var compactSymbolRoom = Tokens.Size.glyphCompact
 
   var body: some View {
-    let side = compact ? Tokens.Size.iconButtonCompact : Tokens.Size.iconButton
+    let side = compact ? max(Tokens.Size.iconButtonCompact, compactSymbolRoom) : max(Tokens.Size.iconButton, symbolRoom)
     let neutral = tone == .neutral
     let active = enabled && (hovered || configuration.isPressed)
     configuration.label
@@ -48,7 +52,7 @@ private struct IconButtonBody: View {
       .overlay(Circle().strokeBorder(filled ? .clear : neutral && !active ? Palette.separatorStrong
         : (neutral ? Palette.accent : tone.fill).opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin))
       #if os(iOS)
-      // The circle stays its size; the touch target around it is the HIG's 44 points.
+      // Around a smaller circle the touch target is still the HIG's 44 points.
       .frame(minWidth: Tokens.Size.touchTarget, minHeight: Tokens.Size.touchTarget)
       .contentShape(Rectangle())
       #else

@@ -27,4 +27,15 @@ import UIKit
       #expect(drawn.width < tile.width && drawn.height < tile.height, "\(style)")
     }
   }
+
+  @Test("An icon button's symbol stays in its circle", arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility5])
+  func inCircle(text: DynamicTypeSize) {
+    let symbol = "arrow.clockwise"
+    for (compact, font) in [(false, Tokens.Typography.symbol), (true, Tokens.Typography.symbolCompact)] {
+      let button = size(
+        Button {} label: { Image(systemName: symbol) }.buttonStyle(.icon(compact: compact)), text: text)
+      let drawn = size(Image(systemName: symbol).font(font), text: text)
+      #expect(drawn.width < button.width && drawn.height < button.height, "compact \(compact)")
+    }
+  }
 }
