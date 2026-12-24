@@ -620,15 +620,15 @@ private struct BotServiceCard: View {
       }
       // Pause new entries (or Resume) beside the bot's Start and Stop (board PCalSettings), the
       // same card as Overview's Safety card, while the bot runs. A start or a stop on its way
-      // stands in its place, as on Overview; what went wrong stays under the buttons.
+      // stands in its place, as on Overview; what went wrong stands under the buttons (`FollowedNote`).
       switch model.botCards {
       case .start:
-        if model.startCard.phase == .ready { FollowedCard(.start) { EmptyView() } } else { OverviewStartButton() }
+        if model.startCard.phase == .ready { FollowedNote(.start) } else { OverviewStartButton() }
       case .stop: BotCommandCard(action: .stopBot, place: .window)
       case .entriesAndStop:
         BotCommandCard(action: model.shownPauseAction, place: .window, identifier: Self.pauseID)
         if model.stopCard.phase == .ready {
-          FollowedCard(model.stopCard.press) { EmptyView() }
+          FollowedNote(model.stopCard.press)
         } else {
           BotCommandCard(action: .stopBot, place: .window)
         }
