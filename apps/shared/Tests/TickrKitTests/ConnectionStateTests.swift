@@ -24,6 +24,18 @@ struct ConnectionStateTests {
     return state.message(facts, response: response, now: now)
   }
 
+  @Test("Commands rest once a command and the read after it both got no answer, until a read answers")
+  func lostCommandRests() {
+    var keys = CommandKeys()
+    var reads = ReadFailures()
+    reads.failed(unreachable, hadAnswer: true, at: now)
+    #expect(reads.shown == nil && !reads.restsCommands(keys), "one failed read alone is a hiccup")
+    keys.lost(.emergency, key: host, at: now)
+    #expect(reads.restsCommands(keys))
+    reads.answered()
+    #expect(!reads.restsCommands(keys), "the link is back: the same press goes out under its first key")
+  }
+
   @Test("A link with no address is not configured, whatever was read")
   func notConfigured() throws {
     let state = ConnectionState.make(configured: false, response: try response("status-response-v1.json"),

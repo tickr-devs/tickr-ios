@@ -127,6 +127,10 @@ public struct ReadFailures: Equatable, Sendable {
     failingSince.map { now.timeIntervalSince($0) >= Self.quietAfterSeconds } ?? false
   }
 
+  /// Whether commands rest although no failure shows yet: the last read got no answer, and neither did
+  /// the last command (`keys`). One failed read alone is taken for a hiccup; both together are the link.
+  public func restsCommands(_ keys: CommandKeys) -> Bool { inRow > 0 && !keys.unknown.isEmpty }
+
   /// Whether the last answer took longer than `slowSeconds`.
   public var slow: Bool { (answerSeconds ?? 0) > Self.slowSeconds }
 

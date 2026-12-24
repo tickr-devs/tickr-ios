@@ -633,6 +633,22 @@ struct AppModelTests {
     #expect(keys.count == 3 && Set(keys).count == 2)
   }
 
+  @Test("After a send without an answer, one failed read already rests the commands; the next answer frees them")
+  func lostSendRestsCommands() async throws {
+    RouteProtocol.routes.withLock { $0.failing = ["/commands/flatten", "/commands/receipt"] }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
+    #expect(model.commandsEnabled, "the read after it answered: the link is up")
+    let answer = RouteProtocol.routes.withLock { $0.bodies["/status"] }
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
+    await model.refreshStatus()
+    #expect(model.fetchError == nil && !model.commandsEnabled && model.linkRest == .noLink)
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = answer }
+    await model.refreshStatus()
+    #expect(model.commandsEnabled && model.linkRest == nil)
+  }
+
   @Test("A lost send's key outlives the other layout's first join: the next press there is no new command")
   func lostKeyReachesTheOtherLayout() async throws {
     // No receipt either: the send stays unknown while the other layout's model joins and reads.

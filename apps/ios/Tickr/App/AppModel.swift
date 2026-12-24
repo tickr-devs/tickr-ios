@@ -321,7 +321,10 @@ final class AppModel {
   }
 
   /// Commands are offered, and sent, only while the status is fresh and no command is in flight.
-  var canCommand: Bool { isFresh && !sending }
+  var canCommand: Bool { isFresh && !sending && !linkLost }
+
+  /// The bot cannot be reached, by the reads or by a command and a read that both got no answer.
+  var linkLost: Bool { fetchError != nil || reads.restsCommands(keys) }
 
   func start() {
     guard pollTask == nil else { return }
