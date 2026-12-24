@@ -9,7 +9,7 @@ import TickrKit
 @MainActor
 @Suite struct SettingsRowPlaceTests {
   /// The width a row has on the narrow and the wide iPhones, in points.
-  static let widths: [CGFloat] = [300, 340]
+  nonisolated static let widths: [CGFloat] = [300, 340]
   static let english = Locale(identifier: "en")
   static let spanish = Locale(identifier: "es-US")
 
