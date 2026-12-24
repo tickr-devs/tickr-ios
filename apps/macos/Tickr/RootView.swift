@@ -174,6 +174,7 @@ struct ScreenColumn: View {
   #endif
 
   @Environment(\.fullChart) private var fullChart
+  @Environment(\.windowButtonsWidth) private var windowButtonsWidth
 
   private var section: AppSection { model.section }
   /// The chart fills the whole screen: nothing else stands in the column with it.
@@ -187,7 +188,7 @@ struct ScreenColumn: View {
       VStack(spacing: 0) {
         if section != .overview && !full { EventStrip() }
         // Over the whole-screen chart the banner would cover its top line and the ×.
-        if full { unattendedBanner }
+        if full { unattendedBanner.padding(.leading, windowButtonsWidth) }
         // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
         // section keeps its last known data, dimmed while the link is down (board PSockConn,
         // variant D).

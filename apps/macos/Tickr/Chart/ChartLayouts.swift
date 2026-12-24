@@ -57,4 +57,7 @@ extension EnvironmentValues {
   /// The chart fills the whole screen, and what opens it there and closes it; nil where the
   /// screen has no whole-screen chart (the Mac).
   @Entry var fullChart: Binding<Bool>?
+  /// Width the system's window buttons take in the top leading corner of an iPad window, in
+  /// points (zero without them): the whole-screen chart has no bar that keeps clear of them.
+  @Entry var windowButtonsWidth: CGFloat = .zero
 }

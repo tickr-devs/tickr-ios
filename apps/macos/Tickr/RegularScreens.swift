@@ -21,6 +21,8 @@ public struct RegularScreens: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   /// The width the screens get, which decides whether the sidebar may sit beside them.
   @State private var width: CGFloat = 0
+  /// The width of an iPad window's own buttons in its top leading corner (zero without them).
+  @State private var windowButtonsWidth: CGFloat = .zero
   /// Whether this model is reading the bot now (`active`); never started twice.
   @State private var polling = false
 
@@ -81,6 +83,7 @@ public struct RegularScreens: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { RegularToolbar(settings: settings) }
         .environment(\.fullChart, $fullChart)
+        .environment(\.windowButtonsWidth, windowButtonsWidth)
         .environment(\.openAppSettings, OpenAppSettingsAction(run: settings))
     }
     .modifier(SidebarOverScreen(over: !roomy))
@@ -92,6 +95,11 @@ public struct RegularScreens: View {
     // portrait or in Split View), the sidebar starts closed and its button opens it: open beside
     // the screen, it cut the Chart's rail at 951 points.
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    // Read on the whole window: `containerCornerOffset` finds no corner from inside the screens'
+    // scroll view.
+    .onGeometryChange(for: CGFloat.self) { $0.containerCornerInsets.topLeading.width } action: {
+      windowButtonsWidth = $0
+    }
     // The whole-screen chart has no sidebar; it comes back as it stood by the width.
     .onChange(of: roomy && !fullChart) { _, room in columns = room ? .automatic : .detailOnly }
     .onChange(of: section, initial: true) { _, new in

@@ -110,6 +110,7 @@ struct ChartView: View {
   }
 
   @Environment(\.fullChart) private var fullChart
+  @Environment(\.windowButtonsWidth) private var windowButtonsWidth
   /// The whole-screen chart's side column is open (the iPhone's `ChartTab` keeps the same key).
   @AppStorage(Keys.fullSide) private var fullSide = true
   /// The whole-screen chart's symbols are open.
@@ -178,7 +179,7 @@ struct ChartView: View {
           }
         })
         // In a window the system's window buttons stand in this corner once the bar is away.
-        .containerCornerOffset(.leading, sizeToFit: true)
+        .padding(.leading, max(windowButtonsWidth - Tokens.Space.l, .zero))
       FullChartRule()
       HStack(spacing: .zero) {
         content
