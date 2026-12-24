@@ -1,6 +1,7 @@
 import CoreGraphics
 import FactoryTesting
 import Foundation
+import SwiftUI
 import Testing
 @testable import TickrDesign
 import TickrKit
@@ -108,27 +109,53 @@ import TickrKit
     #expect(!answer.allows(.takesShortTap, at: held), "a key right after the hold may be the hold again")
   }
 
+  /// The count of a press on `place`, told as its card tells it, at `seconds`.
+  private func count(_ place: HoldPlace, at seconds: Double, began: @escaping () -> Void = {}) -> HoldCount {
+    let now = at(seconds)
+    return HoldCount(seconds: Tokens.Hold.startSeconds, progress: .constant(0), holding: .constant(false),
+      accepts: { place.allows(.waitsForAPause, at: now) },
+      touched: { place.touched(down: $0, holding: true, at: now) }, keyed: { place.keyed(at: now) },
+      keyTouched: { place.keyTouched(at: now) }, began: began, action: {})
+  }
+
+  @Test("A key leaves no finger on its card: one that lands elsewhere holds nothing there, not even over the key's end")
+  func keyIsNoFinger() {
+    let elsewhere = CGPoint(x: Self.onCard.x, y: Self.frame.maxY + 200)
+    for lifts in [false, true] {
+      let keyed = card(), next = card()
+      count(keyed, at: Self.later).press(true, byKey: true)
+      holds.fingerLanded(at: at(Self.later + 0.1), on: elsewhere)
+      count(keyed, at: Self.later + 1).press(false, byKey: true)
+      if lifts { holds.fingerLifted(at: at(Self.later + 1.1)) }
+      keyed.vanished(at: at(Self.later + 1.8))
+      next.keyed(at: at(Self.later + 2))
+      #expect(next.allows(at: at(Self.later + 2)))
+    }
+  }
+
   @Test("Start where Stop was held takes no repeated press, however long it goes on, only one after a pause",
     arguments: [true, false])
   func startWhereStopWas(byKey: Bool) {
     let stop = card()
-    func press(_ place: HoldPlace, at seconds: Double) -> Bool {
-      if byKey { place.keyed(at: at(seconds)) } else { holds.fingerLanded(at: at(seconds), on: point()) }
-      let taken = place.allows(.waitsForAPause, at: at(seconds))
-      place.touched(down: true, at: at(seconds))
+    var taken = 0
+    /// One short press, as the card's gesture or its key tells it.
+    func press(_ place: HoldPlace, at seconds: Double) {
+      if !byKey { holds.fingerLanded(at: at(seconds), on: point()) }
+      count(place, at: seconds) { taken += 1 }.press(true, byKey: byKey)
+      count(place, at: seconds + 0.1).press(false, byKey: byKey)
       if !byKey { holds.fingerLifted(at: at(seconds + 0.1)) }
-      return taken
     }
-    #expect(press(stop, at: Self.later))
+    press(stop, at: Self.later)
+    #expect(taken == 1)
     stop.held(at: at(Self.later + 0.1))
     stop.vanished(at: at(Self.later + 0.2))
     let start = card(since: Self.later + 0.2)
     let last = Self.later + Tokens.Hold.repeatLimitSeconds * 2
-    for seconds in stride(from: Self.later + 1, through: last, by: 1) {
-      #expect(!press(start, at: seconds), "press at \(seconds)")
-    }
-    #expect(!press(start, at: last + Tokens.Hold.repeatSeconds - 0.5), "too short a pause")
-    #expect(press(start, at: last + Tokens.Hold.repeatSeconds * 2))
+    for seconds in stride(from: Self.later + 1, through: last, by: 1) { press(start, at: seconds) }
+    press(start, at: last + Tokens.Hold.repeatSeconds - 0.5)
+    #expect(taken == 1, "none of them, nor one after too short a pause")
+    press(start, at: last + Tokens.Hold.repeatSeconds * 2)
+    #expect(taken == 2)
   }
 
   @Test("A press that did not count says why: a long one on an answer that takes a tap only, else the move")

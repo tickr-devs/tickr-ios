@@ -262,7 +262,7 @@ private struct ActionCardHold: View {
   private var count: HoldCount {
     HoldCount(seconds: seconds, enabled: enabled && phase == .ready, progress: $progress, holding: $holding,
       refused: $misplaced, accepts: { place.allows(afterHold) }, touched: { place.touched(down: $0, holding: true) },
-      keyed: { place.keyed() },
+      keyed: { place.keyed() }, keyTouched: { place.keyTouched() },
       ignored: { byPlace in
         refuse()
         if byPlace { miss(MissedPress(place, held: true)) }
