@@ -2170,11 +2170,6 @@ enum L10n {
         defaultValue: "Refused when opening the trade", bundle: L10n.bundle)
       }
     }
-    /// Detail of a pause after a loss: when the losing trade closed and when entries may resume.
-    static func cooldownDetail(_ loss: String, _ until: String) -> LocalizedStringResource {
-      LocalizedStringResource("cause.cooldownDetail", defaultValue: "loss at \(loss) · no entry before \(until)",
-        bundle: L10n.bundle)
-    }
   }
 
   enum Risk {
