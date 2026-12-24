@@ -68,7 +68,7 @@ extension Board {
   /// needs none.
   static func saleNote(_ cause: String) -> String? {
     switch ExitReason(rawValue: cause) {
-    case .closed, .strategyExit, .operatorExit, .operatorFlatten: nil
+    case .closed, .strategyExit, .operatorExit, .operatorFlatten, .operatorEmergency: nil
     default: journalReason(cause)
     }
   }
