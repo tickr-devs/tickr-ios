@@ -522,6 +522,10 @@ window free after it (`ChartViewport.replayRoom`), so a sale on the newest candl
 is drawn.
 The tool opens from a `ChoiceCell` on top of the chart tools (the cell of the chart types).
 
+On the Mac, the iPad and the unfolded Duo the bar takes the whole controls row, the day stands in the header after
+the price, and the chart opens on the last 90 candles (`Viewport.replay`). The rail shows what the bot held and had
+done by the minute (`ChartFacts`, the whole-screen chart's side column) and the symbols it traded that day.
+
 | Token | pt | Use |
 |---|---|---|
 | `railLeast` / `railHeight` | 60 / 34 | Least width of the day's bar, and the height of its touch area |
