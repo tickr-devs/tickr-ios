@@ -104,7 +104,7 @@ struct HomeView: View {
       guard let url = model.connection.url else { return }
       await dayModel.load(url)
     }
-    .task(id: followKey) {
+    .task(id: PriceFollowKey(model)) {
       guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
       await prices.follow(url)
     }
@@ -295,24 +295,10 @@ extension HomeView {
     return L10n.Home.dayResult(Money.signedUSD(result), stats.wins, stats.losses)
   }
 
-  /// Changes when the address, the session or the open positions change, restarting the reads.
-  fileprivate var followKey: FollowKey {
-    FollowKey(url: model.connection.url, day: model.status.map { WireDate(newYorkDateOf: $0.writtenAt.date) },
-      positions: model.status?.positions.map(\.symbol) ?? [])
-  }
-
   /// The recorded days are listed again for another bot and when a new day begins.
   fileprivate struct DaysKey: Hashable {
     let url: URL?
     let today: WireDate
-  }
-
-  fileprivate struct FollowKey: Hashable {
-    let url: URL?
-    let day: WireDate?
-    /// The open positions' symbols: a position opening or closing restarts the reads, a status
-    /// that only updates a position (its stop, its entry) does not, or a slow read never finished.
-    let positions: [String]
   }
 }
 
