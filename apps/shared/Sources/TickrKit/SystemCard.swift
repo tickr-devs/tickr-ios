@@ -7,10 +7,12 @@ import Foundation
 public enum SystemCard {
   public enum Health: Sendable, Hashable { case good, attention, danger, idle, unknown }
 
-  /// The Webull link: judged only while the bot runs (an old read is expected otherwise).
+  /// The Webull link: judged only while the bot runs (an old read is expected otherwise). A bot that
+  /// fell silent without saying "stopped" leaves the link unknown: its last read says nothing of now.
   public static func link(_ system: SystemV1) -> Health {
     switch system.brokerLink.state {
     case .unknown: return .unknown
+    case _ where system.botSilent: return .unknown
     case _ where !system.botRunning: return .idle
     case .fresh: return .good
     case .aging, .stale: return .attention
@@ -86,6 +88,9 @@ public enum SystemCard {
 public extension SystemV1 {
   /// Whether the bot runs now by a status that is not stale.
   var botRunning: Bool { botState == .running && !statusStale }
+  /// Whether the bot's status is old although its last one did not say that it stopped, as
+  /// `StatusResponseV1.silent`.
+  var botSilent: Bool { statusStale && botState != nil && botState != .stopped }
   var morningCheckCauseText: String? { ApiText.prose(morningCheckCauseCodes, text: morningCheckCause) }
   var trainingCauseText: String? { ApiText.prose(trainingCauseCodes, text: trainingCause) }
 }
