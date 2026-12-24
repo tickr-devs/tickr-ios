@@ -18,7 +18,7 @@ public enum ApiText {
 
   /// Why entries are blocked.
   public static func entryBlock(_ block: EntryBlock) -> String {
-    blockCause(block.cause, params: block.params) ?? block.text
+    block.stopsRefusedText ?? blockCause(block.cause, params: block.params) ?? block.text
   }
 
   /// An entry block's cause code (`EntryBlock.cause`: a block code or the fence that blocks) in
@@ -193,9 +193,15 @@ public enum BotEnvironment: String, Sendable {
     case .demo: L10n.environmentDemo
     }
   }
+
+  /// The side of paper | live this environment is on: the demo day trades no real money, so it is paper.
+  public var tradingMode: BotEnvironment { self == .production ? .production : .sandbox }
 }
 
 extension Fence {
   /// Separates a fence's kind from its key in `kind` ("foreign-position:EFGH").
   public static let keySeparator: Character = ":"
+
+  /// The kind without its key; nil for one the apps do not know.
+  var kindCase: FenceKind? { ApiText.fenceKindCase(String(kind.prefix { $0 != Self.keySeparator })) }
 }

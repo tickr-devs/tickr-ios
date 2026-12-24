@@ -223,11 +223,14 @@ struct AppModelTests {
   }
 
   /// The status fixture with the bot in `state`.
-  static func status(botState state: String, stale: Bool = false) throws -> Data {
+  static func status(
+    botState state: String, stale: Bool = false, edit: (inout [String: Any]) -> Void = { _ in }
+  ) throws -> Data {
     let data = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.json"))
     var response = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     var status = try #require(response["status"] as? [String: Any])
     status["bot_state"] = state
+    edit(&status)
     response["status"] = status
     response["stale"] = stale
     return try JSONSerialization.data(withJSONObject: response)
@@ -505,6 +508,26 @@ struct AppModelTests {
       await model.refreshStatus()
       #expect(model.unattendedPositions == expected, "\(state), stale \(stale)")
     }
+  }
+
+  @Test("A silent bot's commands are called off under cards that rest, not under a Start that works")
+  func commandsCalledOff() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    #expect(!model.saysCommandsAreOff, "a bot that is heard")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = try? Self.status(botState: "running", stale: true) }
+    await model.refreshStatus()
+    #expect(model.response?.silent == true)
+    #expect(model.botCards == .start)
+    #expect(!model.saysCommandsAreOff, "Start is offered and works")
+    // A stop on its way keeps the cards of a running bot, which rest.
+    model.desk.asking = .command(.stopBot)
+    #expect(model.botCards == .entriesAndStop)
+    #expect(model.saysCommandsAreOff)
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
+    for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
+    #expect(model.fetchError != nil)
+    #expect(!model.saysCommandsAreOff, "the connection banner says it")
   }
 
   @Test("Each command send carries its own idempotency key")
@@ -1055,6 +1078,23 @@ struct AppModelTests {
     #expect(!model.ornamentsMove(reduceMotion: false))
   }
 
+  @Test("Only a running bot free to buy waits for a setup: not one stopped, silent or closed for entries")
+  func emptyPositionsWaitForASetup() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    #expect(!model.waitsForSetup, "no status yet")
+    let cases = [("running", false, true), ("running", true, false), ("stopped", false, false), ("stopping", false, false),
+      ("starting", false, false), ("a-newer-state", false, false)]
+    for (state, stale, waits) in cases {
+      for blocked in [false, true] {
+        let body = try Self.status(botState: state, stale: stale) { if !blocked { $0["entry_block"] = NSNull() } }
+        RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
+        await model.refreshStatus()
+        #expect(model.runsNow == waits, "\(state), stale \(stale)")
+        #expect(model.waitsForSetup == (waits && !blocked), "\(state), stale \(stale), blocked \(blocked)")
+      }
+    }
+  }
+
   @Test("A click on the event strip opens the Overview at the event's journal line, once; leaving it ends the mark")
   func eventStripOpensTheJournal() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
@@ -1146,7 +1186,8 @@ struct AppModelTests {
   /// A kept sign-in with the bot, its tokens in memory, renewals through the stub network.
   static func signInHeld() async throws {
     let answer = try Wire.decoder().decode(SessionV1.self, from: Data(Self.sessionBody.utf8))
-    let session = BotSession(keychain: Keychain(items: HeldItems()), transport: RouteProtocol.session(), now: { Date() })
+    let session = BotSession(keychain: Keychain(items: HeldItems()), transport: RouteProtocol.session(),
+      keys: EnclaveKeys(), now: { Date() })
     #expect(await session.signedIn(answer))
     Container.shared.botSession.register { session }
   }

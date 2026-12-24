@@ -56,6 +56,50 @@ enum ScreenLayout: Equatable {
   }
 }
 
+/// What one set of screens hands to the other as the layout changes (a Duo folds or unfolds, an
+/// iPad window is resized), each side with its own names for it.
+struct CarriedPlaces: Equatable {
+  /// The iPhone screens' tab, shown day (nil: today) and symbol.
+  var tab: AppTab
+  var tabDay: WireDate?
+  var tabSymbol: String?
+  /// The Mac screens' section, shown day and chart symbol (empty: none picked yet).
+  var section: AppSection
+  var sectionDay: WireDate?
+  var sectionSymbol: String
+  /// Open in either: Settings, the Symbols screen, a closed trade.
+  var settingsShown: Bool
+  var symbolsTab: SymbolsTab?
+  var trade: OpenPlaces.TradeKey?
+
+  /// The same once `layout` shows: its own side set from the other's, and closed what it has no
+  /// place for.
+  func carried(to layout: ScreenLayout) -> CarriedPlaces {
+    var next = self
+    switch layout {
+    case .regular:
+      // A section the tab stands for as well (Risk for Home) is kept.
+      if AppTab(section) != tab { next.section = AppSection(tab) }
+      if let tabSymbol { next.sectionSymbol = tabSymbol }
+      next.sectionDay = tabDay
+      // Pushed on Home behind another tab, Settings closes rather than cover the section shown.
+      if tab != .home { next.settingsShown = false }
+    case .compact:
+      // The iPhone's Settings is pushed on Home, alone.
+      if settingsShown {
+        next.section = .overview
+        next.symbolsTab = nil
+      }
+      // A trade is open on its own screen only, never later on another visit to it.
+      if next.section != .trades { next.trade = nil }
+      if AppSection(tab) != next.section { next.tab = AppTab(next.section) }
+      next.tabDay = sectionDay
+      if !sectionSymbol.isEmpty { next.tabSymbol = sectionSymbol }
+    }
+    return next
+  }
+}
+
 /// The app's root: the iPhone screens or the Mac screens by `ScreenLayout`, with what both need
 /// (pairing links, notices). Only the layout shown reads the bot, and only while the app is in
 /// front: the bot never depends on the phone or the iPad.
@@ -68,8 +112,8 @@ struct AdaptiveRoot: View {
   /// wordmark until it has landed.
   @Environment(\.risesHeld) private var risesHeld
   @Environment(\.launchMarkHeld) private var markHeld
-  @State private var showsSettings = false
   @State private var tour = Container.shared.tour()
+  @State private var places = Container.shared.openPlaces()
   /// The window's size, which tells an unfolded iPhone Duo in landscape from a Pro Max.
   @State private var window: CGSize = .zero
   /// Where the shown tab bar starts, for the notice to float above it (`TickrTabBar`).
@@ -79,6 +123,8 @@ struct AdaptiveRoot: View {
   /// The Mac screens' section, kept while the iPhone screens show so that a round trip (fold and
   /// unfold) returns to it, unless a tab was picked meanwhile.
   @State private var section: AppSection = .overview
+  /// The Mac screens' shown day (nil: today), carried between the layouts like the section.
+  @State private var day: WireDate?
   /// The Mac screens' chart symbol; the iPhone screens keep theirs in the model.
   @AppStorage(RegularScreens.chartSymbolKey) private var regularSymbol = ""
 
@@ -97,23 +143,19 @@ struct AdaptiveRoot: View {
       case .regular:
         if let url = model.connection.url {
           RegularScreens(
-            endpoint: model.connection.endpoint(for: url), section: $section, active: active,
+            endpoint: model.connection.endpoint(for: url), section: $section, day: $day, active: active,
             opening: (flying: !risesHeld, landed: !markHeld),
             markMoved: { centre in
               model.homeMarkCentre = centre
               model.homeMarkHeight = Tokens.Size.wordmark
             },
             ownerCheck: (name: Biometrics.name, ask: { title in await Self.confirmOwner(title) }),
-            settings: { showsSettings = true })
-          .sheet(isPresented: $showsSettings) {
-            NavigationStack { SettingsView().pushedScreen() }
+            settings: { model.settingsShown = true })
+          .sheet(isPresented: settingsSheet) {
+            NavigationStack { SettingsView(over: section).pushedScreen() }
               // The tour's Settings tips over the sheet, which covers the screens' own host.
               .tourHost(.settings)
               .tourRegularScreens()
-          }
-          // The tour's Settings tips open the sheet, and the tips after them close it.
-          .onChange(of: tour.screen == .settings) { _, inSettings in
-            showsSettings = inSettings
           }
         }
       }
@@ -139,24 +181,46 @@ struct AdaptiveRoot: View {
     // shown (the Mac's screens step between days with arrows).
     .tourHost(layout == .regular ? .screens : .everywhere)
     .tourRegularScreens(layout == .regular)
+    // The tour's Settings tips open Settings in either layout, and the tips after them close it.
+    .onChange(of: tour.screen == .settings) { _, inSettings in model.settingsShown = inSettings }
+    // One screen across the two layouts: folding or unfolding a Duo, or resizing an iPad window,
+    // keeps the section, the shown day, the chart's symbol and an open Settings.
+    // So do the open calendar, Symbols screen and trade (`OpenPlaces`).
+    .onChange(of: layout, initial: true) { _, new in
+      places.layout = new == .regular ? .wide : .phone
+      carry(to: new)
+    }
     // The iPhone screens' model reads the bot only while its screens are shown and the app is in
     // front (`RegularScreens` does the same for its own): the iPhone screens, or the Settings
     // sheet over the Mac screens, which is the iPhone's Settings and reads this model.
-    // One screen across the two layouts: folding or unfolding a Duo, or resizing an iPad window,
-    // keeps the section and the chart's symbol shown.
-    .onChange(of: layout, initial: true) { _, new in
-      switch new {
-      case .regular:
-        if AppTab(section) != model.selectedTab { section = AppSection(model.selectedTab) }
-        if let symbol = model.selectedSymbol { regularSymbol = symbol }
-      case .compact:
-        if AppSection(model.selectedTab) != section { model.selectedTab = AppTab(section) }
-        if !regularSymbol.isEmpty { model.selectedSymbol = regularSymbol }
-      }
-    }
-    .onChange(of: layout.readsAppModel(active: active, settingsShown: showsSettings), initial: true) { _, on in
+    .onChange(of: layout.readsAppModel(active: active, settingsShown: model.settingsShown), initial: true) { _, on in
       if on { model.start() } else { model.stop() }
     }
+  }
+
+  /// Hands what is open to the screens of `layout` (`CarriedPlaces`).
+  private func carry(to layout: ScreenLayout) {
+    let next = CarriedPlaces(
+      tab: model.selectedTab, tabDay: model.selectedDay, tabSymbol: model.selectedSymbol,
+      section: section, sectionDay: day, sectionSymbol: regularSymbol,
+      settingsShown: model.settingsShown, symbolsTab: places.symbolsTab, trade: places.trade
+    ).carried(to: layout)
+    section = next.section
+    day = next.sectionDay
+    regularSymbol = next.sectionSymbol
+    model.settingsShown = next.settingsShown
+    places.symbolsTab = next.symbolsTab
+    places.trade = next.trade
+    // Setting the tab marks a ticker's line as seen, so only a change of it is set.
+    if model.selectedTab != next.tab { model.selectedTab = next.tab }
+    model.selectedDay = next.tabDay
+    model.selectedSymbol = next.tabSymbol
+  }
+
+  /// Settings as the Mac screens' sheet. Leaving their layout takes the sheet away without closing
+  /// Settings, which the iPhone screens then show on Home.
+  private var settingsSheet: Binding<Bool> {
+    Binding(get: { model.settingsShown }, set: { if layout == .regular { model.settingsShown = $0 } })
   }
 
   /// Face ID or the passcode for a command from the Mac screens, which ask only where the iPhone
@@ -187,5 +251,12 @@ extension AppTab {
     case .trades: self = .activity
     case .lab: self = .lab
     }
+  }
+}
+
+extension SettingsView {
+  /// The iPad's sheet over `section`, whichever it is: its back button names what it uncovers.
+  init(over section: AppSection) {
+    self.init(back: section.title)
   }
 }

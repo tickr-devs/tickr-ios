@@ -20,6 +20,8 @@ public struct TradingDayPicker: View {
   let today: WireDate
   let next: WireDate?
   let pick: @MainActor (WireDate?) -> Void
+  /// Told each day marked in the grid, before Show this day.
+  let mark: @MainActor (WireDate) -> Void
   /// In a popover (`TradingDaysPopover`): the iPad's popover has its own dismissing pan, which takes
   /// a sideways drag before any gesture of the calendar, so the month never turned and the popover
   /// could close. While a finger is on the month that pan is switched off and the swipe goes first;
@@ -35,10 +37,12 @@ public struct TradingDayPicker: View {
   @State private var chosen: WireDate
 
   /// `shown` the day shown now (today when live); `next` the day of the bot's next run by its
-  /// schedule; `pick` shows a day (nil: today, live); `swipeFirst` in a popover.
+  /// schedule; `marked` the day the calendar opens on where it was open before in another layout;
+  /// `pick` shows a day (nil: today, live); `swipeFirst` in a popover.
   public init(
     days: [DaySummary], today: WireDate, shown: WireDate, next: WireDate?, swipeFirst: Bool = false,
-    only: Set<WireDate>? = nil, pick: @escaping @MainActor (WireDate?) -> Void
+    only: Set<WireDate>? = nil, marked: WireDate? = nil, mark: @escaping @MainActor (WireDate) -> Void = { _ in },
+    pick: @escaping @MainActor (WireDate?) -> Void
   ) {
     self.swipeFirst = swipeFirst
     self.only = only
@@ -46,8 +50,9 @@ public struct TradingDayPicker: View {
     self.today = today
     self.next = next
     self.pick = pick
-    _month = State(initialValue: DayCalendar.Month(shown))
-    _chosen = State(initialValue: shown)
+    self.mark = mark
+    _month = State(initialValue: DayCalendar.Month(marked ?? shown))
+    _chosen = State(initialValue: marked ?? shown)
   }
 
   private var months: [DayCalendar.Month] {
@@ -85,6 +90,7 @@ public struct TradingDayPicker: View {
     .interactiveDismissDisabled(touching)
     .animation(Tokens.Motion.standard, value: month)
     .sensoryFeedback(.selection, trigger: chosen)
+    .onChange(of: chosen) { _, day in mark(day) }
     #if os(macOS)
     // On the Mac ← → move between the days that can be picked and Return shows the one moved to.
     .focusable()

@@ -209,6 +209,10 @@ public final class AppModel {
   /// Settings is open.
   public private(set) var brokerAccounts: BrokerAccountsV1?
   public private(set) var brokerAccountsError: String?
+  /// The checks before live trading (GET /readiness), read while Settings is on screen.
+  public private(set) var readiness: ReadinessV1?
+  /// Why the checks could not be read, if they could not.
+  public private(set) var readinessError: String?
   /// The Settings tab a press elsewhere asked the Settings window to show (the headline's "Choose
   /// one in Settings ›" asks for General, where the broker account card is); nil once shown.
   var settingsTabRequest: SettingsTab?
@@ -269,9 +273,14 @@ public final class AppModel {
   }
   /// The Symbols screen's tab while it is open over the Overview (a funnel stage or "Show all"
   /// of the fast movers opened it); nil shows the Overview itself.
+  /// Kept by `OpenPlaces`, so a fold of the Duo keeps it open.
   var symbolsTab: SymbolsTab? {
-    // The Symbols screen over the Overview ends the mark of a clicked journal line.
-    didSet { if symbolsTab != nil { clearJournalFocus() } }
+    get { places.symbolsTab }
+    set {
+      places.symbolsTab = newValue
+      // The Symbols screen over the Overview ends the mark of a clicked journal line.
+      if newValue != nil { clearJournalFocus() }
+    }
   }
   /// Whether this launch's opening animation (BrandOpening) has played: once per launch, not on
   /// reopening the window.
@@ -392,6 +401,7 @@ public final class AppModel {
   /// the app's one store (`CommandKeyStore`): on iPad the iPhone screens' model sends from the
   /// same keys, so a press after a lost send is never a second send under a new key.
   @ObservationIgnored @Injected(\.commandKeys) private var keyStore
+  @ObservationIgnored @Injected(\.openPlaces) private var places
   private var keys: CommandKeys {
     get { keyStore.keys }
     set { keyStore.keys = newValue }
@@ -480,6 +490,10 @@ public final class AppModel {
 
   /// The live day, with a status the app can trust (read without error and not stale).
   public var isCurrent: Bool { isLive && standingStatus != nil }
+  /// The status is of now and says the bot runs: a state this app does not know is not one.
+  var runsNow: Bool { isCurrent && status?.botState == .running }
+  /// The bot runs and may buy: only then an empty list of positions waits for a setup.
+  public var waitsForSetup: Bool { runsNow && status?.entryBlock == nil }
 
   /// Today's trading as the Trades calendar's today tile marks it: a change (a trade closed, a
   /// position opened or closed) is one pulse of the tile; nil without a status.
@@ -560,6 +574,11 @@ public final class AppModel {
     return dayDocument?.trades ?? []
   }
 
+  /// What each closed trade of the shown day made, for the journal's sales.
+  public var shownSales: [Board.SaleResult] {
+    isLive ? Board.sales(today: status?.tradesToday, recorded: nil) : Board.sales(today: nil, recorded: shownTrades)
+  }
+
   /// The shown day's document (its closed trades and its recorded symbols) was not read yet: an
   /// empty list then says nothing about the day, so no card calls the day empty.
   var dayUnread: Bool { isLive ? todayDocument == nil : dayDocument == nil }
@@ -585,9 +604,19 @@ public final class AppModel {
   /// live bid, else a fresh bar's close) on top of the closed trades (`Board.todayResult`). Nil
   /// before a status and while any row has no current price ("—", never the closed trades alone).
   public var todayTotal: Decimal? {
+    todayResultParts?.total
+  }
+
+  /// Today's result in its two parts, whatever day is picked; nil as `todayTotal`.
+  var todayResultParts: Board.DayParts? {
     guard let status else { return nil }
     let open = rows(status).reduce(into: [String: Decimal]()) { found, row in found[row.id] = row.unrealized }
-    return Board.todayResult(status, open: open)
+    return Board.todayParts(status, open: open)
+  }
+
+  /// What stands in for `todayResultParts` while it waits for prices (`Board.todayPartsWaiting`).
+  var todayWaitingParts: Board.DayParts? {
+    status.map { Board.todayPartsWaiting($0, sample: Decimal(SkeletonSample.price)) }
   }
 
   /// The shown day's result as Today shows it: `todayTotal` live (nil until every open position
@@ -599,10 +628,7 @@ public final class AppModel {
   /// Today's result in its two parts for the Today ring (board PTodayRing): nil before a status
   /// and while any open position has no current price; a recorded day's closed trades only.
   public var shownDayParts: Board.DayParts? {
-    guard isLive else { return Board.DayParts(closed: shownResult, open: 0) }
-    guard let status else { return nil }
-    let open = rows(status).reduce(into: [String: Decimal]()) { found, row in found[row.id] = row.unrealized }
-    return Board.todayParts(status, open: open)
+    isLive ? todayResultParts : Board.DayParts(closed: shownResult, open: 0)
   }
 
   /// The shown result does not count the broker's fees yet: today before the bot has read every
@@ -901,6 +927,8 @@ public final class AppModel {
     account = nil
     brokerAccounts = nil
     brokerAccountsError = nil
+    readiness = nil
+    readinessError = nil
     jobs = nil
     jobsError = nil
     jobsReadDay = nil
@@ -1263,6 +1291,34 @@ public final class AppModel {
       // failure is said on the card.
       brokerAccounts = nil
       brokerAccountsError = BrokerAccountCard.notServed(error) ? nil : Self.describe(error) ?? brokerAccountsError
+    }
+  }
+
+  /// Reads the checks before live trading; a failed read clears them, so an old "ready" never
+  /// reads as current.
+  public func refreshReadiness() async {
+    let asked = link
+    do {
+      let read = try await client.readiness()
+      guard asked == link else { return }
+      readiness = read
+      readinessError = nil
+    } catch is CancellationError {
+      return
+    } catch {
+      guard asked == link else { return }
+      // A bot without the route (an older bot, the demo day) has no checks to show.
+      readiness = nil
+      readinessError = ReadinessCard.notServed(error) ? nil : Self.describe(error) ?? readinessError
+    }
+  }
+
+  /// Reads the checks before live trading until cancelled, while Settings shows them: an answer is
+  /// about today, so one read when Settings opened would soon be an old one.
+  public func followReadiness() async {
+    while !Task.isCancelled {
+      await refreshReadiness()
+      try? await Task.sleep(for: .seconds(ReadinessCard.readSeconds))
     }
   }
 
@@ -1746,6 +1802,12 @@ public final class AppModel {
     desk.cards(response, sending: inFlight, starting: botStarting, canStart: isLive && canStartBot)
   }
 
+  /// Whether Overview's Bot card says that commands are off while the bot is silent. Only under
+  /// cards that rest: Start works then. Not while the link is down: the connection banner says it.
+  var saysCommandsAreOff: Bool {
+    isLive && response?.silent == true && fetchError == nil && botCards != .start
+  }
+
   /// Where a command's card stands that is no `BotAction` (the broker account's hold card), as
   /// `phase(_:)`.
   func phase(of command: OperatorCommand) -> ActionCard.Phase {
@@ -1781,9 +1843,9 @@ public final class AppModel {
 
   /// A card's consequence line, followed by the owner's check where this device asks one after
   /// the hold ("… · then Touch ID").
-  func cardLine(_ line: LocalizedStringResource, for command: OperatorCommand?) -> LocalizedStringResource {
+  func cardLine(_ line: String, for command: OperatorCommand?) -> String {
     guard let ownerName, Self.needsOwner(command, live: tradesLive) else { return line }
-    return CommandCardText.thenBiometry(String(localized: line), ownerName)
+    return String(localized: CommandCardText.thenBiometry(line, ownerName))
   }
 
   /// Closes `question` unanswered (Cancel or Escape); a newer question stays.
@@ -1957,7 +2019,7 @@ public final class AppModel {
   private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) {
     for trade in PositionCloseV1.finished(previous: previous, fresh: fresh) {
       let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
-        Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value))))
+        Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive)))
       soldNotice = notice
       Task {
         try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))

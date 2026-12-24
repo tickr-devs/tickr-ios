@@ -19,6 +19,10 @@ public enum SystemText {
   public static var unknown: LocalizedStringResource {
     LocalizedStringResource("kit.system.unknown", defaultValue: "Unknown", bundle: bundle)
   }
+  /// The morning check while the bot has recorded none.
+  public static var notRunYet: LocalizedStringResource {
+    LocalizedStringResource("kit.system.notRunYet", defaultValue: "Not run yet", bundle: bundle)
+  }
   /// The card could not be read.
   public static var readFailed: LocalizedStringResource {
     LocalizedStringResource("kit.system.readFailed", defaultValue: "System state could not be read", bundle: bundle)

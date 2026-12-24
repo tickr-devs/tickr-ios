@@ -20,10 +20,7 @@ public enum SystemCard {
   /// The latest preflight: a result of an earlier day is history (idle), today's says whether
   /// the bot could start.
   public static func morningCheck(_ system: SystemV1) -> Health {
-    guard let check = system.morningCheck else {
-      return system.morningCheckCauseCodes.contains { $0.code == ProseReason.noPreflightRecord.rawValue }
-        ? .idle : .unknown
-    }
+    guard let check = system.morningCheck else { return notRunYet(system) ? .idle : .unknown }
     guard check.day == today(system) else { return .idle }
     switch check.outcome {
     case .ready: return .good
@@ -31,6 +28,12 @@ public enum SystemCard {
     case .configInvalid: return .danger
     case .failed: return check.blocksStart ? .danger : .attention
     }
+  }
+
+  /// No morning check has run yet, rather than one that cannot be read.
+  public static func notRunYet(_ system: SystemV1) -> Bool {
+    system.morningCheck == nil
+      && system.morningCheckCauseCodes.contains { $0.code == ProseReason.noPreflightRecord.rawValue }
   }
 
   /// Model training: nothing reporting is idle, a failed job needs a look.
