@@ -872,12 +872,13 @@ private struct DayTrades: View {
 
   /// The open position: when it filled, what was bought and its stop in the stop's state colour.
   private func openRow(_ position: Position) -> some View {
-    let state = position.stop.state
+    let state = app.status?.coverState(position) ?? position.stop.state
     var line = AttributedString(String(localized: ChartText.bought(position.quantity.text,
       Money.price(position.entryPrice.value))))
     line.swiftUI.foregroundColor = Palette.textSecondary
     var stop = AttributedString(Format.separator + String(localized: L10n.Activity.stopDetail(
-      position.stop.price.map { Money.price($0.value) } ?? Format.missing, Board.stopStateTitle(state))))
+      position.stop.price.map { Money.price($0.value) } ?? Format.missing,
+      app.status?.coverTitle(position) ?? Board.stopStateTitle(state))))
     stop.swiftUI.foregroundColor = state.tone.text
     return row(time: (position.entry.filledAt ?? position.openedAt).date, what: line + stop) {
       Text(ChartText.openResult)

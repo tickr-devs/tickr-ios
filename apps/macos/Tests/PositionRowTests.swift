@@ -56,7 +56,20 @@ struct PositionRowTests {
     let read = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: response))
     let position = try #require(read.status?.positions.first)
     let row = PositionRow(position: position, lastBarClose: nil, lastBarAt: Date(), closes: [])
-    return String(localized: OpenLine.text(row))
+    return String(localized: OpenLine.text(row, stopTitle: AppModel.stopTitle(position, in: read.status)))
+  }
+
+  @Test("A position the bot is selling reads Closing in place of its missing stop; a stuck close names the stop", arguments: [
+    ("status-response-v1.close-selling.json", true), ("status-response-v1.close-refused.json", false),
+    ("status-response-v1.json", false),
+  ])
+  @MainActor
+  func stopTitle(sample: String, closing: Bool) throws {
+    let status = try #require(try fixture(StatusResponseV1.self, sample).status)
+    let position = try #require(status.positions.first)
+    #expect(AppModel.stopTitle(position, in: status)
+      == (closing ? String(localized: CloseStepText.closing) : position.stop.state.title))
+    #expect(AppModel.stopTitle(position, in: nil) == position.stop.state.title)
   }
 }
 

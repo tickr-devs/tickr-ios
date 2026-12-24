@@ -13,6 +13,7 @@ struct CloseCoverTests {
     #expect(status.isClosing("ABCD"))
     #expect(status.isCovered(position))
     #expect(status.coverState(position) == .pending)
+    #expect(status.coverTitle(position) == String(localized: L10n.stateClosing))
     let headline = Headline.make(response: response, readFailed: false)
     #expect(headline.severity == .attention)
     #expect(headline.text == String(localized: L10n.headlineClosing("ABCD")))
@@ -138,6 +139,7 @@ struct CloseCoverTests {
     #expect(!status.isClosing("ABCD"))
     let position = try #require(status.positions.first)
     #expect(status.coverState(position) == position.stop.state)
+    #expect(status.coverTitle(position) == Board.stopStateTitle(position.stop.state))
   }
 
   @Test("The notice of a finished sale says Today only while a past day is on screen")

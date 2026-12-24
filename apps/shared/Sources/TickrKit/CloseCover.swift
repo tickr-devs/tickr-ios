@@ -67,6 +67,7 @@ extension StatusV1 {
     let held = mismatch(of: position.symbol)?.brokerHoldsNone != true
     return bare && held && !isClosing(position.symbol) ? nil : close
   }
+
   /// The positions an alarm has to name: not looked after, and not only waiting for the broker to
   /// confirm a new stop.
   public var withoutStop: [Position] { positions.filter { !isCovered($0) && !stopIsOnItsWay($0) } }
@@ -75,6 +76,12 @@ extension StatusV1 {
   /// selling counts as pending (amber, under way), never as a missing stop.
   public func coverState(_ position: Position) -> StopState {
     isClosing(position.symbol) ? .pending : position.stop.state
+  }
+
+  /// `coverState` in a sentence: "closing" while the bot sells the position, else its stop's state.
+  public func coverTitle(_ position: Position) -> String {
+    isClosing(position.symbol) ? String(localized: L10n.stateClosing)
+      : Board.stopStateTitle(position.stop.state)
   }
 
   /// How the open positions stand with their stops, for a row that counts those under one.

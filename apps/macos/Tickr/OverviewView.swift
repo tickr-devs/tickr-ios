@@ -1066,6 +1066,7 @@ private struct PositionsCard: View {
 
 /// A position's tab on the Positions card: its symbol and open result, outlined when shown.
 private struct PositionTab: View {
+  @Environment(AppModel.self) private var model
   let row: PositionRow
   let selected: Bool
   /// Whether the open result is written beside the symbol; without it the symbol takes its colour.
@@ -1075,7 +1076,7 @@ private struct PositionTab: View {
   var body: some View {
     Button(action: action) {
       HStack(spacing: Tokens.Space.xs) {
-        StopDot(row.position.stop.state)
+        StopDot(model.status?.coverState(row.position) ?? row.position.stop.state)
         if showsResult || row.unrealized == nil {
           SymbolText(row.position.symbol).foregroundStyle(Palette.textPrimary)
         } else if let value = row.unrealized {
@@ -1090,7 +1091,7 @@ private struct PositionTab: View {
     .buttonStyle(.chip(selected: selected))
     // The dot's state in words, as the iPhone's position tab says it; the result too, which the
     // narrow tab may not write.
-    .accessibilityValue(Text(verbatim: [Board.stopStateTitle(row.position.stop.state),
+    .accessibilityValue(Text(verbatim: [model.status?.coverTitle(row.position) ?? Board.stopStateTitle(row.position.stop.state),
       row.unrealized.map(Money.signedUSD)].compactMap { $0 }.joined(separator: Format.itemSeparator)))
     .tip(Text(verbatim: row.unrealized.map(Money.signedUSD) ?? row.position.symbol))
   }
@@ -1320,6 +1321,15 @@ private struct PositionDetail: View {
       .fixedSize(horizontal: false, vertical: true)
     }
     .accessibilityElement(children: .combine)
+  }
+}
+
+extension AppModel {
+  /// `StopState.title` of a position's stop, or "Closing" while the bot sells the position.
+  func stopTitle(_ position: Position) -> String { Self.stopTitle(position, in: status) }
+
+  static func stopTitle(_ position: Position, in status: StatusV1?) -> String {
+    status?.isClosing(position.symbol) == true ? String(localized: CloseStepText.closing) : position.stop.state.title
   }
 }
 
