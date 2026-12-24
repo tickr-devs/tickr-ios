@@ -313,7 +313,8 @@ struct BotCommandCard: View {
       return (CommandCardText.resumeTitle, CommandCardText.resumeDone,
         model.cardLine(CommandCardText.resumeLine, for: action.command))
     case .stopBot:
-      return (CommandCardText.stopTitle, CommandCardText.stopDone, CommandCardText.stopLine)
+      return (CommandCardText.stopTitle, CommandCardText.stopDone,
+        CommandCardText.stopLine(open: model.status?.positions.count ?? 0))
     case .flatten(let symbol):
       let quantity = model.positions.first { $0.position.symbol == symbol }?.position.quantity.text ?? Format.missing
       return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol), CommandCardText.closeLine(quantity))
@@ -376,7 +377,8 @@ struct BotCommandButton: View {
   }
 }
 
-/// Shows the bot command questions asked in `place` (`AppModel.confirming`) as standard alerts.
+/// Shows the bot command questions asked in `place` (`AppModel.confirming`) as standard alerts, and
+/// what happens to the open positions as a sheet of action cards (`StopChoiceSheet`).
 /// Put on a view that lives as long as its window, never on the buttons: SwiftUI rebuilds the
 /// buttons' cards as the layout changes, and a question attached to them closed with them.
 private struct BotCommandQuestions: ViewModifier {
@@ -401,16 +403,9 @@ private struct BotCommandQuestions: ViewModifier {
         // swallow a real command unnoticed.
         Text(BotControls.confirmation(asked.action.explanation, demo: model.demoDay))
       }
-      // Stop bot with positions open (boards Main, MainNarrow): three buttons, Escape cancels.
-      .alert(Text(verbatim: choice.map { StopChoice.title($0.stop) } ?? ""), isPresented: Binding(get: { choice != nil },
-        set: { _ in }), presenting: choice) { asked in
-        Button(role: .destructive) { model.accept(asked, mode: .closeAndStop) } label: { Text(StopText.closeAndStop) }
-          .accessibilityIdentifier(StopChoice.closeAndStopID)
-        Button { model.accept(asked, mode: .leaveOpen) } label: { Text(StopText.leaveOpen) }
-          .accessibilityIdentifier(StopChoice.leaveOpenID)
-        Button(String(localized: L10n.Common.cancel), role: .cancel) { model.withdraw(asked) }
-      } message: { asked in
-        Text(BotControls.confirmation(StopChoice.explanation(asked.stop), demo: model.demoDay))
+      // Closed by its answers and Cancel; a sheet swiped away (iPad) is a Cancel too.
+      .sheet(item: Binding(get: { choice }, set: { if $0 == nil, let choice { model.withdraw(choice) } })) { asked in
+        StopChoiceSheet(question: asked)
       }
       // A question lives only while its window or panel does: closed, or opened anew, it holds no
       // question from before (a question never reappears without a new press).
@@ -449,6 +444,7 @@ extension AppModel {
   /// The slots in use of `limit`, a working entry holding one as the engine counts it, with how
   /// many are pending: "2 of 3 · 1 pending".
   func slotsText(_ limit: Int) -> String {
+    guard dayKnown else { return Format.missing }
     guard isLive, let status else { return String(localized: L10n.Common.countOf(positions.count, limit)) }
     return Slots.withPending(String(localized: L10n.Common.countOf(Slots.used(status), limit)), status)
   }

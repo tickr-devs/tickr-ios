@@ -55,6 +55,7 @@ jobs:
         env:
           RUN_ID: ${{ github.event.workflow_run.id }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          EVENT: ${{ github.event.workflow_run.event }}
         run: |
           jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100")
           # `waiting`: a macOS job that ended without a step. The queue's two result jobs only repeat
@@ -68,6 +69,9 @@ jobs:
           waiting=$(jq -r "$rules | select(waiting) | .id" <<< "$jobs")
           others=$(jq -r "$rules | select((passed or waiting or result) | not) | .name" <<< "$jobs")
           answer=false
+          # Both checks passed without this machine: Xcode Cloud answered, or a later entry's build.
+          unanswered=$(jq -r "$rules | select(result and (passed | not)) | .name" <<< "$jobs")
+          if [ "$EVENT" = merge_group ] && [ -z "$unanswered" ]; then waiting=; fi
           if [ -n "$waiting" ] && [ -z "$others" ]; then
             answer=true
             for job in $waiting; do
@@ -80,7 +84,10 @@ jobs:
   timed-out:
     # Did the queue's limit take the entry out because its macOS job waited for a machine: it still
     # waits, or it has had one for less time than a build may take and nothing in it failed. A job
-    # that has run longer is final: its build or tests used up the time.
+    # that has run longer is final: its build or tests used up the time. An entry that still waited
+    # for the build of an entry behind it goes back too: its `plan` runs, or has just ended because
+    # the entry left the queue, and no build of its own began. One whose own build failed, here or in
+    # Xcode Cloud (job `mac`), stays out.
     if: ${{ github.event.action == 'dequeued' && github.event.reason == 'CI_TIMEOUT' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -106,11 +113,15 @@ jobs:
           if [ -z "$run" ]; then echo "#$PR has no queue run"; exit 0; fi
           id=$(jq -r .id <<< "$run")
           waiting=$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" \
-            | jq --argjson most "$MOST_BUILD_MINUTES" 'any(.jobs[] | select(.name == "apps");
+            | jq --argjson most "$MOST_BUILD_MINUTES" '
+              (any(.jobs[]; .name == "mac" and .conclusion == "failure") | not) and (
+                (any(.jobs[]; .name == "plan" and (.status != "completed" or .conclusion == "success"))
+                  and (any(.jobs[]; .name == "apps" and .conclusion != "skipped") | not))
+              or any(.jobs[] | select(.name == "apps");
                 (.status == "queued" and (.steps | length) == 0)
                 or ((.status == "in_progress" or .conclusion == "cancelled")
                   and (any(.steps[]; .conclusion == "failure") | not)
-                  and ((.completed_at // (now | todate)) | fromdate) - (.started_at | fromdate) < $most * 60))')
+                  and ((.completed_at // (now | todate)) | fromdate) - (.started_at | fromdate) < $most * 60)))')
           echo "#$PR, run $id: out of time because of the wait for a machine: $waiting"
           jq -r --arg waiting "$waiting" '"waiting=\($waiting)", "run=\(.id)", "branch=\(.head_branch)",
             "created=\(.created_at)"' <<< "$run" >> "$GITHUB_OUTPUT"
