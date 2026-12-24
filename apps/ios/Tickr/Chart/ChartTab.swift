@@ -66,6 +66,8 @@ struct ChartTab: View {
       // A strip's height would come out of the whole-screen chart, which never needs it: it fits.
       .scrollEdgeHints(strip: !full)
       .scrollContentBackground(.hidden)
+      // A turn's new size is taken at once, not animated (see the end of `body`).
+      .transaction(value: room.size) { $0.animation = nil }
     }
     .safeAreaInset(edge: .trailing, spacing: .zero) {
       if full {
@@ -152,6 +154,11 @@ struct ChartTab: View {
       else { return }
       Task { await chart.loadOlder(url) }
     }
+    // The system turns the screen; the layout inside it is the new one from the first frame.
+    // Animated with the turn, the chart travelled between its two heights while the bars already
+    // stood in their places: over the candles one way, beside an empty third of the screen the
+    // other way, and the chart was drawn again for every size between.
+    .transaction(value: full) { $0.animation = nil }
   }
 
   /// One layout from the first read on (no jerky loaders): the bar, the symbol
