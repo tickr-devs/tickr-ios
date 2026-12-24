@@ -557,10 +557,13 @@ private struct ReconciliationCard: View {
     } else {
       check(nil, Text(model.accountError == nil ? L10n.Risk.accountReading : L10n.Risk.accountUnavailable))
     }
-    if let status = model.status, !status.positions.isEmpty {
-      let covered = status.positions.filter { $0.stop.state.isProtected }.count
-      let all = covered == status.positions.count
-      check(all && !botHeard ? nil : all, Text(L10n.Risk.stopsCover(covered, status.positions.count)))
+    if let stops = model.status?.stopsCheck {
+      let text = Text(L10n.Risk.stopsCover(stops.covered, stops.total))
+      switch stops.mark {
+      case .passed: check(botHeard ? true : nil, text)
+      case .underWay: check(nil, text, waiting: Palette.warningText)
+      case .failed: check(false, text)
+      }
     }
     HStack(spacing: Tokens.Space.s) {
       glyph(Self.clockSymbol, color: Palette.infoText)
@@ -574,13 +577,14 @@ private struct ReconciliationCard: View {
     .foregroundStyle(Palette.textTertiary)
   }
 
-  /// A check row: a green tick, a red cross, or a grey clock while unknown.
-  private func check(_ passed: Bool?, _ text: Text) -> some View {
+  /// A check row: a green tick, a red cross, or a clock while neither, grey unless `waiting` says
+  /// something is under way.
+  private func check(_ passed: Bool?, _ text: Text, waiting: Color = Palette.textQuaternary) -> some View {
     HStack(spacing: Tokens.Space.s) {
       switch passed {
       case true?: glyph(Self.checkSymbol, color: Palette.profitText)
       case false?: glyph(Self.crossSymbol, color: Palette.lossText)
-      case nil: glyph(Self.clockSymbol, color: Palette.textQuaternary)
+      case nil: glyph(Self.clockSymbol, color: waiting)
       }
       text
         .font(Tokens.Typography.callout)
