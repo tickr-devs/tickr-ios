@@ -27,6 +27,9 @@ struct CandleChart: View {
   @Binding var viewport: Viewport
   /// The candle under the pointer, shared with the screen's header readout and the explain card.
   let pointer: ChartPointer
+  /// The person's drawings on the symbol; handed on to their layer, never read here, so a line under
+  /// the finger does not redraw the candles.
+  let drawings: DrawingSession
   /// Turns a study pane off from its × (its chip under the chart turns off); nil draws no ×.
   var closePane: ((ChartPane) -> Void)?
 
@@ -581,6 +584,30 @@ struct CandleChart: View {
     let glyphs = marks.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
       + decisions.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
     return ChartMarkPlates(plates: trades + verdicts, columns: columns, glyphs: glyphs, proxy: proxy)
+  }
+
+  /// The drawings over the part of the plot on screen; nil without candles or room.
+  func drawingLayer(_ proxy: ChartProxy) -> some View {
+    GeometryReader { geometry in
+      if let plot = proxy.plotFrame.map({ geometry[$0] }) {
+        let frame = plot.intersection(CGRect(origin: .zero, size: geometry.size))
+        if !frame.isNull, let plane = plane(proxy, across: plot.minX - frame.minX, size: frame.size) {
+          DrawingLayer(session: drawings, plane: plane, scaleWidth: Self.axisLabelWidth + Tokens.Space.s)
+            .offset(x: frame.minX, y: frame.minY)
+        }
+      }
+    }
+  }
+
+  /// Where the candles stand in the visible part of the plot, which begins `across` points before it.
+  private func plane(_ proxy: ChartProxy, across: CGFloat, size: CGSize) -> ChartPlane? {
+    let index = visibleIndices.lowerBound
+    guard candles.indices.contains(index), plot.real.count == candles.count,
+      let start = proxy.position(forX: candles[index].start), let end = proxy.position(forX: candles[index].end)
+    else { return nil }
+    let step = Double(end - start)
+    return ChartPlane(candles: plot.real, origin: Double(across + (start + end) / 2) - Double(index) * step, step: step,
+      prices: priceScale, size: size)
   }
 
   /// Whether the decisions on screen are few enough to label.
@@ -1156,6 +1183,8 @@ struct CandleChart: View {
   private var pinch: some Gesture {
     MagnifyGesture()
       .onChanged { value in
+        // The first of the two fingers may have begun a drawing.
+        if pinchStart == nil, drawings.board.isHeld { drawings.board.cancel() }
         let start = pinchStart ?? viewport.shown(total: plot.slots) ?? Double(plot.slots)
         pinchStart = start
         viewport.show(start / value.magnification, total: plot.slots)
@@ -1241,17 +1270,22 @@ private struct SharedAxis: ViewModifier {
       .chartXSelection(value: chart.selection)
       #if os(macOS)
       // A click holds the crosshair on its candle; the next click lets it go.
-      .simultaneousGesture(TapGesture().onEnded { pointer.togglePin() })
+      .simultaneousGesture(TapGesture().onEnded {
+        if !chart.drawings.isOpen { pointer.togglePin() }
+      })
       #else
       // A touch screen has no pointer to rest on a candle: a tap selects the tapped candle and
       // holds the crosshair on it, the next tap lets it go. Dragging still scrolls the chart.
       .chartGesture { proxy in
         SpatialTapGesture().onEnded { tap in
+          guard !chart.drawings.isOpen else { return }
           proxy.selectXValue(at: tap.location.x)
           pointer.touch(in: pane, at: tap.location)
         }
       }
       #endif
+      // While drawing, a tap beside the drawings lets the selected one go.
+      .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded { chart.drawings.tap($0.location) })
       .onContinuousHover { phase in
         switch phase {
         case .active(let location): pointer.move(in: pane, to: location)
@@ -1264,6 +1298,7 @@ private struct SharedAxis: ViewModifier {
           AxisTags(tags: tags, proxy: proxy, botClockOffset: chart.botClockOffset)
           Crosshair(pointer: pointer, plot: chart.plot, pane: pane, showsTime: showsTime, proxy: proxy,
             marks: { chart.pointedMarks(pane, $0) })
+          if pane == .price { chart.drawingLayer(proxy) }
         }
       }
   }
@@ -1776,7 +1811,7 @@ extension Candle {
 extension CandleChart: @MainActor Equatable {
   static func == (lhs: CandleChart, rhs: CandleChart) -> Bool {
     lhs.plot.revision == rhs.plot.revision && lhs.plot.range == rhs.plot.range
-      && lhs.plot.starts == rhs.plot.starts && lhs.lines == rhs.lines && lhs.live == rhs.live
+      && lhs.drawings === rhs.drawings && lhs.plot.starts == rhs.plot.starts && lhs.lines == rhs.lines && lhs.live == rhs.live
       && lhs.viewport == rhs.viewport && lhs.closesAt == rhs.closesAt && lhs.botClockOffset == rhs.botClockOffset
       && lhs.marks.map(\.key) == rhs.marks.map(\.key)
       && lhs.levels.map(\.key) == rhs.levels.map(\.key)
