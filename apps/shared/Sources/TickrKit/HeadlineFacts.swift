@@ -75,10 +75,11 @@ public struct SessionCountdown: Equatable, Sendable {
   }
 }
 
-/// Whether the bot may enter, as the badge beside the headline says it: the operator's entry stop
-/// first (entries paused), then the trading gate (open or closed).
+/// Whether the bot may enter now, as the badge beside the headline says it: the operator's entry
+/// stop first (entries paused), then a trading gate closed in config, then the bot's own block: one
+/// that needs a look (blocked) or an ordinary one that passes by itself (no new entries).
 public enum EntryGate: Equatable, Sendable {
-  case open, paused, closed
+  case open, waiting, paused, blocked, closed
 
   /// The gate of `status`; nil without a status, and under an alarm headline, which takes the
   /// whole row and says what is wrong itself, and while the bot starts.
@@ -88,14 +89,17 @@ public enum EntryGate: Equatable, Sendable {
     // A starting bot takes no entry yet whatever the operator's pause: the headline says it starts.
     guard status.entryBlock.map({ BlockCode(rawValue: $0.cause) }) != .botStarting else { return nil }
     if status.entryStop { return .paused }
-    return status.tradingGate.open ? .open : .closed
+    guard status.tradingGate.open else { return .closed }
+    return status.entryBlock.map { $0.attention ? .blocked : .waiting } ?? .open
   }
 
   /// The badge's words.
   public var title: LocalizedStringResource {
     switch self {
     case .open: L10n.gateOpen
+    case .waiting: L10n.gateWaiting
     case .paused: L10n.gatePaused
+    case .blocked: L10n.gateBlocked
     case .closed: L10n.gateClosed
     }
   }
