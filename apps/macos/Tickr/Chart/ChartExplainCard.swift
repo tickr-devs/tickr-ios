@@ -54,7 +54,7 @@ struct ChartExplainCard: View {
       } else if !showsDay {
         note(L10n.Chart.decisionsDayOnly)
       } else if let error {
-        ReadFailureNote(L10n.Chart.decisionsUnavailable, detail: error)
+        ReadFailureNote(L10n.Chart.decisionsUnavailable, detail: error, standsAlone: true)
       } else if decisions != nil || symbol == nil {
         note(L10n.Chart.noDecisions)
       } else {
@@ -105,7 +105,7 @@ struct ChartExplainCard: View {
         .font(Tokens.Typography.caption)
         .foregroundStyle(Palette.textTertiary)
     } else {
-      Text(L10n.Chart.strategyVersion(decision.strategy.name, decision.strategy.version))
+      Text(verbatim: Format.strategy(decision.strategy))
         .font(Tokens.Typography.caption)
         .foregroundStyle(Palette.textTertiary)
     }

@@ -262,10 +262,11 @@ struct ScrollEdgeHints: ViewModifier {
         .font(Tokens.Scroll.chevronFont)
         .foregroundStyle(Palette.textTertiary)
         .frame(width: Tokens.Scroll.capsuleWidth, height: Tokens.Scroll.capsuleHeight)
-        .background(Palette.surface, in: Capsule())
+        // The capsule casts the shadow: on the whole label the arrow would cast one too.
+        .background(Capsule().fill(Palette.surface)
+          .shadow(color: Palette.shadow.opacity(Tokens.Opacity.faint), radius: Tokens.Size.shadowRadius,
+            y: Tokens.Space.xxs))
         .overlay(Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin))
-        .shadow(color: Palette.shadow.opacity(Tokens.Opacity.faint), radius: Tokens.Size.shadowRadius,
-          y: Tokens.Space.xxs)
         .contentShape(Capsule())
     }
     .buttonStyle(.plain)

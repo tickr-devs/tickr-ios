@@ -109,7 +109,7 @@ struct AdaptiveRoot: View {
             ownerCheck: (name: Biometrics.name, ask: { title in await Self.confirmOwner(title) }),
             settings: { showsSettings = true })
           .sheet(isPresented: $showsSettings) {
-            NavigationStack { SettingsView().pushedScreen() }
+            NavigationStack { SettingsView(over: section).pushedScreen() }
               // The tour's Settings tips over the sheet, which covers the screens' own host.
               .tourHost(.settings)
               .tourRegularScreens()
@@ -121,7 +121,14 @@ struct AdaptiveRoot: View {
         }
       }
     }
-    .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
+    // Without the keyboard: with it counted, an unfolded Duo's window fell to a Pro Max's height as
+    // a search field opened its keyboard, the iPhone screens took the place of the Mac screens, and
+    // the field and what was typed were gone.
+    .background {
+      Color.clear
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
+        .ignoresSafeArea(.keyboard)
+    }
     .modifier(NoticeOverlay(barTops: tabBarTops))
     .environment(\.tabBarTops, $tabBarTops)
     .environment(\.tabBarTopsShown, tabBarTops)
@@ -195,5 +202,12 @@ extension AppTab {
     case .trades: self = .activity
     case .lab: self = .lab
     }
+  }
+}
+
+extension SettingsView {
+  /// The iPad's sheet over `section`, whichever it is: its back button names what it uncovers.
+  init(over section: AppSection) {
+    self.init(back: section.title)
   }
 }

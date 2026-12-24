@@ -12,7 +12,7 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
 
   public var id: String { rawValue }
 
-  var title: LocalizedStringResource {
+  public var title: LocalizedStringResource {
     switch self {
     case .overview: return L10n.Section.overview
     case .chart: return L10n.Section.chart
@@ -197,10 +197,6 @@ struct ScreenColumn: View {
           // One container element per screen.
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier(section.screenID)
-          // A new section replaces the screen at once, as a sidebar does in Apple's apps; the
-          // screen's own cards then rise in, on every visit. Sliding whole screens in and out kept
-          // two of them (one maybe the chart) laid out and animating together, and stuttered.
-          .id(section)
           // A fixed least size for every screen, scrolled to when the window leaves less (a
           // window capped to a small display, `WindowFit`): a screen whose least size
           // followed its content (a row of controls wider than the column, a layout that
@@ -209,6 +205,13 @@ struct ScreenColumn: View {
           // AppKit threw ("needs another Update Constraints in Window pass"). The room asks
           // for nothing; the least size is a constant of the section.
           .modifier(ScreenRoomFrame(least: screenLeast))
+          // "Show all" of the Overview's Watching closely opens its full list over the screen: outside
+          // the room's scroll view, where the dimming reaches an iPad's lower edge.
+          .watchingAllPanel()
+          // A new section replaces the screen at once, as a sidebar does in Apple's apps; the
+          // screen's own cards then rise in, on every visit. Sliding whole screens in and out kept
+          // two of them (one maybe the chart) laid out and animating together, and stuttered.
+          .id(section)
       }
       if !full {
         unattendedBanner

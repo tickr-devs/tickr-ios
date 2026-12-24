@@ -12,7 +12,7 @@ struct SystemSection: View {
       if let system = model.system {
         SystemPanel(system, now: model.botNow)
       } else if let error = model.systemError {
-        ReadFailureNote(SystemText.readFailed, detail: error)
+        ReadFailureNote(SystemText.readFailed, detail: error, standsAlone: true)
       } else {
         SystemPanelLoading()
       }
@@ -38,7 +38,7 @@ struct MorningCheckSection: View {
             .foregroundStyle(SystemCard.morningCheck(system).tone.text)
             .fixedSize(horizontal: false, vertical: true)
           ForEach(check.checks.filter { !$0.passed }, id: \.name) { row($0) }
-          FooterDetail(L10n.Settings.showAllChecks, count: check.checks.count) {
+          FooterDetail(L10n.Settings.showAllChecks, sheetTitle: SystemText.morningCheck, count: check.checks.count) {
             ForEach(check.checks, id: \.name) { row($0) }
           }
         } else {
@@ -48,7 +48,7 @@ struct MorningCheckSection: View {
             .fixedSize(horizontal: false, vertical: true)
         }
       } else if let error = model.systemError {
-        ReadFailureNote(SystemText.readFailed, detail: error)
+        ReadFailureNote(SystemText.readFailed, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
       }

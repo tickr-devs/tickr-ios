@@ -273,7 +273,7 @@ struct LabReplayCard: View {
         }
       }
     } else if let failure = lab.replayFailure {
-      ReadFailureNote(L10n.Lab.replayFailed, detail: failure)
+      ReadFailureNote(L10n.Lab.replayFailed, detail: failure, standsAlone: true)
     } else if url != nil {
       Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.lines) }
     }
@@ -444,7 +444,7 @@ struct LabReplayCard: View {
 
   /// "+0.18 R": two decimals, as a mean or a bound would hide its difference at one.
   private func r(_ value: Decimal) -> String {
-    String(localized: L10n.Lab.replayR(Money.signed(value, fractionDigits: StatDigits.r)))
+    Risk.text(value, fractionDigits: StatDigits.r)
   }
 
   private func percent(_ value: DecimalString?) -> String {

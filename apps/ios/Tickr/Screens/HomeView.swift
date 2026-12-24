@@ -318,8 +318,8 @@ extension HomeView {
 
 /// The quote stream under Home's summary ("quotes fresh"), with the status's age only when it is
 /// old ("updated 41 s ago · stale · quotes off"),
-/// after the connection's own health dot: green while fresh statuses arrive, amber when the status
-/// is stale, red with no status or a failed read. Only a fresh status of today pulses, and only when the health changes.
+/// after the dot of `ConnectionFreshness`: the stream's state while fresh statuses of today arrive,
+/// else the connection's health. Only a fresh status of today pulses, and only when the colour changes.
 private struct AgeLine: View {
   /// Seconds between two counts of the age.
   static let tickSeconds: TimeInterval = 1
@@ -342,7 +342,8 @@ private struct AgeLine: View {
     let lastAnswer = Self.lastKnown(model.connectionState)
     let freshness = lastAnswer == nil
       ? ConnectionFreshness.color(response: model.response, fetchError: model.fetchError,
-        rests: model.restsBySchedule || model.response?.restsStopped == true)
+        rests: model.restsBySchedule || model.response?.restsStopped == true,
+        stream: isToday ? model.status?.freshness.stream : nil)
       : Palette.textQuaternary
     return HStack(spacing: Tokens.Space.xs) {
       PulseDot(freshness, size: Tokens.Size.dotSmall, pulsing: isToday && fresh, event: freshness)
@@ -397,15 +398,18 @@ private struct OfflineCard: View {
   }
 }
 
-/// The colour of Home's connection dot.
+/// The colour of the dot under Home's summary: what the line beside it names.
 enum ConnectionFreshness {
   /// Grey after a failed read (no connection is not danger; the banner says why) and while the bot
   /// `rests`, by its schedule or stopped (an old status is expected then), red with no status, amber while the
-  /// status is stale, green while it is current.
-  static func color(response: StatusResponseV1?, fetchError: String?, rests: Bool = false) -> Color {
+  /// status is stale. While it is current the dot is the quote `stream`'s, and green without one (a
+  /// status of another day says nothing about the stream now).
+  static func color(
+    response: StatusResponseV1?, fetchError: String?, rests: Bool = false, stream: StreamHealth? = nil
+  ) -> Color {
     guard fetchError == nil, !rests else { return Palette.textQuaternary }
     guard let response else { return Palette.loss }
-    return response.stale ? Palette.warning : Palette.profit
+    return response.stale ? Palette.warning : (stream?.tone ?? .profit).fill
   }
 }
 
@@ -440,14 +444,12 @@ enum EntriesGlyph {
 
 /// The headline on its own row, and under it the ring with the day's result; in landscape, where
 /// the board has no room for the ring, the result as a figure over the facts.
-private struct Summary: View {
+struct Summary: View {
   /// Side of the result ring and the width of its track and arc, in points (board PTodayRing).
   static let ringSide: CGFloat = 170
   static let ringLine: CGFloat = 10
   /// Clear share of the circumference between the ring's closed and open parts (board PTodayRing).
   static let partGap = 0.012
-  /// Width of the ring's figures as a share of its side: the square inside the circle.
-  static let innerShare: CGFloat = 0.7
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -538,7 +540,7 @@ private struct Summary: View {
           } else if let status = model.status {
             if let limit = model.settings?.risk.maxOpenPositions {
               // A working entry holds a slot as the engine counts it (mockup v162: "· 1 pending").
-              Text(verbatim: Slots.withPending(String(localized: L10n.Home.slotsFree(Slots.free(status, limit: limit), limit)),
+              Text(verbatim: Slots.withPending(String(localized: L10n.Positions.slots(Slots.used(status), limit)),
                 status))
                 .font(Tokens.Typography.subheadline)
                 .foregroundStyle(Palette.textTertiary)
@@ -614,7 +616,7 @@ private struct Summary: View {
       }
       .font(font)
       .foregroundStyle(Palette.result(parts.total))
-      // One line at its full size; the ring (or the column) grows around it.
+      // One line, whole; the ring picks a font it fits at (`RingFigure`).
       .fixedSize()
     } else {
       Text(verbatim: Format.missing)
@@ -644,10 +646,10 @@ private struct Summary: View {
       halo: Tone.result(parts?.total ?? 0).fill, lineWidth: Self.ringLine, gap: Self.partGap) {
       VStack(spacing: Tokens.Space.xxs) {
         CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
-        figure(parts: parts, font: Tokens.Typography.ringFigure)
+        RingFigure(parts.map { Money.signedUSD($0.total) } ?? Format.missing) { figure(parts: parts, font: $0) }
       }
       // Inside the ring's opening at every text size.
-      .frame(minWidth: 0, maxWidth: ringSide * Self.innerShare)
+      .frame(minWidth: 0, maxWidth: RingFigureLimit.width(side: ringSide, line: Self.ringLine))
       .padding(Tokens.Space.l)
     }
     // Beside the facts the ring keeps its scaled side, growing only when its figures need more;
