@@ -9,31 +9,9 @@ runs:
       shell: bash -e {0}
       working-directory: apps/ios
       run: ../scripts/select-xcode.sh
-    # Pinned: a new XcodeGen release could change the output and fail the check below.
-    - name: Install XcodeGen 2.46.0
-      shell: bash -e {0}
-      working-directory: apps/ios
-      run: |
-        curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
-        # The release asset's SHA-256: a replaced download fails here instead of running.
-        echo "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
-        unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-        echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
-    # The committed Tickr.xcodeproj must be exactly what project.yml generates. git status
-    # also catches files the generator deleted or added (a staged diff would hide deletions).
     - name: Check the committed Xcode project matches project.yml
       shell: bash -e {0}
-      working-directory: apps/ios
-      run: |
-        xcodegen generate
-        changes=$(git status --porcelain --untracked-files=all -- .)
-        if [ -n "$changes" ]; then
-          echo "$changes"
-          git diff -- .
-          echo "::error::Tickr.xcodeproj differs from project.yml: run xcodegen in apps/ios and commit"
-          exit 1
-        fi
-        test -f "Tickr.xcodeproj/xcshareddata/xcschemes/Tickr iOS.xcscheme"
+      run: apps/ios/scripts/check-project.sh
     # One xcodebuild: the unit tests (Tests/TickrTests) are hosted in the app, so `test` builds
     # the app too. Built through the root workspace, which is what the owner opens in Xcode, for an
     # iPhone of the newest iOS runtime. A separate generic-simulator build compiled everything twice.

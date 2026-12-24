@@ -318,8 +318,8 @@ extension HomeView {
 
 /// The quote stream under Home's summary ("quotes fresh"), with the status's age only when it is
 /// old ("updated 41 s ago · stale · quotes off"),
-/// after the connection's own health dot: green while fresh statuses arrive, amber when the status
-/// is stale, red with no status or a failed read. Only a fresh status of today pulses, and only when the health changes.
+/// after the dot of `ConnectionFreshness`: the stream's state while fresh statuses of today arrive,
+/// else the connection's health. Only a fresh status of today pulses, and only when the colour changes.
 private struct AgeLine: View {
   /// Seconds between two counts of the age.
   static let tickSeconds: TimeInterval = 1
@@ -342,7 +342,8 @@ private struct AgeLine: View {
     let lastAnswer = Self.lastKnown(model.connectionState)
     let freshness = lastAnswer == nil
       ? ConnectionFreshness.color(response: model.response, fetchError: model.fetchError,
-        rests: model.restsBySchedule || model.response?.restsStopped == true)
+        rests: model.restsBySchedule || model.response?.restsStopped == true,
+        stream: isToday ? model.status?.freshness.stream : nil)
       : Palette.textQuaternary
     return HStack(spacing: Tokens.Space.xs) {
       PulseDot(freshness, size: Tokens.Size.dotSmall, pulsing: isToday && fresh, event: freshness)
@@ -397,15 +398,18 @@ private struct OfflineCard: View {
   }
 }
 
-/// The colour of Home's connection dot.
+/// The colour of the dot under Home's summary: what the line beside it names.
 enum ConnectionFreshness {
   /// Grey after a failed read (no connection is not danger; the banner says why) and while the bot
   /// `rests`, by its schedule or stopped (an old status is expected then), red with no status, amber while the
-  /// status is stale, green while it is current.
-  static func color(response: StatusResponseV1?, fetchError: String?, rests: Bool = false) -> Color {
+  /// status is stale. While it is current the dot is the quote `stream`'s, and green without one (a
+  /// status of another day says nothing about the stream now).
+  static func color(
+    response: StatusResponseV1?, fetchError: String?, rests: Bool = false, stream: StreamHealth? = nil
+  ) -> Color {
     guard fetchError == nil, !rests else { return Palette.textQuaternary }
     guard let response else { return Palette.loss }
-    return response.stale ? Palette.warning : Palette.profit
+    return response.stale ? Palette.warning : (stream?.tone ?? .profit).fill
   }
 }
 
@@ -536,7 +540,7 @@ struct Summary: View {
           } else if let status = model.status {
             if let limit = model.settings?.risk.maxOpenPositions {
               // A working entry holds a slot as the engine counts it (mockup v162: "· 1 pending").
-              Text(verbatim: Slots.withPending(String(localized: L10n.Home.slotsFree(Slots.free(status, limit: limit), limit)),
+              Text(verbatim: Slots.withPending(String(localized: L10n.Positions.slots(Slots.used(status), limit)),
                 status))
                 .font(Tokens.Typography.subheadline)
                 .foregroundStyle(Palette.textTertiary)
