@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """The first answer about both apps from a GitHub Mac or from Xcode Cloud (apps-queue.yml, job `mac`).
 
-A GitHub Mac that is free begins within two minutes; one that does not may take an hour or never come.
-So after GITHUB_SECONDS this asks Xcode Cloud too: it puts a branch at the entry's commit, Xcode Cloud
-builds each new branch under xcode-cloud/ and reports a check for each app on that commit. The first of
-the two that has built everything decides, and its failure is final.
+GitHub looks for a free Mac at once and then every five minutes, three times in all. The free hours of
+Xcode Cloud are few, so this waits for the second look (GITHUB_SECONDS) and then asks Xcode Cloud too: it
+puts a branch at the entry's commit, Xcode Cloud builds each new branch under xcode-cloud/ and reports a
+check for each app on that commit. The first of the two that has built everything decides, and its failure
+is final. No build is asked for while another one may make it needless (queue_group.py, `turn`).
+
+Xcode Cloud misses some new branches. It marks the commit within a minute of one it has seen, so without
+a mark it is asked once more, with a second branch.
 
 A later entry may pass before this one: its build holds this change too, so that is an answer as well.
 Without it a slow GitHub Mac would hold up entries that Xcode Cloud has already built.
@@ -13,8 +17,8 @@ Prints macos= and ios= (success, failure or empty) and result= (passed, failed o
 gave an answer). When Xcode Cloud gives no answer (no hours left this month, or its setup is wrong), the
 entry waits for the GitHub Mac as it would without it.
 
-Reads GH_REPO, GH_TOKEN (gh), RUN_ID, QUEUE_HEAD, CLOUD_BRANCH, and MACOS and IOS ("true" when the
-build has to cover that app). Works in a checkout with the full history. The branch is removed by the
+Reads GH_REPO, GH_TOKEN (gh), RUN_ID, QUEUE_HEAD, CLOUD_BRANCH (the start of the branches' names), and MACOS and IOS ("true" when the
+build has to cover that app). Works in a checkout with the full history. The branches are removed by the
 workflow.
 """
 
@@ -27,9 +31,14 @@ import time
 
 import queue_group
 
-GITHUB_SECONDS = 120
-# Xcode Cloud was seen to begin 25 to 80 seconds after a push.
+GITHUB_SECONDS = 330
+# Xcode Cloud marked a commit 5 to 63 seconds after the push of its branch, or never.
+MARK_SECONDS = 120
+MOST_ASKED = 2
+# It was seen to begin 25 to 210 seconds after a push.
 CLOUD_SECONDS = 600
+# The longest wait for another build before Xcode Cloud is asked all the same.
+MOST_HELD_SECONDS = 1200
 POLL_SECONDS = 30
 # The later entries are read in every second round: each costs several requests of the 1,000 an hour.
 ROUNDS_PER_LOOK_BEHIND = 2
@@ -38,6 +47,9 @@ ROUNDS_PER_LOOK_BEHIND = 2
 STEPS = {"macos": "Build and test macOS", "ios": "Build and test iOS"}
 ACTIONS = {"macos": "Build - macOS", "ios": "Test - iOS"}
 CLOUD_APP = "xcode-cloud"
+CLOUD_FOLDER = "xcode-cloud/"
+# The mark on a commit is a status "Tickr | <name of the workflow at Apple>".
+CLOUD_MARK = "Tickr | "
 # The scripts in ci_scripts end with 40 to 49 when Xcode Cloud itself is not set up as they need (another
 # Xcode, no fixtures, no result bundle). That says nothing about the change.
 SETUP_FAILURE = re.compile(r"script failed \(exited with code 4\d\)")
@@ -93,28 +105,42 @@ def gh(*command: str) -> str:
     return subprocess.run(["gh", "api", *command], check=True, capture_output=True, text=True).stdout
 
 
-def read(path: str) -> dict:
+def read(path: str):
     return json.loads(gh(f"repos/{os.environ['GH_REPO']}/{path}"))
 
 
-def ask_cloud() -> bool:
+def ask_cloud(number: int) -> bool:
     try:
         gh("-X", "POST", f"repos/{os.environ['GH_REPO']}/git/refs", "--silent",
-           "-f", f"ref=refs/heads/{os.environ['CLOUD_BRANCH']}", "-f", f"sha={os.environ['QUEUE_HEAD']}")
+           "-f", f"ref=refs/heads/{os.environ['CLOUD_BRANCH']}-{number}", "-f", f"sha={os.environ['QUEUE_HEAD']}")
     except subprocess.CalledProcessError as error:
         print(f"::warning::Xcode Cloud was not asked: {error.stderr.strip()}", file=sys.stderr)
         return False
     return True
 
 
-def later_entry_passed(queue: queue_group.Queue) -> bool:
+def marked_by_cloud() -> bool:
+    statuses = read(f"commits/{os.environ['QUEUE_HEAD']}/statuses?per_page=100")
+    return any(status["context"].startswith(CLOUD_MARK) for status in statuses)
+
+
+def look_at_queue(queue: queue_group.Queue, due: bool) -> str:
+    """`covered`: a later entry passed; `hold`: another build may make one in Xcode Cloud needless;
+    `free` otherwise. `due`: Xcode Cloud would be asked now."""
     try:
         later = queue.later()
+        if later is None:  # The entry has left the queue.
+            return "hold"
+        if queue_group.choose(later) == "covered":
+            return "covered"
+        if not due:
+            return "free"
+        branches = read(f"git/matching-refs/heads/{CLOUD_FOLDER}")
+        return "free" if queue.turn(later, {branch["object"]["sha"] for branch in branches}) else "hold"
     except Exception as error:  # A shortcut only: whatever stops it, this entry's own build goes on.
         reason = getattr(error, "stderr", None) or error
         print(f"::warning::the queue was not read: {type(error).__name__}: {reason}", file=sys.stderr)
-        return False
-    return queue_group.choose(later or []) == "covered"
+        return "free"
 
 
 def first_answer(apps: list[str]) -> dict[str, str]:
@@ -122,11 +148,16 @@ def first_answer(apps: list[str]) -> dict[str, str]:
     queue = queue_group.Queue(os.environ["QUEUE_HEAD"])
     rounds = 0
     begun = time.monotonic()
-    asked = None  # when Xcode Cloud was asked
+    due = None  # when Xcode Cloud could first be asked
+    asked = None  # when it was asked last
+    times = 0
     cloud = WAITING
     while True:
         rounds += 1
-        if rounds % ROUNDS_PER_LOOK_BEHIND == 0 and later_entry_passed(queue):
+        others = ""
+        if rounds % ROUNDS_PER_LOOK_BEHIND == 0:
+            others = look_at_queue(queue, due is not None and asked is None)
+        if others == "covered":
             print("answer of a later entry", file=sys.stderr)
             return dict.fromkeys(apps, "success")
         try:
@@ -141,7 +172,12 @@ def first_answer(apps: list[str]) -> dict[str, str]:
                 if cloud == ENDED:
                     print("answer of Xcode Cloud", file=sys.stderr)
                     return results
-                if cloud == WAITING and time.monotonic() - asked >= CLOUD_SECONDS:
+                silent = time.monotonic() - asked if cloud == WAITING else 0
+                if times < MOST_ASKED and silent >= MARK_SECONDS and not marked_by_cloud():
+                    print("::warning::Xcode Cloud missed the branch; asking once more", file=sys.stderr)
+                    asked, times = time.monotonic(), times + 1
+                    ask_cloud(times)
+                elif silent >= CLOUD_SECONDS:
                     print("::warning::Xcode Cloud started nothing", file=sys.stderr)
                     cloud = NOTHING
         except subprocess.CalledProcessError as error:
@@ -151,8 +187,12 @@ def first_answer(apps: list[str]) -> dict[str, str]:
             continue
         late = github == WAITING and time.monotonic() - begun >= GITHUB_SECONDS
         if asked is None and (late or github == NOTHING):
-            asked = time.monotonic()
-            cloud = WAITING if ask_cloud() else NOTHING
+            if due is None:
+                due = time.monotonic()
+                others = look_at_queue(queue, True)
+            if others == "free" or time.monotonic() - due >= MOST_HELD_SECONDS:
+                asked, times = time.monotonic(), 1
+                cloud = WAITING if ask_cloud(times) else NOTHING
         print(f"GitHub Mac: {github}, Xcode Cloud: {cloud if asked is not None else 'not asked'}",
               file=sys.stderr)
         if github == NOTHING and cloud == NOTHING:
