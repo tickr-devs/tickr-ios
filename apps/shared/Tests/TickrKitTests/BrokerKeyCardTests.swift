@@ -11,13 +11,16 @@ import Testing
   }
 
   /// The document with its first environment's key changed.
-  static func card(key: [String: Any], change: [String: Any]? = nil, running: String? = paper) throws -> BrokerKeyCard {
+  static func card(
+    key: [String: Any], change: [String: Any]? = nil, running: String? = paper, realMoney: Bool = false
+  ) throws -> BrokerKeyCard {
     var object = try #require(try JSONSerialization.jsonObject(with: fixture("broker-v1.replace-pending.json"))
       as? [String: Any])
     var environments = try #require(object["environments"] as? [[String: Any]])
     var active = try #require(environments[0]["active"] as? [String: Any])
     active.merge(key) { $1 }
     environments[0]["active"] = active
+    environments[0]["real_money"] = realMoney
     if let change {
       var pending = try #require(environments[0]["change"] as? [String: Any])
       pending.merge(change) { $1 }
@@ -75,6 +78,17 @@ import Testing
     let rows = BrokerKeyCard(document, running: Self.paper).rows
     #expect(rows.map(\.state) == [.missing, .atRestart(replaces: false)])
     #expect(rows.last?.explanation.key == "kit.brokerKey.firstAtRestartLine")
+  }
+
+  @Test func aNewKeyReplacesOnlyOneTheBotTradesWith() throws {
+    let refused = try Self.card(key: ["state": "refused"], change: [:]).rows
+    #expect(refused.map(\.state) == [.refused(nil), .atRestart(replaces: false)])
+    let quiet = try Self.card(key: ["state": "checking"], change: [:]).rows
+    #expect(quiet.map(\.state) == [.noAnswer, .atRestart(replaces: true)])
+    let idle = try Self.card(key: ["state": "checking"], change: [:], running: Self.live).rows
+    #expect(idle.map(\.state) == [.notChecked, .atRestart(replaces: false)])
+    let liveOff = try Self.card(key: [:], change: [:], realMoney: true).rows
+    #expect(liveOff.map(\.state) == [.checked, .atRestart(replaces: false)])
   }
 
   @Test func aRefusedRemovalLeavesTheKeyWorking() throws {

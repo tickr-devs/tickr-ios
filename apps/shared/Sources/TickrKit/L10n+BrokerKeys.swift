@@ -87,7 +87,7 @@ public enum BrokerKeyText {
       defaultValue: "The bot takes this key at its next start. Until then it trades with the current one.",
       bundle: L10n.bundle)
   }
-  /// A new key where the bot has none yet.
+  /// A new key where the bot trades with none now.
   public static var firstAtRestartLine: LocalizedStringResource {
     LocalizedStringResource("kit.brokerKey.firstAtRestartLine",
       defaultValue: "The bot takes this key at its next start.", bundle: L10n.bundle)

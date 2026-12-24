@@ -18,7 +18,7 @@ public struct BrokerKeyCard: Hashable, Sendable {
     case checked
     /// A key that is set but that the bot never tried.
     case notChecked
-    /// A new key the bot takes at its next start, in place of one it has or as its first.
+    /// A new key the bot takes at its next start, in place of the one it trades with or of none.
     case atRestart(replaces: Bool)
     /// The broker or the bot refused the key; its cause in the person's language, if known.
     case refused(String?)
@@ -45,6 +45,9 @@ public struct BrokerKeyCard: Hashable, Sendable {
     /// The bot trades in this row's environment, so a missing or refused key stops it.
     public let trades: Bool
 
+    /// Whether the bot trades with this key now.
+    var inUse: Bool { trades && (state == .working || state == .noAnswer) }
+
     /// Whether the row is an alarm: the environment the bot trades in has no key that works.
     public var alarms: Bool {
       guard trades, id.kind == .current else { return false }
@@ -68,7 +71,7 @@ public struct BrokerKeyCard: Hashable, Sendable {
       trades: trades)
     guard let change = item.change, change.kind == .replace else { return [current] }
     let next = Row(id: Row.ID(environment: item.environment, kind: .next), realMoney: item.realMoney,
-      last4: change.keyLast4, checkedAt: nil, state: state(change, replaces: item.active != nil),
+      last4: change.keyLast4, checkedAt: nil, state: state(change, replaces: current.inUse),
       trades: trades)
     return [current, next]
   }
