@@ -105,7 +105,7 @@ struct ChartExplainCard: View {
         .font(Tokens.Typography.caption)
         .foregroundStyle(Palette.textTertiary)
     } else {
-      Text(L10n.Chart.strategyVersion(decision.strategy.name, decision.strategy.version))
+      Text(verbatim: Format.strategy(decision.strategy))
         .font(Tokens.Typography.caption)
         .foregroundStyle(Palette.textTertiary)
     }
