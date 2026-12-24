@@ -928,6 +928,7 @@ public final class AppModel {
     quotes.clear()
     days = []
     daysRead = false
+    historyError = nil
     dayDocument = nil
     todayDocument = nil
     barsBySymbol = [:]
