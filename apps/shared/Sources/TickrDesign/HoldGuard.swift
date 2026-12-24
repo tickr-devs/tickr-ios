@@ -103,6 +103,12 @@ public final class HoldGuard {
       pressed = (card, frame, window)
       presses[card] = point ?? touch?.point
     }
+    touchedPlace(frame, of: window, at: now)
+  }
+
+  /// Someone touched the place of a card in `frame`, by a finger or a key: on the place of the last hold
+  /// the pause starts anew. A key does no more than this: no finger is on its card.
+  func touchedPlace(_ frame: CGRect, of window: ObjectIdentifier? = nil, at now: Date) {
     if last?.window == window, last?.frame.intersects(Self.reach(frame)) == true { last?.touched = now }
   }
 
@@ -389,4 +395,6 @@ final class HoldPlace {
   func vanished(at now: Date = .now) { holds.vanished(card, at: now) }
   func held(at now: Date = .now) { holds.held(card, in: frame, of: window, at: now) }
   func keyed(at now: Date = .now) { holds.keyPressed(on: card, at: now) }
+  /// A key went down on the card or left it (`HoldGuard.touchedPlace`).
+  func keyTouched(at now: Date = .now) { holds.touchedPlace(frame, of: window, at: now) }
 }

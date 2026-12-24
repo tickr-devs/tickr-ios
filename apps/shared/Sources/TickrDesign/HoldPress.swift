@@ -17,10 +17,12 @@ struct HoldCount {
   var refused: Binding<Bool> = .constant(false)
   /// Whether a press that begins now counts; one that does not runs nothing.
   var accepts: () -> Bool = { true }
-  /// A finger or a key went down on the control (true) or left it, whatever it does.
+  /// A finger landed (true) or left, whatever it does.
   var touched: (Bool) -> Void = { _ in }
   /// The press that begins now is a key's: it has no place on the screen.
   var keyed: () -> Void = {}
+  /// A key went down on the control or left it, whatever it does.
+  var keyTouched: () -> Void = {}
   /// A press that did not count was held to the end all the same: with true, because `accepts` refused
   /// it; with false, because it began while the control was off or was let go in the middle.
   var ignored: (Bool) -> Void = { _ in }
@@ -49,7 +51,7 @@ struct HoldCount {
     } else {
       release()
     }
-    touched(down)
+    if byKey { keyTouched() } else { touched(down) }
   }
 
   /// Let go before the end: the count drains and nothing runs.
