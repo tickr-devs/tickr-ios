@@ -36,7 +36,7 @@ extension L10n {
   }
 
   /// "22 blocked by 5 rules": the refused entries of a day and how many rules refused them.
-  public static func refusedTally(_ blocked: Int, rules: Int) -> LocalizedStringResource {
+  static func refusedTally(_ blocked: Int, rules: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.refusedRule.tally", defaultValue: "\(blocked) blocked by \(rules) rules", bundle: bundle)
   }
 }

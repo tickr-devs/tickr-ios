@@ -154,6 +154,7 @@ final class AppModel {
         journalFocus = nil
         journalReveal = false
       }
+      if selectedTab != .lab { refusalsReveal = false }
     }
   }
   /// The event a tap on Home's ticker opened Activity at: its pane shows it, its line marked.
@@ -161,6 +162,8 @@ final class AppModel {
   /// Whether the tap's request to bring that line into view is not yet met: met once, so the
   /// pane does not scroll back to it each time it reappears.
   private(set) var journalReveal = false
+  /// Whether the Lab was opened at its count of refused entries and has not yet brought it into view.
+  private(set) var refusalsReveal = false
   /// Centre of Home's wordmark on screen (global coordinates), where the opening animation lands;
   /// the sign-in's wordmark while the phone has no sign-in. Observed: the flight re-aims when it
   /// changes (`LaunchHandoff`).
@@ -436,6 +439,17 @@ final class AppModel {
   /// The ticker's line was brought into view.
   func journalRevealed() {
     journalReveal = false
+  }
+
+  /// "22 blocked by 5 rules": the Lab opens on the same day at the count of those refusals.
+  func showRefusals() {
+    selectedTab = .lab
+    refusalsReveal = true
+  }
+
+  /// The Lab brought the count into view.
+  func refusalsRevealed() {
+    refusalsReveal = false
   }
 
   /// Another day is shown: what was read of the day before goes at once (the screens show the

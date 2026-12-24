@@ -245,8 +245,16 @@ struct InfoToggle: View {
 
 /// "Blocked by safety rules" (IOS2Lab): how many times that day the platform's limits refused an
 /// entry the active version wanted, big, then one bar per cause, the most frequent first: the
-/// first `shownCauses`, then "Show all N ›". The "i" says what it counts.
+/// first `shownCauses`, then "Show all N ›". Under a cause, whose rule it is and its value; a tap
+/// opens the symbols it refused. The "i" says what it counts. A tap on Activity's "22 blocked by
+/// 5 rules" brings the card into view once its count is read.
 private struct RefusalsCard: View {
+  /// Names the card for the page's scroll.
+  static let scrollID = "lab.refusals"
+
+  @Environment(AppModel.self) private var model
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.pageScroll) private var pageScroll
   let counts: [RefusalCount]?
   let failure: String?
   /// The recorded day shown; nil for today.
@@ -295,25 +303,11 @@ private struct RefusalsCard: View {
         // The most frequent causes, then "Show all N ›".
         CappedList(counts, id: \.id, title: L10n.Lab.refusals, limit: Self.shownCauses, spacing: Tokens.Space.m,
           fills: false) { _, count in
-          VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-            HStack(spacing: Tokens.Space.s) {
-              StateGlyph(count.cause?.known?.symbol ?? RefusalCode.unknownSymbol, tone: .warning,
-                label: causeText(count), style: .compact)
-              causeText(count)
-                .font(Tokens.Typography.callout)
-                .foregroundStyle(Palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-              Spacer()
-              Text(verbatim: String(count.count))
-                .font(Tokens.Typography.calloutMono.bold())
-                .foregroundStyle(Palette.textPrimary)
-                // One bump each time the bot refused that cause again.
-                .bumps(on: count.count)
-            }
-            MeterBar(fraction: Double(count.count) / most, tone: .warning)
-              .accessibilityHidden(true)
+          RowExpander {
+            RefusedSymbolsList(count.symbols)
+          } label: {
+            row(count, share: Double(count.count) / most)
           }
-          .accessibilityElement(children: .combine)
         }
       } else if failure == nil {
         Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.rows) }
@@ -322,12 +316,48 @@ private struct RefusalsCard: View {
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, alignment: .leading)
     .tickrCard()
+    .id(Self.scrollID)
+    .task(id: model.refusalsReveal && counts != nil) { await bringIntoView() }
   }
 
-  /// The cause in words.
+  /// One cause: its words and count, its bar, then whose rule it is and its value.
+  private func row(_ count: RefusalCount, share: Double) -> some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      HStack(spacing: Tokens.Space.s) {
+        StateGlyph(count.cause?.known?.symbol ?? RefusalCode.unknownSymbol, tone: .warning,
+          label: causeText(count), style: .compact)
+        causeText(count)
+          .font(Tokens.Typography.callout)
+          .foregroundStyle(Palette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+        Spacer()
+        Text(verbatim: String(count.count))
+          .font(Tokens.Typography.calloutMono.bold())
+          .foregroundStyle(Palette.textPrimary)
+          // One bump each time the bot refused that cause again.
+          .bumps(on: count.count)
+      }
+      MeterBar(fraction: share, tone: .warning)
+        .accessibilityHidden(true)
+      RefusedRuleLine(owner: count.cause?.owner, value: count.value(today: day == nil))
+    }
+    .multilineTextAlignment(.leading)
+    .accessibilityElement(children: .combine)
+  }
+
+  /// Brings the card to the top of the page once its count is laid out, and says so.
+  private func bringIntoView() async {
+    guard model.refusalsReveal, counts != nil, let pageScroll else { return }
+    await Task.yield()
+    withAnimation(reduceMotion ? nil : Tokens.Motion.standard) {
+      pageScroll.scrollTo(Self.scrollID, anchor: .top)
+    }
+    model.refusalsRevealed()
+  }
+
+  /// The cause in words; one this app has none for reads "Other reason".
   private func causeText(_ count: RefusalCount) -> Text {
-    if let code = count.cause?.known { return Text(L10n.Cause.title(code)) }
-    if let cause = count.cause { return cause.hasCode ? Text(L10n.Cause.other) : Text(verbatim: cause.code) }
-    return Text(L10n.Lab.noCause)
+    guard let cause = count.cause else { return Text(L10n.Lab.noCause) }
+    return Text(cause.known.map(L10n.Cause.title) ?? L10n.Cause.other)
   }
 }

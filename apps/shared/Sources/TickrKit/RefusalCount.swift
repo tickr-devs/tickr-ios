@@ -25,6 +25,14 @@ public struct RefusalCount: Hashable, Sendable, Identifiable {
     return text.map { RefusalCause($0, refusal: signal.refusal) }
   }
 
+  /// "22 blocked by 5 rules": the day's refused entries and how many rules refused them; nil on a
+  /// day without one.
+  public static func tally(_ signals: [SkippedSignalV1]) -> LocalizedStringResource? {
+    let counts = make(signals)
+    guard !counts.isEmpty else { return nil }
+    return L10n.refusedTally(counts.reduce(0) { $0 + $1.count }, rules: counts.count)
+  }
+
   /// Every symbol the cause refused, the most often first and ties by name.
   public var symbols: [RefusedSymbol] {
     Dictionary(grouping: signals, by: \.symbol)

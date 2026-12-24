@@ -700,6 +700,8 @@ private struct NotTaken: View {
       } else {
         NotTakenHeader(count: groups.count, summary: WhatIfSummary.make(groups))
           .rise(step: ActivityView.Order.list.rawValue)
+        RefusedTally(signals: groups.flatMap(\.signals))
+          .rise(step: ActivityView.Order.list.rawValue)
       }
       VStack(spacing: Tokens.Space.s) {
         ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
@@ -716,6 +718,35 @@ private struct NotTaken: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     } else {
       Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.rows, badge: true) }
+    }
+  }
+}
+
+/// "22 blocked by 5 rules ›": opens the Lab at the count of the same day's refusals by rule. Nothing
+/// on a day without one.
+private struct RefusedTally: View {
+  @Environment(AppModel.self) private var model
+  let signals: [SkippedSignalV1]
+
+  var body: some View {
+    if let tally = RefusalCount.tally(signals) {
+      Button { model.showRefusals() } label: {
+        HStack(spacing: Tokens.Space.s) {
+          Text(tally)
+            .font(Tokens.Typography.callout.weight(.semibold))
+            .foregroundStyle(Palette.textPrimary)
+            .multilineTextAlignment(.leading)
+            .contentTransition(.numericText())
+          Spacer(minLength: Tokens.Space.s)
+          Chevron()
+            .foregroundStyle(Palette.textTertiary)
+        }
+        .padding(.horizontal, Tokens.Space.m)
+        .frame(minHeight: Tokens.Size.touchTarget)
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .tickrCard()
     }
   }
 }
@@ -771,7 +802,7 @@ private struct NotTakenHeader: View {
 }
 
 /// One card of the Not taken pane, three lines as on the board: the symbol, its time (with the
-/// repeats) and the what-if result in R; what rule refused it; the rule's detail. It opens in
+/// repeats) and the what-if result in R; the cause; whose rule it was and its value. It opens in
 /// place for the what-if levels and result, the prices after and how the replay was made.
 private struct SkippedRow: View {
   let group: SkippedGroup
@@ -967,49 +998,26 @@ struct AfterLine: View {
   }
 }
 
-/// A refusal in words: what the rule is, then the bot's detail with its times in New York.
+/// A refusal in words: the rule's title, then whose rule it is and its value beside its limit.
+/// A cause this app has no words for reads "Other reason", never the bot's code or its text.
 private struct CauseText: View {
   let cause: RefusalCause
 
+  private var value: String? {
+    guard !cause.titleSaysAll else { return nil }
+    if let cooldown = cause.cooldown {
+      return String(localized: L10n.Cause.cooldownDetail(Format.time(cooldown.loss), Format.time(cooldown.until)))
+    }
+    return cause.phrase
+  }
+
   var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-      Group {
-        if let code = cause.known {
-          Text(L10n.Cause.title(code))
-        } else if cause.hasCode {
-          // A code this app has no words for is never shown; its detail follows.
-          Text(L10n.Cause.other)
-        }
-      }
-      .font(Tokens.Typography.callout)
-      .foregroundStyle(Palette.textSecondary)
-      Group {
-        if cause.titleSaysAll {
-          EmptyView()
-        } else if let cooldown = cause.cooldown {
-          Text(L10n.Cause.cooldownDetail(Format.time(cooldown.loss), Format.time(cooldown.until)))
-        } else if cause.known == nil, !cause.hasCode {
-          // Prose the bot wrote without a code: as written, times made readable.
-          Text(verbatim: cause.detail.isEmpty ? cause.code
-            : cause.code + RefusalCause.separator + cause.readable(time: Format.time))
-        } else if cause.known == nil {
-          if !cause.detail.isEmpty {
-            Text(verbatim: cause.readable(time: Format.time))
-          }
-        } else if let phrase = cause.phrase {
-          // The detail in the person's language, from the refusal's code and values.
-          Text(verbatim: phrase)
-        } else if !cause.detail.isEmpty {
-          Text(verbatim: cause.readable(time: Format.time))
-        }
-        // A refusal that ends at a known time (sent structured) says when entries may resume.
-        if cause.cooldown == nil, let until = cause.until {
-          Text(L10n.Cause.until(Format.time(until)))
-        }
-      }
-      .font(Tokens.Typography.annotation)
-      .foregroundStyle(Palette.textQuaternary)
-      .fixedSize(horizontal: false, vertical: true)
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      Text(cause.known.map(L10n.Cause.title) ?? L10n.Cause.other)
+        .font(Tokens.Typography.callout.weight(.semibold))
+        .foregroundStyle(Palette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
+      RefusedRuleLine(owner: cause.owner, value: value)
     }
   }
 }

@@ -61,6 +61,21 @@ import TickrKit
     app.selectedTab = .home
     #expect(app.journalFocus == nil && !app.journalReveal)
   }
+
+  /// "22 blocked by 5 rules" opens the Lab at its count, on the day shown, and asks once; leaving
+  /// the Lab before the count is read ends the request.
+  @Test func theBlockedCountOpensTheLab() throws {
+    let app = AppModel()
+    let past = try WireDate("2026-11-13")
+    app.selectedDay = past
+    app.showRefusals()
+    #expect(app.selectedDay == past && app.selectedTab == .lab && app.refusalsReveal)
+    app.refusalsRevealed()
+    #expect(!app.refusalsReveal)
+    app.showRefusals()
+    app.selectedTab = .activity
+    #expect(!app.refusalsReveal)
+  }
 }
 
 /// The Lab's active strategy follows the shown day: a recorded day's figures come from its own
