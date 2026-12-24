@@ -20,9 +20,7 @@ struct BrokerAccountSection: View {
   @State private var picked: String?
 
   var body: some View {
-    // A stack, not a Group: a Group with no content yet has no view to run the task on, so the
-    // first read would never start.
-    VStack(spacing: 0) {
+    Group {
       if let accounts = model.brokerAccounts {
         card(BrokerAccountCard(accounts))
           // A list without the picked account (read again meanwhile) forgets the pick.
@@ -37,8 +35,6 @@ struct BrokerAccountSection: View {
         }
       }
     }
-    // Keyed by the bot's address: a new connection follows its own list.
-    .task(id: model.endpoint) { await model.followBrokerAccounts() }
   }
 
   private func card(_ card: BrokerAccountCard) -> some View {

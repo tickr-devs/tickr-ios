@@ -75,7 +75,7 @@ struct SettingsView: View {
 
   private var botCard: some View {
     SettingsCard(L10n.Settings.bot) {
-      row(L10n.Settings.statusControl, Self.statusSymbol, status.tone, id: Self.statusID, value: status.text,
+      row(L10n.Settings.statusControl, Self.statusSymbol, status.tone, id: Self.statusID, value: Text(verbatim: status.word),
         color: status.tone == .neutral ? Palette.textTertiary : status.tone.text) { StatusScreen() }
       let mode = self.mode
       row(L10n.Settings.mode, Self.modeSymbol, .info, id: Self.modeID, value: mode?.text,
@@ -135,24 +135,8 @@ struct SettingsView: View {
   /// Who is signed in, on the demo day too; nil at a development address.
   private var signedInEmail: String? { model.connection.signedIn ? signIn.email : nil }
 
-  /// The bot's state, or what stands between the phone and it.
-  private var status: (text: Text, tone: Tone) {
-    let link = BotLink.make(model)
-    guard link == .connected, let status = model.status else { return (Text(link.text), link.tone) }
-    if status.botState != .stopped {
-      if let calm = model.botRun?.shortText { return (Text(verbatim: calm), .neutral) }
-      guard model.isFresh else { return (Text(L10n.Settings.notReported), .warning) }
-    }
-    if status.botState == .running, let hold = status.entriesHold {
-      return (Text(hold == .paused ? L10n.Settings.entriesPaused : L10n.Settings.entriesBlocked), .warning)
-    }
-    switch status.botState {
-    case .running: return (Text(status.botState.title), .profit)
-    case .starting: return (Text(status.botState.title), .info)
-    case .stopping, .other: return (Text(status.botState.title), .warning)
-    // Off by its schedule is calm; stopped otherwise trades nothing until it is started.
-    case .stopped: return (Text(status.botState.title), model.botRun?.calm == true ? .neutral : .warning)
-    }
+  private var status: SettingsStatus {
+    SettingsStatus.of(model.status, link: BotLink.make(model), run: model.botRun, fresh: model.isFresh)
   }
 
   /// Where the bot trades; a closed gate stops every entry, so it is said instead.
@@ -164,7 +148,7 @@ struct SettingsView: View {
 
   /// How many alerts reach this phone, or that its notifications are off.
   private var alerts: (text: Text, color: Color)? {
-    if notifications.isOff { return (Text(L10n.Notifications.off), Palette.warningText) }
+    if model.connection.signedIn, notifications.isOff { return (Text(L10n.Notifications.off), Palette.warningText) }
     guard let kinds = model.alertRouting.alerts?.kinds else { return nil }
     return (Text(L10n.Settings.alertsOn(model.alertRouting.onCount(kinds, .push), kinds.count)), Palette.textTertiary)
   }
@@ -185,6 +169,37 @@ enum SystemRowValue {
     let danger = SystemCard.all(system).contains(.danger)
     return (Text(SystemText.needALook(count)), danger ? Palette.lossText : Palette.warningText)
   }
+}
+
+/// The bot in a word, for the menu's "Status and control" row: its state, or what stands between the
+/// phone and it.
+struct SettingsStatus: Equatable {
+  let word: String
+  let tone: Tone
+
+  /// `run`: the bot's run by its schedule; `fresh`: the last read succeeded and the status is current.
+  static func of(_ status: StatusV1?, link: BotLink, run: BotRun?, fresh: Bool) -> SettingsStatus {
+    guard link == .connected, let status else { return SettingsStatus(link.text, link.tone) }
+    let title = status.botState.title
+    // Off by its schedule is calm; stopped otherwise trades nothing until it is started.
+    guard status.botState != .stopped else { return SettingsStatus(title, run?.calm == true ? .neutral : .warning) }
+    if let calm = run?.shortText { return SettingsStatus(word: calm, tone: .neutral) }
+    guard fresh else { return SettingsStatus(L10n.Settings.notReported, .warning) }
+    switch status.botState {
+    case .running:
+      return switch status.entriesHold {
+      case .paused: SettingsStatus(L10n.Settings.entriesPaused, .warning)
+      case .stopsRefused: SettingsStatus(L10n.Settings.entriesBlocked, .warning)
+      case nil: SettingsStatus(title, .profit)
+      }
+    case .starting: return SettingsStatus(title, .info)
+    case .stopping, .stopped, .other: return SettingsStatus(title, .warning)
+    }
+  }
+}
+
+private extension SettingsStatus {
+  init(_ word: LocalizedStringResource, _ tone: Tone) { self.init(word: String(localized: word), tone: tone) }
 }
 
 /// The phone's link to the bot as Settings names it.

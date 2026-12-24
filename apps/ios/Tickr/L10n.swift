@@ -102,10 +102,10 @@ enum L10n {
     }
   }
 
-  /// Settings › Connection's row while notifications are off (mockup v189, board PushAsk); the
+  /// Settings › Notifications' row while notifications are off (mockup v189, board PushAsk); the
   /// screen itself is TickrScreens' `NotificationsAsk`.
   enum Notifications {
-    /// Settings › Connection: the row while notifications are off.
+    /// Settings › Notifications: the row while notifications are off.
     static var row: LocalizedStringResource {
       LocalizedStringResource("notifications.row", defaultValue: "Notifications", bundle: L10n.bundle)
     }

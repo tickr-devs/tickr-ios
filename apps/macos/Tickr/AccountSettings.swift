@@ -16,6 +16,12 @@ extension AppModel {
   func signedInAccount(_ signIn: SignInState) -> String? {
     accountSignedIn(signIn) ? signIn.email : nil
   }
+
+  /// Whether the broker's page has something to show: the accounts, the keys, or why they could not
+  /// be read.
+  var showsBroker: Bool {
+    brokerAccounts != nil || brokerAccountsError != nil || broker.document != nil || broker.error != nil
+  }
 }
 
 /// Settings' account page: who is signed in, the way to the broker's page, and Sign Out. The bot's
@@ -50,7 +56,8 @@ struct AccountSettings: View {
 
   var body: some View {
     identity
-    BrokerRow(action: openBroker)
+    // A bot without the list and the keys (an older one) has no row; a failed read says so on its page.
+    if model.showsBroker { BrokerRow(action: openBroker) }
     if signedIn { signOut }
   }
 
@@ -177,7 +184,5 @@ private struct BrokerRow: View {
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier(AccountSettings.brokerID)
-    // The account's name is read here too, so the row says it before the page is opened.
-    .task(id: model.endpoint) { await model.followBrokerAccounts() }
   }
 }

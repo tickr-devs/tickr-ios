@@ -7299,13 +7299,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can turn them on later in Settings › Connection."
+            "value" : "You can turn them on later in Settings › Notifications."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puedes activarlas más tarde en Ajustes › Conexión."
+            "value" : "Puedes activarlas más tarde en Ajustes › Notificaciones."
           }
         }
       }

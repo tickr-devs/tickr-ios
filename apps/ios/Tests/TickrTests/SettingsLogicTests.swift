@@ -90,6 +90,15 @@ import TickrKit
     app.settingsScreen(shown: false)
     #expect(!app.readsSettings)
   }
+
+  @Test("Without a bot's address no recorded days are read, which is not a bot with none")
+  func noBotHasNoDays() async throws {
+    let app = AppModel()
+    app.connection = Connection()
+    #expect(!app.isConfigured)
+    let days = try await app.recordedDays()
+    #expect(days == nil)
+  }
 }
 
 /// The session bar's times: each under its place on the bar, inside the width, and a time that
@@ -241,10 +250,10 @@ struct BrokerAccountsStub: APITransport {
     answer(Self.forbidden, try Data(contentsOf: fixturesDir.appending(path: "error-v1.json")))
     await model.refreshBrokerAccounts()
     #expect(model.brokerAccounts == nil, "a failed read never shows the older list as current")
-    #expect(model.brokerAccountsError != nil, "the card says the read failed")
+    #expect(model.brokerAccountsError != nil && model.showsBroker, "the card says the read failed")
     answer(Self.notFound, try refusal("not_found"))
     await model.refreshBrokerAccounts()
-    #expect(model.brokerAccounts == nil && model.brokerAccountsError == nil, "an older bot has no card at all")
+    #expect(model.brokerAccounts == nil && !model.showsBroker, "an older bot has no card and no row at all")
   }
 
   @Test("A late list from the address before a switch never shows as the new address's")

@@ -29,8 +29,7 @@ struct AccountScreen: View {
     SettingsForm(L10n.Settings.account, back: L10n.Settings.title) {
       SettingsCard(nil) { identity }.cardRise(step: Order.identity.rawValue)
       // A bot without the list and the keys (an older one) has no row; a failed read says so on its screen.
-      if model.brokerAccounts != nil || model.brokerAccountsError != nil || model.broker.document != nil
-        || model.broker.error != nil {
+      if model.showsBroker {
         SettingsCard(nil) { broker }.cardRise(step: Order.broker.rawValue)
       }
       if model.connection.signedIn {
@@ -270,6 +269,8 @@ struct HistoryScreen: View {
           figure(L10n.Settings.daysWithBars, String(days.filter(\.hasBars).count))
         } else if let failure {
           ReadFailureNote(L10n.ReadFailed.history, detail: failure, standsAlone: true)
+        } else if !model.isConfigured {
+          noBot
         } else {
           Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
         }
@@ -280,6 +281,8 @@ struct HistoryScreen: View {
           BackupRow(job: jobs.backup)
         } else if let error = model.jobsError {
           ReadFailureNote(L10n.ReadFailed.jobs, detail: error, standsAlone: true)
+        } else if !model.isConfigured {
+          noBot
         } else {
           Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
         }
@@ -287,14 +290,19 @@ struct HistoryScreen: View {
       .cardRise(step: Order.backup.rawValue)
     }
     .task(id: model.connection.url) {
+      // Another address: neither the last bot's days nor its failure is this one's.
+      days = nil
+      failure = nil
       do {
         days = try await model.recordedDays()
-        failure = nil
       } catch {
-        failure = ErrorText.describe(error) ?? failure
+        failure = ErrorText.describe(error)
       }
     }
   }
+
+  /// Nothing is read without a bot's address, so nothing is on its way either.
+  private var noBot: some View { Text(BotLink.make(model).text).foregroundStyle(Palette.textTertiary) }
 
   private func figure(_ title: LocalizedStringResource, _ value: String) -> some View {
     LabeledContent {

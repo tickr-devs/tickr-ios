@@ -612,6 +612,12 @@ final class AppModel {
     }
   }
 
+  /// Whether the broker's screen has something to show: the accounts, the keys, or why they could
+  /// not be read.
+  var showsBroker: Bool {
+    brokerAccounts != nil || brokerAccountsError != nil || broker.document != nil || broker.error != nil
+  }
+
   /// Reads the broker key's accounts whenever the bot writes them, until cancelled; used while
   /// Settings is on screen.
   func followBrokerAccounts() async {
@@ -775,9 +781,9 @@ final class AppModel {
     _ = await (account, jobs, accounts, readiness, keys)
   }
 
-  /// The bot's recorded days, newest first (GET /days).
-  func recordedDays() async throws -> [DaySummary] {
-    guard connection.url != nil else { return [] }
+  /// The bot's recorded days, newest first (GET /days); nil without a bot's address, where nothing is read.
+  func recordedDays() async throws -> [DaySummary]? {
+    guard connection.url != nil else { return nil }
     return try await client.days().days
   }
 

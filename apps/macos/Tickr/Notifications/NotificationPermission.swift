@@ -10,7 +10,7 @@ import UIKit
 /// Whether this device shows the bot's notifications, and when the app's own screen asks for them
 /// (`NotificationsAsk`, mockup v189, board PushAsk): once, after the first sign-in, never while the
 /// app loads. "Allow notifications" brings the system's question; "Not now" leaves it for Settings ›
-/// Connection. Once allowed, every run registers for remote notifications and the token reaches the
+/// Notifications. Once allowed, every run registers for remote notifications and the token reaches the
 /// bot through `PushRegistrar`. One per app run (`Container.notificationPermission`).
 @MainActor
 @Observable
@@ -91,12 +91,12 @@ public final class NotificationPermission {
     await refresh()
   }
 
-  /// "Not now": the screen closes; Settings › Connection offers it again.
+  /// "Not now": the screen closes; Settings › Notifications offers it again.
   public func notNow() {
     answered()
   }
 
-  /// Settings › Connection's "Notifications · Off": the same screen while the system never asked,
+  /// Settings › Notifications' "Notifications · Off": the same screen while the system never asked,
   /// else the system's settings, the only place that turns them on again.
   public func turnOn() {
     if state == .notAsked {

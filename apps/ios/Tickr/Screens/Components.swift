@@ -975,7 +975,6 @@ struct SettingsIcon: View {
 /// `cardRise` step the whole card (rows and background) rises in as the screen's `step`-th block.
 struct SettingsCard<Accessory: View, Content: View>: View {
   @Environment(\.cardRiseStep) private var step
-  @Environment(\.cardTourTarget) private var tourTarget
   let title: LocalizedStringResource?
   var note: LocalizedStringResource?
   let accessory: Accessory
@@ -997,9 +996,6 @@ struct SettingsCard<Accessory: View, Content: View>: View {
       if let title {
         SectionHeader(title) { accessory }
           .modifier(RiseStep(step: step))
-          // The tour scrolls a form to a row's own id, outermost on the row: a mark inside a row
-          // the form has not built yet is unknown to it.
-          .modifier(CardTourID(target: tourTarget))
       }
       Group {
         content
@@ -1007,49 +1003,21 @@ struct SettingsCard<Accessory: View, Content: View>: View {
           InfoCaption(note)
         }
       }
-      // No tour mark here: on the group it would make the rows one form row, and a tap on one link
-      // of a form row opens every link in it.
       .modifier(RiseStep(step: step))
     }
-    // Each row's background marks the card: a form insets a row's content from the cell's edges,
-    // so the content's frames together fall short of the card on every side. The backgrounds fill
-    // the cells edge to edge, and together they are the card.
-    .listRowBackground(Palette.surface.modifier(RiseStep(step: step)).modifier(CardTourMark(target: tourTarget)))
+    .listRowBackground(Palette.surface.modifier(RiseStep(step: step)))
   }
 }
 
 extension EnvironmentValues {
   /// Which block of its screen a `SettingsCard` rises in as (`rise(step:)`); nil stays still.
   @Entry var cardRiseStep: Int?
-  /// What the tour's tips point at in the `SettingsCard` inside (`cardTour(_:)`); nil for none.
-  @Entry var cardTourTarget: TourTarget?
 }
 
 extension View {
   /// Makes the `SettingsCard` inside rise in as the screen's `step`-th block, rows and background
   /// together (a form's rows are separate views, so each row and its background rise alike).
   func cardRise(step: Int) -> some View { environment(\.cardRiseStep, step) }
-
-  /// Marks the `SettingsCard` inside as what the tour's tips with `target` point at, every row.
-  func cardTour(_ target: TourTarget) -> some View { environment(\.cardTourTarget, target) }
-}
-
-/// `tourTarget(_:)` when there is a target.
-private struct CardTourMark: ViewModifier {
-  let target: TourTarget?
-
-  func body(content: Content) -> some View {
-    if let target { content.tourTarget(target, part: true) } else { content }
-  }
-}
-
-/// The target's scroll id on the row when there is a target (the tour scrolls the form to it).
-private struct CardTourID: ViewModifier {
-  let target: TourTarget?
-
-  func body(content: Content) -> some View {
-    if let target { content.tourScrollID(target) } else { content }
-  }
 }
 
 /// `rise(step:)` when there is a step; still otherwise.
@@ -1069,9 +1037,12 @@ private struct RowTour: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .modifier(CardTourMark(target: target))
-      .modifier(CardTourID(target: target))
-      .listRowBackground(Palette.surface.modifier(RiseStep(step: step)).modifier(CardTourMark(target: target)))
+      .tourTarget(target, part: true)
+      // The tour scrolls a form to a row's own id, outermost on the row: a mark inside a row the
+      // form has not built yet is unknown to it.
+      .tourScrollID(target)
+      // The background marks the row to the cell's edges: a form insets the content from them.
+      .listRowBackground(Palette.surface.modifier(RiseStep(step: step)).tourTarget(target, part: true))
   }
 }
 

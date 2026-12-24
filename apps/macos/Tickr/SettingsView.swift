@@ -135,6 +135,10 @@ struct SettingsPages: View {
       model.settingsTabRequest = nil
     }
     .task(id: model.endpoint) { await model.followJobs() }
+    // The account's, the broker's and the trading mode's pages show these. One reader for all of
+    // them: a page that goes never ends the reads of the one that came.
+    .task(id: model.endpoint) { await model.followBrokerAccounts() }
+    .task(id: model.endpoint) { await model.followBroker() }
     .onChange(of: tour.step, initial: true) { old, step in
       switch step {
       case .settings: tab = .environment
@@ -470,12 +474,14 @@ private struct TradingSettings: View {
 /// is one change sent to the bot at once.
 private struct NotificationSettings: View {
   @Environment(AppModel.self) private var model
+  @State private var signIn = Container.shared.signInState()
   @State private var permission = Container.shared.notificationPermission()
 
   var body: some View {
     let routing = model.alertRouting
     // Off on this device: said first, since no choice below reaches it until they are on.
-    if permission.isOff {
+    // At a development address nobody signed in, so nobody is asked.
+    if model.accountSignedIn(signIn), permission.isOff {
       SettingsCard(L10n.Settings.thisApp) { NotificationsOffRow(permission: permission) }
     }
     Group {
@@ -505,8 +511,7 @@ private struct BrokerSettings: View {
 
   var body: some View {
     BrokerAccountSection()
-    // A stack, not a Group, as in `BrokerAccountSection`: the first read needs a view to run on.
-    VStack(spacing: 0) {
+    Group {
       if let document = model.broker.document {
         SettingsCard(BrokerKeyText.title) {
           BrokerKeyPanel(BrokerKeyCard(document, running: model.status?.environment))
@@ -515,7 +520,6 @@ private struct BrokerSettings: View {
         SettingsCard(BrokerKeyText.title) { ReadFailureNote(BrokerKeyText.readFailed, detail: error, standsAlone: true) }
       }
     }
-    .task(id: model.endpoint) { await model.followBroker() }
   }
 }
 
@@ -540,9 +544,8 @@ private struct EnvironmentSettings: View {
       }
       // The tour's Settings tip lights the trading mode.
       .tourTarget(.settings)
-      // On this card alone: tasks on the group would run once for each of its cards.
+      // On this card alone: a task on the group would run once for each of its cards.
       .task(id: model.endpoint) { await model.followReadiness() }
-      .task(id: model.endpoint) { await model.followBroker() }
       if let status = model.status {
         let gate = status.tradingGate
         let entries = NewEntries.of(status, stands: model.standingStatus != nil)
