@@ -106,16 +106,21 @@ public struct CardSheet<Rows: View>: View {
   private var content: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
       header
+        .padding(.horizontal, Tokens.Space.l)
+      // The side inset is the rows' own, inside the scroll view: a footer link among them reaches
+      // the sheet's sides as it reaches a card's. A scroll view narrower than the sheet cut the
+      // link's tint and hairline off at the text.
       ScrollView {
         VStack(alignment: .leading, spacing: Tokens.Space.s) { rows }
           .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, Tokens.Space.l)
           .padding(.bottom, Tokens.Space.xl)
       }
       .scrollBounceBehavior(.basedOnSize)
       // No scroll bar (#676): the edge fades and the down chevron say there is more.
       .scrollEdgeHints()
     }
-    .padding([.horizontal, .top], Tokens.Space.l)
+    .padding(.top, Tokens.Space.l)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(ListCap.sheetID)
   }

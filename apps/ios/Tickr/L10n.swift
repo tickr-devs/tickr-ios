@@ -240,14 +240,13 @@ enum L10n {
     /// A send whose answer was lost: its key is kept, so pressing it again cannot queue it twice.
     static func outcomeUnknown(_ command: String, _ cause: String) -> LocalizedStringResource {
       LocalizedStringResource("notice.outcomeUnknown",
-        // swiftlint:disable:next line_length
-        defaultValue: "\(command): no answer from the server (\(cause)). Checking whether it was queued; pressing it again cannot queue it twice.",
+        defaultValue: "\(command): not confirmed yet (\(cause)). Checking; pressing it again cannot queue it twice.",
         bundle: L10n.bundle)
     }
     /// The receipt of a lost send says it never reached the queue.
     static func notQueued(_ command: String) -> LocalizedStringResource {
       LocalizedStringResource("notice.notQueued",
-        defaultValue: "\(command) was not queued: the server never received it. Send it again if you still want it.",
+        defaultValue: "\(command) was not queued. Send it again if you still want it.",
         bundle: L10n.bundle)
     }
     /// A lost send whose outcome can no longer be read: too old to check, or the server keeps no receipts.
@@ -1244,10 +1243,6 @@ enum L10n {
     static var sortSymbol: LocalizedStringResource {
       LocalizedStringResource("watching.sortSymbol", defaultValue: "Symbol", bundle: L10n.bundle)
     }
-    /// Sort: oldest quote first.
-    static var sortQuoteAge: LocalizedStringResource {
-      LocalizedStringResource("watching.sortQuoteAge", defaultValue: "Quote age", bundle: L10n.bundle)
-    }
     /// Sort: latest decision first.
     static var sortLatest: LocalizedStringResource {
       LocalizedStringResource("watching.sortLatest", defaultValue: "Latest", bundle: L10n.bundle)
@@ -1928,8 +1923,6 @@ enum ChartText {
   static let toolsBack = LocalizedStringResource("chart.tools.back", defaultValue: "Back to chart tools")
   static let backToLiveDetail = LocalizedStringResource("chart.tools.backToLive.detail",
     defaultValue: "The chart as it opened, with the newest candle")
-  /// The landscape top bar's button and the sheet it opens: the period row, chart type and chart tools.
-  static let options = LocalizedStringResource("chart.options", defaultValue: "Chart options")
   static let overlays = LocalizedStringResource("chart.indicators.overlays", defaultValue: "On the price")
   static let panes = LocalizedStringResource("chart.indicators.panes", defaultValue: "Under the chart")
   /// Legend names of the Bollinger lines.
@@ -1951,6 +1944,9 @@ enum ChartText {
   static func rsi(_ period: Int) -> LocalizedStringResource {
     LocalizedStringResource("chart.indicator.rsi", defaultValue: "RSI\(period)")
   }
+  /// A study pane whose line has no value on any of the chart's candles: too few for its period.
+  static let studyWaiting = LocalizedStringResource("chart.indicator.waiting",
+    defaultValue: "Not enough bars for this period")
   /// The line above the chart while no candle is read: how to move and read the chart.
   static let caption = LocalizedStringResource("chart.caption",
     defaultValue: "drag to scroll · pinch to zoom · touch and hold to read")

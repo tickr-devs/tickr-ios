@@ -23,17 +23,12 @@ enum MacOwner {
     return (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
   }
 
-  /// Sets `model` to ask the owner where `AppModel.needsOwner` says so, by the status it shows;
+  /// Sets `model` to ask the owner on this Mac (`AppModel.protect`);
   /// `ask` is the check itself (tests answer it).
   @MainActor static func protect(
     _ model: AppModel, name: String = name, ask: @escaping @MainActor (String) async -> Bool = { await confirm($0) }
   ) {
-    model.ownerName = name
-    model.ownerCheck = { [weak model] command, title in
-      guard let model else { return false }
-      guard AppModel.needsOwner(command, live: model.tradesLive) else { return true }
-      return await ask(title)
-    }
+    model.protect(name: name, ask: ask)
   }
 }
 #endif

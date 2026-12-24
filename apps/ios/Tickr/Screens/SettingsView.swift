@@ -46,7 +46,7 @@ struct SettingsView: View {
           BrokerAccountSection(accounts: accounts).cardRise(step: Order.brokerAccount.rawValue)
         } else if let error = model.brokerAccountsError {
           SettingsCard(BrokerAccountText.title) {
-            ReadFailureNote(BrokerAccountText.readFailed, detail: error)
+            ReadFailureNote(BrokerAccountText.readFailed, detail: error, standsAlone: true)
           }
           .cardRise(step: Order.brokerAccount.rawValue)
         }
@@ -134,38 +134,33 @@ struct SettingsView: View {
     SettingsCard(L10n.Settings.bot) {
       let running = status.botState == .running
       let paused = running && status.entryStop
+      let said = BotStateSaid.of(status, run: model.botRun, fresh: model.isFresh)
       // The state as a row's title, in sentence case ("Running"); amber with entries paused, which
       // its line says ("1 open · new entries paused", board PCalSettings): a longer title stacked
       // the row.
-      SettingsRow(Text(verbatim: String(localized: status.botState.title).localizedCapitalized),
-        systemImage: Self.stateSymbol, tone: paused ? .warning : running ? .profit : .neutral) {
-        StatusPill(status.botState.title, tone: paused ? .warning : running ? .accent : .neutral,
-          live: running && model.response?.stale == false, event: status.botState)
+      SettingsRow(Text(verbatim: said.title), systemImage: Self.stateSymbol, tone: said.tone) {
+        StatusPill(verbatim: said.title, tone: said.tone == .profit ? .accent : said.tone,
+          live: running && model.isFresh, event: status.botState)
       } subtitle: {
         let holds = status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count)
         Text(paused ? CommandCardText.pausedLine(String(localized: holds)) : holds)
       }
       // The design's commands under the state (board PCalSettings): Pause new entries (or Resume)
       // and Stop bot, which opens bot control (its Stop card is held there), while it runs; Start
-      // the bot's held card (preflight first) when stopped. A pause card just pressed stays until
-      // it showed done.
-      if running && model.canCommand || model.phase(.entryStop(on: true)) != .ready
-        || model.phase(.entryStop(on: false)) != .ready {
-        EntriesCard(status: status)
-      }
-      if running && model.canCommand {
-        Button { showControl = true } label: {
-          Label { Text(L10n.Control.stopBot) } icon: { Image(systemName: BotControl.stopSymbol) }
+      // the bot's held card (preflight first) when stopped. A command on its way stands here until
+      // the bot answers, as in bot control.
+      let runs = model.isFresh || model.desk.busy
+      switch model.botCards {
+      case .start: StartBotCard()
+      case .stop: stopCard
+      case .entriesAndStop:
+        if runs {
+          EntriesCard()
+          stopCard
         }
-        .buttonStyle(.command(.destructive))
-        .accessibilityIdentifier(AccessibilityID.botControl)
-        .tourTarget(.botControl)
-        .fixedSize(horizontal: false, vertical: true)
-        .inFlight(model.inFlight == .stopBot ? Text(OperatorCommand.stopBot.inFlightTitle) : nil)
-      } else if model.startPhase != .ready
-        || model.canStartBot && (status.botState == .stopped || model.response?.stale == true) {
-        StartBotCard()
+      case .none: EmptyView()
       }
+      LeftNotes(besides: model.botCards == .entriesAndStop && !runs ? [] : model.shownPresses)
       NavigationLink {
         ConfigView().pushedScreen()
       } label: {
@@ -189,6 +184,25 @@ struct SettingsView: View {
         }
         InfoCaption(verbatim: ApiText.gate(status.tradingGate), tone: .warning)
       }
+    }
+  }
+
+  /// Stop bot opens bot control; once the stop is sent, its progress stands in the button's place.
+  @ViewBuilder private var stopCard: some View {
+    let card = model.stopCard
+    if card.phase == .ready {
+      FollowedCard(card.press) {
+        Button { showControl = true } label: {
+          Label { Text(L10n.Control.stopBot) } icon: { Image(systemName: BotControl.stopSymbol) }
+        }
+        .buttonStyle(.command(.destructive))
+        .disabled(!model.canCommand)
+        .accessibilityIdentifier(AccessibilityID.botControl)
+        .tourTarget(.botControl)
+        .fixedSize(horizontal: false, vertical: true)
+      }
+    } else {
+      StopBotCard { showControl = true }
     }
   }
 
@@ -233,13 +247,42 @@ struct SettingsView: View {
     return Self.isPad ? L10n.SignIn.signedInIPad(email) : L10n.SignIn.signedInIPhone(email)
   }
 
+  /// The status row's words while the last read has no answer; nil once it has one.
+  static func words(_ link: LinkAnswer) -> (text: LocalizedStringResource, tone: Tone)? {
+    switch link {
+    case .connected: nil
+    case .connecting: (L10n.Settings.connecting, .neutral)
+    case .reconnecting: (L10n.Settings.connecting, .warning)
+    case .unreachable: (L10n.Settings.notReachable, .loss)
+    }
+  }
+
   private var connectionState: (text: LocalizedStringResource, tone: Tone) {
     if !model.isConfigured { return (L10n.Settings.notReachable, .warning) }
-    if model.fetchError != nil { return (L10n.Settings.notReachable, .loss) }
-    if model.response == nil { return (L10n.Settings.connecting, .neutral) }
+    let link = LinkAnswer.of(answered: model.response != nil, failed: model.fetchError != nil,
+      message: model.connectionMessage)
+    if let words = Self.words(link) { return words }
     // Off by the schedule (mockup v190, page p-off): the API answers and the bot's silence is expected.
     if model.botRun?.calm == true { return (L10n.Settings.connected, .profit) }
     if model.status == nil || model.response?.silent == true { return (L10n.Settings.notCurrent, .warning) }
     return (L10n.Settings.connected, .profit)
+  }
+}
+
+/// The bot's state as the Settings card's row says it. A bot nobody hears from now is never called
+/// running on its last word: off by its schedule, or not reporting. A stopped bot writes no more
+/// statuses, so its last one still holds.
+struct BotStateSaid: Equatable {
+  let title: String
+  let tone: Tone
+
+  /// `run`: the bot's run by its schedule; `fresh`: the last read succeeded and the status is current.
+  static func of(_ status: StatusV1, run: BotRun?, fresh: Bool) -> BotStateSaid {
+    let title = String(localized: status.botState.title).localizedCapitalized
+    guard status.botState != .stopped else { return BotStateSaid(title: title, tone: .neutral) }
+    if let calm = run?.shortText { return BotStateSaid(title: calm, tone: .neutral) }
+    guard fresh else { return BotStateSaid(title: String(localized: L10n.Settings.notReported), tone: .warning) }
+    guard status.botState == .running else { return BotStateSaid(title: title, tone: .neutral) }
+    return BotStateSaid(title: title, tone: status.entryStop ? .warning : .profit)
   }
 }
