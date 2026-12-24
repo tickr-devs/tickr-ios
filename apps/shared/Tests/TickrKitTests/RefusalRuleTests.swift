@@ -37,16 +37,29 @@ struct RefusalRuleTests {
     #expect(RuleOwner.bot.title.key == "kit.refusedRule.bot")
   }
 
+  /// A rule's code, the name of its value, the values refused, its limit, and what its count says.
+  struct Span {
+    let code: String
+    let value: String
+    let seen: [String]
+    let limit: String
+    let says: String
+  }
+
   @Test("A count says the limit and the farthest value past it, compared as numbers", arguments: [
-    ("SPREAD_TOO_WIDE", "spread", "limit", ["3.1", "12", "9.5"], "2", "2%", "12%"),
-    ("QUOTE_STALE", "age", "limit", ["8.4", "10.1", "9"], "5", "5\u{00A0}s", "10.1\u{00A0}s"),
-    ("BROKER_READ_STALE", "age", "limit", ["31.0", "100.2", "40"], "30", "30\u{00A0}s", "100.2\u{00A0}s"),
-    ("PLANNED_LOSS_OVER_LIMIT", "planned_loss", "limit", ["60", "150", "70"], "50", "$50", "$150"),
+    Span(code: "SPREAD_TOO_WIDE", value: "spread", seen: ["3.1", "12", "9.5"], limit: "2",
+      says: "Limit 2%, up to 12%"),
+    Span(code: "QUOTE_STALE", value: "age", seen: ["8.4", "10.1", "9"], limit: "5",
+      says: "Limit 5\u{00A0}s, up to 10.1\u{00A0}s"),
+    Span(code: "BROKER_READ_STALE", value: "age", seen: ["31.0", "100.2", "40"], limit: "30",
+      says: "Limit 30\u{00A0}s, up to 100.2\u{00A0}s"),
+    Span(code: "PLANNED_LOSS_OVER_LIMIT", value: "planned_loss", seen: ["60", "150", "70"], limit: "50",
+      says: "Limit $50, up to $150"),
   ])
-  func farthest(code: String, value: String, limit: String, seen: [String], at: String, says: String, worst: String) throws {
-    let count = try only(seen.map { try refused(20, "MNOP", code, [value: $0, limit: at]) })
-    #expect(count.value(today: true) == "Limit \(says), up to \(worst) today")
-    #expect(count.value(today: false) == "Limit \(says), up to \(worst)")
+  func farthest(_ span: Span) throws {
+    let count = try only(span.seen.map { try refused(20, "MNOP", span.code, [span.value: $0, "limit": span.limit]) })
+    #expect(count.value(today: true) == span.says + " today")
+    #expect(count.value(today: false) == span.says)
   }
 
   @Test("The position's cap is called a cap")
