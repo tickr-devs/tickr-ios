@@ -47,6 +47,8 @@ struct StopChoicePane: View {
       answer(.stopBotMode(.closeAndStop), title: StopText.closeAndStop, done: CommandCardText.stopDone,
         detail: StopText.closeAndStopDetail(list), symbol: Self.closeSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.closeAllSeconds))
+        // Other positions, another card: a hold begun for the earlier list sells nothing.
+        .id(symbols)
         .accessibilityIdentifier(AccessibilityID.stopCloseAndStop)
       answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen(symbols.count), done: CommandCardText.stopDone,
         detail: StopText.leaveOpenDetail(symbols.count), symbol: Self.leaveSymbol, tone: .warning, press: .tap)
