@@ -32,10 +32,10 @@ extension L10n {
       bundle: bundle)
     }
   }
-  /// The line when this device's sign-in ended.
+  /// The line when this device's sign-in ended: only what that means, as the device has no answer from the bot.
   static var connectionSignedOutBody: LocalizedStringResource {
     LocalizedStringResource("kit.connection.signedOutBody",
-      defaultValue: "The bot keeps running and watching your positions.", bundle: bundle)
+      defaultValue: "This doesn't stop the bot or change your positions.", bundle: bundle)
   }
   /// Title before this device is signed in.
   static var connectionNotConfiguredTitle: LocalizedStringResource {

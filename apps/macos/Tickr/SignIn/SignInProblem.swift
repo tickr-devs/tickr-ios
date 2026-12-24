@@ -96,9 +96,16 @@ enum SignInProblem: Equatable {
     case .codeWrong: Text(L10n.SignIn.codeWrongDetail)
     case .authenticatorWrong: Text(L10n.SignIn.authWrongDetail)
     case .codeExpired: Text(L10n.SignIn.codeExpiredDetail)
-    case .ended(.expired): Text(L10n.SignIn.signInAgain)
-    case .ended(.revoked): Text(SignedOutText.line)
+    case .ended(let end): Text(Self.line(end))
     case .refused(let words): Text(words)
+    }
+  }
+
+  /// The line under a sign-in that ended.
+  static func line(_ end: SignInEnd) -> LocalizedStringResource {
+    switch end {
+    case .expired: L10n.SignIn.signInAgain
+    case .revoked: SignedOutText.line
     }
   }
 

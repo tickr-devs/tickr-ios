@@ -6667,13 +6667,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The bot keeps running and watching your positions."
+            "value" : "This doesn't stop the bot or change your positions."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bot sigue funcionando y vigilando tus posiciones."
+            "value" : "Esto no detiene el bot ni cambia tus posiciones."
           }
         }
       }
