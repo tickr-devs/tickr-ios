@@ -115,25 +115,19 @@ public struct CardSheet<Rows: View>: View {
   }
 
   private var content: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      header
+    // The side inset is the rows' own, inside the scroll view: a footer link among them reaches
+    // the sheet's sides as it reaches a card's. A scroll view narrower than the sheet cut the
+    // link's tint and hairline off at the text.
+    ScrollView {
+      VStack(alignment: .leading, spacing: Tokens.Space.s) { rows }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Tokens.Space.l)
-      // The side inset is the rows' own, inside the scroll view: a footer link among them reaches
-      // the sheet's sides as it reaches a card's. A scroll view narrower than the sheet cut the
-      // link's tint and hairline off at the text. The gap under the header is inside it too, for a
-      // button's shadow.
-      ScrollView {
-        VStack(alignment: .leading, spacing: Tokens.Space.s) { rows }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.horizontal, Tokens.Space.l)
-          .padding(.top, Tokens.Space.m)
-          .padding(.bottom, Tokens.Space.xl)
-      }
-      .scrollBounceBehavior(.basedOnSize)
-      // No scroll bar (#676): the soft edge says there is more.
-      .scrollEdgeHints()
+        .padding(.bottom, Tokens.Space.xl)
     }
-    .padding(.top, Tokens.Space.l)
+    .scrollBounceBehavior(.basedOnSize)
+    // No scroll bar (#676).
+    .scrollEdgeHints()
+    .sheetHead { header }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(ListCap.sheetID)
   }
