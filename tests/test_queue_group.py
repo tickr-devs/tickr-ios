@@ -1,6 +1,7 @@
 """The shared macOS build of the merge queue (.github/scripts/queue_group.py)."""
 
 import importlib.util
+import itertools
 import os
 import subprocess
 from pathlib import Path
@@ -284,3 +285,47 @@ def test_the_first_entry_reports_its_failure_at_once(queue, monkeypatch):
     queue.enter(2, "apps/ios/b.swift", job=ended("failure"))
     play(monkeypatch)
     queue_group.settle(first)
+
+
+def turns(*builds, in_cloud=()):
+    """For each entry, front first, whether it may ask Xcode Cloud; entries are named by their place."""
+    line = [Entry(str(place), build) for place, build in enumerate(builds)]
+    return [queue_group.may_ask(line[place + 1:], line[:place], set(in_cloud)) for place in range(len(line))]
+
+
+@pytest.mark.parametrize(
+    ("builds", "in_cloud", "expected"),
+    [
+        # Only the last entry; one that has just come may be the last too.
+        (["building", "building"], [], [False, True]),
+        (["building", "undecided"], [], [False, True]),
+        # Xcode Cloud builds the one ahead, or that build has failed and sends this one back.
+        (["building", "building"], ["0"], [False, False]),
+        (["failed", "building"], [], [True, False]),
+        (["passed", "building"], [], [False, True]),
+        # The shared build failed: one by one from the front.
+        (["building", "building", "failed"], [], [True, False, True]),
+        (["passed", "building", "failed"], [], [True, True, True]),
+    ],
+)
+def test_turn_in_xcode_cloud(builds, in_cloud, expected):
+    building = [place for place, build in enumerate(builds) if build == "building"]
+    answers = turns(*builds, in_cloud=in_cloud)
+    assert [answers[place] for place in building] == [expected[place] for place in building]
+
+
+def test_no_entries_hold_each_other():
+    """Of the entries that wait for a build one may always ask, unless something else is under way: a
+    failed entry about to leave, or one behind that still has to choose."""
+    states = ["building", "undecided", "failed", "nothing"]
+    for builds in itertools.product(states, repeat=4):
+        held = [place for place, build in enumerate(builds) if build == "building"]
+        if held and not any(turns(*builds)[place] for place in held):
+            assert "undecided" in builds or "failed" in builds[:held[0]], builds
+
+
+def test_the_turn_is_read_from_the_queue(queue):
+    first = queue.enter(1, "apps/ios/a.swift", job=RUNNING)
+    last = queue_group.Queue(queue.enter(2, "apps/ios/b.swift", job=RUNNING))
+    assert last.turn(last.later(), set())
+    assert not last.turn(last.later(), {first})

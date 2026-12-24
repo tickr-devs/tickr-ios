@@ -75,7 +75,9 @@ struct FullChartTopLine: View {
         // Never "Live" while the link to the bot is down: the price then stands still.
         // Nor while no candle is drawn or the bot is stopped or silent: nothing on screen is live then.
         // An alarm takes its place.
-        if chart.isToday, chart.drawnCandles != nil, chart.followsLive, !app.pricesStand, !app.alarmsEverywhere,
+        if chart.replay.isOpen {
+          ChartReplayMark(chart: chart, url: url)
+        } else if chart.isToday, chart.drawnCandles != nil, chart.followsLive, !app.pricesStand, !app.alarmsEverywhere,
           readContext?.connectionDown != true {
           FullChartLive(event: chart.series?.candles.last?.start, botClockOffset: app.botClockOffset)
         }
@@ -100,6 +102,20 @@ struct ChartLiveMark: View {
     .font(Tokens.Typography.annotation)
     .foregroundStyle(Palette.textTertiary)
     .fixedSize()
+  }
+}
+
+/// The replayed day in the live mark's place; a tap chooses another one.
+struct ChartReplayMark: View {
+  let chart: ChartModel
+  let url: URL?
+
+  var body: some View {
+    if let day = chart.replay.day {
+      ReplayDayButton(day: day, days: chart.replayDays) { chosen in
+        if let url { Task { await chart.playDay(chosen, from: url) } }
+      }
+    }
   }
 }
 
@@ -138,11 +154,13 @@ struct ChartQuote: View {
           .skeleton(true)
       }
       .fixedSize()
+      .opacity(chart.nothingToReplay ? 0 : 1)
       if saysPeriod {
         Text(ChartChange.todayWords)
           .font(Tokens.Typography.caption)
           .fixedSize()
           .skeleton(true)
+          .opacity(chart.nothingToReplay ? 0 : 1)
       }
     }
   }
@@ -163,6 +181,15 @@ struct ChartQuotePeriod: View {
 }
 
 extension ChartModel {
+  /// The replayed day has nothing to draw: its figures stay out instead of standing as skeleton
+  /// for good.
+  var nothingToReplay: Bool {
+    switch replay.phase {
+    case .failed, .empty: true
+    case .closed, .loading, .open: false
+    }
+  }
+
   /// The last price and its change; nil while no candle is drawn.
   fileprivate var quoted: (price: Double, change: ChartChange?)? {
     guard let candles = drawnCandles, let first = candles.first, let last = candles.last else { return nil }
