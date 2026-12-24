@@ -13,9 +13,9 @@ private final class LosingBot: APITransport {
   /// The idempotency key of each command sent.
   let keys = Mutex<[String?]>([])
 
-  init() throws {
+  init(status: String = "status-response-v1.json") throws {
     answers = [
-      "/status": try Data(contentsOf: fixturesDir.appending(path: "status-response-v1.json")),
+      "/status": try Data(contentsOf: fixturesDir.appending(path: status)),
       "/settings": try Data(contentsOf: fixturesDir.appending(path: "settings-v1.json")),
     ]
   }
@@ -69,5 +69,38 @@ private final class LosingBot: APITransport {
     await after.send(.entryStop(on: true))
     let keys = bot.keys.withLock { $0 }.compactMap { $0 }
     #expect(keys.count == 2 && Set(keys).count == 1)
+  }
+}
+
+/// The owner closes Face ID or the passcode after a hold: nothing is sent, and the card says so.
+@MainActor
+@Suite(.container) struct OwnerDeclinedTests {
+  private func model(_ bot: LosingBot) throws -> AppModel {
+    Container.shared.apiClient.register { APIClient(baseURL: $0.baseURL, token: $0.token, transport: bot) }
+    let model = AppModel()
+    model.connection = Connection(address: try #require(URL(string: "http://bot.test")))
+    return model
+  }
+
+  @Test("A command the owner did not confirm is said under its card and never sent")
+  func command() async throws {
+    let bot = try LosingBot()
+    let model = try model(bot)
+    await model.refresh()
+    let resume = OperatorCommand.entryStop(on: false)
+    await model.send(resume, confirmOwner: { .declined })
+    let said = String(localized: L10n.Notice.ownerDeclined(Board.commandTitle(for: resume)))
+    #expect(model.desk.note(.command(resume)) == said)
+    #expect(bot.keys.withLock { $0 }.isEmpty)
+  }
+
+  @Test("So is Start")
+  func start() async throws {
+    let bot = try LosingBot(status: "status-response-v1.operator-stopped.json")
+    let model = try model(bot)
+    await model.refresh()
+    await model.startBot(confirmOwner: { .declined })
+    #expect(model.desk.note(.start) == String(localized: L10n.Notice.ownerDeclined(String(localized: L10n.Control.startBot))))
+    #expect(bot.keys.withLock { $0 }.isEmpty)
   }
 }
