@@ -242,7 +242,7 @@ extension FunnelCard {
   }
 
   /// Today's fences from the status; none on a recorded day.
-  fileprivate var liveFences: [Fence] { recorded ? [] : status.fences }
+  fileprivate var liveFences: [Fence] { recorded ? [] : status.fences.blocks }
 
   /// "2/2 ✓" only when every stop is verified; otherwise the bare count, never a check mark.
   private static func stops(_ verified: Int, of total: Int) -> String {

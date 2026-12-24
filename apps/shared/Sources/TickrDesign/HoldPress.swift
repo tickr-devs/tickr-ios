@@ -13,20 +13,28 @@ struct HoldCount {
   var enabled = true
   @Binding var progress: CGFloat
   @Binding var holding: Bool
-  /// Whether a press that begins now counts; one that does not runs nothing, and `ignored` tells
-  /// that it was held to the end all the same.
+  /// The press going on is one that `accepts` refused.
+  var refused: Binding<Bool> = .constant(false)
+  /// Whether a press that begins now counts; one that does not runs nothing.
   var accepts: () -> Bool = { true }
   /// A finger landed (true) or left, whatever it does.
   var touched: (Bool) -> Void = { _ in }
   /// The press that begins now is a key's: it has no place on the screen.
   var keyed: () -> Void = {}
-  var ignored: () -> Void = {}
+  /// A press that did not count was held to the end all the same: with true, because `accepts` refused
+  /// it; with false, because it began while the control was off or was let go in the middle.
+  var ignored: (Bool) -> Void = { _ in }
   var began: () -> Void = {}
   let action: () -> Void
 
   /// A press began: the count runs to the end over `seconds`.
   func start() {
-    guard enabled, !holding, accepts() else { return }
+    refused.wrappedValue = false
+    guard enabled, !holding else { return }
+    guard accepts() else {
+      refused.wrappedValue = true
+      return
+    }
     holding = true
     began()
     withAnimation(.linear(duration: seconds)) { progress = 1 }
@@ -42,7 +50,7 @@ struct HoldCount {
   /// Held to the end: the action runs once.
   func finish() {
     guard enabled else { return }
-    guard holding else { return ignored() }
+    guard holding else { return ignored(refused.wrappedValue) }
     holding = false
     var still = Transaction()
     still.disablesAnimations = true

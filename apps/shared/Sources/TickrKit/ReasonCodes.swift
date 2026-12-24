@@ -16,7 +16,6 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case cap
   case cause
   case ceiling
-  case change
   case close
   case code
   case committed

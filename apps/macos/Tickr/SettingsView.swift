@@ -120,7 +120,7 @@ struct GeneralSettings: View {
   var body: some View {
     Group {
       connection
-      BrokerAccountSection()
+      BrokerSettings()
       HStack(alignment: .top, spacing: Tokens.Space.s) {
         SettingsCard(L10n.Settings.menuBar) {
           SwitchRow(L10n.Settings.showInMenuBar, isOn: $showMenuBarExtra)
@@ -424,6 +424,28 @@ private struct NotificationSettings: View {
     }
     .tourTarget(.alerts)
     .task(id: model.endpoint) { await model.refreshAlerts() }
+  }
+}
+
+// MARK: - Broker
+
+/// The broker's accounts, which of them the bot trades, and the keys it uses.
+private struct BrokerSettings: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    BrokerAccountSection()
+    // A stack, not a Group, as in `BrokerAccountSection`: the first read needs a view to run on.
+    VStack(spacing: 0) {
+      if let document = model.broker.document {
+        SettingsCard(BrokerKeyText.title) {
+          BrokerKeyPanel(BrokerKeyCard(document, running: model.status?.environment))
+        }
+      } else if let error = model.broker.error {
+        SettingsCard(BrokerKeyText.title) { ReadFailureNote(BrokerKeyText.readFailed, detail: error, standsAlone: true) }
+      }
+    }
+    .task(id: model.endpoint) { await model.followBroker() }
   }
 }
 
