@@ -381,6 +381,42 @@
           }
         }
       }
+    },
+    "Tickr.bot" : {
+      "comment" : "Title of the Live Activity start push's alert, sent by the bot as its loc-key ([live_activity] start_alert_title).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tickr.bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tickr.bot"
+          }
+        }
+      }
+    },
+    "Trading day started" : {
+      "comment" : "Body of the Live Activity start push's alert, sent by the bot as its loc-key ([live_activity] start_alert_body).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trading day started"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comenzó el día de trading"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

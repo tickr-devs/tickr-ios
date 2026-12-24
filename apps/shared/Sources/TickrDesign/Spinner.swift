@@ -19,20 +19,24 @@ import AppKit
 public struct Spinner: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
-  @ScaledMetric(relativeTo: .callout) private var side = Tokens.Loading.spinner
+  @ScaledMetric(relativeTo: .callout) private var standard = Tokens.Loading.spinner
   let color: Color
+  let side: CGFloat?
 
-  /// - Parameter color: the ring's colour; on a filled button, the button's text colour, so the
-  ///   ring reads on the fill (the neutral grey vanishes on the accent).
-  public init(color: Color = Palette.textTertiary) {
+  /// - Parameters:
+  ///   - color: the ring's colour; on a filled button, the button's text colour, so the ring reads
+  ///     on the fill (the neutral grey vanishes on the accent).
+  ///   - side: its width and height in points; nil takes the platform's, growing with the text.
+  public init(color: Color = Palette.textTertiary, side: CGFloat? = nil) {
     self.color = color
+    self.side = side
   }
 
   public var body: some View {
     SpinnerRing(
       motion: reduceMotion ? .pulse : .sweep, color: color,
       active: scenePhase == .active)
-      .frame(width: side, height: side)
+      .frame(width: side ?? standard, height: side ?? standard)
       .accessibilityHidden(true)
   }
 }

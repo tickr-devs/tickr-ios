@@ -62,6 +62,7 @@ enum BotChecks {
     let fenceKinds = Set(status.fences.compactMap { fence in
       ApiText.fenceKindCase(String(fence.kind.split(separator: Fence.keySeparator, maxSplits: 1).first ?? ""))
     })
+    let blocks = status.fences.blocks
     let foreign = !fenceKinds.isDisjoint(with: [.foreignPosition, .foreignOrder])
     let stream = status.freshness.stream
     let entries = positions.map { (symbol: $0.symbol, entry: $0.entry) }
@@ -70,9 +71,9 @@ enum BotChecks {
     let read = status.freshness.lastBrokerReadAt?.date
     return [
       BotCheck(id: .reconcile, label: L10n.Safety.reconciliation,
-        value: status.fences.isEmpty
-          ? String(localized: L10n.Safety.noFences) : String(localized: L10n.Common.fences(status.fences.count)),
-        tone: status.fences.isEmpty ? .profit : .warning),
+        value: blocks.isEmpty
+          ? String(localized: L10n.Safety.noFences) : String(localized: L10n.Common.fences(blocks.count)),
+        tone: blocks.isEmpty ? .profit : .warning),
       BotCheck(id: .stops, label: L10n.Safety.brokerStops,
         value: positions.isEmpty
           ? String(localized: L10n.Common.noPosition) : String(localized: L10n.Safety.verified(verified, positions.count)),
@@ -194,7 +195,7 @@ struct BotStatusLine: View {
   }
 }
 
-/// Every check of the Bot card in plain words, each with a dot in its tone, then Risk & account,
+/// Every check of the Bot card in plain words, each with a dot in its tone, then Risk & balance,
 /// where their details are.
 private struct BotChecksPopover: View {
   let checks: [BotCheck]

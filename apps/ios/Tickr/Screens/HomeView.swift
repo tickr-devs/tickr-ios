@@ -253,9 +253,12 @@ extension HomeView {
   @ViewBuilder
   fileprivate func positions(_ status: StatusV1) -> some View {
     if let stopped = model.stoppedPositions {
-      // Bot stopped with positions open (board IOSHome): the stopped bot's last knowledge
-      // of them in place of the live rows, with Start bot.
-      StoppedPositionsPanel(stopped) { StartBotCard() }
+      // Positions open and nobody watching them (boards IOSHome, PUnattended): the bot's last
+      // knowledge of them in place of the live rows, with Start bot. The headline above says why
+      // and since when. The panel keeps its own heading where the headline says something else:
+      // the link is down, or the stopped bot left a position without a verified stop.
+      let headlineSaysStopped = stopped.reason != .stopped || model.headline.botDown
+      StoppedPositionsPanel(stopped, showsHeading: model.fetchError != nil || !headlineSaysStopped) { StartBotCard() }
         .tourTarget(.position)
         .rise(step: Order.positions.rawValue)
     } else {
@@ -543,7 +546,8 @@ struct Summary: View {
             // bot's own block (red when it needs the operator, grey for a calm "not now"). Not
             // while the bot rests by its schedule: the headline says it is off, and the last
             // session's block ("The bot is stopped.") would contradict its calm.
-            if model.restsBySchedule {
+            // A stopped or silent bot's headline says it all too.
+            if model.restsBySchedule || (headline.botDown && headline.saysEntryBlock) {
               EmptyView()
             } else if !status.tradingGate.open {
               entryLine(L10n.Home.gateClosed(ApiText.gate(status.tradingGate)), tone: EntryGate.closed.tone)
@@ -558,7 +562,8 @@ struct Summary: View {
               StrategyName.version(status.strategy.name, status.strategy.version)))
               .font(Tokens.Typography.annotation)
               .foregroundStyle(Palette.highlightText)
-            AgeLine()
+            // A bot that is down: the headline says since when, so its status's age is no news.
+            if !headline.botDown { AgeLine() }
           }
         }
       }
@@ -617,10 +622,10 @@ struct Summary: View {
     }
   }
 
-  /// The day's result without its ring: the label and the figure on one line.
+  /// The day's result without its ring (`DayResultLine`).
   private func resultLine(stats: Board.DayStats?, parts: Board.DayParts?) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
+    DayResultLine(past == nil ? L10n.Home.today : L10n.Home.day,
+      text: parts.map { Money.signedUSD($0.total) } ?? Format.missing) {
       figure(parts: parts)
     }
     .accessibilityElement(children: .ignore)
@@ -679,7 +684,18 @@ private struct PositionRow: View {
 
   /// The bot is selling this position: its stop is off on purpose, so the row is amber, not red.
   private var closing: Bool { model.status?.isClosing(position.symbol) ?? false }
-  private var covered: Bool { position.stop.state.isProtected || closing }
+  /// The broker still has to confirm the stop, as after every entry: amber too.
+  private var waiting: Bool { model.status?.awaitsItsStop(position) ?? false }
+  /// The colour of the stop's price: quiet while it needs no look.
+  private var stopText: Color {
+    if position.stop.state.isProtected || closing { return Palette.textQuaternary }
+    return waiting ? Palette.warningText : Palette.lossText
+  }
+  /// The card's edge: amber while a close or a new stop is on its way, red without a working stop.
+  private var tint: Color? {
+    if closing || waiting { return Palette.warning }
+    return position.stop.state.isProtected ? nil : Palette.loss
+  }
 
   var body: some View {
     Button {
@@ -704,7 +720,7 @@ private struct PositionRow: View {
           }
           .labelStyle(ControlLabelStyle())
           .font(Tokens.Typography.annotation)
-          .foregroundStyle(covered ? Palette.textQuaternary : Palette.lossText)
+          .foregroundStyle(stopText)
           .fixedSize()
           .accessibilityLabel(Text(stopLine))
           // Long press names the stop, as on the shield beside the symbol, instead of opening the row.
@@ -751,13 +767,15 @@ private struct PositionRow: View {
         VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
           if let marks {
             if current {
-              DeltaTag(marks.unrealized, text: Money.signedUSD(marks.unrealized))
+              SizedToFit { DeltaTag(marks.unrealized, text: Money.signedUSD(marks.unrealized)) }
                 .transition(.opacity)
             } else {
-              Text(verbatim: Money.signedUSD(marks.unrealized))
-                .font(Tokens.Typography.calloutMono.weight(.semibold))
-                .foregroundStyle(Palette.textQuaternary)
-                .contentTransition(.numericText())
+              SizedToFit {
+                Text(verbatim: Money.unbroken(Money.signedUSD(marks.unrealized)))
+                  .font(Tokens.Typography.calloutMono.weight(.semibold))
+                  .foregroundStyle(Palette.textQuaternary)
+                  .contentTransition(.numericText())
+              }
               Text(L10n.Positions.asOf(Format.clock(marks.lastAt.addingTimeInterval(PositionMarks.barSeconds))))
                 .font(Tokens.Typography.annotation)
                 .foregroundStyle(Palette.warningText)
@@ -790,7 +808,7 @@ private struct PositionRow: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, Tokens.Space.l)
       .padding(.vertical, Tokens.Space.m)
-      .tickrCard(tint: closing ? Palette.warning : covered ? nil : Palette.loss)
+      .tickrCard(tint: tint)
       .animation(Tokens.Motion.standard, value: marks == nil)
     }
     .buttonStyle(.plain)

@@ -81,7 +81,7 @@ public extension Tokens {
     #endif
     /// The bullet before each alert of a theme.
     public static let bullet: CGFloat = 5
-    /// The least width that takes the wide layout: an iPad's Settings sheet and up, never an iPhone.
+    /// The least width that takes the wide layout: a wide iPad window, never an iPhone.
     public static let wideWidth: CGFloat = 700
     /// Columns of the themes on a wide screen.
     public static let wideThemeColumns = 3

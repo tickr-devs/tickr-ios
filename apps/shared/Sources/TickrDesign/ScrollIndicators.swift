@@ -35,8 +35,8 @@ public extension View {
 
   /// `scrollEdgeHints()` for a scroll view whose position the screen also drives (a pane that
   /// goes back to the top when another tab is picked): the hints scroll through the same binding.
-  func scrollEdgeHints(position: Binding<ScrollPosition>) -> some View {
-    modifier(ScrollEdgeHints(external: position, pages: true))
+  func scrollEdgeHints(position: Binding<ScrollPosition>, strip: Bool = true) -> some View {
+    modifier(ScrollEdgeHints(external: position, pages: true, strip: strip))
   }
 
   /// `scrollEdgeHints()` with the chevron on the bottom edge over the content even on the iPhone
@@ -60,6 +60,13 @@ public extension View {
   func presentationSurface() -> some View {
     presentationBackground(Palette.surface)
       .scrollStripFill(Palette.surface)
+  }
+
+  /// A sheet that holds cards of its own (the iPad's Settings): the screens' ground, as under the
+  /// cards of a screen.
+  func presentationGround() -> some View {
+    presentationBackground(Palette.background)
+      .scrollStripFill(Palette.background)
   }
 }
 
