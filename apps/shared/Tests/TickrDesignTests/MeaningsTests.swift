@@ -15,6 +15,11 @@ import TickrKit
     #expect(Self.states.map(\.tone) == [.profit, .warning, .loss, .loss])
   }
 
+  @Test("The check is amber under calm fences, red on a failure, quiet while unknown, else its own colour")
+  func checkTones() {
+    #expect([BrokerCheck.calmFences, .fails, .unknown, .agrees].map(\.tone) == [.warning, .loss, .neutral, nil])
+  }
+
   @Test("A quote stream that is off is calm; a quiet or lost one is amber")
   func streamTones() {
     let streams: [StreamHealth] = [.fresh, .off, .quiet, .lost]
