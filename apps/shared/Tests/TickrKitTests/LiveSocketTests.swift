@@ -122,7 +122,8 @@ struct NeverHeld: Error {}
   /// A device signed in with access token "a1"; each renewal answers the next pair, "a2" and on.
   func session(renewals: Int = 3) async throws -> BotSession {
     let answers = (0..<renewals).map { ScriptedTransport.Answer.http(APIClient.ok, sessionJSON("a\($0 + 2)", "r\($0 + 2)")) }
-    let bot = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: ScriptedTransport(answers), now: { Date() })
+    let bot = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: ScriptedTransport(answers),
+      keys: MemoryKeys(), now: { Date() })
     await bot.signedIn(try signedInAnswer("a1", "r1"))
     return bot
   }
@@ -246,7 +247,8 @@ struct NeverHeld: Error {}
 
   @Test func noUpgradeGoesOutWithoutAToken() async throws {
     let dialer = FakeDialer()
-    let signedOut = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: FakeHTTP(), now: { Date() })
+    let signedOut = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: FakeHTTP(),
+      keys: MemoryKeys(), now: { Date() })
     let socket = makeSocket(dialer, session: signedOut)
     await socket.start()
     try await ended(socket)
@@ -265,6 +267,21 @@ struct NeverHeld: Error {}
     await #expect(throws: UnsentRequest.self) { try await socket.answerOnce(to: get("/status")) }
     #expect(await socket.runner == nil)
     #expect(dialer.wires.count == LiveSocket.authFailureLimit)
+  }
+
+  @Test func aRefusedUpgradeNeverWaitsLongerThanTheConnectionCard() async throws {
+    let slept = Mutex<[Double]>([])
+    let dialer = FakeDialer([
+      { $0.push(.failure(.refused(status: LiveSocket.tooMany, retryAfter: 86_400))) },
+      { $0.push(.failure(.closed(code: LiveSocket.replaced))) },
+    ])
+    let socket = LiveSocket(baseURL: Self.base, session: try await session(), dialer: dialer, http: FakeHTTP(),
+      sleep: { seconds in slept.withLock { $0.append(seconds) } }, random: { 0 })
+    await socket.start()
+    try await ended(socket)
+    #expect(slept.withLock { $0.contains(Double(ReadFailure.longestWaitSeconds)) })
+    #expect(slept.withLock { $0.allSatisfy { $0 <= Double(ReadFailure.longestWaitSeconds) } })
+    #expect(dialer.wires.count == 2)
   }
 
   @Test func anAccessThatExpiresAtOnceAndALostLinkReconnectAfterABackoff() async throws {

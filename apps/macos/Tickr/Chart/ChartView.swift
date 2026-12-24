@@ -17,6 +17,8 @@ struct ChartView: View {
   /// How many times the link came back over a failed chart read (`LoadKey.recoveries`).
   @State private var recoveries = 0
   @AppStorage(Keys.symbol) private var picked = ""
+  /// The symbol shown on a bot's day, kept while that day is shown.
+  @State private var kept: ChartSymbol?
   @AppStorage(Keys.timeframe) private var timeframe: Timeframe = ChartRange.oneDay.openingInterval
   @AppStorage(Keys.range) private var range: ChartRange = .oneDay
   /// The minutes chip's last choice, kept while a longer period is shown.
@@ -44,49 +46,7 @@ struct ChartView: View {
   @State private var showsTools = false
   @AppStorage(Keys.decisions) private var showDecisions = true
 
-  /// Settings keys of the chart's choices; Trades sets `symbol` for "Show on Chart".
-  enum Keys {
-    /// The symbol the chart shows.
-    static let symbol = "chart.symbol"
-    /// The candle timeframe.
-    static let timeframe = "chart.timeframe"
-    /// How far back the chart reaches.
-    static let range = "chart.range"
-    /// The minutes chip's candle length.
-    static let minutes = "chart.minutes"
-    /// Whether the VWAP line is drawn.
-    static let vwap = "chart.vwap"
-    /// Whether the fast EMA line is drawn.
-    static let fastEMA = "chart.emaFast"
-    /// Whether the slow EMA line is drawn.
-    static let slowEMA = "chart.emaSlow"
-    /// Whether the volume pane is shown.
-    static let volume = "chart.volume"
-    /// Whether the ATR pane is shown.
-    static let atr = "chart.atr"
-    /// The chart type (`ChartKind`), stored by its raw value.
-    static let style = "chart.style"
-    /// Whether the moving-average lines are drawn.
-    static let movingAverages = "chart.movingAverages"
-    /// Whether the Bollinger bands are drawn.
-    static let bollinger = "chart.bollinger"
-    /// Whether the MACD pane is shown.
-    static let macd = "chart.macd"
-    /// Whether the RSI pane is shown.
-    static let rsi = "chart.rsi"
-    /// Whether the stochastic pane is shown.
-    static let stochastic = "chart.stochastic"
-    /// Whether the on-balance volume pane is shown.
-    static let obv = "chart.obv"
-    /// Whether the trades and the decisions are drawn on the price pane.
-    static let marks = "chart.marks"
-    /// Whether the open position's entry and stop lines are drawn, labeled.
-    static let orderLines = "chart.orderLines"
-    /// Whether the highest and lowest price on screen are marked.
-    static let extremes = "chart.extremes"
-    /// Whether the rail (symbols, the explain card, the position) is shown beside the chart.
-    static let decisions = "chart.decisions"
-  }
+  typealias Keys = ChartKeys
 
   /// Height of the separators between chip groups, in points.
   static let separatorHeight: CGFloat = 20
@@ -185,6 +145,9 @@ struct ChartView: View {
       }
     }
     .padding(Tokens.Space.l)
+    // The screen has no text field of its own: the iPad's keyboard comes from the search of the
+    // symbol menu (`SymbolMenu`, a `ChoiceSheet` over the chart).
+    .keepsSizeUnderKeyboard()
     .animation(Tokens.Motion.standard, value: showDecisions)
     // A range and interval kept from before the period row (five days, a year of weeks) show as
     // the minutes chip's choice instead.
@@ -213,6 +176,10 @@ struct ChartView: View {
     // Scrolled back to within a screen of the first candle while zoomed in: the page before it is
     // read and put in front, beyond one day.
     .onChange(of: viewport.position) { readOlderNearStart() }
+    // Kept once the day and its positions are read: before that the first symbol is a guess.
+    .onChange(of: settled, initial: true) { _, new in
+      if let new { kept = new }
+    }
   }
 
   /// Reads the page before the first candle when the zoomed window is within one screen of it,
@@ -253,17 +220,20 @@ struct ChartView: View {
     return all.filter { seen.insert($0).inserted }
   }
 
-  /// The picked symbol while it has something to show, else the first that does. Read many times
-  /// per update: it scans the sources once each instead of building `symbols` (well over a
-  /// thousand on a live day) on every read.
+  /// The picked symbol, the one already shown on this day, or the first of the day's
+  /// (`ChartSymbol.shown`), the sources in `symbols`' order.
   private var symbol: String? {
     let document = model.isLive ? model.todayDocument : model.dayDocument
-    // In `symbols`' order, each source read only when the ones before did not answer.
-    let sources: [() -> [String]] = [{ model.positionSymbols }, { document?.barSymbols ?? [] },
-      { model.shownTrades.map(\.symbol) }, { ChartRail.watched(model.watching) },
-      { ChartRail.candidates(model.flow).map(\.symbol) }]
-    if !picked.isEmpty, sources.contains(where: { $0().contains(picked) }) { return picked }
-    return sources.lazy.compactMap { $0().first }.first
+    return ChartSymbol.shown(picked: picked, kept: kept, endpoint: model.endpoint, day: model.shownDay, sources: [
+      { model.positionSymbols }, { document?.barSymbols ?? [] }, { model.shownTrades.map(\.symbol) },
+      { ChartRail.watched(model.watching) }, { ChartRail.candidates(model.flow).map(\.symbol) },
+    ])
+  }
+
+  /// The symbol shown, once the day's document, and on the live day the status, are read.
+  private var settled: ChartSymbol? {
+    ChartSymbol.settled(symbol, endpoint: model.endpoint, day: model.shownDay,
+      read: model.isLive ? model.todayDocument != nil && model.status != nil : model.dayDocument != nil)
   }
 
   /// The picked interval while the range offers it, else the one the range opens on.
@@ -272,10 +242,10 @@ struct ChartView: View {
   /// Whether the chart shows the shown day (with its trades and decisions), not a longer range.
   private var showsDay: Bool { range == .oneDay }
 
-  /// The shown symbol's live bid (GET /quotes) while the chart shows the live day; nil otherwise or
-  /// without a live quote, and then the last closed candle stands for the price.
+  /// The shown symbol's live bid (GET /quotes) while today is shown, whatever the period; nil
+  /// otherwise or without a live quote, and then the last closed candle stands for the price.
   private var livePrice: Double? {
-    guard model.isLive, showsDay, let symbol, let live = model.livePrice(symbol) else { return nil }
+    guard model.isLive, let symbol, let live = model.livePrice(symbol) else { return nil }
     return NSDecimalNumber(decimal: live.bid).doubleValue
   }
 
@@ -359,26 +329,37 @@ struct ChartView: View {
       Text(verbatim: Money.price(SkeletonSample.price))
         .font(Tokens.Typography.quote)
         .skeleton(true, .value)
-      Text(verbatim: Percent.signed(fraction: SkeletonSample.change))
-        .font(Tokens.Typography.calloutMono)
-        .skeleton(true)
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        Text(verbatim: Percent.signed(fraction: SkeletonSample.change))
+          .font(Tokens.Typography.calloutMono)
+          .skeleton(true)
+        Text(ChartChange.todayWords)
+          .font(Tokens.Typography.caption)
+          .skeleton(true)
+      }
     }
     if !loadingBars, let last = plot?.candles.last {
       // The live bid where the bot's quotes have one, else the last closed candle's close.
       let price = livePrice ?? last.close
       Text(verbatim: Money.price(price))
         .font(Tokens.Typography.quote)
-        // Coloured as the day's change beside it when there is one, so the two never disagree;
+        // Coloured as the change beside it when there is one, so the two never disagree;
         // else by the last candle.
-        .foregroundStyle(Palette.result(dayChange(price) ?? Money.decimal(price - last.open)))
+        .foregroundStyle(Palette.result(change(price)?.fraction ?? Money.decimal(price - last.open)))
         .contentTransition(.numericText(value: price))
         .animation(Tokens.Motion.quick, value: price)
     }
-    if !loadingBars, let last = plot?.candles.last, let change = dayChange(livePrice ?? last.close) {
-      Text(verbatim: Percent.signed(fraction: change))
-        .font(Tokens.Typography.calloutMono)
-        .foregroundStyle(Palette.result(change))
-        .tip(Text(L10n.Chart.dayChangeHelp))
+    if !loadingBars, let last = plot?.candles.last, let change = change(livePrice ?? last.close) {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        Text(verbatim: Percent.signed(fraction: change.fraction))
+          .font(Tokens.Typography.calloutMono)
+          .foregroundStyle(Palette.result(change.fraction))
+        Text(change.words())
+          .font(Tokens.Typography.caption)
+          .foregroundStyle(Palette.textTertiary)
+      }
+      .fixedSize()
+      .plainTip(change.period == .today ? L10n.Chart.dayChangeHelp : L10n.Chart.rangeChangeHelp)
     }
   }
 
@@ -402,8 +383,13 @@ struct ChartView: View {
 
   /// Whether the shown symbol's bars are being read (nothing of them is on screen yet).
   private var loadingBars: Bool {
-    guard symbol != nil, plot == nil, chart.error == nil else { return false }
-    return chart.loading || !chart.hasRead(timeframe: interval, range: range)
+    guard let symbol, plot == nil, chart.error == nil else { return false }
+    return chart.loading || !chart.holds(symbol) || !chart.hasRead(timeframe: interval, range: range)
+  }
+
+  /// The change beside the price and the time it covers (`ChartChange`).
+  private func change(_ price: Double) -> ChartChange? {
+    plot?.candles.first.flatMap { ChartChange(price: price, first: $0, day: dayChange(price), oneDay: showsDay) }
   }
 
   /// The day's change of the shown symbol at `price` from the previous close (`DayChange`), as
@@ -454,8 +440,10 @@ struct ChartView: View {
     HStack(spacing: Tokens.Space.xs) {
       zoomButtons
       decisionsToggle
-      // LIVE claims fresh bars: never while a read failed or the link to the bot is down.
-      if model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil { livePill }
+      // LIVE claims fresh bars: never while a read failed, the link to the bot is down, or the bot
+      // is stopped, silent or has no status, with or without a position open.
+      if model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
+        && !model.pricesStand { livePill }
     }
     .fixedSize()
   }
@@ -668,9 +656,11 @@ struct ChartView: View {
 
   /// The shown bars or range as candles and lines; built once per new read, range or interval
   /// (ChartModel).
-  /// On a recorded day a range beyond one day ends on that day, not today.
+  /// On a recorded day a range beyond one day ends on that day, not today. Nil while the candles
+  /// read last are another symbol's.
   private var plot: ChartPlot? {
-    chart.plot(timeframe: interval, range: range, today: todaySession, through: model.isLive ? nil : model.shownDay)
+    guard let symbol, chart.holds(symbol) else { return nil }
+    return chart.plot(timeframe: interval, range: range, today: todaySession, through: model.isLive ? nil : model.shownDay)
   }
 
   /// Today's session from the calendar (GET /jobs) while the shown day is today: the Day chart
@@ -703,6 +693,8 @@ struct ChartView: View {
           place: plot.drawnTime) : [],
         decisions: marked
           ? ChartMarkers.decisionMarks(decisions: chart.decisions?.decisions ?? [], real: plot.real,
+            fills: EntryFill.all(trades: model.shownTrades.filter { $0.symbol == symbol },
+              position: model.isLive ? model.positions.first { $0.id == symbol }?.position : nil),
             place: plot.drawnTime) : [],
         // Only the shown live day and intraday ranges reaching today still change.
         live: model.isLive && (showsDay || interval.isIntraday),
@@ -714,8 +706,14 @@ struct ChartView: View {
         .equatable()
         .id(ChartID(symbol: symbol, day: model.shownDay, timeframe: interval, range: range))
         .tourTarget(.chart)
-    } else if symbol == nil && model.connectionState.isNeverConnected {
-      // Nothing was ever read: not "nothing to chart", which says the day is empty.
+    } else if symbol == nil, let cause = model.dayUnreadCause {
+      // The day's document could not be read: why, never "nothing to chart".
+      inSlot {
+        UnavailableState(L10n.Trades.dayUnavailable(DayText.day(model.shownDay)),
+          message: L10n.Trades.dayUnavailableDetail, cause: cause)
+      }
+    } else if symbol == nil && (model.connectionState.isNeverConnected || model.dayUnread) {
+      // Nothing was read yet: not "nothing to chart", which says the day is empty.
       inSlot { OfflineOutline(Tokens.Loading.manyLines).frame(maxHeight: .infinity, alignment: .top) }
     } else if symbol == nil {
       inSlot { empty(L10n.Chart.noSymbols, detail: L10n.Chart.noSymbolsDetail, symbol: "chart.xyaxis.line") }

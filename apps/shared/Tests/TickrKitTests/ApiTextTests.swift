@@ -21,6 +21,16 @@ struct ApiTextTests {
     #expect(ApiText.entryBlock(try block("brand_new_cause", "As the bot says")) == "As the bot says")
   }
 
+  @Test("A block's sentence names the bot's symbols; without them it leaves them out")
+  func entryBlockSymbols() {
+    func open(_ params: [String: String]) -> EntryBlock {
+      EntryBlock(cause: "model_version_open", text: "bot text", attention: false, params: params)
+    }
+    #expect(ApiText.entryBlock(open(["symbols": "ABCD, EFGH"])).contains("(ABCD, EFGH)"))
+    #expect(ApiText.entryBlock(open([:])) == String(localized: L10n.waitingOtherTrades))
+    #expect(ApiText.blockCause("model_version_open") == String(localized: L10n.waitingOtherTrades))
+  }
+
   @Test("A known environment reads localized; another reads as the owner named it")
   func environments() {
     #expect(ApiText.environment("sandbox") == String(localized: L10n.environmentSandbox))
@@ -28,6 +38,13 @@ struct ApiTextTests {
     #expect(ApiText.environment("demo") == String(localized: L10n.environmentDemo))
     #expect(ApiText.environment("paper_v2") == "paper_v2")
     #expect(ApiText.environment("") == String(localized: L10n.environmentUnknown))
+  }
+
+  @Test("The demo day is on the paper side of the trading mode; only production is live", arguments: [
+    (BotEnvironment.sandbox, BotEnvironment.sandbox), (.demo, .sandbox), (.production, .production),
+  ])
+  func tradingModes(environment: BotEnvironment, mode: BotEnvironment) {
+    #expect(environment.tradingMode == mode)
   }
 
   @Test("The environment badge reads its name after the word Environment, the same on every screen")
@@ -100,6 +117,9 @@ struct ApiTextTests {
     #expect(text?.contains("2026-11-28") == false)
     #expect(ReasonSentence.readable("not-a-date") == "not-a-date")
     #expect(day.dayText(locale: Locale(identifier: "en_US")) == "Sat Nov 28")
+    // The day before its month; the names and any abbreviation dot are the language's own.
+    let spanish = day.dayText(locale: Locale(identifier: "es_US")).lowercased().replacing(".", with: "")
+    #expect(spanish == "s\u{00E1}b 28 nov", "\(spanish)")
   }
 
   @Test("A refusal's detail reads as its sentence, a closed gate as the gate's; else nil")

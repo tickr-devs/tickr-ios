@@ -32,6 +32,21 @@ struct ProseTextTests {
       + ApiText.proseSeparator + reconcileText)
   }
 
+  @Test("A broker mismatch reads as its fences' titles, each once: no code, no trade id, no English of the bot's")
+  func brokerMismatch() throws {
+    let causes = "quantity-mismatch:t-0006: broker holds 0, Detail says 10; "
+      + "quantity-mismatch:t-0007: broker holds 5, Detail says 8; foreign-position:EFGH: position not opened by this bot"
+    #expect(ApiText.mismatch(causes)
+      == ApiText.fenceTitle("quantity-mismatch") + "; " + ApiText.fenceTitle("foreign-position:EFGH"))
+    // A kind from a newer bot is a block of another kind, alone or among known ones; never nothing.
+    let newer = "a-newer-fence:t-0009: something new"
+    let other = String(localized: L10n.fenceOther)
+    #expect(ApiText.mismatch(newer) == other)
+    #expect(ApiText.mismatch(newer + "; quantity-mismatch:t-0006: broker holds 0, Detail says 10")
+      == other + "; " + ApiText.fenceTitle("quantity-mismatch"))
+    #expect(ApiText.mismatch("the broker's positions or open orders differ from what the bot's open trades expect") == nil)
+  }
+
   @Test("A cause that sends the person to the broker names the broker the bot sent")
   func brokerNamed() throws {
     let params = ["seconds": "31", "broker": "Some Broker"]

@@ -23,6 +23,8 @@ public enum BlockCode: String, CaseIterable, Sendable {
   case weeklyMoneyUnknown = "weekly_money_unknown"
   case weeklyCeiling = "weekly_ceiling"
   case stopOutStreak = "stop_out_streak"
+  case modelNoScores = "model_no_scores"
+  case modelVersionOpen = "model_version_open"
 
   public var title: LocalizedStringResource {
     switch self {
@@ -45,6 +47,8 @@ public enum BlockCode: String, CaseIterable, Sendable {
     case .weeklyMoneyUnknown: L10n.blockWeeklyMoneyUnknown
     case .weeklyCeiling: L10n.blockWeeklyCeiling
     case .stopOutStreak: L10n.blockStopOutStreak
+    case .modelNoScores: L10n.blockModelNoScores
+    case .modelVersionOpen: L10n.blockModelVersionOpen
     }
   }
 }
@@ -64,6 +68,7 @@ public enum FenceKind: String, CaseIterable, Sendable {
   case unprotectedTimeout = "unprotected_timeout"
   case closing = "closing"
   case stopRejected = "stop_rejected"
+  case stopsRefused = "stops_refused"
   case exitRefused = "exit_refused"
   case cancelUnknown = "cancel_unknown"
   case cancelFailed = "cancel_failed"
@@ -102,6 +107,7 @@ public enum FenceKind: String, CaseIterable, Sendable {
     case .unprotectedTimeout: L10n.fenceUnprotectedTimeout
     case .closing: L10n.fenceClosing
     case .stopRejected: L10n.fenceStopRejected
+    case .stopsRefused: L10n.fenceStopsRefused
     case .exitRefused: L10n.fenceExitRefused
     case .cancelUnknown: L10n.fenceCancelUnknown
     case .cancelFailed: L10n.fenceCancelFailed

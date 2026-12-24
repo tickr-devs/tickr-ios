@@ -21,14 +21,16 @@ struct TourTip: View {
       ScrollView { words }
         .scrollBounceBehavior(.basedOnSize)
     }
-    .background(Palette.tourTip, in: RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous))
-    .overlay {
-      RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous)
-        .strokeBorder(Palette.tourTipBorder, lineWidth: Tokens.Stroke.thin)
-    }
-    .shadow(color: Palette.tourScrim.opacity(Tokens.Tour.shadowOpacity), radius: Tokens.Tour.shadowRadius,
-      y: Tokens.Tour.shadowDrop)
+    // The shape casts the shadow: on the tip itself its words would cast one too.
+    .background(shape.fill(Palette.tourTip)
+      .shadow(color: Palette.tourScrim.opacity(Tokens.Tour.shadowOpacity), radius: Tokens.Tour.shadowRadius,
+        y: Tokens.Tour.shadowDrop))
+    .overlay { shape.strokeBorder(Palette.tourTipBorder, lineWidth: Tokens.Stroke.thin) }
     .accessibilityElement(children: .contain)
+  }
+
+  private var shape: RoundedRectangle {
+    RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous)
   }
 
   /// The title and the line under it, padded inside the tip.

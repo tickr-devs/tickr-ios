@@ -87,14 +87,15 @@ enum Format {
   /// "updated 3 s ago": the API's age of the status document when it was read at `readAt`, plus
   /// the time since then up to `now` (this device's clock), so it keeps counting while no read
   /// answers. `stale`: whether an old status says so ("· stale"), as the bot marked it or once the
-  /// reads fail (`failed`); not while the bot rests by its schedule, when an old status is expected.
+  /// reads fail (`failed`); not while the bot rests by its schedule or said it stopped, when an old
+  /// status is expected.
   static func age(
     _ response: StatusResponseV1?, readAt: Date?, now: Date, stale: Bool = true, failed: Bool = false
   ) -> LocalizedStringResource {
     guard let response, let age = response.ageSeconds, let readAt else { return L10n.Age.none }
     let since = max(0, Int(now.timeIntervalSince(readAt)))
     let text = Elapsed.text(seconds: NSDecimalNumber(decimal: age.value).intValue + since)
-    return stale && (response.stale || failed) ? L10n.Age.stale(text) : L10n.Age.updated(text)
+    return stale && (response.silent || failed) ? L10n.Age.stale(text) : L10n.Age.updated(text)
   }
 }
 
@@ -138,6 +139,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   /// own parts, so a control that is not a figure (a pane picker) keeps its look.
   private var dimsContent = true
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
+  private var titleWraps: Bool { titleShown && ScreenBarMetrics.titleWraps(pushed: tab == nil, at: typeSize) }
 
   init(
     _ title: LocalizedStringResource, tab: AppTab? = nil, back: LocalizedStringResource? = nil,
@@ -170,12 +173,23 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
       // The reader inside the scroll view: the scroll modifiers below need the view itself.
       ScrollViewReader { reader in
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          if titleWraps {
+            Text(title)
+              .font(Tokens.Typography.heading)
+              .foregroundStyle(Palette.textPrimary)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityAddTraits(.isHeader)
+          }
           // The link to the bot while it is not fine, the same on every screen (board PSockConn,
           // variant D): on Home in the wordmark's place (`ScreenBar`), elsewhere at the top.
           if titleShown { ConnectionPrompt() }
+          if let tab, tab != .home { BotDownPill() }
           content
             .linkDownDimmed(enabled: dimsContent)
         }
+        // The whole width, whatever is in it: with nothing to show yet the screen's background
+        // would otherwise shrink to the content.
+        .frame(maxWidth: .infinity, alignment: .leading)
         // The gap from the bar to the first card: never less than under the old title row.
         .padding(.top, ScreenBarMetrics.gapBelow)
         .padding(.horizontal, Tokens.Space.l)
@@ -190,8 +204,10 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
-    .modifier(ScreenBar(brand: !titleShown, back: tab == nil ? back ?? L10n.Common.back : nil,
-      leading: leading, actions: actions))
+    // Home's wordmark has no bar behind it; a title collapses into the system's own.
+    .groundUnderBar(!titleShown)
+    .modifier(ScreenBar(brand: !titleShown, titleInContent: titleWraps,
+      back: tab == nil ? back ?? L10n.Common.back : nil, leading: leading, actions: actions))
     if let tab {
       scroll.tabRoot(tab)
     } else {
@@ -211,6 +227,11 @@ enum ScreenBarMetrics {
   static let systemMargin: CGFloat = 12
   /// The gap the old title row left above the first card, in points (measured as above).
   static let oldGap: CGFloat = 13
+
+  /// Whether a screen shows its title over the content, where it wraps. The bar keeps a large title
+  /// on one line and cuts a pushed screen's longer name at an accessibility text size; a tab's name
+  /// is one short word.
+  static func titleWraps(pushed: Bool, at size: DynamicTypeSize) -> Bool { pushed && size.isAccessibilitySize }
 }
 
 /// A screen's top in the system navigation bar (mockup p-refresh, option A). With
@@ -224,6 +245,8 @@ enum ScreenBarMetrics {
 struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   /// `leading` (the wordmark) stands in for the title.
   let brand: Bool
+  /// The screen shows its title itself, over its content.
+  var titleInContent = false
   /// The name of the screen under a pushed one ("‹ Home"); nil on a tab.
   let back: LocalizedStringResource?
   let leading: Leading
@@ -233,7 +256,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .navigationBarTitleDisplayMode(brand ? .inline : .large)
+      .navigationBarTitleDisplayMode(brand || titleInContent ? .inline : .large)
       .navigationBarBackButtonHidden(back != nil)
       .toolbar {
         if let back {
@@ -253,6 +276,8 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
               }, idle: { leading })
           }
             .sharedBackgroundVisibility(.hidden)
+        }
+        if brand || titleInContent {
           ToolbarItem(placement: .principal) { NoBarTitle() }
           .sharedBackgroundVisibility(.hidden)
         }
@@ -270,6 +295,55 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
         .sharedBackgroundVisibility(.hidden)
       }
   }
+}
+
+/// What a tab shows in place of its content while it has no bot status.
+enum NoStatusContent: Equatable {
+  /// The first read is still on its way.
+  case skeleton
+  /// The link is down: the connection's own state speaks, the tab keeps the quiet outline.
+  case outline
+  /// The API answers without a status: why, in Home's words.
+  case cause
+
+  /// `answered`: a read of the status has answered; `failed`: the last one failed.
+  static func of(answered: Bool, failed: Bool) -> NoStatusContent {
+    if failed { return .outline }
+    return answered ? .cause : .skeleton
+  }
+}
+
+/// A tab without a bot status to show anything from (`NoStatusContent`). `placeholder` is the
+/// skeleton in the shape of the tab's first content.
+struct NoStatusCard<Placeholder: View>: View {
+  @Environment(AppModel.self) private var model
+  private let title: LocalizedStringResource
+  private let placeholder: Placeholder
+
+  init(title: LocalizedStringResource, @ViewBuilder placeholder: () -> Placeholder) {
+    self.title = title
+    self.placeholder = placeholder()
+  }
+
+  var body: some View {
+    Group {
+      switch model.noStatusContent {
+      case .skeleton: Skeleton(L10n.Common.loading) { placeholder }
+      case .outline: OfflineOutline()
+      case .cause: UnavailableState(title, message: L10n.Control.unknown, cause: model.headline.text)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(Tokens.Space.l)
+    .tickrCard()
+    .rise()
+  }
+}
+
+extension AppModel {
+  var noStatusContent: NoStatusContent { .of(answered: response != nil, failed: fetchError != nil) }
+  /// The first read answered or failed: a tab's skeleton has gone (`loadsInPlace`).
+  var firstReadDone: Bool { noStatusContent != .skeleton }
 }
 
 /// What stands in the bar's centre where no title shows (Home beside its wordmark, Chart under
@@ -402,16 +476,31 @@ extension Screen where Leading == EmptyView, Actions == EmptyView {
 extension View {
   /// A tab's own screen: the tab's name as its title (and as the name a pushed screen's back shows,
   /// "‹ Home"), and the design's tab bar under it. Pushed screens have no tab bar, as on the
-  /// design's Settings.
-  func tabRoot(_ tab: AppTab) -> some View {
+  /// design's Settings. With `barHidden` the screen has none either: the chart on the whole screen.
+  func tabRoot(_ tab: AppTab, barHidden: Bool = false) -> some View {
     navigationTitle(Text(tab.title))
       // The tour's bar stands in the room above the tab bar, which ends at the bar's own top.
       .modifier(TabTourRoom(tab: tab))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
-      .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar().reportsTop(of: tab) }
+      // Only the bar's room and that edge: the bar itself reaches into the home indicator's strip,
+      // where nothing drawn in this inset gets a touch.
+      .safeAreaBar(edge: .bottom, spacing: 0) {
+        if !barHidden { TickrTabBar(fromEdge: false).hidden() }
+      }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
-      .contentMargins(.bottom, Tokens.Space.l, for: .scrollContent)
+      .contentMargins(.bottom, barHidden ? .zero : Tokens.Space.l, for: .scrollContent)
+      // The bar in the same place, in a layer that reaches the screen's edge: each tab takes a
+      // touch over its whole height.
+      .overlay {
+        // Gone, not folded: a folded bar's buttons stay in the accessibility tree.
+        if !barHidden {
+          TickrTabBar(fromEdge: true)
+            .reportsTop(of: tab)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .ignoresSafeArea(.container, edges: .bottom)
+        }
+      }
   }
 }
 
@@ -539,6 +628,15 @@ private struct TabTourRoom: ViewModifier {
 }
 
 extension View {
+  /// Takes the view off the screen while `folded` without taking it apart: no height, nothing
+  /// drawn, tapped or read out.
+  func folded(_ folded: Bool) -> some View {
+    frame(height: folded ? .zero : nil, alignment: .top)
+      .opacity(folded ? 0 : 1)
+      .allowsHitTesting(!folded)
+      .accessibilityHidden(folded)
+  }
+
   /// Reports where this tab's bar starts while it is on screen (`EnvironmentValues.tabBarTops`).
   func reportsTop(of tab: AppTab) -> some View { modifier(TabBarTopReport(tab: tab)) }
 }
@@ -566,6 +664,10 @@ struct TickrTabBar: View {
   static let compactBottomGap: CGFloat = 4
 
   @Environment(AppModel.self) private var model
+  /// Laid out down to the screen's edge, the bar a person sees; false for the hidden copy that keeps
+  /// its room above the home indicator's strip and is nothing for the tour to point at.
+  let fromEdge: Bool
+
   @Environment(\.screenBottomInset) private var bottomInset
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   /// The pill's one identity across the tabs, so a switch slides it instead of fading.
@@ -598,7 +700,7 @@ struct TickrTabBar: View {
     .glassEffect(.regular, in: Capsule())
     .padding(.horizontal, Self.sideInset)
     // From the screen's bottom edge, not from the top of the home indicator's strip.
-    .padding(.bottom, (compact ? Self.compactBottomGap : Self.bottomGap) - bottomInset)
+    .padding(.bottom, (compact ? Self.compactBottomGap : Self.bottomGap) - (fromEdge ? 0 : bottomInset))
     // As the system tab bar: its names keep the tab label's fixed size (`Typography.tabLabel`),
     // and a long press shows a tab's name in the large-content viewer at accessibility sizes.
     .dynamicTypeSize(...Self.largestText)
@@ -638,7 +740,7 @@ struct TickrTabBar: View {
     }
     .accessibilityAddTraits(selected ? [.isSelected] : [])
     .accessibilityIdentifier(tab.identifier)
-    .background { if let screen = tab.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
+    .background { if fromEdge, let screen = tab.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
   }
 }
 
@@ -661,6 +763,33 @@ struct ConnectionPrompt: View {
   static func openSettings(_ openURL: OpenURLAction) {
     guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
     openURL(url)
+  }
+}
+
+/// Home's headline on every other tab while open positions have no bot watching them (board
+/// PUnattended): the same pill with a chevron, and a press opens Home, where they and Start bot
+/// are. Nothing otherwise. In landscape, where height is short, it is one line.
+struct BotDownPill: View {
+  @Environment(AppModel.self) private var model
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
+  /// The full-screen chart's one line has no room for the second half.
+  var saysDetail = true
+
+  var body: some View {
+    if model.unattended != nil {
+      let headline = model.headline
+      Button {
+        model.selectedTab = .home
+      } label: {
+        HeadlineBanner(headline.text, detail: saysDetail ? headline.detail : nil, tone: headline.tone,
+          alarm: headline.severity == .alarm, pulse: AnyHashable(headline.pulse),
+          arrangement: verticalSizeClass == .compact ? .inline : .stacked)
+          .leading()
+      }
+      .buttonStyle(.glyph)
+      .accessibilityIdentifier(AccessibilityID.botDown)
+      .rise()
+    }
   }
 }
 
@@ -944,6 +1073,16 @@ struct SettingsRow<Value: View, Subtitle: View>: View {
         value.fixedSize()
       } label: {
         labelView(whole: true)
+      }
+      // The value under a label that keeps its line and its icon, so the row still reads as its
+      // neighbours whose value fits beside the label.
+      Label {
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          words(whole: true)
+          value.fixedSize()
+        }
+      } icon: {
+        SettingsIcon(systemImage, tone: tone)
       }
       // The icon over the label too, so the label has the row's whole width for its words.
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {

@@ -109,11 +109,18 @@ extension Container {
     self { Keychain() }
   }
 
+  /// Makes the keys this device's sign-ins are bound to (`EnclaveKeys`). Tests give keys in memory.
+  public var deviceKeys: Factory<any DeviceKeys> {
+    self { EnclaveKeys() }
+  }
+
   /// This device's sign-in with the bot (`BotSession`): one per app run, so the access token is
   /// renewed by one caller at a time. Tests give their own.
   public var botSession: Factory<BotSession> {
     self {
-      BotSession(keychain: self.keychain(), transport: self.urlSession(), now: self.now()) { why in
+      BotSession(
+        keychain: self.keychain(), transport: self.urlSession(), keys: self.deviceKeys(), now: self.now()
+      ) { why in
         Task { @MainActor in Container.shared.signInState().end(why) }
       }
     }.cached
@@ -130,7 +137,13 @@ extension Container {
   /// targets the screens mark are the same one. Tests give their own.
   @MainActor
   public var tour: Factory<Tour> {
-    self { Tour(enabled: Tour.showsOnThisRun) }.cached
+    self { Tour(enabled: Tour.showsOnThisRun) { Container.shared.signInState().account } }.cached
+  }
+
+  /// What is open over a screen, shared by the iPhone screens and the Mac screens (`OpenPlaces`).
+  @MainActor
+  public var openPlaces: Factory<OpenPlaces> {
+    self { OpenPlaces() }.cached
   }
 
   /// The latest hold card held to its end that sent nothing, for the windows' notices.
@@ -141,7 +154,9 @@ extension Container {
 
   /// A new sign-in with the owner's tickr.bot account for this app (`AccountSignIn`).
   public var accountSignIn: ParameterFactory<AccountSignIn.Client, AccountSignIn> {
-    self { client in AccountSignIn(client: client, transport: self.urlSession()) }
+    self { client in
+      AccountSignIn(client: client, transport: self.urlSession(), keys: self.deviceKeys(), now: self.now())
+    }
   }
 
   /// The current moment. Tests pin it.

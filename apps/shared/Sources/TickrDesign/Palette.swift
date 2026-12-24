@@ -79,11 +79,10 @@ public enum Palette {
   /// Fill of a primary button, and the text drawn on it (4.5:1 in both appearances).
   public static let accentFill = Color(light: 0x0B766F, dark: 0x2DD4BF)
   public static let onAccent = Color(light: 0xFFFFFF, dark: 0x04131A)
-  /// The symbol on an action card's tile, which is filled in the card's tone (`ActionCard`): a
-  /// deep ink that reads on teal, amber, red and violet fills in both appearances.
-  public static let onActionTile = Color(Swatch.onActionTile)
   /// The light sheen across the top of a filled control.
   public static let sheen = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
+  /// The symbol on a button's amber tile, where white would be too pale.
+  public static let onWarningTile = Color(Swatch.onTileWarning)
   /// Money gained, a verified stop, healthy state.
   public static let profit = Color(Swatch.profit)
   public static let profitText = Color(Swatch.profitText)
@@ -121,10 +120,10 @@ public enum Palette {
   public static let candleDown = seriesATR
   /// VWAP line.
   public static let seriesVWAP = warning
-  /// Fast EMA line.
-  public static let seriesFastEMA = accent
+  /// Fast EMA line: violet, apart from the rising candles' green.
+  public static let seriesFastEMA = highlight
   /// Slow EMA line.
-  public static let seriesSlowEMA = highlight
+  public static let seriesSlowEMA = accent
   /// ATR line and its label.
   public static let seriesATR = Color(Swatch.seriesATR)
   public static let seriesATRText = Color(Swatch.seriesATRText)
@@ -265,7 +264,16 @@ public struct Swatch: Sendable, Hashable {
   public static let lossFill = Swatch(light: 0xB91C1C, dark: 0x991B1B)
   public static let onLoss = Swatch(light: 0xFFFFFF, dark: 0xFFFFFF)
   public static let scrim = Swatch(light: 0x080C1E, dark: 0x080C1E)
-  public static let onActionTile = Swatch(light: 0x0A0E1C, dark: 0x0A0E1C)
+  /// The tiles of the buttons' symbols and the fill of a hold (`Tone.tileSwatch`): start and
+  /// resume, cannot be undone, live trading, pause and refusal, done, everything else.
+  public static let tileAccent = Swatch(light: 0x0F9184, dark: 0x0F9184)
+  public static let tileLoss = Swatch(light: 0xD9363E, dark: 0xD9363E)
+  public static let tileHighlight = Swatch(light: 0x6D45E0, dark: 0x6D45E0)
+  public static let tileWarning = Swatch(light: 0xE08C00, dark: 0xF0A31A)
+  public static let tileProfit = Swatch(light: 0x0F8052, dark: 0x128A58)
+  public static let tileNeutral = Swatch(light: 0x6B7280, dark: 0x6B7280)
+  /// The symbol on the amber tile.
+  public static let onTileWarning = Swatch(light: 0x231500, dark: 0x231500)
 }
 
 public extension Color {
@@ -341,33 +349,6 @@ public struct TickrBackground: View {
       }
     }
     .ignoresSafeArea()
-  }
-}
-
-/// A rounded card: hairline border in dark mode; white with a soft blue-tinted shadow in light mode.
-public struct CardStyle: ViewModifier {
-  @Environment(\.colorScheme) private var scheme
-  let radius: CGFloat
-  let tint: Color?
-  /// The card's fill: `surface`, or `surfaceSunken` for a console-like card (the Mac journal).
-  var fill = Palette.surface
-
-  public func body(content: Content) -> some View {
-    let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-    // The fill casts the shadow: a shadow on the content hides AppKit views inside from the pointer.
-    content
-      .background(shape.fill(fill).shadow(
-        color: scheme == .light ? Palette.shadow.opacity(Tokens.Opacity.shadow) : .clear,
-        radius: Tokens.Size.shadowRadius, x: 0, y: Tokens.Size.shadowOffset))
-      .overlay(shape.strokeBorder(tint.map { $0.opacity(Tokens.Opacity.border) } ?? Palette.separator,
-        lineWidth: Tokens.Stroke.thin))
-  }
-}
-
-public extension View {
-  /// Wraps the view in the standard card surface.
-  func tickrCard(radius: CGFloat = Tokens.Radius.card, tint: Color? = nil, fill: Color = Palette.surface) -> some View {
-    modifier(CardStyle(radius: radius, tint: tint, fill: fill))
   }
 }
 

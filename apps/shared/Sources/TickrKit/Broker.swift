@@ -7,10 +7,12 @@ import Foundation
 /// The broker keys of every environment the owner has.
 public struct BrokerV1: Codable, Hashable, Sendable {
   public let environments: [BrokerEnvironmentV1]
+  /// The tickr.bot account this device signed in with, for the site's key page; the apps do not use it.
+  public let owner: String?
   public let apiVersion: Int
 
   enum CodingKeys: String, CodingKey {
-    case environments
+    case environments, owner
     case apiVersion = "api_version"
   }
 
@@ -18,6 +20,14 @@ public struct BrokerV1: Codable, Hashable, Sendable {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     apiVersion = try c.decodeVersion(forKey: .apiVersion, expected: Wire.apiVersion)
     environments = try c.decode([BrokerEnvironmentV1].self, forKey: .environments)
+    owner = try c.decodeIfPresent(String.self, forKey: .owner)
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(environments, forKey: .environments)
+    try c.encodeNullable(owner, forKey: .owner)
+    try c.encode(apiVersion, forKey: .apiVersion)
   }
 }
 
@@ -32,12 +42,18 @@ public struct BrokerEnvironmentV1: Codable, Hashable, Sendable {
   /// Real money only (nil otherwise): the key is checked and can be turned on, and it is on.
   public let liveReady: Bool?
   public let liveOn: Bool?
+  /// Real money only: where live trading stands; nil from a bot that cannot be asked to switch.
+  public let liveState: LiveState?
+  /// Whether changed money limits wait for the owner's confirmation.
+  public let limitsToConfirm: Bool
 
   enum CodingKeys: String, CodingKey {
     case environment, active, change
     case realMoney = "real_money"
     case liveReady = "live_ready"
     case liveOn = "live_on"
+    case liveState = "live_state"
+    case limitsToConfirm = "limits_to_confirm"
   }
 
   public init(from decoder: Decoder) throws {
@@ -48,6 +64,8 @@ public struct BrokerEnvironmentV1: Codable, Hashable, Sendable {
     change = try c.decodeNullable(BrokerChangeV1.self, forKey: .change)
     liveReady = try c.decodeNullable(Bool.self, forKey: .liveReady)
     liveOn = try c.decodeNullable(Bool.self, forKey: .liveOn)
+    liveState = try c.decodeIfPresent(LiveState.self, forKey: .liveState)
+    limitsToConfirm = try c.decodeIfPresent(Bool.self, forKey: .limitsToConfirm) ?? false
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -58,6 +76,8 @@ public struct BrokerEnvironmentV1: Codable, Hashable, Sendable {
     try c.encodeNullable(change, forKey: .change)
     try c.encodeNullable(liveReady, forKey: .liveReady)
     try c.encodeNullable(liveOn, forKey: .liveOn)
+    try c.encodeNullable(liveState, forKey: .liveState)
+    try c.encode(limitsToConfirm, forKey: .limitsToConfirm)
   }
 }
 

@@ -24,10 +24,20 @@ tickr-bot's `contract-sync` workflow opens a pull request here when it changes.
 
 - `swift-rules` (every pull request): conflict markers, Swift code rules, SwiftLint and the
   Python tests in `tests/` (`uv run --no-project --with pytest==9.1.1 pytest -q tests`).
-- `macos-app`, `ios-app`: build and test; `apps-queue`: the same steps on one machine, in the merge
-  queue; `ui-tests`, `layout-sweep`: by label or nightly.
-- `mac-machine`: asks again for a macOS machine when GitHub gave none to one of these jobs.
+- `apps-queue`: builds and tests both apps on one machine in the merge queue, before anything lands;
+  entries that wait together share one build, made on the last of them (`queue_group.py`); when
+  GitHub gives no machine within two minutes, Xcode Cloud builds too (`first_mac.py`, `ci_scripts`)
+  and the first answer decides;
+  `macos-app`, `ios-app`: the same steps by hand on a branch (Actions > Run workflow), or nightly;
+  `ui-tests`, `layout-sweep`: by label or nightly.
+- `mac-machine`: asks again for a macOS machine when GitHub gave one of these jobs none, or too late for
+  the merge queue's limit, and stops queue runs whose entry is gone.
+- `nightly-gives-way`: a nightly or weekly run waits until the merge queue is empty.
 
 ## Releases
 
 Actions > release > Run workflow tags main with the next semver and opens a GitHub Release.
+
+## License
+
+All rights reserved; see [LICENSE](LICENSE).

@@ -82,6 +82,8 @@ struct SymbolsWordsTests {
       String(localized: L10n.symbolsFiredMove(SymbolsBoard.atr(efgh.moveAtr))),
     ])
     #expect(!SymbolsBoard.fastRule(try #require(movers.rules)).isEmpty)
+    // One currency form in every region.
+    #expect(SymbolsBoard.barFloor(try #require(movers.rules)) == "$250K")
   }
 
   @Test("The Mac table shows the fast bar's figures only on the Fast movers tab, never the screener")

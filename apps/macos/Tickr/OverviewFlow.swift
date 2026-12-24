@@ -28,16 +28,6 @@ enum FlowStages {
     }
   }
 
-  /// How many symbols each stage of a funnel dropped of the one before it (`counts` in stage
-  /// order): nil for the first, for a stage whose count or whose previous count is not known, and
-  /// where nothing was dropped (a later read can count more than an earlier one).
-  static func dropped(_ counts: [Int?]) -> [Int?] {
-    counts.indices.map { index in
-      guard index > 0, let before = counts[index - 1], let count = counts[index], before > count else { return nil }
-      return before - count
-    }
-  }
-
   /// A recorded day's reconcile stage, from its clean-day verdict (the bot keeps only the latest
   /// reconciliation, so the day's flow has none): a mismatch the journal recorded, else a match
   /// when the day had reconciliation passes; unknown, with the cause, while the verdict is.
@@ -66,7 +56,7 @@ struct FlowChips: View {
   var body: some View {
     ChipsMarquee(
       items: chips, moving: moving, leastChipWidth: Tokens.Size.flowChip, hint: { L10n.Common.openOnChart($0.symbol) },
-      help: { Text(verbatim: FlowChip.help($0)) },
+      help: { FlowChip.help($0) },
       // A symbol the universe left out has no chart to open.
       opens: { $0.excludedCause == nil },
       open: { chip in
@@ -168,7 +158,7 @@ struct WatchingCard: View {
       Group {
         if let watching = model.watching {
           if watching.rows.isEmpty {
-            Footnote(L10n.Watching.none)
+            Footnote(model.isLive ? L10n.Watching.none : L10n.Trades.notRecorded)
           } else {
             let ordered = WatchingList.sorted(watching.rows, by: .closest)
             // Every card as tall as its rows (p-cardheights): the closest few, then the footer.
@@ -241,10 +231,11 @@ struct WatchingRow: View {
             .font(Tokens.Typography.captionMono)
             .foregroundStyle(Palette.textPrimary)
             .contentTransition(.numericText())
-            .tip(Text(L10n.Position.bid))
+            .plainTip(L10n.Position.bid)
         }
-        quoteAge
       }
+      // When the strategy decided, on the row's first line.
+      .plainTip(L10n.Watching.decidedAt(Format.marketMinute(row.at.date)))
       Group {
         let state = WatchingCheck.state(row, prices: .money)
         if let check = row.decisiveCheck, let title = WatchingCheck.title(row) {
@@ -267,7 +258,7 @@ struct WatchingRow: View {
               figures
             }
           }
-          .tip(Text(verbatim: check.note))
+          .plainTip(check.note)
         } else {
           // No failed check: what the record holds and lacks, in place of the check.
           Text(verbatim: state)
@@ -294,27 +285,6 @@ struct WatchingRow: View {
     }
   }
 
-  /// How old the quote was when the strategy decided, as the bot recorded it; a dash with the
-  /// bot's cause when it has none. The decision's time is the tooltip.
-  private var quoteAge: some View {
-    let decided = Format.marketMinute(row.at.date)
-    return Group {
-      if let age = row.quoteAgeSeconds?.value {
-        Text(L10n.Format.seconds(Money.plain(age, fractionDigits: WatchingRow.ageDigits)))
-          .tip(Text(L10n.Watching.quoteAgeHelp(decided)))
-      } else {
-        Text(verbatim: Format.missing)
-          .tip(Text(verbatim: [row.quoteAgeCauseText, String(localized: L10n.Watching.decidedAt(decided))]
-            .compactMap { $0 }.joined(separator: Format.lineSeparator)))
-      }
-    }
-    .font(Tokens.Typography.annotation)
-    .foregroundStyle(Palette.textQuaternary)
-  }
-
-  /// Decimals of the quote's age, as the design writes it ("0.6 s").
-  static let ageDigits = 1
-
   /// How far the measured value has come towards passing, as a thin bar in the verdict's colour;
   /// for a check against the trigger, from the invalidation (empty) to the trigger (full), which
   /// the tooltip names.
@@ -327,7 +297,7 @@ struct WatchingRow: View {
     }
     .frame(height: Tokens.Size.barThin)
     .animation(reduceMotion ? nil : Tokens.Motion.live, value: share)
-    .tip(WatchingCheck.scale(row, prices: .money).map { Text(verbatim: $0) } ?? Text(L10n.Watching.closeness))
+    .plainTip(WatchingCheck.scale(row, prices: .money) ?? String(localized: L10n.Watching.closeness))
     .accessibilityLabel(Text(L10n.Watching.closeness))
     .accessibilityValue(Text(share, format: .percent))
   }

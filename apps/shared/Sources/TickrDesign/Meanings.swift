@@ -7,6 +7,20 @@ import TickrKit
 // colour or a symbol for these meanings themselves (check_swift_rules.py, rules `result`,
 // `stopsymbol`).
 
+// MARK: - quote stream
+
+extension StreamHealth {
+  /// Fresh profit (green), off neutral (the bot's normal state with no position open), quiet or lost
+  /// warning (amber).
+  public var tone: Tone {
+    switch self {
+    case .fresh: return .profit
+    case .off: return .neutral
+    case .quiet, .lost: return .warning
+    }
+  }
+}
+
 // MARK: - stop protection
 
 extension StopState {
@@ -159,13 +173,13 @@ extension Headline {
 }
 
 extension EntryGate {
-  /// The gate badge's tone beside the headline: open in profit (green), paused in warning
-  /// (amber), closed neutral grey (mockup v109: a setting, not a fault).
+  /// The gate badge's tone beside the headline: open in profit (green), paused and blocked in
+  /// warning (amber), waiting and closed neutral grey (an ordinary state and a setting, not a fault).
   public var tone: Tone {
     switch self {
     case .open: return .profit
-    case .paused: return .warning
-    case .closed: return .neutral
+    case .paused, .blocked: return .warning
+    case .waiting, .closed: return .neutral
     }
   }
 
@@ -181,13 +195,14 @@ extension Verdict {
   /// The text colour of a verdict wherever it is written (the Chart's decisions, Watching
   /// closely), as the boards draw it: ENTER and HOLD in the accent (MacChart's explain card),
   /// WATCH in info, IGNORE in the series pink (Main, MacChart), EXIT in warning (no board draws
-  /// an EXIT verdict; the Mac's existing colour). Always a text role.
+  /// an EXIT verdict; the Mac's existing colour), one newer than the app grey. Always a text role.
   public var color: Color {
     switch self {
     case .enter, .hold: return Palette.accentText
     case .watch: return Palette.infoText
     case .ignore: return Palette.seriesATRText
     case .exit: return Palette.warningText
+    case .other: return Palette.textTertiary
     }
   }
 
@@ -198,6 +213,7 @@ extension Verdict {
     case .watch: return .infoText
     case .ignore: return .seriesATRText
     case .exit: return .warningText
+    case .other: return .textTertiary
     }
   }
 }
