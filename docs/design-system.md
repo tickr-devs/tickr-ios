@@ -563,6 +563,21 @@ has none here, stands in the legend with "—".
 | `chip` | 84 pt | Least width of a symbol's chip in the panel's grid |
 | `symbolsShown` | 12 | Chips before "Show all" |
 
+## Two charts (`Tokens.TwoCharts`)
+
+The second chart shows the first one's day with its own symbol, period and chart type: under it on an
+upright iPhone, beside it on the whole screen, the iPad and the Mac, where the side column gives its
+width. `ChartHalfHeader` (TickrDesign) over each names it; the active one stands on `selection`, and the
+period row, the chart type and the zoom act on it. `ChartLink` (TickrKit) shows the moment pointed at in
+one also in the other. The studies' panes are not drawn while two are open; they stay chosen. The
+drawing, the replay and the comparison close the second chart.
+
+| Token | Value | Use |
+|---|---|---|
+| `header` | 32 pt | Least height of the line over each chart |
+| `close` | 40 pt | Width of the × at its end |
+| `stacked` | 246 pt | Height of each of two charts one over the other, grown with the text |
+
 ## Components
 
 | Component | Where | Rule |

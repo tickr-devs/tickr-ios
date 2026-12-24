@@ -37,6 +37,13 @@ struct CandleChart: View {
         .compactMap { $0 }
     }
 
+    /// These lines without the study panes, for one of two charts.
+    var withoutPanes: Lines {
+      var lines = self
+      for pane in panes { lines.remove(pane) }
+      return lines
+    }
+
     /// These lines while other symbols are compared: the averages and bands of the price give way to
     /// the symbols' lines.
     var compared: Lines {
@@ -175,6 +182,9 @@ struct CandleChart: View {
   /// The symbols compared with this one, their lines over the candles and the scale in percent; nil
   /// while none is.
   var comparison: ChartComparison?
+  /// The crosshair shared with the other of two charts, and which one this is; nil with one chart.
+  var link: ChartLink?
+  var half = ChartLink.Half.first
   /// When the newest candle closes, while the bot's newest minutes draw it (`ChartModel`): its
   /// countdown hangs under the last price. Nil otherwise.
   var closesAt: Date?
@@ -213,8 +223,14 @@ struct CandleChart: View {
   /// The candle the finger last rested on, held after it lifts so its values can be read;
   /// a tap lets it go.
   @State private var held: Date?
-  /// The candle the readout, legends and crosshair show: the touched one, else the held one.
-  private var selected: Date? { touched ?? held }
+  /// The candle the readout, legends and crosshair show: the touched one, else the held one, else
+  /// the one with the moment pointed at in the other of two charts.
+  private var selected: Date? { pointed ?? linked }
+  private var pointed: Date? { touched ?? held }
+  private var linked: Date? {
+    link?.index(in: times.realCandles, series.timeframe, of: half)
+      .flatMap { series.candles.indices.contains($0) ? series.candles[$0].start : nil }
+  }
   /// The chart's selection: a touch moves it, and lifting the finger holds its last candle.
   private var touch: Binding<Date?> {
     Binding(get: { touched }, set: { time in
@@ -286,7 +302,12 @@ struct CandleChart: View {
     // A replay opened or ended on the very day shown.
     .onChange(of: replaySlots == nil) { place() }
     .onChange(of: series) { old, new in viewport.take(new, slots: slotCount, previous: old) }
-    .sensoryFeedback(.selection, trigger: selectedCandle)
+    .onChange(of: pointed.flatMap(candle(at:))) { _, candle in
+      guard series.timeframe.isIntraday else { return }
+      link?.point(candle.flatMap { times.real[$0.start] }, in: half)
+    }
+    .onDisappear { link?.point(nil, in: half) }
+    .sensoryFeedback(.selection, trigger: pointed.flatMap(candle(at:)))
   }
 
   /// The height of the price pane and the study panes with their plots, in points.
@@ -1828,9 +1849,10 @@ struct CandleChart: View {
   /// VWAP is a session's line: drawn on intraday candles only.
   private var showsVWAP: Bool { lines.vwap && series.timeframe.isIntraday }
 
-  private var selectedCandle: Candle? {
-    guard let selected else { return nil }
-    return series.candles.first { $0.start <= selected && selected < $0.end }
+  private var selectedCandle: Candle? { selected.flatMap(candle(at:)) }
+
+  private func candle(at time: Date) -> Candle? {
+    series.candles.first { $0.start <= time && time < $0.end }
   }
 
   /// Indices of the candles on screen; all of them when none is.
@@ -1975,7 +1997,7 @@ extension CandleChart: @MainActor Equatable {
       && lhs.trades == rhs.trades && lhs.position == rhs.position && lhs.events == rhs.events
       && lhs.lines == rhs.lines && lhs.livePrice == rhs.livePrice && lhs.viewport == rhs.viewport
       && lhs.replaySlots == rhs.replaySlots && lhs.growsBars == rhs.growsBars && lhs.drawings === rhs.drawings
-      && lhs.comparison == rhs.comparison
+      && lhs.comparison == rhs.comparison && lhs.link === rhs.link && lhs.half == rhs.half
       && lhs.closesAt == rhs.closesAt && lhs.botClockOffset == rhs.botClockOffset
       && lhs.heights == rhs.heights && lhs.framed == rhs.framed && lhs.chartWidth == rhs.chartWidth
       && (lhs.expand == nil) == (rhs.expand == nil) && (lhs.closePane == nil) == (rhs.closePane == nil)
