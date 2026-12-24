@@ -104,7 +104,6 @@ public struct FullChartSide: View {
     }
     .scrollBounceBehavior(.basedOnSize)
     .scrollEdgeHints()
-    .scrollStripFill(Palette.surface)
   }
 
   private func section(_ title: LocalizedStringResource, @ViewBuilder rows: () -> some View) -> some View {
