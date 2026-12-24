@@ -153,7 +153,7 @@ public enum TourTarget: Hashable, Sendable {
   /// A screen's own tab or sidebar row.
   case tab(TourScreen)
   case chart
-  /// Settings' trading mode, broker and limits.
+  /// Settings' Trading mode card.
   case settings
   /// Settings' notifications and Live Activity.
   case alerts

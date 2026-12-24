@@ -181,6 +181,9 @@ public struct StateGlyph: View {
   let live: Bool
   let event: AnyHashable?
   let style: Style
+  /// The tiles grow with their symbols, so at the largest text sizes a symbol stays on its tile.
+  @ScaledMetric(relativeTo: .caption) private var compactSide = Tokens.Size.glyphCompact
+  @ScaledMetric(relativeTo: .subheadline) private var tileSide = Tokens.Size.glyph
 
   /// A rounded tile, a circle (the bot's own state), or a small tile inside a row.
   public enum Style: Sendable, Hashable, CaseIterable {
@@ -207,7 +210,7 @@ public struct StateGlyph: View {
 
   public var body: some View {
     let compact = style == .compact
-    let side = compact ? Tokens.Size.glyphCompact : Tokens.Size.glyph
+    let side = compact ? compactSide : tileSide
     let corner = style == .round ? side / 2 : compact ? Tokens.Radius.small : Tokens.Radius.medium
     let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
     Image(systemName: systemImage)

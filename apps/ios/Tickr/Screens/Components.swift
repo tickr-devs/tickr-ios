@@ -194,6 +194,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
+    // Home's wordmark has no bar behind it; a title collapses into the system's own.
+    .groundUnderBar(!titleShown)
     .modifier(ScreenBar(brand: !titleShown, back: tab == nil ? back ?? L10n.Common.back : nil,
       leading: leading, actions: actions))
     if let tab {
@@ -461,13 +463,25 @@ extension View {
       // The tour's bar stands in the room above the tab bar, which ends at the bar's own top.
       .modifier(TabTourRoom(tab: tab))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
+      // Only the bar's room and that edge: the bar itself reaches into the home indicator's strip,
+      // where nothing drawn in this inset gets a touch.
       .safeAreaBar(edge: .bottom, spacing: 0) {
-        // Gone, not folded: a folded bar's buttons stay in the accessibility tree.
-        if !barHidden { TickrTabBar().reportsTop(of: tab) }
+        if !barHidden { TickrTabBar(fromEdge: false).hidden() }
       }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
       .contentMargins(.bottom, barHidden ? .zero : Tokens.Space.l, for: .scrollContent)
+      // The bar in the same place, in a layer that reaches the screen's edge: each tab takes a
+      // touch over its whole height.
+      .overlay {
+        // Gone, not folded: a folded bar's buttons stay in the accessibility tree.
+        if !barHidden {
+          TickrTabBar(fromEdge: true)
+            .reportsTop(of: tab)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .ignoresSafeArea(.container, edges: .bottom)
+        }
+      }
   }
 }
 
@@ -631,6 +645,10 @@ struct TickrTabBar: View {
   static let compactBottomGap: CGFloat = 4
 
   @Environment(AppModel.self) private var model
+  /// Laid out down to the screen's edge, the bar a person sees; false for the hidden copy that keeps
+  /// its room above the home indicator's strip and is nothing for the tour to point at.
+  let fromEdge: Bool
+
   @Environment(\.screenBottomInset) private var bottomInset
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   /// The pill's one identity across the tabs, so a switch slides it instead of fading.
@@ -663,7 +681,7 @@ struct TickrTabBar: View {
     .glassEffect(.regular, in: Capsule())
     .padding(.horizontal, Self.sideInset)
     // From the screen's bottom edge, not from the top of the home indicator's strip.
-    .padding(.bottom, (compact ? Self.compactBottomGap : Self.bottomGap) - bottomInset)
+    .padding(.bottom, (compact ? Self.compactBottomGap : Self.bottomGap) - (fromEdge ? 0 : bottomInset))
     // As the system tab bar: its names keep the tab label's fixed size (`Typography.tabLabel`),
     // and a long press shows a tab's name in the large-content viewer at accessibility sizes.
     .dynamicTypeSize(...Self.largestText)
@@ -703,7 +721,7 @@ struct TickrTabBar: View {
     }
     .accessibilityAddTraits(selected ? [.isSelected] : [])
     .accessibilityIdentifier(tab.identifier)
-    .background { if let screen = tab.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
+    .background { if fromEdge, let screen = tab.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
   }
 }
 
@@ -1009,6 +1027,16 @@ struct SettingsRow<Value: View, Subtitle: View>: View {
         value.fixedSize()
       } label: {
         labelView(whole: true)
+      }
+      // The value under a label that keeps its line and its icon, so the row still reads as its
+      // neighbours whose value fits beside the label.
+      Label {
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          words(whole: true)
+          value.fixedSize()
+        }
+      } icon: {
+        SettingsIcon(systemImage, tone: tone)
       }
       // The icon over the label too, so the label has the row's whole width for its words.
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {

@@ -23,6 +23,8 @@ public struct TradingDayPicker: View {
   let today: WireDate
   let next: WireDate?
   let pick: @MainActor (WireDate?) -> Void
+  /// Told each day marked in the grid, before Show this day.
+  let mark: @MainActor (WireDate) -> Void
   /// Only these days can be picked (the Lab's replay days), recorded or not; nil: every recorded
   /// day and today. Without it there are no quick chips (no live today to go back to).
   let only: Set<WireDate>?
@@ -30,18 +32,21 @@ public struct TradingDayPicker: View {
   @State private var chosen: WireDate
 
   /// `shown` the day shown now (today when live); `next` the day of the bot's next run by its
-  /// schedule; `pick` shows a day (nil: today, live).
+  /// schedule; `marked` the day the calendar opens on where it was open before in another layout;
+  /// `pick` shows a day (nil: today, live).
   public init(
     days: [DaySummary], today: WireDate, shown: WireDate, next: WireDate?,
-    only: Set<WireDate>? = nil, pick: @escaping @MainActor (WireDate?) -> Void
+    only: Set<WireDate>? = nil, marked: WireDate? = nil, mark: @escaping @MainActor (WireDate) -> Void = { _ in },
+    pick: @escaping @MainActor (WireDate?) -> Void
   ) {
     self.only = only
     self.days = days
     self.today = today
     self.next = next
     self.pick = pick
-    _month = State(initialValue: DayCalendar.Month(shown))
-    _chosen = State(initialValue: shown)
+    self.mark = mark
+    _month = State(initialValue: DayCalendar.Month(marked ?? shown))
+    _chosen = State(initialValue: marked ?? shown)
   }
 
   private var months: [DayCalendar.Month] {
@@ -77,6 +82,7 @@ public struct TradingDayPicker: View {
     }
     .animation(Tokens.Motion.standard, value: month)
     .sensoryFeedback(.selection, trigger: chosen)
+    .onChange(of: chosen) { _, day in mark(day) }
     #if os(macOS)
     // On the Mac ← → move between the days that can be picked and Return shows the one moved to.
     .focusable()

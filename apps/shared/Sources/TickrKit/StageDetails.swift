@@ -293,12 +293,11 @@ extension StageDetail {
       return Row(id: stop.tradeId, symbol: stop.symbol,
         text: [title(stop.state), after].compactMap { $0 }.joined(separator: separator), tone: tone(stop.state))
     }
-    let open = (sources.status?.positions ?? []).map { position in
+    let open = sources.status.map { status in status.positions.map { position in
       Row(id: position.symbol, symbol: position.symbol,
-        text: [Board.stopStateTitle(position.stop.state), position.stop.price.map { $0.text }].compactMap { $0 }
-          .joined(separator: separator),
-        tone: tone(position.stop.state))
-    }
+        text: [status.coverTitle(position), position.stop.price?.text].compactMap { $0 }.joined(separator: separator),
+        tone: tone(status.coverState(position)))
+    } } ?? []
     return (facts, [group(L10n.stageTradeStops, rows), group(L10n.stageOpenPositions, open)])
   }
 
@@ -316,7 +315,7 @@ extension StageDetail {
     case nil: facts.append(fact(L10n.stageRecords, latest.agreementCauseText ?? missing))
     }
     if let read = latest.readAt { facts.append(fact(L10n.stageReadAt, FlowBoard.newYorkMinute(read.date))) }
-    if let mismatch = latest.mismatch { facts.append(fact(L10n.stageMismatchDetail, mismatch, .red)) }
+    if let mismatch = latest.mismatch.flatMap(ApiText.mismatch) { facts.append(fact(L10n.stageMismatchDetail, mismatch, .red)) }
     let fences = sources.status?.fences ?? latest.fences
     if let fences {
       facts.append(fact(L10n.stageFences, String(fences.count), fences.isEmpty ? .green : .amber))

@@ -17,6 +17,8 @@ struct ChartView: View {
   /// How many times the link came back over a failed chart read (`LoadKey.recoveries`).
   @State private var recoveries = 0
   @AppStorage(Keys.symbol) private var picked = ""
+  /// The symbol shown on a bot's day, kept while that day is shown.
+  @State private var kept: ChartSymbol?
   @AppStorage(Keys.timeframe) private var timeframe: Timeframe = ChartRange.oneDay.openingInterval
   @AppStorage(Keys.range) private var range: ChartRange = .oneDay
   /// The minutes chip's last choice, kept while a longer period is shown.
@@ -174,6 +176,10 @@ struct ChartView: View {
     // Scrolled back to within a screen of the first candle while zoomed in: the page before it is
     // read and put in front, beyond one day.
     .onChange(of: viewport.position) { readOlderNearStart() }
+    // Kept once the day and its positions are read: before that the first symbol is a guess.
+    .onChange(of: settled, initial: true) { _, new in
+      if let new { kept = new }
+    }
   }
 
   /// Reads the page before the first candle when the zoomed window is within one screen of it,
@@ -214,17 +220,20 @@ struct ChartView: View {
     return all.filter { seen.insert($0).inserted }
   }
 
-  /// The picked symbol while it has something to show, else the first that does. Read many times
-  /// per update: it scans the sources once each instead of building `symbols` (well over a
-  /// thousand on a live day) on every read.
+  /// The picked symbol, the one already shown on this day, or the first of the day's
+  /// (`ChartSymbol.shown`), the sources in `symbols`' order.
   private var symbol: String? {
     let document = model.isLive ? model.todayDocument : model.dayDocument
-    // In `symbols`' order, each source read only when the ones before did not answer.
-    let sources: [() -> [String]] = [{ model.positionSymbols }, { document?.barSymbols ?? [] },
-      { model.shownTrades.map(\.symbol) }, { ChartRail.watched(model.watching) },
-      { ChartRail.candidates(model.flow).map(\.symbol) }]
-    if !picked.isEmpty, sources.contains(where: { $0().contains(picked) }) { return picked }
-    return sources.lazy.compactMap { $0().first }.first
+    return ChartSymbol.shown(picked: picked, kept: kept, endpoint: model.endpoint, day: model.shownDay, sources: [
+      { model.positionSymbols }, { document?.barSymbols ?? [] }, { model.shownTrades.map(\.symbol) },
+      { ChartRail.watched(model.watching) }, { ChartRail.candidates(model.flow).map(\.symbol) },
+    ])
+  }
+
+  /// The symbol shown, once the day's document, and on the live day the status, are read.
+  private var settled: ChartSymbol? {
+    ChartSymbol.settled(symbol, endpoint: model.endpoint, day: model.shownDay,
+      read: model.isLive ? model.todayDocument != nil && model.status != nil : model.dayDocument != nil)
   }
 
   /// The picked interval while the range offers it, else the one the range opens on.
@@ -233,10 +242,10 @@ struct ChartView: View {
   /// Whether the chart shows the shown day (with its trades and decisions), not a longer range.
   private var showsDay: Bool { range == .oneDay }
 
-  /// The shown symbol's live bid (GET /quotes) while the chart shows the live day; nil otherwise or
-  /// without a live quote, and then the last closed candle stands for the price.
+  /// The shown symbol's live bid (GET /quotes) while today is shown, whatever the period; nil
+  /// otherwise or without a live quote, and then the last closed candle stands for the price.
   private var livePrice: Double? {
-    guard model.isLive, showsDay, let symbol, let live = model.livePrice(symbol) else { return nil }
+    guard model.isLive, let symbol, let live = model.livePrice(symbol) else { return nil }
     return NSDecimalNumber(decimal: live.bid).doubleValue
   }
 
@@ -320,26 +329,37 @@ struct ChartView: View {
       Text(verbatim: Money.price(SkeletonSample.price))
         .font(Tokens.Typography.quote)
         .skeleton(true, .value)
-      Text(verbatim: Percent.signed(fraction: SkeletonSample.change))
-        .font(Tokens.Typography.calloutMono)
-        .skeleton(true)
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        Text(verbatim: Percent.signed(fraction: SkeletonSample.change))
+          .font(Tokens.Typography.calloutMono)
+          .skeleton(true)
+        Text(ChartChange.todayWords)
+          .font(Tokens.Typography.caption)
+          .skeleton(true)
+      }
     }
     if !loadingBars, let last = plot?.candles.last {
       // The live bid where the bot's quotes have one, else the last closed candle's close.
       let price = livePrice ?? last.close
       Text(verbatim: Money.price(price))
         .font(Tokens.Typography.quote)
-        // Coloured as the day's change beside it when there is one, so the two never disagree;
+        // Coloured as the change beside it when there is one, so the two never disagree;
         // else by the last candle.
-        .foregroundStyle(Palette.result(dayChange(price) ?? Money.decimal(price - last.open)))
+        .foregroundStyle(Palette.result(change(price)?.fraction ?? Money.decimal(price - last.open)))
         .contentTransition(.numericText(value: price))
         .animation(Tokens.Motion.quick, value: price)
     }
-    if !loadingBars, let last = plot?.candles.last, let change = dayChange(livePrice ?? last.close) {
-      Text(verbatim: Percent.signed(fraction: change))
-        .font(Tokens.Typography.calloutMono)
-        .foregroundStyle(Palette.result(change))
-        .plainTip(L10n.Chart.dayChangeHelp)
+    if !loadingBars, let last = plot?.candles.last, let change = change(livePrice ?? last.close) {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        Text(verbatim: Percent.signed(fraction: change.fraction))
+          .font(Tokens.Typography.calloutMono)
+          .foregroundStyle(Palette.result(change.fraction))
+        Text(change.words())
+          .font(Tokens.Typography.caption)
+          .foregroundStyle(Palette.textTertiary)
+      }
+      .fixedSize()
+      .plainTip(change.period == .today ? L10n.Chart.dayChangeHelp : L10n.Chart.rangeChangeHelp)
     }
   }
 
@@ -365,6 +385,11 @@ struct ChartView: View {
   private var loadingBars: Bool {
     guard let symbol, plot == nil, chart.error == nil else { return false }
     return chart.loading || !chart.holds(symbol) || !chart.hasRead(timeframe: interval, range: range)
+  }
+
+  /// The change beside the price and the time it covers (`ChartChange`).
+  private func change(_ price: Double) -> ChartChange? {
+    plot?.candles.first.flatMap { ChartChange(price: price, first: $0, day: dayChange(price), oneDay: showsDay) }
   }
 
   /// The day's change of the shown symbol at `price` from the previous close (`DayChange`), as

@@ -234,11 +234,20 @@ private struct BotChecksPopover: View {
 struct BotPill: View {
   @Environment(AppModel.self) private var model
 
-  /// The pill's tone: amber while new entries are paused, green while running, grey otherwise. A
+  /// The pill's tone: amber while new entries wait for Resume, green while running, grey otherwise. A
   /// recorded day's state is history, so it is grey whatever it was.
-  static func tone(running: Bool, entryStop: Bool, live: Bool) -> Tone {
+  static func tone(running: Bool, held: Bool, live: Bool) -> Tone {
     guard live else { return .neutral }
-    return entryStop ? .warning : running ? .accent : .neutral
+    return held ? .warning : running ? .accent : .neutral
+  }
+
+  /// What holds new entries, else the bot's state.
+  static func title(_ status: StatusV1) -> String {
+    switch status.entriesHold {
+    case .paused: String(localized: L10n.Common.entriesPaused)
+    case .stopsRefused: String(localized: L10n.Common.entriesBlocked)
+    case nil: status.botState.title
+    }
   }
 
   var body: some View {
@@ -254,9 +263,9 @@ struct BotPill: View {
       } else {
         let running = status.botState == .running
         let isCurrent = model.isLive && model.fetchError == nil && model.response?.stale == false
-        StatusPill(verbatim: status.entryStop ? String(localized: L10n.Common.entriesPaused) : status.botState.title,
-          tone: Self.tone(running: running, entryStop: status.entryStop, live: model.isLive),
-          live: running && isCurrent, event: [AnyHashable(status.botState), AnyHashable(status.entryStop)])
+        StatusPill(verbatim: Self.title(status),
+          tone: Self.tone(running: running, held: status.entriesHold != nil, live: model.isLive),
+          live: running && isCurrent, event: [AnyHashable(status.botState), AnyHashable(status.entriesHold)])
       }
     }
   }
