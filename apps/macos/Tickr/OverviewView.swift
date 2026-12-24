@@ -911,20 +911,24 @@ private struct Pipeline: View {
   /// an empty row when none.
   @ViewBuilder
   private func outLine(_ stage: Stage) -> some View {
-    // The same symbols the line counts.
-    let out = SymbolStage(rawValue: stage.id.pipeline.rawValue).map(counts.leftOut) ?? []
+    let here = SymbolStage(rawValue: stage.id.pipeline.rawValue)
     let line = Text(verbatim: stage.drop ?? FunnelCounts.sampleNote)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
       .contentTransition(.numericText())
       .opacity(stage.drop == nil ? 0 : 1)
       .accessibilityHidden(stage.drop == nil)
-    if out.isEmpty {
-      line
+    if let here, counts.dropped(here) != nil {
+      line.hint(made: { Text(verbatim: Self.leftOut(counts.leftOut(here))) })
     } else {
-      line.hint(verbatim: out.map { [$0.symbol, $0.why].compactMap { $0 }.joined(separator: Format.itemSeparator) }
-        .joined(separator: Format.lineSeparator))
+      line
     }
+  }
+
+  /// The symbols the line counts, one a row, each with why.
+  private static func leftOut(_ symbols: [(symbol: String, why: String?)]) -> String {
+    symbols.map { [$0.symbol, $0.why].compactMap { $0 }.joined(separator: Format.itemSeparator) }
+      .joined(separator: Format.lineSeparator)
   }
 
   /// The symbols whose furthest stage this is, as one row of at most `poolCap` dots under the
@@ -1141,8 +1145,8 @@ private struct PositionDetail: View {
 
   /// Accessibility id prefix of the position's close button.
   static let closePrefix = "position-close-"
-  /// The widest the close's steps grow beside the symbol, in points: as wide as three step labels
-  /// need, so the open result keeps its room.
+  /// The width of the close's steps beside the symbol, in points: as wide as three step labels
+  /// need. Where that does not fit beside the open result, the steps take a row of their own.
   static let closeWidth: CGFloat = 330
 
   /// The close whose steps stand in place of this position's stop.
@@ -1183,8 +1187,9 @@ private struct PositionDetail: View {
         } else {
           BotCommandCard(action: .flatten(symbol: card.symbol), place: .window, identifier: Self.closePrefix + card.symbol,
             close: card)
-            // Another position is another card: a hold begun on one never ends on the other.
-            .id(card.symbol)
+            // Another position is another card, and so is the same symbol bought again: a hold begun
+            // on one never ends on the other.
+            .id(model.desk.tradeID(card))
             .transition(.identity)
         }
       }
@@ -1197,51 +1202,66 @@ private struct PositionDetail: View {
     .animation(Tokens.Motion.standard, value: keptOpen.wrappedValue)
   }
 
-  /// The symbol over the open result on the left; the stop's protection on the right.
+  /// The symbol over the open result on the left; the stop's protection on the right, or on a row
+  /// of its own where the card is too narrow for both whole.
   private var titleRow: some View {
-    // The close's steps are taller than the stop's pill: the symbol then stays at the top.
-    HStack(alignment: closing == nil && soldElsewhere == nil ? .bottom : .top, spacing: Tokens.Space.m) {
-      VStack(alignment: .leading, spacing: 0) {
-        SymbolText(row.position.symbol)
-          .font(Tokens.PositionChart.symbolFont)
-          .foregroundStyle(Palette.textPrimary)
-        Group {
-          if let value = row.unrealized {
-            Text(verbatim: Money.signedUSD(value)).foregroundStyle(Palette.result(value))
-          } else {
-            Text(verbatim: Format.missing).foregroundStyle(Palette.textQuaternary)
-          }
+    ViewThatFits(in: .horizontal) {
+      // The close's steps are taller than the stop's pill: the symbol then stays at the top.
+      HStack(alignment: closing == nil && soldElsewhere == nil ? .bottom : .top, spacing: Tokens.Space.m) {
+        result
+        Spacer(minLength: Tokens.Space.s)
+        protection(width: Self.closeWidth)
+      }
+      VStack(alignment: .leading, spacing: Tokens.Space.s) {
+        result
+        protection(width: .infinity)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+
+  private var result: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      SymbolText(row.position.symbol)
+        .font(Tokens.PositionChart.symbolFont)
+        .foregroundStyle(Palette.textPrimary)
+      Group {
+        if let value = row.unrealized {
+          Text(verbatim: Money.signedUSD(value)).foregroundStyle(Palette.result(value))
+        } else {
+          Text(verbatim: Format.missing).foregroundStyle(Palette.textQuaternary)
         }
-        .font(Tokens.PositionChart.resultFont)
-        .contentTransition(.numericText())
-        // Whole beside the close's steps, whose words wrap: a cut amount is a wrong one.
-        .fixedSize()
-        .hint(L10n.Position.unrealized)
       }
-      Spacer(minLength: Tokens.Space.s)
-      if let closing {
-        // The close's steps stand where the stop's protection does: the close released it on purpose.
-        CloseProgress(closing, quantity: row.quantity)
-          .padding(.horizontal, Tokens.Space.m)
-          .padding(.vertical, Tokens.Space.s)
-          .frame(maxWidth: Self.closeWidth)
-          .background((closing.step == .refused || closing.step == .notFilled ? Palette.loss : Palette.warning)
-            .opacity(Tokens.Opacity.wash),
-            in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
-          .transition(.opacity)
-      } else if let soldElsewhere {
-        // The broker holds none of it: whether it was sold by hand stands where the stop's
-        // protection does.
-        HandSaleQuestion(soldElsewhere, kept: keptOpen, answering: answering)
-          .padding(.horizontal, Tokens.Space.m)
-          .padding(.vertical, Tokens.Space.s)
-          .frame(maxWidth: Self.closeWidth)
-          .background(Palette.warning.opacity(Tokens.Opacity.wash),
-            in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
-          .transition(.opacity)
-      } else {
-        stop
-      }
+      .font(Tokens.PositionChart.resultFont)
+      .contentTransition(.numericText())
+      .hint(L10n.Position.unrealized)
+    }
+    .fixedSize(horizontal: true, vertical: false)
+  }
+
+  /// What protects the position now: its stop, the steps of the close that released it on purpose,
+  /// or, once the broker holds none of it, whether it was sold by hand.
+  @ViewBuilder
+  private func protection(width: CGFloat) -> some View {
+    if let closing {
+      CloseProgress(closing, quantity: row.quantity)
+        .padding(.horizontal, Tokens.Space.m)
+        .padding(.vertical, Tokens.Space.s)
+        .frame(idealWidth: Self.closeWidth, maxWidth: width)
+        .background((closing.step == .refused || closing.step == .notFilled ? Palette.loss : Palette.warning)
+          .opacity(Tokens.Opacity.wash),
+          in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
+        .transition(.opacity)
+    } else if let soldElsewhere {
+      HandSaleQuestion(soldElsewhere, kept: keptOpen, answering: answering)
+        .padding(.horizontal, Tokens.Space.m)
+        .padding(.vertical, Tokens.Space.s)
+        .frame(idealWidth: Self.closeWidth, maxWidth: width)
+        .background(Palette.warning.opacity(Tokens.Opacity.wash),
+          in: RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous))
+        .transition(.opacity)
+    } else {
+      stop
     }
   }
 

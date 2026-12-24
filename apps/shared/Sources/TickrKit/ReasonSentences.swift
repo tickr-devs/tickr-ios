@@ -153,7 +153,7 @@ extension RefusalReason {
     case .notionalOverCap: [ReasonSentence(L10n.refusalReasonNotionalOverCap, [.notional, .cap])]
     case .plannedLossOverLimit: [ReasonSentence(L10n.refusalReasonPlannedLossOverLimit, [.plannedLoss, .limit])]
     case .dailyCeiling: [
-      ReasonSentence(L10n.refusalReasonDailyCeiling, [.room, .minRoom, .ceiling, .realized, .reserved]),
+      ReasonSentence(L10n.refusalReasonDailyCeiling, [.room, .minRoom]),
       ReasonSentence(L10n.refusalReasonDailyCeilingTotal, [.realized, .reserved, .new, .total, .ceiling]),
     ]
     case .weeklyCeiling: [ReasonSentence(L10n.refusalReasonWeeklyCeiling, [.realized, .reserved, .new, .total, .ceiling])]
