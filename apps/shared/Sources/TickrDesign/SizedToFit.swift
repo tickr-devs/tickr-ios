@@ -11,16 +11,15 @@ public struct SizedToFit<Content: View>: View {
   public var body: some View {
     ViewThatFits(in: .horizontal) {
       content
-      content.dynamicTypeSize(...SizedToFitSteps.middle)
-      content.dynamicTypeSize(...SizedToFitSteps.least)
+      // One text size down at a time, so a figure is no smaller than it must be.
+      content.dynamicTypeSize(...DynamicTypeSize.accessibility4)
+      content.dynamicTypeSize(...DynamicTypeSize.accessibility3)
+      content.dynamicTypeSize(...DynamicTypeSize.accessibility2)
+      content.dynamicTypeSize(...DynamicTypeSize.accessibility1)
+      content.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      content.dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
   }
-}
-
-/// The smaller sizes tried; kept outside the generic type, which cannot hold statics.
-enum SizedToFitSteps {
-  static let middle = DynamicTypeSize.accessibility2
-  static let least = DynamicTypeSize.xxLarge
 }
 
 /// Text that breaks between its words, never inside one: its least width is its longest word's, so

@@ -625,25 +625,11 @@ struct Summary: View {
     }
   }
 
-  /// The day's result without its ring: the label and the figure on one line where both fit.
+  /// The day's result without its ring (`DayResultLine`).
   private func resultLine(stats: Board.DayStats?, parts: Board.DayParts?) -> some View {
-    let label = CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
-    // The final figure, hidden, holds the width: the drawn one counts up to it.
-    let whole = ZStack(alignment: .leading) {
-      Text(verbatim: parts.map { Money.signedUSD($0.total) } ?? Format.missing).font(Tokens.Typography.metric).hidden()
+    DayResultLine(past == nil ? L10n.Home.today : L10n.Home.day,
+      text: parts.map { Money.signedUSD($0.total) } ?? Format.missing) {
       figure(parts: parts)
-    }
-    .fixedSize()
-    return ViewThatFits(in: .horizontal) {
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        label
-        whole
-      }
-      // Too long beside the label (the largest text sizes): under it, whole.
-      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        label
-        SizedToFit { whole }
-      }
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(HomeView.dayResultLabel(stats: stats, result: parts?.total)))
