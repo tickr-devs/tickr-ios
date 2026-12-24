@@ -2941,6 +2941,23 @@
         }
       }
     },
+    "kit.button.closing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already closing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya se está cerrando"
+          }
+        }
+      }
+    },
     "kit.button.confirmHint" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2981,13 +2998,64 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HOLD"
+            "value" : "Hold"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MANTÉN"
+            "value" : "Mantén"
+          }
+        }
+      }
+    },
+    "kit.button.keepHolding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep holding"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigue presionando"
+          }
+        }
+      }
+    },
+    "kit.button.noLink" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No link to the bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión con el bot"
+          }
+        }
+      }
+    },
+    "kit.button.pastDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off while a past day is shown"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inactivo al ver un día pasado"
           }
         }
       }
@@ -3026,6 +3094,57 @@
         }
       }
     },
+    "kit.button.silent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot not answering"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot no responde"
+          }
+        }
+      }
+    },
+    "kit.button.stopped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot stopped"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot detenido"
+          }
+        }
+      }
+    },
+    "kit.button.stopping" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot is stopping"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot se está deteniendo"
+          }
+        }
+      }
+    },
     "kit.button.waiting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3039,6 +3158,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esperando al bot"
+          }
+        }
+      }
+    },
+    "kit.button.waits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waits until %@ is closed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera a que se cierre %@"
           }
         }
       }
@@ -10982,7 +11118,7 @@
         }
       }
     },
-    "kit.funnelStops.allProtected" : {
+    "kit.funnel.buys" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10991,13 +11127,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld bought · protected"
+                  "value" : "%lld buy"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld bought · all protected"
+                  "value" : "%lld buys"
                 }
               }
             }
@@ -11009,13 +11145,100 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld comprada · protegida"
+                  "value" : "%lld compra"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld compradas · todas protegidas"
+                  "value" : "%lld compras"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "kit.funnel.dropped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−%lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−%lld"
+          }
+        }
+      }
+    },
+    "kit.funnel.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld waits"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld wait"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en espera"
+          }
+        }
+      }
+    },
+    "kit.funnelStops.bought" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bought"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bought"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comprada"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld compradas"
                 }
               }
             }
@@ -11057,13 +11280,13 @@
         }
       }
     },
-    "kit.funnelStops.chip.closedUnconfirmed" : {
+    "kit.funnelStops.chip.missing" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "**%lld** closed unconfirmed"
+            "value" : "**%lld** missing"
           }
         },
         "es" : {
@@ -11072,13 +11295,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "**%lld** cerrada sin confirmar"
+                  "value" : "**%lld** sin stop"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "**%lld** cerradas sin confirmar"
+                  "value" : "**%lld** sin stop"
                 }
               }
             }
@@ -11161,47 +11384,6 @@
         }
       }
     },
-    "kit.funnelStops.closedUnconfirmed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld closed before its stop was confirmed"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld closed before their stops were confirmed"
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cerrada antes de confirmar el stop"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cerradas antes de confirmar los stops"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "kit.funnelStops.fromFound" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11232,6 +11414,148 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "de %@ halladas hoy"
+          }
+        }
+      }
+    },
+    "kit.funnelStops.noneOpen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bought · none open now"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bought · none open now"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comprada · ninguna abierta ahora"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld compradas · ninguna abierta ahora"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "kit.funnelStops.openProtected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@a1@ · %#@a2@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bought"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bought"
+                    }
+                  }
+                }
+              }
+            },
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg open, protected"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg open, protected"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@a1@ · %#@a2@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg comprada"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg compradas"
+                    }
+                  }
+                }
+              }
+            },
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg abierta, protegida"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg abiertas, protegidas"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
