@@ -3,13 +3,17 @@ import TickrDesign
 import TickrKit
 
 /// The chart tools (the design's popover "Chart tools"): the tools that take the period row's place (drawing, the
-/// replay of a day), then Indicators, which opens the indicators in place, then switches for the order lines, the bot's trades, the high and low marks and the
+/// replay of a day) and the comparison of symbols, which opens in place as Indicators under them, then switches for the order lines, the bot's trades, the high and low marks and the
 /// volume, then Back to live. The switches are the chart's own settings (`ChartView.Keys`).
 struct ChartToolsPanel: View {
   /// In a popover (the Mac, a regular-width iPad), not a bottom sheet.
   let popover: Bool
   /// The trades and the order lines belong to one day: off over longer periods.
   let showsDay: Bool
+  /// The symbols compared, those offered, and the chart's own.
+  let comparison: ComparisonSession
+  let symbols: [String]
+  let symbol: String?
   /// Opens the drawing tool; nil leaves its cell out, as there are no candles to draw on.
   let draw: (@MainActor () -> Void)?
   /// Opens the replay; nil leaves its cell out, as there is no day to replay.
@@ -18,6 +22,7 @@ struct ChartToolsPanel: View {
   let backToLive: (@MainActor () -> Void)?
   let close: @MainActor () -> Void
   @State private var showsIndicators = false
+  @State private var showsComparison = false
   @Environment(\.dynamicTypeSize) private var typeSize
   @AppStorage(ChartView.Keys.vwap) private var vwap = true
   @AppStorage(ChartView.Keys.fastEMA) private var fastEMA = true
@@ -61,6 +66,11 @@ struct ChartToolsPanel: View {
           }
         }
       }
+    } else if showsComparison {
+      ComparisonPanel(session: comparison, symbols: symbols, shown: symbol, popover: popover,
+        close: close, back: (label: L10n.Chart.toolsBack, action: {
+          withAnimation(Tokens.Motion.quick) { showsComparison = false }
+        }))
     } else {
       ChoicePanel(title: L10n.Chart.tools, popover: popover, close: close) {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
@@ -72,6 +82,11 @@ struct ChartToolsPanel: View {
               }
               .accessibilityIdentifier(DrawingBar.openID)
             }
+            ChoiceCell(ComparisonWords.title, chosen: comparison.isOpen, action: compare) {
+              Image(systemName: ComparisonLook.symbol)
+                .font(Tokens.Typography.headerSymbol)
+            }
+            .accessibilityIdentifier(ComparisonPanel.openID)
             if let replay {
               ChoiceCell(ReplayWords.title, action: replay) {
                 Image(systemName: ReplaySymbols.open)
@@ -96,6 +111,10 @@ struct ChartToolsPanel: View {
         }
       }
     }
+  }
+
+  private func compare() {
+    withAnimation(Tokens.Motion.quick) { showsComparison = true }
   }
 
   /// The tools side by side, or one under another at accessibility text sizes.

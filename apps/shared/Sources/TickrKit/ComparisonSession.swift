@@ -1,0 +1,150 @@
+import Foundation
+import Observation
+
+/// The symbols compared with the chart's own: which ones are chosen, and their candles read from
+/// where the chart reads its own (`DayBars`, GET /chart).
+@MainActor @Observable
+public final class ComparisonSession {
+  /// A chosen symbol and its place among the comparison colours, kept while others come and go.
+  public struct Pick: Equatable, Identifiable, Sendable {
+    public let symbol: String
+    public let place: Int
+    public var id: String { symbol }
+  }
+
+  /// What the chart shows: a change of it reads the compared symbols again.
+  public struct Reading: Hashable, Sendable {
+    let endpoint: APIClient.Endpoint
+    let day: WireDate?
+    let live: Bool
+    let interval: Timeframe
+    let range: ChartRange
+    /// Start of the chart's first candle: the compared symbols are read back to it.
+    let first: Date?
+    /// The link to the bot is up: what a cut left unread is read when it comes back.
+    let linked: Bool
+    /// The compared symbols; filled in by the session.
+    fileprivate(set) var symbols: [String] = []
+
+    public init(
+      endpoint: APIClient.Endpoint, day: WireDate?, live: Bool, interval: Timeframe, range: ChartRange, first: Date?,
+      linked: Bool = true
+    ) {
+      self.endpoint = endpoint
+      self.day = day
+      self.live = live
+      self.interval = interval
+      self.range = range
+      // A day is read whole.
+      self.first = range == .oneDay ? nil : first
+      self.linked = linked
+    }
+  }
+
+  /// Seconds between reads of candles that still change: the bot keeps market data a while.
+  static let reloadSeconds = 60.0
+
+  /// The candles read of one symbol; the pages of a range, so older ones stay under a fresh one.
+  private enum Read: Equatable {
+    case day(DayBars)
+    case range(ChartV1)
+  }
+
+  public private(set) var picks: [Pick] = []
+  private var reads: [String: Read] = [:]
+  /// The interval, range and day `reads` are of.
+  @ObservationIgnored private var readOf: Reading?
+  /// The last comparison built, reused while its candles stay the same.
+  @ObservationIgnored private var built: (candles: [Candle], others: [ChartComparison.Other], comparison: ChartComparison)?
+
+  public init() {}
+
+  /// Symbols are compared: the chart's scale reads in percent.
+  public var isOpen: Bool { !picks.isEmpty }
+  /// Another symbol still fits.
+  public var hasRoom: Bool { picks.count < ChartComparison.most }
+
+  /// Compares with `symbol`, or no longer; beyond `ChartComparison.most` none is added.
+  public func toggle(_ symbol: String) {
+    if let index = picks.firstIndex(where: { $0.symbol == symbol }) {
+      picks.remove(at: index)
+      reads[symbol] = nil
+    } else if let place = (0..<ChartComparison.most).first(where: { place in !picks.contains { $0.place == place } }) {
+      picks.append(Pick(symbol: symbol, place: place))
+    }
+  }
+
+  public func close() {
+    guard isOpen else { return }
+    picks = []
+    reads = [:]
+    readOf = nil
+  }
+
+  /// What to read beside a chart of `symbol` that shows `reading`; nil while nothing is compared.
+  public func reading(beside symbol: String?, _ reading: Reading) -> Reading? {
+    var reading = reading
+    reading.symbols = picks.map(\.symbol).filter { $0 != symbol }
+    return reading.symbols.isEmpty ? nil : reading
+  }
+
+  /// Reads the compared symbols' candles and, while they still change, again and again until
+  /// cancelled; run by the chart on screen. A failed read keeps the candles read before it.
+  public func follow(_ reading: Reading?, from client: APIClient) async {
+    guard let reading else { return }
+    if let readOf, readOf.interval != reading.interval || readOf.range != reading.range || readOf.day != reading.day
+      || readOf.endpoint != reading.endpoint { reads = [:] }
+    readOf = reading
+    let changes = reading.live && reading.interval.isIntraday
+    repeat {
+      for symbol in reading.symbols {
+        let read = try? await Self.read(symbol, reading, reads[symbol], from: client)
+        guard !Task.isCancelled else { return }
+        if let read, read != reads[symbol] { reads[symbol] = read }
+      }
+      guard changes else { return }
+      try? await Task.sleep(for: .seconds(Self.reloadSeconds))
+    } while !Task.isCancelled
+  }
+
+  private static func read(_ symbol: String, _ reading: Reading, _ last: Read?, from client: APIClient) async throws -> Read? {
+    guard reading.range != .oneDay else {
+      guard let day = reading.day else { return nil }
+      // Today from market data, a recorded day from the bot's capture, as the chart's own candles.
+      guard reading.live else { return .day(.capture(try await client.bars(symbol: symbol, day: day))) }
+      return .day(try await DayBars.read(client, symbol: symbol, day: day, today: day, interval: reading.interval))
+    }
+    // On a recorded day the range ends on that day, as the chart's own.
+    var chart = try await client.chart(
+      symbol: symbol, interval: reading.interval, range: reading.range, through: reading.live ? nil : reading.day)
+    if case .range(let older) = last { chart = chart.prepending(older) ?? chart }
+    while let first = reading.first, let start = chart.bars.first?.start.date, start > first, let before = chart.nextBefore {
+      let older = try await client.chart(symbol: symbol, interval: reading.interval, range: reading.range, before: before)
+      guard let joined = chart.prepending(older), joined.nextBefore != before else { break }
+      chart = joined
+    }
+    return .range(chart)
+  }
+
+  /// The comparison over the shown symbol's `candles` (real times); nil while nothing is compared.
+  public func comparison(_ symbol: String?, over candles: [Candle], _ interval: Timeframe) -> ChartComparison? {
+    let others = picks.filter { $0.symbol != symbol }.map { pick in
+      ChartComparison.Other(symbol: pick.symbol, place: pick.place, candles: self.candles(pick.symbol, interval))
+    }
+    guard !others.isEmpty else { return nil }
+    if let built, built.candles == candles, built.others == others { return built.comparison }
+    let comparison = ChartComparison(candles: candles, others: others)
+    built = (candles, others, comparison)
+    return comparison
+  }
+
+  /// The candles read of `symbol` in `interval`; none while they are read or in another interval.
+  private func candles(_ symbol: String, _ interval: Timeframe) -> [Candle] {
+    switch reads[symbol] {
+    case .day(.capture(let captured)): ChartSeries(bars: captured.bars, timeframe: interval).candles
+    case .day(.marketData(let chart)), .range(let chart):
+      chart.interval == interval ? Candles.chart(chart.bars, interval: interval) : []
+    case nil: []
+    }
+  }
+}

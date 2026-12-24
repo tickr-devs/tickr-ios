@@ -35,6 +35,8 @@ final class ChartModel {
   let replay = ReplaySession()
   /// The person's drawings on the shown symbol.
   let drawings = DrawingSession()
+  /// The symbols compared with the shown one.
+  let comparison = ComparisonSession()
   /// Counts the minutes the replay showed; its plots carry it as their revision.
   @ObservationIgnored private var replayRevision = 0
   /// The replay's last plot, reused while its minute and the timeframe stay the same.

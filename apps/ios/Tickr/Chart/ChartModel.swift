@@ -120,6 +120,8 @@ final class ChartModel {
   let replay = ReplaySession()
   /// The person's drawings on the chosen symbol.
   let drawings = DrawingSession()
+  /// The symbols compared with the chosen one.
+  let comparison = ComparisonSession()
   /// Candles of the whole replayed day in the chosen minutes; nil outside a replay.
   private(set) var replaySlots: Int?
   /// The period shown before the replay, which it goes back to.
@@ -208,6 +210,7 @@ final class ChartModel {
     guard let symbol else { return }
     // One tool at a time.
     drawings.close()
+    comparison.close()
     if !replay.isOpen {
       periodBefore = period
       symbolBefore = symbol
