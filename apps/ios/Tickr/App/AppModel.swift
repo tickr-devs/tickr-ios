@@ -168,8 +168,8 @@ final class AppModel {
   /// The height of the wordmark the opening lands on: Home's, or the sign-in's.
   @ObservationIgnored var homeMarkHeight = Tokens.Size.wordmark
   var selectedSymbol: String?
-  /// Settings is open: pushed on Home on the iPhone screens, a sheet over the Mac screens. One for
-  /// both, so folding or unfolding a Duo keeps it open.
+  /// Settings is open: pushed on Home on the iPhone screens, a sheet of pages over the Mac screens.
+  /// One for both, so folding or unfolding a Duo keeps it open.
   var settingsShown = false
 
   /// How far the bot's clock is ahead of this phone's, from the last status's `served_at`. The
@@ -749,6 +749,36 @@ final class AppModel {
         configError = described
       }
     }
+  }
+
+  /// How many screens of Settings show: a pushed one comes before the one under it goes, so the
+  /// count stays above zero until Settings is left.
+  private(set) var settingsScreens = 0
+  /// Settings or a screen pushed over it is in front, so what they show is read.
+  var readsSettings: Bool { settingsScreens > 0 }
+
+  /// A screen of Settings appeared, or went.
+  func settingsScreen(shown: Bool) {
+    settingsScreens = max(0, settingsScreens + (shown ? 1 : -1))
+  }
+
+  /// Everything Settings' screens show, read until cancelled. One reader for all of them: each
+  /// owner of the live socket is followed once, so a screen that goes never ends the reads of the
+  /// one that came.
+  func followSettings() async {
+    async let account: Void = followAccount()
+    async let jobs: Void = followJobs()
+    async let accounts: Void = followBrokerAccounts()
+    async let readiness: Void = followReadiness()
+    async let keys: Void = followBroker()
+    await refreshConfig()
+    _ = await (account, jobs, accounts, readiness, keys)
+  }
+
+  /// The bot's recorded days, newest first (GET /days).
+  func recordedDays() async throws -> [DaySummary] {
+    guard connection.url != nil else { return [] }
+    return try await client.days().days
   }
 
   /// Reads the jobs and the System card at the status poll rate until cancelled; used while

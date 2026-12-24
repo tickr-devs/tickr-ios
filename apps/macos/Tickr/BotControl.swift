@@ -189,7 +189,7 @@ extension AppModel {
 /// Where a bot command was pressed: the main window or the menu-bar panel. Each presents only
 /// its own questions, so one press never asks twice.
 enum CommandPlace: Sendable, Hashable {
-  case window, menuBar
+  case window, settings, menuBar
 }
 
 /// A bot command waiting for the operator's yes (`AppModel.confirming`). Each press asks anew:
@@ -211,6 +211,8 @@ struct PendingConfirmation: Identifiable, Equatable {
 /// and a title wraps as a last resort.
 struct BotControls: View {
   @Environment(AppModel.self) private var model
+  /// Whose window asks Stop's question with positions open.
+  var place = CommandPlace.window
 
   /// Columns of the row, as in the design.
   static let columns = 2
@@ -249,12 +251,12 @@ struct BotControls: View {
       // cards, off.
       switch model.botCards {
       case .start: OverviewStartButton()
-      case .stop: BotCommandCard(action: .stopBot, place: .window)
+      case .stop: BotCommandCard(action: .stopBot, place: place)
       // Stopped, and the link is down: Start waits for it, off.
       case .none where stopped: OverviewStartButton()
       case .entriesAndStop, .none:
-        BotCommandCard(action: model.shownPauseAction, place: .window)
-        if model.status?.botState == .running { BotCommandCard(action: .stopBot, place: .window) }
+        BotCommandCard(action: model.shownPauseAction, place: place)
+        if model.status?.botState == .running { BotCommandCard(action: .stopBot, place: place) }
       }
     }
   }

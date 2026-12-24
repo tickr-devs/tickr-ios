@@ -1,6 +1,7 @@
 import SwiftUI
 import TickrDesign
 import TickrKit
+import TickrScreens
 
 /// Notifications (mockup p-notif: IOSNotif on the iPhone and a narrow iPad window, IPadNotif on a
 /// wide one), pushed from Settings: the shared `NotificationSettingsView` in this app's
@@ -9,6 +10,7 @@ struct NotificationsView: View {
   @Environment(AppModel.self) private var model
   /// The screen's width: a wide one (an iPad, also in its Settings sheet) gets the wide layout.
   @State private var width: CGFloat = 0
+  @State private var permission = Container.shared.notificationPermission()
 
   var body: some View {
     let routing = model.alertRouting
@@ -19,6 +21,8 @@ struct NotificationsView: View {
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
+      // Off on this device: said first, since no choice below reaches it until they are on.
+      if permission.isOff { offCard }
       if let alerts = routing.alerts {
         NotificationSettingsView(alerts, routing: routing, wide: width >= Tokens.Notifications.wideWidth) { cell, on in
           Task { await model.setAlertRoute(cell, on: on) }
@@ -34,5 +38,22 @@ struct NotificationsView: View {
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .refreshable { await model.refreshAlerts() }
     .task(id: model.connection.url) { await model.refreshAlerts() }
+    .task { await permission.refresh() }
+  }
+
+  /// "Notifications · Off" (board PushAsk): it opens the screen that asks, or the system's settings
+  /// once the system was told no.
+  private var offCard: some View {
+    Button { permission.turnOn() } label: {
+      SettingsRow(L10n.Notifications.row, systemImage: SettingsView.notificationsSymbol, tone: .warning) {
+        StatusPill(L10n.Notifications.off, tone: .warning)
+      } subtitle: {
+        Text(L10n.Notifications.rowLine)
+      }
+      .padding(Tokens.Space.m)
+      .contentShape(Rectangle())
+      .tickrCard()
+    }
+    .buttonStyle(.plain)
   }
 }

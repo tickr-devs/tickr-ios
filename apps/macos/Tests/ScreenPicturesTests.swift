@@ -39,7 +39,7 @@ struct ScreenPicturesTests {
   /// Height of a "tall" picture, in points: every screen's whole content at the fixture data.
   static let tallHeight: CGFloat = 2600
   /// Height of the Settings window as the design draws it (MacSystem), in points.
-  static let settingsHeight: CGFloat = 655
+  static let settingsHeight: CGFloat = SettingsView.height
   /// Size the menu-bar panel is drawn in, in points: its own width, and room for its content.
   static let menuBarHeight: CGFloat = 760
   /// Seconds a screen gets to read the fixtures and finish its entrance animations.

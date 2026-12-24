@@ -333,7 +333,7 @@ enum L10n {
       LocalizedStringResource("section.trades", defaultValue: "Trades & days", bundle: L10n.bundle)
     }
     static var risk: LocalizedStringResource {
-      LocalizedStringResource("section.risk", defaultValue: "Risk & account", bundle: L10n.bundle)
+      LocalizedStringResource("section.risk", defaultValue: "Risk & balance", bundle: L10n.bundle)
     }
     static var lab: LocalizedStringResource {
       LocalizedStringResource("section.lab", defaultValue: "Model lab", bundle: L10n.bundle)
@@ -363,6 +363,23 @@ enum L10n {
     /// The bot card's run: the start of the run's id ("run f17747de").
     static func run(_ id: String) -> LocalizedStringResource {
       LocalizedStringResource("root.run", defaultValue: "run \(id)", bundle: L10n.bundle)
+    }
+  }
+
+  /// The sidebar's account and its page in Settings.
+  enum Account {
+    static var title: LocalizedStringResource {
+      LocalizedStringResource("account.title", defaultValue: "Account", bundle: L10n.bundle)
+    }
+    static var broker: LocalizedStringResource {
+      LocalizedStringResource("account.broker", defaultValue: "Broker", bundle: L10n.bundle)
+    }
+    /// The bot's broker key lists more than one account and none is chosen.
+    static var chooseBroker: LocalizedStringResource {
+      LocalizedStringResource("account.chooseBroker", defaultValue: "Choose the account to trade", bundle: L10n.bundle)
+    }
+    static var signingOut: LocalizedStringResource {
+      LocalizedStringResource("account.signingOut", defaultValue: "Signing out…", bundle: L10n.bundle)
     }
   }
 
@@ -736,31 +753,35 @@ enum L10n {
     static var serviceFlat: LocalizedStringResource {
       LocalizedStringResource("settings.serviceFlat", defaultValue: "flat, nothing open", bundle: L10n.bundle)
     }
-    static var startBotHint: LocalizedStringResource {
-      LocalizedStringResource("settings.startBotHint",
-        defaultValue: "Runs the morning check, then starts the bot",
-        bundle: L10n.bundle)
-    }
-    static var stopBotAction: LocalizedStringResource {
-      LocalizedStringResource("settings.stopBotAction", defaultValue: "Stop bot", bundle: L10n.bundle)
-    }
     static var startBotAction: LocalizedStringResource {
       LocalizedStringResource("settings.startBotAction", defaultValue: "Start bot", bundle: L10n.bundle)
     }
-    static var general: LocalizedStringResource {
-      LocalizedStringResource("settings.general", defaultValue: "General", bundle: L10n.bundle)
+    static var status: LocalizedStringResource {
+      LocalizedStringResource("settings.status", defaultValue: "Status and control", bundle: L10n.bundle)
     }
-    static var trading: LocalizedStringResource {
-      LocalizedStringResource("settings.trading", defaultValue: "Trading", bundle: L10n.bundle)
+    static var rules: LocalizedStringResource {
+      LocalizedStringResource("settings.rules", defaultValue: "Trading rules", bundle: L10n.bundle)
+    }
+    static var mode: LocalizedStringResource {
+      LocalizedStringResource("settings.mode", defaultValue: "Trading mode", bundle: L10n.bundle)
+    }
+    static var historyBackups: LocalizedStringResource {
+      LocalizedStringResource("settings.historyBackups", defaultValue: "History and backups", bundle: L10n.bundle)
+    }
+    static var look: LocalizedStringResource {
+      LocalizedStringResource("settings.look", defaultValue: "Look and menu bar", bundle: L10n.bundle)
+    }
+    static var thisApp: LocalizedStringResource {
+      LocalizedStringResource("settings.thisApp", defaultValue: "This app", bundle: L10n.bundle)
+    }
+    static var about: LocalizedStringResource {
+      LocalizedStringResource("settings.about", defaultValue: "About", bundle: L10n.bundle)
     }
     static var notifications: LocalizedStringResource {
       LocalizedStringResource("settings.notifications", defaultValue: "Notifications", bundle: L10n.bundle)
     }
     static var environment: LocalizedStringResource {
       LocalizedStringResource("settings.environment", defaultValue: "Environment", bundle: L10n.bundle)
-    }
-    static var storage: LocalizedStringResource {
-      LocalizedStringResource("settings.storage", defaultValue: "Storage", bundle: L10n.bundle)
     }
     static var advanced: LocalizedStringResource {
       LocalizedStringResource("settings.advanced", defaultValue: "Advanced", bundle: L10n.bundle)
@@ -1043,7 +1064,7 @@ enum L10n {
     }
   }
 
-  // MARK: Screens: Chart, Trades & days, Risk & account, Lab
+  // MARK: Screens: Chart, Trades & days, Risk & balance, Lab
   enum Chart {
     /// Label of the chart's symbol picker.
     static var symbol: LocalizedStringResource {

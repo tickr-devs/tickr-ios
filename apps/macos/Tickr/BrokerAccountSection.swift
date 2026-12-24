@@ -2,7 +2,7 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Settings › General's broker account card (board PBrokerAccount, variant A), under Connection:
+/// Settings › Account › Broker (board PBrokerAccount, variant A):
 /// the accounts the bot's broker key lists, with the one in use badged and the ones it cannot
 /// trade greyed. A click on another margin account picks it and a held card (the bot restarts on
 /// it) chooses it; while the bot refuses a choice the card is greyed and one line under it says
