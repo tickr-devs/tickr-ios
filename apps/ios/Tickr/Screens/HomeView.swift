@@ -617,10 +617,10 @@ struct Summary: View {
     }
   }
 
-  /// The day's result without its ring: the label and the figure on one line.
+  /// The day's result without its ring (`DayResultLine`).
   private func resultLine(stats: Board.DayStats?, parts: Board.DayParts?) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
+    DayResultLine(past == nil ? L10n.Home.today : L10n.Home.day,
+      text: parts.map { Money.signedUSD($0.total) } ?? Format.missing) {
       figure(parts: parts)
     }
     .accessibilityElement(children: .ignore)
@@ -751,13 +751,15 @@ private struct PositionRow: View {
         VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
           if let marks {
             if current {
-              DeltaTag(marks.unrealized, text: Money.signedUSD(marks.unrealized))
+              SizedToFit { DeltaTag(marks.unrealized, text: Money.signedUSD(marks.unrealized)) }
                 .transition(.opacity)
             } else {
-              Text(verbatim: Money.signedUSD(marks.unrealized))
-                .font(Tokens.Typography.calloutMono.weight(.semibold))
-                .foregroundStyle(Palette.textQuaternary)
-                .contentTransition(.numericText())
+              SizedToFit {
+                Text(verbatim: Money.unbroken(Money.signedUSD(marks.unrealized)))
+                  .font(Tokens.Typography.calloutMono.weight(.semibold))
+                  .foregroundStyle(Palette.textQuaternary)
+                  .contentTransition(.numericText())
+              }
               Text(L10n.Positions.asOf(Format.clock(marks.lastAt.addingTimeInterval(PositionMarks.barSeconds))))
                 .font(Tokens.Typography.annotation)
                 .foregroundStyle(Palette.warningText)
