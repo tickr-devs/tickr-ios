@@ -113,8 +113,6 @@ enum RuleSymbol {
   static let lock = "lock.fill"
   /// The change history.
   static let history = "clock.arrow.circlepath"
-  /// The row in Settings that opens the screen.
-  static let settings = "slider.horizontal.3"
   /// A change that waits for its day.
   static let waits = "clock"
   /// A stricter value.

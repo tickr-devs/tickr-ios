@@ -2,7 +2,8 @@ import SwiftUI
 import TickrKit
 
 // The checks before live trading as both apps' Settings draw them (GET /readiness): the content of the
-// trading mode card. Everything they say comes from `ReadinessCard`. They show, and turn nothing on.
+// trading mode card. Everything they say comes from `ReadinessCard`. Turning live trading on and off is
+// in LiveTradingViews.swift.
 
 extension ReadinessCard {
   /// Amber while a check is left, green once every one passed.
@@ -34,8 +35,9 @@ extension ReadinessCard.Row {
 }
 
 /// The trading mode card's content: paper | live with the bot's environment raised, how many of the
-/// checks passed, the next one, and "Show all" which unfolds every check in place. The other mode
-/// is locked, as nothing in the apps changes it; a press on locked live says which checks are left.
+/// checks passed, the next one, and "Show all" which unfolds every check in place. Live is locked
+/// while a check is left; a press on it says which. Once the bot says it can be turned on (`live`), a
+/// press on it asks, and while it is on the card shows that, and turns it off, in place of the checks.
 /// A bot that serves no checks leaves the switch alone.
 public struct TradingModePanel: View {
   /// Accessibility id of "Show all", for the UI tests.
@@ -45,32 +47,40 @@ public struct TradingModePanel: View {
   let current: BotEnvironment?
   let card: ReadinessCard?
   let error: String?
+  let live: LiveControl?
   @State private var showsAll = false
   @State private var explains = false
+  @State private var question: LiveQuestion?
 
   /// `current`: nil for an environment the app does not know, which raises neither mode.
-  /// `error`: why the checks could not be read, if they could not.
-  public init(_ current: BotEnvironment?, card: ReadinessCard?, error: String?) {
-    self.current = current
+  /// `error`: why the checks could not be read, if they could not. `live`: nil from a bot that
+  /// cannot switch live trading.
+  public init(_ current: BotEnvironment?, card: ReadinessCard?, error: String?, live: LiveControl? = nil) {
+    self.current = current?.tradingMode
     self.card = card
     self.error = error
+    self.live = live
   }
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      SegmentSwitch<BotEnvironment?>(options: [
-        .init(BotEnvironment.sandbox, title: Text(BotEnvironment.sandbox.title), locked: current == .production),
-        .init(BotEnvironment.production, title: Text(BotEnvironment.production.title), locked: current != .production),
-      ], shown: current?.tradingMode, onLocked: explain)
-      .accessibilityLabel(Text(ReadinessText.tradingMode))
-      // A later read can leave nothing to explain (it failed, or every check passed): never an empty list.
-      .onChange(of: explain == nil) { _, nothing in if nothing { explains = false } }
-      #if os(macOS)
-      .popover(isPresented: $explains, arrowEdge: .bottom) { lockedSheet.inPopover() }
-      #else
-      .sheet(isPresented: $explains) { lockedSheet }
-      #endif
-      if let card {
+      modes
+        .accessibilityLabel(Text(ReadinessText.tradingMode))
+        // A later read can leave nothing to explain (it failed, or every check passed): never an empty list.
+        .onChange(of: explain == nil) { _, nothing in if nothing { explains = false } }
+        // So can a question: the card could not be read, or another device answered it.
+        .onChange(of: question.map { live?.card.asks($0) == true }) { _, asks in if asks == false { question = nil } }
+        .sheet(item: $question) { asked in
+          if let live { LiveQuestionSheet(question: asked, control: live) { question = nil } }
+        }
+        #if os(macOS)
+        .popover(isPresented: $explains, arrowEdge: .bottom) { lockedSheet.inPopover() }
+        #else
+        .sheet(isPresented: $explains) { lockedSheet }
+        #endif
+      if let live, live.showsState {
+        LiveStateRows(control: live) { question = $0 }
+      } else if let card {
         ReadinessSummary(card, namesNext: !showsAll)
         if showsAll { ReadinessRows(card.rows) }
         toggle(card.rows.count)
@@ -78,6 +88,37 @@ public struct TradingModePanel: View {
         ReadFailureNote(ReadinessText.readFailed, detail: error)
       }
     }
+  }
+
+  /// Paper | live: a press asks where the bot can switch; else the switch only shows, live locked
+  /// before it was ever on.
+  private var modes: SegmentSwitch<BotEnvironment?> {
+    guard let live, live.card.state != .locked else {
+      return SegmentSwitch(options: options(locked: true), shown: current, onLocked: explain)
+    }
+    guard live.card.state == .ready || live.card.canTurnOff else {
+      return SegmentSwitch(options: options(locked: false), shown: current)
+    }
+    // While it is being turned on, live is raised already and paper takes it back at once.
+    if live.card.state == .starting {
+      return SegmentSwitch(options: options(locked: false), selection: Binding(get: { BotEnvironment.production },
+        set: { pressed in
+          if pressed == .sandbox, !live.live.busy { Task { await live.turnOff() } }
+        }))
+    }
+    return SegmentSwitch(options: options(locked: false), selection: Binding(get: { current }, set: { pressed in
+      if pressed == .production, live.card.state == .ready { question = .on }
+      if pressed == .sandbox, current != .sandbox, live.card.canTurnOff { question = .off }
+    }))
+  }
+
+  private func options(locked: Bool) -> [SegmentSwitch<BotEnvironment?>.Option] {
+    [
+      .init(BotEnvironment.sandbox, title: Text(BotEnvironment.sandbox.title), locked: locked && current == .production,
+        dot: .accent),
+      .init(BotEnvironment.production, title: Text(BotEnvironment.production.title),
+        locked: locked && current != .production, dot: .loss),
+    ]
   }
 
   /// Why live is locked: the open checks. A popover on the Mac, a sheet on iOS, as `FooterDetail`.
@@ -131,17 +172,21 @@ struct ReadinessSummary: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(ReadinessText.title)
-          .font(Tokens.Typography.caption)
-          .foregroundStyle(Palette.textTertiary)
-        Text(ReadinessText.count(card.passed, card.rows.count))
-          .font(Tokens.Typography.heading)
-          .monospacedDigit()
-          .foregroundStyle(card.tone.text)
-          .contentTransition(.numericText())
+      HStack(spacing: Tokens.Space.s) {
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          Text(ReadinessText.title)
+            .font(Tokens.Typography.caption)
+            .foregroundStyle(Palette.textTertiary)
+          Text(ReadinessText.count(card.passed, card.rows.count))
+            .font(Tokens.Typography.heading)
+            .monospacedDigit()
+            .foregroundStyle(card.tone.text)
+            .contentTransition(.numericText())
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        if card.ready { Badge(ReadinessText.ready, tone: .profit) }
       }
-      .fixedSize(horizontal: false, vertical: true)
       .accessibilityElement(children: .combine)
       MeterBar(fraction: card.fraction, tone: card.tone)
       if namesNext, let next = card.next {

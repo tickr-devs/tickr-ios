@@ -3,24 +3,32 @@ import TickrDesign
 import TickrKit
 
 /// Where the bot trades and what still stands before live trading: the environment's badge, paper |
-/// live and the bot's checks (`TradingModePanel`). The phone only shows it: the environment is set in
-/// the bot's config and live trading also needs the owner's authorization file, so nothing here
-/// changes it. Another environment (the demo day, a name set in config) raises no segment and is
-/// named by its badge.
+/// live and the bot's checks, and turning live trading on and off once the bot can switch it
+/// (`TradingModePanel`). Another environment (the demo day, a name set in config) raises no segment
+/// and is named by its badge. A closed trading gate stops every entry, so its cause stands under them.
 struct EnvironmentSection: View {
   let status: StatusV1
   /// The bot's checks before live trading; nil before they are read and from a bot without them.
   let readiness: ReadinessCard?
   /// Why the checks could not be read, if they could not.
   let error: String?
+  /// Live trading's switch; nil from a bot that cannot switch it.
+  let live: LiveControl?
 
   var body: some View {
-    SettingsCard(ReadinessText.tradingMode) {
-      EnvironmentBadge(ApiText.environment(status.environment), raw: status.environment,
-        accessibilityLabel: ApiText.environmentLabel(status.environment))
+    // Its screen's title already says "Trading mode".
+    SettingsCard(L10n.Settings.environment) {
+      TradingModeBadge(status.environment, card: live?.card)
     } content: {
-      TradingModePanel(BotEnvironment(rawValue: status.environment), card: readiness, error: error)
+      TradingModePanel(BotEnvironment(rawValue: status.environment), card: readiness, error: error, live: live)
         .padding(.vertical, Tokens.Space.xs)
+      if !status.tradingGate.open {
+        SettingsRow(L10n.Settings.gate, systemImage: Symbols.gateClosed, tone: EntryGate.closed.tone) {
+          // The gate as a fact, the same badge as the Mac Overview's header (GATE CLOSED).
+          Badge(L10n.Settings.gateClosed, tone: .warning)
+        }
+        InfoCaption(verbatim: ApiText.gate(status.tradingGate), tone: .warning)
+      }
     }
   }
 }
@@ -171,7 +179,7 @@ struct PreflightSection: View {
 
   var body: some View {
     let results = Preflight.run(status: model.response, readFailed: model.fetchError != nil, account: model.account)
-    SettingsCard(L10n.Settings.preflight) {
+    SettingsCard(L10n.Settings.rightNow) {
       StatusPill(summary(results), tone: summaryTone(results))
         .contentTransition(.opacity)
     } content: {
@@ -285,33 +293,64 @@ struct PreflightSection: View {
   }
 }
 
-/// Which alerts go where (GET /alerts, PUT /alerts/routing): a row opening the Notifications
-/// screen (`NotificationsView`), the channels' health line under its name once read.
-struct NotificationsSection: View {
-  /// The row's symbol.
-  static let symbol = "bell.badge.fill"
-
+/// The bot's own check of the morning (GET /system `morning_check`): each check with a mark, and when
+/// it ran. Nothing here runs it again: the API has no such command.
+struct MorningCheckSection: View {
   @Environment(AppModel.self) private var model
-  @Environment(\.prewarming) private var prewarming
 
   var body: some View {
-    SettingsCard(AlertText.title) {
-      NavigationLink {
-        NotificationsView().pushedScreen()
-      } label: {
-        SettingsRow(AlertText.open, systemImage: Self.symbol, tone: .info) {
-          EmptyView()
-        } subtitle: {
-          if let alerts = model.alertRouting.alerts { AlertHealthLine(alerts) }
-        }
+    SettingsCard(SystemText.morningCheck) {
+      if let check = model.system?.morningCheck {
+        // New York day and time, so an older result never reads as today's.
+        Text(verbatim: DayText.day(check.day) + Format.separator + ClockText.minutes(check.finishedAt.date))
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.textQuaternary)
       }
-      .accessibilityIdentifier(Self.openID)
+    } content: {
+      if let system = model.system {
+        if let check = system.morningCheck {
+          if let result = Self.result(check) {
+            Text(result).foregroundStyle(SystemCard.morningCheck(system).tone.text)
+          }
+          ForEach(check.checks, id: \.name) { row($0) }
+        } else {
+          Text(verbatim: system.morningCheckCauseText ?? Format.missing).foregroundStyle(Palette.textTertiary)
+        }
+      } else if let error = model.systemError {
+        ReadFailureNote(SystemText.readFailed, detail: error)
+      } else {
+        SystemPanelLoading()
+      }
     }
-    .task(id: model.connection.url) { if !prewarming { await model.refreshAlerts() } }
   }
 
-  /// The row's accessibility identifier, for the UI tests.
-  static let openID = "settings.notifications"
+  /// One check: a check or a cross in its colour, and its name.
+  private func row(_ check: PreflightCheckV1) -> some View {
+    HStack(spacing: Tokens.Space.m) {
+      Image(systemName: check.passed ? Symbols.passed : Symbols.failed)
+        .foregroundStyle(check.passed ? Palette.profit : Palette.loss)
+        .accessibilityLabel(Text(check.passed ? L10n.Access.passed : L10n.Access.failed))
+      Text(SystemText.check(check.name)).fixedSize(horizontal: false, vertical: true)
+    }
+    .accessibilityElement(children: .combine)
+  }
+
+  /// The check's outcome where its rows do not say it: no session, an invalid configuration, a
+  /// failure the record pins on no check; nil where they do.
+  static func result(_ check: MorningCheckV1) -> LocalizedStringResource? {
+    switch check.outcome {
+    case .noSession: SystemText.noSession
+    case .configInvalid: SystemText.configInvalid
+    case .ready: nil
+    case .failed: check.checks.contains { !$0.passed } ? nil : SystemText.failed(ClockText.minutes(check.finishedAt.date))
+    }
+  }
+
+  /// The check in a word or two, for the row that opens it.
+  static func summary(_ check: MorningCheckV1) -> LocalizedStringResource {
+    let failed = check.checks.filter { !$0.passed }.count
+    return result(check) ?? (failed > 0 ? L10n.Settings.failing(failed) : L10n.Settings.allPassed)
+  }
 }
 
 /// Places each label under its share (0 to 1) of the width: centred there and moved in so it

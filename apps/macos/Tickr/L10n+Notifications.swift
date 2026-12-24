@@ -1,6 +1,6 @@
 import Foundation
 
-/// The notifications screen and Settings › Connection's row (mockup v189, board PushAsk): every
+/// The notifications screen and Settings › Notifications' row (mockup v189, board PushAsk): every
 /// text in English, Spanish in Localizable.xcstrings.
 extension L10n {
   enum Notifications {
@@ -51,9 +51,9 @@ extension L10n {
     /// Under the buttons.
     static var foot: LocalizedStringResource {
       LocalizedStringResource("notifications.foot",
-        defaultValue: "You can turn them on later in Settings › Connection.", bundle: L10n.bundle)
+        defaultValue: "You can turn them on later in Settings › Notifications.", bundle: L10n.bundle)
     }
-    /// Settings › Connection: the row while notifications are off.
+    /// Settings › Notifications: the row while notifications are off.
     static var row: LocalizedStringResource {
       LocalizedStringResource("notifications.row", defaultValue: "Notifications", bundle: L10n.bundle)
     }
