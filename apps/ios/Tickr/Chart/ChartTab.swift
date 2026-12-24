@@ -236,12 +236,13 @@ struct ChartTab: View {
     let replaySlots = chart.replaySlots, pace = chart.replay.pace
     let growsBars = !chart.replay.isOpen || (1...ReplayPlayer.openingSpeed).contains(pace)
     let closesAt = chart.formingClosesAt, botClockOffset = app.botClockOffset
+    let shown = app.selectedTab == .chart
     return LoadingSlot(drawn) { series in
-      CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
+      HeldChart(chart: CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
         atr: atr, trades: trades, position: position, events: events, lines: lines,
         livePrice: livePrice, viewport: $viewport, replaySlots: replaySlots, growsBars: growsBars,
         closesAt: closesAt, botClockOffset: botClockOffset,
-        framed: !full, expand: expand, closePane: { lines.remove($0) })
+        framed: !full, expand: expand, closePane: { lines.remove($0) }), shown: shown)
         // Its panes have a fixed height: past this size the scale's tags and legends would
         // cover each other and the candles.
         .dynamicTypeSize(...CandleChart.largestText)
