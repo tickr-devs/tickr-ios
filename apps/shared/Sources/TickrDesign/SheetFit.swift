@@ -3,9 +3,7 @@ import SwiftUI
 // MARK: - sheets as tall as their content
 
 public extension View {
-  /// A sheet as tall as its content (the bot actions opened at half the screen,
-  /// scrolled, and the scroll chevron sat on Cancel; "make the window a little bigger so all the
-  /// content fits"). Apply it on the sheet's root, around a scroll view that carries
+  /// A sheet as tall as its content: at half the screen the bot actions had to be scrolled. Apply it on the sheet's root, around a scroll view that carries
   /// `scrollEdgeHints()` or `scrollEdgeFades()`: the scroll view adds how far its content runs
   /// past its frame to the sheet's height (`SheetFitting`), and the sheet takes that height. Only
   /// when the content is taller than the screen does the sheet stop at full height and scroll, with the
@@ -73,8 +71,7 @@ enum FittedRowsLimit {
 /// between two heights for about two seconds before it stopped at either.
 @MainActor @Observable final class SheetFitting {
   /// The sheet's height around its scroll view (title, paddings, bars), in points: the sheet's
-  /// height less the scroll view's, both read in one layout pass. The strip of the scroll chevron
-  /// is the scroll view's, not chrome: it stands there only while the content does not fit.
+  /// height less the scroll view's, both read in one layout pass.
   @ObservationIgnored var chrome: CGFloat? { didSet { recount() } }
   /// The height of the shown page's scroll content, with the navigation bar over its top, in
   /// points.
@@ -104,13 +101,11 @@ enum SheetHeight {
   }
 }
 
-/// The height of a scroll view, the chevron's strip under it included, and of the fitted sheet
-/// around it (nil outside one), read in one layout pass.
+/// The height of a scroll view and of the fitted sheet around it (nil outside one), read in one
+/// layout pass.
 struct SheetRoom: Equatable {
   let scroll: CGFloat
   let sheet: CGFloat?
-  /// What the bars around the scroll view take at its bottom, the strip left out.
-  let bottom: CGFloat
 }
 
 struct SheetFit: ViewModifier {

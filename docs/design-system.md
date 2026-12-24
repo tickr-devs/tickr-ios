@@ -39,10 +39,8 @@ contrast on `surface` in both appearances.
 opacity the text is drawn at and any shade over the fill (pressed, a hold's sweep, a tag)
 blended in first. A meaning's fill colour (`loss` and the like) is for strokes, washes, halos and
 charts; when text or a symbol sits on a solid red, the fill is `lossFill`, with `onLoss` on it.
-`PaletteContrastTests` (apps/shared) computes from the palette's values (`Swatch`) every text of a
-glass button on its fill, at rest, under the pointer, pressed and held in each tone, every tone's
-and verdict's text on `surface`, and white on `lossFill`, and fails below 4.5:1. A button's symbol
-on its tile, also on the tile's light top and on a switched-off tile, keeps 3:1.
+`PaletteContrastTests` (apps/shared) computes every text and fill pair of the destructive and
+emergency command tiers from the palette's values (`Swatch`) and fails below 4.5:1.
 
 | Role | Use | Light | Dark |
 |---|---|---|---|
@@ -67,7 +65,7 @@ on its tile, also on the tile's light top and on a switched-off tile, keeps 3:1.
 | `accent` / `accentText` | Live, brand, running bot, focus | `#0EA5A0` / `#0B766F` | `#2DD4BF` / `#5EEAD4` |
 | `profit` / `profitText` | Gains, verified stop, healthy | `#10B981` / `#047857` | `#34D399` / `#6EE7B7` |
 | `loss` / `lossText` | Losses, missing stop, alarm, destructive | `#EF4444` / `#B91C1C` | `#F87171` / `#FCA5A5` |
-| `lossFill` / `onLoss` | A solid red with text or a symbol on it: the live activity's alarm (white on it 6.5:1 light, 8.3:1 dark) | `#B91C1C` / `#FFFFFF` | `#991B1B` / `#FFFFFF` |
+| `lossFill` / `onLoss` | A solid red with text or a symbol on it: a destructive command's glyph tile (white on it 6.5:1 light, 8.3:1 dark) | `#B91C1C` / `#FFFFFF` | `#991B1B` / `#FFFFFF` |
 | `warning` / `warningText` | Paused, blocked, stale, closed gate, the Sandbox `EnvironmentBadge` | `#F59E0B` / `#B45309` | `#FBBF24` / `#FCD34D` |
 | `info` / `infoText` | Entries, orders, commands in flight | `#3B82F6` / `#1D4ED8` | `#60A5FA` / `#93C5FD` |
 | `highlight` / `highlightText` | Recorded day, BACKLOG | `#8B5CF6` / `#6D28D9` | `#A78BFA` / `#C4B5FD` |
@@ -355,6 +353,7 @@ size unchanged.
 | `miniRing` | 52 | Small gauge ring |
 | `hintMaxWidth` | 260 | Widest hint bubble |
 | `popover` | 340 | Widest a detail popover grows (a live-flow stage's details); it narrows and wraps where the screen is narrower, never clips |
+| `glowRadius` | 8 | Glow under a primary button |
 | `ringHalo` | 60 | Reach of the halo behind a ring |
 | `glassShadowRadius` / `glassShadowOffset` | 7 / 4 | Soft shadow under a glass control (`glassSurface`: back capsule, header icons) |
 | `headerLink` | 24 (Mac) / 30 (iOS) | A card header link's capsule (`HeaderLink`); on iOS its touch target is `touchTarget` |
@@ -376,7 +375,7 @@ size unchanged.
 | `blipScale` / `blipLagSeconds` | ×1.9 / 0.8 s | The radar's two blips: each one's ring (every `pulseSeconds`, ornament) and the second one's lag; also the session now dot's ring, once each time now passes a mark of the session (open, last entry, flatten, close) |
 | `openingSparkDelaySeconds` / `openingSpark` | 0.45 s / ease-out 0.25 s | macOS opening: the level slides in as the letter nearly appears |
 | `cellStagger` | 0.025 s | Delay between the tiles of a grid filling in (Trades calendar, on appear and month change) |
-| `cellLift` | 2 pt | Rise of a calendar tile under the pointer (`quick`) |
+| `hoverLift` / `cellLift` | 1 pt / 2 pt | Rise of a button, and of a calendar tile, under the pointer (`quick`) |
 | `flash` / `flashSeconds` | ease-out 1.6 s | A genuinely new row's tint fading out (journal, not-taken signals), once per row |
 | `tickerSpeed` | 22 pt/s | Event ticker on iPhone, iPad and Mac, whatever the row's length (edges fade over 6% of its width). A finger holding the strip, or the pointer over it on the Mac, stops it where it is. A tap (a click) on an event, moving or still, opens the journal at it with its line marked: iPhone Activity › Journal (a refused entry: Not taken), the Mac's and iPad's Overview journal card (or its sheet when the card hides the line) |
 | `pop` / `popStagger` | spring 0.5 s, damping 0.55 / 0.4 s | A dot popping in (`popIn`): the protection chain's steps, one after another, and again when a step changes |
@@ -563,39 +562,20 @@ appearing in the UI tests (#711). Each scene's root applies it too, but that alo
 views (bars on Overview and Trades, 2026-11-19). The `scrollbars` rule of `check_swift_rules.py`
 rejects indicators set by hand and any of these scrolls without its modifier.
 
-In their place every vertical scroll view, form and list shows `scrollEdgeHints()` (variant B
-of the mockups, `Tokens.Scroll`): an edge with more content beyond it fades
-the content out over `fade` (72 pt iPhone, 56 pt Mac; above a bar such as the iPhone's tab bar,
-the content under the bar is hidden while more is below), and while more is below, a `surface`
-capsule with `Symbols.scrollMore` shows; a click or tap scrolls 80% of the visible height. On
-the iPhone and iPad the capsule stands in an opaque strip of its own under the content
-(`Tokens.Scroll.stripHeight`, a hairline on top), so no line of text is ever under it (the
-capsule over the content covered a line on every screen at the largest text sizes). The strip is
-there whenever the content scrolls at all and only the capsule in it fades at the end: a strip
-that left at the end would give the content its height back, move the end and bring the strip
-back. Content that fits has no strip. The strip takes the ground of the scroll view
-(`scrollStripFill(_:)`, the screens' background by default): a sheet or popover on the surface
-is presented with `presentationSurface()`, which sets both, and a panel on the surface outside a
-presentation sets the fill itself. A screen fitted to the visible height that keeps room for the
-capsule under its content (the iPhone's whole-screen chart) turns the strip off
-(`scrollEdgeHints(strip:sideInLandscape:)`): the capsule on the bottom edge over the content. On an
-iPhone in landscape, where height is short, a whole screen has no strip either (`sideInLandscape`):
-its page goes on under the tab bar and fades there, and the capsule stands in the empty margin on
-the right, level with the tab bar, where it covers nothing. On the Mac the capsule stays on the bottom
-edge, where the fade clears the content under it. At the top and the end the hints fade away in
-0.2 s (none with Reduce Motion).
-A scroll view at its end stays at its end when content grows under it while nobody scrolls
-(the first bars widening the Positions tiles brought the chevron back); at the
-top, growth leaves the top in view and the chevron appears. A screen that drives its scroll position itself passes it: `scrollEdgeHints(position:)`. A `Form`
-or `List` gets `scrollEdgeFades()`, the fades without the chevron: a scroll position cannot move a
-form (checked on the iPhone simulator), and a chevron that does nothing would be a dead control.
+In their place every vertical scroll view, form and list has `scrollEdgeHints()`: where the content
+goes on past an edge it dissolves in the system's soft scroll edge, the same at the top and at the
+bottom, on the iPhone, the iPad and the Mac. On the iPhone the content runs under the tab bar to the
+screen's edge. Nothing else says that there is more: no arrow, and no strip, which took 44 pt from
+every screen. The system draws the edge only where a bar stands, so a bare edge (a sheet, a screen
+beside the sidebar) gets a bar without height. No mask over a scroll view and no state that follows
+the scroll: both cost frames. `scrollEdgeFades()` is the same for a `Form` or `List`.
 The same rule rejects a file with fewer `scrollEdgeHints` calls than vertical scroll views, or
 fewer `scrollEdgeFades` calls than forms and lists.
 
 ## Sheets
 
 A sheet is as tall as its content (the bot actions opened at half height,
-scrolled, and the chevron sat on Cancel): its root applies TickrDesign's `sheetFitsContent()`.
+and scrolled): its root applies TickrDesign's `sheetFitsContent()`.
 The sheet's scroll view (with `scrollEdgeHints()` or `scrollEdgeFades()`) reports how far its
 content runs past its visible height, and the sheet takes its own height plus that as its one
 detent. Only content taller than the screen stops at full height and scrolls, with the edge hints.
@@ -646,17 +626,17 @@ still reads it. Every control takes a `Tone`.
 | Control | Use | Look |
 |---|---|---|
 | `Tone` | The meaning of a control | `neutral`, `accent`, `profit`, `loss`, `warning`, `info`, `highlight`, `series` (the ATR pink: a stop-out's tag): each maps to a role's fill and text colour; `Tone.result(_:)` for money |
-| `.buttonStyle(.action(.primary))` | The one main action of a view | `ButtonFace`, solid `accentFill`, `onAccent` words, centred, with the glass's rim; `.success` the same in `profit` for the moment it worked |
-| `.action(.secondary)` | The second choice | `ButtonFace`, clear glass, `textPrimary` words; a symbol stands on a grey tile; `role: .destructive` draws it destructive |
+| `.buttonStyle(.action(.primary))` | The one main action of a view | `accentFill` with a `sheen` gradient on top, `onAccent` text, accent glow (`Size.glowRadius`), `Radius.medium` |
+| `.action(.secondary)` | Ordinary commands | `surfaceSunken`, `separatorStrong` border, accent border on hover; `role: .destructive` draws it destructive |
 | `.action(.ghost)` | Quiet link-like actions ("Open chart" + `Chevron`) | `accentText`, accent wash on hover or press |
-| `.action(.destructive)` | Destructive actions outside the bot's commands | `ButtonFace`, clear glass with a red tile: give it a `Label` |
-| sizes | `.compact` (inline, `Buttons.smallHeight`), `.medium` (a panel's main action), `.regular`, `.large` (phone sheets) | `Typography.buttonCompact` / `Buttons.title`; `Buttons.height` tall (`wideHeight` in a regular width on iOS): 50 / 44 / Mac 36 pt, small 34 / Mac 28 |
+| `.action(.destructive)` | Destructive actions outside the bot's commands | `lossText` on a `loss` wash and border |
+| sizes | `.compact` (inline), `.regular`, `.large` (phone sheets, at least `Size.touchTarget` tall) | `Typography.buttonCompact` / `button` |
 | `.buttonStyle(.icon(tone))` | One-symbol actions | `Size.iconButton` circle (`iconButtonCompact`), tone wash and border; needs a `hint` |
 | `.buttonStyle(.glyph)` | A button whose label is its own face (`HeaderIcon`, a bare glyph in a row, a calendar's arrows); never the system's borderless look | No chrome or colour of its own; pressed ×`pressScale` and dimmed to `Opacity.medium`; a label that fades while disabled takes `dimmedWhenDisabled()` |
 | `.buttonStyle(.washPress(color))` | A tile that opens its details (the iOS live flow's stages) | Its colour at `Opacity.wash` behind it while held, ×`pressScale` (none under Reduce Motion) |
 | `.buttonStyle(.titleBar(square:))` (Mac) | The title bar's sidebar, ‹ › and Today | `chipFill`, `separatorStrong` hairline, label `textTertiary`; 32 × 28 pt, radius 7; a titled one as tall with `Space.s` sides |
 | `TodayButton` | The way back to today, wherever a day can be changed | Mac: a titled `.titleBar`; iOS: `.action(.ghost, size: .compact)` |
-| `ActionCard`, `.buttonStyle(.command(tier))` | The bot's commands (both apps): `.secondary(tone)` pause, resume, cancel orders; `.destructive` close a position, Close all, stop the bot; `.primary` start the bot. A held one is an `ActionCard` | `ButtonFace`: clear glass with light on its rim and a soft shadow; at its leading edge a tile in the tone (`Tone.tileSwatch`) with the symbol, white (dark on amber); the title in `textPrimary`, wrapping, never cut. A second line inside the button says how it stands: "Hold", "Keep holding", what it waits for (a spinner on the tile), why the last press was not carried out (amber, "!"), why it is off (`commandOff`, grey tile); done is a check on a green tile. A hold fills the button from the leading edge (`holdFill`). The button is as tall as its tallest state, so nothing below it moves. What the command does stands under the button in `Buttons.line` in every state; a pair with one consequence shares one line (`SharedLineCards`). `size: .small` hugs its title in a card's header, its detail after the title. A trailing "…" in a title means it asks first |
+| `.buttonStyle(.command(tier))` | The bot's commands (both apps): `.secondary(tone)` pause, resume, cancel orders; `.destructive` close a position, Close all (on iOS the Positions title row's compact `.action(.destructive)` button), stop the bot; `.primary` start the bot | A `Command.glyph` tile (`Command.glyphRadius`) then the title left-aligned, wrapping, never cut; `Command.height` (36 pt Mac, 50 pt iOS; `compact` 32 pt), `Command.radius`, soft shadow. Secondary: `surface`, `separatorStrong` border, glyph in its tone on an `Opacity.glow` tile. Destructive: `loss` wash, `loss` border, `lossText`, solid `lossFill` tile with an `onLoss` glyph. `detail:` puts a few mono words after the title in the command's colour, always whole (the menu bar's Close all: "2 positions", plural forms from the String Catalog). A trailing "…" in a title means it asks first |
 | `CommandColumns(columns:)` | A row of commands | Equal columns, as many as fit each title on one line, down to one per row; one height per row |
 | `ChipFace` / `.buttonStyle(.chip(selected:))` / `.chipFace(selected:)` | Every chip: one of a few choices side by side (position tabs, the Chart's symbols and intervals, zoom, LIVE), a `Menu`'s label (Lab version and day pickers), a symbol's screeners (`small`) | The boards' `.u-chip`: `chipTitle` in `textSecondary` on `surfaceSunken`, `separatorStrong` hairline, `Radius.chip` (6 pt), `Space.xs` × `Space.s` padding; selected: `textPrimary`, outlined in its tone with an `Opacity.wash` wash; `small`: `chipSmallTitle`, `Space.xxs` × 6 pt; on iOS at least 32 pt tall, answering taps over `Size.touchTarget` |
 | `FullChartBar`, `FullChartSide` | The chart on the whole screen (an iPhone turned to landscape, or the round button on the chart) | One line on top: ×, the symbol over its price (opens the day's symbols), High / Low, Open / Prev close, Volume / Spread, the live mark; figures that do not fit leave whole, the opening pair first. The chart is fitted to the height (`FullChartFit`: study panes take at most 40 %). The side column (bid and ask, the position, the bot's trades of the day) folds with the handle on its edge; the choice is remembered, and on a folded Duo it starts closed |

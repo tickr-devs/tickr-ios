@@ -22032,23 +22032,6 @@
         }
       }
     },
-    "kit.scroll.more" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scroll down"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desplázate hacia abajo"
-          }
-        }
-      }
-    },
     "kit.session.keyUnusable" : {
       "extractionState" : "manual",
       "localizations" : {
