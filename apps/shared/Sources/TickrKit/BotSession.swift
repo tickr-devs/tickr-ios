@@ -15,12 +15,15 @@ public struct SessionV1: Codable, Hashable, Sendable {
   /// Whether this device has a Face ID or Touch ID key registered for live-on; nil from an older
   /// API.
   public let stepUpKey: Bool?
-  /// Whether the refresh token is bound to the key this device proved at sign-in (`DeviceKey`): it
-  /// then stays the same at every renewal. Nil from an older API, which replaces it each time.
+  /// Whether Apple confirmed that key, which turning live trading on asks for; nil from an older API.
+  public let stepUpAttested: Bool?
+  /// Whether the refresh token is bound to a key this device proved at sign-in: it then stays the
+  /// same at every renewal. Nil from an older API, which replaces it each time.
   public let refreshBound: Bool?
 
   enum CodingKeys: String, CodingKey {
     case stepUpKey = "step_up_key"
+    case stepUpAttested = "step_up_attested"
     case refreshBound = "refresh_bound"
     case accessToken = "access_token"
     case accessExpiresIn = "access_expires_in"
@@ -37,6 +40,7 @@ public struct SessionV1: Codable, Hashable, Sendable {
     refreshToken = try c.decode(String.self, forKey: .refreshToken)
     refreshExpiresIn = try c.decode(Int.self, forKey: .refreshExpiresIn)
     stepUpKey = try c.decodeIfPresent(Bool.self, forKey: .stepUpKey)
+    stepUpAttested = try c.decodeIfPresent(Bool.self, forKey: .stepUpAttested)
     refreshBound = try c.decodeIfPresent(Bool.self, forKey: .refreshBound)
   }
 
@@ -48,6 +52,7 @@ public struct SessionV1: Codable, Hashable, Sendable {
     try c.encode(refreshExpiresIn, forKey: .refreshExpiresIn)
     try c.encode(apiVersion, forKey: .apiVersion)
     if let stepUpKey { try c.encode(stepUpKey, forKey: .stepUpKey) }
+    if let stepUpAttested { try c.encode(stepUpAttested, forKey: .stepUpAttested) }
     if let refreshBound { try c.encode(refreshBound, forKey: .refreshBound) }
   }
 }
@@ -91,14 +96,19 @@ public enum SignInEnd: Equatable, Sendable {
 
 /// Why the device has no usable access token.
 public enum BotSessionError: Error, Equatable, Sendable {
-  /// Not signed in, or the sign-in ended (expired, revoked, or a renewal whose answer was lost):
-  /// the owner signs in again.
+  /// Not signed in, or the sign-in ended (expired, revoked, its device's key lost for good, or an
+  /// unbound sign-in's renewal whose answer was lost): the owner signs in again.
   case signInAgain
-  /// The renewal could not leave this device (no network): the tokens are kept, try later.
-  case offline(String)
+  /// No answer to the renewal: it never left this device, or the sign-in is bound to the device's
+  /// key, so a lost answer retired nothing. The tokens are kept, try later.
+  case noAnswer(String)
+  /// The key this sign-in is bound to cannot sign now, so no renewal was sent: the tokens are
+  /// kept, try later.
+  case keyUnusable
   /// The bot answered the renewal with a status that retires no token (a limit, a restart, a
-  /// failure: anything but 200 and 401): the tokens are kept, try again after `retryAfter`
-  /// seconds when the bot named them (`Retry-After`).
+  /// failure: anything but 200 and 401), or a bound renewal with a 200 this app cannot read: the
+  /// tokens are kept, try again after `retryAfter` seconds when the bot named them (`Retry-After`,
+  /// at most `ReadFailure.longestWaitSeconds`).
   case unavailable(status: Int, retryAfter: Int?)
 }
 
@@ -109,7 +119,8 @@ extension BotSessionError: LocalizedError {
   public var errorDescription: String? {
     switch self {
     case .signInAgain: String(localized: L10n.sessionSignInAgain)
-    case .offline(let detail): String(localized: L10n.apiUnreachable(detail))
+    case .noAnswer(let detail): String(localized: L10n.apiUnreachable(detail))
+    case .keyUnusable: String(localized: L10n.sessionKeyUnusable)
     case .unavailable(let status, _):
       String(localized: status == Self.tooManyRequests ? L10n.sessionTooMany : L10n.sessionUnavailable)
     }
@@ -140,7 +151,8 @@ public actor BotSession {
   /// Counts sign-ins and sign-outs here: a renewal answered after either belongs to a sign-in
   /// that is gone, so it keeps nothing and ends nothing.
   private var generation = 0
-  /// No renewal is sent before `until`: the bot's `Retry-After` on the last one, with its status.
+  /// No renewal is sent before `until`: the bot's `Retry-After` on the last one, at most
+  /// `ReadFailure.longestWaitSeconds`, with its status.
   private var renewWait: (until: Date, status: Int)?
   /// Told once each time a kept sign-in ends on its own (`SignInEnd`), so the app shows the sign-in.
   private let ended: @Sendable (SignInEnd) -> Void
@@ -183,9 +195,9 @@ public actor BotSession {
     _ = try? await renewOnce(held)
   }
 
-  /// Keep the pair the bot answered to POST /session, with the key this device proved. False when the Keychain did not keep it:
-  /// then the pair is dropped and the bot is asked to sign the device out (once, never resent),
-  /// so the bot lists no device this app does not hold.
+  /// Keep the pair the bot answered to POST /session, with the key this device proved. False when
+  /// the Keychain did not keep it: then the pair is dropped and the bot is asked to sign the device
+  /// out (once, never resent), so the bot lists no device this app does not hold.
   @discardableResult
   public func signedIn(_ answer: SessionV1, key: Data? = nil) async -> Bool {
     generation += 1
@@ -253,6 +265,9 @@ public actor BotSession {
     }
     guard generation == started else { throw BotSessionError.signInAgain }
     let http = response as? HTTPURLResponse
+    if http == nil, held.deviceKey != nil {
+      throw BotSessionError.noAnswer(URLError(.badServerResponse).localizedDescription)
+    }
     if let http, http.statusCode != APIClient.ok { throw refused(http) }
     guard http != nil, let answer = try? Wire.decoder().decode(SessionV1.self, from: data) else {
       // A bound refresh token is still live: ask again later.
@@ -308,18 +323,18 @@ public actor BotSession {
   /// A renewal that got no answer: kept when it is bound or never left this device, else ended
   /// (never resent).
   private func failed(_ error: any Error, bound: Bool) -> BotSessionError {
-    if let unusable = error as? UnusableKey {
+    if error is UnusableKey {
       // Another key works, so this one is gone for good (a Mac's data moved to another Mac). None
       // works: the Secure Enclave cannot be used now, and the sign-in waits for it.
-      guard canSign else { return .offline(unusable.error.localizedDescription) }
+      guard canSign else { return .keyUnusable }
       end(.expired)
       return .signInAgain
     }
-    if let unsent = error as? UnsentRequest { return .offline(unsent.error.localizedDescription) }
+    if let unsent = error as? UnsentRequest { return .noAnswer(unsent.error.localizedDescription) }
     if let code = (error as? URLError)?.code, Self.neverSent.contains(code) {
-      return .offline(error.localizedDescription)
+      return .noAnswer(error.localizedDescription)
     }
-    if bound { return .offline(error.localizedDescription) }
+    if bound { return .noAnswer(error.localizedDescription) }
     // The request may have reached the bot and retired the refresh token.
     end(.expired)
     return .signInAgain

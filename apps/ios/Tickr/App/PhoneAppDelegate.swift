@@ -1,6 +1,7 @@
 import ActivityKit
 import os
 import TickrKit
+import TickrScreens
 import UIKit
 
 /// Hands the bot the phone's push tokens (APNs): TickrScreens' `NotificationPermission` asks to
@@ -19,6 +20,8 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
     Container.shared.pushRegistrar().launched(connection.url.map(connection.endpoint(for:)))
     LiveActivityTokens.watch(Container.shared.pushRegistrar())
     SystemRefreshIndicator.hide()
+    // Before any chart is built: which lines it draws until the person chooses.
+    ChartKeys.registerDefaults(phone: UIDevice.current.userInterfaceIdiom == .phone)
     return true
   }
 
@@ -35,8 +38,9 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
 /// activity at the day's first fill) and the update token of each activity. With no activity on
 /// the phone (swiped away, or ended by a reinstall) while the bot has one live, the app starts
 /// it itself the moment it comes to the front, with the content the phone last had, corrected by
-/// the bot's answer (`restore`), so it shows as soon as the app goes away; its update token then
-/// takes the bot's next pushes. The push-to-start token also goes again, so the bot starts it if
+/// the bot's answer (`restore`), so it shows as soon as the app goes away; it listens on the live
+/// card's broadcast channel when the bot names one (else its update token takes the bot's next
+/// pushes). The push-to-start token also goes again, so the bot starts it if
 /// the app could not. It keeps one activity: a new one ends any other, and at launch and each
 /// time the app comes to the front every card but the newest live one goes (`keepOne`).
 @MainActor
@@ -122,24 +126,43 @@ enum LiveActivityTokens {
   /// card away often opens the app for a second. So the card starts at once from the content the
   /// phone last had (`kept`), when that is under an hour old, and then the bot's answer from
   /// `endpoint` (never the demo day's) corrects it: its content, or the end when the bot shows
-  /// none. With nothing kept the card starts on that answer, if the app is still in front. The
+  /// none. The card listens on the bot's broadcast channel for this build's environment, kept
+  /// from its last answer; when the answer names another channel than the card asked for and the
+  /// app is still in front, a card on that channel replaces it (`LiveActivityRestoreStep`). With
+  /// nothing kept the card starts on that answer, if the app is still in front. The
   /// read runs on after the app leaves the front, for the few seconds iOS gives it. A read or a
   /// start that fails is recorded in the diagnostics log; the bot's own start is the fallback.
   static func restore(_ endpoint: APIClient.Endpoint) {
     guard !DemoDay.isDemo(endpoint.baseURL), !showing, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-    // The started card's id, not the activity: an activity is not Sendable, so `correct` looks
-    // it up again off the main actor.
-    let startedID = kept(at: .now).flatMap(start)?.id
+    let environment = Container.shared.pushRegistrar().environment
+    let keptChannel = UserDefaults.standard.string(forKey: keptChannelKey)
+    let started = kept(at: .now).flatMap { start($0, channel: keptChannel) }
     let run = BackgroundRun()
     Task {
       defer { run.end() }
       do {
         let live = try await Container.shared.apiClient(endpoint).liveActivity()
+        let channel = live.channel(for: environment)
+        UserDefaults.standard.set(channel, forKey: keptChannelKey)
         if let content = live.shown { keep(content) }
-        if let startedID {
-          await correct(startedID, to: live.shown)
-        } else if let content = live.shown, !showing, UIApplication.shared.applicationState == .active {
-          _ = start(content)
+        let step = LiveActivityRestoreStep.after(
+          started: started.map(\.requested), bot: channel, shown: live.shown != nil,
+          front: UIApplication.shared.applicationState == .active, showing: showing)
+        switch (step, started, live.shown) {
+        case let (.restart, started?, content?):
+          // The card listens where the bot does not push: a new one on the bot's channel first,
+          // and the old one goes only once it stands, so a refused start keeps the old card.
+          if start(content, channel: channel) != nil {
+            await end([started.id])
+          } else {
+            await correct(started.id, to: content)
+          }
+        case let (.correct, started?, content), let (.restart, started?, content):
+          await correct(started.id, to: content)
+        case let (.start, _, content?):
+          _ = start(content, channel: channel)
+        default:
+          break
         }
       } catch {
         log.error("\(Self.restoreFailed, privacy: .public) \(error.localizedDescription, privacy: .public)")
@@ -158,12 +181,32 @@ enum LiveActivityTokens {
     }
   }
 
-  /// Starts an activity showing `content`; stale once its age passes what the card can show, so
-  /// one whose status is older starts stale. Nil, recorded, when iOS refuses it.
-  private static func start(_ content: TickrActivityAttributes.ContentState) -> Activity<TickrActivityAttributes>? {
+  /// A card `restore` started: its id (an activity is not Sendable, so later steps look it up
+  /// again off the main actor) and the broadcast channel it asked for (nil: none), which it
+  /// listens on unless iOS refused it (then its update token).
+  struct Started: Sendable {
+    let id: String
+    let requested: String?
+  }
+
+  /// Starts an activity showing `content`, listening on broadcast `channel` when given, else on
+  /// its update token; stale once its age passes what the card can show, so one whose status is
+  /// older starts stale. A channel iOS refuses is recorded and the card starts on its update token
+  /// instead. Nil, recorded, when iOS refuses it.
+  private static func start(_ content: TickrActivityAttributes.ContentState, channel: String?) -> Started? {
+    let shown = ActivityContent(state: content, staleDate: content.latestStaleDate)
+    if let channel {
+      do {
+        let activity = try Activity.request(
+          attributes: TickrActivityAttributes(), content: shown, pushType: .channel(channel))
+        return Started(id: activity.id, requested: channel)
+      } catch {
+        log.error("\(Self.restoreFailed, privacy: .public) \(error.localizedDescription, privacy: .public)")
+      }
+    }
     do {
-      let shown = ActivityContent(state: content, staleDate: content.latestStaleDate)
-      return try Activity.request(attributes: TickrActivityAttributes(), content: shown, pushType: .token)
+      let activity = try Activity.request(attributes: TickrActivityAttributes(), content: shown, pushType: .token)
+      return Started(id: activity.id, requested: channel)
     } catch {
       log.error("\(Self.restoreFailed, privacy: .public) \(error.localizedDescription, privacy: .public)")
       return nil
@@ -191,6 +234,9 @@ enum LiveActivityTokens {
 
   /// UserDefaults key of the newest Live Activity content this phone had.
   static let keptKey = "liveActivityKept"
+  /// UserDefaults key of the broadcast channel of the bot's live card, as its last answer named it
+  /// for this build's environment: a card started before the answer listens there.
+  static let keptChannelKey = "liveActivityKeptChannel"
 
   /// The few seconds iOS gives an app that left the front, asked for while `restore` reads.
   @MainActor

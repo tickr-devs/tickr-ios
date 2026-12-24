@@ -3,26 +3,6 @@
 import Foundation
 
 extension L10n {
-  /// A cause the API writes itself (`<field>_codes`). no_strategy_named (values: strategy)
-  static var proseReasonNoStrategyNamed: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.no_strategy_named",
-      defaultValue: "No strategy folder named {strategy}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). advisor_refused (values: detail)
-  static var proseReasonAdvisorRefused: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.advisor_refused",
-      defaultValue: "The advisor's answer failed the checks: {detail}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). command_after_stop
-  static var proseReasonCommandAfterStop: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.command_after_stop",
-      defaultValue: "Read after the bot was told to stop: the bot is stopping", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). close_in_progress
-  static var proseReasonCloseInProgress: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.close_in_progress",
-      defaultValue: "A close is in progress; stop the bot again after it completes", bundle: bundle)
-  }
   /// A cause the API writes itself (`<field>_codes`). trades_still_open (values: count)
   static var proseReasonTradesStillOpen: LocalizedStringResource {
     LocalizedStringResource("kit.prose.trades_still_open",
@@ -208,6 +188,16 @@ extension L10n {
     LocalizedStringResource("kit.prose.command_expired",
       defaultValue: "Expired: requested {seconds}\u{00A0}s ago (limit {limit}\u{00A0}s)", bundle: bundle)
   }
+  /// A cause the API writes itself (`<field>_codes`). command_superseded
+  static var proseReasonCommandSuperseded: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.command_superseded",
+      defaultValue: "Not applied: you asked to resume entries after it", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). command_withdrawn
+  static var proseReasonCommandWithdrawn: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.command_withdrawn",
+      defaultValue: "Not applied: the bot was started again before it read this", bundle: bundle)
+  }
   /// A cause the API writes itself (`<field>_codes`). not_for_bot (values: kind)
   static var proseReasonNotForBot: LocalizedStringResource {
     LocalizedStringResource("kit.prose.not_for_bot",
@@ -227,6 +217,51 @@ extension L10n {
   static var proseReasonStepUpKeyMissing: LocalizedStringResource {
     LocalizedStringResource("kit.prose.step_up_key_missing",
       defaultValue: "This device has no Face ID or Touch ID key: sign in again on it", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). step_up_unattested
+  static var proseReasonStepUpUnattested: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.step_up_unattested",
+      defaultValue: "Apple has not confirmed this device: sign in again on it", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). live_already_on
+  static var proseReasonLiveAlreadyOn: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.live_already_on",
+      defaultValue: "Live trading is already on", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). live_still_ending
+  static var proseReasonLiveStillEnding: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.live_still_ending",
+      defaultValue: "Live trading is still ending for an earlier key: try again once it is off", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). sign_in_too_old
+  static var proseReasonSignInTooOld: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.sign_in_too_old",
+      defaultValue: "Your account's security changed after this sign-in: sign in again", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). confirmation_unknown
+  static var proseReasonConfirmationUnknown: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.confirmation_unknown",
+      defaultValue: "This confirmation is not known: try again", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). confirmation_used
+  static var proseReasonConfirmationUsed: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.confirmation_used",
+      defaultValue: "This confirmation was already used: try again", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). confirmation_late
+  static var proseReasonConfirmationLate: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.confirmation_late",
+      defaultValue: "The confirmation came too late: try again", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). confirmation_stale
+  static var proseReasonConfirmationStale: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.confirmation_stale",
+      defaultValue: "Something changed since you looked: check it and try again", bundle: bundle)
+  }
+  /// A cause the API writes itself (`<field>_codes`). live_switch_unreadable
+  static var proseReasonLiveSwitchUnreadable: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.live_switch_unreadable",
+      defaultValue: "The live trading switch cannot be read", bundle: bundle)
   }
   /// A cause the API writes itself (`<field>_codes`). generation_changed (values: expected, generation)
   static var proseReasonGenerationChanged: LocalizedStringResource {

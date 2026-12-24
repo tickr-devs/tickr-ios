@@ -1,9 +1,9 @@
 import Foundation
 
 /// What the System card says about each of its rows (GET /system), apart from how it looks: the
-/// same judgement on the Mac and the phone. Red (`danger`) only when the bot cannot start or a
-/// restart of a down bot failed today; anything that needs a look but is not dangerous is
-/// `attention`; a state that is expected now (the bot not running, a weekend) is `idle`.
+/// same judgement on the Mac and the phone. Red (`danger`) only when the bot cannot start; anything
+/// that needs a look but is not dangerous is `attention`; a state that is expected now (the bot not
+/// running, a weekend) is `idle`.
 public enum SystemCard {
   public enum Health: Sendable, Hashable { case good, attention, danger, idle, unknown }
 
@@ -20,10 +20,7 @@ public enum SystemCard {
   /// The latest preflight: a result of an earlier day is history (idle), today's says whether
   /// the bot could start.
   public static func morningCheck(_ system: SystemV1) -> Health {
-    guard let check = system.morningCheck else {
-      return system.morningCheckCauseCodes.contains { $0.code == ProseReason.noPreflightRecord.rawValue }
-        ? .idle : .unknown
-    }
+    guard let check = system.morningCheck else { return notRunYet(system) ? .idle : .unknown }
     guard check.day == today(system) else { return .idle }
     switch check.outcome {
     case .ready: return .good
@@ -31,6 +28,12 @@ public enum SystemCard {
     case .configInvalid: return .danger
     case .failed: return check.blocksStart ? .danger : .attention
     }
+  }
+
+  /// No morning check has run yet, rather than one that cannot be read.
+  public static func notRunYet(_ system: SystemV1) -> Bool {
+    system.morningCheck == nil
+      && system.morningCheckCauseCodes.contains { $0.code == ProseReason.noPreflightRecord.rawValue }
   }
 
   /// Model training: nothing reporting is idle, a failed job needs a look.
@@ -42,37 +45,9 @@ public enum SystemCard {
     return training.state == .failed ? .attention : .good
   }
 
-  /// The watchdog: today's restart that failed is dangerous, one refused needs a look; started
-  /// today is good, otherwise it simply has not run today.
-  public static func watchdog(_ host: HostV1, today: WireDate) -> Health {
-    let watchdog = host.watchdog
-    guard watchdog.cause == nil else { return .unknown }
-    if let latest = watchdog.restarts.first, WireDate(newYorkDateOf: latest.at.date) == today {
-      switch latest.outcome {
-      case .failed: return .danger
-      case .refused: return .attention
-      case .started: break
-      }
-    }
-    return watchdog.startedDay == today ? .good : .idle
-  }
-
-  /// The no-sleep hold: missing while the bot runs needs a look.
-  public static func sleep(_ host: HostV1, botRunning: Bool) -> Health {
-    switch host.sleep.state {
-    case .unknown: return .unknown
-    case .held: return .good
-    case .notHeld: return botRunning ? .attention : .idle
-    }
-  }
-
-  /// Every row's health, Mac rows only when the API reports a Mac.
+  /// Every row's health.
   public static func all(_ system: SystemV1) -> [Health] {
-    var rows = [link(system), morningCheck(system), training(system)]
-    if let mac = system.mac {
-      rows += [watchdog(mac, today: today(system)), sleep(mac, botRunning: system.botRunning)]
-    }
-    return rows
+    [link(system), morningCheck(system), training(system)]
   }
 
   /// Rows that need a look (attention, danger, or a state that cannot be judged), for the card's
@@ -113,8 +88,6 @@ public extension SystemV1 {
   var botRunning: Bool { botState == .running && !statusStale }
   var morningCheckCauseText: String? { ApiText.prose(morningCheckCauseCodes, text: morningCheckCause) }
   var trainingCauseText: String? { ApiText.prose(trainingCauseCodes, text: trainingCause) }
-  /// The Mac's services when the API reports a kind this app knows.
-  var mac: HostV1? { host.flatMap { $0.kind == HostV1.mac ? $0 : nil } }
 }
 
 /// The preflight's check codes (`PreflightCheckV1.name`).

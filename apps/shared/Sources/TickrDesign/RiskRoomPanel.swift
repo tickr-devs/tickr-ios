@@ -2,7 +2,7 @@ import SwiftUI
 import TickrKit
 
 // The Risk room card's content on both apps (mockup v115): the room left of the daily loss limit
-// and its bar, the facts two to a row, then the "Last entry size" block (or its one-line summary,
+// and its bar, the facts two to a row, then the "Last calculated size" block (or its one-line summary,
 // mockup Main). Each app wraps it in its own card with its own title and link; everything inside
 // is this one view.
 
@@ -27,11 +27,12 @@ public struct RiskFact: Identifiable {
   let color: Color
   let badge: Bool
   let help: String?
+  let parts: DayPartsLine?
 
-  /// `badge` draws the value as a badge in `color`.
+  /// `badge` draws the value as a badge in `color`; `parts` stands under a day's result.
   public init(
     _ id: Place, _ label: LocalizedStringResource, value: String, color: Color = Palette.textPrimary,
-    badge: Bool = false, help: String? = nil
+    badge: Bool = false, help: String? = nil, parts: DayPartsLine? = nil
   ) {
     self.id = id
     self.label = label
@@ -39,6 +40,7 @@ public struct RiskFact: Identifiable {
     self.color = color
     self.badge = badge
     self.help = help
+    self.parts = parts
   }
 }
 
@@ -53,7 +55,7 @@ public struct RiskRoomPanel: View {
   let facts: [RiskFact]
   /// Nil while the day's latest size is not known (GET /watching not read): never "no entry".
   let sizing: EntrySizing?
-  /// The last entry as one line with "Limits ›" opening every limit (`EntrySizingSummary`,
+  /// The last calculated size as one line with "Limits ›" opening every limit (`EntrySizingSummary`,
   /// mockup Main); false lists the limits on the card (`EntrySizingSection`).
   let summary: Bool
   /// Why the room shows a dash, under the bar (`RiskRoomText.roomNote`).
@@ -173,13 +175,14 @@ private struct FactCell: View {
           .contentTransition(.numericText())
           .fixedSize(horizontal: false, vertical: true)
       }
+      fact.parts
     }
     .help(fact.help.map { Text(verbatim: $0) } ?? Text(fact.label))
     .accessibilityElement(children: .combine)
   }
 }
 
-/// "Last entry size" on the Risk screens of both apps (mockup IOSRisk): the shares bought, big,
+/// "Last calculated size" on the Risk screens of both apps (mockup IOSRisk): the shares sized, big,
 /// with where and when; the limit that set them; then each limit with the shares it allows, the
 /// one that set the size in the accent. No formulas on screen. With no entry today, one line.
 public struct EntrySizingSection: View {

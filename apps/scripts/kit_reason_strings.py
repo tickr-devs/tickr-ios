@@ -123,6 +123,41 @@ GROUPS = [
                 "Reinicio pendiente: la generación {generation} de la clave del bróker está "
                 "confirmada y el bot ejecuta otra",
             ),
+            (
+                "authorization_no_revision",
+                "The owner authorization has no revision number",
+                "La autorización del propietario no tiene número de revisión",
+            ),
+            (
+                "authorization_not_checked",
+                "The owner authorization could not be checked ({cause})",
+                "No se pudo comprobar la autorización del propietario ({cause})",
+            ),
+            (
+                "live_starting",
+                "Live trading starts once no paper trade is open",
+                "El trading real empieza cuando no quede ninguna operación simulada abierta",
+            ),
+            (
+                "live_turning_off",
+                "Live trading is being turned off",
+                "El trading real se está desactivando",
+            ),
+            (
+                "live_limits_changed",
+                "A money limit changed: confirm it to buy again",
+                "Cambió un límite de dinero: confírmalo para volver a comprar",
+            ),
+            (
+                "live_off",
+                "Live trading is off",
+                "El trading real está desactivado",
+            ),
+            (
+                "live_unreadable",
+                "The live trading switch cannot be read",
+                "No se puede leer el interruptor del trading real",
+            ),
         ],
         "Reasons",
     ),
@@ -269,6 +304,12 @@ GROUPS = [
                 "El stop de protección se rechazó tras los reintentos: cerrando la posición",
             ),
             (
+                "stops_refused",
+                "{broker} did not confirm stops on {trades} {trades#trade|trades} in a row",
+                "{broker} no confirmó los stops de {trades} "
+                "{trades#operación seguida|operaciones seguidas}",
+            ),
+            (
                 "exit_refused_no_stop",
                 "The close was refused and there is NO broker stop: "
                 "close the position in the {broker} app",
@@ -339,6 +380,11 @@ GROUPS = [
                 "operator_emergency",
                 "Stopped by an operator emergency command",
                 "Detenido por un comando de emergencia del operador",
+            ),
+            (
+                "pause_unknown",
+                "Whether new entries were paused before could not be read; no new entry until you resume",
+                "No se pudo leer si las entradas estaban en pausa; sin nuevas entradas hasta que las reanudes",
             ),
             (
                 "replace_unresolved",
@@ -583,15 +629,6 @@ GROUPS = [
                 "PRICE_OUTSIDE_WINDOW",
                 "Ask {ask} outside the entry range {entry_low}–{limit}",
                 "Ask {ask} fuera del rango de entrada {entry_low}–{limit}",
-            ),
-            (
-                "PRICE_COLLAR_BREACH",
-                "Limit {limit} is {bar_distance} from the last bar's close {bar_close} (maximum "
-                "{bar_max}) and {quote_distance} from the previous ask {previous_ask} (maximum "
-                "{quote_max}); a maximum of 0 is off",
-                "El límite {limit} está a {bar_distance} del cierre de la última barra "
-                "{bar_close} (máximo {bar_max}) y a {quote_distance} del ask anterior "
-                "{previous_ask} (máximo {quote_max}); un máximo de 0 está desactivado",
             ),
             (
                 "QUANTITY_NOT_WHOLE",
@@ -1308,12 +1345,12 @@ GROUPS = [
             (
                 "no_preflight_record",
                 "No morning check recorded yet",
-                "Aún no hay verificación matinal registrada",
+                "Aún no hay verificación matutina registrada",
             ),
             (
                 "preflight_record_unreadable",
                 "The morning check's record cannot be read ({error})",
-                "El registro de la verificación matinal no se puede leer ({error})",
+                "El registro de la verificación matutina no se puede leer ({error})",
             ),
             (
                 "no_training_job",
@@ -1336,31 +1373,6 @@ GROUPS = [
                 "El registro del watchdog no se puede leer ({error})",
             ),
             (
-                "sleep_check_failed",
-                "The sleep check could not run ({error})",
-                "No se pudo comprobar el reposo ({error})",
-            ),
-            (
-                "sleep_check_exited",
-                "The sleep check ended with code {code}",
-                "La comprobación del reposo terminó con el código {code}",
-            ),
-            (
-                "restart_command_exited",
-                "The start command ended with code {code}",
-                "El comando de inicio terminó con el código {code}",
-            ),
-            (
-                "restart_command_failed",
-                "The start command failed ({error})",
-                "El comando de inicio falló ({error})",
-            ),
-            (
-                "restart_refused_operator_stop",
-                "You had stopped the bot: the watchdog never starts it then",
-                "Usted había detenido el bot: el watchdog nunca lo inicia entonces",
-            ),
-            (
                 "nightly_in_session",
                 "Refused during the bot's trading day",
                 "Rechazado durante la jornada de trading del bot",
@@ -1369,6 +1381,11 @@ GROUPS = [
                 "nightly_low_disk",
                 "Only {free_mb} MB free on disk, the refresh needs {min_mb} MB",
                 "Solo {free_mb} MB libres en disco, la actualización necesita {min_mb} MB",
+            ),
+            (
+                "nightly_settings_unfit",
+                "Refused: the setting {setting} ({value}) does not fit the bot's {other} ({limit})",
+                "Rechazado: el ajuste {setting} ({value}) no es compatible con {other} ({limit}) del bot",
             ),
             (
                 "nightly_no_pool",
@@ -2016,6 +2033,16 @@ GROUPS = [
                 "Vencido: solicitado hace {seconds}\u00a0s (límite {limit}\u00a0s)",
             ),
             (
+                "command_superseded",
+                "Not applied: you asked to resume entries after it",
+                "No se aplicó: después pediste reanudar las entradas",
+            ),
+            (
+                "command_withdrawn",
+                "Not applied: the bot was started again before it read this",
+                "No se aplicó: el bot se volvió a arrancar antes de leerlo",
+            ),
+            (
                 "not_for_bot",
                 "This command kind ({kind}) is not for the bot",
                 "Este tipo de orden ({kind}) no es para el bot",
@@ -2034,6 +2061,51 @@ GROUPS = [
                 "step_up_key_missing",
                 "This device has no Face ID or Touch ID key: sign in again on it",
                 "Este dispositivo no tiene clave de Face ID o Touch ID: vuelve a iniciar sesión en él",
+            ),
+            (
+                "step_up_unattested",
+                "Apple has not confirmed this device: sign in again on it",
+                "Apple no ha confirmado este dispositivo: vuelve a iniciar sesión en él",
+            ),
+            (
+                "live_already_on",
+                "Live trading is already on",
+                "El trading real ya está activado",
+            ),
+            (
+                "live_still_ending",
+                "Live trading is still ending for an earlier key: try again once it is off",
+                "El trading real todavía está terminando con una clave anterior: inténtalo cuando esté desactivado",
+            ),
+            (
+                "sign_in_too_old",
+                "Your account's security changed after this sign-in: sign in again",
+                "La seguridad de tu cuenta cambió después de este inicio de sesión: vuelve a iniciar sesión",
+            ),
+            (
+                "confirmation_unknown",
+                "This confirmation is not known: try again",
+                "No se reconoce esta confirmación: inténtalo de nuevo",
+            ),
+            (
+                "confirmation_used",
+                "This confirmation was already used: try again",
+                "Esta confirmación ya se usó: inténtalo de nuevo",
+            ),
+            (
+                "confirmation_late",
+                "The confirmation came too late: try again",
+                "La confirmación llegó demasiado tarde: inténtalo de nuevo",
+            ),
+            (
+                "confirmation_stale",
+                "Something changed since you looked: check it and try again",
+                "Algo cambió desde que lo viste: revísalo e inténtalo de nuevo",
+            ),
+            (
+                "live_switch_unreadable",
+                "The live trading switch cannot be read",
+                "No se puede leer el interruptor del trading real",
             ),
             (
                 "generation_changed",

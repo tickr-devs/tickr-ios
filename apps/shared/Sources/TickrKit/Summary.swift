@@ -72,19 +72,23 @@ public struct Headline: Equatable, Sendable {
     if let run, let headline = run.headline(lastAnswer: response.status?.writtenAt.date, now: now) {
       return headline
     }
-    guard let status = response.status, !response.stale else {
+    guard let status = response.status, !response.silent else {
       let text = summary(response)
       return Headline(text: text, severity: .alarm, pulse: response.stale ? .stale : .text(text))
     }
-    if let position = status.positions.first(where: { !status.isCovered($0) }) {
+    if let position = status.leastCovered {
       // The bot's block is usually this same fence ("A position has no verified stop"): said once.
+      // Without a block nothing follows: "Entries allowed" in an alarm would read as an all-clear.
+      let saysMore = status.entryBlock != nil && !blocksForThisFence(status)
       let start = String(localized: L10n.headlineNoVerifiedStop(position.symbol, Board.stopStateTitle(position.stop.state)))
       return Headline(
-        text: blocksForThisFence(status) ? start.trimmingCharacters(in: .whitespaces) : start + summary(response),
+        text: saysMore ? start + summary(response) : start.trimmingCharacters(in: .whitespaces),
         severity: .alarm, detail: detail(status), saysEntryBlock: status.entryBlock != nil)
     }
-    // A position the bot is selling: its stop is off on purpose, so the close is said, amber.
-    if let position = status.positions.first(where: { status.isClosing($0.symbol) }) {
+    // A position the bot is selling: its stop is off on purpose, so the close is said, amber;
+    // a stopped bot sells nothing.
+    if let position = status.positions.first(where: { status.isClosing($0.symbol) }),
+      status.botState != .stopped {
       return Headline(text: String(localized: L10n.headlineClosing(position.symbol)), severity: .attention,
         detail: detail(status))
     }
@@ -152,11 +156,22 @@ public struct Headline: Equatable, Sendable {
     guard let status = response.status else {
       return String(localized: L10n.headlineUnavailable(response.unavailableCauseText ?? response.summary))
     }
-    if response.stale {
+    if response.silent {
       let seconds = response.ageSeconds.map { NSDecimalNumber(decimal: $0.value).intValue }
       return seconds.map { String(localized: L10n.headlineStale(Elapsed.text(seconds: $0))) } ?? response.summary
     }
     if let block = status.entryBlock { return ApiText.entryBlock(block) }
     return String(localized: L10n.headlineAllowed)
+  }
+}
+
+extension Headline {
+  /// The headline under the banner of a silent bot's positions (Mac and iPad Overview). The banner
+  /// says that the bot is silent and what protects the positions, so the headline says only when
+  /// the last status came, `ageSeconds` ago; any headline but the stale one stays as it is.
+  public func belowSilentBanner(ageSeconds: DecimalString?) -> Headline {
+    guard pulse == .stale, let ageSeconds else { return self }
+    let age = Elapsed.text(seconds: NSDecimalNumber(decimal: ageSeconds.value).intValue)
+    return Headline(text: String(localized: L10n.headlineLastStatus(age)), severity: severity, pulse: pulse)
   }
 }

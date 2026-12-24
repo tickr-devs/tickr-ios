@@ -65,7 +65,7 @@ struct AnotherStrategySheet: View {
     case nil:
       Skeleton(L10n.Common.loading) { SkeletonBlock(.pill, width: SkeletonRows.pill) }
     case .failure(let failure):
-      ReadFailureNote(L10n.ReadFailed.versions, detail: failure.cause)
+      ReadFailureNote(L10n.ReadFailed.versions, detail: failure.cause, standsAlone: true)
     case .success(let list) where list.isEmpty:
       InfoCaption(L10n.Activity.anotherNoVersions)
     case .success(let list):
@@ -115,7 +115,7 @@ struct AnotherStrategySheet: View {
       // Declined for now (the session is open), said as it is: not a failure.
       InfoCaption(verbatim: failure.cause)
     case .failure(let failure):
-      ReadFailureNote(L10n.ReadFailed.whatIf, detail: failure.cause)
+      ReadFailureNote(L10n.ReadFailed.whatIf, detail: failure.cause, standsAlone: true)
     case .success(let found):
       if let cause = found.causeText {
         InfoCaption(verbatim: cause)
@@ -177,6 +177,7 @@ struct AnotherStrategySheet: View {
     case .strategyExit: L10n.Activity.replayStrategyExit
     case .flatten: L10n.Activity.replayFlatten
     case .endOfData: L10n.Activity.replayEndOfData
+    case .other: WhatIfExit.otherTitle
     }
   }
 

@@ -4,12 +4,16 @@ import Foundation
 // decided on one bar of one symbol, check by check.
 
 /// What the strategy decided on the bar (wire values of the Python contract).
-public enum Verdict: String, Codable, Sendable {
+public enum Verdict: String, FallbackDecodable, Codable, Sendable {
   case ignore = "IGNORE"
   case watch = "WATCH"
   case enter = "ENTER"
   case hold = "HOLD"
   case exit = "EXIT"
+  case other
+
+  /// A value newer than the app reads as `other`: never as one of the known decisions.
+  public static let fallback = Self.other
 }
 
 /// What the platform's admission did with the decision.

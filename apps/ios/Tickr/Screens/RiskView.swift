@@ -3,7 +3,7 @@ import TickrDesign
 import TickrKit
 
 /// Risk (IOS2Risk board, mockup v155): what is left of the daily loss limit and what used it, how
-/// the last entry was sized, and the broker account's balances. Every figure is what the bot wrote
+/// the last size was calculated, and the broker account's balances. Every figure is what the bot wrote
 /// in its status or account file or reads from its configuration (GET /settings); the phone
 /// computes nothing the bot acts on. Whether entries are allowed is on Home, the fences on Home's
 /// broker check, the session and the trading gate in Settings, every limit in its configuration.
@@ -12,11 +12,12 @@ struct RiskView: View {
   private enum Order: Int { case room = 1, sizing, account }
 
   @Environment(AppModel.self) private var model
+  @State private var prices = Container.shared.positionsModel()
 
   var body: some View {
     Screen(L10n.Risk.title, back: L10n.App.home) {
       if let status = model.status {
-        RoomCard(status: status, risk: model.settings?.risk).rise(step: Order.room.rawValue)
+        RoomCard(status: status, risk: model.settings?.risk, open: prices.openResults).rise(step: Order.room.rawValue)
       }
       if let sizing {
         EntrySizingSection(sizing: sizing)
@@ -31,11 +32,16 @@ struct RiskView: View {
       await model.refreshAll()
     }
     .task(id: model.connection.url) { await model.followAccount() }
-    // The records' reconciliation and the latest entry size of the Risk room card.
+    // The records' reconciliation and the last calculated size of the Risk room card.
     .task(id: model.connection.url) { await model.refreshFlow() }
+    // The open positions' prices, for the day's result.
+    .task(id: PriceFollowKey(model)) {
+      guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
+      await prices.follow(url)
+    }
   }
 
-  /// "Last entry size" (mockup IOSRisk), its own card: nil while the day's latest size is not
+  /// "Last calculated size" (mockup IOSRisk), its own card: nil while the day's latest size is not
   /// read (never "no entry"), or on a recorded day (this screen is live only).
   private var sizing: EntrySizing? {
     guard model.isLive, let risk = model.settings?.risk else { return nil }
@@ -99,11 +105,13 @@ private struct RiskLine: View {
 }
 
 /// The Risk room card both apps share (mockup IOSRisk): the room the bot says is left of the
-/// daily loss limit, the net day, the reservations, the positions and the records. How the last
-/// entry was sized is its own card under it.
+/// daily loss limit, the net day, the reservations, the positions and the records. How the last size
+/// was calculated is its own card under it.
 private struct RoomCard: View {
   let status: StatusV1
   let risk: RiskSettings?
+  /// The open positions' results by symbol at their current price (`Board.todayParts`).
+  let open: [String: Decimal]
   @Environment(AppModel.self) private var model
 
   var body: some View {
@@ -115,15 +123,18 @@ private struct RoomCard: View {
       }
       if let risk {
         let reservations = status.openReservationsUsd?.value
-        let result = status.resultTodayUsd.value
+        let parts = Board.todayParts(status, open: open)
         let room = status.dailyRoomUsd?.value
         RiskRoomPanel(room: room, limit: risk.maxDailyLossUsd.value, reserved: reservations, facts: [
-          RiskFact(.netResult, RiskRoomText.netResult, value: Money.signedUSD(result), color: Palette.result(result)),
+          RiskFact(.netResult, RiskRoomText.netResult, value: parts.map { Money.signedUSD($0.total) } ?? Format.missing,
+            color: parts.map { Palette.result($0.total) } ?? Palette.textQuaternary,
+            parts: DayPartsLine(parts, waiting: Board.todayPartsWaiting(status, sample: Decimal(SkeletonSample.price)))),
           RiskFact(.reservations, RiskRoomText.reservations, value: RiskFormat.amount(reservations),
             color: reservations.map { Tone.amount($0, .warning).text } ?? Palette.textQuaternary),
           RiskFact(.positions, RiskRoomText.positions,
-            value: String(localized: L10n.Risk.positionsOf(status.positions.count, risk.maxOpenPositions))),
-          .records(RecordsAgreement(fences: status.fences, latest: model.isLive ? model.flow?.reconcile : nil)),
+            value: Slots.withPending(
+              String(localized: L10n.Risk.positionsOf(Slots.used(status), risk.maxOpenPositions)), status)),
+          .records(RecordsAgreement(fences: status.fences, latest: model.isLive && model.isFresh ? model.flow?.reconcile : nil)),
         ], sizing: nil, roomNote: RiskRoomText.roomNote(status))
       } else {
         RiskLine(label: L10n.Risk.room, value: RiskFormat.amount(status.dailyRoomUsd?.value))
@@ -208,9 +219,11 @@ private struct AccountCard: View {
           ForEach(account.positions, id: \.self) { positionRow($0) }
         }
         // The day's fills, latest first, in their sheet: the list grows all day.
-        FooterDetail(L10n.Risk.fillsToday, summary: String(account.fills.count), endsCard: false) {
+        let fillsCount = account.fillsRead ? String(account.fills.count) : Format.missing
+        FooterDetail(L10n.Risk.fillsToday, summary: fillsCount, endsCard: false) {
           if account.fills.isEmpty {
-            none
+            // Not read yet is not none.
+            nothing(account.fillsRead ? Text(L10n.Risk.none) : Text(verbatim: Format.missing))
           }
           ForEach(account.fillsLatestFirst, id: \.self) { fillRow($0) }
         }
@@ -241,8 +254,10 @@ private struct AccountCard: View {
       value: [price, fees].joined(separator: Format.separator), color: Palette.textPrimary)
   }
 
-  private var none: some View {
-    Text(L10n.Risk.none)
+  private var none: some View { nothing(Text(L10n.Risk.none)) }
+
+  private func nothing(_ words: Text) -> some View {
+    words
       .font(Tokens.Typography.callout)
       .foregroundStyle(Palette.textQuaternary)
   }

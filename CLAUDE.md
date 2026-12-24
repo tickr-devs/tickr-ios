@@ -28,5 +28,7 @@ Enforced by `apps/scripts/check_swift_rules.py` in the `swift-rules` CI job on e
 - CI must be green. Tests run in a couple of minutes; if they get slow, fix that first.
 - No evidence packets, receipts, trackers or design tables. The PR description says what changed, how it was tested, and what is left.
 - Never weaken a test, raise a timeout or add a retry to make CI pass.
+  Asking again for a machine GitHub gave never or too late is not a retry (`mac-machine`: no step ran,
+  or the merge queue's limit cut off a build with no failed step before a build's time had passed).
 - Size is a warning sign: keep product code lean and every PR small. There is no line ceiling (it is no stop-and-ask point), so measure growth and say in the PR when a change adds a lot.
 - Write code, comments, commits and docs in English. The owner reads Russian in chat.

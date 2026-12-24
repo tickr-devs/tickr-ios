@@ -3,6 +3,51 @@
 import Foundation
 
 extension L10n {
+  /// A fence's cause (`Fence.code`). disk_low (values: mb)
+  static var fenceReasonDiskLow: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.disk_low",
+      defaultValue: "Less than {mb} MB free on the data disk; no new entry until there is room", bundle: bundle)
+  }
+  /// A fence's cause (`Fence.code`). market_feed_down
+  static var fenceReasonMarketFeedDown: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.market_feed_down",
+      defaultValue: "The market data stream is not connected; no new entry until it is back", bundle: bundle)
+  }
+  /// A fence's cause (`Fence.code`). disk_unknown
+  static var fenceReasonDiskUnknown: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.disk_unknown",
+      defaultValue: "Free space on the data disk unreadable; no new entry until it reads", bundle: bundle)
+  }
+  /// A fence's cause (`Fence.code`). watchdog_started (values: time)
+  static var fenceReasonWatchdogStarted: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.watchdog_started",
+      // swiftlint:disable:next line_length
+      defaultValue: "The watchdog started the bot at {time} for a resting entry; no new entry until you clear this (tickr clear-fence watchdog-started)", bundle: bundle)
+  }
+  /// A fence's cause (`Fence.code`). watchdog_record_unreadable
+  static var fenceReasonWatchdogRecordUnreadable: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.watchdog_record_unreadable",
+      // swiftlint:disable:next line_length
+      defaultValue: "The watchdog's restart record is unreadable; no new entry until you clear this (tickr clear-fence watchdog-started)", bundle: bundle)
+  }
+  /// A fence's cause (`Fence.code`). watchdog_started_unprotected (values: time)
+  static var fenceReasonWatchdogStartedUnprotected: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.watchdog_started_unprotected",
+      // swiftlint:disable:next line_length
+      defaultValue: "The watchdog started the bot at {time} for a position without a broker stop; no new entry until you clear this (tickr clear-fence watchdog-started)", bundle: bundle)
+  }
+  /// A fence's cause (`Fence.code`). watchdog_extended_record_unreadable
+  static var fenceReasonWatchdogExtendedRecordUnreadable: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.watchdog_extended_record_unreadable",
+      // swiftlint:disable:next line_length
+      defaultValue: "The watchdog's extended-hours restart record is unreadable; no new entry until you clear this (tickr clear-fence watchdog-started)", bundle: bundle)
+  }
+  /// A fence's cause (`Fence.code`). close_not_sent (values: quantity, expected, symbol, broker)
+  static var fenceReasonCloseNotSent: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.close_not_sent",
+      // swiftlint:disable:next line_length
+      defaultValue: "Close of {quantity} of {expected} {symbol} not sent outside the regular session; the stop stays. Close it in the {broker} app, or clear this in the next regular session and the bot sends the close", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. CLOCK_INVALID (values: seconds)
   static var refusalReasonClockInvalid: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.CLOCK_INVALID",
@@ -122,12 +167,6 @@ extension L10n {
   static var refusalReasonPriceOutsideWindow: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.PRICE_OUTSIDE_WINDOW",
       defaultValue: "Ask {ask} outside the entry range {entry_low}–{limit}", bundle: bundle)
-  }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. PRICE_COLLAR_BREACH (values: limit, bar_distance, bar_close, bar_max, quote_distance, previous_ask, quote_max)
-  static var refusalReasonPriceCollarBreach: LocalizedStringResource {
-    LocalizedStringResource("kit.refusal.PRICE_COLLAR_BREACH",
-      // swiftlint:disable:next line_length
-      defaultValue: "Limit {limit} is {bar_distance} from the last bar's close {bar_close} (maximum {bar_max}) and {quote_distance} from the previous ask {previous_ask} (maximum {quote_max}); a maximum of 0 is off", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. QUANTITY_NOT_WHOLE (values: quantity)
   static var refusalReasonQuantityNotWhole: LocalizedStringResource {

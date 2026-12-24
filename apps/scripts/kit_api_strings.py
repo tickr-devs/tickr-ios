@@ -92,8 +92,26 @@ for code, en, es in [
         "Too many stop-outs in a row today: no new entries until tomorrow.",
         "Demasiados stops ejecutados seguidos hoy: sin nuevas entradas hasta mañana.",
     ),
+    (
+        "model_no_scores",
+        "The model can’t rate stocks right now.",
+        "El modelo no puede evaluar acciones ahora.",
+    ),
+    (
+        "model_version_open",
+        "Waiting for other trades to close ({symbols}).",
+        "A la espera de que se cierren otras operaciones ({symbols}).",
+    ),
 ]:
     add("block_" + code, "kit.block." + code, en, es, B + code)
+# the same cause where the bot sends no values (the Live Activity carries the code alone)
+add(
+    "waiting_other_trades",
+    "kit.waitingOtherTrades",
+    "Waiting for other trades to close.",
+    "A la espera de que se cierren otras operaciones.",
+    B + "model_version_open, without its symbols",
+)
 
 # fence kinds (entry_block.cause uses them with "_" for "-")
 F = "A fence (a block on new entries): "
@@ -131,6 +149,11 @@ for code, en, es in [
     ),
     ("closing", "A position is being closed", "Se está cerrando una posición"),
     ("stop_rejected", "The broker rejected a stop", "El bróker rechazó un stop"),
+    (
+        "stops_refused",
+        "The broker did not confirm stops several times in a row",
+        "El bróker no confirmó los stops varias veces seguidas",
+    ),
     ("exit_refused", "An exit was refused", "Se rechazó una salida"),
     (
         "cancel_unknown",
@@ -418,6 +441,16 @@ for code, en, es in [
         "device-session",
         "A device signed in or out of the bot",
         "Un dispositivo inició o cerró sesión en el bot",
+    ),
+    (
+        "auth-authority",
+        "The bot's check of tickr.bot sign-ins changed",
+        "Cambió la comprobación del bot de los inicios de sesión de tickr.bot",
+    ),
+    (
+        "operator-hold",
+        "Daily reminder: the bot is stopped or entries are paused",
+        "Recordatorio diario: el bot está detenido o las entradas están en pausa",
     ),
 ]:
     add("alert_" + code, "kit.alert." + code, en, es, AK + code)

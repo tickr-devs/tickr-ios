@@ -50,6 +50,17 @@ struct ClosedSheet: PasskeySheet {
   }
 }
 
+/// One key in memory, which signs nothing a test reads.
+struct OneKey: DeviceKeys, DeviceKey {
+  static let name = Data("key".utf8)
+
+  let publicPoint = Data(count: 65)
+  let stored = OneKey.name
+  func signature(of data: Data) -> Data { Data(count: 64) }
+  func make() -> (any DeviceKey)? { self }
+  func restore(_ stored: Data) -> any DeviceKey { self }
+}
+
 /// The sign-in screens' steps (SignInModel.swift) against answers shaped like the sign-in service's.
 @MainActor
 @Suite("Sign-in model", .container, .serialized)
@@ -81,6 +92,26 @@ struct SignInModelTests {
     model.email = "owner@example.com"
     await model.requestCode()
     #expect(model.problem == .unreadable && model.step == .main)
+  }
+
+  @Test("A sign-in keeps the key the bot bound it to")
+  func boundSignIn() async throws {
+    let keychain = Keychain(items: HeldItems())
+    Container.shared.keychain.register { keychain }
+    Container.shared.deviceKeys.register { OneKey() }
+    let bound = AppModelTests.sessionBody.replacing(#""api_version":1"#, with: #""refresh_bound":true,"api_version":1"#)
+    let model = model([
+      Self.login: [(200, #"{"pending":"p-1","second_step":"totp","expires_in":300}"#)],
+      "/auth/v1/totp/sign-in": [(200, #"{"grant":"g.r.ant","expires_in":60,"email":"owner@example.com"}"#)],
+      "/session": [(200, bound)],
+    ])
+    model.email = "owner@example.com"
+    model.password = "pw"
+    await model.signInWithPassword()
+    model.code = "123456"
+    await model.verify()
+    #expect(model.problem == nil)
+    #expect(BotTokens.kept(in: keychain)?.deviceKey == OneKey.name)
   }
 
   @Test("Closing the passkey sheet says nothing")

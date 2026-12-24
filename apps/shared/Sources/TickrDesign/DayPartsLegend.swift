@@ -41,3 +41,38 @@ public struct DayPartsLegend: View {
     }
   }
 }
+
+/// The same parts in one line under a result that includes both: "Closed +$133.38 · Open +$16.53",
+/// or each part on its own line where one does not hold both, so a word keeps its sum. Nothing
+/// while no position is open, since the result is then the closed trades' alone; a skeleton while
+/// the open part waits for prices.
+public struct DayPartsLine: View {
+  let parts: Board.DayParts?
+  let waiting: Board.DayParts?
+
+  static let separator = " · "
+
+  public init(_ parts: Board.DayParts?, waiting: Board.DayParts?) {
+    self.parts = parts
+    self.waiting = waiting
+  }
+
+  public var body: some View {
+    if let waiting, waiting.open != 0 {
+      let words = (parts ?? waiting).words(Self.amount)
+      ViewThatFits(in: .horizontal) {
+        Text(verbatim: words.joined(separator: Self.separator))
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(words, id: \.self) { Text(verbatim: $0) }
+        }
+      }
+      .font(Tokens.Typography.caption)
+      .monospacedDigit()
+      .foregroundStyle(Palette.textTertiary)
+      .fixedSize(horizontal: false, vertical: true)
+      .skeleton(parts == nil)
+    }
+  }
+
+  private static func amount(_ value: Decimal) -> String { Money.unbroken(Money.signedUSD(value)) }
+}

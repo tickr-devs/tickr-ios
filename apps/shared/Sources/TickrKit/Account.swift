@@ -203,6 +203,8 @@ public struct AccountV1: Codable, Hashable, Sendable {
   public let fillsReadAt: WireTime?
   /// Today's orders with a fill, oldest first; empty until read.
   public let fills: [AccountFillV1]
+  /// The money limits in force now, percent settings applied.
+  public let limitsInForce: AccountLimitsInForce
   public let schemaVersion: Int
 
   enum CodingKeys: String, CodingKey {
@@ -223,6 +225,7 @@ public struct AccountV1: Codable, Hashable, Sendable {
     case accountLabel = "account_label"
     case fillsReadAt = "fills_read_at"
     case fills
+    case limitsInForce = "limits_in_force"
     case schemaVersion = "schema_version"
   }
 
@@ -249,6 +252,7 @@ public struct AccountV1: Codable, Hashable, Sendable {
     accountLabel = try c.decodeIfPresent(String.self, forKey: .accountLabel)
     fillsReadAt = try c.decodeIfPresent(WireTime.self, forKey: .fillsReadAt)
     fills = try c.decodeIfPresent([AccountFillV1].self, forKey: .fills) ?? []
+    limitsInForce = try c.decodeLimitsInForce(forKey: .limitsInForce)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -272,6 +276,7 @@ public struct AccountV1: Codable, Hashable, Sendable {
     try c.encodeNullable(accountLabel, forKey: .accountLabel)
     try c.encodeNullable(fillsReadAt, forKey: .fillsReadAt)
     try c.encode(fills, forKey: .fills)
+    try c.encodeLimitsInForce(limitsInForce, forKey: .limitsInForce)
     try c.encode(schemaVersion, forKey: .schemaVersion)
   }
 
@@ -348,4 +353,6 @@ extension AccountResponseV1 {
 extension AccountV1 {
   /// Today's fills latest first, as the cards list them (the wire sends them oldest first).
   public var fillsLatestFirst: [AccountFillV1] { fills.reversed() }
+  /// Whether the bot has read today's fills: until then an empty list does not mean none.
+  public var fillsRead: Bool { fillsReadAt != nil || !fills.isEmpty }
 }

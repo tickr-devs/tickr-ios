@@ -1,0 +1,37 @@
+name: ios-app
+description: Build and unit-test the iOS app on the simulator (needs a checkout and a macOS runner)
+# `bash -e {0}` is the shell of a workflow step that names none.
+runs:
+  using: composite
+  steps:
+    # The one Xcode both apps build with; the version is written in the script only.
+    - name: Select Xcode
+      shell: bash -e {0}
+      working-directory: apps/ios
+      run: ../scripts/select-xcode.sh
+    - name: Check the committed Xcode project matches project.yml
+      shell: bash -e {0}
+      run: apps/ios/scripts/check-project.sh
+    # One xcodebuild: the unit tests (Tests/TickrTests) are hosted in the app, so `test` builds
+    # the app too. Built through the root workspace, which is what the owner opens in Xcode, for an
+    # iPhone of the newest iOS runtime. A separate generic-simulator build compiled everything twice.
+    - name: Build and unit-test on the iOS Simulator (unsigned)
+      shell: bash -e {0}
+      working-directory: apps/ios
+      run: |
+        device=$(python3 - <<'PY'
+        import json, re, subprocess
+        data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+        runtimes = [r for r in data["devices"] if ".iOS-" in r and data["devices"][r]]
+        newest = max(runtimes, key=lambda r: [int(x) for x in re.findall(r"\d+", r.split("iOS-")[1])])
+        print(next(d["udid"] for d in data["devices"][newest] if d["name"].startswith("iPhone")))
+        PY
+        )
+        if ! xcodebuild test -workspace ../../Tickr.xcworkspace -scheme 'Tickr iOS Tests' \
+            -destination "id=$device" -configuration Debug CODE_SIGNING_ALLOWED=NO > test.log 2>&1; then
+          grep -E "error:|failed|✘" test.log | tail -n 60 || tail -n 80 test.log
+          exit 1
+        fi
+        # Our own Swift warnings fail the job: the owner's Xcode stops on them (own-warnings.sh).
+        ../scripts/own-warnings.sh test.log
+        grep -E "✔|passed" test.log | tail -n 5

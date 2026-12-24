@@ -38,6 +38,8 @@ extension Tokens.Opacity {
   public static let badgeFill = 0.14
   /// A header link's fill under the pointer (`HeaderLink`).
   public static let linkHover = 0.2
+  /// The selected row of a table: plainly stronger than the `wash` of a row under the pointer.
+  public static let selectedRow = 0.2
   /// A header link's tinted outline (`HeaderLink`).
   public static let linkOutline = 0.22
 }
@@ -80,8 +82,6 @@ extension Tokens {
     public static let brokerRows = 6
     /// The journal's lines (one short line each).
     public static let journalRows = 10
-    /// The watchdog's restarts on the System card (at most one a day).
-    public static let restartRows = 5
   }
 }
 

@@ -15,13 +15,13 @@ public enum SystemText {
   public static func needALook(_ count: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.system.needALook", defaultValue: "Needs a look: \(count)", bundle: bundle)
   }
-  /// Heading of the Mac-only rows.
-  public static var thisMac: LocalizedStringResource {
-    LocalizedStringResource("kit.system.thisMac", defaultValue: "This Mac", bundle: bundle)
-  }
   /// A part of the card that cannot be judged now.
   public static var unknown: LocalizedStringResource {
     LocalizedStringResource("kit.system.unknown", defaultValue: "Unknown", bundle: bundle)
+  }
+  /// The morning check while the bot has recorded none.
+  public static var notRunYet: LocalizedStringResource {
+    LocalizedStringResource("kit.system.notRunYet", defaultValue: "Not run yet", bundle: bundle)
   }
   /// The card could not be read.
   public static var readFailed: LocalizedStringResource {
@@ -101,6 +101,10 @@ public enum SystemText {
     LocalizedStringResource("kit.system.ranByBotStart", defaultValue: "Before the bot started · \(day) · \(time) ET",
       bundle: bundle)
   }
+  /// The same for a job this app does not know.
+  public static func ranByOtherJob(_ day: String, _ time: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.system.ranByOtherJob", defaultValue: "Other job · \(day) · \(time) ET", bundle: bundle)
+  }
   /// Under a failed check that stops the bot from starting: the check that failed.
   public static func willNotStart(_ check: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.system.willNotStart", defaultValue: "Bot will not start: \(check)", bundle: bundle)
@@ -165,64 +169,5 @@ public enum SystemText {
   /// No training job reports.
   public static var notTraining: LocalizedStringResource {
     LocalizedStringResource("kit.system.notTraining", defaultValue: "Not training", bundle: bundle)
-  }
-
-  // MARK: watchdog
-
-  public static var watchdog: LocalizedStringResource {
-    LocalizedStringResource("kit.system.watchdog", defaultValue: "Watchdog", bundle: bundle)
-  }
-  /// The watchdog started today and watches the bot.
-  public static var watching: LocalizedStringResource {
-    LocalizedStringResource("kit.system.watching", defaultValue: "Watching", bundle: bundle)
-  }
-  public static var notStartedToday: LocalizedStringResource {
-    LocalizedStringResource("kit.system.notStartedToday", defaultValue: "Not started today", bundle: bundle)
-  }
-  /// Its latest broker check after the flatten time, when it found a trade left open.
-  public static func lastCheckOpen(_ time: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.system.lastCheckOpen", defaultValue: "Last check \(time) ET · something left open",
-      bundle: bundle)
-  }
-  public static func lastCheckFailed(_ time: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.system.lastCheckFailed", defaultValue: "Last check \(time) ET · broker read failed",
-      bundle: bundle)
-  }
-  public static var restarts: LocalizedStringResource {
-    LocalizedStringResource("kit.system.restarts", defaultValue: "Watchdog restarts", bundle: bundle)
-  }
-  public static var noRestarts: LocalizedStringResource {
-    LocalizedStringResource("kit.system.noRestarts",
-      defaultValue: "None yet", bundle: bundle)
-  }
-  public static var restartStarted: LocalizedStringResource {
-    LocalizedStringResource("kit.system.restartStarted", defaultValue: "Started", bundle: bundle)
-  }
-  public static var restartFailed: LocalizedStringResource {
-    LocalizedStringResource("kit.system.restartFailed", defaultValue: "Failed", bundle: bundle)
-  }
-  public static var restartRefused: LocalizedStringResource {
-    LocalizedStringResource("kit.system.restartRefused", defaultValue: "Refused", bundle: bundle)
-  }
-  /// Why the watchdog started the bot: it was down with open trades.
-  public static func restartDown(_ trades: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.system.restartDown", defaultValue: "Bot down · open trades: \(trades)", bundle: bundle)
-  }
-  /// The early restart for an entry resting while the bot was down.
-  public static var restartEarly: LocalizedStringResource {
-    LocalizedStringResource("kit.system.restartEarly", defaultValue: "Bot down with an entry resting", bundle: bundle)
-  }
-
-  // MARK: sleep
-
-  public static var sleep: LocalizedStringResource {
-    LocalizedStringResource("kit.system.sleep", defaultValue: "Stays awake", bundle: bundle)
-  }
-  /// The no-sleep hold is in place.
-  public static var keptAwake: LocalizedStringResource {
-    LocalizedStringResource("kit.system.keptAwake", defaultValue: "Yes", bundle: bundle)
-  }
-  public static var maySleep: LocalizedStringResource {
-    LocalizedStringResource("kit.system.maySleep", defaultValue: "Mac may sleep", bundle: bundle)
   }
 }

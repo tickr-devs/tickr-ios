@@ -344,6 +344,11 @@ extension L10n {
     LocalizedStringResource("kit.session.tooMany", defaultValue: "Too many sign-in checks from this network",
       bundle: bundle)
   }
+  /// Why a read failed: the key this device's sign-in is bound to cannot be used now.
+  static var sessionKeyUnusable: LocalizedStringResource {
+    LocalizedStringResource("kit.session.keyUnusable", defaultValue: "this device could not confirm its sign-in now",
+      bundle: bundle)
+  }
   /// Why a read failed: the bot could not check this device's sign-in now (a restart, a failure).
   static var sessionUnavailable: LocalizedStringResource {
     LocalizedStringResource("kit.session.unavailable", defaultValue: "the bot could not check this sign-in now",
