@@ -29,11 +29,28 @@ struct SettingsView: View {
   }
 
   var body: some View {
-    SettingsPages(tab: $tab, demoDay: Binding(get: { model.demoSwitch }, set: { on in
-      demoDay = on
-      model.setDemoDay(on)
-    }), tourLeft: { dismissWindow() })
-    .frame(width: Self.width, height: Self.height)
+    VStack(spacing: 0) {
+      SettingsTabBar(selection: $tab)
+      ScrollView {
+        ScrollViewReader { reader in
+          pane
+            .padding(Tokens.Space.l)
+            .tourScroll(reader)
+        }
+      }
+      .scrollPosition($scroll)
+      .scrollEdgeHints()
+      .scrollBounceBehavior(.basedOnSize)
+      .frame(height: Self.paneHeight)
+      .onChange(of: tab) { _, _ in scroll.scrollTo(edge: .top) }
+      // A press elsewhere asked for a tab (the headline's "Choose one in Settings ›"): show it.
+      .onChange(of: model.settingsTabRequest, initial: true) { _, request in
+        guard let request else { return }
+        tab = request
+        model.settingsTabRequest = nil
+      }
+    }
+    .frame(width: Self.width)
     .background(Palette.background)
     // The window still adds the title bar's height below a view drawn up into it; the view asks
     // for that much less, so the window ends where the page does, with no empty band.
@@ -120,7 +137,8 @@ struct SettingsPages: View {
               .tourScroll(reader)
           }
         }
-        .scrollEdgeHints(position: $scroll)
+        .scrollPosition($scroll)
+        .scrollEdgeHints()
         .scrollBounceBehavior(.basedOnSize)
         .onChange(of: tab) { _, _ in scroll.scrollTo(edge: .top) }
       }

@@ -97,8 +97,6 @@ public struct ChoiceSheet<ID: Hashable>: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeHints()
-        // The chevron's strip on the panel's surface.
-        .scrollStripFill(Palette.surface)
         .onAppear {
           if let selected { proxy.scrollTo(selected, anchor: .center) }
         }

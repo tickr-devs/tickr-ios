@@ -130,7 +130,7 @@ public struct CardSheet<Rows: View>: View {
           .padding(.bottom, Tokens.Space.xl)
       }
       .scrollBounceBehavior(.basedOnSize)
-      // No scroll bar (#676): the edge fades and the down chevron say there is more.
+      // No scroll bar (#676): the soft edge says there is more.
       .scrollEdgeHints()
     }
     .padding(.top, Tokens.Space.l)
