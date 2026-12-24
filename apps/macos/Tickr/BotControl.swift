@@ -274,7 +274,7 @@ struct BotCommandCard: View {
     let sent = stop?.press ?? .command(action.command)
     let phase = stop?.phase ?? close?.phase ?? model.phase(action)
     FollowedCard(sent) {
-      ActionCard(Text(words.title), done: Text(words.done), consequence: Text(words.line), symbol: action.symbol,
+      ActionCard(Text(words.title), done: Text(words.done), consequence: line, symbol: action.symbol,
         tone: action.tone, press: action.press, phase: phase,
         doneLine: doneLine.map { Text($0) }, busy: Text(sent.busyTitle),
         busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent))) {
@@ -310,8 +310,7 @@ struct BotCommandCard: View {
     case .pauseEntries:
       return (CommandCardText.pauseTitle, CommandCardText.pauseDone, CommandCardText.pauseLine)
     case .resumeEntries:
-      return (CommandCardText.resumeTitle, CommandCardText.resumeDone,
-        model.cardLine(CommandCardText.resumeLine, for: action.command))
+      return (CommandCardText.resumeTitle, CommandCardText.resumeDone, CommandCardText.resumeLine)
     case .stopBot:
       return (CommandCardText.stopTitle, CommandCardText.stopDone,
         CommandCardText.stopLine(open: model.status?.positions.count ?? 0))
@@ -327,6 +326,13 @@ struct BotCommandCard: View {
     case .soldByHand:
       return (HandSaleText.yes, HandSaleText.yesDone, HandSaleText.yesLine)
     }
+  }
+
+  /// The consequence line as shown: Resume says why the bot stopped buying and what is asked after the hold.
+  private var line: Text {
+    guard action == .resumeEntries else { return Text(words.line) }
+    let line = model.status?.resumeLine ?? String(localized: CommandCardText.resumeLine)
+    return Text(model.cardLine(line, for: action.command))
   }
 
   /// About what the positions are worth: quantity times the current price, else the entry price.
@@ -422,9 +428,13 @@ extension View {
 }
 
 extension AppModel {
-  /// Pause entries, or Resume entries while the operator's pause is on: the one pause command
-  /// of the Safety card and the menu bar.
-  var pauseAction: BotAction { status?.entryStop == true ? .resumeEntries : .pauseEntries }
+  /// Pause entries, or Resume entries while they are paused or the bot stopped buying after
+  /// refused stops: the one pause command of the Safety card and the menu bar.
+  var pauseAction: BotAction { Self.pauseAction(status) }
+
+  static func pauseAction(_ status: StatusV1?) -> BotAction {
+    status?.entriesHold == nil ? .pauseEntries : .resumeEntries
+  }
 
   /// The pause card's command (Safety card, Settings' Bot card): Pause while entries run, Resume
   /// while they are paused; the one just pressed stays until its card showed done.

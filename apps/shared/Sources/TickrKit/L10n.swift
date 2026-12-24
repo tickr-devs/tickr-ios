@@ -149,8 +149,7 @@ enum L10n {
 
   /// Headline before the first answer of the bot's API.
   static var headlineConnecting: LocalizedStringResource {
-    LocalizedStringResource("kit.headline.connecting", defaultValue: "Connecting to the bot's API…",
-      bundle: bundle)
+    LocalizedStringResource("kit.headline.connecting", defaultValue: "Connecting…", bundle: bundle)
   }
   /// Headline: the bot holds one open position with a verified broker stop, and nothing needs the
   /// operator (mockup v111: "Holding 2 positions · stops verified"). Its own key: the catalog's
@@ -172,6 +171,10 @@ enum L10n {
     LocalizedStringResource("kit.headline.stale",
       defaultValue: "Bot status is \(age) old: the bot may be down. Do not trust the rest of this page.",
       bundle: bundle)
+  }
+  /// A silent bot under the banner that already explains it; argument: the last status's age.
+  static func headlineLastStatus(_ age: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.headline.lastStatus", defaultValue: "Last status \(age) ago", bundle: bundle)
   }
   /// Headline: the bot has no status; argument: the API's cause.
   static func headlineUnavailable(_ cause: String) -> LocalizedStringResource {

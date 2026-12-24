@@ -25,8 +25,7 @@ extension StatusV1 {
   /// here too. A bot that shuts down lets a closing order work to its end, but starts none: it puts
   /// the stop back instead, so a missing stop then is an alarm until the order works.
   static func holdsClose(_ fence: Fence, at step: CloseStep) -> Bool {
-    let name = fence.kind.split(separator: Fence.keySeparator, maxSplits: 1).first.map(String.init) ?? fence.kind
-    guard let kind = ApiText.fenceKindCase(name) else { return true }
+    guard let kind = fence.kindCase else { return true }
     return !closesUnder.contains(kind) && !(kind == .shuttingDown && step == .selling)
   }
 

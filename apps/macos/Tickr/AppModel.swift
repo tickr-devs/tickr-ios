@@ -480,6 +480,10 @@ public final class AppModel {
 
   /// The live day, with a status the app can trust (read without error and not stale).
   public var isCurrent: Bool { isLive && standingStatus != nil }
+  /// The status is of now and says the bot runs: a state this app does not know is not one.
+  var runsNow: Bool { isCurrent && status?.botState == .running }
+  /// The bot runs and may buy: only then an empty list of positions waits for a setup.
+  public var waitsForSetup: Bool { runsNow && status?.entryBlock == nil }
 
   /// Today's trading as the Trades calendar's today tile marks it: a change (a trade closed, a
   /// position opened or closed) is one pulse of the tile; nil without a status.
@@ -558,6 +562,11 @@ public final class AppModel {
   public var shownTrades: [DayTrade] {
     if isLive { return todayDocument?.trades ?? [] }
     return dayDocument?.trades ?? []
+  }
+
+  /// What each closed trade of the shown day made, for the journal's sales.
+  public var shownSales: [Board.SaleResult] {
+    isLive ? Board.sales(today: status?.tradesToday, recorded: nil) : Board.sales(today: nil, recorded: shownTrades)
   }
 
   /// The shown day's document (its closed trades and its recorded symbols) was not read yet: an
@@ -1781,9 +1790,9 @@ public final class AppModel {
 
   /// A card's consequence line, followed by the owner's check where this device asks one after
   /// the hold ("… · then Touch ID").
-  func cardLine(_ line: LocalizedStringResource, for command: OperatorCommand?) -> LocalizedStringResource {
+  func cardLine(_ line: String, for command: OperatorCommand?) -> String {
     guard let ownerName, Self.needsOwner(command, live: tradesLive) else { return line }
-    return CommandCardText.thenBiometry(String(localized: line), ownerName)
+    return String(localized: CommandCardText.thenBiometry(line, ownerName))
   }
 
   /// Closes `question` unanswered (Cancel or Escape); a newer question stays.
@@ -1957,7 +1966,7 @@ public final class AppModel {
   private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) {
     for trade in PositionCloseV1.finished(previous: previous, fresh: fresh) {
       let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
-        Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value))))
+        Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive)))
       soldNotice = notice
       Task {
         try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
