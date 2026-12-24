@@ -12,7 +12,7 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
 
   public var id: String { rawValue }
 
-  var title: LocalizedStringResource {
+  public var title: LocalizedStringResource {
     switch self {
     case .overview: return L10n.Section.overview
     case .chart: return L10n.Section.chart
@@ -190,10 +190,6 @@ struct ScreenColumn: View {
           // One container element per screen.
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier(section.screenID)
-          // A new section replaces the screen at once, as a sidebar does in Apple's apps; the
-          // screen's own cards then rise in, on every visit. Sliding whole screens in and out kept
-          // two of them (one maybe the chart) laid out and animating together, and stuttered.
-          .id(section)
           // A fixed least size for every screen, scrolled to when the window leaves less (a
           // window capped to a small display, `WindowFit`): a screen whose least size
           // followed its content (a row of controls wider than the column, a layout that
@@ -202,6 +198,13 @@ struct ScreenColumn: View {
           // AppKit threw ("needs another Update Constraints in Window pass"). The room asks
           // for nothing; the least size is a constant of the section.
           .modifier(ScreenRoomFrame(least: screenLeast))
+          // "Show all" of the Overview's Watching closely opens its full list over the screen: outside
+          // the room's scroll view, where the dimming reaches an iPad's lower edge.
+          .watchingAllPanel()
+          // A new section replaces the screen at once, as a sidebar does in Apple's apps; the
+          // screen's own cards then rise in, on every visit. Sliding whole screens in and out kept
+          // two of them (one maybe the chart) laid out and animating together, and stuttered.
+          .id(section)
       }
       // On Overview a stopped bot's positions have their own panel (StoppedPositionsPanel).
       if let unattended = model.unattendedPositions, unattended.reason != .stopped || model.section != .overview {
@@ -894,21 +897,31 @@ struct ConnectionStatus: View {
   private var isFresh: Bool { model.response?.stale == false && model.fetchError == nil }
 
   /// The dot sits next to the status's age, so it tells the connection's health, not the
-  /// headline's: green for a fresh status, amber for a stale one, quiet grey for a failed read
-  /// (the connection banner says why), red for none.
+  /// headline's: green for a fresh status, amber for a stale one and before the first answer, quiet
+  /// grey for a failed read (the connection banner says why), red for an answer without a status.
   static func color(hasStatus: Bool, stale: Bool?, failed: Bool) -> Color {
     guard !failed else { return Palette.textQuaternary }
-    guard hasStatus else { return Palette.loss }
+    guard hasStatus else { return stale == nil ? Palette.warning : Palette.loss }
     return stale == false ? Palette.profit : Palette.warning
   }
 
-  /// "updated 3 s ago" (mockup Main: no address); the bot's address until its first status.
+  /// "updated 3 s ago" (mockup Main: no address); until its first status, whether the bot
+  /// has answered.
   private func text(now: Date) -> String { Self.text(model, now: now) }
 
   /// The same for `model`, read where no view holds it (the iPad's ticking label).
   private static func text(_ model: AppModel, now: Date) -> String {
-    guard let written = model.status?.writtenAt.date else { return model.baseURL.host() ?? model.baseURL.absoluteString }
+    guard let written = model.status?.writtenAt.date else {
+      return String(localized: words(answered: model.response != nil, failed: model.fetchError != nil))
+    }
     return String(localized: L10n.Toolbar.updated(Format.age(since: written, now: now)))
+  }
+
+  /// The line without a status, by the same facts as the dot's `color`: a failed read, no answer
+  /// yet, or an answer that carries no status.
+  static func words(answered: Bool, failed: Bool) -> LocalizedStringResource {
+    guard !failed else { return LinkStatusText.noAnswer }
+    return answered ? LinkStatusText.noStatus : LinkStatusText.connecting
   }
 }
 

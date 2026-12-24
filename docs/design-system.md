@@ -286,7 +286,7 @@ Which component shows which fact, on both apps:
 | Configuration valid / invalid | `StatusPill` with `Symbols.passed` / `Symbols.failed` (Mac Settings › Config, iOS Settings and Configuration) | MacSystem, IOSSystem ("✓ VALID") |
 | Trading gate open / closed | `Badge` (`profitText` open, `warning` closed; the cause in the caption under it): iOS Settings. Beside a status headline the badge says whether the bot may enter now (`EntryGate`, the headline's row above) | Main ("ENTRIES OPEN") |
 | A strategy version ("v3") | `Badge(verbatim:color:keepingCase: true)` / `Badge(keepingCase:)`: a version keeps its own case, never "V3" | MacLab, IOSHome |
-| Planned, not built yet | `Badge(_:tone: .highlight, planned: true)` (the Mac's `Badge.backlog` adds the BACKLOG hint) | every board's `.bl` |
+| Planned, not built yet | `Badge(_:tone: .highlight, planned: true)` | every board's `.bl` |
 | A day's clean-day verdict | `Badge` (`profitText` "Clean day · broker and records agree", `warningText` "Needs a look · N ›"); a not-clean badge is a button (`NeedsLookButton`) that opens every cause with its facts and occurrences, a popover from the badge on the Mac and a sheet on the iPhone and iPad, never codes or journal rows. Mac Trades and Overview headers (`CleanBadge`), iOS Home's recorded day; only the own-trades line (`OwnTradesLine`, "Your own trades in the account: SOFI, UK.") runs under it | MacTrades, Main, IOSHome |
 | A segmented switch, its chosen segment a raised thumb that slides (Mac Settings theme, Chart range and type, Lab replay span, Activity panes, Watching closely sort) | `SegmentSwitch`; `fit:` sizes segments to their titles (Mac Chart); a `DesignGlyph` may lead a segment (the chart type: candles / line, both apps, a row of its own on iPhone) | Controls, Activity (`.u-seg`) |
 | A chip (Chart symbols, ranges' intervals, studies, LIVE, zoom; Lab version and day pickers; a symbol's screeners) | `ChipFace`: `.buttonStyle(.chip(selected:tone:))`, `.toggleStyle(.chip)`, `.chipFace(selected:tone:)` on a `Menu` label, `.chipFace(selected: false, small: true)` for data | Controls (`.u-chip`, `.u-chip.sm`) |
@@ -505,6 +505,20 @@ for one moment (one source of truth per value). Choosing Day opens the whole ses
 Statistics on the Lab and performance cards use `StatDigits` (`Formatting.swift`): mean R and
 profit factor with 2 decimals, win rate and confidence in whole percents.
 
+## Replay of a day (`Tokens.Replay`)
+
+`ReplayBar` (TickrDesign) takes the chart's period row while a finished day is played again: play and
+pause, the day as a bar with a `markWidth` × `markHeight` tick at each of the bot's purchases (`info`)
+and sales (`warning`), the minute shown, "To the next trade", the speed and Done. A wide screen also
+has one minute back and on. What it shows comes from `ChartReplay` (TickrKit): only what the bot
+recorded up to the minute shown, the stop where it stood then.
+
+| Token | pt | Use |
+|---|---|---|
+| `railLeast` / `railHeight` | 60 / 34 | Least width of the day's bar, and the height of its touch area |
+| `knob` | 18 | The knob |
+| `markWidth` / `markHeight` / `markRise` | 3 / 6 / 7 | A purchase's or sale's tick, and how far above the bar's middle it stands |
+
 ## Components
 
 | Component | Where | Rule |
@@ -530,7 +544,7 @@ profit factor with 2 decimals, win rate and confidence in whole percents.
 | Live-flow board (Mac) | `Pipeline` dots | Under each stage's value, today's symbols whose furthest stage it is (`FlowBoard`), as `flowMark` dots in the stage colour, at most 8 then "+N", wrapping within 104 points; amber while the broker stop waits, red if never confirmed. Universe and risk have a dashed tray, "left out" (`textQuaternary`) or "refused" (`seriesATRText`), naming the first two symbols and how many more, each one's reason on hover. A stage with no symbols shows nothing under it. A dot flies to its new stage (`matchedGeometryEffect`, `Motion.standard`) only when a new read moves it; hover names the symbol and the reason |
 | Live-flow stage | pipeline | `Size.stage` circle filled with the stage colour at `Opacity.glow` over the card, `Stroke.bold` ring and a soft glow in the stage colour; name in the stage's text colour |
 | Accent | `.tint` | `info` for links, selection and system controls on both apps, never the system blue |
-| Planned tag | `Badge(planned: true)` (Mac: `Badge.backlog`) | BACKLOG: the `Badge` in `highlight`, dashed `dashFine` outline, no fill, `Radius.small` |
+| Planned tag | `Badge(planned: true)` | BACKLOG: the `Badge` in `highlight`, dashed `dashFine` outline, no fill, `Radius.small` |
 | Planned stretch | `Hatch` (TickrDesign) | `highlight` stripes running down to the right, 6 pt (Mac) or 4 pt (iPhone) wide with gaps as wide, at 18% (Mac) or 25% (iPhone); `moving:` drifts them right at 28.3 pt/s (the design's 34 px per 1.2 s, Core Animation), an ornament only while the bot runs with live, fresh status (`OrnamentGate`) |
 | Pulse dot | `PulseDot` | `Size.dot`; while `pulsing`, one ring of `pulseSeconds` each time its `event` changes (a new status read, a fill). Still without an event: nothing on screen moves except on real events |
 | Headline pill | `HeadlineBanner` (`Tokens.Headline`) | See "One meaning, one look": the pill and, beside it, the countdown and the gate badge (mockup v108) |
