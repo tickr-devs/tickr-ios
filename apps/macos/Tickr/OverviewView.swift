@@ -911,20 +911,24 @@ private struct Pipeline: View {
   /// an empty row when none.
   @ViewBuilder
   private func outLine(_ stage: Stage) -> some View {
-    // The same symbols the line counts.
-    let out = SymbolStage(rawValue: stage.id.pipeline.rawValue).map(counts.leftOut) ?? []
+    let here = SymbolStage(rawValue: stage.id.pipeline.rawValue)
     let line = Text(verbatim: stage.drop ?? FunnelCounts.sampleNote)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
       .contentTransition(.numericText())
       .opacity(stage.drop == nil ? 0 : 1)
       .accessibilityHidden(stage.drop == nil)
-    if out.isEmpty {
-      line
+    if let here, counts.dropped(here) != nil {
+      line.hint(made: { Text(verbatim: Self.leftOut(counts.leftOut(here))) })
     } else {
-      line.hint(verbatim: out.map { [$0.symbol, $0.why].compactMap { $0 }.joined(separator: Format.itemSeparator) }
-        .joined(separator: Format.lineSeparator))
+      line
     }
+  }
+
+  /// The symbols the line counts, one a row, each with why.
+  private static func leftOut(_ symbols: [(symbol: String, why: String?)]) -> String {
+    symbols.map { [$0.symbol, $0.why].compactMap { $0 }.joined(separator: Format.itemSeparator) }
+      .joined(separator: Format.lineSeparator)
   }
 
   /// The symbols whose furthest stage this is, as one row of at most `poolCap` dots under the
