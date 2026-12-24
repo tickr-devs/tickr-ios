@@ -32,6 +32,9 @@ struct RootView: View {
         }
       }
       .environment(\.screenBottomInset, proxy.safeAreaInsets.bottom)
+      // Only an iPad's window has buttons there: an iPhone reports its screen's round corner.
+      .environment(\.windowButtons,
+        UIDevice.current.userInterfaceIdiom == .pad ? proxy.containerCornerInsets.topLeading : .zero)
     }
     // Settings' reads live here, over the navigation stack: a screen pushed over another ends the
     // tasks of the one it covers.

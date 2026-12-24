@@ -600,6 +600,9 @@ extension AppTab {
 /// bar floats at the design's distance from the screen's edge rather than from the safe area.
 extension EnvironmentValues {
   @Entry var screenBottomInset: CGFloat = 0
+  /// The room the system's window buttons take in the top leading corner of an iPad window, in
+  /// points; zero without them (`RootView`).
+  @Entry var windowButtons: CGSize = .zero
   /// Where each tab's bar's top edge is while it is on screen, kept by the app's root so that the
   /// command notice (`NoticeOverlay`) floats above the bar.
   @Entry var tabBarTops: Binding<[AppTab: CGFloat]> = .constant([:])
@@ -928,7 +931,6 @@ struct NoticeOverlay: ViewModifier {
   }
 }
 
-/// What restarts a notice's timer: a new notice, or a finger put on or lifted off it.
 /// A settings row's leading icon, as iOS settings draw them: a white symbol on a small solid tile
 /// in the row's tone. Decorative: the row's own label carries the meaning.
 struct SettingsIcon: View {
