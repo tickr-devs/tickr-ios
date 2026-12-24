@@ -10,11 +10,14 @@ extension ReasonParam {
   static let formsSeparator: Character = "|"
   /// The value that takes the `one` form.
   static let one = "1"
+  /// Right before a value's {name}: the value is an amount in dollars.
+  static let dollar: Character = "$"
 
   /// `template` with each {name} of `names` replaced by its value, in one pass, so a value that
   /// itself holds braces stays as sent, and each {name#one|other} by the form that agrees with
-  /// the value ("1 share", "2 shares"). Nil when the bot did not send one of the values; a brace
-  /// pair that is not one of `names` stays as written.
+  /// the value ("1 share", "2 shares"). A `$` before {name} makes the value an amount ("$1,240").
+  /// Nil when the bot did not send one of the values; a brace pair
+  /// that is not one of `names` stays as written.
   static func fill(_ template: String, names: [ReasonParam], params: [String: String]) -> String? {
     guard names.allSatisfy({ params[$0.rawValue] != nil }) else { return nil }
     let wanted = Set(names.map(\.rawValue))
@@ -27,7 +30,12 @@ extension ReasonParam {
       if wanted.contains(name), let value = params[name] {
         let forms = token.drop { $0 != formsStart }.dropFirst()
         let filled: String = forms.isEmpty && token.count == name.count ? value : form(of: forms, for: value)
-        result += filled
+        if result.last == dollar, let amount = amount(filled) {
+          result.removeLast()
+          result += amount
+        } else {
+          result += filled
+        }
       } else {
         result += rest[start...end]
       }
@@ -35,6 +43,20 @@ extension ReasonParam {
     }
     return result + rest
   }
+
+  /// "$1,240", "$8.20", "−$12": an amount as the bot sent it ("1240"), its cents only where it has
+  /// any, grouped with "," in every language; nil for what is not a number.
+  static func amount(_ value: String) -> String? {
+    guard let number = Decimal(string: value, locale: Wire.numberLocale) else { return nil }
+    let digits = number.formatted(.number.precision(.fractionLength(cents)).locale(Wire.numberLocale))
+    let body = digits.replacing(wholeTail, with: "").replacing("-", with: "")
+    return (number < 0 ? minus : "") + String(dollar) + body
+  }
+
+  /// The form of an amount: its decimals, the tail of a whole amount and the minus of one below zero.
+  private static let cents = 2
+  private static let wholeTail = ".00"
+  private static let minus = "\u{2212}"
 
   /// The `one` form of "one|other" for the value 1, else the `other` form.
   private static func form(of forms: Substring, for value: String) -> String {

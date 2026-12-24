@@ -181,18 +181,17 @@ extension L10n {
   /// A refused entry's detail (`refusal.params`), after the rule's title. NOTIONAL_OVER_CAP (values: notional, cap)
   static var refusalReasonNotionalOverCap: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.NOTIONAL_OVER_CAP",
-      defaultValue: "Value {notional} USD over the cap of {cap} USD", bundle: bundle)
+      defaultValue: "Value ${notional}, cap ${cap}", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. PLANNED_LOSS_OVER_LIMIT (values: planned_loss, limit)
   static var refusalReasonPlannedLossOverLimit: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.PLANNED_LOSS_OVER_LIMIT",
-      defaultValue: "Planned loss {planned_loss} USD over the limit of {limit} USD", bundle: bundle)
+      defaultValue: "Planned loss ${planned_loss}, limit ${limit}", bundle: bundle)
   }
-  /// A refused entry's detail (`refusal.params`), after the rule's title. DAILY_CEILING (values: room, min_room, ceiling, realized, reserved)
+  /// A refused entry's detail (`refusal.params`), after the rule's title. DAILY_CEILING (values: room, min_room)
   static var refusalReasonDailyCeiling: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.DAILY_CEILING",
-      // swiftlint:disable:next line_length
-      defaultValue: "Room {room} USD is under the minimum {min_room} USD (limit {ceiling}, realized {realized}, reserved {reserved})", bundle: bundle)
+      defaultValue: "Room ${room}, minimum ${min_room}", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. DAILY_CEILING total (values: realized, reserved, new, total, ceiling)
   static var refusalReasonDailyCeilingTotal: LocalizedStringResource {

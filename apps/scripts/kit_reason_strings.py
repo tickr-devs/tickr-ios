@@ -9,7 +9,7 @@ run apps/scripts/format_xcstrings.py after it.
 `--check` writes nothing and fails when the committed files differ from this list
 (tests/test_api_codes.py runs it, and also checks this list against api/reasons.py).
 
-A sentence names its values as {param}; the app shows it only when the bot sent every one of
+A sentence names its values as {param}, an amount in dollars as ${param} ("$1,240"); the app shows it only when the bot sent every one of
 them, and the bot's English otherwise.
 """
 
@@ -642,20 +642,18 @@ GROUPS = [
             ),
             (
                 "NOTIONAL_OVER_CAP",
-                "Value {notional} USD over the cap of {cap} USD",
-                "Valor de {notional} USD por encima del tope de {cap} USD",
+                "Value ${notional}, cap ${cap}",
+                "Valor ${notional}, tope ${cap}",
             ),
             (
                 "PLANNED_LOSS_OVER_LIMIT",
-                "Planned loss {planned_loss} USD over the limit of {limit} USD",
-                "Pérdida planeada de {planned_loss} USD por encima del límite de {limit} USD",
+                "Planned loss ${planned_loss}, limit ${limit}",
+                "Pérdida planeada ${planned_loss}, límite ${limit}",
             ),
             (
                 "DAILY_CEILING",
-                "Room {room} USD is under the minimum {min_room} USD "
-                "(limit {ceiling}, realized {realized}, reserved {reserved})",
-                "El margen de {room} USD está por debajo del mínimo de {min_room} USD (límite "
-                "{ceiling}, realizado {realized}, reservado {reserved})",
+                "Room ${room}, minimum ${min_room}",
+                "Margen ${room}, mínimo ${min_room}",
             ),
             (
                 "DAILY_CEILING",
