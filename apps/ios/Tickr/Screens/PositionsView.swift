@@ -118,12 +118,12 @@ struct PositionsView: View {
     // The first status takes the skeleton's place without rising (design-system "Loading").
     .loadsInPlace(!model.isLive || model.firstReadDone)
     .animation(Tokens.Motion.standard, value: model.selectedSymbol)
-    .refreshable {
+    .modifier(PullProbeRefresh {
       await model.pull(AppModel.LiveOwner.status, AppModel.LiveOwner.quotes, AppModel.LiveOwner.account)
       await model.refresh()
       if let url = model.connection.url, let status = model.status { await prices.load(url, status: status) }
       if let url = model.connection.url { await watching.load(url, day: model.shownDay) }
-    }
+    })
     .task(id: model.connection.url) { await model.followAccount() }
     .task(id: WatchKey(url: model.connection.url, day: model.shownDay)) {
       guard let url = model.connection.url else { return }
@@ -791,5 +791,20 @@ private struct ProtectionSteps: View {
       Step(label: L10n.Positions.reconciled, detail: brokerReadAt.map(Format.clock) ?? Format.missing,
         ok: brokerReadAt != nil && reconciled),
     ]
+  }
+}
+
+/// Debug only, never merged: variant C has no refresh action at all.
+private struct PullProbeRefresh: ViewModifier {
+  let action: @Sendable @MainActor () async -> Void
+
+  init(_ action: @escaping @Sendable @MainActor () async -> Void) { self.action = action }
+
+  func body(content: Content) -> some View {
+    if PullProbe.variant == "C" {
+      content.background { PullProbe() }
+    } else {
+      content.refreshable { await action() }
+    }
   }
 }
