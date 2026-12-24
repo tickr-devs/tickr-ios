@@ -443,7 +443,7 @@ private struct EnvironmentSettings: View {
       }
       if let status = model.status {
         let gate = status.tradingGate
-        let entries = NewEntries.of(status)
+        let entries = NewEntries.of(status, stands: model.standingStatus != nil)
         WrappingRow(L10n.Settings.tradingGate,
           value: String(localized: gate.open ? L10n.Settings.gateOpen : L10n.Settings.gateClosed)
             + Format.itemSeparator + ApiText.gate(gate),
@@ -455,9 +455,10 @@ private struct EnvironmentSettings: View {
 }
 
 /// Whether the bot may open new positions: off while the gate is closed, paused by the
-/// operator's entry-stop, blocked by the bot after refused stops, else allowed.
+/// operator's entry-stop, blocked by the bot after refused stops, else allowed; off too under a
+/// stopped bot, unknown under a silent one.
 enum NewEntries: Equatable {
-  case allowed, paused, blocked, off
+  case allowed, paused, blocked, off, unknown
 
   var title: LocalizedStringResource {
     switch self {
@@ -465,6 +466,7 @@ enum NewEntries: Equatable {
     case .paused: L10n.Settings.entriesPaused
     case .blocked: L10n.Settings.entriesBlocked
     case .off: L10n.Settings.entriesOff
+    case .unknown: L10n.Risk.entriesUnknown
     }
   }
 
@@ -473,16 +475,17 @@ enum NewEntries: Equatable {
     case .allowed: Palette.profitText
     case .paused, .blocked: Palette.warningText
     case .off: Palette.lossText
+    case .unknown: Palette.textQuaternary
     }
   }
 
-  /// The state of `status`.
-  static func of(_ status: StatusV1) -> NewEntries {
-    guard status.tradingGate.open else { return .off }
+  /// The state of `status`; `stands`: the bot wrote it lately, so what it allows still holds.
+  static func of(_ status: StatusV1, stands: Bool) -> NewEntries {
+    guard status.tradingGate.open, status.botState != .stopped else { return .off }
     return switch status.entriesHold {
     case .paused: .paused
     case .stopsRefused: .blocked
-    case nil: .allowed
+    case nil: stands ? .allowed : .unknown
     }
   }
 }

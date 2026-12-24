@@ -8749,13 +8749,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entries wait"
+            "value" : "No new entries"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entradas esperan"
+            "value" : "Sin entradas nuevas"
           }
         }
       }
@@ -9628,6 +9628,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "risk.reservationsUnknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Held for open orders"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reservado por órdenes"
           }
         }
       }

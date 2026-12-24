@@ -465,9 +465,11 @@ private struct DayResult: View {
       DayPartsLegend(model.shownDayParts,
         waiting: model.isLive ? model.status.map { Board.todayPartsWaiting($0, sample: Decimal(SkeletonSample.price)) } : nil,
         font: Tokens.Typography.calloutMono.weight(.semibold), amount: Money.signedUSD)
-      Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
-        .font(Tokens.Typography.annotation)
-        .foregroundStyle(Palette.textTertiary)
+      if model.dayKnown {
+        Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
+          .font(Tokens.Typography.annotation)
+          .foregroundStyle(Palette.textTertiary)
+      }
       if model.isLive && !model.positions.isEmpty {
         Text(L10n.Overview.openCount(model.positions.count))
           .font(Tokens.Typography.annotation)
@@ -607,7 +609,7 @@ private struct LiveFlowCard: View {
         value: (status?.entryBlock?.attention == true ? String(localized: L10n.Flow.blocked) : nil)
           ?? count(.risk)
           ?? status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
-          ?? status.map { _ in String(localized: L10n.Flow.entriesAllowed) },
+          ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil),
         drop: refused > 0 ? String(localized: L10n.Flow.dropped(refused)) : nil,
         glyph: .risk, color: PipelineStage.risk.fill, text: PipelineStage.risk.text),
       .init(id: .order, name: L10n.Flow.order,
@@ -1036,7 +1038,7 @@ private struct PositionsCard: View {
   }
 
   private var title: LocalizedStringResource {
-    if model.connectionState.isNeverConnected { return L10n.Position.titleUnknown }
+    if model.connectionState.isNeverConnected || !model.dayKnown { return L10n.Position.titleUnknown }
     let count = model.positions.count
     if let limit = model.settings?.risk.maxOpenPositions {
       return L10n.Position.titleOfLimit(count, limit)
@@ -1327,12 +1329,25 @@ private struct EmptyPositions: View {
       Radar().frame(width: Self.radar, height: Self.radar)
       VStack(alignment: .leading, spacing: Tokens.Space.s) {
         Group {
-          if model.isLive { Text(L10n.Position.noPosition) } else { Text(L10n.Position.recordedDay) }
+          if !model.dayKnown {
+            Text(L10n.Risk.entriesUnknown)
+          } else if model.isLive {
+            Text(L10n.Position.noPosition)
+          } else {
+            Text(L10n.Position.recordedDay)
+          }
         }
         .font(Tokens.Typography.title3Strong)
         Group {
-          if model.isLive {
+          if model.isCurrent, let block = model.status?.entryBlock {
+            // Paused, stopped or closed for entries: the bot's reason, as on the iPhone.
+            Text(verbatim: ApiText.entryBlock(block))
+          } else if model.isCurrent {
             Text(L10n.Position.waitingForSetup)
+          } else if model.isLive {
+            // Without a status of now nobody waits for a setup: what the bot's state is, as the
+            // headline says it.
+            if model.dayKnown { Text(verbatim: model.headline.text) }
           } else {
             Text(L10n.Position.closedThisDay(model.shownTradeCount))
           }
@@ -1511,8 +1526,9 @@ private struct RiskRoomCard: View {
         // bot did not report; whether the records agree is the Bot card's first check.
         let reservations = model.status?.openReservationsUsd?.value
         RiskRoomPanel(room: model.dailyRoom, limit: risk.maxDailyLossUsd.value, reserved: reservations, facts: [
-          RiskFact(.netResult, RiskRoomText.netResult, value: Money.signedUSD(model.shownResult),
-            color: Palette.result(model.shownResult)),
+          RiskFact(.netResult, RiskRoomText.netResult,
+            value: model.dayKnown ? Money.signedUSD(model.shownResult) : Format.missing,
+            color: model.dayKnown ? Palette.result(model.shownResult) : Palette.textQuaternary),
           RiskFact(.reservations, RiskRoomText.reservations, value: reservations.map(Money.usd) ?? Format.missing,
             color: reservations.map { Tone.amount($0, .warning).text } ?? Palette.textQuaternary),
           RiskFact(.positions, RiskRoomText.positions, value: model.slotsText(risk.maxOpenPositions)),

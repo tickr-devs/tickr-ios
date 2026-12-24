@@ -95,6 +95,25 @@ import TickrKit
     #expect(ConnectionFreshness.color(response: nil, fetchError: nil) == Palette.loss)
   }
 
+  /// Beside "quotes off" the dot is the stream's; an old status, a failed read or a resting bot
+  /// outranks it.
+  @Test func connectionDotFollowsTheStream() throws {
+    let current = try fixture(StatusResponseV1.self, "status-response-v1.json")
+    let stale = try fixture(StatusResponseV1.self, "status-response-v1.stale.json")
+    func dot(_ stream: StreamHealth?) -> Color {
+      ConnectionFreshness.color(response: current, fetchError: nil, stream: stream)
+    }
+    #expect(dot(.fresh) == Palette.profit)
+    #expect(dot(.off) == Palette.textQuaternary)
+    #expect(dot(.quiet) == Palette.warning)
+    #expect(dot(.lost) == Palette.warning)
+    #expect(dot(nil) == Palette.profit)
+    #expect(ConnectionFreshness.color(response: stale, fetchError: nil, stream: .off) == Palette.warning)
+    #expect(ConnectionFreshness.color(response: current, fetchError: "offline", stream: .lost) == Palette.textQuaternary)
+    #expect(ConnectionFreshness.color(response: current, fetchError: nil, rests: true, stream: .lost)
+      == Palette.textQuaternary)
+  }
+
   /// While the bot rests by its schedule (a weekend), its last session's status is old by design:
   /// a quiet grey dot and "updated 2 d ago", never an amber "· stale".
   @Test func restingBotsOldStatusIsNotStale() throws {

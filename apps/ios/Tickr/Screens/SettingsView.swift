@@ -134,13 +134,13 @@ struct SettingsView: View {
     SettingsCard(L10n.Settings.bot) {
       let running = status.botState == .running
       let hold = running ? status.entriesHold : nil
+      let said = BotStateSaid.of(status, run: model.botRun, fresh: model.isFresh)
       // The state as a row's title, in sentence case ("Running"); amber with entries paused, which
       // its line says ("1 open · new entries paused", board PCalSettings): a longer title stacked
       // the row.
-      SettingsRow(Text(verbatim: String(localized: status.botState.title).localizedCapitalized),
-        systemImage: Self.stateSymbol, tone: hold != nil ? .warning : running ? .profit : .neutral) {
-        StatusPill(status.botState.title, tone: hold != nil ? .warning : running ? .accent : .neutral,
-          live: running && model.response?.stale == false, event: status.botState)
+      SettingsRow(Text(verbatim: said.title), systemImage: Self.stateSymbol, tone: said.tone) {
+        StatusPill(verbatim: said.title, tone: said.tone == .profit ? .accent : said.tone,
+          live: running && model.isFresh, event: status.botState)
       } subtitle: {
         let holds = status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count)
         Text(CommandCardText.heldLine(holds, hold))
@@ -255,5 +255,23 @@ struct SettingsView: View {
     if model.botRun?.calm == true { return (L10n.Settings.connected, .profit) }
     if model.status == nil || model.response?.silent == true { return (L10n.Settings.notCurrent, .warning) }
     return (L10n.Settings.connected, .profit)
+  }
+}
+
+/// The bot's state as the Settings card's row says it. A bot nobody hears from now is never called
+/// running on its last word: off by its schedule, or not reporting. A stopped bot writes no more
+/// statuses, so its last one still holds.
+struct BotStateSaid: Equatable {
+  let title: String
+  let tone: Tone
+
+  /// `run`: the bot's run by its schedule; `fresh`: the last read succeeded and the status is current.
+  static func of(_ status: StatusV1, run: BotRun?, fresh: Bool) -> BotStateSaid {
+    let title = String(localized: status.botState.title).localizedCapitalized
+    guard status.botState != .stopped else { return BotStateSaid(title: title, tone: .neutral) }
+    if let calm = run?.shortText { return BotStateSaid(title: calm, tone: .neutral) }
+    guard fresh else { return BotStateSaid(title: String(localized: L10n.Settings.notReported), tone: .warning) }
+    guard status.botState == .running else { return BotStateSaid(title: title, tone: .neutral) }
+    return BotStateSaid(title: title, tone: status.entriesHold != nil ? .warning : .profit)
   }
 }

@@ -292,4 +292,11 @@ public extension View {
       }
     })
   }
+
+  /// Keeps this screen's size under the iPad's keyboard while one of its own fields is not in use
+  /// (`typing`): a list of choices opened over it has a search field, and that list, a presentation
+  /// of its own, moves clear of the keyboard by itself. For every screen that opens a `choiceSheet`.
+  func keepsSizeUnderKeyboard(typing: Bool = false) -> some View {
+    ignoresSafeArea(.keyboard, edges: typing ? [] : .bottom)
+  }
 }

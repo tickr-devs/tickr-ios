@@ -2213,7 +2213,12 @@ enum L10n {
     static var realizedLoss: LocalizedStringResource {
       LocalizedStringResource("risk.realizedLoss", defaultValue: "Lost on losers", bundle: L10n.bundle)
     }
-    /// What open orders hold of the daily room, and how many positions are open.
+    /// What open orders hold of the daily room while the bot's status, and so how many positions
+    /// are open, is unknown.
+    static var reservationsUnknown: LocalizedStringResource {
+      LocalizedStringResource("risk.reservationsUnknown", defaultValue: "Held for open orders", bundle: L10n.bundle)
+    }
+    /// The same with how many positions are open.
     static func reservations(_ positions: Int) -> LocalizedStringResource {
       LocalizedStringResource("risk.reservations", defaultValue: "Held for open orders · \(positions) open",
         bundle: L10n.bundle)
@@ -2389,7 +2394,7 @@ enum L10n {
     }
     /// Loss card pill: entries wait for an ordinary reason that passes on its own.
     static var entriesWaiting: LocalizedStringResource {
-      LocalizedStringResource("risk.entriesWaiting", defaultValue: "Entries wait", bundle: L10n.bundle)
+      LocalizedStringResource("risk.entriesWaiting", defaultValue: "No new entries", bundle: L10n.bundle)
     }
     /// Loss card pill: entries are blocked for a reason to look at.
     static var entriesBlocked: LocalizedStringResource {
