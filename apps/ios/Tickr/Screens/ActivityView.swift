@@ -47,14 +47,22 @@ struct ActivityView: View {
           .linkDownDimmed()
           .rise(step: Order.day.rawValue)
         panes(status: status)
+      } else {
+        NoStatusCard(title: L10n.App.activity) {
+          VStack(alignment: .leading, spacing: Tokens.Space.l) {
+            SkeletonTiles(Tokens.Loading.tiles)
+            SkeletonRows(Tokens.Loading.manyRows, badge: true)
+          }
+        }
+        .linkDownDimmed()
       }
     }
     // The figures dim while the link is down, the pane picker does not: it still switches panes.
     .dimsOwnContent()
     // Another pane or day replaces the one shown at once: a crossfade laid one pane's words over
-    // the other's. A loaded day takes its skeleton's place at once, without fading or rising
-    // (design-system "Loading").
-    .loadsInPlace(activity.selectedDay == nil || activity.day != nil)
+    // the other's. The first status and a loaded day take their skeleton's place at once, without
+    // fading or rising (design-system "Loading").
+    .loadsInPlace(activity.selectedDay == nil ? model.firstReadDone : activity.day != nil)
     .jumps(on: section)
     .jumps(on: activity.selectedDay)
     // A tap on Home's ticker: today's pane that lists the event, its line marked.

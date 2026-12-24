@@ -247,10 +247,21 @@ struct SettingsView: View {
     return Self.isPad ? L10n.SignIn.signedInIPad(email) : L10n.SignIn.signedInIPhone(email)
   }
 
+  /// The status row's words while the last read has no answer; nil once it has one.
+  static func words(_ link: LinkAnswer) -> (text: LocalizedStringResource, tone: Tone)? {
+    switch link {
+    case .connected: nil
+    case .connecting: (L10n.Settings.connecting, .neutral)
+    case .reconnecting: (L10n.Settings.connecting, .warning)
+    case .unreachable: (L10n.Settings.notReachable, .loss)
+    }
+  }
+
   private var connectionState: (text: LocalizedStringResource, tone: Tone) {
     if !model.isConfigured { return (L10n.Settings.notReachable, .warning) }
-    if model.fetchError != nil { return (L10n.Settings.notReachable, .loss) }
-    if model.response == nil { return (L10n.Settings.connecting, .neutral) }
+    let link = LinkAnswer.of(answered: model.response != nil, failed: model.fetchError != nil,
+      message: model.connectionMessage)
+    if let words = Self.words(link) { return words }
     // Off by the schedule (mockup v190, page p-off): the API answers and the bot's silence is expected.
     if model.botRun?.calm == true { return (L10n.Settings.connected, .profit) }
     if model.status == nil || model.response?.silent == true { return (L10n.Settings.notCurrent, .warning) }
