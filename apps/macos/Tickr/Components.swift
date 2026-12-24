@@ -38,14 +38,6 @@ enum MenuBarMark {
 }
 #endif
 
-extension Badge {
-  /// BACKLOG: something planned and not built yet (docs/backlog.md), the shared dashed `planned`
-  /// badge in `highlight`; its meaning in the hint.
-  static var backlog: some View {
-    Badge(L10n.Planned.backlog, tone: .highlight, planned: true).hint(L10n.Planned.backlogHelp)
-  }
-}
-
 /// A money value whose digits roll when it changes, always in dollars ("+$12.40", "$292.00").
 struct MoneyText: View {
   let value: Decimal

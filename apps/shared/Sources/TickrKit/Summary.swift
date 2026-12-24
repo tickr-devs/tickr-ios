@@ -168,3 +168,14 @@ public struct Headline: Equatable, Sendable {
     return String(localized: L10n.headlineAllowed)
   }
 }
+
+extension Headline {
+  /// The headline under the banner of a silent bot's positions (Mac and iPad Overview). The banner
+  /// says that the bot is silent and what protects the positions, so the headline says only when
+  /// the last status came, `ageSeconds` ago; any headline but the stale one stays as it is.
+  public func belowSilentBanner(ageSeconds: DecimalString?) -> Headline {
+    guard pulse == .stale, let ageSeconds else { return self }
+    let age = Elapsed.text(seconds: NSDecimalNumber(decimal: ageSeconds.value).intValue)
+    return Headline(text: String(localized: L10n.headlineLastStatus(age)), severity: severity, pulse: pulse)
+  }
+}

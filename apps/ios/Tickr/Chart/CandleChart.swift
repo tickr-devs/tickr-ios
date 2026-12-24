@@ -541,7 +541,7 @@ struct CandleChart: View {
     if lines.slowEMA { lineMarks(.slowEMA, series.slowEMA, Palette.seriesSlowEMA) }
   }
 
-  /// Closed trades' and the open position's levels and markers, and the strategy's event dots.
+  /// The open position's levels, its and the closed trades' markers, and the strategy's event dots.
   @ChartContentBuilder
   private func markerMarks(_ scale: PriceScale) -> some ChartContent {
     let lifts = markerLifts(scale)
@@ -1125,7 +1125,8 @@ struct CandleChart: View {
       }
     }
   }
-  /// A trade's entry and stop lines, and its entry and exit markers where they are on screen.
+  /// A closed trade's entry and exit markers where they are on screen. It draws no lines across the
+  /// chart: nothing stands at its entry and stop any more, and the lines would not say whose they were.
   @ChartContentBuilder
   private func tradeMarks(
     _ trade: DayTrade, _ lifts: [MarkerID: Int]
@@ -1134,7 +1135,6 @@ struct CandleChart: View {
     let exit = ChartFormat.double(trade.exitPrice)
     let opened = times.drawn(trade.openedAt.date) ?? trade.openedAt.date
     let closed = times.drawn(trade.closedAt.date) ?? trade.closedAt.date
-    levelLines(entry: entry, stop: trade.stopPrice.map(ChartFormat.double))
     if let lift = lifts[.entry(trade.tradeId)] {
       PointMark(x: .value(Plot.time, opened), y: .value(Plot.entry, entry))
         .symbol { marker(Image(systemName: "arrowtriangle.up.fill"), Palette.info, lift: lift) }
@@ -1387,25 +1387,20 @@ struct CandleChart: View {
     var countdownAt: Double?
   }
 
-  /// The last close, then the open position's stop and entry, then each trade's stop and entry,
-  /// latest opened first: the order in which tags are kept when the price area is too short for
-  /// all of them. Placed inside the price area of `scale` and apart from each other; a tag that
+  /// The last close, then the open position's stop and entry: the order in which tags are kept when
+  /// the price area is too short for all of them. A closed trade has none, as it has no level lines
+  /// (`tradeMarks`). Placed inside the price area of `scale` and apart from each other; a tag that
   /// does not fit is left out.
   private func priceTags(_ scale: PriceScale) -> [PriceTag] {
     var tags: [(price: Double, fill: Color)] = []
     if let last = series.candles.last {
       tags.append((livePrice ?? last.close, last.isUp ? Palette.candleUp : Palette.candleDown))
     }
-    var levels = trades.sorted { $0.openedAt.date > $1.openedAt.date }.map {
-      (ChartFormat.double($0.entryPrice), $0.stopPrice.map(ChartFormat.double), true)
-    }
     if let position = shownPosition {
-      levels.insert((ChartFormat.double(position.entryPrice), position.stop.price.map(ChartFormat.double),
-        position.stop.state.isProtected), at: 0)
-    }
-    for (entry, stop, protected) in levels {
-      if let stop { tags.append((stop, Self.stopColour(protected: protected))) }
-      tags.append((entry, Palette.info))
+      if let stop = position.stop.price.map(ChartFormat.double) {
+        tags.append((stop, Self.stopColour(protected: position.stop.state.isProtected)))
+      }
+      tags.append((ChartFormat.double(position.entryPrice), Palette.info))
     }
     // The price area is above the volume bars; half a tag's room keeps the whole tag inside it
     // and a whole one keeps two tags apart.

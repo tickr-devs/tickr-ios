@@ -82,10 +82,12 @@ public enum EntryGate: Equatable, Sendable {
   case open, waiting, paused, blocked, closed
 
   /// The gate of `status`; nil without a status, and under an alarm headline, which takes the
-  /// whole row and says what is wrong itself.
+  /// whole row and says what is wrong itself, and while the bot starts.
   public static func make(_ status: StatusV1?, headline: Headline) -> EntryGate? {
     // An alarm, or the bot stopped or off by its schedule: the last status's gate is not the bot's now.
     guard let status, headline.severity != .alarm, !headline.calm, !headline.botDown else { return nil }
+    // A starting bot takes no entry yet whatever the operator's pause: the headline says it starts.
+    guard status.entryBlock.map({ BlockCode(rawValue: $0.cause) }) != .botStarting else { return nil }
     if status.entryStop { return .paused }
     guard status.tradingGate.open else { return .closed }
     return status.entryBlock.map { $0.attention ? .blocked : .waiting } ?? .open
