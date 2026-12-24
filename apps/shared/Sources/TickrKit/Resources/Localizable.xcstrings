@@ -21123,6 +21123,23 @@
         }
       }
     },
+    "kit.session.keyUnusable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "this device could not confirm its sign-in now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "este dispositivo no pudo confirmar su sesión ahora"
+          }
+        }
+      }
+    },
     "kit.session.signInAgain" : {
       "extractionState" : "manual",
       "localizations" : {

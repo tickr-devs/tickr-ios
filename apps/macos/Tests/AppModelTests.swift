@@ -1186,7 +1186,8 @@ struct AppModelTests {
   /// A kept sign-in with the bot, its tokens in memory, renewals through the stub network.
   static func signInHeld() async throws {
     let answer = try Wire.decoder().decode(SessionV1.self, from: Data(Self.sessionBody.utf8))
-    let session = BotSession(keychain: Keychain(items: HeldItems()), transport: RouteProtocol.session(), now: { Date() })
+    let session = BotSession(keychain: Keychain(items: HeldItems()), transport: RouteProtocol.session(),
+      keys: EnclaveKeys(), now: { Date() })
     #expect(await session.signedIn(answer))
     Container.shared.botSession.register { session }
   }
