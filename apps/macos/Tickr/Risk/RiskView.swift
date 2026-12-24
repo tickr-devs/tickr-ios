@@ -999,8 +999,8 @@ private struct AccountCard: View {
       if account.orders.isEmpty {
         empty
       }
-      CappedList(account.orders, id: \.self, title: L10n.Risk.brokerOrders, limit: Tokens.Lists.brokerRows,
-        endsCard: false) { _, order in orderRow(order) }
+      CappedList(account.orders, id: \.self, title: L10n.Risk.brokerOrders, order: .asSent,
+        limit: Tokens.Lists.brokerRows, endsCard: false) { _, order in orderRow(order) }
       SectionHeader(Text(L10n.Risk.fillsToday)) { EmptyView() }
         .padding(.top, Tokens.Space.xs)
       if account.fills.isEmpty {
