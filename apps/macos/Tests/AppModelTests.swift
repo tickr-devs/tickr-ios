@@ -334,7 +334,7 @@ struct AppModelTests {
     }
     await model.refreshBrokerAccounts()
     #expect(model.brokerAccounts == nil, "a failed read never shows the older list as current")
-    #expect(model.brokerAccountsError != nil, "the card says the read failed")
+    #expect(model.brokerAccountsError != nil && model.showsBroker, "the card says the read failed")
     var notFound = try #require(try JSONSerialization.jsonObject(with:
       Data(contentsOf: fixturesDir.appendingPathComponent("error-v1.json"))) as? [String: Any])
     notFound["error"] = "not_found"
@@ -344,7 +344,7 @@ struct AppModelTests {
       $0.statuses[path] = Self.notFound
     }
     await model.refreshBrokerAccounts()
-    #expect(model.brokerAccounts == nil && model.brokerAccountsError == nil, "an older bot has no card at all")
+    #expect(model.brokerAccounts == nil && !model.showsBroker, "an older bot has no card and no row at all")
   }
 
   /// The broker-account read's path (docs/api.md) and the HTTP statuses of its refusals.
@@ -1075,6 +1075,18 @@ struct AppModelTests {
     #expect(RouteProtocol.routes.withLock { $0.befores } == [Self.newestBefore])
     await chart.loadRange(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays)
     #expect(chart.rangeChart == joined, "a fresh newest page dropped the pages read before it")
+  }
+
+  @Test("On a recorded day a range is the page that ends on that day, never the latest one")
+  func rangeOfARecordedDay() async throws {
+    let past = try Self.rangePage([Self.olderStart], before: Self.newestBefore, nextBefore: Self.olderBefore)
+    RouteProtocol.routes.withLock { $0.olderCharts[Self.newestBefore] = past }
+    let chart = ChartModel()
+    let day = try WireDate("2026-11-15")
+    await chart.loadRange(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays, through: day)
+    #expect(RouteProtocol.routes.withLock { $0.befores } == [Self.newestBefore])
+    let start = try WireTime(Self.olderStart).date
+    #expect(chart.rangeChart?.bars.map(\.start.date) == [start])
   }
 
   @Test("A read for another symbol, interval or range than the one shown asks nothing and changes nothing")

@@ -4,7 +4,8 @@ import Observation
 /// What is open over a screen: the day calendar, the Symbols screen with its search, a closed
 /// trade. The iPhone screens and the Mac screens are two sets of views, and folding or unfolding a
 /// Duo (or resizing an iPad window) puts one in the other's place; both read this one, so what was
-/// open stays open.
+/// open stays open. It also keeps the period of the chart shown last, so the other layout's chart
+/// opens on it.
 @MainActor
 @Observable
 public final class OpenPlaces {
@@ -41,11 +42,25 @@ public final class OpenPlaces {
   public var symbolsSearch = ""
   /// The closed trade the person opened; nil: none.
   public var trade: TradeKey?
+  /// The period of the chart shown last; nil before the first one.
+  public private(set) var chartPeriod: ChartPeriod?
 
   public init() {}
 
   /// Whether `layout` is the one shown: only its views may close what is open.
   public func isShown(_ layout: Layout) -> Bool { self.layout == layout }
+
+  /// The period a chart that comes on screen with `own` shows: the one shown last, in either
+  /// layout; its own when it is the first.
+  public func chartOpens(with own: ChartPeriod?) -> ChartPeriod? {
+    if chartPeriod == nil { chartPeriod = own }
+    return chartPeriod
+  }
+
+  /// The chart on screen shows `period` now.
+  public func chartShows(_ period: ChartPeriod?) {
+    if let period { chartPeriod = period }
+  }
 
   /// Whether `layout` puts its calendar up now: only once the other one's has gone. A sheet asked
   /// for while another presentation still goes away is never shown, and says so to nobody.

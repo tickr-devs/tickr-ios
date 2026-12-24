@@ -156,7 +156,8 @@ extension Container {
     self { OpenPlaces() }.cached
   }
 
-  /// The latest hold card held to its end that sent nothing, for the windows' notices.
+  /// The latest press the windows' notices explain: a hold held to its end that sent nothing, or a press
+  /// a small card did not count.
   @MainActor
   public var holdRefusals: Factory<HoldRefusals> {
     self { HoldRefusals() }.cached

@@ -18,6 +18,7 @@ struct ChartTab: View {
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.dynamicTypeSize) private var typeSize
   @State private var chart = Container.shared.chartModel()
+  @State private var places = Container.shared.openPlaces()
   @State private var lines = CandleChart.Lines(kept: .standard)
   @State private var viewport = ChartViewport()
   /// The screen starts at the display's edge: no status bar above it (the folded Duo's clock
@@ -130,6 +131,11 @@ struct ChartTab: View {
     .onChange(of: chart.symbol) { _, symbol in
       if let symbol, app.selectedSymbol != symbol { app.selectedSymbol = symbol }
     }
+    // So does the period, both ways (`OpenPlaces`).
+    .onAppear {
+      if let period = places.chartOpens(with: chart.period) { chart.choose(period: period) }
+    }
+    .onChange(of: chart.period) { _, period in places.chartShows(period) }
     // The app's one shown day: another tab's pick shows here.
     .task(id: app.shownDay) {
       guard let url = app.connection.url else { return }
@@ -368,9 +374,11 @@ struct ChartTab: View {
     let takes: Bool
   }
 
-  /// Changes whenever another symbol, range or interval beyond one day is chosen.
+  /// Changes whenever another symbol, range or interval beyond one day, or another recorded day the
+  /// range ends on, is chosen.
   private var rangeKey: RangeKey {
-    RangeKey(url: app.connection.url, symbol: chart.symbol, range: chart.range, timeframe: chart.timeframe)
+    RangeKey(
+      url: app.connection.url, symbol: chart.symbol, range: chart.range, timeframe: chart.timeframe, pastDay: chart.pastDay)
   }
 
   private struct RangeKey: Hashable {
@@ -378,6 +386,7 @@ struct ChartTab: View {
     let symbol: String?
     let range: ChartRange
     let timeframe: Timeframe
+    let pastDay: WireDate?
   }
 
   /// Read the candles of a range beyond one day; while they are intraday (five sessions), read
@@ -386,7 +395,7 @@ struct ChartTab: View {
     guard chart.range != .oneDay, let url = app.connection.url else { return }
     repeat {
       await chart.loadRange(url)
-      guard chart.timeframe.isIntraday else { return }
+      guard chart.pastDay == nil, chart.timeframe.isIntraday else { return }
       try? await Task.sleep(for: .seconds(ChartModel.rangeReloadSeconds))
     } while !Task.isCancelled
   }
