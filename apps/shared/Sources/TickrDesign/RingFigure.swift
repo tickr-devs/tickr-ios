@@ -30,11 +30,11 @@ public struct RingFigure<Figure: View>: View {
   }
 
   private func sized(_ font: Font) -> some View {
-    ZStack {
-      Text(verbatim: text).font(font).hidden()
-      figure(font)
-    }
-    .fixedSize()
+    // Over the hidden end value, never beside it: a longer amount still counting down to it would
+    // hold the smaller size until it got there.
+    Text(verbatim: text).font(font).hidden()
+      .overlay { figure(font).fixedSize() }
+      .fixedSize()
   }
 }
 
