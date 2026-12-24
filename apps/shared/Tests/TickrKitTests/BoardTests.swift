@@ -130,7 +130,7 @@ import Testing
     #expect(opened.count == 2)
     #expect(opened.contains { $0.hasPrefix("EFGH") })
     let headline = Headline.make(response: response, readFailed: false)
-    #expect(headline.severity == .alarm)
+    #expect(headline.severity == .attention)
     #expect(headline.text.contains("EFGH"))
   }
 
@@ -180,7 +180,7 @@ import Testing
     response["status"] = status
     let decoded = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: response))
     let headline = Headline.make(response: decoded, readFailed: false)
-    #expect(headline.severity == .alarm)
+    #expect(headline.severity == .attention)
     #expect(!headline.text.contains(String(localized: L10n.fenceUnprotected)))
     #expect(!headline.text.hasSuffix(" "))
   }
