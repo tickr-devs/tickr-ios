@@ -87,15 +87,16 @@ struct ActiveVersionCard: View {
   private var summary: String {
     let day = model.isLive ? String(localized: L10n.Common.today) : DayText.day(model.shownDay)
     guard model.dayKnown else { return day }
-    return Self.summary(day: day, closed: model.shownTradeCount, wins: model.shownWins, losses: model.shownLosses,
+    return Self.summary(
+      closed: L10n.Lab.daySummary(day, model.shownTradeCount, model.shownWins, model.shownLosses),
       open: model.isLive ? model.positionSymbols.count : nil, beforeFees: model.shownResultBeforeFees)
   }
 
   /// "Today · 3 closed, 2 won, 1 lost · 1 open": the result counts the open positions too. Or a
   /// recorded day's "Nov 13 · 3 closed, …", which has none (`open` nil). Then "before broker fees"
   /// while the result does not count them yet.
-  static func summary(day: String, closed: Int, wins: Int, losses: Int, open: Int?, beforeFees: Bool) -> String {
-    var parts = [L10n.Lab.daySummary(day, closed, wins, losses)]
+  static func summary(closed: LocalizedStringResource, open: Int?, beforeFees: Bool) -> String {
+    var parts = [closed]
     if let open { parts.append(L10n.Overview.openCount(open)) }
     if beforeFees { parts.append(L10n.Overview.beforeFees) }
     return parts.map { String(localized: $0) }.joined(separator: Format.itemSeparator)
