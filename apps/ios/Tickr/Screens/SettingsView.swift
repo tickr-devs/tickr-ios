@@ -24,6 +24,9 @@ struct SettingsView: View {
     case connection = 1, brokerAccount, bot, demo, notifications, environment, session, preflight, jobs, system, help, about
   }
 
+  /// Where its back button goes, by name: Home on the iPhone, the section under the iPad's sheet.
+  var back = L10n.App.home
+
   @Environment(AppModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var confirmSignOut = false
@@ -46,7 +49,7 @@ struct SettingsView: View {
           BrokerAccountSection(accounts: accounts).cardRise(step: Order.brokerAccount.rawValue)
         } else if let error = model.brokerAccountsError {
           SettingsCard(BrokerAccountText.title) {
-            ReadFailureNote(BrokerAccountText.readFailed, detail: error)
+            ReadFailureNote(BrokerAccountText.readFailed, detail: error, standsAlone: true)
           }
           .cardRise(step: Order.brokerAccount.rawValue)
         }
@@ -109,7 +112,7 @@ struct SettingsView: View {
     .background(TickrBackground())
     .listSectionSpacing(Tokens.Space.m)
     .pushedScreen(L10n.Settings.title)
-    .formBar(back: L10n.App.home)
+    .formBar(back: back)
     // A copy built ahead of time (`SettingsPrewarm`) reads nothing.
     .task(id: model.connection.url) { if !prewarming { await model.followAccount() } }
     .task(id: model.connection.url) { if !prewarming { await model.followJobs() } }

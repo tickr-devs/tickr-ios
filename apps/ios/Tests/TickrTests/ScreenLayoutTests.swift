@@ -78,6 +78,11 @@ import TickrScreens
     #expect(AppTab(AppSection.risk) == .home)
     #expect(AppSection(AppTab.positions) == .overview)
   }
+
+  @Test("Settings' back button names the section its sheet covers", arguments: AppSection.allCases)
+  @MainActor func settingsGoBackToTheSection(section: AppSection) {
+    #expect(String(localized: SettingsView(over: section).back) == String(localized: section.title))
+  }
 }
 
 /// The design's pull-to-refresh ring (p-refresh v220): its arc fills with the pull and is full
@@ -243,6 +248,18 @@ import TickrScreens
     #expect(FullChartFit.heights(room: 90, panes: panes).total(panes: panes) == 90)
     // None offered on the way through a turn: still a price pane to divide by.
     #expect(FullChartFit.heights(room: 0, panes: panes).price > 0)
+  }
+
+  /// A study with too few candles says so inside its low pane, at the largest text size too.
+  @Test(arguments: [DynamicTypeSize.large, .accessibility5])
+  @MainActor func aWaitingPanesWordsStayInALowPane(size: DynamicTypeSize) throws {
+    let heights = FullChartFit.heights(room: 220, panes: 3)
+    #expect(heights.isSmall)
+    let words = CandleChart.waitingWords(
+      ChartText.macd(Studies.macdFast, Studies.macdSlow, Studies.macdSignal), oneLine: heights.isSmall)
+      .environment(\.dynamicTypeSize, size)
+    let needed = UIHostingController(rootView: words).sizeThatFits(in: CGSize(width: 480, height: 1_000))
+    #expect(needed.height > 0 && needed.height <= heights.pane)
   }
 
   @Test func theSideColumnFollowsTheScreenAsADuoUnfoldsAndFolds() {
