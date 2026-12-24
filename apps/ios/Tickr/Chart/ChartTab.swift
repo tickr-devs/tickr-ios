@@ -73,8 +73,6 @@ struct ChartTab: View {
       .scrollBounceBehavior(full ? .basedOnSize : .automatic)
       .scrollEdgeHints()
       .scrollContentBackground(.hidden)
-      // With the header scrolled away nothing else stands behind the status bar.
-      .groundUnderBar(headerScrolls)
     }
     .safeAreaInset(edge: .trailing, spacing: .zero) {
       if full {
