@@ -3740,23 +3740,6 @@
         }
       }
     },
-    "chart.options" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chart options"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opciones del gráfico"
-          }
-        }
-      }
-    },
     "chart.pane.close" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7266,13 +7249,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ was not queued: the server never received it. Send it again if you still want it."
+            "value" : "%@ was not queued. Send it again if you still want it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ no quedó en cola: el servidor no lo recibió. Envíalo otra vez si aún lo quieres."
+            "value" : "%@ no quedó en cola. Envíalo otra vez si aún lo quieres."
           }
         }
       }
@@ -7300,13 +7283,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: no answer from the server (%@). Checking whether it was queued; pressing it again cannot queue it twice."
+            "value" : "%@: not confirmed yet (%@). Checking; pressing it again cannot queue it twice."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: sin respuesta del servidor (%@). Comprobando si quedó en cola; pulsarlo de nuevo no lo pondrá en cola dos veces."
+            "value" : "%@: aún sin confirmar (%@). Comprobando; pulsarlo de nuevo no lo pondrá en cola dos veces."
           }
         }
       }
@@ -10460,23 +10443,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Más reciente"
-          }
-        }
-      }
-    },
-    "watching.sortQuoteAge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quote age"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Antigüedad"
           }
         }
       }

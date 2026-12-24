@@ -52,6 +52,9 @@ format   (apps/macos, apps/ios) Numbers are formatted only by TickrDesign (`Mone
          `// figure: <why>` on its line or the line above. The bot's own text of a money or price
          field (`fill.feesUsd?.text`, `"\\(position.lastPrice)"`) is never shown: format its
          `.value`. An L10n text never writes "USD" after an amount: the "$" comes from `Money`.
+region   (TickrKit) A number the kit writes in a text names the one number locale
+         (`.locale(Wire.numberLocale)` or `Decimal.FormatStyle(locale: Wire.numberLocale)`):
+         without it the figure follows the phone's region ("2,9 ATR" beside "22.75").
 stopsymbol  (apps/macos, apps/ios) A stop's symbols (every SF Symbol with "shield") come only
          from TickrDesign's `StopState` constants, one symbol per meaning. A shield that means
          something else is marked `// symbol: <meaning>` on its line or the line above.
@@ -581,6 +584,13 @@ NUMBER_FORMAT = re.compile(
     r"\.formatted\(\s*\.(?:number|percent|currency)\b|\bformat:\s*\.(?:number|percent|currency)\b"
     r"|\bFloatingPointFormatStyle\b|\bIntegerFormatStyle\b|\bNumberFormatter\b|\bString\(format:"
     r"|\.currency\(code:")
+# A number style of the kit, and what a `.formatted(` call that writes a number starts with
+# (nothing: the default style).
+REGION_STYLE = re.compile(
+    r"\.formatted\(|\b(?:Decimal\.FormatStyle|FloatingPointFormatStyle(?:<\w+>)?"
+    r"|IntegerFormatStyle(?:<\w+>)?)(?:\.\w+)*\(|\bNumberFormatter\b")
+REGION_NUMBER = re.compile(r"\s*(?:\)|\.(?:number|percent|currency)\b)")
+NUMBER_LOCALE = "Wire.numberLocale"
 # VoiceOver may read a number in the person's locale.
 ACCESSIBILITY_VALUE = "accessibilityValue"
 # A bare-figure formatter of `Money` (no "$"); its call text is read to the closing parenthesis.
@@ -689,6 +699,24 @@ def format_violations(path: Path) -> list[tuple[int, str]]:
         elif l10n and USD_TEXT.search(raw):
             found.append((number, raw.strip()))
         previous = raw
+    return found
+
+
+def region_violations(path: Path) -> list[tuple[int, str]]:
+    """A number of the kit written in the phone's region: a number, currency or percent style, or
+    a bare `.formatted()`, that does not name `Wire.numberLocale` in its call."""
+    if KIT_SOURCES not in path.as_posix():
+        return []
+    lines = _code_lines(path)
+    code = "\n".join(line for _, line, _ in lines)
+    found = []
+    for match in REGION_STYLE.finditer(code):
+        call = _call_text(code, match.end()) if match.group().endswith("(") else ""
+        if match.group().startswith(".formatted") and not REGION_NUMBER.match(call):
+            continue
+        if NUMBER_LOCALE not in call:
+            number, _, raw = lines[code.count("\n", 0, match.start())]
+            found.append((number, raw.strip()))
     return found
 
 
@@ -1060,6 +1088,8 @@ RULES = {
   "format": (format_violations,
       "number formatted outside TickrDesign, or money without its \"$\"; use Money.signedUSD, "
       "Money.usd, Money.price, Percent or Volume (Formatting.swift)"),
+  "region": (region_violations,
+      "a number of the kit in the phone's region; add .locale(Wire.numberLocale)"),
   "stopsymbol": (stop_symbol_violations,
       "stop symbol written by hand; use StopState's symbols, or mark another meaning `// symbol:`"),
   "scrollbars": (scrollbar_violations,

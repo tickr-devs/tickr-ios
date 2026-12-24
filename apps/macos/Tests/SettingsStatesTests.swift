@@ -51,6 +51,28 @@ struct SettingsStatesTests {
     #expect(NewEntries.of(try status { $0["bot_state"] = "stopped" }, stands: true) == .off)
   }
 
+  @Test("The Risk screen's entries: a silent bot's last status is unknown, a rest by the schedule waits")
+  func entryGate() throws {
+    let open = try status { $0["entry_block"] = NSNull() }
+    #expect(RiskEntryGate(open, stands: true, rests: false) == .allowed)
+    #expect(RiskEntryGate(open, stands: false, rests: false) == .unknown)
+    #expect(RiskEntryGate(open, stands: false, rests: true) == .waiting)
+    #expect(RiskEntryGate(nil, stands: false, rests: false) == .unknown)
+    // What needs the operator holds until a status says otherwise.
+    for stands in [true, false] {
+      #expect(RiskEntryGate(try status { $0["entry_stop"] = true }, stands: stands, rests: false) == .blocked)
+      #expect(RiskEntryGate(try status { $0["bot_state"] = "stopped" }, stands: stands, rests: false) == .blocked)
+    }
+  }
+
+  @Test("The broker check: a match counts only while both reads are of now, a mismatch until a read says otherwise")
+  func brokerVerdict() {
+    #expect(BrokerVerdict(matches: true, stands: true) == .matches)
+    #expect(BrokerVerdict(matches: true, stands: false) == .unknown)
+    #expect(BrokerVerdict(matches: false, stands: true) == .mismatch)
+    #expect(BrokerVerdict(matches: false, stands: false) == .mismatch)
+  }
+
   /// The passing morning check of `system-v1.json`, changed by `edit`.
   private func morningCheck(_ edit: (inout [String: Any]) -> Void) throws -> MorningCheckV1 {
     var object = try json("system-v1.json")
