@@ -97,6 +97,7 @@ public extension ButtonStyle where Self == HeaderLinkStyle {
 /// `CappedList`), never grows the card in place.
 public struct CardFooterLink: View {
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.isEnabled) private var enabled
   let title: Text
   let count: Int?
   let hint: Text?
@@ -164,11 +165,15 @@ public struct CardFooterLink: View {
             .frame(maxWidth: .infinity, alignment: .leading)
           }
         }
-        FooterChevronChip()
+        FooterChevronChip().opacity(dimmed)
       }
     }
     .buttonStyle(CardFooterLinkStyle())
   }
+
+  /// A disabled row dims its title, count and chip; its hint, already quiet, says why and stays
+  /// as it is, so it can still be read.
+  private var dimmed: Double { enabled ? 1 : Tokens.Opacity.disabledLink }
 
   private var titleText: some View {
     title
@@ -176,6 +181,7 @@ public struct CardFooterLink: View {
       .foregroundStyle(Palette.textPrimary)
       .multilineTextAlignment(.leading)
       .fixedSize(horizontal: false, vertical: true)
+      .opacity(dimmed)
   }
 
   @ViewBuilder private var countChip: some View {
@@ -188,6 +194,7 @@ public struct CardFooterLink: View {
         .background(Palette.surfaceSunken, in: Capsule())
         .overlay(Capsule().strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
         .fixedSize()
+        .opacity(dimmed)
     }
   }
 
@@ -248,8 +255,6 @@ struct CardFooterLinkStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      // A disabled row is dimmed (title, hint and chip alike) and does not tint under the pointer.
-      .opacity(enabled ? 1 : Tokens.Opacity.disabledLink)
       .environment(\.footerLinkHovered, hovered && enabled)
       // The card's own inset on both sides: the chip lines up with the content's trailing edge.
       .padding(.horizontal, Tokens.Space.l)
