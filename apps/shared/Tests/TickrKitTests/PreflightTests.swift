@@ -50,6 +50,17 @@ struct PreflightTests {
     #expect(results[.brokerMatches] == .unknown)
   }
 
+  @Test("A match read before the bot went silent is not a pass")
+  func silentBotMatch() throws {
+    let matching = try account("account-response-v1.json")
+    let silent = outcomes(Preflight.run(status: try response("status-response-v1.stale.json"), readFailed: false,
+      account: matching))
+    #expect(silent[.brokerMatches] == .unknown)
+    let failed = outcomes(Preflight.run(status: try response("status-response-v1.json"), readFailed: true,
+      account: matching))
+    #expect(failed[.brokerMatches] == .unknown)
+  }
+
   @Test("A stale or mismatching broker read fails the broker check")
   func brokerMismatch() throws {
     let results = outcomes(Preflight.run(status: try response("status-response-v1.json"), readFailed: false,

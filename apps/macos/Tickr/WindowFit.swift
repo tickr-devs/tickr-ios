@@ -149,8 +149,12 @@ struct ScreenRoomReader: NSViewRepresentable {
 /// (the window capped to a small display, `WindowFit`), the screen keeps its least size and
 /// scrolls; otherwise it takes the room exactly and nothing scrolls. Overview's least width is
 /// one column of cards (`OverviewView.leastSize`), so it never scrolls sideways: its cards stack.
+///
+/// A new least size comes with another screen, or with the chart taking the whole screen (then
+/// zero: it always fits its room): it starts at its top, wherever the one before was scrolled.
 struct ScreenRoomFrame: ViewModifier {
   let least: CGSize
+  @State private var position = ScrollPosition(edge: .top)
 
   func body(content: Content) -> some View {
     GeometryReader { room in
@@ -161,7 +165,11 @@ struct ScreenRoomFrame: ViewModifier {
           .frame(width: max(room.size.width, least.width), height: max(room.size.height, least.height),
             alignment: .topLeading)
       }
-      .scrollEdgeHints()
+      // The chevron's strip only where the screen is taller than its room and really scrolls. One
+      // that fits is exactly as tall as its room: the strip's height taken from it would leave more
+      // below, which keeps the strip.
+      .scrollEdgeHints(position: $position, strip: least.height > room.size.height)
+      .onChange(of: least) { position.scrollTo(edge: .top) }
       // A screen that fits its room neither scrolls nor bounces here.
       .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
     }

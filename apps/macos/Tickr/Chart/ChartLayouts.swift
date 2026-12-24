@@ -14,7 +14,8 @@ import TickrDesign
 /// which clipped the time axis.
 ///
 /// On the whole screen (`fills`) the stack takes the height it is offered: the price pane has no
-/// largest height.
+/// largest height, and no least one either, since nothing scrolls there: with every study on, a
+/// short screen gives it less, never the row under the chart.
 struct PaneStack: Layout {
   var fills = false
 
@@ -22,13 +23,15 @@ struct PaneStack: Layout {
   /// panes under it.
   static func priceHeight(available: CGFloat, studies: Int, fills: Bool = false) -> CGFloat {
     let rest = available - CGFloat(studies) * Tokens.Chart.studyPaneHeight - Tokens.Chart.timeAxisHeight
-    return min(max(rest, Tokens.Chart.priceMinHeight), fills ? .infinity : Tokens.Chart.priceMaxHeight)
+    if fills { return max(rest, Tokens.Chart.studyPaneHeight) }
+    return min(max(rest, Tokens.Chart.priceMinHeight), Tokens.Chart.priceMaxHeight)
   }
 
   /// The stack's whole height: the price pane, the study panes and the time axis.
   static func height(available: CGFloat?, studies: Int, fills: Bool = false) -> CGFloat {
     // Without an offer there is nothing to fill: the usual largest height.
-    let price = priceHeight(available: available ?? .infinity, studies: studies, fills: fills && available?.isFinite == true)
+    let offered = available?.isFinite == true
+    let price = priceHeight(available: available ?? .infinity, studies: studies, fills: fills && offered)
     return price + CGFloat(studies) * Tokens.Chart.studyPaneHeight + Tokens.Chart.timeAxisHeight
   }
 

@@ -170,13 +170,15 @@ struct ChartView: View {
         status: {
           HStack(spacing: Tokens.Space.s) {
             // The bar that shows the link's state is away.
-            ConnectionStatus(compact: true)
+            ConnectionStatus()
             // Nothing on screen is live while the link is down or no candle is drawn.
             if model.isLive, plot != nil, model.connectionState.failure == nil {
               FullChartLive(event: chart.newestBar, botClockOffset: model.botClockOffset)
             }
           }
         })
+        // In a window the system's window buttons stand in this corner once the bar is away.
+        .containerCornerOffset(.leading, sizeToFit: true)
       FullChartRule()
       HStack(spacing: .zero) {
         content
