@@ -58,8 +58,7 @@ def read(path: str):
     return json.loads(gh(f"repos/{os.environ['GH_REPO']}/{path}"))
 
 
-def no_machine(run: str, attempt: str, event: str) -> bool:
-    jobs = read(f"actions/runs/{run}/attempts/{attempt}/jobs?per_page=100")["jobs"]
+def no_machine(jobs: list[dict], event: str) -> bool:
     waiting = jobs_without_machine(jobs, event)
     # GitHub's own note tells this from a job that somebody stopped while it waited.
     return bool(waiting) and all(
@@ -78,14 +77,18 @@ def covers(event: str, newer: str) -> bool:
 
 
 def decision(run: str, workflow: str) -> str:
-    """`covered`: a newer run builds main; `wait`: not known yet, or the queue is busy; `ask`."""
+    """`covered`: a newer run builds main, or waits for a machine itself; `wait`: not known yet, or the queue is busy; `ask`."""
     own = read(f"actions/runs/{run}")
     runs = read(f"actions/workflows/{workflow}/runs?branch=main&per_page=100")["workflow_runs"]
     newer = [other for other in runs
              if other["run_number"] > own["run_number"] and other["event"] in MAIN_EVENTS]
-    if any(builds(read(f"actions/runs/{other['id']}/jobs?per_page=100")["jobs"])
-           for other in newer if covers(own["event"], other["event"])):
-        return "covered"
+    for other in newer:
+        if not covers(own["event"], other["event"]):
+            continue
+        jobs = read(f"actions/runs/{other['id']}/jobs?per_page=100")["jobs"]
+        # One that got no machine either is asked for, or reported, on its own.
+        if builds(jobs) or (other["status"] == "completed" and no_machine(jobs, other["event"])):
+            return "covered"
     # A run that has not ended may still get its macOS job; a run started again now would take its
     # place among those waiting.
     if any(other["status"] != "completed" for other in newer):
@@ -116,7 +119,8 @@ def main() -> None:
     run = os.environ["RUN_ID"]
     if sys.argv[1] == "look":
         attempt = os.environ["ATTEMPT"]
-        print(f"no-machine={answer(no_machine(run, attempt, os.environ['EVENT']))}")
+        jobs = read(f"actions/runs/{run}/attempts/{attempt}/jobs?per_page=100")["jobs"]
+        print(f"no-machine={answer(no_machine(jobs, os.environ['EVENT']))}")
         print(f"last={answer(int(attempt) >= MOST_REQUESTS)}")
     elif sys.argv[1] == "main":
         print(f"ask={answer(ask_on_main(run, os.environ['WORKFLOW_ID']))}")

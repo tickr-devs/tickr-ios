@@ -48,18 +48,17 @@ def test_jobs_without_a_machine(jobs, event, waited):
 
 @pytest.mark.parametrize(("notes", "answer"), [([NOTE], True), (["Canceled by a person"], False), ([], False)])
 def test_only_githubs_own_note_counts(monkeypatch, notes, answer):
-    answers = {
-        "actions/runs/7/attempts/2/jobs?per_page=100": {"jobs": [job("cancelled", number=5)]},
-        "check-runs/5/annotations": [{"message": note} for note in notes],
-    }
+    answers = {"check-runs/5/annotations": [{"message": note} for note in notes]}
     monkeypatch.setattr(no_machine, "read", answers.__getitem__)
-    assert no_machine.no_machine("7", "2", "schedule") is answer
+    assert no_machine.no_machine([job("cancelled", number=5)], "schedule") is answer
 
 
 def github(monkeypatch, newer=(), queue=(), event="push"):
     """Run 7 (number 10) of workflow 3; `newer`: (status, event, jobs) of the runs after it."""
+    # GitHub's note is on the macOS job 1; job 2 was stopped by somebody.
+    notes = {"check-runs/1/annotations": [{"message": NOTE}], "check-runs/2/annotations": []}
     runs = [{"id": 7, "run_number": 10, "event": event, "status": "completed"}]
-    answers = {"actions/runs/7": runs[0], "git/matching-refs/heads/gh-readonly-queue": list(queue)}
+    answers = {**notes, "actions/runs/7": runs[0], "git/matching-refs/heads/gh-readonly-queue": list(queue)}
     for number, (status, event, jobs) in enumerate(newer, start=11):
         runs.append({"id": number, "run_number": number, "event": event, "status": status})
         answers[f"actions/runs/{number}/jobs?per_page=100"] = {"jobs": jobs}
@@ -80,7 +79,9 @@ def github(monkeypatch, newer=(), queue=(), event="push"):
         ([("in_progress", "push", [linux(None)])], [], "wait"),
         # It built nothing: the merge left the app alone, or the run was stopped.
         ([("completed", "push", [linux("success"), job("skipped")])], [], "ask"),
-        ([("completed", "push", [job("cancelled")])], [], "ask"),
+        ([("completed", "push", [job("cancelled", number=2)])], [], "ask"),
+        # It got no machine either, so it is the one to start again.
+        ([("completed", "push", [job("cancelled")])], [], "covered"),
         # A pull request from a branch named main says nothing about main.
         ([("in_progress", "pull_request", [job(None)])], [], "ask"),
     ],
@@ -134,7 +135,9 @@ def test_a_busy_day_does_not_go_without_the_run(monkeypatch):
 
 @pytest.mark.parametrize(("attempt", "last"), [(1, "false"), (no_machine.MOST_REQUESTS, "true")])
 def test_the_last_request(monkeypatch, capsys, attempt, last):
-    monkeypatch.setattr(no_machine, "no_machine", lambda run, number, event: True)
+    answers = {f"actions/runs/7/attempts/{attempt}/jobs?per_page=100": {"jobs": [job("cancelled")]},
+               "check-runs/1/annotations": [{"message": NOTE}]}
+    monkeypatch.setattr(no_machine, "read", answers.__getitem__)
     monkeypatch.setattr(no_machine.sys, "argv", ["no_machine.py", "look"])
     for name, value in {"RUN_ID": "7", "ATTEMPT": str(attempt), "EVENT": "push"}.items():
         monkeypatch.setenv(name, value)

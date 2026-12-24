@@ -8,6 +8,9 @@ name: ci-alert
 #
 # A run that GitHub gave no macOS machine tested nothing, so it is no failure: mac-machine.yml starts it
 # again. Only when it has asked for the last time is an issue opened, under a title of its own.
+#
+# Each run of mac-machine is about another run or pull request, so one that passes says nothing about one
+# that failed: its issue is closed by a person.
 on:
   workflow_run:
     workflows: [swift-rules, macos-app, ios-app, ui-tests, layout-sweep, release, nightly-gives-way, mac-machine]
@@ -24,7 +27,9 @@ jobs:
       ${{ github.event.workflow_run.head_branch == 'main'
       && github.event.workflow_run.event != 'pull_request'
       && contains(fromJSON('["failure", "timed_out", "startup_failure", "cancelled", "success"]'),
-      github.event.workflow_run.conclusion) }}
+      github.event.workflow_run.conclusion)
+      && (github.event.workflow_run.name != 'mac-machine'
+      || github.event.workflow_run.conclusion != 'success') }}
     # One report at a time per workflow, so two runs finishing together cannot open two issues. On the
     # job, not the workflow: a run that reports nothing must not take the place of a waiting report.
     concurrency:
@@ -46,8 +51,10 @@ jobs:
       COMMIT: ${{ github.event.workflow_run.head_sha }}
       RUN_URL: ${{ github.event.workflow_run.html_url }}
     steps:
+      # Without the script or its answer the run is reported as failed.
       - uses: actions/checkout@v7
         if: github.event.workflow_run.conclusion != 'success'
+        continue-on-error: true
         with:
           ref: main
           sparse-checkout: .github/scripts
@@ -55,7 +62,6 @@ jobs:
       - name: Did GitHub give the macOS job no machine
         id: look
         if: github.event.workflow_run.conclusion != 'success'
-        # Without an answer the run is reported as failed.
         continue-on-error: true
         shell: bash
         env:
@@ -97,12 +103,14 @@ jobs:
             echo "stopped, not failed"
             exit 0
           fi
+          closed="closed by the next passing run of this workflow on main"
+          if [ "$WORKFLOW" = mac-machine ]; then closed="to be closed by hand"; fi
           number=$(issue "$title")
           body="\`$WORKFLOW\` $what on main (trigger: \`$TRIGGER\`, commit $COMMIT).
 
           Run: $RUN_URL
 
-          Opened by .github/workflows/ci-alert.yml; closed by the next passing run of this workflow on main."
+          Opened by .github/workflows/ci-alert.yml; $closed."
           if [ -n "$number" ]; then
             gh issue comment "$number" --body "$body"
           else
