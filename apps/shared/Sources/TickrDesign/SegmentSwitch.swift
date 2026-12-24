@@ -29,11 +29,16 @@ public struct SegmentSwitch<Value: Hashable>: View {
     let glyph: DesignGlyph?
     /// Cannot be picked here: a lock before the title and a dashed edge.
     let locked: Bool
+    /// A dot in this tone before the title (the trading modes); none while locked.
+    let dot: Tone?
 
-    public init(_ value: Value, title: Text, glyph: DesignGlyph? = nil, locked: Bool = false) {
+    public init(
+      _ value: Value, title: Text, glyph: DesignGlyph? = nil, locked: Bool = false, dot: Tone? = nil
+    ) {
       self.value = value
       self.title = title
       self.glyph = glyph
+      self.dot = dot
       self.locked = locked
     }
   }
@@ -160,6 +165,9 @@ public struct SegmentSwitch<Value: Hashable>: View {
     return HStack(spacing: SegmentSwitchLook.glyphGap) {
       if locked {
         Image(systemName: SegmentSwitchLook.lockSymbol)
+      } else if let dot = option.dot {
+        Circle().fill(dot.fill).frame(width: Tokens.Size.dotSmall, height: Tokens.Size.dotSmall)
+          .accessibilityHidden(true)
       }
       if let glyph = option.glyph {
         DesignGlyphView(glyph, side: SegmentSwitchLook.glyph)

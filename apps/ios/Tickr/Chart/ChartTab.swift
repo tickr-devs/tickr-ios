@@ -18,6 +18,7 @@ struct ChartTab: View {
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.dynamicTypeSize) private var typeSize
   @State private var chart = Container.shared.chartModel()
+  @State private var places = Container.shared.openPlaces()
   @State private var lines = CandleChart.Lines(kept: .standard)
   @State private var viewport = ChartViewport()
   /// The screen starts at the display's edge: no status bar above it (the folded Duo's clock
@@ -132,6 +133,11 @@ struct ChartTab: View {
     .onChange(of: chart.symbol) { _, symbol in
       if let symbol, app.selectedSymbol != symbol { app.selectedSymbol = symbol }
     }
+    // So does the period, both ways (`OpenPlaces`).
+    .onAppear {
+      if let period = places.chartOpens(with: chart.period) { chart.choose(period: period) }
+    }
+    .onChange(of: chart.period) { _, period in places.chartShows(period) }
     // The app's one shown day: another tab's pick shows here.
     .task(id: app.shownDay) {
       guard let url = app.connection.url else { return }

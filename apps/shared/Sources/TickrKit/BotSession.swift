@@ -68,9 +68,12 @@ public struct BotTokens: Codable, Hashable, Sendable {
   /// What restores the key the refresh token is bound to (`DeviceKey.stored`); nil when the bot
   /// replaces the token at each renewal. Kept with the token, so neither is ever without the other.
   public let deviceKey: Data?
+  /// The Face ID or Touch ID key the bot registered for this sign-in; nil when it has none.
+  public let stepUp: StepUpKey?
 
   /// `key` is the one this device proved; it is kept only when the bot bound the token to it.
-  public init(_ answer: SessionV1, receivedAt now: Date, key: Data? = nil) {
+  public init(_ answer: SessionV1, receivedAt now: Date, key: Data? = nil, stepUp: StepUpKey? = nil) {
+    self.stepUp = stepUp
     deviceKey = answer.refreshBound == true ? key : nil
     accessToken = answer.accessToken
     accessExpiresAt = now.addingTimeInterval(TimeInterval(answer.accessExpiresIn))
@@ -171,6 +174,9 @@ public actor BotSession {
   /// Whether a sign-in is kept (it may still have run out; `accessToken` says).
   public var isSignedIn: Bool { current() != nil }
 
+  /// The key that signs a live trading confirmation for this sign-in, if it has one.
+  public func stepUpKey() -> StepUpKey? { current()?.stepUp }
+
   /// The access token for the next request, renewed first when it has run out.
   public func accessToken() async throws -> String {
     guard let held = current() else { throw BotSessionError.signInAgain }
@@ -199,11 +205,13 @@ public actor BotSession {
   /// the Keychain did not keep it: then the pair is dropped and the bot is asked to sign the device
   /// out (once, never resent), so the bot lists no device this app does not hold.
   @discardableResult
-  public func signedIn(_ answer: SessionV1, key: Data? = nil) async -> Bool {
+  public func signedIn(_ answer: SessionV1, key: Data? = nil, stepUp: StepUpKey? = nil) async -> Bool {
     generation += 1
     renewing = nil
     renewWait = nil
-    if store(BotTokens(answer, receivedAt: now(), key: key)) { return true }
+    // A key the bot does not say it holds signs nothing the bot would take.
+    let registered = answer.stepUpKey == true ? stepUp : nil
+    if store(BotTokens(answer, receivedAt: now(), key: key, stepUp: registered)) { return true }
     forget()
     try? await APIClient(baseURL: BotAddress.url, token: answer.accessToken, transport: transport).signOut()
     return false
@@ -277,7 +285,8 @@ public actor BotSession {
       throw BotSessionError.signInAgain
     }
     renewWait = nil
-    let renewed = BotTokens(answer, receivedAt: now(), key: held.deviceKey)
+    let renewed = BotTokens(answer, receivedAt: now(), key: held.deviceKey,
+      stepUp: answer.stepUpKey == false ? nil : held.stepUp)
     // A bound refresh token is the one the Keychain already holds, so a failed write loses nothing.
     if !store(renewed), renewed.deviceKey == nil {
       // The Keychain may still hold the refresh token the bot just retired: presented after the

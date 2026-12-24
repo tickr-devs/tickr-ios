@@ -81,7 +81,7 @@ struct RootView: View {
   /// leaves it.
   static let screenMinWidth: CGFloat = TradesView.leastScreenWidth
   /// The height is the tallest any screen needs at its least: the Chart with every study pane
-  /// (`ChartView.leastHeight`). Overview, Trades & days, Risk & account and Strategy lab scroll as
+  /// (`ChartView.leastHeight`). Overview, Trades & days, Risk & balance and Strategy lab scroll as
   /// a whole, their card rows at least as tall as their cards, so none of their cards scrolls
   /// inside; the sidebar's rows and bot card need far less (about 360 points).
   static let screenMinHeight: CGFloat = ChartView.leastHeight
@@ -95,6 +95,9 @@ struct RootView: View {
   /// In a window narrow enough for the icon rail, the sidebar button shows the full sidebar
   /// instead, until it is pressed again.
   @State private var railExpanded = false
+  #if os(macOS)
+  @Environment(\.openSettings) private var openSettings
+  #endif
 
   /// The first-run tour: its day tip shows the day controls in Overview's header, as a narrow
   /// window does, since a tip can light only what the window's content draws, not the title bar.
@@ -155,6 +158,13 @@ struct RootView: View {
     // The window's bot command questions (Overview's Safety card), on the view that lives as long
     // as the window: never on the card, which a layout change or a section switch rebuilds.
     .botCommandQuestions(in: .window)
+    #if os(macOS)
+    // The sidebar's foot and the headline name the page they open, whatever page was shown.
+    .environment(\.openAppSettings, OpenAppSettingsAction { tab in
+      model.settingsTabRequest = tab
+      openSettings()
+    })
+    #endif
   }
 
   /// The shown screen (`ScreenColumn`).
@@ -162,7 +172,7 @@ struct RootView: View {
 }
 
 /// The shown section's screen under the event strip and the connection banner, with the
-/// unattended banner and the command toast over it: the Mac window's detail column, and the
+/// positions' alarm and the command toast over it: the Mac window's detail column, and the
 /// iPad's (`RegularScreens`).
 struct ScreenColumn: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -188,7 +198,7 @@ struct ScreenColumn: View {
       VStack(spacing: 0) {
         if section != .overview && !full { EventStrip() }
         // Over the whole-screen chart the banner would cover its top line and the ×.
-        if full { unattendedBanner.padding(.leading, windowButtonsWidth) }
+        if full { positionsAlarm.padding(.leading, windowButtonsWidth) }
         // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
         // section keeps its last known data, dimmed while the link is down (board PSockConn,
         // variant D).
@@ -214,7 +224,7 @@ struct ScreenColumn: View {
           .id(section)
       }
       if !full {
-        unattendedBanner
+        positionsAlarm
           .frame(maxHeight: .infinity, alignment: .top)
       }
       // A refused hold's notice over the command toast, at the bottom centre (the iPad's comes
@@ -243,7 +253,7 @@ struct ScreenColumn: View {
     #endif
     .animation(Tokens.Motion.standard, value: model.toast)
     .animation(Tokens.Motion.standard, value: model.soldNotice)
-    .animation(Tokens.Motion.standard, value: model.unattendedPositions)
+    .animation(Tokens.Motion.standard, value: model.screenAlarm)
     .animation(Tokens.Motion.standard, value: model.connectionState)
     #if os(macOS)
     // The tour's Settings tips open the Settings window; it closes itself after them. The iPad's
@@ -267,11 +277,10 @@ struct ScreenColumn: View {
     .hintHost()
   }
 
-  /// The open positions no running bot watches. On Overview a stopped bot's have their own panel
-  /// (`StoppedPositionsPanel`).
-  @ViewBuilder private var unattendedBanner: some View {
-    if let unattended = model.unattendedPositions, unattended.reason != .stopped || model.section != .overview {
-      UnattendedBanner(unattended: unattended)
+  /// Positions no running bot watches, or one without a stop (`AppModel.screenAlarm`).
+  @ViewBuilder private var positionsAlarm: some View {
+    if let alarm = model.screenAlarm {
+      PositionsAlarm(alarm, headline: model.headline)
         .padding(Tokens.Space.l)
         .transition(.moving(from: .top, reduceMotion: reduceMotion))
     }
@@ -294,16 +303,7 @@ struct ScreenColumn: View {
       if model.symbolsTab != nil {
         SymbolsView()
       } else {
-        #if os(macOS)
         OverviewView()
-          .environment(\.openAppSettings, OpenAppSettingsAction {
-            // The headline's press asks for the card it names: General, whatever tab was shown.
-            model.settingsTabRequest = .general
-            openSettings()
-          })
-        #else
-        OverviewView()
-        #endif
       }
     case .chart: ChartView()
     case .trades: TradesView()
@@ -313,8 +313,8 @@ struct ScreenColumn: View {
   }
 }
 
-/// The sidebar as the design draws it: the "OPERATOR" label, the sections and the bot's state at
-/// the bottom, on the sidebar's own fill. Settings opens the standard way (⌘, and the app menu).
+/// The sidebar as the design draws it: the "OPERATOR" label, the sections and at
+/// the bottom the bot's state, the account and Settings (`SidebarFoot`), on the sidebar's own fill.
 struct Sidebar: View {
   @Environment(AppModel.self) private var model
   @Binding var selection: AppSection
@@ -347,7 +347,7 @@ struct Sidebar: View {
       .onMoveCommand(perform: move)
       #endif
       Spacer(minLength: 0)
-      BotStateCard()
+      SidebarFoot()
     }
     .padding(.horizontal, Tokens.Space.m)
     .padding(.vertical, Tokens.Space.l)
@@ -380,7 +380,7 @@ struct Sidebar: View {
 
 /// The sidebar as an icon rail in a narrow window (MainNarrow v110, 640-point board): each
 /// section's line icon, the selected one on the sidebar's tint, its name in the tooltip and for
-/// VoiceOver, and the bot's state as a dot at the bottom. The rows keep the sidebar's
+/// VoiceOver, and the sidebar's foot as a dot and two buttons. The rows keep the sidebar's
 /// accessibility ids, so the UI tests find them in either form.
 private struct SidebarRail: View {
   @Environment(AppModel.self) private var model
@@ -413,10 +413,7 @@ private struct SidebarRail: View {
         .background { if let screen = item.tourScreen { Color.clear.tourTarget(.tab(screen)) } }
       }
       Spacer(minLength: 0)
-      PulseDot(BotStateCard.color(model), pulsing: model.isLive, event: model.status?.botState)
-        .plainTip(BotStateCard.stateText(model))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: BotStateCard.stateText(model)))
+      SidebarRailFoot(side: Self.button)
     }
     .padding(.vertical, Tokens.Space.l)
     .frame(width: RootView.railWidth)
@@ -479,87 +476,6 @@ private struct SidebarRow: View {
     }
     .contentShape(shape)
     .onHover { hovered = $0 }
-  }
-}
-
-/// Bot state at the foot of the sidebar: a pulsing dot and the state, how long the bot has been
-/// up (GET /jobs `bot_started_at`, read again when the run changes) and the run it is in.
-private struct BotStateCard: View {
-  @Environment(AppModel.self) private var model
-
-  /// Gap between the card's lines, in points.
-  static let lineGap: CGFloat = 6
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: Self.lineGap) {
-      CardLabel(L10n.Common.bot)
-      HStack(spacing: Tokens.Space.s) {
-        PulseDot(color, pulsing: model.isLive, event: model.status?.botState)
-        Text(verbatim: stateText)
-          .font(Tokens.Typography.body.weight(.semibold))
-          .foregroundStyle(Palette.textPrimary)
-      }
-      if let started = startedAt {
-        TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
-          Text(L10n.Root.uptime(Self.uptime(since: started, now: model.botTime(context.date))))
-        }
-        .font(Tokens.Typography.callout)
-        .foregroundStyle(Palette.textTertiary)
-      }
-      // The run's id is a code for the logs, not for reading here: it stays
-      // on hover only.
-    }
-    .plainTip(model.status?.runId.map { String(localized: L10n.Root.run($0)) } ?? String())
-    .padding(Tokens.Space.m)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .tickrCard(radius: Tokens.Radius.large)
-    // The start time changes only with a new run: read it once per run.
-    .task(id: model.status?.runId) { await model.refreshJobs() }
-  }
-
-  /// When the running bot started; nil while it is not running or the time is unknown.
-  private var startedAt: Date? {
-    guard let response = model.response, let status = response.status, !response.stale,
-      status.botState == .running else { return nil }
-    return model.jobs?.botStartedAt?.date
-  }
-
-  /// "15h 54m" in the person's language: hours and minutes, never a clock reading ("15:54:21").
-  static func uptime(since start: Date, now: Date) -> String {
-    let seconds = max(0, Int(now.timeIntervalSince(start)))
-    return Duration.seconds(seconds).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow))
-  }
-
-  private var stateText: String { Self.stateText(model) }
-  private var color: Color { Self.color(model) }
-
-  /// The bot's state in words, as the card and the icon rail's dot say it.
-  static func stateText(_ model: AppModel) -> String {
-    if model.fetchError != nil { return String(localized: L10n.Root.apiUnreachable) }
-    guard let response = model.response else { return String(localized: L10n.Root.connecting) }
-    guard let status = response.status else { return String(localized: L10n.Common.unavailable) }
-    // Off by the schedule (mockup v190, page p-off): "Off · until Mon 04:00", in grey.
-    if model.isLive, let calm = model.botRun?.shortText { return calm }
-    if response.silent { return String(localized: L10n.Root.stale(status.botState.title)) }
-    return switch status.entriesHold {
-    case .paused: String(localized: L10n.Root.statePaused(status.botState.title))
-    case .stopsRefused: String(localized: L10n.Root.stateBlocked(status.botState.title))
-    case nil: status.botState.title
-    }
-  }
-
-  /// The colour of the bot's state dot.
-  static func color(_ model: AppModel) -> Color {
-    // No connection says nothing about the bot: a quiet grey, never the red of danger.
-    guard model.fetchError == nil else { return Palette.textQuaternary }
-    if model.isLive, model.botRun?.calm == true { return Palette.textQuaternary }
-    guard let response = model.response, let status = response.status, !response.silent else { return Palette.loss }
-    switch status.botState {
-    case .running: return status.entriesHold == nil ? Palette.profit : Palette.warning
-    // A state newer than the app is never read as calm or running.
-    case .starting, .stopping, .other: return Palette.warning
-    case .stopped: return Palette.textQuaternary
-    }
   }
 }
 
@@ -941,10 +857,23 @@ struct ConnectionStatus: View {
   }
 }
 
-/// Open positions with no running bot behind them: shown above every screen for as long as the
-/// status says so, since nothing closes these positions at the session's end.
-struct UnattendedBanner: View {
-  let unattended: Unattended
+/// Open positions with no running bot behind them, or one without a stop: shown above every screen
+/// for as long as the status says so.
+struct PositionsAlarm: View {
+  private let title: Text
+  private let detail: Text?
+
+  /// A missing stop is said in the words of Overview's `headline`.
+  init(_ alarm: AppModel.ScreenAlarm, headline: Headline) {
+    switch alarm {
+    case .unattended(let unattended):
+      title = Text(Self.title(unattended))
+      detail = Text(Self.detail(unattended))
+    case .missingStop:
+      title = Text(verbatim: headline.text)
+      detail = headline.detail.map { Text(verbatim: $0) }
+    }
+  }
 
   /// SF Symbol of the banner.
   static let symbol = "exclamationmark.octagon.fill"
@@ -955,9 +884,10 @@ struct UnattendedBanner: View {
         .font(Tokens.Typography.symbol)
         .foregroundStyle(Palette.loss)
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(title)
+        title
           .font(Tokens.Typography.callout.weight(.semibold))
-        Text(detail)
+          .fixedSize(horizontal: false, vertical: true)
+        detail?
           .font(Tokens.Typography.caption)
           .foregroundStyle(Palette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
@@ -970,7 +900,7 @@ struct UnattendedBanner: View {
     .accessibilityElement(children: .combine)
   }
 
-  private var title: LocalizedStringResource {
+  private static func title(_ unattended: Unattended) -> LocalizedStringResource {
     switch unattended.reason {
     case .stopped: return L10n.Bot.stoppedTitle
     case .silent: return L10n.Bot.silentTitle
@@ -978,7 +908,7 @@ struct UnattendedBanner: View {
     }
   }
 
-  private var detail: LocalizedStringResource {
+  private static func detail(_ unattended: Unattended) -> LocalizedStringResource {
     switch unattended.reason {
     case .stopped: return L10n.Bot.stoppedOpen(unattended.count)
     case .silent: return L10n.Bot.silentOpen(unattended.count)
