@@ -91,7 +91,7 @@ final class SettingsWindowUITests: XCTestCase {
   /// Most wheel scrolls tried on one pane before giving up on its end.
   static let maxScrolls = 20
   /// How far, in points, the pane's last words may sit past its frame and still count as shown
-  /// (the bottom padding and the edge fade).
+  /// (the bottom padding).
   static let edgeSlack: CGFloat = 4
 
   /// Every pane scrolls to its end with a mouse wheel: the wheel over the pane moves its content
