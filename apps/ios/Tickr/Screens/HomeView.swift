@@ -810,7 +810,7 @@ private struct PositionRow: View {
           }
           // Size, entry and fill time, as on the design: "10 sh @ 12.34", "since 10:42".
           Group {
-            Text(L10n.Home.sharesAt(position.quantity.text, Money.price(position.entryPrice.value)))
+            Text(L10n.Home.sharesAt(position.quantity.grouped, Money.price(position.entryPrice.value)))
             Text(L10n.Home.since(Format.time(position.openedAt.date)))
           }
           .font(Tokens.Typography.annotation)

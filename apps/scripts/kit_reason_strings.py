@@ -947,6 +947,11 @@ GROUPS = [
                 "Sin registrar: las decisiones no tienen hora de cotización",
             ),
             (
+                "fast_mover_rules_not_recorded",
+                "The fast mover thresholds of that day were not recorded",
+                "No se registraron los umbrales de movimientos rápidos de ese día",
+            ),
+            (
                 "yes_no_check",
                 "{rule}: a yes/no check has no measured value",
                 "{rule}: una comprobación de sí/no no tiene valor medido",
