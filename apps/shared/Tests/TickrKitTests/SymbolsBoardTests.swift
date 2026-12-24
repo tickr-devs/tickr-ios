@@ -235,6 +235,20 @@ struct SymbolsBoardTests {
     #expect(SymbolsBoard.headline(row, sold: true).caption == String(localized: L10n.symbolSold))
   }
 
+  @Test("A recorded day does not know what is held now, so none of its symbols reads Sold")
+  func recordedDayHoldsNoGuess() throws {
+    let response = try Wire.decoder().decode(StatusResponseV1.self, from: fixture("status-response-v1.json"))
+    let status = try #require(response.status)
+    #expect(SymbolsBoard.held(status, live: true) == Set(status.positions.map(\.symbol)))
+    #expect(SymbolsBoard.held(nil, live: true) == nil)
+    let recorded = SymbolsBoard.held(status, live: false)
+    #expect(recorded == nil)
+    let lines = SymbolsBoard.lines(.stage(.screeners), symbols: symbols, movers: movers, positions: recorded,
+      query: SymbolsQuery(filter: .all, search: "", order: .standard(.stage(.screeners))))
+    #expect(lines.contains { $0.row.map(SymbolsOutcome.init) == .passed })
+    #expect(!lines.contains { $0.sold })
+  }
+
   @Test("A symbol on the bot's quote stream shows its live bid and the change it makes; others the screener's")
   func livePrice() throws {
     let row = try #require(symbols.rows.first { $0.symbol == "ABCD" })

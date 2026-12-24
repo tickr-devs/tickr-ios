@@ -152,10 +152,7 @@ struct SymbolsView: View {
 
   // MARK: table
 
-  /// The symbols held now, none on a recorded day; nil while the bot's status is not read.
-  private var held: Set<String>? {
-    model.isLive && model.status == nil ? nil : Set(model.positionSymbols)
-  }
+  private var held: Set<String>? { SymbolsBoard.held(model.status, live: model.isLive) }
 
   private var lines: [SymbolsLine] {
     SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: held,
@@ -229,7 +226,10 @@ struct SymbolsView: View {
         // Fast movers: the flagged symbols, and apart from them the open positions and waiting
         // symbols pinned on top, so the tab's count and this line agree.
         let pinned = tab == .fastMovers ? shown.filter { $0.mover == nil }.count : 0
-        Text(pinned > 0 ? L10n.Symbols.showingMovers(shown.count - pinned, pinned) : L10n.Symbols.showingAll(shown.count))
+        if !shown.isEmpty {
+          Text(pinned > 0 ? L10n.Symbols.showingMovers(shown.count - pinned, pinned)
+            : L10n.Symbols.showingAll(shown.count))
+        }
         Spacer(minLength: 0)
         Text(SymbolsText.sortHint)
       }

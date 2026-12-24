@@ -222,8 +222,6 @@ extension CommandPress {
   public var busyTitle: LocalizedStringResource {
     switch self {
     case .start: InFlightText.startBot
-    // Close all is the emergency command: its pause and cancel are quick, the closing is what shows.
-    case .command(.emergency): OperatorCommand.flatten.inFlightTitle
     case .command(let command): command.inFlightTitle
     }
   }

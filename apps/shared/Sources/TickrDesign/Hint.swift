@@ -167,10 +167,11 @@ struct HintBubble: View {
       .fixedSize(horizontal: false, vertical: true)
       .padding(.horizontal, Tokens.Space.m)
       .padding(.vertical, Tokens.Space.s)
-      .background(Palette.surface, in: shape)
+      // The shape casts the shadow: on the bubble itself its words would cast one too.
+      .background(shape.fill(Palette.surface)
+        .shadow(color: Palette.shadow.opacity(Tokens.Opacity.faint), radius: Tokens.Size.shadowRadius,
+          y: Tokens.Space.xxs))
       .overlay(shape.strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin))
-      .shadow(color: Palette.shadow.opacity(Tokens.Opacity.faint), radius: Tokens.Size.shadowRadius,
-        y: Tokens.Space.xxs)
   }
 }
 

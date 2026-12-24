@@ -122,8 +122,9 @@ private struct RoomCard: View {
           RiskFact(.reservations, RiskRoomText.reservations, value: RiskFormat.amount(reservations),
             color: reservations.map { Tone.amount($0, .warning).text } ?? Palette.textQuaternary),
           RiskFact(.positions, RiskRoomText.positions,
-            value: String(localized: L10n.Risk.positionsOf(status.positions.count, risk.maxOpenPositions))),
-          .records(RecordsAgreement(fences: status.fences, latest: model.isLive ? model.flow?.reconcile : nil)),
+            value: Slots.withPending(
+              String(localized: L10n.Risk.positionsOf(Slots.used(status), risk.maxOpenPositions)), status)),
+          .records(RecordsAgreement(fences: status.fences, latest: model.isLive && model.isFresh ? model.flow?.reconcile : nil)),
         ], sizing: nil, roomNote: RiskRoomText.roomNote(status))
       } else {
         RiskLine(label: L10n.Risk.room, value: RiskFormat.amount(status.dailyRoomUsd?.value))
@@ -208,9 +209,11 @@ private struct AccountCard: View {
           ForEach(account.positions, id: \.self) { positionRow($0) }
         }
         // The day's fills, latest first, in their sheet: the list grows all day.
-        FooterDetail(L10n.Risk.fillsToday, summary: String(account.fills.count), endsCard: false) {
+        let fillsCount = account.fillsRead ? String(account.fills.count) : Format.missing
+        FooterDetail(L10n.Risk.fillsToday, summary: fillsCount, endsCard: false) {
           if account.fills.isEmpty {
-            none
+            // Not read yet is not none.
+            nothing(account.fillsRead ? Text(L10n.Risk.none) : Text(verbatim: Format.missing))
           }
           ForEach(account.fillsLatestFirst, id: \.self) { fillRow($0) }
         }
@@ -241,8 +244,10 @@ private struct AccountCard: View {
       value: [price, fees].joined(separator: Format.separator), color: Palette.textPrimary)
   }
 
-  private var none: some View {
-    Text(L10n.Risk.none)
+  private var none: some View { nothing(Text(L10n.Risk.none)) }
+
+  private func nothing(_ words: Text) -> some View {
+    words
       .font(Tokens.Typography.callout)
       .foregroundStyle(Palette.textQuaternary)
   }

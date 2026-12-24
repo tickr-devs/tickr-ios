@@ -272,10 +272,7 @@ struct SymbolsView: View {
 
   // MARK: list
 
-  /// The symbols held now, none on a recorded day; nil while the bot's status is not read.
-  private var positions: Set<String>? {
-    model.isLive ? model.status.map { Set($0.positions.map(\.symbol)) } : []
-  }
+  private var positions: Set<String>? { SymbolsBoard.held(model.status, live: model.isLive) }
 
   private var lines: [SymbolsLine] {
     SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: positions,
@@ -324,12 +321,14 @@ struct SymbolsView: View {
       }
       // One list per tab: rows of one tab never stay on screen under another tab's layout.
       .id(tab)
-      Text(L10n.Symbols.showingAll(shown.count))
-        .font(Tokens.Typography.captionMono)
-        .foregroundStyle(Palette.textQuaternary)
-        .padding(Tokens.Space.l)
-        .frame(maxWidth: .infinity, alignment: .center)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
+      if !shown.isEmpty {
+        Text(L10n.Symbols.showingAll(shown.count))
+          .font(Tokens.Typography.captionMono)
+          .foregroundStyle(Palette.textQuaternary)
+          .padding(Tokens.Space.l)
+          .frame(maxWidth: .infinity, alignment: .center)
+          .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
+      }
     }
     .tickrCard()
     .loadsInPlace(!loading)

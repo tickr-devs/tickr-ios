@@ -48,6 +48,13 @@ public enum CommandCardText {
     LocalizedStringResource("kit.card.stopLine", defaultValue: "Positions stay at the broker with their stops",
       bundle: L10n.bundle)
   }
+  /// Under Stop the bot while positions are open: the hold only asks what happens to them (`StopText`).
+  public static func stopAsksLine(_ count: Int) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.stopAsksLine", defaultValue: "Next you choose what happens to \(count) positions",
+      bundle: L10n.bundle)
+  }
+  /// The line under Stop the bot: what its hold does with `count` positions open.
+  public static func stopLine(open count: Int) -> LocalizedStringResource { count > 0 ? stopAsksLine(count) : stopLine }
   public static var cancelDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.cancelDone", defaultValue: "Order cancelled", bundle: L10n.bundle)
   }
@@ -125,6 +132,11 @@ public enum CommandCardText {
   /// A start whose bot is up and not trading yet.
   public static var recovering: LocalizedStringResource {
     LocalizedStringResource("kit.card.recovering", defaultValue: "Reading positions at the broker", bundle: L10n.bundle)
+  }
+  /// Beside commands that rest because the bot is silent.
+  public static var offWhileUntrusted: LocalizedStringResource {
+    LocalizedStringResource("kit.card.offWhileUntrusted",
+      defaultValue: "Commands are off while the status cannot be trusted.", bundle: L10n.bundle)
   }
   /// Causes for the notes below.
   public static var noAnswer: LocalizedStringResource {

@@ -2,6 +2,7 @@ import SwiftUI
 import Testing
 @testable import Tickr
 import TickrDesign
+import TickrKit
 import TickrScreens
 
 /// Which screens the app shows: the Mac screens on an iPad in regular width and on the unfolded
@@ -76,6 +77,11 @@ import TickrScreens
   @Test func sectionsWithoutTheirOwnTabMapToWhereTheyLive() {
     #expect(AppTab(AppSection.risk) == .home)
     #expect(AppSection(AppTab.positions) == .overview)
+  }
+
+  @Test("Settings' back button names the section its sheet covers", arguments: AppSection.allCases)
+  @MainActor func settingsGoBackToTheSection(section: AppSection) {
+    #expect(String(localized: SettingsView(over: section).back) == String(localized: section.title))
   }
 }
 
@@ -160,22 +166,48 @@ import TickrScreens
   }
 }
 
-/// The landscape chart's price pane fitted to the screen's height.
-@Suite struct LandscapeFitTests {
-  private static let minimum: CGFloat = 120
-  private static let reserve: CGFloat = 36
-
-  private static func plot(visible: CGFloat, chrome: CGFloat) -> CGFloat {
-    LandscapeFit.plot(visible: visible, chrome: chrome, reserve: reserve, minimum: minimum)
+/// The whole-screen chart fitted to the screen.
+@Suite struct FullChartFitTests {
+  @Test func thePriceTakesTheWholeRoomWithoutPanes() {
+    #expect(FullChartFit.heights(room: 250, panes: 0) == PaneHeights(price: 250))
   }
 
-  @Test func thePaneTakesTheRoomTheRestOfTheCardLeaves() {
-    // A Pro Max: 300 points between the bars, 100 of symbols and card around the pane.
-    #expect(Self.plot(visible: 300, chrome: 100) == 164)
+  @Test func thePanesKeepTheirHeightWhileTheyTakeNoMoreThanTheirShare() {
+    let heights = FullChartFit.heights(room: 400, panes: 2)
+    #expect(heights == PaneHeights(price: 256, pane: 72))
+    #expect(heights.total(panes: 2) == 400)
   }
 
-  @Test func thePaneNeverGoesUnderItsMinimum() {
-    // An iPhone 17e as measured: 257 points between the bars, 144 of chrome.
-    #expect(Self.plot(visible: 257, chrome: 144) == Self.minimum)
+  @Test(arguments: 1...5)
+  func thePriceKeepsMostOfTheRoomHoweverManyPanes(panes: Int) {
+    let heights = FullChartFit.heights(room: 250, panes: panes)
+    #expect(heights.price >= 150)
+    #expect(heights.total(panes: panes) == 250)
+  }
+
+  @Test(arguments: 0...5)
+  func thePanesNeverReachPastALittleRoom(panes: Int) {
+    #expect(FullChartFit.heights(room: 90, panes: panes).total(panes: panes) == 90)
+    // None offered on the way through a turn: still a price pane to divide by.
+    #expect(FullChartFit.heights(room: 0, panes: panes).price > 0)
+  }
+
+  /// A study with too few candles says so inside its low pane, at the largest text size too.
+  @Test(arguments: [DynamicTypeSize.large, .accessibility5])
+  @MainActor func aWaitingPanesWordsStayInALowPane(size: DynamicTypeSize) throws {
+    let heights = FullChartFit.heights(room: 220, panes: 3)
+    #expect(heights.isSmall)
+    let words = CandleChart.waitingWords(
+      ChartText.macd(Studies.macdFast, Studies.macdSlow, Studies.macdSignal), oneLine: heights.isSmall)
+      .environment(\.dynamicTypeSize, size)
+    let needed = UIHostingController(rootView: words).sizeThatFits(in: CGSize(width: 480, height: 1_000))
+    #expect(needed.height > 0 && needed.height <= heights.pane)
+  }
+
+  @Test func theSideColumnFollowsTheScreenAsADuoUnfoldsAndFolds() {
+    #expect(FullChartFit.opensSide(screenLength: 951))
+    #expect(!FullChartFit.opensSide(screenLength: ScreenLayout.foldedDuoLength))
+    // An iPhone 17e less its bars.
+    #expect(FullChartFit.opensSide(screenLength: 763))
   }
 }
