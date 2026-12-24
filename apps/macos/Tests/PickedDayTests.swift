@@ -300,4 +300,47 @@ extension AppModelTests {
     #expect(event.id == trade.tradeId && event.time == trade.closedAt.date && event.text == trade.symbol)
     #expect(event.tone == Board.exitTone(trade.exitReason, result: trade.resultUsd.value))
   }
+
+  @Test("Risk & balance is of now: a recorded day leaves it, and opening it shows today")
+  func riskIsOfToday() async throws {
+    #expect(AppSection.shown(live: true) == AppSection.allCases)
+    #expect(!AppSection.shown(live: false).contains(.risk))
+    let model = try await Self.modelWithDays()
+    model.section = .risk
+    model.selectedDay = try WireDate(Self.emptyDay)
+    #expect(model.section == .overview && !model.isLive)
+    model.section = .risk
+    #expect(model.isLive && model.section == .risk)
+  }
+
+  @Test("The event strip leaves a recorded day without trades, once that day is read")
+  func noEmptyEventStrip() async throws {
+    let model = try await Self.modelWithDays()
+    #expect(model.hasEventStrip)
+    model.selectedDay = try WireDate(Self.emptyDay)
+    // Still loading: the strip keeps its place.
+    #expect(model.shownDayState == .loading && model.hasEventStrip)
+    try await Self.waitForPick(model)
+    #expect(!model.hasEventStrip)
+    model.selectedDay = try WireDate("2026-11-15")
+    try await Self.waitForPick(model)
+    #expect(model.hasEventStrip)
+  }
+
+  @Test("Trades & days leaves out the cards a recorded day has nothing for")
+  func tradesCardsOfARecordedDay() {
+    #expect(TradesView.hidden(live: true, trades: 0, decisions: false).isEmpty)
+    #expect(TradesView.hidden(live: false, trades: 2, decisions: true).isEmpty)
+    #expect(TradesView.hidden(live: false, trades: 2, decisions: false) == [.day])
+    #expect(TradesView.hidden(live: false, trades: 0, decisions: true) == [.side])
+    #expect(TradesView.hidden(live: false, trades: 0, decisions: false) == [.side, .day])
+  }
+
+  @Test("A recorded day's rows never take a live price")
+  func noLivePriceOfARecordedDay() async throws {
+    let model = try await Self.modelWithDays()
+    model.selectedDay = try WireDate(Self.emptyDay)
+    #expect(model.shownPrice("ABCD") == nil)
+    #expect(model.shownSummary?.day.text == Self.emptyDay)
+  }
 }

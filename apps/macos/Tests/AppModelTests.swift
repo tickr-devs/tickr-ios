@@ -551,6 +551,8 @@ struct AppModelTests {
     #expect(model.screenAlarm == .unattended(stopped))
     model.section = .overview
     #expect(model.screenAlarm == nil, "its own panel says it")
+    model.selectedDay = try WireDate("2026-11-13")
+    #expect(model.screenAlarm == .unattended(stopped), "a recorded day has no such panel")
     model.section = .risk
     try await read("running", "missing")
     RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }

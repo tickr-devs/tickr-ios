@@ -34,12 +34,12 @@ struct LabView: View {
   var body: some View {
     ScrollViewReader { page in
       ScrollView {
-        CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
+        CardGrid(arrangements: Self.arrangements.map { $0.without(Set(hidden.map(\.rawValue))) }, spacing: Tokens.Space.l) {
           active
-          versions
-          replay
-          refusals
-          explain
+          card(.versions) { versions }
+          card(.replay) { replay }
+          card(.refusals) { refusals }
+          card(.explain) { explain }
         }
         .filling()
         .padding(Tokens.Space.l)
@@ -66,6 +66,18 @@ struct LabView: View {
   @Environment(AppModel.self) private var model
   /// The Explain card's symbol field has the keyboard.
   @FocusState private var typingSymbol: Bool
+
+  /// The cards a recorded day has nothing for: the versions of now and the replay over the last
+  /// sessions, and without its decisions what they explain.
+  private var hidden: Set<Slot> {
+    guard !model.isLive else { return [] }
+    return model.recorded(.decisions) ? [.versions, .replay] : [.versions, .replay, .refusals, .explain]
+  }
+
+  /// `card`, or an empty view that keeps its place in the grid's order.
+  @ViewBuilder private func card(_ slot: Slot, @ViewBuilder _ card: () -> some View) -> some View {
+    if hidden.contains(slot) { Color.clear } else { card() }
+  }
 
   private var active: some View { ActiveVersionCard().gridColumn().rise(step: Order.active.rawValue) }
   private var versions: some View { VersionsCard().gridColumn().rise(step: Order.versions.rawValue) }

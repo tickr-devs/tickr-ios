@@ -78,8 +78,7 @@ struct OverviewView: View {
       single(.flow),
       // Three columns of their own (p-cardheights): every card as tall as its content, the
       // columns ending where they end; no card stretches to a neighbour's height.
-      CardRow(columns: zip(columnWeights, [[Slot.watching, .riskRoom], [.positions, .fastMovers], [.safety, .journal]])
-        .map { CardColumn(width: .share($0), cards: $1.map(\.rawValue)) }),
+      columns(columnWeights, [[.watching, .riskRoom], [.positions, .fastMovers], [.safety, .journal]]),
     ]),
     CardArrangement(minWidth: headerBesideResultMinGridWidth,
       rows: [headerBesideResult(Tokens.Size.dayResultWidth)] + twoColumnRows),
@@ -89,6 +88,25 @@ struct OverviewView: View {
       single(.riskRoom), single(.fastMovers), single(.journal),
     ]),
   ]
+
+  /// The same grid on a recorded day, without the open positions and the bot's commands, which are
+  /// today's alone.
+  static let pastArrangements: [CardArrangement] = [
+    CardArrangement(minWidth: threeColumnsMinWidth - padding * CardArrangement.paddedEdges, rows: [
+      headerBesideResult(Tokens.Size.dayResultWidth), single(.flow),
+      columns(columnWeights, [[.watching, .riskRoom], [.fastMovers], [.journal]]),
+    ]),
+    CardArrangement(minWidth: headerBesideResultMinGridWidth,
+      rows: [headerBesideResult(Tokens.Size.dayResultWidth), single(.flow), pastPair]),
+    CardArrangement(minWidth: twoColumnsMinGridWidth,
+      rows: [single(.header), single(.result), single(.flow), pastPair]),
+    CardArrangement(minWidth: 0, rows: [
+      single(.header), single(.result), single(.flow), single(.watching), single(.riskRoom), single(.fastMovers),
+      single(.journal),
+    ]),
+  ]
+
+  private static let pastPair = columns(twoColumnWeights, [[.watching, .riskRoom], [.fastMovers, .journal]])
 
   /// Below the header and the result on the two-column board (MainNarrow v110, 1024 points).
   private static let twoColumnRows: [CardRow] = [
@@ -116,39 +134,68 @@ struct OverviewView: View {
     CardRow(columns: zip(weights, slots).map { CardColumn(width: .share($0), cards: [$1.rawValue]) })
   }
 
+  /// Columns of cards, each as tall as its own.
+  private static func columns(_ weights: [CGFloat], _ stacks: [[Slot]]) -> CardRow {
+    CardRow(columns: zip(weights, stacks).map { CardColumn(width: .share($0), cards: $1.map(\.rawValue)) })
+  }
+
   private static func single(_ slot: Slot) -> CardRow {
     CardRow(columns: [CardColumn(width: .share(1), cards: [slot.rawValue])])
   }
 
+  /// The cards the shown day has nothing for: a recorded day's open positions and commands, and
+  /// each part the bot did not record.
+  private var hidden: Set<Slot> {
+    guard !model.isLive else { return [] }
+    var slots: Set<Slot> = [.positions, .safety]
+    if !model.recorded(.screeners) { slots.insert(.flow) }
+    if model.watching?.rows.isEmpty ?? !model.recorded(.decisions) { slots.insert(.watching) }
+    if !model.recorded(.symbols) { slots.insert(.fastMovers) }
+    if !model.recorded(.events) { slots.insert(.journal) }
+    return slots
+  }
+
+  /// `card`, or while the shown day has nothing for it an empty view that keeps its place in the
+  /// grid's order (the arrangement leaves it out).
+  @ViewBuilder private func card(_ slot: Slot, @ViewBuilder _ card: () -> some View) -> some View {
+    if hidden.contains(slot) { Color.clear } else { card() }
+  }
+
   var body: some View {
+    let arrangements = (model.isLive ? Self.arrangements : Self.pastArrangements)
+      .map { $0.without(Set(hidden.map(\.rawValue))) }
     // The visible width is read in the same layout pass that places the cards (no view state),
     // never a pass behind during a resize.
     GeometryReader { viewport in
       ScrollViewReader { proxy in
         ScrollView {
-          CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
+          CardGrid(arrangements: arrangements, spacing: Tokens.Space.l) {
             Header().rise(step: Order.header.rawValue)
             DayResult().tourTarget(.dayResult).rise(step: Order.result.rawValue)
-            LiveFlowCard().tourTarget(.funnel).rise(step: Order.flow.rawValue)
-            WatchingCard().filling().rise(step: Order.watching.rawValue)
-            PositionsCard().filling().tourTarget(.position).rise(step: Order.positions.rawValue).id(PositionsCard.id)
-              .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).minY } action: { _ in
-                showSafetyFirstIfAsked(proxy)
-              }
-            SafetyCard().filling().tourTarget(.botControl).rise(step: Order.middle.rawValue).id(SafetyCard.id)
-              // Also when a card above it changes height, which moves it whether or not the page's
-              // content size changes. Its
-              // place among the cards, not on screen: measured in the scroll view's space, the
-              // scroll to the Positions card moved the Safety card, which scrolled again, a layout
-              // pass after each until AppKit aborted the app ("bot.tickr.mac crashed" in the UI
-              // tests, -[NSWindow _postWindowNeedsLayout] raising inside a layout pass).
-              .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).minY } action: { _ in
-                showSafetyFirstIfAsked(proxy)
-              }
+            card(.flow) { LiveFlowCard().tourTarget(.funnel).rise(step: Order.flow.rawValue) }
+            card(.watching) { WatchingCard().filling().rise(step: Order.watching.rawValue) }
+            card(.positions) {
+              PositionsCard().filling().tourTarget(.position).rise(step: Order.positions.rawValue).id(PositionsCard.id)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).minY } action: { _ in
+                  showSafetyFirstIfAsked(proxy)
+                }
+            }
+            card(.safety) {
+              SafetyCard().filling().tourTarget(.botControl).rise(step: Order.middle.rawValue).id(SafetyCard.id)
+                // Also when a card above it changes height, which moves it whether or not the page's
+                // content size changes. Its
+                // place among the cards, not on screen: measured in the scroll view's space, the
+                // scroll to the Positions card moved the Safety card, which scrolled again, a layout
+                // pass after each until AppKit aborted the app ("bot.tickr.mac crashed" in the UI
+                // tests, -[NSWindow _postWindowNeedsLayout] raising inside a layout pass).
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).minY } action: { _ in
+                  showSafetyFirstIfAsked(proxy)
+                }
+            }
             Group {
               RiskRoomCard().filling()
-              FastMoversCard().filling()
-              JournalCard().filling()
+              card(.fastMovers) { FastMoversCard().filling() }
+              card(.journal) { JournalCard().filling() }
             }
             .rise(step: Order.right.rawValue)
           }
@@ -428,7 +475,7 @@ private struct DayResult: View {
     // A recorded day's own trades of the owner: a plain line under the result, never a cause
     // (the header's badge opens the causes, board DayReasons look B).
     .safeAreaInset(edge: .bottom, spacing: Tokens.Space.m) {
-      if !model.isLive, let clean = model.days.first(where: { $0.day == model.shownDay })?.clean {
+      if let clean = model.shownSummary?.clean {
         OwnTradesLine(clean)
       }
     }
@@ -1035,7 +1082,7 @@ private struct PositionsCard: View {
           if let cancel { CancelEntryButton(row: cancel) }
         }
       }
-      if model.isLive, let stopped = model.stoppedPositions {
+      if let stopped = model.stoppedPositions {
         // Bot stopped with positions open (boards Main, MainNarrow): the stopped bot's last
         // knowledge of them, in place of the live position view, with Start bot.
         StoppedPositionsPanel(stopped) { OverviewStartButton() }
@@ -1416,10 +1463,8 @@ private struct EmptyPositions: View {
         Group {
           if !model.dayKnown {
             Text(L10n.Risk.entriesUnknown)
-          } else if model.isLive {
-            Text(L10n.Position.noPosition)
           } else {
-            Text(L10n.Position.recordedDay)
+            Text(L10n.Position.noPosition)
           }
         }
         .font(Tokens.Typography.title3Strong)
@@ -1429,19 +1474,14 @@ private struct EmptyPositions: View {
             Text(verbatim: ApiText.entryBlock(block))
           } else if model.waitsForSetup {
             Text(L10n.Position.waitingForSetup)
-          } else if model.isLive {
+          } else {
             // Without a status of now, or with a bot that does not run, nobody waits for a setup:
             // what the bot's state is, as the headline says it.
             if model.dayKnown { Text(verbatim: model.headline.text) }
-          } else {
-            Text(L10n.Position.closedThisDay(model.shownTradeCount))
           }
         }
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textTertiary)
-        if !model.isLive {
-          HeaderLink(L10n.Position.openTrades, systemImage: AppSection.tradesSymbol) { model.section = .trades }
-        }
       }
       Spacer()
     }
@@ -1574,18 +1614,16 @@ private struct BotSection: View {
       // says "commands off": no red line repeats it here.
       // A close-and-stop shows its steps in place of the buttons (boards Main, MainNarrow),
       // driven only by the bot's status; a refusal brings the buttons back with its cause.
-      if model.isLive, let rows = model.stopSteps {
+      if let rows = model.stopSteps {
         StopStepsSection(rows: rows)
       } else {
         BotControls()
           .grayscale(linkDown ? 1 : 0)
       }
-      if model.isLive, let refusal = model.stopRefusal {
+      if let refusal = model.stopRefusal {
         Footnote(verbatim: refusal, color: Palette.lossText)
       }
-      if !model.isLive {
-        Footnote(L10n.Safety.offWhileRecorded)
-      } else if model.saysCommandsAreOff {
+      if model.saysCommandsAreOff {
         Footnote(CommandCardText.offWhileUntrusted, color: Palette.lossText)
       }
     }
@@ -1601,7 +1639,7 @@ private struct RiskRoomCard: View {
 
   var body: some View {
     Card(model.isLive ? L10n.RiskRoom.title : L10n.RiskRoom.recordedTitle) {
-      HeaderLink(L10n.RiskRoom.details) { model.section = .risk }
+      if model.isLive { HeaderLink(L10n.RiskRoom.details) { model.section = .risk } }
     } content: {
       if !model.isLive {
         recorded
@@ -1632,26 +1670,37 @@ private struct RiskRoomCard: View {
     }
   }
 
-  /// A recorded day: its own net result against the limit and whether its records agreed, then
-  /// its last calculated size. The room left, the reservations and the positions are today's
-  /// (Details), never mixed in here.
+  /// A recorded day: its own result against the limit it traded under, whether its records agreed
+  /// with the broker, then its last calculated size.
   @ViewBuilder private var recorded: some View {
     if model.dayPending {
       Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines, leadingValue: true) }
     } else {
-      VStack(spacing: Tokens.Space.s) {
-        StatLine(L10n.RiskRoom.netResult, value: Money.signedUSD(model.shownResult), color: Palette.result(model.shownResult))
-        StatLine(L10n.RiskRoom.limit, value: model.settings.map { Money.usd($0.risk.maxDailyLossUsd.value) } ?? Format.missing)
-        let records = model.shownReconcile
-        StatLine(L10n.RiskRoom.recordsAgree, value: records.value ?? Format.missing,
-          color: records.agrees.map { $0 ? Palette.profitText : Palette.warningText } ?? Palette.textQuaternary)
-          .plainTip(records.note ?? String(localized: L10n.RiskRoom.recordsAgree))
+      RecordedRiskPanel(result: model.shownResult, limit: model.dayDocument?.maxDailyLossUsd?.value,
+        day: DayText.day(model.shownDay))
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        Text(L10n.RiskRoom.brokerRecords)
+          .font(Tokens.Typography.callout)
+          .foregroundStyle(Palette.textTertiary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        records
       }
       if let size = model.watching?.latestSize {
         EntrySizingSummary(sizing: EntrySizing(size: size, configured: nil, text: .money))
       }
-      Spacer(minLength: 0)
-      Footnote(L10n.RiskRoom.recordedNote)
+    }
+  }
+
+  /// "match", or the day's causes behind "N to check ›"; a dash with the bot's cause when nothing says.
+  @ViewBuilder private var records: some View {
+    let check = model.shownReconcile
+    if let clean = model.shownSummary?.clean, clean.verdict == .notClean {
+      NeedsLookButton(clean)
+    } else {
+      Text(verbatim: check.value ?? Format.missing)
+        .font(Tokens.Typography.calloutMono)
+        .foregroundStyle(check.agrees.map { $0 ? Palette.profitText : Palette.warningText } ?? Palette.textQuaternary)
+        .plainTip(check.note ?? String(localized: L10n.RiskRoom.brokerRecords))
     }
   }
 }

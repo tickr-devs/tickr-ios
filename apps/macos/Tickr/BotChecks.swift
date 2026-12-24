@@ -113,7 +113,7 @@ struct BotStatusLine: View {
   var body: some View {
     TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
       let now = model.botTime(context.date)
-      if model.isLive, let status = model.status {
+      if let status = model.status {
         // A bot at rest reads no broker: the age of its last read is not judged.
         let checks = BotChecks.checks(status, limits: atRest ? nil : BrokerReadAge.Limits(model.settings), now: now)
         Button { open = true } label: {
@@ -129,7 +129,7 @@ struct BotStatusLine: View {
           }
         }
       } else {
-        plain(model.isLive ? L10n.Common.unavailable : L10n.Position.recordedDay)
+        plain(L10n.Common.unavailable)
       }
     }
     .accessibilityIdentifier(Self.id)
