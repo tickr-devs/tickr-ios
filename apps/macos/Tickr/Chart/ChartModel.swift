@@ -77,6 +77,10 @@ final class ChartModel {
   /// the LIVE pill's dot pulses for (not each read, which brings the same candle most of the time).
   var newestBar: WireTime? { dayChart?.bars.last?.start ?? bars?.bars.last?.start }
 
+  /// Whether the chart may say "Live" while the bot sends fresh prices (`fresh`): only once a bar
+  /// of the shown day was read.
+  func barsAreLive(_ fresh: Bool) -> Bool { fresh && newestBar != nil }
+
   /// Whether the candles read last are `symbol`'s: another symbol's never stand under its name.
   func holds(_ symbol: String) -> Bool {
     (dayChart?.symbol ?? bars?.symbol ?? rangeChart?.symbol) == symbol

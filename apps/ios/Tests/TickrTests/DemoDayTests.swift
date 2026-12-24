@@ -392,6 +392,23 @@ struct LiveBidStub: APITransport {
     #expect(!chart.followsLive)
   }
 
+  @Test("The chart says Live only once a candle of today is drawn")
+  func liveAfterTheFirstBar() async throws {
+    let noted = try WireTime("2026-11-16T15:00:02.123Z").date
+    Container.shared.now.register { { noted } }
+    // The app's own model already runs in the test host, on the real clock.
+    let app = AppModel()
+    Container.shared.appModel.register { app }
+    let chart = ChartModel()
+    chart.symbol = Self.symbol
+    chart.choose(period: .minutes(.m5))
+    chart.selectedDay = Container.shared.appModel().today
+    #expect(chart.followsLive && !chart.barsAreLive, "Live over a chart without candles")
+    try answer(ChartAnswers.okStatus, "chart-v1.json")
+    await chart.reloadBars(Self.address)
+    #expect(chart.drawnCandles != nil && chart.barsAreLive)
+  }
+
   @Test("With a live bid the price stands at it and follows the market on every period of today")
   func liveBidOnEveryPeriod() async throws {
     let noted = try WireTime("2026-11-16T15:00:02.123Z").date
