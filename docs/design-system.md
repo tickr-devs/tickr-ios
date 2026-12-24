@@ -537,6 +537,8 @@ done by the minute (`ChartFacts`, the whole-screen chart's side column) and the 
 `DrawingLayer` (TickrDesign) draws a person's lines over the candles in `cyan`, `warning`,
 `highlight`, `orange` and `info`, in that order for new ones; `DrawingBar` takes the chart's period
 row while the tool is open. A drawing whose time is not on the chart is not drawn.
+Touches on a drawing, and every touch while a kind to draw is chosen, are the drawing's; all others
+scroll and zoom the chart. A level's price stands on the scale in the level's colour.
 
 | Token | Value | Use |
 |---|---|---|
@@ -544,6 +546,7 @@ row while the tool is open. A drawing whose time is not on the chart is not draw
 | `fill` | 0.12 | Opacity of an area's or a channel's inside |
 | `handle` / `ink` | 12 / 22 pt | A selected drawing's handle, a colour's circle in the bar |
 | `retracementDigits` | 1 | Decimals of a retracement's percent |
+| `kindColumns` | 3 | Kinds across in the narrow bar's choice |
 
 ## Components
 

@@ -157,6 +157,9 @@ struct CandleChart: View {
   var replaySlots: Int?
   /// A new bar grows in; off while a replay runs too fast for it, or stands and is moved by hand.
   var growsBars = true
+  /// The person's drawings on the symbol; handed on to their layer, never read here, so a line under
+  /// the finger does not redraw the candles.
+  let drawings: DrawingSession
   /// When the newest candle closes, while the bot's newest minutes draw it (`ChartModel`): its
   /// countdown hangs under the last price. Nil otherwise.
   var closesAt: Date?
@@ -453,6 +456,12 @@ struct CandleChart: View {
       // The marks' plates, placed apart (`ChartMarkPlates`): Swift Charts' own annotations sat
       // on top of each other ("BUY" under "ENTER" on the same candle).
       markPlates(proxy, scale)
+      GeometryReader { geometry in
+        if let plot = proxy.plotFrame.map({ geometry[$0] }), let plane = plane(proxy, scale, plot.size) {
+          DrawingLayer(session: drawings, plane: plane, scaleWidth: axisWidth)
+            .offset(x: plot.minX, y: plot.minY)
+        }
+      }
       if let start = growing, lines.kind == .candles, let candle = series.candles.last(where: { $0.start == start }) {
         GeometryReader { geometry in
           if let plot = proxy.plotFrame.map({ geometry[$0] }), let frame = growthFrame(candle, proxy) {
@@ -508,8 +517,11 @@ struct CandleChart: View {
     // A tap on a mark holds its candle, so its label and the readout say what it is
     // (the marks alone are too small to tap); any other tap lets a held candle go.
     .simultaneousGesture(SpatialTapGesture().onEnded { tap in
+      guard !drawings.isOpen else { return }
       held = markedCandle(atX: tap.location.x).map(middle)
     })
+    // While drawing, a tap beside the drawings lets the selected one go.
+    .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded { drawings.tap($0.location) })
     .chartPlotStyle { $0.background(Palette.surfaceSunken) }
     .accessibilityLabel(Text(ChartText.title))
   }
@@ -1624,6 +1636,8 @@ struct CandleChart: View {
     MagnifyGesture()
       .updating($isPinched) { _, pinched, _ in pinched = true }
       .onChanged { value in
+        // The first of the two fingers may have begun a drawing.
+        if drawings.board.isHeld { drawings.board.cancel() }
         var pinch = pinching ?? ChartPinch(from: viewport, framed: framed)
         pinch.stand(framed: framed)
         pinching = pinch
@@ -1822,6 +1836,16 @@ struct CandleChart: View {
     return GrowingCandle.Frame(left: left, right: right, high: high, open: open, close: close, low: low)
   }
 
+  /// Where the candles stand in a plot of `size`, for the drawings; nil without candles.
+  private func plane(_ proxy: ChartProxy, _ scale: PriceScale, _ size: CGSize) -> ChartPlane? {
+    let shown = visibleIndices.lowerBound
+    guard window > 0, series.candles.indices.contains(shown), times.realCandles.count == series.candles.count,
+      let middle = proxy.position(forX: middle(series.candles[shown])) else { return nil }
+    let step = size.width * series.timeframe.seconds / window
+    return ChartPlane(candles: times.realCandles, origin: middle - Double(shown) * step, step: step,
+      prices: scale.domain, size: size)
+  }
+
   /// The candles as the chosen type draws them (Heikin Ashi's own, else the candles), which also
   /// set the price scale and the high and low labels.
   private var drawnCandles: [Candle] {
@@ -1899,7 +1923,7 @@ extension CandleChart: @MainActor Equatable {
     lhs.series == rhs.series && lhs.times == rhs.times && lhs.studies == rhs.studies && lhs.atr == rhs.atr
       && lhs.trades == rhs.trades && lhs.position == rhs.position && lhs.events == rhs.events
       && lhs.lines == rhs.lines && lhs.livePrice == rhs.livePrice && lhs.viewport == rhs.viewport
-      && lhs.replaySlots == rhs.replaySlots && lhs.growsBars == rhs.growsBars
+      && lhs.replaySlots == rhs.replaySlots && lhs.growsBars == rhs.growsBars && lhs.drawings === rhs.drawings
       && lhs.closesAt == rhs.closesAt && lhs.botClockOffset == rhs.botClockOffset
       && lhs.heights == rhs.heights && lhs.framed == rhs.framed && lhs.chartWidth == rhs.chartWidth
       && (lhs.expand == nil) == (rhs.expand == nil) && (lhs.closePane == nil) == (rhs.closePane == nil)
