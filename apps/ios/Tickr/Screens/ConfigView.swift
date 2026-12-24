@@ -14,9 +14,12 @@ struct ConfigView: View {
   private enum Order: Int { case file = 1, tables }
 
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
+    let titleWraps = ScreenBarMetrics.titleWraps(pushed: true, at: typeSize)
     Form {
+      if titleWraps { FormTitle(L10n.Settings.configuration) }
       if let config = model.config {
         Section {
           Group {
@@ -78,7 +81,7 @@ struct ConfigView: View {
     .scrollEdgeFades()
     .pullRefreshRing()
     .pushedScreen(L10n.Settings.configuration)
-    .formBar(back: L10n.Settings.title)
+    .formBar(back: L10n.Settings.advanced, titleInContent: titleWraps)
     .task(id: model.connection.url) { await model.refreshConfig() }
     .refreshable { await model.refreshConfig() }
   }
