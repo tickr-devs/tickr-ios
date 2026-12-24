@@ -14541,6 +14541,1003 @@
         }
       }
     },
+    "kit.live.busyOff" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turning off live trading"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivando trading real"
+          }
+        }
+      }
+    },
+    "kit.live.busyOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turning on live trading"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activando trading real"
+          }
+        }
+      }
+    },
+    "kit.live.checkUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID or Touch ID is locked or not available now. Unlock the device again, then retry."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID o Touch ID está bloqueado o no está disponible ahora. Vuelve a desbloquear el dispositivo e inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "kit.live.confirmAgain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The limit changed again: check it, then confirm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El límite cambió otra vez: revísalo y confirma"
+          }
+        }
+      }
+    },
+    "kit.live.confirmLoss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm %@ a day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar %@ al día"
+          }
+        }
+      }
+    },
+    "kit.live.confirmOther" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm the new limits"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar los nuevos límites"
+          }
+        }
+      }
+    },
+    "kit.live.confirmPosition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm %@ a position"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar %@ por posición"
+          }
+        }
+      }
+    },
+    "kit.live.confirms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ confirms."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ confirma."
+          }
+        }
+      }
+    },
+    "kit.live.deviceLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple has to confirm once that the key for live trading is locked in this %@'s chip. That happens when you sign in."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple debe confirmar una vez que la clave del trading real está protegida en el chip de este %@. Eso ocurre cuando inicias sesión."
+          }
+        }
+      }
+    },
+    "kit.live.deviceTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm this %@ first"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero confirma este %@"
+          }
+        }
+      }
+    },
+    "kit.live.easternTime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ET"
+          }
+        }
+      }
+    },
+    "kit.live.eitherCheck" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID or Touch ID"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID o Touch ID"
+          }
+        }
+      }
+    },
+    "kit.live.elsewhereLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple confirms the key for live trading on an iPhone, an iPad, or a Mac with macOS 27 or later. Turning live trading off works here too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple confirma la clave del trading real en un iPhone, un iPad o un Mac con macOS 27 o posterior. Desactivar el trading real también funciona aquí."
+          }
+        }
+      }
+    },
+    "kit.live.elsewhereTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use your iPhone or iPad for this"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa tu iPhone o iPad para esto"
+          }
+        }
+      }
+    },
+    "kit.live.limitsChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your limits changed: check them, then hold again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus límites cambiaron: revísalos y mantén presionado de nuevo"
+          }
+        }
+      }
+    },
+    "kit.live.limitsLoss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You changed the daily loss limit to %@. Open trades keep their stops and close by the normal rules."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiaste el límite de pérdida diaria a %@. Las operaciones abiertas conservan sus stops y se cierran con las reglas normales."
+          }
+        }
+      }
+    },
+    "kit.live.limitsOther" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You changed your money limits. Open trades keep their stops and close by the normal rules."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiaste tus límites de dinero. Las operaciones abiertas conservan sus stops y se cierran con las reglas normales."
+          }
+        }
+      }
+    },
+    "kit.live.limitsPosition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You changed the largest position to %@. Open trades keep their stops and close by the normal rules."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiaste la posición máxima a %@. Las operaciones abiertas conservan sus stops y se cierran con las reglas normales."
+          }
+        }
+      }
+    },
+    "kit.live.limitsTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buying is stopped: confirm the new limit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compras detenidas: confirma el nuevo límite"
+          }
+        }
+      }
+    },
+    "kit.live.lossLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That is your daily loss limit. Your trading rules stay the same."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese es tu límite de pérdida diaria. Tus reglas de trading no cambian."
+          }
+        }
+      }
+    },
+    "kit.live.lossTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can lose up to %@ a day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes perder hasta %@ al día"
+          }
+        }
+      }
+    },
+    "kit.live.nextLaterTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New limit from the next trading day: confirm it now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo límite desde el próximo día de trading: confírmalo ahora"
+          }
+        }
+      }
+    },
+    "kit.live.nextLoss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily loss limit %1$@ from %2$@. Without your confirmation the bot buys nothing from then on."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite de pérdida diaria: %1$@, desde %2$@. Sin tu confirmación, el bot no comprará nada a partir de entonces."
+          }
+        }
+      }
+    },
+    "kit.live.nextOther" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New money limits from %@. Without your confirmation the bot buys nothing from then on."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevos límites de dinero desde %@. Sin tu confirmación, el bot no comprará nada a partir de entonces."
+          }
+        }
+      }
+    },
+    "kit.live.nextPosition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Largest position %1$@ from %2$@. Without your confirmation the bot buys nothing from then on."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posición máxima: %1$@, desde %2$@. Sin tu confirmación, el bot no comprará nada a partir de entonces."
+          }
+        }
+      }
+    },
+    "kit.live.nextTomorrowTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New limit from tomorrow: confirm it now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo límite desde mañana: confírmalo ahora"
+          }
+        }
+      }
+    },
+    "kit.live.nextTradingDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the next trading day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el próximo día de trading"
+          }
+        }
+      }
+    },
+    "kit.live.noCheckLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only a face or a finger confirms live trading. Set it up in this device's settings, or use another device. Turning live trading off works here too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo un rostro o un dedo confirma el trading real. Configúralo en los ajustes de este dispositivo o usa otro. Desactivar el trading real también funciona aquí."
+          }
+        }
+      }
+    },
+    "kit.live.noCheckTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up Face ID or Touch ID first"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero configura Face ID o Touch ID"
+          }
+        }
+      }
+    },
+    "kit.live.offExplained" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No new trades from now. The open trade closes by the normal rules, with its stop. Then the bot goes back to paper."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No new trades from now. The %lld open trades close by the normal rules, with their stops. Then the bot goes back to paper."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sin operaciones nuevas desde ahora. La operación abierta se cierra con las reglas normales, con su stop. Luego el bot vuelve al trading simulado."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sin operaciones nuevas desde ahora. Las %lld operaciones abiertas se cierran con las reglas normales, con sus stops. Luego el bot vuelve al trading simulado."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "kit.live.offExplainedFlat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new trades from now. The bot goes back to paper."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin operaciones nuevas desde ahora. El bot vuelve al trading simulado."
+          }
+        }
+      }
+    },
+    "kit.live.offExplainedUnknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new trades from now. Open trades close by the normal rules, with their stops. Then the bot goes back to paper."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin operaciones nuevas desde ahora. Las operaciones abiertas se cierran con las reglas normales, con sus stops. Luego el bot vuelve al trading simulado."
+          }
+        }
+      }
+    },
+    "kit.live.offLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new trades. Open ones close by the normal rules."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin operaciones nuevas. Las abiertas se cierran con las reglas normales."
+          }
+        }
+      }
+    },
+    "kit.live.offQuestion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off live trading?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Desactivar trading real?"
+          }
+        }
+      }
+    },
+    "kit.live.onAccount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot will trade real money on %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot operará con dinero real en %@."
+          }
+        }
+      }
+    },
+    "kit.live.onLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account %1$@. Daily loss limit %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta %1$@. Límite de pérdida diaria: %2$@."
+          }
+        }
+      }
+    },
+    "kit.live.onQuestion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on live trading?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Activar trading real?"
+          }
+        }
+      }
+    },
+    "kit.live.onTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Real money is trading"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se opera con dinero real"
+          }
+        }
+      }
+    },
+    "kit.live.passcodeCannot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ confirms. The passcode can't."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ confirma. El código no sirve."
+          }
+        }
+      }
+    },
+    "kit.live.passwordCannot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ confirms. The Mac password can't."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ confirma. La contraseña del Mac no sirve."
+          }
+        }
+      }
+    },
+    "kit.live.signIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar sesión de nuevo"
+          }
+        }
+      }
+    },
+    "kit.live.signInLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot keeps running."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot sigue funcionando."
+          }
+        }
+      }
+    },
+    "kit.live.stay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stay on paper"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir en trading simulado"
+          }
+        }
+      }
+    },
+    "kit.live.stayLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live trading will not start."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El trading real no empezará."
+          }
+        }
+      }
+    },
+    "kit.live.tomorrowAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tomorrow, %@ ET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mañana, %@ ET"
+          }
+        }
+      }
+    },
+    "kit.live.turningOff" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turning off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivando"
+          }
+        }
+      }
+    },
+    "kit.live.turningOffLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new trades. Paper trading starts once every open trade has closed by the normal rules."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin operaciones nuevas. El trading simulado empieza cuando cada operación abierta se haya cerrado con las reglas normales."
+          }
+        }
+      }
+    },
+    "kit.live.turningOffTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Turning off: %lld trade still open"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Turning off: %lld trades still open"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Desactivando: queda %lld operación abierta"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Desactivando: quedan %lld operaciones abiertas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "kit.live.turningOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turning on"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activando"
+          }
+        }
+      }
+    },
+    "kit.live.turningOnFlat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot restarts with live trading."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot se reinicia con trading real."
+          }
+        }
+      }
+    },
+    "kit.live.turningOnLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No new trades. Live trading starts once it has closed by the normal rules."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No new trades. Live trading starts once all %lld have closed by the normal rules."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sin operaciones nuevas. El trading real empieza cuando se haya cerrado con las reglas normales."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sin operaciones nuevas. El trading real empieza cuando las %lld se hayan cerrado con las reglas normales."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "kit.live.turningOnTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Turning on: %lld paper trade still open"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Turning on: %lld paper trades still open"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Activando: %lld operación simulada sigue abierta"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Activando: %lld operaciones simuladas siguen abiertas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "kit.live.turningOnUnknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new trades. Live trading starts once open trades have closed by the normal rules."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin operaciones nuevas. El trading real empieza cuando las operaciones abiertas se hayan cerrado con las reglas normales."
+          }
+        }
+      }
+    },
     "kit.model.confidence" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20727,6 +21724,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudieron leer las comprobaciones de trading real"
+          }
+        }
+      }
+    },
+    "kit.readiness.ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listo"
           }
         }
       }

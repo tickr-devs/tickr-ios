@@ -197,7 +197,7 @@ public final class AppModel {
   public private(set) var readiness: ReadinessV1?
   /// Why the checks could not be read, if they could not.
   public private(set) var readinessError: String?
-  /// The broker keys (GET /broker), read while Settings shows them.
+  /// The broker keys and live trading (GET /broker), read while Settings shows them.
   public let broker = BrokerDesk()
   /// The Settings tab a press elsewhere asked the Settings window to show (the headline's "Choose
   /// one in Settings ›" asks for General, where the broker account card is); nil once shown.
@@ -1317,7 +1317,22 @@ public final class AppModel {
     }
   }
 
-  /// Reads the broker keys until cancelled, while Settings shows them.
+  /// What Settings' trading mode card shows and does about live trading; nil from a bot that cannot
+  /// switch it.
+  var liveControl: LiveControl? {
+    guard let card = broker.card else { return nil }
+    return LiveControl(card, live: broker.live, limit: settings?.risk.maxDailyLossUsd.value,
+      open: status?.positions.count, now: botNow, device: SignInDevice.current.connectionDevice,
+      confirm: { [weak self] in
+        guard let self else { return false }
+        return await broker.confirm(client: client, reason: LiveText.reason(broker.live.offer))
+      }, turnOff: { [weak self] in
+        guard let self else { return false }
+        return await broker.turnOff(client: client)
+      }, signInAgain: { await DeviceSignOut.run() })
+  }
+
+  /// Reads the broker keys and live trading until cancelled, while Settings shows them.
   func followBroker() async { await broker.follow(client: client) }
 
   /// Reads the checks before live trading until cancelled, while Settings shows them: an answer is

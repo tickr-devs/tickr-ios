@@ -452,27 +452,26 @@ private struct BrokerSettings: View {
 // MARK: - Environment
 
 /// The Environment pane: the trading mode with the bot's checks before live trading
-/// (`TradingModePanel`), then the trading gate with its cause and whether new entries are allowed. A
-/// status, never a picker: the bot's config sets the environment, and nothing here turns live
-/// trading on.
+/// and live trading's switch (`TradingModePanel`), then the trading gate with its cause and whether
+/// new entries are allowed.
 private struct EnvironmentSettings: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
     Group {
       let raw = model.status?.environment ?? model.settings?.environment
+      let live = model.liveControl
       SettingsCard(ReadinessText.tradingMode, info: L10n.Settings.environmentFixed) {
         TradingModePanel(raw.flatMap(BotEnvironment.init(rawValue:)), card: model.readiness.map(ReadinessCard.init),
-          error: model.readinessError)
+          error: model.readinessError, live: live)
       } trailing: {
-        if let raw {
-          EnvironmentBadge(ApiText.environment(raw), raw: raw, accessibilityLabel: ApiText.environmentLabel(raw))
-        }
+        if let raw { TradingModeBadge(raw, card: live?.card) }
       }
       // The tour's Settings tip lights the trading mode.
       .tourTarget(.settings)
-      // On this card alone: a task on the group would run once for each of its cards.
+      // On this card alone: tasks on the group would run once for each of its cards.
       .task(id: model.endpoint) { await model.followReadiness() }
+      .task(id: model.endpoint) { await model.followBroker() }
       if let status = model.status {
         let gate = status.tradingGate
         let entries = NewEntries.of(status, stands: model.standingStatus != nil)

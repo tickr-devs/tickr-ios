@@ -78,7 +78,7 @@ final class AppModel {
   private(set) var readiness: ReadinessV1?
   /// Why the checks could not be read, if they could not.
   private(set) var readinessError: String?
-  /// The broker keys (GET /broker), read while a screen shows them.
+  /// The broker keys and live trading (GET /broker), read while a screen shows them.
   let broker = BrokerDesk()
   /// What runs on its own on the Mac (GET /jobs), read while Settings is on screen.
   private(set) var jobs: JobsV1?
@@ -649,7 +649,22 @@ final class AppModel {
     }
   }
 
-  /// Reads the broker keys until cancelled, while a screen shows them.
+  /// What Settings' trading mode card shows and does about live trading; nil from a bot that cannot
+  /// switch it.
+  var liveControl: LiveControl? {
+    guard let card = broker.card else { return nil }
+    return LiveControl(card, live: broker.live, limit: settings?.risk.maxDailyLossUsd.value,
+      open: status?.positions.count, now: botNow, device: SignInDevice.current.connectionDevice,
+      confirm: { [weak self] in
+        guard let self else { return false }
+        return await broker.confirm(client: client, reason: LiveText.reason(broker.live.offer))
+      }, turnOff: { [weak self] in
+        guard let self else { return false }
+        return await broker.turnOff(client: client)
+      }, signInAgain: { await DeviceSignOut.run() })
+  }
+
+  /// Reads the broker keys and live trading until cancelled, while a screen shows them.
   func followBroker() async {
     guard connection.url != nil else { return }
     await broker.follow(client: client)
