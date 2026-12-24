@@ -751,8 +751,9 @@ struct OpenLine: View {
 
   var body: some View {
     let state = model.status?.coverState(row.position) ?? row.position.stop.state
+    let title = model.stopTitle(row.position)
     HStack(spacing: Tokens.Space.xxs) {
-      Text(Self.text(row, stopTitle: model.stopTitle(row.position)))
+      Text(Self.text(row, stopTitle: title))
       if state.isProtected {
         Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
       }
