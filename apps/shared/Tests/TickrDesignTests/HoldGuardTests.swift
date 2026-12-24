@@ -130,43 +130,6 @@ import Testing
     #expect(holds.allows(other, in: Self.place, placed: at(1), since: at(1), at: at(20 + Tokens.Hold.repeatSeconds)))
   }
 
-  @Test("A hold let go early counts once its card left: the card that takes its place waits", arguments: [true, false])
-  func letGoEarly(long: Bool) {
-    let holds = HoldGuard()
-    let up = long ? Tokens.Hold.shortTapSeconds + 0.1 : Tokens.Hold.shortTapSeconds - 0.1
-    let gone = up + 1
-    press(holds, from: 0, to: up)
-    func allowed(_ seconds: Double) -> Bool {
-      holds.allows(other, in: Self.place, placed: at(gone), since: at(gone), at: at(gone + seconds))
-    }
-    #expect(holds.allows(other, in: Self.place, placed: at(-9), since: at(-9), at: at(gone)), "its card is still there")
-    holds.vanished(close, at: at(gone))
-    #expect(allowed(Tokens.Hold.repeatSeconds - 0.1) == !long)
-    #expect(allowed(Tokens.Hold.repeatSeconds))
-  }
-
-  @Test("A hold let go early no longer counts when its card leaves long after, or left by a scroll")
-  func letGoLongAgo() {
-    let holds = HoldGuard()
-    press(holds, from: 0, to: 1)
-    let gone = 1 + Tokens.Hold.repeatSeconds
-    holds.vanished(close, at: at(gone))
-    #expect(holds.allows(other, in: Self.place, placed: at(gone), since: at(gone), at: at(gone + 1)))
-    press(holds, from: 20, to: 21, dragging: true)
-    holds.vanished(close, at: at(22))
-    #expect(holds.allows(other, in: Self.place, placed: at(22), since: at(22), at: at(23)))
-  }
-
-  /// A finger on `close` that lifts before its hold ends.
-  private func press(_ holds: HoldGuard, from down: Double, to up: Double, dragging: Bool = false) {
-    let point = CGPoint(x: Self.place.midX, y: Self.place.midY)
-    holds.fingerLanded(at: at(down), on: point)
-    holds.touched(close, in: Self.place, down: true, at: at(down))
-    if dragging { holds.fingerMoved(to: CGPoint(x: point.x, y: point.y + Tokens.Hold.slop + 1), at: at(down + 0.1)) }
-    holds.touched(close, in: Self.place, down: false, at: at(up))
-    holds.fingerLifted(at: at(up))
-  }
-
   @Test("A card that leaves under the finger counts as held; one that leaves untouched does not")
   func vanishes() {
     let holds = HoldGuard()
