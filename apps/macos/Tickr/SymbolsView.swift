@@ -11,7 +11,7 @@ import TickrKit
 struct SymbolsView: View {
   @Environment(AppModel.self) private var model
   @State private var filter = SymbolsFilter.all
-  @State private var search = ""
+  @State private var places = Container.shared.openPlaces()
   /// The sort chosen by a click on a column title; nil keeps the tab's own.
   @State private var order: SymbolsOrder?
   /// The symbol the detail shows; nil shows the first line's.
@@ -24,6 +24,8 @@ struct SymbolsView: View {
   /// Accessibility id of the screen, for the UI tests.
   static let id = "symbols"
 
+  /// Kept across a fold (`OpenPlaces`).
+  private var search: String { places.symbolsSearch }
   private var tab: SymbolsTab { model.symbolsTab ?? .stage(.screeners) }
   private var shownOrder: SymbolsOrder { order ?? SymbolsOrder.standard(tab) }
 
@@ -76,7 +78,7 @@ struct SymbolsView: View {
       } else if let rule = fastRule {
         FastRuleButton(rule: rule)
       }
-      TextField(text: $search, prompt: Text(L10n.Symbols.search)) { Text(L10n.Symbols.search) }
+      TextField(text: $places.symbolsSearch, prompt: Text(L10n.Symbols.search)) { Text(L10n.Symbols.search) }
         .textFieldStyle(.roundedBorder)
         .frame(width: Self.searchWidth)
     }

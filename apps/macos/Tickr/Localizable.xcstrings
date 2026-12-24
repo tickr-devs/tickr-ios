@@ -9801,13 +9801,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "net day result"
+            "value" : "day result"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "resultado neto del día"
+            "value" : "resultado del día"
           }
         }
       }
@@ -11625,6 +11625,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Días registrados"
+          }
+        }
+      }
+    },
+    "settings.rightNow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora mismo"
           }
         }
       }
@@ -15477,6 +15494,23 @@
         }
       }
     },
+    "trades.openLineNoPrice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ @ %2$@ · %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ @ %2$@ · %3$@"
+          }
+        }
+      }
+    },
     "trades.openPosition" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15857,13 +15891,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Result"
+            "value" : "Closed trades"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resultado"
+            "value" : "Operaciones cerradas"
           }
         }
       }
