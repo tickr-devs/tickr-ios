@@ -47,14 +47,22 @@ struct ActivityView: View {
           .linkDownDimmed()
           .rise(step: Order.day.rawValue)
         panes(status: status)
+      } else {
+        NoStatusCard(title: L10n.App.activity) {
+          VStack(alignment: .leading, spacing: Tokens.Space.l) {
+            SkeletonTiles(Tokens.Loading.tiles)
+            SkeletonRows(Tokens.Loading.manyRows, badge: true)
+          }
+        }
+        .linkDownDimmed()
       }
     }
     // The figures dim while the link is down, the pane picker does not: it still switches panes.
     .dimsOwnContent()
     // Another pane or day replaces the one shown at once: a crossfade laid one pane's words over
-    // the other's. A loaded day takes its skeleton's place at once, without fading or rising
-    // (design-system "Loading").
-    .loadsInPlace(activity.selectedDay == nil || activity.day != nil)
+    // the other's. The first status and a loaded day take their skeleton's place at once, without
+    // fading or rising (design-system "Loading").
+    .loadsInPlace(activity.selectedDay == nil ? model.firstReadDone : activity.day != nil)
     .jumps(on: section)
     .jumps(on: activity.selectedDay)
     // A tap on Home's ticker: today's pane that lists the event, its line marked.
@@ -567,7 +575,7 @@ private struct TradesList: View {
             resultText(Risk.text(r), tone: Tone.result(unrealized))
           }
         }
-        Text(Self.openLine(position, mark: mark))
+        Text(Self.openLine(position, in: model.status, mark: mark))
           .font(Tokens.Typography.captionMono)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -587,8 +595,8 @@ private struct TradesList: View {
 
   /// "10 @ 12.34 · now 12.53 · stop 11.90 · Verified": the stop in its state's colour, a repeated
   /// entry send in pink.
-  static func openLine(_ position: Position, mark: PositionMarks?) -> AttributedString {
-    let state = position.stop.state
+  static func openLine(_ position: Position, in status: StatusV1?, mark: PositionMarks?) -> AttributedString {
+    let state = status?.coverState(position) ?? position.stop.state
     var text = AttributedString(String(localized: L10n.Common.quantityAt(position.quantity.text,
       Money.price(position.entryPrice.value))))
     text.swiftUI.foregroundColor = Palette.textSecondary
@@ -600,7 +608,8 @@ private struct TradesList: View {
       text += now
     }
     var stop = AttributedString(Format.separator + String(localized: L10n.Activity.stopDetail(
-      position.stop.price.map { Money.price($0.value) } ?? Format.missing, Board.stopStateTitle(state))))
+      position.stop.price.map { Money.price($0.value) } ?? Format.missing,
+      status?.coverTitle(position) ?? Board.stopStateTitle(state))))
     stop.swiftUI.foregroundColor = state.tone.text
     text += stop
     if let sends = position.entry.sends, sends != 1 {
@@ -693,7 +702,7 @@ private struct NotTaken: View {
       }
       .onArrival(of: groups.map(\.id)) { arrived = $0 }
     } else if let failure {
-      ReadFailureNote(L10n.Activity.notTakenFailed, detail: failure)
+      ReadFailureNote(L10n.Activity.notTakenFailed, detail: failure, standsAlone: true)
         .frame(maxWidth: .infinity, alignment: .leading)
     } else {
       Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.rows, badge: true) }

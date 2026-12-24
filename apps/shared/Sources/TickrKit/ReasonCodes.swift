@@ -129,6 +129,13 @@ public enum GateReason: String, CaseIterable, Sendable {
   case noBrokerKey = "no_broker_key"
   case generationVariableMissing = "generation_variable_missing"
   case restartPending = "restart_pending"
+  case authorizationNoRevision = "authorization_no_revision"
+  case authorizationNotChecked = "authorization_not_checked"
+  case liveStarting = "live_starting"
+  case liveTurningOff = "live_turning_off"
+  case liveLimitsChanged = "live_limits_changed"
+  case liveOff = "live_off"
+  case liveUnreadable = "live_unreadable"
 }
 
 /// A fence's cause (`Fence.code`). An unknown code has no case; show the bot's own text then.
@@ -170,6 +177,7 @@ public enum FenceReason: String, CaseIterable, Sendable {
   case shuttingDown = "shutting_down"
   case operatorCommand = "operator_command"
   case operatorEmergency = "operator_emergency"
+  case pauseUnknown = "pause_unknown"
   case replaceUnresolved = "replace_unresolved"
   case heldAfterReplace = "held_after_replace"
   case accountChosenMissing = "account_chosen_missing"
