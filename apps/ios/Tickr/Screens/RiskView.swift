@@ -239,7 +239,7 @@ private struct AccountCard: View {
   private func positionRow(_ position: AccountPositionV1) -> some View {
     let last: String = position.lastPrice.map { Money.price($0.value) } ?? Format.missing
     let result: String = position.unrealizedPlUsd.map { Money.signedUSD($0.value) } ?? Format.missing
-    return row(position.symbol, detail: [position.quantity.text, last].joined(separator: Format.separator),
+    return row(position.symbol, detail: [position.quantity.grouped, last].joined(separator: Format.separator),
       value: result, color: position.unrealizedPlUsd.map { Palette.result($0.value) } ?? Palette.textQuaternary)
   }
 
@@ -249,7 +249,7 @@ private struct AccountCard: View {
     let feeAmount: String = fill.feesUsd.map { RiskFormat.amount($0.value) } ?? Format.missing
     let fees: String = String(localized: L10n.Risk.fees(feeAmount))
     return row(fill.symbol,
-      detail: [Format.timeOrDash(fill.filledAt), ApiText.orderSide(fill.side), fill.quantity.text]
+      detail: [Format.timeOrDash(fill.filledAt), ApiText.orderSide(fill.side), fill.quantity.grouped]
         .joined(separator: Format.separator),
       value: [price, fees].joined(separator: Format.separator), color: Palette.textPrimary)
   }
