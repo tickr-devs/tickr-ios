@@ -952,7 +952,7 @@ private struct DayTrades: View {
 
   /// The open position: when it filled, what was bought and its stop in the stop's state colour.
   private func openRow(_ holding: ChartHolding) -> some View {
-    var line = AttributedString(String(localized: ChartText.bought(holding.quantity.text,
+    var line = AttributedString(String(localized: ChartText.bought(holding.quantity.grouped,
       Money.price(holding.entryPrice.value))))
     line.swiftUI.foregroundColor = Palette.textSecondary
     let price = holding.stop.map { Money.price($0) } ?? Format.missing
@@ -973,7 +973,7 @@ private struct DayTrades: View {
 
   /// A closed trade: when it opened, what was bought and sold, its result in dollars.
   private func closedRow(_ trade: DayTrade) -> some View {
-    var line = AttributedString(String(localized: ChartText.boughtSold(trade.quantity.text,
+    var line = AttributedString(String(localized: ChartText.boughtSold(trade.quantity.grouped,
       Money.price(trade.entryPrice.value), Money.price(trade.exitPrice.value))))
     line.swiftUI.foregroundColor = Palette.textSecondary
     return row(time: trade.openedAt.date, what: line) {
