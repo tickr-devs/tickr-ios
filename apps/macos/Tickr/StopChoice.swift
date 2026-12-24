@@ -117,7 +117,7 @@ struct OverviewStartButton: View {
         busyLine: Text(card.line)) {
         Task { await model.startBot() }
       }
-      .disabled(card.phase == .ready && !model.canStartBot)
+      .commandOff(card.phase == .ready && !model.canStartBot, model.fetchError == nil ? nil : .noLink)
       .accessibilityIdentifier(Self.id)
     }
   }
