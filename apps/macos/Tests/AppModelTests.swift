@@ -1197,6 +1197,18 @@ struct AppModelTests {
     #expect(model.journalFocus == nil && !model.journalReveal)
   }
 
+  @Test("The count of blocked entries opens the Lab at it, once; leaving the Lab ends the request")
+  func theBlockedCountOpensTheLab() {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    model.section = .trades
+    model.showRefusals()
+    #expect(model.section == .lab && model.refusalsReveal)
+    model.section = .lab
+    #expect(model.refusalsReveal)
+    model.section = .trades
+    #expect(!model.refusalsReveal)
+  }
+
   @Test("Today's tile pulses for a trade or a position, not for another read of the same day")
   func todayEvent() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)

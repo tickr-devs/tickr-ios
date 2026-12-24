@@ -1119,8 +1119,9 @@ private struct NotTakenCard: View {
     }, content: {
       if let signals = model.skipped?.signals, !signals.isEmpty {
         let groups = SkippedGroup.make(signals)
+        RefusedTally(signals) { model.showRefusals() }
         // The latest runs (newest first), then "Show all N ›": refusals add up all day.
-        // Two-line rows, capped at three as on the board (MacTrades v139), however tall the card.
+        // Capped at three as on the board (MacTrades v139), however tall the card.
         CappedList(groups, id: \.id, title: L10n.Trades.notTaken, limit: Self.rows, fills: false) { index, group in
           VStack(alignment: .leading, spacing: Tokens.Space.s) {
             if index > 0 { Divider() }
@@ -1142,16 +1143,12 @@ private struct NotTakenCard: View {
   }
 }
 
-/// One run of skipped signals in two lines (MacTrades v139): the symbol, the rule that refused it
-/// and what it would have made, then when (with the repeats) and the rule's detail. A click opens
-/// the what-if levels and the price after under it; the context menu opens the Chart on its symbol.
+/// One run of skipped signals: the symbol, when (with the repeats) and what it would have made;
+/// the cause; then whose rule it was and its value. A click opens the what-if levels and the price after under it; the context menu opens the Chart on its symbol.
 private struct SkippedRow: View {
   let group: SkippedGroup
   let showOnChart: (String) -> Void
   @State private var open = false
-
-  /// Width of the symbol column, in points: a five-letter symbol in 13-point mono.
-  static let symbolWidth: CGFloat = 56
 
   /// "16:27" or, for repeats, "16:27–16:29 · ×3"; repeats within one minute (or on one bar)
   /// read "16:27 · ×3", never "16:27–16:27".
@@ -1163,36 +1160,52 @@ private struct SkippedRow: View {
     return String(localized: L10n.Trades.repeatRange(first, last, group.count))
   }
 
+  /// The cause; "Other reason" for one this app has no words for, never the bot's code or its text.
+  private var title: LocalizedStringResource {
+    guard group.latest.admission == .refused else { return L10n.Trades.notEvaluated }
+    return group.cause?.known.map(L10n.Cause.title) ?? L10n.Cause.other
+  }
+
+  /// The rule's value beside its limit; nil where the title says it all or there is none.
+  private var value: String? {
+    guard let cause = group.cause, !cause.titleSaysAll else { return nil }
+    if let cooldown = cause.cooldown {
+      return String(localized: L10n.Cause.cooldownDetail(Format.marketMinute(cooldown.loss),
+        Format.marketMinute(cooldown.until)))
+    }
+    return cause.phrase
+  }
+
   var body: some View {
     let signal = group.latest
     // The what-if is the setup's first signal: a repeat would not have been a second trade.
     let setup = group.first
-    let cause = group.cause.map(CauseWords.init)
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       Button { withAnimation(Tokens.Motion.standard) { open.toggle() } } label: {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.m) {
-          SymbolText(signal.symbol)
-            .font(Tokens.Typography.calloutMono.weight(.semibold))
-            .frame(width: Self.symbolWidth, alignment: .leading)
-          VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-            Text(cause?.title ?? (signal.admission == .refused ? L10n.Cause.other : L10n.Trades.notEvaluated))
-              .font(Tokens.Typography.callout.weight(.semibold))
+        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+            SymbolText(signal.symbol)
+              .font(Tokens.Typography.calloutMono.weight(.semibold))
               .foregroundStyle(Palette.textPrimary)
-            Text(verbatim: ([when] + [cause?.detail].compactMap { $0 }).joined(separator: Format.itemSeparator))
+            Text(verbatim: when)
               .font(Tokens.Typography.captionMono)
               .foregroundStyle(Palette.textTertiary)
-              .plainTip(cause?.help ?? when)
-          }
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          HStack(spacing: Tokens.Space.xs) {
+              .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: Tokens.Space.s)
             Text(verbatim: setup.whatIf.resultR.map { Risk.text($0.value) } ?? Format.missing)
               .font(Tokens.Typography.captionMono.bold())
               .foregroundStyle(setup.whatIf.resultR.map { Palette.result($0.value) } ?? Palette.textQuaternary)
+              .fixedSize()
             ExpandChevron(open: open)
           }
-          .fixedSize()
+          Text(title)
+            .font(Tokens.Typography.callout.weight(.semibold))
+            .foregroundStyle(Palette.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+          RefusedRuleLine(owner: group.cause?.owner, value: value)
         }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
@@ -1215,46 +1228,8 @@ private struct SkippedRow: View {
         .font(Tokens.Typography.captionMono)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.leading, Self.symbolWidth + Tokens.Space.m)
         .transition(.opacity)
       }
-    }
-  }
-}
-
-/// A refusal in words: the rule's title, and the bot's detail with its times in New York.
-private struct CauseWords {
-  /// The rule; nil for prose the bot wrote without a code (its detail says it all).
-  let title: LocalizedStringResource?
-  /// The rule's detail in the person's language where the app has a sentence for it, else as the
-  /// bot wrote it with its times made readable; nil when there is none.
-  let detail: String?
-  /// The detail as the bot wrote it, times made readable: the tooltip of a sentence the app wrote.
-  var help: String?
-
-  init(_ cause: RefusalCause) {
-    let readable = cause.readable(time: Format.marketMinute)
-    if let code = cause.known {
-      title = L10n.Cause.title(code)
-    } else if cause.hasCode {
-      // A code this app has no words for is never shown; its detail follows.
-      title = L10n.Cause.other
-    } else {
-      title = nil
-    }
-    if cause.titleSaysAll {
-      detail = nil
-    } else if let cooldown = cause.cooldown {
-      detail = String(localized: L10n.Cause.cooldownDetail(Format.marketMinute(cooldown.loss),
-        Format.marketMinute(cooldown.until)))
-    } else if !cause.hasCode {
-      // Prose the bot wrote without a code: as written, times made readable.
-      detail = cause.detail.isEmpty ? cause.code : cause.code + RefusalCause.separator + readable
-    } else if cause.known != nil, let phrase = cause.phrase {
-      detail = phrase
-      help = readable
-    } else {
-      detail = cause.detail.isEmpty ? nil : readable
     }
   }
 }
