@@ -1062,6 +1062,7 @@ public final class AppModel {
     }
     // A stale status or a failed read turns commands off: an open question goes with them.
     withdrawIfCommandsOff()
+    followOpenPositions()
     if response?.needsSettings(settings, readFor: settingsReadFor) ?? (settings == nil) { await refreshSettings() }
     return current && asked == link
   }
@@ -1786,7 +1787,7 @@ public final class AppModel {
     }
   }
 
-  /// The operator's yes to `question`. Only the question still open is accepted: it is closed in
+  /// The operator's yes to `question`. Only the question still open, as last asked, is accepted: it is closed in
   /// the same step, and its own command (never another) goes to `send`, which checks again that
   /// commands are on. A withdrawn, replaced or already answered question sends nothing, so one
   /// question sends at most once. Returns the send, or nil when nothing is sent.
@@ -1886,7 +1887,7 @@ public final class AppModel {
 
   /// Closes `question` unanswered (Cancel or Escape); a newer question stays.
   func withdraw(_ question: PendingConfirmation) {
-    if confirming == question { confirming = nil }
+    if confirming?.id == question.id { confirming = nil }
   }
 
   /// Closes the question asked in `place`, if one is open: its window or panel closed, so it can
@@ -1899,6 +1900,15 @@ public final class AppModel {
   /// day, a command being sent): it was asked in a state that no longer holds.
   private func withdrawIfCommandsOff() {
     if !commandsEnabled { confirming = nil }
+  }
+
+  /// Keeps Stop's open choice to the positions open now: a symbol bought while it stands is named
+  /// before it can be sold, and an answer to the earlier list no longer counts (`accept`). With the
+  /// last position gone nothing is left to choose, and the question closes.
+  private func followOpenPositions() {
+    guard let question = confirming, question.stop != .confirm else { return }
+    let stop = StopQuestion.asked(positions: status?.positions ?? [])
+    if stop == .confirm { confirming = nil } else if stop != question.stop { confirming?.stop = stop }
   }
 
   /// Sends `command` once. Right before the send the status is read again (not the last poll),
