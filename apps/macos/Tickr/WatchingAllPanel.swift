@@ -14,7 +14,8 @@ struct OpenWatchingAll: Sendable {
 }
 
 extension EnvironmentValues {
-  /// Set by `watchingAllPanel()`; does nothing on a screen without the panel.
+  /// Set by `watchingAllPanel()`, which `ScreenColumn` puts around every screen; only the
+  /// Overview's Watching card calls it.
   @Entry var openWatchingAll = OpenWatchingAll {}
 }
 
@@ -35,10 +36,12 @@ private struct WatchingAllPresenter: ViewModifier {
         withAnimation(still ? nil : Tokens.Motion.standard) { open.wrappedValue = true }
       })
       .overlay(alignment: .top) {
-        // Empty while closed, so the Overview pays nothing for the list otherwise.
+        // Empty while closed, so a screen pays nothing for the list otherwise.
         ZStack(alignment: .top) {
           if open {
             Palette.scrim.opacity(Tokens.Opacity.faint)
+              // To the screen's lower edge on an iPad, under its home indicator too.
+              .ignoresSafeArea(edges: .bottom)
               .contentShape(Rectangle())
               .onTapGesture { close() }
               .accessibilityHidden(true)
@@ -46,6 +49,7 @@ private struct WatchingAllPresenter: ViewModifier {
           }
           if open {
             WatchingAllPanel { close() }
+              .linkDownDimmed()
               .padding(.top, WatchingAllPanel.topInset)
               .padding([.horizontal, .bottom], Tokens.Space.l)
               .transition(AnyTransition.opacity
@@ -73,9 +77,8 @@ struct WatchingAllPanel: View {
   static let maxHeight: CGFloat = 720
   /// Gap above the panel, under the window's title bar, in points.
   static let topInset: CGFloat = 52
-  /// The panel's lift off the dimmed screen: shadow blur and downward offset, in points.
-  static let shadowRadius: CGFloat = 30
-  static let shadowOffset: CGFloat = 12
+  /// The panel's shadow over the dimmed screen.
+  static let lift = CardLift(color: Palette.scrim.opacity(Tokens.Opacity.border), radius: 30, drop: 12)
   /// The orders the Mac offers (the iPhone's "Latest" is not among them, as in the design).
   static let sorts: [WatchingSort] = [.closest, .symbol]
   /// Accessibility id of the panel, for the UI tests.
@@ -91,7 +94,7 @@ struct WatchingAllPanel: View {
       ScrollsWhenTall {
         VStack(alignment: .leading, spacing: Tokens.Space.s) {
           if shown.isEmpty {
-            Footnote(L10n.Watching.none)
+            Footnote(model.isLive ? L10n.Watching.none : L10n.Trades.notRecorded)
           }
           LazyVGrid(columns: [GridItem(.flexible(), spacing: Tokens.Space.s, alignment: .top),
             GridItem(.flexible(), spacing: Tokens.Space.s, alignment: .top)],
@@ -109,8 +112,7 @@ struct WatchingAllPanel: View {
     }
     .frame(maxWidth: Self.width)
     // As tall as its rows up to the cap; the card hugs them, the rest above the cap scrolls.
-    .tickrCard(radius: Tokens.Radius.large)
-    .shadow(color: Palette.scrim.opacity(Tokens.Opacity.border), radius: Self.shadowRadius, y: Self.shadowOffset)
+    .tickrCard(radius: Tokens.Radius.large, lift: Self.lift)
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
     .accessibilityLabel(Text(L10n.Watching.panelLabel))
