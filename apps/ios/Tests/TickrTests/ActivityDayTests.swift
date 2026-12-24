@@ -61,6 +61,48 @@ import TickrKit
     app.selectedTab = .home
     #expect(app.journalFocus == nil && !app.journalReveal)
   }
+
+  /// "22 blocked by 5 rules" opens the Lab at its count, on the day shown, and asks once; leaving
+  /// the Lab before the count is read ends the request.
+  @Test func theBlockedCountOpensTheLab() throws {
+    let app = AppModel()
+    let past = try WireDate("2026-11-13")
+    app.selectedDay = past
+    app.showRefusals()
+    #expect(app.selectedDay == past && app.selectedTab == .lab && app.refusalsReveal)
+    app.refusalsRevealed()
+    #expect(!app.refusalsReveal)
+    app.showRefusals()
+    app.selectedTab = .activity
+    #expect(!app.refusalsReveal)
+  }
+
+  /// Over a weekend's status Activity lists the last session: its count opens on that session.
+  @Test func theBlockedCountOfARestingDayOpensOnThatDay() throws {
+    let app = AppModel()
+    let friday = try WireDate("2026-11-13")
+    #expect(app.selectedDay == nil)
+    app.showRefusals(resting: friday)
+    #expect(app.selectedDay == friday && app.selectedTab == .lab && app.refusalsReveal)
+  }
+
+  /// A refusal the bot sent with an end says when entries may resume, after its value if it has one.
+  @Test func aRefusalWithAnEndSaysUntilWhen() throws {
+    func value(_ code: String, params: String) throws -> String? {
+      let refusal = try JSONDecoder().decode(RefusalV1.self, from: Data("""
+        {"code": "\(code)", "message": "m", "params": {\(params)}, "since": null, "until": "2026-11-13T15:30:00.000Z"}
+        """.utf8))
+      return CauseText.value(RefusalCause(code + RefusalCause.separator + refusal.message, refusal: refusal))
+    }
+    let until = String(localized: L10n.Cause.until("10:30"))
+    #expect(try value("QUOTE_MISSING", params: "") == until)
+    #expect(CauseText.value(RefusalCause("QUOTE_MISSING: m")) == nil)
+    // A sentence that names the end says it once; one that cannot be written leaves it to "until".
+    let end = "\"until\": \"10:30\""
+    let sentence = try #require(try value("SYMBOL_COOLDOWN", params: "\"symbol\": \"WXYZ\", " + end))
+    #expect(sentence.contains("WXYZ") && !sentence.contains(until))
+    #expect(try value("SYMBOL_COOLDOWN", params: end) == until)
+  }
 }
 
 /// The Lab's active strategy follows the shown day: a recorded day's figures come from its own
