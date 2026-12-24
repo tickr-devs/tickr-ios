@@ -541,7 +541,7 @@ private struct DayBar: View {
       } else {
         ChartLiveMark(chart: chart)
       }
-      if tall, !chart.replay.isOpen, !chart.replayDays.isEmpty, let day = chart.selectedDay {
+      if tall, !chart.replay.isOpen, let day = chart.dayToReplay {
         ReplayDayLabel(day: day).hidden()
       }
       if chart.replay.isOpen {

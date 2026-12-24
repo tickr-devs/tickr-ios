@@ -190,11 +190,15 @@ final class ChartModel {
   /// The days that can be replayed, newest first.
   var replayDays: [DaySummary] { ReplaySession.days(days, today: Container.shared.appModel().today) }
 
-  /// Replays the chosen day when it is over, else the last finished one.
-  func startReplay(_ url: URL) async {
+  /// The day the replay opens on: the chosen one when it is over, else the last finished one.
+  var dayToReplay: WireDate? {
     let days = replayDays
-    guard let day = days.first(where: { $0.day == selectedDay }) ?? days.first else { return }
-    await playDay(day.day, from: url)
+    return (days.first { $0.day == selectedDay } ?? days.first)?.day
+  }
+
+  func startReplay(_ url: URL) async {
+    guard let day = dayToReplay else { return }
+    await playDay(day, from: url)
   }
 
   /// Replays `day` of the chosen symbol, in minutes per candle.
