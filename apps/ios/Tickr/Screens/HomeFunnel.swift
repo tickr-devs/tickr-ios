@@ -222,11 +222,7 @@ extension FunnelCard {
       case nil: nil
       }
     }
-    let agrees = fences.isEmpty && agreement == .match
-    // Red on a mismatch or a fence, amber while the fences are only a pause, an ordinary close
-    // or a new stop on its way.
-    let failed: Tone = !fences.isEmpty && status.fencesRaiseNoAlarm ? .warning : .loss
-    let tone: Tone? = value == nil ? .neutral : agrees ? nil : failed
+    let tone = BrokerCheck(fencesOn: !fences.isEmpty, calm: status.fencesRaiseNoAlarm, agreement: agreement).tone
     return FunnelStage(stage: .reconcile, color: tone?.fill ?? PipelineStage.reconcile.fill,
       text: tone?.text ?? PipelineStage.reconcile.text, count: nil, value: value.map { String(localized: $0) })
   }

@@ -56,7 +56,9 @@ struct CloseCoverTests {
 
   @Test("A new purchase waits for its stop without an alarm, until the wait fails", arguments: [
     ("pending", ["unprotected:t1"], "running", true), ("pending", ["unprotected:t1", "entry-stop"], "running", true),
-    ("pending", ["unprotected:t1"], "stopped", false), ("pending", ["unprotected:t1", "stops-refused"], "running", false),
+    ("pending", ["unprotected:t1"], "stopped", false), ("pending", ["unprotected:t1"], "starting", false),
+    ("pending", ["unprotected:t1"], "stopping", false), ("pending", ["unprotected:t1"], "a-newer-state", false),
+    ("pending", ["unprotected:t1", "stops-refused"], "running", false),
     ("pending", ["unprotected:t1", "unprotected-timeout:t1"], "running", false),
     ("pending", ["unprotected:t1", "stop-rejected:t1"], "running", false),
     ("missing", ["unprotected:t1"], "running", false), ("unknown", ["unprotected:t1"], "running", false),
@@ -72,6 +74,20 @@ struct CloseCoverTests {
     let status = try #require(response.status)
     #expect(status.positions.first?.stop.state.rawValue == stop)
     #expect(status.fencesRaiseNoAlarm == calm)
+  }
+
+  @Test("The check takes live fences first, then the latest agreement; without one it knows nothing")
+  func brokerCheck() {
+    let agreements: [Agreement?] = [.match, .mismatch, nil]
+    let checks = { (fencesOn: Bool, calm: Bool) in
+      agreements.map { BrokerCheck(fencesOn: fencesOn, calm: calm, agreement: $0) }
+    }
+    #expect(checks(true, true) == [.calmFences, .calmFences, .calmFences])
+    #expect(checks(true, false) == [.fails, .fails, .fails])
+    // Calm says nothing without fences: a mismatch stays one.
+    #expect(checks(false, true) == [.agrees, .fails, .unknown])
+    #expect(checks(false, false) == [.agrees, .fails, .unknown])
+    #expect([BrokerCheck.agrees, .calmFences, .fails, .unknown].map(\.agrees) == [true, false, false, nil])
   }
 
   @Test("A fence that may hold the close keeps the alarm", arguments: [
