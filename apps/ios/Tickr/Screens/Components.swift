@@ -191,6 +191,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
+    // Home's wordmark has no bar behind it; a title collapses into the system's own.
+    .groundUnderBar(!titleShown)
     .modifier(ScreenBar(brand: !titleShown, back: tab == nil ? back ?? L10n.Common.back : nil,
       leading: leading, actions: actions))
     if let tab {
