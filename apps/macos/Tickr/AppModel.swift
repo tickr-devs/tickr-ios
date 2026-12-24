@@ -246,8 +246,11 @@ public final class AppModel {
         symbolsTab = nil
         clearJournalFocus()
       }
+      if section != .lab { refusalsReveal = false }
     }
   }
+  /// Whether the Lab was opened at its count of refused entries and has not yet brought it into view.
+  var refusalsReveal = false
   /// The event a click on the event strip opened the Overview's journal at, its line marked.
   var journalFocus: Board.Event?
   /// Whether the click's request to bring that line into view (or open the journal's sheet on it)
