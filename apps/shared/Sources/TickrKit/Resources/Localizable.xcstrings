@@ -3502,6 +3502,91 @@
         }
       }
     },
+    "kit.button.missedClick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not counted: the buttons had just moved. Click again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No contó: los botones acababan de moverse. Haz clic de nuevo."
+          }
+        }
+      }
+    },
+    "kit.button.missedHold" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not counted: the buttons had just moved. Hold again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No contó: los botones acababan de moverse. Mantén de nuevo."
+          }
+        }
+      }
+    },
+    "kit.button.missedLong" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not counted: tap it briefly."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No contó: toca brevemente."
+          }
+        }
+      }
+    },
+    "kit.button.missedLongClick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not counted: click it briefly."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No contó: haz un clic breve."
+          }
+        }
+      }
+    },
+    "kit.button.missedTap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not counted: the buttons had just moved. Tap again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No contó: los botones acababan de moverse. Toca de nuevo."
+          }
+        }
+      }
+    },
     "kit.button.noLink" : {
       "extractionState" : "manual",
       "localizations" : {
