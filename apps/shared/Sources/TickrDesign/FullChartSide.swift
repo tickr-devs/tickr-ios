@@ -136,7 +136,7 @@ public struct FullChartSide: View {
   @ViewBuilder
   private func holdingRows(_ holding: ChartHolding) -> some View {
     row(FullChartWords.shares,
-      FullChartWords.sharesAt(holding.quantity.text, Money.price(holding.entryPrice.value)))
+      FullChartWords.sharesAt(holding.quantity.grouped, Money.price(holding.entryPrice.value)))
     if let result = holding.result {
       row(ReplayWords.result, Money.signedUSD(result), Palette.result(result))
     } else if let quote {
@@ -163,14 +163,14 @@ public struct FullChartSide: View {
     }
     if let holding {
       row(FullChartWords.bought(ClockText.minutes(holding.boughtAt)),
-        FullChartWords.sharesAt(holding.quantity.text, Money.price(holding.entryPrice.value)))
+        FullChartWords.sharesAt(holding.quantity.grouped, Money.price(holding.entryPrice.value)))
     }
     ForEach((trades ?? []).sorted { $0.closedAt.date > $1.closedAt.date }) { trade in
       row(FullChartWords.sold(ClockText.minutes(trade.closedAt.date)),
-        FullChartWords.sharesAt(trade.quantity.text, Money.price(trade.exitPrice.value)))
+        FullChartWords.sharesAt(trade.quantity.grouped, Money.price(trade.exitPrice.value)))
       row(FullChartWords.tradeResult, Money.signedUSD(trade.resultUsd.value), Palette.result(trade.resultUsd.value))
       row(FullChartWords.bought(ClockText.minutes(trade.openedAt.date)),
-        FullChartWords.sharesAt(trade.quantity.text, Money.price(trade.entryPrice.value)))
+        FullChartWords.sharesAt(trade.quantity.grouped, Money.price(trade.entryPrice.value)))
     }
   }
 

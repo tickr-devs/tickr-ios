@@ -217,7 +217,7 @@ struct ActivityView: View {
               L10n.Activity.noTradesThatDayBody))
         }
       case .skipped:
-        NotTaken(groups: activity.skipped, failure: activity.skippedFailure)
+        NotTaken(groups: activity.skipped, failure: activity.skippedFailure, resting: restingDay)
       case .journal:
         if let read = activity.journalDay == skippedKey.day ? activity.journal : nil {
           let lines = Board.withResults(read, Board.sales(today: status?.tradesToday, recorded: activity.day?.trades))
@@ -455,7 +455,7 @@ struct TradeLine: Identifiable {
     openedAt = trade.openedAt.date
     closedAt = trade.closedAt.date
     exitReason = trade.exitReason
-    quantity = trade.quantity.text
+    quantity = trade.quantity.grouped
     entryPrice = Money.price(trade.entryPrice.value)
     exitPrice = Money.price(trade.exitPrice.value)
     result = trade.resultUsd.value
@@ -476,7 +476,7 @@ struct TradeLine: Identifiable {
     openedAt = trade.openedAt.date
     closedAt = trade.closedAt.date
     exitReason = trade.exitReason
-    quantity = trade.quantity.text
+    quantity = trade.quantity.grouped
     entryPrice = Money.price(trade.entryPrice.value)
     exitPrice = Money.price(trade.exitPrice.value)
     result = trade.resultUsd.value
@@ -597,7 +597,7 @@ private struct TradesList: View {
   /// entry send in pink.
   static func openLine(_ position: Position, in status: StatusV1?, mark: PositionMarks?) -> AttributedString {
     let state = status?.coverState(position) ?? position.stop.state
-    var text = AttributedString(String(localized: L10n.Common.quantityAt(position.quantity.text,
+    var text = AttributedString(String(localized: L10n.Common.quantityAt(position.quantity.grouped,
       Money.price(position.entryPrice.value))))
     text.swiftUI.foregroundColor = Palette.textSecondary
     if let mark {
@@ -669,8 +669,11 @@ private struct TradesList: View {
 /// many and what they would have made together (the bot's what-if replays, `WhatIfSummary`).
 /// Repeats on one symbol for one reason are one card, which opens in place for the what-if.
 private struct NotTaken: View {
+  @Environment(AppModel.self) private var model
   let groups: [SkippedGroup]?
   let failure: String?
+  /// The last session listed in place of a closed day's status; nil for the status's or a picked day.
+  let resting: WireDate?
   /// Rows a new read brought while the list was on screen: each flashes once.
   @State private var arrived: Set<String> = []
   /// Cards open on their what-if.
@@ -698,8 +701,16 @@ private struct NotTaken: View {
           Text(L10n.Activity.notTakenNone)
         }
       } else {
-        NotTakenHeader(count: groups.count, summary: WhatIfSummary.make(groups))
+        NotTakenHeader(signals: groups.reduce(0) { $0 + $1.count }, setups: groups.count, summary: WhatIfSummary.make(groups))
           .rise(step: ActivityView.Order.list.rawValue)
+        // A card of its own, as every row of the pane; none on a day without a refusal.
+        let signals = groups.flatMap(\.signals)
+        if signals.contains(where: { $0.admission == .refused }) {
+          RefusedTally(signals) { model.showRefusals(resting: resting) }
+            .padding(.horizontal, Tokens.Space.m)
+            .tickrCard()
+            .rise(step: ActivityView.Order.list.rawValue)
+        }
       }
       VStack(spacing: Tokens.Space.s) {
         ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
@@ -723,12 +734,15 @@ private struct NotTaken: View {
 /// "4 not taken" and, when any replay ran, "If taken: +$6.00": dollars only,
 /// since R weighs each setup by its own stop and may differ in sign; each row says its R.
 private struct NotTakenHeader: View {
-  let count: Int
+  /// Every signal not taken, repeats too, as the blocked ones under it are counted.
+  let signals: Int
+  /// The rows below, one a setup, as the what-if replays them.
+  let setups: Int
   let summary: WhatIfSummary?
 
   /// The summary, only when at least one setup was replayed: a sum of nothing is no result.
   private var replayed: WhatIfSummary? {
-    guard let summary, summary.notReplayed < count else { return nil }
+    guard let summary, summary.notReplayed < setups else { return nil }
     return summary
   }
 
@@ -749,7 +763,7 @@ private struct NotTakenHeader: View {
   }
 
   private var countText: some View {
-    Text(L10n.Activity.notTakenCount(count))
+    Text(L10n.Activity.notTakenCount(signals))
       .font(Tokens.Typography.annotationBold)
       .foregroundStyle(Palette.textTertiary)
   }
@@ -771,7 +785,7 @@ private struct NotTakenHeader: View {
 }
 
 /// One card of the Not taken pane, three lines as on the board: the symbol, its time (with the
-/// repeats) and the what-if result in R; what rule refused it; the rule's detail. It opens in
+/// repeats) and the what-if result in R; the cause; whose rule it was and its value. It opens in
 /// place for the what-if levels and result, the prices after and how the replay was made.
 private struct SkippedRow: View {
   let group: SkippedGroup
@@ -967,49 +981,38 @@ struct AfterLine: View {
   }
 }
 
-/// A refusal in words: what the rule is, then the bot's detail with its times in New York.
-private struct CauseText: View {
+/// A refusal in words: the rule's title, then whose rule it is and its value beside its limit.
+/// A cause this app has no words for reads "Other reason", never the bot's code or its text.
+struct CauseText: View {
+  /// The refusal's own value that names its end: a sentence with it says the end already.
+  static let endParam = "until"
+
   let cause: RefusalCause
 
+  /// The rule's value, then when entries may resume where the bot sent an end the value does not say.
+  static func value(_ cause: RefusalCause) -> String? {
+    let detail = detail(cause)
+    let namesEnd = cause.cooldown != nil || (detail != nil && cause.params[endParam] != nil)
+    let end = namesEnd ? nil : cause.until.map { String(localized: L10n.Cause.until(Format.time($0))) }
+    let parts = [detail, end].compactMap { $0 }
+    return parts.isEmpty ? nil : parts.joined(separator: Format.separator)
+  }
+
+  private static func detail(_ cause: RefusalCause) -> String? {
+    guard !cause.titleSaysAll else { return nil }
+    if let cooldown = cause.cooldown {
+      return String(localized: L10n.Cause.cooldownDetail(Format.time(cooldown.loss), Format.time(cooldown.until)))
+    }
+    return cause.phrase
+  }
+
   var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-      Group {
-        if let code = cause.known {
-          Text(L10n.Cause.title(code))
-        } else if cause.hasCode {
-          // A code this app has no words for is never shown; its detail follows.
-          Text(L10n.Cause.other)
-        }
-      }
-      .font(Tokens.Typography.callout)
-      .foregroundStyle(Palette.textSecondary)
-      Group {
-        if cause.titleSaysAll {
-          EmptyView()
-        } else if let cooldown = cause.cooldown {
-          Text(L10n.Cause.cooldownDetail(Format.time(cooldown.loss), Format.time(cooldown.until)))
-        } else if cause.known == nil, !cause.hasCode {
-          // Prose the bot wrote without a code: as written, times made readable.
-          Text(verbatim: cause.detail.isEmpty ? cause.code
-            : cause.code + RefusalCause.separator + cause.readable(time: Format.time))
-        } else if cause.known == nil {
-          if !cause.detail.isEmpty {
-            Text(verbatim: cause.readable(time: Format.time))
-          }
-        } else if let phrase = cause.phrase {
-          // The detail in the person's language, from the refusal's code and values.
-          Text(verbatim: phrase)
-        } else if !cause.detail.isEmpty {
-          Text(verbatim: cause.readable(time: Format.time))
-        }
-        // A refusal that ends at a known time (sent structured) says when entries may resume.
-        if cause.cooldown == nil, let until = cause.until {
-          Text(L10n.Cause.until(Format.time(until)))
-        }
-      }
-      .font(Tokens.Typography.annotation)
-      .foregroundStyle(Palette.textQuaternary)
-      .fixedSize(horizontal: false, vertical: true)
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      Text(cause.known.map(L10n.Cause.title) ?? L10n.Cause.other)
+        .font(Tokens.Typography.callout.weight(.semibold))
+        .foregroundStyle(Palette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
+      RefusedRuleLine(owner: cause.owner, value: Self.value(cause))
     }
   }
 }
