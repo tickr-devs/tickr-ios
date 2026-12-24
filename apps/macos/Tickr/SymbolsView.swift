@@ -11,7 +11,7 @@ import TickrKit
 struct SymbolsView: View {
   @Environment(AppModel.self) private var model
   @State private var filter = SymbolsFilter.all
-  @State private var search = ""
+  @State private var places = Container.shared.openPlaces()
   /// The sort chosen by a click on a column title; nil keeps the tab's own.
   @State private var order: SymbolsOrder?
   /// The symbol the detail shows; nil shows the first line's.
@@ -27,6 +27,8 @@ struct SymbolsView: View {
   /// Accessibility id of the screen, for the UI tests.
   static let id = "symbols"
 
+  /// Kept across a fold (`OpenPlaces`).
+  private var search: String { places.symbolsSearch }
   private var tab: SymbolsTab { model.symbolsTab ?? .stage(.screeners) }
   private var shownOrder: SymbolsOrder { order ?? SymbolsOrder.standard(tab) }
 
@@ -124,7 +126,7 @@ struct SymbolsView: View {
     } else if let rule = fastRule {
       FastRuleButton(rule: rule)
     }
-    TextField(text: $search, prompt: Text(L10n.Symbols.search)) { Text(L10n.Symbols.search) }
+    TextField(text: $places.symbolsSearch, prompt: Text(L10n.Symbols.search)) { Text(L10n.Symbols.search) }
       .textFieldStyle(.roundedBorder)
       .frame(width: Self.searchWidth)
   }
@@ -221,8 +223,10 @@ struct SymbolsView: View {
 
   // MARK: table
 
+  private var held: Set<String>? { SymbolsBoard.held(model.status, live: model.isLive) }
+
   private var lines: [SymbolsLine] {
-    SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: Set(model.positions.map(\.id)),
+    SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: held,
       query: SymbolsQuery(filter: filter, search: search, order: shownOrder))
   }
 
@@ -305,7 +309,10 @@ struct SymbolsView: View {
         // Fast movers: the flagged symbols, and apart from them the open positions and waiting
         // symbols pinned on top, so the tab's count and this line agree.
         let pinned = tab == .fastMovers ? shown.filter { $0.mover == nil }.count : 0
-        Text(pinned > 0 ? L10n.Symbols.showingMovers(shown.count - pinned, pinned) : L10n.Symbols.showingAll(shown.count))
+        if !shown.isEmpty {
+          Text(pinned > 0 ? L10n.Symbols.showingMovers(shown.count - pinned, pinned)
+            : L10n.Symbols.showingAll(shown.count))
+        }
         Spacer(minLength: 0)
         Text(SymbolsText.sortHint)
       }
@@ -348,7 +355,7 @@ struct SymbolsView: View {
       let line = shown.first { $0.symbol == symbol }
         ?? SymbolsLine(symbol: symbol, row: model.symbols?.rows.first { $0.symbol == symbol },
           mover: model.movers?.movers.first { $0.symbol == symbol },
-          position: model.positions.contains { $0.id == symbol })
+          positions: held)
       SymbolsDetailPanel(line: line)
     } else {
       Footnote(L10n.Symbols.selectHint)
@@ -597,7 +604,7 @@ private struct SymbolsGrid: View {
       dash
     case .stage:
       if let row {
-        StageTrack(colors: row.trackColors, title: row.furthest.title)
+        StageTrack(colors: row.trackColors, title: line.stageTitle ?? row.furthest.title)
       } else {
         dash
       }
@@ -780,7 +787,7 @@ private struct SymbolsDetailPanel: View {
         DayLine(closes: plotted.closes, previousClose: plotted.previousClose)
       }
       if let row {
-        let headline = SymbolsBoard.headline(row, stops: model.flow?.stops ?? [])
+        let headline = SymbolsBoard.headline(row, stops: model.flow?.stops ?? [], sold: line.sold)
         SymbolHeadline(headline.title, caption: headline.caption, color: SymbolsOutcome(row).headlineColor)
       }
       if let mover = line.mover {
