@@ -73,10 +73,10 @@ extension L10n {
     LocalizedStringResource("kit.gate.credential_state_other_environment",
       defaultValue: "The broker key's state is for another environment", bundle: bundle)
   }
-  /// The trading gate's cause (`Gate.code`). credentials_changing (values: change)
+  /// The trading gate's cause (`Gate.code`). credentials_changing
   static var gateReasonCredentialsChanging: LocalizedStringResource {
     LocalizedStringResource("kit.gate.credentials_changing",
-      defaultValue: "The broker key is changing ({change})", bundle: bundle)
+      defaultValue: "The broker key is changing", bundle: bundle)
   }
   /// The trading gate's cause (`Gate.code`). no_broker_key
   static var gateReasonNoBrokerKey: LocalizedStringResource {
@@ -315,7 +315,7 @@ extension L10n {
   /// A fence's cause (`Fence.code`). operator_command
   static var fenceReasonOperatorCommand: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.operator_command",
-      defaultValue: "Stopped by an operator command", bundle: bundle)
+      defaultValue: "Entries paused by you", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). operator_emergency
   static var fenceReasonOperatorEmergency: LocalizedStringResource {
