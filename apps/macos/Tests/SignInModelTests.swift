@@ -67,6 +67,7 @@ struct OneKey: DeviceKeys, DeviceKey {
 struct SignInModelTests {
   static let login = "/auth/v1/password/sign-in"
   static let passkeyChallenge = "/auth/v1/passkey/challenge"
+  static let methods = "/auth/v1/methods"
   static let wrongPassword = #"{"error":"password_refused"}"#
   static let challenge = #"{"challenge":"rx8Mbze0LVeLtgUaFhsF_U4mUHaqkW-IasCsUjXWFmw","rp_id":"tickr.bot","#
     + #""timeout_ms":120000,"user_verification":"required"}"#
@@ -86,12 +87,26 @@ struct SignInModelTests {
     #expect(model.problem == .wrongPassword && model.step == .main && model.busy == nil)
   }
 
-  @Test("An emailed code is not offered by the sign-in service and sends nothing")
+  @Test("An emailed code the sign-in service does not list stays disabled and sends nothing")
   func noEmailedCode() async {
     let model = model([:])
     model.email = "owner@example.com"
+    #expect(!model.canEmailCode && !model.canReset)
     await model.requestCode()
-    #expect(model.problem == .unreadable && model.step == .main)
+    await model.sendReset()
+    #expect(model.problem == nil && model.step == .main && model.busy == nil)
+  }
+
+  @Test("The ways in follow what the sign-in service lists, and stay as they were when it cannot be read")
+  func methodsFromTheService() async {
+    let model = model([Self.methods: [(200, #"{"methods":["passkey","password","email_code"]}"#)]])
+    model.email = "owner@example.com"
+    #expect(model.methods == .unconfirmed && !model.canEmailCode)
+    await model.readMethods()
+    #expect(model.methods.emailCode && model.canEmailCode && !model.canReset)
+    #expect(!model.offersPasskeyStep && !model.offersRecoveryStep)
+    await model.readMethods()  // no answer left: unreachable
+    #expect(model.methods.emailCode)
   }
 
   @Test("A sign-in keeps the key the bot bound it to")

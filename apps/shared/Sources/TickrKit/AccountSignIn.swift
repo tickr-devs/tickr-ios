@@ -20,6 +20,7 @@ public actor AccountSignIn {
   static let passkeySignInPath = "passkey/sign-in"
   static let passwordSignInPath = "password/sign-in"
   static let totpSignInPath = "totp/sign-in"
+  static let methodsPath = "methods"
   /// Header and body keys of the service.
   static let contentTypeHeader = "Content-Type"
   static let acceptHeader = "accept"
@@ -60,6 +61,13 @@ public actor AccountSignIn {
 
   // MARK: Ways in
 
+  /// The ways in the service serves now (`POST methods`); the screen shows the others as not
+  /// available yet.
+  public func methods() async throws(AccountError) -> SignInMethods {
+    let answer: MethodsAnswer = try await send(Self.methodsPath, [:])
+    return SignInMethods(names: Set(answer.methods))
+  }
+
   /// The challenge for a passkey sign-in, for the system's passkey sheet.
   public func passkeyChallenge() async throws(AccountError) -> PasskeyChallenge {
     let answer: ChallengeAnswer = try await send(Self.challengePath, [Self.clientKey: client.rawValue])
@@ -83,12 +91,12 @@ public actor AccountSignIn {
     return .secondFactor([.authenticator])
   }
 
-  /// No emailed codes at this service: never offered on the screen.
+  /// No emailed codes at this service: shown disabled on the screen until `methods()` lists it.
   public func requestCode(email: String) async throws(AccountError) -> AccountStep {
     throw .notOffered
   }
 
-  /// No emailed codes at this service: never offered on the screen.
+  /// No emailed codes at this service: shown disabled on the screen until `methods()` lists it.
   public func confirmCode(_ code: String) async throws(AccountError) -> AccountStep {
     throw .notOffered
   }
@@ -102,17 +110,17 @@ public actor AccountSignIn {
     return .signedIn
   }
 
-  /// No passkey as a second step at this service: never offered on the screen.
+  /// No passkey as a second step at this service: shown disabled on the screen until `methods()` lists it.
   public func secondFactorPasskeyChallenge() async throws(AccountError) -> PasskeyChallenge {
     throw .notOffered
   }
 
-  /// No passkey as a second step at this service: never offered on the screen.
+  /// No passkey as a second step at this service: shown disabled on the screen until `methods()` lists it.
   public func secondFactor(passkey: PasskeyAssertion) async throws(AccountError) -> AccountStep {
     throw .notOffered
   }
 
-  /// No password reset by email at this service: never offered on the screen.
+  /// No password reset by email at this service: shown disabled on the screen until `methods()` lists it.
   public func requestPasswordReset(email: String) async throws(AccountError) {
     throw .notOffered
   }
@@ -198,6 +206,37 @@ public actor AccountSignIn {
   }
 
   struct Refused: Decodable { let error: String }
+
+  struct MethodsAnswer: Decodable { let methods: [String] }
+}
+
+/// The ways in the sign-in service serves now, by the names it lists at `POST methods`. A name
+/// it does not list is a way it does not have yet: the screen keeps that option, disabled.
+public struct SignInMethods: Equatable, Sendable {
+  /// The service's names (the bot repo's docs/auth.md, "Routes").
+  public static let passkeyName = "passkey"
+  public static let passwordName = "password"
+  public static let emailCodeName = "email_code"
+  public static let passwordResetName = "password_reset"
+  public static let secondStepPasskeyName = "second_step_passkey"
+  public static let secondStepRecoveryName = "second_step_recovery_code"
+
+  /// Until the service has answered: its two ways in that every release has (each call still
+  /// gets the service's own answer); every other option stays disabled.
+  public static let unconfirmed = SignInMethods(names: [passkeyName, passwordName])
+
+  public let names: Set<String>
+
+  public init(names: Set<String>) {
+    self.names = names
+  }
+
+  public var passkey: Bool { names.contains(Self.passkeyName) }
+  public var password: Bool { names.contains(Self.passwordName) }
+  public var emailCode: Bool { names.contains(Self.emailCodeName) }
+  public var passwordReset: Bool { names.contains(Self.passwordResetName) }
+  public var secondStepPasskey: Bool { names.contains(Self.secondStepPasskeyName) }
+  public var secondStepRecovery: Bool { names.contains(Self.secondStepRecoveryName) }
 }
 
 /// Where a sign-in stands after a step.

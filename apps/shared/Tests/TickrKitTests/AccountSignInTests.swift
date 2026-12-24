@@ -97,6 +97,15 @@ import Testing
     #expect(transport.sent.isEmpty)
   }
 
+  @Test func theServiceListsTheWaysInItServes() async throws {
+    let (account, transport) = make([.http(200, #"{"methods":["passkey","password"]}"#)])
+    let methods = try await account.methods()
+    #expect(methods == .unconfirmed && methods.passkey && methods.password)
+    #expect(!methods.emailCode && !methods.passwordReset && !methods.secondStepPasskey && !methods.secondStepRecovery)
+    #expect(transport.sent.map { $0.url?.absoluteString ?? "" } == ["https://api.tickr.bot/auth/v1/methods"])
+    #expect(transport.sent.first?.httpMethod == "POST")
+  }
+
   @Test func aPasskeyChallengeAndItsAssertion() async throws {
     let (account, transport) = make([.http(200, Self.challenge), .http(200, Self.grant)])
     let challenge = try await account.passkeyChallenge()
