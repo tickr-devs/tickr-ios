@@ -812,7 +812,7 @@ enum L10n {
       LocalizedStringResource("activity.notTaken", defaultValue: "Not taken", bundle: L10n.bundle)
     }
     static var journal: LocalizedStringResource {
-      LocalizedStringResource("activity.journal", defaultValue: "Activity", bundle: L10n.bundle)
+      LocalizedStringResource("activity.journal", defaultValue: "Events", bundle: L10n.bundle)
     }
     static var show: LocalizedStringResource {
       LocalizedStringResource("activity.show", defaultValue: "Show", bundle: L10n.bundle)
@@ -1949,6 +1949,8 @@ enum ChartText {
   static let captionShort = LocalizedStringResource("chart.captionShort", defaultValue: "touch and hold to read")
   static let decisions = LocalizedStringResource("chart.decisions",
     defaultValue: "Why the bot acted")
+  /// The sheet with every decision, watching and holding too.
+  static let allDecisions = LocalizedStringResource("chart.decisions.all", defaultValue: "Decisions")
   static let noDecisions = LocalizedStringResource("chart.decisions.none",
     defaultValue: "No decisions recorded for this symbol that day.")
   static let noEntries = LocalizedStringResource("chart.decisions.noEntries",

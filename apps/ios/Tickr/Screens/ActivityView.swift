@@ -510,6 +510,7 @@ struct TradeLine: Identifiable {
 
 private struct TradesList: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   let activity: ActivityModel
   let url: URL?
   let positions: [Position]
@@ -566,21 +567,25 @@ private struct TradesList: View {
   /// 11.90 · Verified"), plus how many times the entry was sent when it was not once.
   private func openRow(_ position: Position) -> some View {
     let mark = marks[position.symbol]
+    let result = mark.flatMap { mark in
+      mark.resultR.map { resultText(Risk.text($0), tone: Tone.result(mark.unrealized)) }
+    }
     return HStack(spacing: Tokens.Space.s) {
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-        ChipFlow {
-          headerText(position.symbol)
-          timeText(Format.time((position.entry.filledAt ?? position.openedAt).date))
-          Badge(L10n.Activity.openTag, tone: Tone.openPosition)
-          if let r = mark?.resultR, let unrealized = mark?.unrealized {
-            resultText(Risk.text(r), tone: Tone.result(unrealized))
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          ChipFlow {
+            headerText(position.symbol)
+            timeText(Format.time((position.entry.filledAt ?? position.openedAt).date))
+            Badge(L10n.Activity.openTag, tone: Tone.openPosition)
+            if typeSize.stacksRows { result }
           }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          if !typeSize.stacksRows { result?.fixedSize() }
         }
         Text(Self.openLine(position, in: model.status, mark: mark))
           .font(Tokens.Typography.captionMono)
           .fixedSize(horizontal: false, vertical: true)
       }
-      Spacer(minLength: 0)
       Chevron()
     }
     .padding(Tokens.Space.m)
@@ -621,14 +626,24 @@ private struct TradesList: View {
     return text
   }
 
-  /// A closed trade: symbol, open–close time, the exit reason's tag and the result.
+  /// A closed trade: symbol, open–close time and the exit reason's tag, then the result before the
+  /// row's chevron, as on an open row, so the results of all rows stand in one column. At the
+  /// largest text sizes the result flows after the tag, which then has the row's whole width.
   private func closedRow(_ trade: TradeLine) -> some View {
-    ChipFlow {
-      headerText(trade.symbol)
-      timeText(Format.time(trade.openedAt) + Format.timeRange + Format.time(trade.closedAt))
-      // The reason's own tone (strategy exit teal, stopped out pink, other closes grey).
-      Badge(verbatim: Board.exitReasonTitle(trade.exitReason).uppercased(), tone: Tone.exit(trade.exitReason))
-      resultText(Money.signedUSD(trade.result), tone: Tone.result(trade.result))
+    let result = resultText(Money.signedUSD(trade.result), tone: Tone.result(trade.result))
+    return HStack(spacing: Tokens.Space.s) {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        ChipFlow {
+          headerText(trade.symbol)
+          timeText(Format.time(trade.openedAt) + Format.timeRange + Format.time(trade.closedAt))
+          // The reason's own tone (strategy exit teal, stopped out pink, other closes grey).
+          Badge(verbatim: Board.exitReasonTitle(trade.exitReason).uppercased(), tone: Tone.exit(trade.exitReason))
+          if typeSize.stacksRows { result }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        if !typeSize.stacksRows { result.fixedSize() }
+      }
+      Chevron()
     }
     .padding(Tokens.Space.m)
     .frame(maxWidth: .infinity, alignment: .leading)

@@ -654,13 +654,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activity"
+            "value" : "Events"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actividad"
+            "value" : "Eventos"
           }
         }
       }
@@ -2864,6 +2864,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Por qué actuó el bot"
+          }
+        }
+      }
+    },
+    "chart.decisions.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decisions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decisiones"
           }
         }
       }
