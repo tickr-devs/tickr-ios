@@ -187,12 +187,12 @@ struct SignInCard: View {
     .disabled(model.busy != nil && model.busy != action)
   }
 
-  /// The footer rows reach the card's edges, as every card's footer links do.
   /// The hint of an option that is not available yet, nil for one that is.
   private func later(_ offered: Bool) -> LocalizedStringResource? {
     offered ? nil : L10n.SignIn.notYet
   }
 
+  /// The footer rows reach the card's edges, as every card's footer links do.
   private func footer(@ViewBuilder _ rows: () -> some View) -> some View {
     VStack(spacing: .zero) { rows() }
   }

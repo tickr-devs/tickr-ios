@@ -42,6 +42,8 @@ extension Tokens.Opacity {
   public static let selectedRow = 0.2
   /// A header link's tinted outline (`HeaderLink`).
   public static let linkOutline = 0.22
+  /// A disabled footer link (`CardFooterLinkStyle`): an option on screen that cannot be used yet.
+  public static let disabledLink = 0.42
 }
 
 extension Tokens.Size {
