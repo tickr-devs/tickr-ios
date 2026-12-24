@@ -11,17 +11,27 @@ import SwiftUI
 /// in the view's own overlay is proposed the view's width (an icon's few points, so its text
 /// wrapped letter by letter) and is covered or clipped by whatever its container draws after it.
 public struct Hint: ViewModifier {
+  let text: Text
+
+  public init(_ text: Text) { self.text = text }
+
+  public func body(content: Content) -> some View {
+    // Compared by its text, so an unchanged hint is not looked at again.
+    content.modifier(HintOnDemand(text: { text }))
+  }
+}
+
+/// A `Hint` whose text is made only while it shows, for words that cost to build (`hint(made:)`).
+struct HintOnDemand: ViewModifier {
   #if os(macOS)
   /// A hint showed a moment ago: the next one comes at once, as the system's tooltips do.
   @Environment(\.hintWarm) private var warm
   @State private var waiting: Task<Void, Never>?
   #endif
   @State private var shown = false
-  let text: Text
+  let text: () -> Text
 
-  public init(_ text: Text) { self.text = text }
-
-  public func body(content: Content) -> some View {
+  func body(content: Content) -> some View {
     #if os(macOS)
     content
       .onHover { inside in
@@ -42,7 +52,7 @@ public struct Hint: ViewModifier {
         shown = false
       }
       .anchorPreference(key: HintRequestKey.self, value: .bounds) { anchor in
-        shown ? HintRequest(text: text, target: anchor) : nil
+        shown ? HintRequest(text: text(), target: anchor) : nil
       }
     #else
     content
@@ -55,7 +65,7 @@ public struct Hint: ViewModifier {
       }
       .sensoryFeedback(.impact(weight: .light), trigger: shown) { _, now in now }
       .anchorPreference(key: HintRequestKey.self, value: .bounds) { anchor in
-        shown ? HintRequest(text: text, target: anchor) : nil
+        shown ? HintRequest(text: text(), target: anchor) : nil
       }
     #endif
   }
@@ -183,6 +193,9 @@ public extension View {
 
   /// A hint that is already localized or is data.
   func hint(verbatim text: String) -> some View { modifier(Hint(Text(verbatim: text))) }
+
+  /// A hint that costs to put into words: `text` is asked for only while the hint shows.
+  func hint(made text: @escaping () -> Text) -> some View { modifier(HintOnDemand(text: text)) }
 
   /// Draws the hints of the views inside it. Put it on the root of every window, panel and sheet:
   /// a hint shows only under a host.

@@ -404,9 +404,11 @@ struct ChartTab: View {
     let takes: Bool
   }
 
-  /// Changes whenever another symbol, range or interval beyond one day is chosen.
+  /// Changes whenever another symbol, range or interval beyond one day, or another recorded day the
+  /// range ends on, is chosen.
   private var rangeKey: RangeKey {
-    RangeKey(url: app.connection.url, symbol: chart.symbol, range: chart.range, timeframe: chart.timeframe)
+    RangeKey(
+      url: app.connection.url, symbol: chart.symbol, range: chart.range, timeframe: chart.timeframe, pastDay: chart.pastDay)
   }
 
   private struct RangeKey: Hashable {
@@ -414,6 +416,7 @@ struct ChartTab: View {
     let symbol: String?
     let range: ChartRange
     let timeframe: Timeframe
+    let pastDay: WireDate?
   }
 
   /// Read the candles of a range beyond one day; while they are intraday (five sessions), read
@@ -422,7 +425,7 @@ struct ChartTab: View {
     guard chart.range != .oneDay, let url = app.connection.url else { return }
     repeat {
       await chart.loadRange(url)
-      guard chart.timeframe.isIntraday else { return }
+      guard chart.pastDay == nil, chart.timeframe.isIntraday else { return }
       try? await Task.sleep(for: .seconds(ChartModel.rangeReloadSeconds))
     } while !Task.isCancelled
   }
