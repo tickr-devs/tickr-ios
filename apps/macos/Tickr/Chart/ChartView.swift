@@ -242,10 +242,10 @@ struct ChartView: View {
   /// Whether the chart shows the shown day (with its trades and decisions), not a longer range.
   private var showsDay: Bool { range == .oneDay }
 
-  /// The shown symbol's live bid (GET /quotes) while the chart shows the live day; nil otherwise or
-  /// without a live quote, and then the last closed candle stands for the price.
+  /// The shown symbol's live bid (GET /quotes) while today is shown, whatever the period; nil
+  /// otherwise or without a live quote, and then the last closed candle stands for the price.
   private var livePrice: Double? {
-    guard model.isLive, showsDay, let symbol, let live = model.livePrice(symbol) else { return nil }
+    guard model.isLive, let symbol, let live = model.livePrice(symbol) else { return nil }
     return NSDecimalNumber(decimal: live.bid).doubleValue
   }
 
@@ -329,26 +329,37 @@ struct ChartView: View {
       Text(verbatim: Money.price(SkeletonSample.price))
         .font(Tokens.Typography.quote)
         .skeleton(true, .value)
-      Text(verbatim: Percent.signed(fraction: SkeletonSample.change))
-        .font(Tokens.Typography.calloutMono)
-        .skeleton(true)
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        Text(verbatim: Percent.signed(fraction: SkeletonSample.change))
+          .font(Tokens.Typography.calloutMono)
+          .skeleton(true)
+        Text(ChartChange.todayWords)
+          .font(Tokens.Typography.caption)
+          .skeleton(true)
+      }
     }
     if !loadingBars, let last = plot?.candles.last {
       // The live bid where the bot's quotes have one, else the last closed candle's close.
       let price = livePrice ?? last.close
       Text(verbatim: Money.price(price))
         .font(Tokens.Typography.quote)
-        // Coloured as the day's change beside it when there is one, so the two never disagree;
+        // Coloured as the change beside it when there is one, so the two never disagree;
         // else by the last candle.
-        .foregroundStyle(Palette.result(dayChange(price) ?? Money.decimal(price - last.open)))
+        .foregroundStyle(Palette.result(change(price)?.fraction ?? Money.decimal(price - last.open)))
         .contentTransition(.numericText(value: price))
         .animation(Tokens.Motion.quick, value: price)
     }
-    if !loadingBars, let last = plot?.candles.last, let change = dayChange(livePrice ?? last.close) {
-      Text(verbatim: Percent.signed(fraction: change))
-        .font(Tokens.Typography.calloutMono)
-        .foregroundStyle(Palette.result(change))
-        .plainTip(L10n.Chart.dayChangeHelp)
+    if !loadingBars, let last = plot?.candles.last, let change = change(livePrice ?? last.close) {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        Text(verbatim: Percent.signed(fraction: change.fraction))
+          .font(Tokens.Typography.calloutMono)
+          .foregroundStyle(Palette.result(change.fraction))
+        Text(change.words())
+          .font(Tokens.Typography.caption)
+          .foregroundStyle(Palette.textTertiary)
+      }
+      .fixedSize()
+      .plainTip(change.period == .today ? L10n.Chart.dayChangeHelp : L10n.Chart.rangeChangeHelp)
     }
   }
 
@@ -374,6 +385,11 @@ struct ChartView: View {
   private var loadingBars: Bool {
     guard let symbol, plot == nil, chart.error == nil else { return false }
     return chart.loading || !chart.holds(symbol) || !chart.hasRead(timeframe: interval, range: range)
+  }
+
+  /// The change beside the price and the time it covers (`ChartChange`).
+  private func change(_ price: Double) -> ChartChange? {
+    plot?.candles.first.flatMap { ChartChange(price: price, first: $0, day: dayChange(price), oneDay: showsDay) }
   }
 
   /// The day's change of the shown symbol at `price` from the previous close (`DayChange`), as

@@ -30,9 +30,10 @@ public enum BrokerAccountText {
     LocalizedStringResource("kit.brokerAccount.marginOnly", defaultValue: "The bot trades only a margin account",
       bundle: L10n.bundle)
   }
-  public static var tradingNote: LocalizedStringResource {
+  /// The line under the accounts; argument: the account in use ("···4821").
+  public static func tradingNote(_ account: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.brokerAccount.tradingNote",
-      defaultValue: "The bot trades on this account. Margin is the only kind it can use.", bundle: L10n.bundle)
+      defaultValue: "The bot trades on \(account). Margin is the only kind it can use.", bundle: L10n.bundle)
   }
   /// No account chosen yet; argument: the account in use ("···4821").
   public static func notChosenNote(_ account: String) -> LocalizedStringResource {
