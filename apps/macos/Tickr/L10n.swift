@@ -901,6 +901,10 @@ enum L10n {
         defaultValue: "The app shows the environment the bot trades in.",
         bundle: L10n.bundle)
     }
+    /// The card with the trading gate and new entries.
+    static var rightNow: LocalizedStringResource {
+      LocalizedStringResource("settings.rightNow", defaultValue: "Right now", bundle: L10n.bundle)
+    }
     static var recordedDays: LocalizedStringResource {
       LocalizedStringResource("settings.recordedDays", defaultValue: "Recorded days", bundle: L10n.bundle)
     }
@@ -2011,6 +2015,11 @@ enum L10n {
     /// An open position in the trades table: "10 @ 12.34 · stop 11.90".
     static func openLine(_ quantity: String, _ entry: String, _ stop: String) -> LocalizedStringResource {
       LocalizedStringResource("trades.openLine", defaultValue: "\(quantity) @ \(entry) · stop \(stop)", bundle: L10n.bundle)
+    }
+    /// The same while the position has no stop price; the state says what is with its stop:
+    /// "10 @ 12.34 · No stop".
+    static func openLineNoPrice(_ quantity: String, _ entry: String, _ state: String) -> LocalizedStringResource {
+      LocalizedStringResource("trades.openLineNoPrice", defaultValue: "\(quantity) @ \(entry) · \(state)", bundle: L10n.bundle)
     }
     /// The selected trade's line that opens the rest of its figures.
     static var details: LocalizedStringResource {

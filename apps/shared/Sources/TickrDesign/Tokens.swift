@@ -270,6 +270,10 @@ public enum Tokens {
     #endif
     /// A compact round icon button's side.
     public static let iconButtonCompact: CGFloat = 28
+    /// The least room a round icon button gives its symbol at the usual text size, regular and
+    /// compact, in points: it grows with the symbol, and the circle never gets smaller than it.
+    static let iconButtonSymbolRoom: CGFloat = 30
+    static let iconButtonCompactSymbolRoom: CGFloat = 24
     /// State glyph tiles (`StateGlyph`), regular and compact.
     public static let glyph: CGFloat = 30
     public static let glyphCompact: CGFloat = 22

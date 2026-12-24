@@ -10,9 +10,10 @@ import TickrKit
 
 struct SymbolsView: View {
   @Environment(AppModel.self) private var model
-  @State private var tab: SymbolsTab
+  @State private var places = Container.shared.openPlaces()
   @State private var filter = SymbolsFilter.all
-  @State private var search = ""
+  /// The tab still drawn while the screen slides away, its own already forgotten.
+  @State private var leaving: SymbolsTab?
   /// The sort chosen in the menu; nil keeps the tab's own.
   @State private var order: SymbolsOrder?
   /// The symbol whose detail is pushed.
@@ -21,10 +22,6 @@ struct SymbolsView: View {
   @State private var showsRule = false
   /// The sort chips show under the controls.
   @State private var showsSort = false
-
-  init(tab: SymbolsTab) {
-    _tab = State(initialValue: tab)
-  }
 
   /// Accessibility id of the screen, for the UI tests.
   static let id = "symbols"
@@ -38,6 +35,10 @@ struct SymbolsView: View {
   static let descendingSymbol = "arrow.down"
   /// The columns the sort chips offer, as the table's titles name them.
   static let sortColumns: [SymbolsColumn] = [.stage, .change, .last, .symbol, .screener, .atr, .volume, .dollars, .time]
+
+  /// The tab and the search are kept across a fold (`OpenPlaces`).
+  private var tab: SymbolsTab { places.symbolsTab ?? leaving ?? .stage(.screeners) }
+  private var search: String { places.symbolsSearch }
 
   private var shownOrder: SymbolsOrder { order ?? SymbolsOrder.standard(tab) }
 
@@ -58,6 +59,9 @@ struct SymbolsView: View {
       await model.refreshFlow()
     }
     .task(id: model.connection.url) { await model.followFlow() }
+    .onChange(of: places.symbolsTab, initial: true) { _, new in
+      if let new { leaving = new }
+    }
     .navigationDestination(item: $selected) { item in
       SymbolDetailScreen(line: line(item.id)).pushedScreen()
     }
@@ -91,7 +95,7 @@ struct SymbolsView: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityHidden(true)
         }
-        TextField(text: $search, prompt: Text(verbatim: Self.noPrompt)) { Text(L10n.Symbols.search) }
+        TextField(text: $places.symbolsSearch, prompt: Text(verbatim: Self.noPrompt)) { Text(L10n.Symbols.search) }
           .accessibilityLabel(Text(L10n.Symbols.search))
           .textInputAutocapitalization(.characters)
           .autocorrectionDisabled()
@@ -119,7 +123,7 @@ struct SymbolsView: View {
             }
             Button {
               withAnimation(Tokens.Motion.quick) {
-                tab = item
+                places.symbolsTab = item
                 order = nil
                 filter = .all
                 proxy.scrollTo(TabButton(tab: item), anchor: .center)
@@ -612,8 +616,8 @@ struct FastMoversCard: View {
   /// The strip of a failed read (board CardStale); nil while the reads answer.
   let stale: CardStale?
   @Environment(AppModel.self) private var model
-  /// The Symbols screen on its Fast movers tab is pushed.
-  @State private var showsAll = false
+  /// Home pushes the Symbols screen when a tab of it opens.
+  @State private var places = Container.shared.openPlaces()
   /// The rule is shown under the title.
   @State private var showsRule = false
 
@@ -656,7 +660,7 @@ struct FastMoversCard: View {
         Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.fewRows) }
       }
       if let movers, !movers.movers.isEmpty {
-        CardFooterLink(L10n.FastMovers.showAll, count: movers.movers.count) { showsAll = true }
+        CardFooterLink(L10n.FastMovers.showAll, count: movers.movers.count) { places.symbolsTab = .fastMovers }
       }
       CardStaleStrip(stale) { [model] in await model.retry(.movers) }
     }
@@ -664,7 +668,6 @@ struct FastMoversCard: View {
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, alignment: .leading)
     .tickrCard()
-    .navigationDestination(isPresented: $showsAll) { SymbolsView(tab: .fastMovers).pushedScreen() }
   }
 
   /// The "i" beside the title: shows or hides the rule, as on the Symbols screen.
