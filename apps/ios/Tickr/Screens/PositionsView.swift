@@ -75,11 +75,11 @@ struct PositionsView: View {
           // One position needs no choice: its chip would repeat the card's own title. The free slots
           // beside it go too; the title row says how many are used.
           if positions.count > 1 {
-            PositionChips(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
+            PositionChips(positions: positions, status: status, marks: prices.marks.filter { model.isCurrent($0.value) })
               .rise(step: PositionDetail.Order.chips.rawValue)
           }
           if let position = positions.first(where: { $0.symbol == model.selectedSymbol }) ?? positions.first {
-            PositionDetail(position: position, marks: prices.marks[position.symbol])
+            PositionDetail(position: position, status: status, marks: prices.marks[position.symbol])
               .id(position.symbol)
               .transition(.asymmetric(insertion: .moving(from: .trailing, reduceMotion: reduceMotion), removal: .opacity))
             PositionCloseCard(position: position)
@@ -241,11 +241,13 @@ struct PositionsCloseAll: View {
 private struct PositionChips: View {
   @Environment(AppModel.self) private var model
   let positions: [Position]
+  /// The status `positions` were read from, as for the card under the chips (`PositionDetail`).
+  let status: StatusV1
   let marks: [String: PositionMarks]
 
   /// Slots the bot may still fill, from max_open_positions in its settings; none while unknown.
   private var freeSlots: Int {
-    guard let limit = model.settings?.risk.maxOpenPositions, let status = model.status else { return 0 }
+    guard let limit = model.settings?.risk.maxOpenPositions else { return 0 }
     return Slots.free(status, limit: limit)
   }
 
@@ -280,7 +282,7 @@ private struct PositionChips: View {
             HStack(spacing: Tokens.Space.xs) {
               // Every tab carries its stop's dot, as on the Mac and the Main board: green verified,
               // amber pending, red missing (`StopState.tone`); the words are the tab's accessibility value.
-              StopDot(model.status?.coverState(position) ?? position.stop.state)
+              StopDot(status.coverState(position))
               SymbolText(position.symbol)
             }
             .font(Tokens.Typography.footnoteMonoBold)
@@ -305,7 +307,7 @@ private struct PositionChips: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityValue(Text(verbatim: model.status?.coverTitle(position) ?? Board.stopStateTitle(position.stop.state)))
+        .accessibilityValue(Text(verbatim: status.coverTitle(position)))
         .transition(.scale(scale: Tokens.Motion.enterScale).combined(with: .opacity))
       }
       ForEach(0..<freeSlots, id: \.self) { _ in
@@ -339,6 +341,10 @@ private struct PositionDetail: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
   let position: Position
+  /// The status `position` was read from, never the model's latest: a sold position's card fades out
+  /// with its old position, whose stop is off, and the next status no longer has its close, so the
+  /// two together would flash a missing stop.
+  let status: StatusV1
   let marks: PositionMarks?
   /// Whether this position's question was answered "I did not sell it" (kept by the model, so it
   /// outlives this detail; `HandSaleAnswers`).
@@ -358,7 +364,7 @@ private struct PositionDetail: View {
           SymbolText(position.symbol)
             .font(Tokens.Typography.hero)
             .fixedSize()
-          Text(L10n.Positions.shares(position.quantity.text, Money.price(position.entryPrice.value),
+          Text(L10n.Positions.shares(position.quantity.grouped, Money.price(position.entryPrice.value),
             Format.clock(position.openedAt.date)))
             .font(Tokens.Typography.annotation)
             .foregroundStyle(Palette.textTertiary)
@@ -402,14 +408,13 @@ private struct PositionDetail: View {
       .buttonStyle(.plain)
       .accessibilityHint(Text(L10n.Flow.openOnChart))
       .rise(step: Order.levels.rawValue)
-      let closing = model.status?.closeSteps(position)
-      let cover = (state: model.status?.coverState(position) ?? position.stop.state,
-        title: model.status?.coverTitle(position) ?? Board.stopStateTitle(position.stop.state))
-      let soldElsewhere = model.status?.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
+      let closing = status.closeSteps(position)
+      let cover = (state: status.coverState(position), title: status.coverTitle(position))
+      let soldElsewhere = status.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
       let answering = model.phase(.soldByHand(position.symbol)) != .ready
-      ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,
+      ProtectionCard(position: position, marks: marks, brokerReadAt: status.freshness.lastBrokerReadAt?.date,
         reconciled: model.isFresh && model.account?.stale == false, closing: closing,
-        waiting: model.status?.awaitsItsStop(position) ?? false, cover: cover, soldElsewhere: soldElsewhere,
+        waiting: status.awaitsItsStop(position), cover: cover, soldElsewhere: soldElsewhere,
         kept: keptOpen, answering: answering)
         .rise(step: Order.protection.rawValue)
     }
@@ -784,7 +789,7 @@ private struct ProtectionSteps: View {
   private var steps: [Step] {
     [
       Step(label: L10n.Positions.entrySent, detail: entryDetail, ok: entryProven),
-      Step(label: L10n.Positions.filled(position.quantity.text, Money.price(position.entryPrice.value)),
+      Step(label: L10n.Positions.filled(position.quantity.grouped, Money.price(position.entryPrice.value)),
         detail: Format.clock((position.entry.filledAt ?? position.openedAt).date), ok: true),
       // No time: the status does not say when the stop was sent, and its order id means nothing here.
       Step(label: L10n.Positions.stopSent(position.stop.price.map { Money.price($0.value) } ?? Format.missing),

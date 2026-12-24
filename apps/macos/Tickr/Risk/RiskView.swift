@@ -999,8 +999,8 @@ private struct AccountCard: View {
       if account.orders.isEmpty {
         empty
       }
-      CappedList(account.orders, id: \.self, title: L10n.Risk.brokerOrders, limit: Tokens.Lists.brokerRows,
-        endsCard: false) { _, order in orderRow(order) }
+      CappedList(account.orders, id: \.self, title: L10n.Risk.brokerOrders, order: .asSent,
+        limit: Tokens.Lists.brokerRows, endsCard: false) { _, order in orderRow(order) }
       SectionHeader(Text(L10n.Risk.fillsToday)) { EmptyView() }
         .padding(.top, Tokens.Space.xs)
       if account.fills.isEmpty {
@@ -1052,7 +1052,7 @@ private struct AccountCard: View {
     brokerRow {
       SymbolText(position.symbol).fontWeight(.bold)
     } trailing: {
-      Text(verbatim: position.quantity.text)
+      Text(verbatim: position.quantity.grouped)
       Text(verbatim: position.avgPrice.map { Money.price($0.value) } ?? Format.missing)
         .foregroundStyle(Palette.textTertiary)
       Text(verbatim: position.lastPrice.map { Money.price($0.value) } ?? Format.missing)
@@ -1067,7 +1067,7 @@ private struct AccountCard: View {
       SymbolText(order.symbol).fontWeight(.bold)
       Text(verbatim: ApiText.orderSide(order.side))
       Text(verbatim: ApiText.orderType(order.type))
-      Text(verbatim: order.quantity.text)
+      Text(verbatim: order.quantity.grouped)
     } trailing: {
       if let price = order.stopPrice ?? order.limitPrice {
         Text(verbatim: Money.price(price.value))
@@ -1088,7 +1088,7 @@ private struct AccountCard: View {
       SymbolText(fill.symbol).fontWeight(.bold)
       Text(verbatim: ApiText.orderSide(fill.side))
       Text(verbatim: ApiText.orderType(fill.type))
-      Text(verbatim: fill.quantity.text)
+      Text(verbatim: fill.quantity.grouped)
     } trailing: {
       Text(verbatim: (fill.exactPrice ?? fill.price).map { Money.price($0.value) } ?? Format.missing)
       Text(verbatim: fill.feesUsd.map { Money.usd($0.value) } ?? Format.missing)

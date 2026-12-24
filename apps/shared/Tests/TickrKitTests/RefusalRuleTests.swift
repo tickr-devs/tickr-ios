@@ -119,6 +119,17 @@ struct RefusalRuleTests {
     #expect(String(localized: count.symbols[0].repeats) == "×2")
   }
 
+  @Test("The day's tally counts every refused entry and the rules behind them; none without one")
+  func tally() throws {
+    let tally = try #require(RefusalCount.tally([
+      try refused(20, "WXYZ", "QUOTE_MISSING"), try refused(21, "QRST", "QUOTE_MISSING"),
+      try refused(22, "WXYZ", "SPREAD_TOO_WIDE"),
+    ]))
+    #expect(tally.key == "kit.refusedRule.tally")
+    #expect(String(localized: tally).contains("3") && String(localized: tally).contains("2"))
+    #expect(RefusalCount.tally([]) == nil)
+  }
+
   @Test("An amount in a sentence is grouped, with its cents only where it has any")
   func amounts() {
     #expect(RefusalReason.notionalOverCap.text(["notional": "1240.5", "cap": "1000.00"]) == "Value $1,240.50, cap $1,000")
@@ -136,6 +147,17 @@ struct RefusalRuleTests {
   func notAmounts(value: String) {
     #expect(ReasonParam.amount(value) == nil)
     #expect(RefusalReason.notionalOverCap.text(["notional": value, "cap": "1000"]) == nil)
+  }
+
+  @Test("A refusal at the entry's own limits says its values", arguments: [
+    ("SPREAD_TOO_WIDE", ["spread": "3.1", "limit": "2"], "Spread 3.1%, limit 2%"),
+    ("BEFORE_FIRST_ENTRY", ["time": "09:45"], "No new entries before 09:45"),
+    ("STRATEGY_NOT_EXTENDED", ["strategy": "price-action"], "price-action may not enter outside regular hours"),
+    ("PRICE_OUTSIDE_WINDOW", ["ask": "9.8", "entry_low": "10"], "Ask 9.8 under the lowest entry price 10"),
+    ("PRICE_OUTSIDE_WINDOW", ["ask": "11", "entry_low": "10", "limit": "10.5"], "Ask 11 outside the entry range 10–10.5"),
+  ])
+  func entryLimits(code: String, params: [String: String], says: String) {
+    #expect(ApiText.refusalDetail(code: code, params: params) == says)
   }
 
   @Test("The day's, the week's and the buying power's amounts read as every other amount")

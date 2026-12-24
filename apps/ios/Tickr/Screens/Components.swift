@@ -200,8 +200,6 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
-    // Home's wordmark has no bar behind it; a title collapses into the system's own.
-    .groundUnderBar(!titleShown)
     .modifier(ScreenBar(brand: !titleShown, titleInContent: titleWraps,
       back: tab == nil ? back ?? L10n.Common.back : nil, leading: leading, actions: actions))
     if let tab {
@@ -513,7 +511,12 @@ extension View {
       // Only the bar's room and that edge: the bar itself reaches into the home indicator's strip,
       // where nothing drawn in this inset gets a touch.
       .safeAreaBar(edge: .bottom, spacing: 0) {
-        if !barHidden { TickrTabBar(fromEdge: false).hidden() }
+        // The system counts only something drawn as a bar: with nothing but the hidden copy there, the
+        // rows ran sharp under the tab bar down to the screen's edge.
+        if !barHidden {
+          TickrTabBar(fromEdge: false).hidden()
+            .background(Palette.background.opacity(TickrTabBar.roomWash))
+        }
       }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
@@ -685,6 +688,9 @@ struct TickrTabBar: View {
   static let selectedWash = 0.08
   /// The pill's identity in `pill`.
   static let pillID = "selected"
+  /// The least opacity of a fill the system draws its soft scroll edge for (`tabRoot`); the eye does
+  /// not see it.
+  static let roomWash = 0.02
   /// At a compact height (an iPhone in landscape, IOS2Landscape board): the capsule's height and
   /// width, its distance from the screen's bottom edge, in points; each glyph beside its name.
   static let compactHeight: CGFloat = 46

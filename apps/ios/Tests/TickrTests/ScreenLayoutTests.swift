@@ -323,6 +323,21 @@ import TickrScreens
   }
 }
 
+/// The Chart's symbol and day: a bar kept on top, or the first thing of the page.
+@MainActor @Suite struct ChartHeaderTests {
+  @Test(arguments: DynamicTypeSize.allCases)
+  func itScrollsOnlyAtTheAccessibilitySizes(size: DynamicTypeSize) {
+    let scrolls = ChartTab.headerScrolls(at: size, full: false, showsBoard: true, connected: true)
+    #expect(scrolls == (size >= .accessibility1))
+  }
+
+  @Test func itStaysOffThePageWithoutAChartOrOnTheWholeScreen() {
+    #expect(!ChartTab.headerScrolls(at: .accessibility5, full: true, showsBoard: true, connected: true))
+    #expect(!ChartTab.headerScrolls(at: .accessibility5, full: false, showsBoard: false, connected: true))
+    #expect(!ChartTab.headerScrolls(at: .accessibility5, full: false, showsBoard: true, connected: false))
+  }
+}
+
 /// The Chart tab builds a new `CandleChart` on every status read; `HeldChart` draws it again only
 /// when `==` says it draws something else.
 @MainActor @Suite struct HeldChartTests {
@@ -333,11 +348,13 @@ import TickrScreens
     var studies = CandleStudies(candles: [])
     var atr: [Double?] = []
     var trades: [DayTrade] = []
-    var position: Position?
+    var position: ChartHolding?
     var events: [ChartEvent] = []
     var lines = CandleChart.Lines()
     var livePrice: Double? = 12.3
     var viewport = ChartViewport()
+    var replaySlots: Int?
+    var growsBars = true
     var closesAt: Date?
     var botClockOffset: TimeInterval = 0
     var heights = PaneHeights()
@@ -350,7 +367,8 @@ import TickrScreens
       CandleChart(
         series: series, times: times, studies: studies, readoutShapes: ReadoutShapes(series.candles), atr: atr,
         trades: trades, position: position, events: events, lines: lines, livePrice: livePrice,
-        viewport: .constant(viewport), closesAt: closesAt, botClockOffset: botClockOffset, heights: heights,
+        viewport: .constant(viewport), replaySlots: replaySlots, growsBars: growsBars,
+        closesAt: closesAt, botClockOffset: botClockOffset, heights: heights,
         framed: framed, expand: expand, closePane: closePane, chartWidth: chartWidth)
     }
   }
@@ -381,10 +399,12 @@ import TickrScreens
       ("studies", { $0.studies = CandleStudies(candles: series.candles) }),
       ("atr", { $0.atr = [0.1] }),
       ("trades", { $0.trades = trades }),
-      ("position", { $0.position = position }),
+      ("position", { $0.position = ChartHolding(position, in: nil) }),
       ("events", { $0.events = events }),
       ("lines", { $0.lines.rsi = true }),
       ("livePrice", { $0.livePrice = 12.4 }),
+      ("replaySlots", { $0.replaySlots = series.candles.count }),
+      ("growsBars", { $0.growsBars = false }),
       ("viewport", { $0.viewport.visible = ChartViewport.fewestVisible }),
       ("closesAt", { $0.closesAt = .distantFuture }),
       ("botClockOffset", { $0.botClockOffset = 1 }),
