@@ -5,6 +5,7 @@ import TickrKit
 /// Typed digits count only once they are within the bot's bounds; until then `settled` is false.
 struct RuleFigureField: View {
   @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.dynamicTypeSize) private var typeSize
   let rule: TradingRule
   let figure: RuleFigure
   let rules: TradingRules
@@ -35,22 +36,20 @@ struct RuleFigureField: View {
 
   var body: some View {
     VStack(spacing: Tokens.Space.xs) {
-      HStack(spacing: Tokens.Space.s) {
-        stepButton(RuleSymbol.less, TradingRulesText.less, up: false)
-          .disabled(amount <= rules.least(rule, figure))
-        TextField(text: $text) { Text(figure == .share ? TradingRulesText.useShare : rule.title) }
-          .textFieldStyle(.plain)
-          .multilineTextAlignment(.center)
-          .font(Tokens.Rules.figure)
-          .foregroundStyle(isOn ? Palette.textPrimary : Palette.textTertiary)
-          .focused($typing)
-          .onSubmit { typing = false }
-          #if os(iOS)
-          .keyboardType(figure == .share ? .decimalPad : .numberPad)
-          #endif
-          .accessibilityIdentifier(id(Self.figureID))
-        stepButton(RuleSymbol.more, TradingRulesText.more, up: true)
-          .disabled(rules.most(rule, figure).map { amount >= $0 } ?? false)
+      // The buttons grow with the text: at an accessibility text size they stand under the figure,
+      // which then has the whole width.
+      if typeSize.isAccessibilitySize {
+        field
+        HStack(spacing: Tokens.Space.l) {
+          lessButton
+          moreButton
+        }
+      } else {
+        HStack(spacing: Tokens.Space.s) {
+          lessButton
+          field
+          moreButton
+        }
       }
       Text(verbatim: line.joined(separator: RuleWords.separator))
         .font(Tokens.Typography.caption)
@@ -87,6 +86,30 @@ struct RuleFigureField: View {
     .onChange(of: amount) { if !typing { text = words } }
     // The switch went off or the change was sent: the keyboard goes.
     .onChange(of: isEnabled) { _, now in if !now { typing = false } }
+  }
+
+  private var field: some View {
+    TextField(text: $text) { Text(figure == .share ? TradingRulesText.useShare : rule.title) }
+      .textFieldStyle(.plain)
+      .multilineTextAlignment(.center)
+      .font(Tokens.Rules.figure)
+      .foregroundStyle(isOn ? Palette.textPrimary : Palette.textTertiary)
+      .focused($typing)
+      .onSubmit { typing = false }
+      #if os(iOS)
+      .keyboardType(figure == .share ? .decimalPad : .numberPad)
+      #endif
+      .accessibilityIdentifier(id(Self.figureID))
+  }
+
+  private var lessButton: some View {
+    stepButton(RuleSymbol.less, TradingRulesText.less, up: false)
+      .disabled(amount <= rules.least(rule, figure))
+  }
+
+  private var moreButton: some View {
+    stepButton(RuleSymbol.more, TradingRulesText.more, up: true)
+      .disabled(rules.most(rule, figure).map { amount >= $0 } ?? false)
   }
 
   /// The figure's field, for the UI tests.
