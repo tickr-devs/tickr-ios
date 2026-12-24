@@ -211,14 +211,16 @@ private struct PutBackSheet: View {
     let tone: Tone = effect == .same ? .accent : effect.tone
     return ActionCard(Text(TradingRulesText.putBackHold), done: Text(TradingRulesText.saved),
       consequence: effect.needsOwner ? Text(CommandCardText.thenBiometry(starts, owner.name)) : Text(verbatim: starts),
-      consequenceShown: false, symbol: effect.needsOwner ? owner.symbol : RuleSymbol.set, tone: tone,
+      symbol: effect.needsOwner ? owner.symbol : RuleSymbol.set, tone: tone,
       press: .hold(seconds: Tokens.Hold.ruleSeconds), phase: store.phase.card) {
       sent = plan
       Task {
         if !(await actions.putBack(plan)) { sent = nil }
       }
     }
-    .disabled(!reachable && store.phase == .ready)
+    // The sheet above says what comes back and when.
+    .environment(\.commandLineShared, true)
+    .commandOff(!reachable && store.phase == .ready, .noLink)
     .accessibilityIdentifier(Self.putBackID)
   }
 

@@ -98,12 +98,14 @@ struct TradingRuleSheet: View {
       InfoCaption(verbatim: error, systemImage: Symbols.failure, tone: .warning)
     }
     ActionCard(Text(command(effect)), done: Text(TradingRulesText.saved),
-      consequence: Text(effect.title(rule, from: rules.nextDay)), consequenceShown: false,
+      consequence: Text(effect.title(rule, from: rules.nextDay)),
       symbol: effect.needsOwner ? owner.symbol : RuleSymbol.set, tone: effect.tone,
       press: .hold(seconds: Tokens.Hold.ruleSeconds), phase: store.phase.card) {
       send(effect)
     }
-    .disabled(store.phase == .ready && (effect == .same || !reachable || !settled))
+    // The banner above says what the change does.
+    .environment(\.commandLineShared, true)
+    .commandOff(store.phase == .ready && (effect == .same || !reachable || !settled), reachable ? nil : .noLink)
     .accessibilityIdentifier(Self.setID)
   }
 

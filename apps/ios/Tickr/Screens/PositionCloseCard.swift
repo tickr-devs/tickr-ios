@@ -44,7 +44,8 @@ struct PositionCloseCard: View {
         doneLine: Text(CommandCardText.closeDoneLine), busy: Text(sent.busyTitle), busyLine: Text(card.line)) {
         Task { await BotControl.send(close, model: model) }
       }
-      .disabled(card.phase == .ready && (!model.canCommand || card.rests))
+      .commandOff(card.phase == .ready && (!model.canCommand || card.rests),
+        model.linkRest ?? (card.rests ? .closing : nil))
     }
   }
 
@@ -64,7 +65,7 @@ struct PositionCloseCard: View {
           phase: phase, busy: Text(sent.busyTitle), busyLine: Text(model.desk.line(sent))) {
           Task { await BotControl.send(command, model: model) }
         }
-        .disabled(phase == .ready && !model.canCommand)
+        .commandOff(phase == .ready && !model.canCommand, model.linkRest)
       }
     }
   }

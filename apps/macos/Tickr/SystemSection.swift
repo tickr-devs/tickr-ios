@@ -38,11 +38,12 @@ struct MorningCheckSection: View {
             .foregroundStyle(SystemCard.morningCheck(system).tone.text)
             .fixedSize(horizontal: false, vertical: true)
           ForEach(check.checks.filter { !$0.passed }, id: \.name) { row($0) }
-          FooterDetail(L10n.Settings.showAllChecks, count: check.checks.count) {
+          FooterDetail(L10n.Settings.showAllChecks, sheetTitle: SystemText.morningCheck, count: check.checks.count) {
             ForEach(check.checks, id: \.name) { row($0) }
           }
         } else {
-          Text(verbatim: system.morningCheckCauseText ?? Format.missing)
+          Text(verbatim: SystemCard.notRunYet(system) ? String(localized: SystemText.notRunYet)
+            : system.morningCheckCauseText ?? Format.missing)
             .font(Tokens.Typography.callout)
             .foregroundStyle(Palette.textTertiary)
             .fixedSize(horizontal: false, vertical: true)

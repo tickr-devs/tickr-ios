@@ -83,7 +83,7 @@ public struct BrokerAccountCard: Hashable, Sendable {
   public var noteText: LocalizedStringResource? {
     guard blocked == nil else { return nil }
     switch note {
-    case .trading: return accounts.contains(where: \.inUse) ? BrokerAccountText.tradingNote : nil
+    case .trading: return accounts.first(where: \.inUse).map { BrokerAccountText.tradingNote(Self.name($0)) }
     case .notChosen(let name): return BrokerAccountText.notChosenNote(name)
     case .switching: return nil
     case .missing: return nil

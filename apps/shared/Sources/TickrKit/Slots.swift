@@ -14,7 +14,7 @@ public enum Slots {
     max(0, limit - used(status))
   }
 
-  /// `text` with how many slots working entries hold, while any do: "1 of 3 slots free · 1 pending".
+  /// `text` with how many slots working entries hold, while any do: "1 of 3 slots used · 1 pending".
   public static func withPending(_ text: String, _ status: StatusV1) -> String {
     let pending = status.workingEntries.count
     guard pending > 0 else { return text }
