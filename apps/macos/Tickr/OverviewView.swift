@@ -1508,8 +1508,7 @@ private struct BotSection: View {
       }
       if !model.isLive {
         Footnote(L10n.Safety.offWhileRecorded)
-      } else if model.response?.silent == true, !linkDown, model.botCards != .start {
-        // Start works while the bot is silent: the line stands only under cards that rest.
+      } else if model.saysCommandsAreOff {
         Footnote(CommandCardText.offWhileUntrusted, color: Palette.lossText)
       }
     }
