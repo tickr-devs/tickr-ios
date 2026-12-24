@@ -18,9 +18,6 @@ struct EnvironmentSection: View {
   var body: some View {
     let current = BotEnvironment(rawValue: status.environment)
     SettingsCard(L10n.Settings.environment, note: L10n.Settings.environmentFooter) {
-      // The board's tag: the Production gate's readiness checks come later.
-      Badge(L10n.Settings.productionGateBacklog, tone: .highlight, planned: true)
-    } content: {
       if current != .sandbox && current != .production {
         SettingsRow(L10n.Settings.environment, systemImage: Self.symbol,
           tone: EnvironmentBadge.Kind(raw: status.environment).tone) {
