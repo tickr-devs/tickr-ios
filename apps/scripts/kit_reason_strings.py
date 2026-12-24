@@ -541,6 +541,11 @@ GROUPS = [
                 "El horario regular es {open}–{close}, hora de Nueva York",
             ),
             (
+                "BEFORE_FIRST_ENTRY",
+                "No new entries before {time}",
+                "Sin nuevas entradas antes de las {time}",
+            ),
+            (
                 "AFTER_LAST_ENTRY",
                 "No new entries after {time}",
                 "Sin nuevas entradas después de las {time}",
@@ -587,6 +592,11 @@ GROUPS = [
                 "Decision from {strategy} {version}; the active strategy is {active}",
                 "Decisión de {strategy} {version}; la estrategia activa es {active}",
             ),
+            (
+                "STRATEGY_NOT_EXTENDED",
+                "{strategy} may not enter outside regular hours",
+                "{strategy} no puede entrar fuera del horario regular",
+            ),
             ("DECISION_INCOMPLETE", "An entry without {fields}", "Una entrada sin {fields}"),
             (
                 "DECISION_INVALID",
@@ -626,9 +636,20 @@ GROUPS = [
                 "Cotización de hace {age}\u00a0s, límite {limit}\u00a0s",
             ),
             (
+                "SPREAD_TOO_WIDE",
+                "Spread {spread}%, limit {limit}%",
+                "Spread {spread}%, límite {limit}%",
+            ),
+            (
                 "PRICE_OUTSIDE_WINDOW",
                 "Ask {ask} outside the entry range {entry_low}–{limit}",
                 "Ask {ask} fuera del rango de entrada {entry_low}–{limit}",
+            ),
+            (
+                "PRICE_OUTSIDE_WINDOW",
+                "Ask {ask} under the lowest entry price {entry_low}",
+                "Ask {ask} por debajo del precio mínimo de entrada {entry_low}",
+                "low",
             ),
             (
                 "QUANTITY_NOT_WHOLE",
@@ -924,6 +945,11 @@ GROUPS = [
                 "quote_age_not_recorded",
                 "Not recorded: decisions hold no quote time",
                 "Sin registrar: las decisiones no tienen hora de cotización",
+            ),
+            (
+                "fast_mover_rules_not_recorded",
+                "The fast mover thresholds of that day were not recorded",
+                "No se registraron los umbrales de movimientos rápidos de ese día",
             ),
             (
                 "yes_no_check",

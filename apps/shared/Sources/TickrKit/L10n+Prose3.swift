@@ -3,6 +3,11 @@
 import Foundation
 
 extension L10n {
+  /// A cause the API writes itself (`<field>_codes`). account_file_invalid (values: detail)
+  static var proseReasonAccountFileInvalid: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.account_file_invalid",
+      defaultValue: "The bot's account file is invalid: {detail}", bundle: bundle)
+  }
   /// A cause the API writes itself (`<field>_codes`). quotes_file_invalid (values: detail)
   static var proseReasonQuotesFileInvalid: LocalizedStringResource {
     LocalizedStringResource("kit.prose.quotes_file_invalid",
@@ -378,10 +383,5 @@ extension L10n {
   static var proseReasonCommandAfterStop: LocalizedStringResource {
     LocalizedStringResource("kit.prose.command_after_stop",
       defaultValue: "Read after the bot was told to stop: the bot is stopping", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). close_in_progress
-  static var proseReasonCloseInProgress: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.close_in_progress",
-      defaultValue: "A close is in progress; stop the bot again after it completes", bundle: bundle)
   }
 }

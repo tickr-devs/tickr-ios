@@ -2,7 +2,8 @@ import SwiftUI
 import TickrKit
 
 /// The whole-screen chart's side column: the live bid and ask, the open position with its result
-/// now and its stop, and the bot's trades of the day, newest first. The handle on its edge folds it
+/// now and its stop, and the bot's trades of the day, newest first; in a replay what the bot held
+/// and had done by the minute shown. The handle on its edge folds it
 /// away and brings it back. The chart takes the new width at once, in one layout, and the column
 /// slides over it.
 public struct FullChartSide: View {
@@ -10,22 +11,25 @@ public struct FullChartSide: View {
   /// Grown with Dynamic Type, so a price and its name keep their room.
   @ScaledMetric(relativeTo: .caption) private var width = Tokens.FullChart.side
   let quote: LivePrice?
-  let position: Position?
+  let holding: ChartHolding?
   /// The day's trades; nil while the day is being read.
   let trades: [DayTrade]?
   /// The day shown is today.
   let today: Bool
+  /// The minute a replay shows; nil outside one.
+  let replayed: Date?
   let open: Bool
   let toggle: @MainActor () -> Void
 
   public init(
-    quote: LivePrice?, position: Position?, trades: [DayTrade]?, today: Bool, open: Bool,
+    quote: LivePrice?, holding: ChartHolding?, trades: [DayTrade]?, today: Bool, replayed: Date?, open: Bool,
     toggle: @escaping @MainActor () -> Void
   ) {
     self.quote = quote
-    self.position = position
+    self.holding = holding
     self.trades = trades
     self.today = today
+    self.replayed = replayed
     self.open = open
     self.toggle = toggle
   }
@@ -70,14 +74,28 @@ public struct FullChartSide: View {
   private var column: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        section(FullChartWords.bidAsk) {
-          HStack(spacing: Tokens.Space.s) {
-            side(FullChartWords.bid, quote?.bid, Palette.accent, Palette.accentText)
-            side(FullChartWords.ask, quote?.ask, Palette.loss, Palette.lossText)
+        if let replayed {
+          let time = ClockText.minutes(replayed)
+          section(ReplayWords.positionAt(time)) {
+            if let holding { holdingRows(holding) } else { quiet(ReplayWords.noPosition) }
           }
+          section(ReplayWords.botBy(time)) {
+            if let trades, !trades.isEmpty {
+              let result = trades.reduce(0) { $0 + $1.resultUsd.value }
+              row(ReplayWords.closedTrades, Money.signedUSD(result), Palette.result(result))
+            }
+            tradeRows
+          }
+        } else {
+          section(FullChartWords.bidAsk) {
+            HStack(spacing: Tokens.Space.s) {
+              side(FullChartWords.bid, quote?.bid, Palette.accent, Palette.accentText)
+              side(FullChartWords.ask, quote?.ask, Palette.loss, Palette.lossText)
+            }
+          }
+          if let holding { section(FullChartWords.position) { holdingRows(holding) } }
+          section(today ? FullChartWords.botToday : FullChartWords.botThatDay) { tradeRows }
         }
-        if let position { positionRows(position) }
-        section(today ? FullChartWords.botToday : FullChartWords.botThatDay) { tradeRows }
       }
       .padding(.vertical, Tokens.Space.s)
       .padding(.leading, Tokens.Space.m)
@@ -116,39 +134,44 @@ public struct FullChartSide: View {
     .accessibilityElement(children: .combine)
   }
 
-  private func positionRows(_ position: Position) -> some View {
-    section(FullChartWords.position) {
-      row(FullChartWords.shares,
-        FullChartWords.sharesAt(position.quantity.text, Money.price(position.entryPrice.value)))
-      if let quote {
-        let entry = position.entryPrice.value
-        let result = quote.unrealized(entry: entry, quantity: position.quantity.value)
-        row(FullChartWords.now, Money.signedUSD(result), Palette.result(result))
-      }
-      row(FullChartWords.stop, position.stop.price.map { Money.price($0.value) } ?? Money.missing,
-        position.stop.state.tone.text)
+  @ViewBuilder
+  private func holdingRows(_ holding: ChartHolding) -> some View {
+    row(FullChartWords.shares,
+      FullChartWords.sharesAt(holding.quantity.grouped, Money.price(holding.entryPrice.value)))
+    if let result = holding.result {
+      row(ReplayWords.result, Money.signedUSD(result), Palette.result(result))
+    } else if let quote {
+      let result = quote.unrealized(entry: holding.entryPrice.value, quantity: holding.quantity.value)
+      row(FullChartWords.now, Money.signedUSD(result), Palette.result(result))
     }
+    row(FullChartWords.stop, holding.stop.map { Money.price($0) } ?? Money.missing,
+      holding.coverState?.tone.text ?? Palette.textPrimary)
+  }
+
+  /// A line said when there is nothing to list.
+  private func quiet(_ words: LocalizedStringResource) -> some View {
+    Text(words)
+      .font(Tokens.Typography.caption)
+      .foregroundStyle(Palette.textTertiary)
   }
 
   /// Each fill on its own row, newest first: the open position's purchase, then every closed trade's
   /// sale, its result and its purchase.
   @ViewBuilder private var tradeRows: some View {
-    if trades?.isEmpty != false && position == nil {
-      Text(FullChartWords.noTrades)
-        .font(Tokens.Typography.caption)
-        .foregroundStyle(Palette.textTertiary)
+    if trades?.isEmpty != false && holding == nil {
+      quiet(FullChartWords.noTrades)
         .skeleton(trades == nil)
     }
-    if let position {
-      row(FullChartWords.bought(ClockText.minutes((position.entry.filledAt ?? position.openedAt).date)),
-        FullChartWords.sharesAt(position.quantity.text, Money.price(position.entryPrice.value)))
+    if let holding {
+      row(FullChartWords.bought(ClockText.minutes(holding.boughtAt)),
+        FullChartWords.sharesAt(holding.quantity.grouped, Money.price(holding.entryPrice.value)))
     }
     ForEach((trades ?? []).sorted { $0.closedAt.date > $1.closedAt.date }) { trade in
       row(FullChartWords.sold(ClockText.minutes(trade.closedAt.date)),
-        FullChartWords.sharesAt(trade.quantity.text, Money.price(trade.exitPrice.value)))
+        FullChartWords.sharesAt(trade.quantity.grouped, Money.price(trade.exitPrice.value)))
       row(FullChartWords.tradeResult, Money.signedUSD(trade.resultUsd.value), Palette.result(trade.resultUsd.value))
       row(FullChartWords.bought(ClockText.minutes(trade.openedAt.date)),
-        FullChartWords.sharesAt(trade.quantity.text, Money.price(trade.entryPrice.value)))
+        FullChartWords.sharesAt(trade.quantity.grouped, Money.price(trade.entryPrice.value)))
     }
   }
 
