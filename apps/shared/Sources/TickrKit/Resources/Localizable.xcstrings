@@ -14990,6 +14990,23 @@
         }
       }
     },
+    "kit.list.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in all"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en total"
+          }
+        }
+      }
+    },
     "kit.list.allLatestFirst" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15003,6 +15020,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld en total · más recientes primero"
+          }
+        }
+      }
+    },
+    "kit.list.allMostFirst" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in all · most frequent first"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en total · más frecuentes primero"
           }
         }
       }
@@ -23320,6 +23354,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ s"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.tally" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@a1@ by %#@a2@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg blocked"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg blocked"
+                    }
+                  }
+                }
+              }
+            },
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg rule"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg rules"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@a1@ por %#@a2@"
+          },
+          "substitutions" : {
+            "a1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bloqueada"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg bloqueadas"
+                    }
+                  }
+                }
+              }
+            },
+            "a2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg regla"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg reglas"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

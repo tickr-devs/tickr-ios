@@ -969,7 +969,7 @@ enum L10n {
   /// Refusal causes in words (src/tickr/risk/causes.py). A code the app does not know (the API's
   /// UNKNOWN, or one from a newer bot) reads as "Other reason".
   enum Cause {
-    /// Title of a refusal whose code this app has no words for; the bot's detail follows it.
+    /// Title of a refusal whose code this app has no words for, without the bot's text.
     static var other: LocalizedStringResource {
       LocalizedStringResource("cause.other", defaultValue: "Other reason", bundle: L10n.bundle)
     }
