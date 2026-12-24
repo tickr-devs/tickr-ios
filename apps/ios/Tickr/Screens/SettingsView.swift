@@ -24,7 +24,7 @@ struct SettingsView: View {
     case connection = 1, brokerAccount, bot, demo, notifications, environment, session, preflight, jobs, system, help, about
   }
 
-  /// Where its back button goes, by name: Home on the iPhone, the Overview under the iPad's sheet.
+  /// Where its back button goes, by name: Home on the iPhone, the section under the iPad's sheet.
   var back = L10n.App.home
 
   @Environment(AppModel.self) private var model

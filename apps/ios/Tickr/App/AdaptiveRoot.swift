@@ -106,7 +106,7 @@ struct AdaptiveRoot: View {
             ownerCheck: (name: Biometrics.name, ask: { title in await Self.confirmOwner(title) }),
             settings: { showsSettings = true })
           .sheet(isPresented: $showsSettings) {
-            NavigationStack { SettingsView(back: L10n.App.overview).pushedScreen() }
+            NavigationStack { SettingsView(over: section).pushedScreen() }
               // The tour's Settings tips over the sheet, which covers the screens' own host.
               .tourHost(.settings)
               .tourRegularScreens()
@@ -180,5 +180,12 @@ extension AppTab {
     case .trades: self = .activity
     case .lab: self = .lab
     }
+  }
+}
+
+extension SettingsView {
+  /// The iPad's sheet over `section`, whichever it is: its back button names what it uncovers.
+  init(over section: AppSection) {
+    self.init(back: section.title)
   }
 }
