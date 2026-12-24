@@ -55,10 +55,21 @@ public final class LiveSwitch {
   /// lacks stays known.
   public func closed(_ question: LiveQuestion) {
     switch question {
-    case .on: if failure?.isTheDevice != true { failure = nil }
+    case .on: dropFailure()
     case .off: offFailure = nil
     case .device: break
     }
+  }
+
+  /// The card the last presses were made on is gone, and what was said of them with it: a press
+  /// outside a sheet has no `closed`.
+  func dropNotes() {
+    dropFailure()
+    offFailure = nil
+  }
+
+  private func dropFailure() {
+    if failure?.isTheDevice != true { failure = nil }
   }
 
   /// Reads what there is to confirm in `environment`, so the card can show it. Shows a failure

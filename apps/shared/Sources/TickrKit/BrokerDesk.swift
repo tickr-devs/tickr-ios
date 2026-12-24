@@ -38,22 +38,28 @@ public final class BrokerDesk {
   }
 
   /// One read; a failed one clears the document, so an old "Working" or "on" never reads as current.
+  /// Only a read that fails under a press leaves it: that press ends with its answer or a new read (`took`).
   public func refresh(client: APIClient) async {
     asked += 1
     let mine = asked
     do {
       let read = try await client.broker()
       guard mine == asked else { return }
-      document = read
-      error = nil
+      show(read)
     } catch is CancellationError {
       return
     } catch {
-      // Under a press the card stays: the press's own answer, or the read after it, settles it.
       guard mine == asked, !live.busy else { return }
-      document = nil
-      self.error = BrokerKeyCard.notServed(error) ? nil : ErrorText.cause(error)
+      show(nil, error: BrokerKeyCard.notServed(error) ? nil : ErrorText.cause(error))
     }
+  }
+
+  /// Once the card says something else, what it said of an earlier press goes.
+  private func show(_ read: BrokerV1?, error: String? = nil) {
+    let before = card
+    document = read
+    self.error = error
+    if card != before { live.dropNotes() }
   }
 
   /// Reads whenever the bot's answer changes, until cancelled; every few seconds without a live
@@ -95,26 +101,25 @@ public final class BrokerDesk {
   /// Confirms what the card shows with Face ID or Touch ID; whether the bot took it.
   public func confirm(client: APIClient, reason: String) async -> Bool {
     let answer = await live.confirm(client: client, reason: reason)
-    return await took(answer, failed: live.failure != nil, client: client)
+    return await took(answer, client: client)
   }
 
   /// Turns live trading off; whether the bot took it.
   public func turnOff(client: APIClient) async -> Bool {
     guard let card else { return false }
     let answer = await live.turnOff(environment: card.environment, client: client)
-    return await took(answer, failed: live.offFailure != nil, client: client)
+    return await took(answer, client: client)
   }
 
-  /// Shows the bot's answer. Without one it asks how things stand: a lost answer may have been
-  /// carried out.
-  private func took(_ answer: BrokerV1?, failed: Bool, client: APIClient) async -> Bool {
+  /// Shows the bot's answer. Without one, a cancelled Face ID included, it asks how things stand: a
+  /// lost answer may have been carried out, and a read that failed under the press was left out.
+  private func took(_ answer: BrokerV1?, client: APIClient) async -> Bool {
     guard let answer else {
-      if failed { await refresh(client: client) }
+      await refresh(client: client)
       return false
     }
     asked += 1
-    document = answer
-    error = nil
+    show(answer)
     return true
   }
 }

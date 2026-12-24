@@ -255,6 +255,44 @@ extension LiveSwitchTests {
     #expect(desk.card?.state == .turningOff && desk.error == nil)
   }
 
+  /// Face ID cancelled after such a read: nothing else would read again, and the old card would stay.
+  @Test func aCancelledPressReadsAgain() async throws {
+    let (_, _) = try await device()
+    let desk = BrokerDesk()
+    let bot = client(ScriptedTransport([.http(200, Self.broker("off")), .http(200, Self.intent("i1"))]))
+    await desk.refresh(client: bot)
+    await desk.lookAtOffer(client: bot)
+    keys.refuses.withLock { $0 = .declined }
+    let failing = client(ScriptedTransport([.failure(.timedOut)]))
+    let pressing = ScriptedTransport([.http(200, Self.intent("i2")), .http(200, Self.broker("on"))])
+    pressing.whileSending { await desk.refresh(client: failing) }
+    #expect(await desk.confirm(client: client(pressing), reason: "why") == false)
+    #expect(desk.card?.state == .on && desk.live.failure == nil && pressing.sent.count == 2)
+  }
+
+  /// "Stay on paper" and the card's own confirmation have no sheet that closes.
+  @Test func aNoteGoesWithTheCardItWasPressedOn() async throws {
+    let (_, _) = try await device()
+    let desk = BrokerDesk()
+    let refused = Self.refusal("conflict", "not now")
+    let bot = client(ScriptedTransport([
+      .http(200, Self.broker("starting")), .http(409, refused), .http(200, Self.broker("starting")),
+      .http(200, Self.broker("on", toConfirm: true)), .http(200, Self.intent("i1", confirms: "limits")),
+      .http(200, Self.intent("i2", loss: "9000", confirms: "limits")), .http(200, Self.broker("on", toConfirm: true)),
+      .http(200, Self.broker("off")),
+    ]))
+    await desk.refresh(client: bot)
+    #expect(await desk.turnOff(client: bot) == false)
+    #expect(desk.live.offFailure != nil)
+    await desk.refresh(client: bot)
+    #expect(desk.live.offFailure == nil)
+    await desk.lookAtOffer(client: bot)
+    #expect(await desk.confirm(client: bot, reason: "why") == false)
+    #expect(desk.live.failure == .changed)
+    await desk.refresh(client: bot)
+    #expect(desk.live.failure == nil)
+  }
+
   @Test func afterALostAnswerTheDeskReadsHowThingsStand() async throws {
     let (_, _) = try await device()
     let desk = BrokerDesk()
