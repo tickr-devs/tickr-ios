@@ -1,4 +1,6 @@
+import Observation
 import SwiftUI
+import Synchronization
 import Testing
 @testable import Tickr
 import TickrDesign
@@ -105,6 +107,47 @@ import TickrScreens
     #expect(PullRefreshGap.fill(pull: Tokens.Loading.refreshTrigger / 2) == 0.5)
     #expect(PullRefreshGap.fill(pull: Tokens.Loading.refreshTrigger) == 1)
     #expect(PullRefreshGap.fill(pull: Tokens.Loading.refreshTrigger * 2) == 1)
+  }
+
+  @MainActor @Test func scrollingTheContentChangesNothingOnScreen() {
+    // What a screen's ring reads must stay the same on every frame of a scroll: a change there
+    // redraws it at the display's rate.
+    let rest: CGFloat = 168
+    let pull = PullState()
+    pull.moved(inset: rest, offset: -rest)
+    pull.phase(idle: false)
+    let changed = Mutex(false)
+    withObservationTracking {
+      _ = (pull.gap, pull.rest, pull.refreshing, pull.closing, pull.bandTop)
+    } onChange: {
+      changed.withLock { $0 = true }
+    }
+    // The large title folds on the way: the inset shrinks while the content moves up.
+    for step in 1...60 { pull.moved(inset: max(rest - CGFloat(step), 116), offset: CGFloat(step) * 10 - rest) }
+    #expect(!changed.withLock { $0 })
+  }
+
+  @MainActor @Test func aPullOpensTheGapAndItsRefreshClosesIt() {
+    let rest: CGFloat = 168
+    let pull = PullState()
+    pull.moved(inset: rest, offset: -rest)
+    pull.phase(idle: false)
+    pull.moved(inset: rest, offset: -rest - 40)
+    #expect(pull.gap == 40)
+    pull.began()
+    // UIKit's refresh inset never counts as the resting one, at rest too.
+    let held = rest + Tokens.Loading.refreshInset
+    pull.moved(inset: held, offset: -held)
+    pull.phase(idle: true)
+    #expect(pull.rest == rest)
+    #expect(pull.gap == Tokens.Loading.refreshInset)
+    pull.phase(idle: false)
+    pull.ended()
+    #expect(pull.closing)
+    pull.moved(inset: rest, offset: -rest)
+    pull.phase(idle: true)
+    #expect(pull.gap == 0)
+    #expect(!pull.closing)
   }
 
   @Test func refreshingHoldsTheInsetAsTheGap() {
