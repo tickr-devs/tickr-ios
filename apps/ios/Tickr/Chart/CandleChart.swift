@@ -552,7 +552,8 @@ struct CandleChart: View {
     if lines.slowEMA { lineMarks(.slowEMA, series.slowEMA, Palette.seriesSlowEMA) }
   }
 
-  /// The open position's levels, its and the closed trades' markers, and the strategy's event dots.
+  /// The closed trades' and the open position's markers, and the strategy's event dots; the position's
+  /// levels are `positionLines`.
   @ChartContentBuilder
   private func markerMarks(_ scale: PriceScale) -> some ChartContent {
     let lifts = markerLifts(scale)
