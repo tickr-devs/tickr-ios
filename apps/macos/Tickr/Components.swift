@@ -38,14 +38,6 @@ enum MenuBarMark {
 }
 #endif
 
-extension Badge {
-  /// BACKLOG: something planned and not built yet (docs/backlog.md), the shared dashed `planned`
-  /// badge in `highlight`; its meaning in the hint.
-  static var backlog: some View {
-    Badge(L10n.Planned.backlog, tone: .highlight, planned: true).hint(L10n.Planned.backlogHelp)
-  }
-}
-
 /// A money value whose digits roll when it changes, always in dollars ("+$12.40", "$292.00").
 struct MoneyText: View {
   let value: Decimal
@@ -193,7 +185,7 @@ struct Card<Trailing: View, Content: View>: View {
         if outlined {
           EmptyView()
         } else if fills {
-          ScrollsWhenTall {
+          ScrollsWhenTall(inset: Tokens.Space.l) {
             VStack(alignment: .leading, spacing: Tokens.Space.m) { content }
           }
         } else {
@@ -215,19 +207,25 @@ extension Card where Trailing == EmptyView {
 
 /// Content at its own height when the space offered holds it, else in a scroll view of that
 /// height: a card in a row of a fixed height (the Overview's middle row) scrolls inside instead
-/// of growing the row.
+/// of growing the row. `inset`: the padding around it, which the scroll view reaches over at the
+/// sides and the bottom, so a footer link in the content keeps the card's edges instead of being
+/// cut at the text.
 struct ScrollsWhenTall<Content: View>: View {
+  let inset: CGFloat
   let content: Content
 
-  init(@ViewBuilder content: () -> Content) {
+  init(inset: CGFloat = 0, @ViewBuilder content: () -> Content) {
+    self.inset = inset
     self.content = content()
   }
 
   var body: some View {
     ViewThatFits(in: .vertical) {
       content
-      ScrollView(.vertical) { content }.scrollBounceBehavior(.basedOnSize)
+      ScrollView(.vertical) { content.padding([.horizontal, .bottom], inset) }
+        .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeHints()
+        .padding([.horizontal, .bottom], -inset)
     }
   }
 }

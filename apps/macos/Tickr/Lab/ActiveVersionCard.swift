@@ -18,40 +18,24 @@ struct ActiveVersionCard: View {
     Card(L10n.Lab.active, tint: Palette.accent) {
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-          HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(verbatim: StrategyName.title(name))
-            if let version = model.status?.strategy.version {
-              Text(L10n.Lab.versionSuffix(StrategyName.version(name, version)))
-            }
-          }
-          .font(Tokens.Typography.quote)
-          .foregroundStyle(Palette.textPrimary)
-          .fixedSize(horizontal: false, vertical: true)
+          Text(verbatim: LabFigures.versionTitle(name, model.status?.strategy.version))
+            .font(Tokens.Typography.quote)
+            .foregroundStyle(Palette.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
           Badge(L10n.Lab.tagActive, tone: .accent)
           Spacer(minLength: 0)
         }
-        HStack(alignment: .bottom, spacing: Tokens.Space.l) {
-          VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-            if let total = model.shownDayTotal {
-              MoneyText(value: total, font: Tokens.Typography.hero)
-                .contentTransition(.numericText())
-            } else {
-              // An open position has no current price yet: "—", never the closed trades alone.
-              Text(verbatim: Format.missing)
-                .font(Tokens.Typography.hero)
-                .foregroundStyle(Palette.textQuaternary)
-            }
-            Text(verbatim: summary)
-              .font(Tokens.Typography.caption)
-              .foregroundStyle(Palette.textTertiary)
-              .fixedSize(horizontal: false, vertical: true)
+        // The curve beside the result, or under it where the card is too narrow for both: the
+        // figure is never broken over lines.
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .bottom, spacing: Tokens.Space.l) {
+            result
+            curve
           }
-          .layoutPriority(1)
-          Spacer(minLength: 0)
-          DrawnSparkline(values: model.cumulativeResults,
-            color: model.shownDayTotal.map(Palette.result) ?? Palette.textQuaternary)
-            .frame(width: Self.curveWidth, height: Self.curveHeight)
-            .accessibilityHidden(true)
+          VStack(alignment: .leading, spacing: Tokens.Space.s) {
+            result
+            curve
+          }
         }
         if let test = LabFigures.activeTest(model.labReplay) {
           Divider()
@@ -69,10 +53,42 @@ struct ActiveVersionCard: View {
     }
   }
 
+  /// The day's result over what it counts.
+  private var result: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      Group {
+        if let total = model.shownDayTotal {
+          MoneyText(value: total, font: Tokens.Typography.hero)
+            .contentTransition(.numericText())
+        } else {
+          // An open position has no current price yet: "—", never the closed trades alone.
+          Text(verbatim: Format.missing)
+            .font(Tokens.Typography.hero)
+            .foregroundStyle(Palette.textQuaternary)
+        }
+      }
+      .fixedSize()
+      Text(verbatim: summary)
+        .font(Tokens.Typography.caption)
+        .foregroundStyle(Palette.textTertiary)
+        .fixedSize(horizontal: false, vertical: true)
+        // It wraps beside the curve, so only the figure decides whether both fit.
+        .frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+    }
+  }
+
+  private var curve: some View {
+    DrawnSparkline(values: model.cumulativeResults,
+      color: model.shownDayTotal.map(Palette.result) ?? Palette.textQuaternary)
+      .frame(width: Self.curveWidth, height: Self.curveHeight)
+      .accessibilityHidden(true)
+  }
+
   /// "Today · 3 closed, 2 won, 1 lost", or a recorded day's "Nov 13 · …", then "before broker fees"
   /// while the result does not count them yet.
   private var summary: String {
     let day = model.isLive ? String(localized: L10n.Common.today) : DayText.day(model.shownDay)
+    guard model.dayKnown else { return day }
     let line = String(localized: L10n.Lab.daySummary(day, model.shownTradeCount, model.shownWins, model.shownLosses))
     guard model.shownResultBeforeFees else { return line }
     return [line, String(localized: L10n.Overview.beforeFees)].joined(separator: Format.itemSeparator)
