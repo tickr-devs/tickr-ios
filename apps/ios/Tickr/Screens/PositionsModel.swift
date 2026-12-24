@@ -102,3 +102,19 @@ extension PositionMarks {
     isLive ? L10n.Positions.bid(Money.price(last)) : L10n.Positions.last(Money.price(last))
   }
 }
+
+/// When a screen restarts `PositionsModel.follow`: another bot, a new session, or another set of
+/// open positions. One key for every screen, so each shows a new position's price as soon as the others.
+struct PriceFollowKey: Hashable {
+  let url: URL?
+  let day: WireDate?
+  /// The open positions' symbols: a position opening or closing restarts the reads, a status
+  /// that only updates a position (its stop, its entry) does not, or a slow read never finished.
+  let positions: [String]
+
+  @MainActor init(_ model: AppModel) {
+    url = model.connection.url
+    day = model.status.map { WireDate(newYorkDateOf: $0.writtenAt.date) }
+    positions = model.status?.positions.map(\.symbol) ?? []
+  }
+}

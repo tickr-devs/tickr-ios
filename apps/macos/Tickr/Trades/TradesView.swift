@@ -695,19 +695,28 @@ enum TradeRow: Identifiable {
 /// An open position's size, entry and stop in the trades table: "10 @ 12.34 · stop 11.90 ✓",
 /// the tick only once the broker confirmed the stop (MacTrades v134); its state in words when
 /// it has no stop price.
-private struct OpenLine: View {
+struct OpenLine: View {
   @Environment(AppModel.self) private var model
   let row: PositionRow
 
   /// Symbol after a confirmed stop.
   static let confirmedSymbol = "checkmark"
 
+  /// The line's words: "stop" with its price, or the state alone, which already names the stop.
+  static func text(_ row: PositionRow, stopTitle: String) -> LocalizedStringResource {
+    let quantity = Format.quantity(row.quantity)
+    let entry = Format.price(row.entry)
+    guard let stop = row.stop else {
+      return L10n.Trades.openLineNoPrice(quantity, entry, stopTitle)
+    }
+    return L10n.Trades.openLine(quantity, entry, Format.price(stop))
+  }
+
   var body: some View {
     let state = model.status?.coverState(row.position) ?? row.position.stop.state
     let title = model.stopTitle(row.position)
     HStack(spacing: Tokens.Space.xxs) {
-      Text(L10n.Trades.openLine(Format.quantity(row.quantity), Format.price(row.entry),
-        row.stop == nil ? title : Format.price(row.stop)))
+      Text(Self.text(row, stopTitle: title))
       if state.isProtected {
         Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
       }

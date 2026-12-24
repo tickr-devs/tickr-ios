@@ -1256,7 +1256,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Siempre activa"
+            "value" : "Siempre activas"
           }
         }
       }
@@ -2896,13 +2896,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The bot trades on this account. Margin is the only kind it can use."
+            "value" : "The bot trades on %@. Margin is the only kind it can use."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bot opera con esta cuenta. Solo puede usar una cuenta de margen."
+            "value" : "El bot opera con la cuenta %@. Solo puede usar una cuenta de margen."
           }
         }
       }
@@ -3056,6 +3056,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Posiciones cerradas"
+          }
+        }
+      }
+    },
+    "kit.card.blockedLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · new entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · nuevas entradas bloqueadas"
           }
         }
       }
@@ -4774,6 +4791,23 @@
         }
       }
     },
+    "kit.close.soldNoticeToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today: %1$@ sold at %2$@ · %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy: %1$@ vendida a %2$@ · %3$@"
+          }
+        }
+      }
+    },
     "kit.close.soldOf" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6045,6 +6079,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El servidor de tu bot va lento"
+          }
+        }
+      }
+    },
+    "kit.connection.status.noAnswer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer from the bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot no responde"
           }
         }
       }
@@ -12157,13 +12208,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connecting to the bot's API…"
+            "value" : "Connecting…"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conectando con la API del bot…"
+            "value" : "Conectando…"
           }
         }
       }
@@ -17261,7 +17312,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aún no hay verificación matinal registrada"
+            "value" : "Aún no hay verificación matutina registrada"
           }
         }
       }
@@ -17783,7 +17834,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El registro de la verificación matinal no se puede leer ({error})"
+            "value" : "El registro de la verificación matutina no se puede leer ({error})"
           }
         }
       }
@@ -20365,13 +20416,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Net day result"
+            "value" : "Day result"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neto del día"
+            "value" : "Resultado del día"
           }
         }
       }
@@ -24251,6 +24302,23 @@
         }
       }
     },
+    "kit.symbols.sortHintTouch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tap a column to sort"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toca una columna para ordenar"
+          }
+        }
+      }
+    },
     "kit.symbols.source" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24778,7 +24846,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verificación matinal"
+            "value" : "Verificación matutina"
           }
         }
       }
@@ -24813,6 +24881,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin sesión ese día"
+          }
+        }
+      }
+    },
+    "kit.system.notRunYet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not run yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no se ha hecho"
           }
         }
       }
@@ -24880,7 +24965,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tarea matinal · %1$@ · %2$@ ET"
+            "value" : "Tarea matutina · %1$@ · %2$@ ET"
           }
         }
       }
@@ -25367,13 +25452,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Swipe to past days"
+            "value" : "Tap to open a past day"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deslice a días pasados"
+            "value" : "Toque para abrir un día pasado"
           }
         }
       }
