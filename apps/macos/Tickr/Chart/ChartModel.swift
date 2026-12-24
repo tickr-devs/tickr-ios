@@ -31,6 +31,30 @@ final class ChartModel {
   private(set) var decisionsError: String?
   /// The Chart shows a symbol; without one there are no decisions to ask the bot for.
   var hasSymbol = false
+  /// The replay of a finished day; while it is open the Chart shows its minute instead of the day.
+  let replay = ReplaySession()
+  /// Counts the minutes the replay showed; its plots carry it as their revision.
+  @ObservationIgnored private var replayRevision = 0
+  /// The replay's last plot, reused while its minute and the timeframe stay the same.
+  @ObservationIgnored private var replayedPlot: ChartPlot?
+
+  init() {
+    replay.drawn = { [weak self] in
+      self?.replayRevision += 1
+      self?.replayedPlot = nil
+    }
+  }
+
+  /// The replayed day's candles closed by the minute shown, in `timeframe`, with the lines they
+  /// alone give; nil until the day is read, or while no candle is closed.
+  func replayPlot(timeframe: Timeframe) -> ChartPlot? {
+    guard let bars = replay.frame?.bars, !bars.isEmpty else { return nil }
+    if let replayedPlot, replayedPlot.timeframe == timeframe { return replayedPlot }
+    let plot = ChartPlot(bars: bars, timeframe: timeframe, replaySlots: replay.slots(timeframe), revision: replayRevision)
+    replayedPlot = plot
+    return plot
+  }
+
   /// Counts the reads that brought different bars; a plot built from an older count is stale.
   @ObservationIgnored private(set) var revision = 0
   /// The last plot built, reused while the bars and the timeframe stay the same.

@@ -2,7 +2,7 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// The chart tools (the design's popover "Chart tools"): Indicators, which opens the indicators in
+/// The chart tools (the design's popover "Chart tools"): the replay of a day, then Indicators, which opens the indicators in
 /// place, then switches for the order lines, the bot's trades, the high and low marks and the
 /// volume, then Back to live. The switches are the chart's own settings (`ChartView.Keys`).
 struct ChartToolsPanel: View {
@@ -10,6 +10,8 @@ struct ChartToolsPanel: View {
   let popover: Bool
   /// The trades and the order lines belong to one day: off over longer periods.
   let showsDay: Bool
+  /// Opens the replay; nil leaves its cell out, as there is no day to replay.
+  let replay: (@MainActor () -> Void)?
   /// Back to the opening view with the newest candle; nil off the live day or at the opening view.
   let backToLive: (@MainActor () -> Void)?
   let close: @MainActor () -> Void
@@ -59,6 +61,13 @@ struct ChartToolsPanel: View {
     } else {
       ChoicePanel(title: L10n.Chart.tools, popover: popover, close: close) {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+          if let replay {
+            ChoiceCell(ReplayWords.title, action: replay) {
+              Image(systemName: ReplaySymbols.open)
+                .font(Tokens.Typography.headerSymbol)
+            }
+            .accessibilityIdentifier(ReplayID.open)
+          }
           ActionRow(L10n.Chart.indicators, detail: L10n.Chart.indicatorsOn(indicatorsOn), symbol: Symbols.next) {
             withAnimation(Tokens.Motion.quick) { showsIndicators = true }
           }
