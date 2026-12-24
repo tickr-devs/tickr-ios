@@ -113,7 +113,7 @@ struct ConnectionPanel: View {
       if message.kind == .offline, let openSettings {
         Button { openSettings() } label: {
           Label { Text(ConnectionMessage.openSettings) } icon: { Image(systemName: ConnectionLook.settingsSymbol) }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(.action(.secondary, size: .large))
       }

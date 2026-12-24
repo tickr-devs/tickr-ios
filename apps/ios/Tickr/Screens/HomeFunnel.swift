@@ -77,12 +77,12 @@ struct FunnelCard: View {
     }
   }
 
-  /// The day's buys and their stops (board PFunnelStops, variant A): "9 bought · all protected"
-  /// over a chip per kind of stop and "from 1,695 found today"; a stop that does not protect its
-  /// trade takes the headline's place in its colour, its chip first. Before any buy, one line:
+  /// The day's buys and the open positions' stops: "11 bought · 1 open, protected" over a chip per
+  /// kind of stop and "from 1,695 found today"; a stop that does not protect its position takes the
+  /// headline's place in its colour, its chip first. Before any buy, one line:
   /// "0 bought today from 1,695 found".
   private var summary: some View {
-    let found = figure(count(.screeners))
+    let found = figure(counts.count(.screeners))
     let pending = (current || recorded) && flowPending
     return VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       if let stops = stopLine {
@@ -187,14 +187,14 @@ extension FunnelCard {
     let blocked = !recorded && !status.entriesAllowed && !status.entriesCalm
     let riskTone: Tone? = allowed ? nil : blocked ? .loss : .neutral
     return [
-      plain(.screeners, count(.screeners)),
-      plain(.universe, count(.universe)),
-      plain(.quote, reached(.quote)),
-      plain(.bars, reached(.bars)),
-      plain(.strategy, count(.strategy), value: fromStatus ? status.strategy.version : nil),
-      plain(.risk, count(.risk), tone: riskTone,
+      plain(.screeners, counts.count(.screeners)),
+      plain(.universe, counts.count(.universe)),
+      plain(.quote, counts.count(.quote)),
+      plain(.bars, counts.count(.bars)),
+      plain(.strategy, counts.count(.strategy), value: fromStatus ? status.strategy.version : nil),
+      plain(.risk, counts.count(.risk), tone: riskTone,
         value: fromStatus && status.entriesAllowed ? RiskFormat.amount(status.dailyRoomUsd?.value) : nil),
-      plain(.order, bought),
+      plain(.order, counts.count(.order) ?? bought),
       FunnelStage(stage: .stop, color: stopTone.fill, text: stopTone.text,
         count: openFirst ? (positions.isEmpty ? nil : verified) : dayVerified, value: stops ?? Format.missing),
       checkStage,
@@ -203,8 +203,10 @@ extension FunnelCard {
 
   /// A stage in its own colour (or `tone`'s), drawn to `count`; `value` stands in for a missing count.
   private func plain(_ stage: PipelineStage, _ count: Int?, tone: Tone? = nil, value: String? = nil) -> FunnelStage {
-    FunnelStage(stage: stage, color: tone?.fill ?? stage.fill, text: tone?.text ?? stage.text, count: count,
-      value: count.map { $0.formatted() } ?? value, dropped: dropped(stage))
+    let here = SymbolStage(rawValue: stage.rawValue)
+    return FunnelStage(stage: stage, color: tone?.fill ?? stage.fill, text: tone?.text ?? stage.text, count: count,
+      value: count.map { $0.formatted() } ?? value, note: here.flatMap { counts.note($0) },
+      drops: here.flatMap { counts.dropped($0) } != nil)
   }
 
   /// Live fences first (the status is newer than any reconciliation), then the latest
@@ -222,31 +224,25 @@ extension FunnelCard {
       case nil: nil
       }
     }
-    let agrees = fences.isEmpty && agreement == .match
-    let tone: Tone? = value == nil ? .neutral : agrees ? nil : .loss
+    let tone = BrokerCheck(fencesOn: !fences.isEmpty, calm: status.fencesRaiseNoAlarm, agreement: agreement).tone
     return FunnelStage(stage: .reconcile, color: tone?.fill ?? PipelineStage.reconcile.fill,
       text: tone?.text ?? PipelineStage.reconcile.text, count: nil, value: value.map { String(localized: $0) })
   }
 
-  /// The stop line's figures: an open position whose stop does not protect it first (the status
-  /// is newer than the flow), else the day's stops, one per trade, against the trades bought; nil
-  /// before any buy and while the status is not current.
+  /// The stop line's figures: the trades bought and the open positions' stops; nil before any buy
+  /// and while the status is not current.
   fileprivate var stopLine: FunnelStops? {
     guard current || recorded else { return nil }
-    // A position the bot is selling is left out: its stop is off on purpose.
-    let open = recorded ? [] : status.positions.filter { !status.isClosing($0.symbol) }.map(\.stop.state)
-    if !StopState.allProtected(open) { return FunnelStops(open: open) }
-    let day = (flow?.stops ?? []).map(\.state)
-    return FunnelStops(stops: day, bought: bought) ?? FunnelStops(open: open)
+    return FunnelStops(status: recorded ? nil : status, flow: flow, bought: bought)
   }
 
-  /// The order stage's count: the flow's, else (only when /flow failed) the status's trades today.
+  /// The day's buys: the flow's, else (only when /flow failed) the status's trades today.
   fileprivate var bought: Int? {
-    count(.order) ?? (flow == nil && !recorded ? status.tradesToday.count : nil)
+    flow?.stages.first { $0.stage == .order }?.count ?? (flow == nil && !recorded ? status.tradesToday.count : nil)
   }
 
   /// Today's fences from the status; none on a recorded day.
-  fileprivate var liveFences: [Fence] { recorded ? [] : status.fences }
+  fileprivate var liveFences: [Fence] { recorded ? [] : status.fences.blocks }
 
   /// "2/2 ✓" only when every stop is verified; otherwise the bare count, never a check mark.
   private static func stops(_ verified: Int, of total: Int) -> String {
@@ -258,20 +254,5 @@ extension FunnelCard {
     count.map { $0.formatted() } ?? Format.missing
   }
 
-  /// How many symbols reached `stage` (GET /flow); nil until the flow is read.
-  fileprivate func count(_ stage: FlowStage) -> Int? {
-    flow?.stages.first { $0.stage == stage }?.count
-  }
-
-  /// How many symbols got to `stage` (GET /symbols); nil until the symbols are read.
-  private func reached(_ stage: SymbolStage) -> Int? {
-    symbols?.stages.first { $0.stage == stage }?.count
-  }
-
-  /// How many symbols `stage` dropped (the Symbols screen's "dropped here" rows); nil when none.
-  private func dropped(_ stage: PipelineStage) -> Int? {
-    guard let symbols, let here = SymbolStage(rawValue: stage.rawValue) else { return nil }
-    let count = symbols.rows.filter { $0.stage == here && $0.state == .dropped }.count
-    return count > 0 ? count : nil
-  }
+  fileprivate var counts: FunnelCounts { FunnelCounts(flow: flow, symbols: symbols) }
 }

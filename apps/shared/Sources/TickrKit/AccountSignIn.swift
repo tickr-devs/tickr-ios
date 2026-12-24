@@ -66,15 +66,22 @@ public actor AccountSignIn {
   private let client: Client
   private let transport: any APITransport
   private let keys: any DeviceKeys
+  private let stepUpKeys: any StepUpKeys
+  private let attester: any DeviceAttester
+  private let proofWait: Duration
   private let now: @Sendable () -> Date
   private var sessionToken: String?
 
   public init(
-    client: Client, transport: any APITransport, keys: any DeviceKeys, now: @escaping @Sendable () -> Date
+    client: Client, transport: any APITransport, keys: any DeviceKeys, stepUpKeys: any StepUpKeys,
+    attester: any DeviceAttester, proofWait: Duration = StepUpProof.longestWait, now: @escaping @Sendable () -> Date
   ) {
     self.client = client
     self.transport = transport
     self.keys = keys
+    self.stepUpKeys = stepUpKeys
+    self.attester = attester
+    self.proofWait = proofWait
     self.now = now
   }
 
@@ -126,17 +133,18 @@ public actor AccountSignIn {
 
   /// Once signed in: the grant, then this device's tokens from the bot under `name`, with the
   /// account's email for "Signed in as" and the new key it proved to the bot (`DeviceKey.stored`),
-  /// if it can keep one. tickr.bot's session is deleted afterwards in every case,
-  /// the bot's refusal included, before this returns.
-  public func botSession(name: String) async throws -> (session: SessionV1, email: String, key: Data?) {
+  /// if it can keep one, and likewise its new Face ID or Touch ID key (`StepUpProof`). tickr.bot's
+  /// session is deleted afterwards in every case, the bot's refusal included, before this returns.
+  public func botSession(name: String) async throws -> SignedIn {
     do {
       let grant = try await self.grant()
+      let stepUp = await StepUpProof.make(grant: grant.grant, keys: stepUpKeys, attester: attester, wait: proofWait)
       let key = keys.make()
       let sender: any APITransport = key.map { ProvenTransport(base: transport, key: $0, now: now) } ?? transport
       let answer = try await APIClient(baseURL: BotAddress.url, transport: sender)
-        .signIn(grant: grant.grant, name: DeviceName.of(name))
+        .signIn(grant: grant.grant, name: DeviceName.of(name), stepUp: stepUp)
       await signOutOfSite()
-      return (answer, grant.email, key?.stored)
+      return SignedIn(session: answer, email: grant.email, key: key?.stored, stepUp: stepUp?.key)
     } catch {
       await signOutOfSite()
       throw error

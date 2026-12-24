@@ -44,7 +44,7 @@ extension L10n {
   }
   /// Tag: a block on new entries was lifted.
   static var journalFenceCleared: LocalizedStringResource {
-    LocalizedStringResource("kit.journal.fenceCleared", defaultValue: "CLEARED", bundle: bundle)
+    LocalizedStringResource("kit.journal.fenceCleared", defaultValue: "BLOCK LIFTED", bundle: bundle)
   }
   /// A price in a line: "@ 4.12".
   static func journalAt(_ price: String) -> LocalizedStringResource {

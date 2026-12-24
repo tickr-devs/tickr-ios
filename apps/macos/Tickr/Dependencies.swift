@@ -32,6 +32,13 @@ extension Container {
     self { NotificationPermission(enabled: NotificationPermission.asksOnThisRun) }.singleton
   }
 
+  /// The devices signed in to the account: one list per app run, which each screen that shows it
+  /// reads again, so a screen opened again starts with what was read.
+  @MainActor
+  public var signedInDevices: Factory<SignedInDevices> {
+    self { SignedInDevices() }.cached
+  }
+
   /// Newer versions of this app (`AppUpdates`): one per app run, for the Mac, the iPhone and the
   /// iPad alike, so the Overview card and Settings agree.
   @MainActor
