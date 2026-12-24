@@ -46,16 +46,23 @@ public actor AccountSignIn {
   private let client: Client
   private let transport: any APITransport
   private let keys: any DeviceKeys
+  private let stepUpKeys: any StepUpKeys
+  private let attester: any DeviceAttester
+  private let proofWait: Duration
   private let now: @Sendable () -> Date
   private var pending: String?
   private var signedIn: GrantAnswer?
 
   public init(
-    client: Client, transport: any APITransport, keys: any DeviceKeys, now: @escaping @Sendable () -> Date
+    client: Client, transport: any APITransport, keys: any DeviceKeys, stepUpKeys: any StepUpKeys,
+    attester: any DeviceAttester, proofWait: Duration = StepUpProof.longestWait, now: @escaping @Sendable () -> Date
   ) {
     self.client = client
     self.transport = transport
     self.keys = keys
+    self.stepUpKeys = stepUpKeys
+    self.attester = attester
+    self.proofWait = proofWait
     self.now = now
   }
 
@@ -129,15 +136,17 @@ public actor AccountSignIn {
 
   /// Once signed in: this device's tokens from the bot under `name` for the grant, with the
   /// account's email for "Signed in as" and the new key it proved to the bot (`DeviceKey.stored`),
-  /// if it can keep one. The grant is dropped afterwards in every case, the bot's refusal included.
-  public func botSession(name: String) async throws -> (session: SessionV1, email: String, key: Data?) {
+  /// if it can keep one, and likewise its new Face ID or Touch ID key (`StepUpProof`). The grant
+  /// is dropped afterwards in every case, the bot's refusal included.
+  public func botSession(name: String) async throws -> SignedIn {
     defer { signOutOfSite() }
     guard let grant = signedIn else { throw AccountError.notOffered }
+    let stepUp = await StepUpProof.make(grant: grant.grant, keys: stepUpKeys, attester: attester, wait: proofWait)
     let key = keys.make()
     let sender: any APITransport = key.map { ProvenTransport(base: transport, key: $0, now: now) } ?? transport
     let answer = try await APIClient(baseURL: BotAddress.url, transport: sender)
-      .signIn(grant: grant.grant, name: DeviceName.of(name))
-    return (answer, grant.email, key?.stored)
+      .signIn(grant: grant.grant, name: DeviceName.of(name), stepUp: stepUp)
+    return SignedIn(session: answer, email: grant.email, key: key?.stored, stepUp: stepUp?.key)
   }
 
   /// Drop what this attempt holds (a pending password step, a grant). The service keeps no

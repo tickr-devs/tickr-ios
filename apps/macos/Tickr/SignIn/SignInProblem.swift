@@ -58,7 +58,7 @@ enum SignInProblem: Equatable {
     }
   }
 
-  var title: LocalizedStringResource {
+  func title(on device: SignInDevice) -> LocalizedStringResource {
     switch self {
     case .wrongPassword: L10n.SignIn.wrongTitle
     case .tooMany: L10n.SignIn.manyTitle
@@ -71,7 +71,7 @@ enum SignInProblem: Equatable {
     case .codeWrong, .authenticatorWrong: L10n.SignIn.codeWrongTitle
     case .codeExpired: L10n.SignIn.codeExpiredTitle
     case .ended(.expired): L10n.SignIn.sessionTitle
-    case .ended(.revoked): L10n.SignIn.revokedTitle
+    case .ended(.revoked): SignedOutText.title(device.connectionDevice)
     case .refused: L10n.SignIn.refusedTitle
     }
   }
@@ -97,8 +97,16 @@ enum SignInProblem: Equatable {
     case .codeWrong: Text(L10n.SignIn.codeWrongDetail)
     case .authenticatorWrong: Text(L10n.SignIn.authWrongDetail)
     case .codeExpired: Text(L10n.SignIn.codeExpiredDetail)
-    case .ended: Text(L10n.SignIn.signInAgain)
+    case .ended(let end): Text(Self.line(end))
     case .refused(let words): Text(words)
+    }
+  }
+
+  /// The line under a sign-in that ended.
+  static func line(_ end: SignInEnd) -> LocalizedStringResource {
+    switch end {
+    case .expired: L10n.SignIn.signInAgain
+    case .revoked: SignedOutText.line
     }
   }
 

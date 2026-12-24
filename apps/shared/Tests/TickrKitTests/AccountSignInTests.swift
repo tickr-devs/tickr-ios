@@ -12,7 +12,8 @@ import Testing
 
   func make(_ answers: [ScriptedTransport.Answer], client: AccountSignIn.Client = .ios) -> (AccountSignIn, ScriptedTransport) {
     let transport = ScriptedTransport(answers)
-    return (AccountSignIn(client: client, transport: transport, keys: NoKeys(), now: { .now }), transport)
+    return (AccountSignIn(client: client, transport: transport, keys: NoKeys(), stepUpKeys: NoStepUpKeys(),
+      attester: NoAttester(), now: { .now }), transport)
   }
 
   @Test func passwordThenAuthenticatorThenTheBot() async throws {

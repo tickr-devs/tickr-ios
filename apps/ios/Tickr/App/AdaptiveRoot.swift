@@ -24,8 +24,8 @@ enum ScreenLayout: Equatable {
   static let foldedDuoLength: CGFloat = 678
 
   /// The kept tab bar top (`tabBarTopKept`) a pushed screen's tour bar room ends at in this
-  /// layout: only the iPhone screens draw a tab bar under their pushed screens; the Mac screens'
-  /// Settings sheet has none, whatever top a compact window left behind.
+  /// layout: only the iPhone screens draw a tab bar under their pushed screens; the Mac screens
+  /// have none, whatever top a compact window left behind.
   func tabBarTop(kept: CGFloat?) -> CGFloat? {
     self == .compact ? kept : nil
   }
@@ -49,10 +49,9 @@ enum ScreenLayout: Equatable {
   }
 
   /// Whether the iPhone screens' model (`AppModel`) reads the bot: while the app is in front and
-  /// one of its screens shows, the iPhone screens, or over the Mac screens the Settings sheet.
-  /// Without it that sheet's status and every screen under it stayed "Connecting…".
-  func readsAppModel(active: Bool, settingsShown: Bool) -> Bool {
-    active && (self == .compact || settingsShown)
+  /// its screens show. The Mac screens, their Settings included, read their own model.
+  func readsAppModel(active: Bool) -> Bool {
+    active && self == .compact
   }
 }
 
@@ -123,6 +122,9 @@ struct AdaptiveRoot: View {
   /// The Mac screens' section, kept while the iPhone screens show so that a round trip (fold and
   /// unfold) returns to it, unless a tab was picked meanwhile.
   @State private var section: AppSection = .overview
+  /// The Mac screens' Chart fills the whole screen (an iPad's by its button, the unfolded Duo's
+  /// also by turning it to landscape on Chart).
+  @State private var fullChart = false
   /// The Mac screens' shown day (nil: today), carried between the layouts like the section.
   @State private var day: WireDate?
   /// The Mac screens' chart symbol; the iPhone screens keep theirs in the model.
@@ -143,23 +145,21 @@ struct AdaptiveRoot: View {
       case .regular:
         if let url = model.connection.url {
           RegularScreens(
-            endpoint: model.connection.endpoint(for: url), section: $section, day: $day, active: active,
+            endpoint: model.connection.endpoint(for: url), section: $section, day: $day, fullChart: $fullChart,
+            active: active,
             opening: (flying: !risesHeld, landed: !markHeld),
             markMoved: { centre in
               model.homeMarkCentre = centre
               model.homeMarkHeight = Tokens.Size.wordmark
             },
             ownerCheck: (name: Biometrics.name, ask: { title in await Self.confirmOwner(title) }),
-            settings: { model.settingsShown = true })
-          .sheet(isPresented: settingsSheet) {
-            NavigationStack { SettingsView(over: section).pushedScreen() }
-              // The tour's Settings tips over the sheet, which covers the screens' own host.
-              .tourHost(.settings)
-              .tourRegularScreens()
-          }
+            demoDay: Binding(get: { model.connection.demo }, set: { model.connection = model.connection.demo($0) }),
+            settingsShown: settingsSheet)
         }
       }
     }
+    // The appearance chosen in the Mac screens' Settings holds in both layouts.
+    .onChange(of: active, initial: true) { _, on in if on { DeviceAppearance.apply() } }
     // Without the keyboard: with it counted, an unfolded Duo's window fell to a Pro Max's height as
     // a search field opened its keyboard, the iPhone screens took the place of the Mac screens, and
     // the field and what was typed were gone.
@@ -189,13 +189,24 @@ struct AdaptiveRoot: View {
     .onChange(of: layout, initial: true) { _, new in
       places.layout = new == .regular ? .wide : .phone
       carry(to: new)
+      fullChart = new == .regular
+        && Self.opensFullChart(idiom: UIDevice.current.userInterfaceIdiom, section: section)
+    }
+    // The tour's tips stand on the screens with their bars.
+    .onChange(of: tour.screen) { _, screen in
+      if screen != nil { fullChart = false }
     }
     // The iPhone screens' model reads the bot only while its screens are shown and the app is in
-    // front (`RegularScreens` does the same for its own): the iPhone screens, or the Settings
-    // sheet over the Mac screens, which is the iPhone's Settings and reads this model.
-    .onChange(of: layout.readsAppModel(active: active, settingsShown: model.settingsShown), initial: true) { _, on in
+    // front (`RegularScreens` does the same for its own).
+    .onChange(of: layout.readsAppModel(active: active), initial: true) { _, on in
       if on { model.start() } else { model.stop() }
     }
+  }
+
+  /// Whether coming to the Mac screens opens the Chart on the whole screen: on the unfolded Duo,
+  /// turned to landscape on Chart, as every iPhone does. An iPad's window that grows does not.
+  static func opensFullChart(idiom: UIUserInterfaceIdiom, section: AppSection) -> Bool {
+    idiom == .phone && section == .chart
   }
 
   /// Hands what is open to the screens of `layout` (`CarriedPlaces`).
@@ -251,12 +262,5 @@ extension AppTab {
     case .trades: self = .activity
     case .lab: self = .lab
     }
-  }
-}
-
-extension SettingsView {
-  /// The iPad's sheet over `section`, whichever it is: its back button names what it uncovers.
-  init(over section: AppSection) {
-    self.init(back: section.title)
   }
 }

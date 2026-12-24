@@ -71,10 +71,15 @@ struct FullChartTopLine: View {
       HStack(spacing: Tokens.Space.s) {
         // The link's state stands here, never over the chart, which is fitted to the height.
         ConnectionPrompt()
+        BotDownPill(saysDetail: false)
         // Never "Live" while the link to the bot is down: the price then stands still.
-        // Nor while no candle is drawn: nothing on screen is live then.
-        if chart.isToday, chart.drawnCandles != nil, chart.followsLive, readContext?.connectionDown != true {
-          ChartLiveMark(chart: chart, clock: true)
+        // Nor while no candle is drawn or the bot is stopped or silent: nothing on screen is live then.
+        // An alarm takes its place.
+        if chart.replay.isOpen {
+          ChartReplayMark(chart: chart, url: url)
+        } else if chart.isToday, chart.drawnCandles != nil, chart.followsLive, !app.pricesStand, !app.alarmsEverywhere,
+          readContext?.connectionDown != true {
+          FullChartLive(event: chart.series?.candles.last?.start, botClockOffset: app.botClockOffset)
         }
         if app.connection.showsDemo { EnvironmentBadge.demoDay }
       }
@@ -85,26 +90,32 @@ struct FullChartTopLine: View {
 }
 
 /// "● Live" while the shown day is today: one pulse per new minute bar of the shown symbol (a
-/// real read), still in between. With `clock`, New York's time after it, on the bot's clock.
+/// real read), still in between.
 struct ChartLiveMark: View {
-  @Environment(AppModel.self) private var app
   let chart: ChartModel
-  var clock = false
 
   var body: some View {
     HStack(spacing: Tokens.Space.xs) {
       PulseDot(Palette.accent, size: Tokens.Size.dotSmall, event: chart.series?.candles.last?.start)
-      if clock {
-        TimelineView(.everyMinute) { tick in
-          Text(FullChartWords.liveAt(ClockText.minutes(app.botTime(tick.date))))
-        }
-      } else {
-        Text(ChartText.live)
-      }
+      Text(ChartText.live)
     }
     .font(Tokens.Typography.annotation)
     .foregroundStyle(Palette.textTertiary)
     .fixedSize()
+  }
+}
+
+/// The replayed day in the live mark's place; a tap chooses another one.
+struct ChartReplayMark: View {
+  let chart: ChartModel
+  let url: URL?
+
+  var body: some View {
+    if let day = chart.replay.day {
+      ReplayDayButton(day: day, days: chart.replayDays) { chosen in
+        if let url { Task { await chart.playDay(chosen, from: url) } }
+      }
+    }
   }
 }
 
@@ -143,11 +154,13 @@ struct ChartQuote: View {
           .skeleton(true)
       }
       .fixedSize()
+      .opacity(chart.nothingToReplay ? 0 : 1)
       if saysPeriod {
         Text(ChartChange.todayWords)
           .font(Tokens.Typography.caption)
           .fixedSize()
           .skeleton(true)
+          .opacity(chart.nothingToReplay ? 0 : 1)
       }
     }
   }
@@ -168,6 +181,15 @@ struct ChartQuotePeriod: View {
 }
 
 extension ChartModel {
+  /// The replayed day has nothing to draw: its figures stay out instead of standing as skeleton
+  /// for good.
+  var nothingToReplay: Bool {
+    switch replay.phase {
+    case .failed, .empty: true
+    case .closed, .loading, .open: false
+    }
+  }
+
   /// The last price and its change; nil while no candle is drawn.
   fileprivate var quoted: (price: Double, change: ChartChange?)? {
     guard let candles = drawnCandles, let first = candles.first, let last = candles.last else { return nil }
