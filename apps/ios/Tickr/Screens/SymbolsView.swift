@@ -763,8 +763,7 @@ private struct SymbolDetailScreen: View {
           }
           if let row {
             FooterDetail(SymbolsText.stepsToday,
-              summary: String(localized: SymbolsText.stepsPassed(SymbolsBoard.stepsPassed(row), SymbolStage.allCases.count)),
-              endsCard: false) {
+              summary: String(localized: SymbolsText.stepsPassed(SymbolsBoard.stepsPassed(row), SymbolStage.allCases.count))) {
               VStack(alignment: .leading, spacing: 0) {
                 ForEach(SymbolsBoard.path(row)) { step in pathStep(step, row: row) }
               }
