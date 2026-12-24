@@ -41,9 +41,11 @@ extension StatusV1 {
 
   /// Whether the broker still has to confirm the stop of `position`, as after every purchase. Only
   /// while the bot runs (in any other state, one unknown here too, nobody may follow the stop) and
-  /// has not seen stops refused in a row.
-  private func awaitsItsStop(_ position: Position) -> Bool {
-    position.stop.state == .pending && botState == .running && !fences.contains { $0.kindCase == .stopsRefused }
+  /// has seen neither a stop refused nor the wait pass its limit.
+  func awaitsItsStop(_ position: Position) -> Bool {
+    let failed: Set<FenceKind> = [.stopsRefused, .stopRejected, .unprotectedTimeout]
+    return position.stop.state == .pending && botState == .running
+      && !fences.contains { $0.kindCase.map(failed.contains) == true }
   }
 
   /// Whether a position is looked after: its stop protects it, or the bot is selling it.
@@ -51,9 +53,9 @@ extension StatusV1 {
     position.stop.state.isProtected || isClosing(position.symbol)
   }
 
-  /// A stop is missing or cannot be read, so every screen says it, not only the first. One only on
-  /// its way to the broker does not count: every purchase passes through that.
-  var lacksStop: Bool { positions.contains { !isCovered($0) && $0.stop.state != .pending } }
+  /// A position nobody looks after, so every screen says it, not only the first. A stop only on its
+  /// way to the broker does not count: every purchase passes through that.
+  var lacksStop: Bool { positions.contains { !isCovered($0) && !awaitsItsStop($0) } }
 
   /// The position to warn about first: of those not looked after, the first with no stop, then
   /// one whose stop is unknown, then one whose stop waits for the broker.

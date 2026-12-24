@@ -175,16 +175,6 @@ struct ScreenColumn: View {
 
   private var section: AppSection { model.section }
 
-  /// What stands above every screen: positions no bot watches, or one without a stop. On Overview a
-  /// stopped bot's positions have their own panel (`StoppedPositionsPanel`), and its headline says
-  /// the missing stop.
-  private var alarm: PositionsAlarm? {
-    if let unattended = model.unattendedPositions {
-      return unattended.reason == .stopped && section == .overview ? nil : PositionsAlarm(unattended: unattended)
-    }
-    return model.stopAlarmEverywhere && section != .overview ? PositionsAlarm(headline: model.headline) : nil
-  }
-
   var body: some View {
     ZStack(alignment: .bottom) {
       TickrBackground()
@@ -216,8 +206,8 @@ struct ScreenColumn: View {
           // two of them (one maybe the chart) laid out and animating together, and stuttered.
           .id(section)
       }
-      if let alarm {
-        alarm
+      if let alarm = model.screenAlarm {
+        PositionsAlarm(alarm, headline: model.headline)
           .padding(Tokens.Space.l)
           .frame(maxHeight: .infinity, alignment: .top)
           .transition(.moving(from: .top, reduceMotion: reduceMotion))
@@ -248,8 +238,7 @@ struct ScreenColumn: View {
     #endif
     .animation(Tokens.Motion.standard, value: model.toast)
     .animation(Tokens.Motion.standard, value: model.soldNotice)
-    .animation(Tokens.Motion.standard, value: model.unattendedPositions)
-    .animation(Tokens.Motion.standard, value: model.stopAlarmEverywhere)
+    .animation(Tokens.Motion.standard, value: model.screenAlarm)
     .animation(Tokens.Motion.standard, value: model.connectionState)
     #if os(macOS)
     // The tour's Settings tips open the Settings window; it closes itself after them. The iPad's
@@ -941,15 +930,16 @@ struct PositionsAlarm: View {
   private let title: Text
   private let detail: Text?
 
-  init(unattended: Unattended) {
-    title = Text(Self.title(unattended))
-    detail = Text(Self.detail(unattended))
-  }
-
-  /// A missing stop, in the words of Overview's headline.
-  init(headline: Headline) {
-    title = Text(verbatim: headline.text)
-    detail = headline.detail.map { Text(verbatim: $0) }
+  /// A missing stop is said in the words of Overview's `headline`.
+  init(_ alarm: AppModel.ScreenAlarm, headline: Headline) {
+    switch alarm {
+    case .unattended(let unattended):
+      title = Text(Self.title(unattended))
+      detail = Text(Self.detail(unattended))
+    case .missingStop:
+      title = Text(verbatim: headline.text)
+      detail = headline.detail.map { Text(verbatim: $0) }
+    }
   }
 
   /// SF Symbol of the banner.
