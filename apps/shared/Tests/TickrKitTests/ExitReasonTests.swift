@@ -1,6 +1,21 @@
 import Testing
 @testable import TickrKit
 
+/// How a close of one cause reads: its words, its tag's look and its kind.
+private struct ExpectedClose: Sendable {
+  let cause: String
+  let title: String
+  let look: Board.ExitLook
+  let kind: Board.ExitKind
+
+  init(_ cause: String, _ title: String, _ look: Board.ExitLook, _ kind: Board.ExitKind) {
+    self.cause = cause
+    self.title = title
+    self.look = look
+    self.kind = kind
+  }
+}
+
 @Suite struct ExitReasonTests {
   @Test func knownExitReasonsGetTitlesUnknownNeverTheirCode() {
     #expect(Board.exitReasonTitle("stopped-out") == "stopped out")
@@ -11,13 +26,18 @@ import Testing
 
   /// Every cause the bot's engine and commands close a trade with has words of its own.
   @Test(arguments: [
-    ("watched-stop-breach", "stopped out"), ("stop-filled-during-scale-out", "stopped out"),
-    ("watched-stop-blind", "quotes lost"), ("shutdown", "bot stopped"), ("operator-emergency", "closed"),
-    ("sold-by-hand", "sold by hand"), ("gone-at-broker-closed-by-operator", "resolved by the operator"),
+    ExpectedClose("watched-stop-breach", "stopped out", .stoppedOut, .ordinary),
+    ExpectedClose("stop-filled-during-scale-out", "stopped out", .stoppedOut, .ordinary),
+    ExpectedClose("watched-stop-blind", "quotes lost", .other, .forced),
+    ExpectedClose("shutdown", "bot stopped", .other, .forced),
+    ExpectedClose("operator-emergency", "closed", .other, .forced),
+    ExpectedClose("sold-by-hand", "sold by hand", .other, .ordinary),
+    ExpectedClose("gone-at-broker-closed-by-operator", "resolved by the operator", .other, .forced),
   ])
-  func everyCloseHasWords(cause: String, title: String) {
-    #expect(Board.exitReasonTitle(cause) == title)
-    #expect(Board.exitLook(cause) == (title == "stopped out" ? .stoppedOut : .other))
+  fileprivate func everyCloseHasWords(close: ExpectedClose) {
+    #expect(Board.exitReasonTitle(close.cause) == close.title)
+    #expect(Board.exitLook(close.cause) == close.look)
+    #expect(Board.exitKind(close.cause) == close.kind)
   }
 
   /// A replay's trade (a what-if) carries the replay's words: the same map reads
