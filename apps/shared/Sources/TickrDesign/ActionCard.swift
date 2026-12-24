@@ -274,15 +274,22 @@ private struct CompactReach: ViewModifier {
   }
 }
 
-/// As much room as a small held card with `title` takes, nothing drawn: a bar asks with it whether the
-/// card fits before showing it there.
+/// As much room as a small held card takes in its widest state, nothing drawn: a bar asks with it
+/// whether the card fits before showing it there.
 public struct CompactCardRoom: View {
   let title: Text
+  let done: Text
 
-  public init(_ title: Text) { self.title = title }
+  /// - Parameters:
+  ///   - title: the card's `compact` title.
+  ///   - done: its title once done.
+  public init(_ title: Text, done: Text) {
+    self.title = title
+    self.done = done
+  }
 
   public var body: some View {
-    ActionCardFace(content: ActionCardContent(title: title, compact: title, done: title, consequence: title,
+    ActionCardFace(content: ActionCardContent(title: title, compact: title, done: done, consequence: title,
       symbol: Symbols.failure, tone: .loss, held: true, doneLine: title, busy: title, busyLine: title),
       phase: .ready, pressed: false, progress: 0)
       .fixedSize()

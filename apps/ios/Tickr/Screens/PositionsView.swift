@@ -109,7 +109,8 @@ struct PositionsView: View {
     }
     .background(alignment: .top) {
       PositionsBarRoom(title: String(localized: L10n.App.positions), count: barCount,
-        closeAll: String(localized: CommandCardText.closeAllShort), demo: model.connection.showsDemo)
+        closeAll: String(localized: CommandCardText.closeAllShort),
+        done: String(localized: CommandCardText.closeAllDone), demo: model.connection.showsDemo)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barNeeds = $0 }
         .frame(width: 0, height: 0)
     }
@@ -167,6 +168,8 @@ struct PositionsBarRoom: View {
   /// The slots in use, "3 of 20".
   let count: String
   let closeAll: String
+  /// Close all's title once every position is sold.
+  let done: String
   /// The demo day's badge stands in the row too.
   let demo: Bool
 
@@ -185,7 +188,7 @@ struct PositionsBarRoom: View {
         .padding(.trailing, Tokens.Space.s)
       if demo { EnvironmentBadge.demoDay }
       Text(verbatim: count).font(Tokens.Typography.annotation)
-      CompactCardRoom(Text(verbatim: closeAll)).padding(.leading, Tokens.Space.xs)
+      CompactCardRoom(Text(verbatim: closeAll), done: Text(verbatim: done)).padding(.leading, Tokens.Space.xs)
     }
     .padding(.horizontal, Tokens.Space.l)
     .fixedSize()

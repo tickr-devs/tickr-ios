@@ -20,10 +20,12 @@ struct ActionCardFace: View {
     // bring the card below it, ready to be held, under the finger.
     ZStack(alignment: .leading) {
       if small {
-        // As wide held as at rest, so it does not grow under the finger.
+        // As wide held and done as at rest: it neither grows under the finger nor takes the header's
+        // title's room.
         ForEach([false, true], id: \.self) { held in
           words(.ready, holding: held, line: content.line(in: .ready, holding: held)).hidden()
         }
+        words(.done, line: nil).hidden()
       } else {
         ForEach(ActionCard.Phase.allCases, id: \.self) { other in
           words(other, line: content.line(in: other, holding: false)).hidden()

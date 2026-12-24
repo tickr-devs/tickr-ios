@@ -27,7 +27,8 @@ import UIKit
   /// Whether the row stands in the bar of a screen `width` wide.
   private func fits(_ text: DynamicTypeSize, _ locale: Locale, demo: Bool = false, width: CGFloat) -> Bool {
     let room = PositionsBarRoom(title: words(L10n.App.positions, locale), count: words(L10n.Positions.count(3, 20), locale),
-      closeAll: words(CommandCardText.closeAllShort, locale), demo: demo)
+      closeAll: words(CommandCardText.closeAllShort, locale), done: words(CommandCardText.closeAllDone, locale),
+      demo: demo)
     let needs = size(room, text, locale, width: .greatestFiniteMagnitude).width
     #expect(needs > 0)
     return PositionsBarRoom.fits(needs, in: width, at: text)
@@ -40,6 +41,24 @@ import UIKit
     #expect(!fits(.xxxLarge, Self.spanish, width: Self.usual))
     #expect(!fits(.xxxLarge, Self.spanish, demo: true, width: Self.usual))
     #expect(!PositionsBarRoom.fits(1, in: Self.usual, at: .accessibility1), "its stacked words are taller than a bar")
+  }
+
+  @Test("The small card is as wide in every state as the room asked for it", arguments: [
+    DynamicTypeSize.large, .xxxLarge,
+  ])
+  func states(text: DynamicTypeSize) {
+    for locale in [Locale(identifier: "en_US"), Self.spanish] {
+      let short = Text(verbatim: words(CommandCardText.closeAllShort, locale))
+      let done = Text(verbatim: words(CommandCardText.closeAllDone, locale))
+      let room = size(CompactCardRoom(short, done: done), text, locale, width: .greatestFiniteMagnitude).width
+      #expect(room > 0)
+      for phase in ActionCard.Phase.allCases {
+        let card = ActionCard(short, done: done, consequence: short, symbol: Symbols.failure, tone: .loss,
+          press: .hold(seconds: Tokens.Hold.closeAllSeconds), phase: phase, compact: short) {}
+        let laid = size(card.fixedSize(), text, locale, width: .greatestFiniteMagnitude).width
+        #expect(abs(laid - room) < 1, "\(phase) in \(locale.identifier)")
+      }
+    }
   }
 
   @Test("On the page Close all stays inside the narrowest screen, its words wrapping", arguments: [
