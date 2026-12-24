@@ -13,7 +13,9 @@ import TickrKit
     return try decode(StatusV1.self, object)
   }
 
-  private static func title(_ state: BotState) -> String { String(localized: state.title).localizedCapitalized }
+  private static func title(_ state: BotState) -> String {
+    BotStateSaid.sentenceCase(String(localized: state.title))
+  }
 
   @Test("A running bot that is heard: green, amber with entries paused")
   func running() throws {
@@ -40,5 +42,10 @@ import TickrKit
   func stopped(fresh: Bool) throws {
     #expect(BotStateSaid.of(try Self.status("stopped"), run: .silent(start: nil), fresh: fresh)
       == BotStateSaid(title: Self.title(.stopped), tone: .neutral))
+  }
+
+  @Test("A state of two words has one large letter", arguments: zip(["en marcha", "running", ""], ["En marcha", "Running", ""]))
+  func sentenceCase(words: String, title: String) {
+    #expect(BotStateSaid.sentenceCase(words) == title)
   }
 }

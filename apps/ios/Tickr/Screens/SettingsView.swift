@@ -293,9 +293,15 @@ struct BotStateSaid: Equatable {
   let title: String
   let tone: Tone
 
+  /// A state's words as a row's title: the first letter large, the others as they are, since a state
+  /// can be two words ("En marcha").
+  static func sentenceCase(_ words: String) -> String {
+    words.prefix(1).localizedUppercase + words.dropFirst()
+  }
+
   /// `run`: the bot's run by its schedule; `fresh`: the last read succeeded and the status is current.
   static func of(_ status: StatusV1, run: BotRun?, fresh: Bool) -> BotStateSaid {
-    let title = String(localized: status.botState.title).localizedCapitalized
+    let title = sentenceCase(String(localized: status.botState.title))
     guard status.botState != .stopped else { return BotStateSaid(title: title, tone: .neutral) }
     if let calm = run?.shortText { return BotStateSaid(title: calm, tone: .neutral) }
     guard fresh else { return BotStateSaid(title: String(localized: L10n.Settings.notReported), tone: .warning) }
