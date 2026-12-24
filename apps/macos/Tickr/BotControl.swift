@@ -278,6 +278,8 @@ struct BotCommandCard: View {
   var identifier: String?
   /// Where a position's close card stands (`CommandDesk.close`); nil for every other command.
   var close: CommandDesk.CloseCard?
+  /// The short title of a small card in a header; nil for a full one.
+  var compact: LocalizedStringResource?
 
   var body: some View {
     let words = words
@@ -288,7 +290,7 @@ struct BotCommandCard: View {
       ActionCard(Text(words.title), done: Text(words.done), consequence: line, symbol: action.symbol,
         tone: action.tone, press: action.press, phase: phase,
         doneLine: doneLine.map { Text($0) }, busy: Text(sent.busyTitle),
-        busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent))) {
+        busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent)), compact: compact.map { Text($0) }) {
         model.press(action, in: place, held: true)
       }
       .commandOff(phase == .ready && (!model.commandsEnabled || rests), model.linkRest ?? (rests ? rest : nil))
@@ -335,8 +337,9 @@ struct BotCommandCard: View {
       return (CommandCardText.stopTitle, CommandCardText.stopDone,
         CommandCardText.stopLine(open: model.status?.positions.count ?? 0))
     case .flatten(let symbol):
-      let quantity = model.positions.first { $0.position.symbol == symbol }?.position.quantity.text ?? Format.missing
-      return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol), CommandCardText.closeLine(quantity))
+      let position = model.positions.first { $0.position.symbol == symbol }?.position
+      return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol),
+        CommandCardText.closeLine(position?.quantity.text ?? Format.missing, stop: position?.stop.state))
     case .closeAll:
       let rows = model.positions
       return (CommandCardText.closeAllTitle(rows.count), CommandCardText.closeAllDone,

@@ -491,6 +491,10 @@ enum L10n {
     static func slots(_ used: Int, _ limit: Int) -> LocalizedStringResource {
       LocalizedStringResource("positions.slots", defaultValue: "\(used) of \(limit) slots used", bundle: L10n.bundle)
     }
+    /// The slots in use where Close all stands beside them, "3 of 20".
+    static func count(_ used: Int, _ limit: Int) -> LocalizedStringResource {
+      LocalizedStringResource("positions.count", defaultValue: "\(used) of \(limit)", bundle: L10n.bundle)
+    }
     static var freeSlot: LocalizedStringResource {
       LocalizedStringResource("positions.freeSlot", defaultValue: "Free", bundle: L10n.bundle)
     }

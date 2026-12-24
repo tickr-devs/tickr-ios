@@ -3298,6 +3298,23 @@
         }
       }
     },
+    "kit.card.closeAllShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close all"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar todo"
+          }
+        }
+      }
+    },
     "kit.card.closeAllTitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3386,6 +3403,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vende %@ acciones a mercado · primero cancela el stop"
+          }
+        }
+      }
+    },
+    "kit.card.closeLineNoStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sells %@ shares at market"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vende %@ acciones a mercado"
           }
         }
       }

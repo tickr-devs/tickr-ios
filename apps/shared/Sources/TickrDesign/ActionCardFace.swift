@@ -19,23 +19,33 @@ struct ActionCardFace: View {
     // As tall as its tallest state from the start: a card that grew or shrank once pressed would
     // bring the card below it, ready to be held, under the finger.
     ZStack(alignment: .leading) {
-      ForEach(ActionCard.Phase.allCases, id: \.self) { other in
-        words(other, line: content.line(in: other, holding: false)).hidden()
+      if small {
+        // As wide held as at rest, so it does not grow under the finger.
+        ForEach([false, true], id: \.self) { held in
+          words(.ready, holding: held, line: content.line(in: .ready, holding: held)).hidden()
+        }
+      } else {
+        ForEach(ActionCard.Phase.allCases, id: \.self) { other in
+          words(other, line: content.line(in: other, holding: false)).hidden()
+        }
       }
-      if let kept { words(.ready, line: .refused(Text(verbatim: kept))).hidden() }
-      words(phase, line: line)
+      if let kept, !small { words(.ready, line: .refused(Text(verbatim: kept))).hidden() }
+      words(phase, holding: pressed, line: line)
     }
-    .font(Tokens.Buttons.title)
+    .font(small ? Tokens.Typography.buttonCompact : Tokens.Buttons.title)
     .modifier(ButtonFace(look: .glass(content.tone), pressed: pressed, enabled: enabled, answers: phase == .ready,
-      fills: true, progress: progress, refused: refused))
+      small: small, fills: !small, progress: progress, refused: refused))
   }
 
-  private func words(_ phase: ActionCard.Phase, line: ButtonLine?) -> some View {
-    ButtonWords(look: .glass(content.tone), tone: tone, enabled: enabled,
+  /// A small button in a header.
+  private var small: Bool { content.compact != nil }
+
+  private func words(_ phase: ActionCard.Phase, holding: Bool = false, line: ButtonLine?) -> some View {
+    ButtonWords(look: .glass(content.tone), tone: tone, small: small, enabled: enabled,
       waiting: phase == .loading && !asking, held: progress > 0, line: line) {
       Image(systemName: symbol)
     } title: {
-      content.title(in: phase).contentTransition(.opacity)
+      content.shownTitle(in: phase, holding: holding).contentTransition(.opacity)
     }
   }
 
@@ -43,6 +53,8 @@ struct ActionCardFace: View {
   private var refusal: String? { phase == .ready && !pressed ? note : nil }
 
   private var line: ButtonLine? {
+    // A small button has no room for a cause: the screen shows it under the header.
+    if small { return enabled ? content.line(in: phase, holding: pressed) : nil }
     if let refusal { return .refused(Text(verbatim: refusal)) }
     if phase == .ready, !enabled, let rest { return .plain(Text(rest.text)) }
     return content.line(in: phase, holding: pressed)
