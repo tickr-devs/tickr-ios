@@ -33,6 +33,8 @@ final class ChartModel {
   var hasSymbol = false
   /// The replay of a finished day; while it is open the Chart shows its minute instead of the day.
   let replay = ReplaySession()
+  /// The person's drawings on the shown symbol.
+  let drawings = DrawingSession()
   /// Counts the minutes the replay showed; its plots carry it as their revision.
   @ObservationIgnored private var replayRevision = 0
   /// The replay's last plot, reused while its minute and the timeframe stay the same.
