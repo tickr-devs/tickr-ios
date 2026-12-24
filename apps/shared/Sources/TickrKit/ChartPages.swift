@@ -1,5 +1,16 @@
 import Foundation
 
+extension APIClient {
+  /// The newest page of `range` as of `day` (GET /chart): the latest one with no day, else the page
+  /// that ends on that recorded day. The bot then builds every candle from the days up to it, so
+  /// the week, month or quarter that holds the day never carries a price from after it.
+  public func chart(
+    symbol: String, interval: Timeframe, range: ChartRange, through day: WireDate?
+  ) async throws -> ChartV1 {
+    try await chart(symbol: symbol, interval: interval, range: range, before: day?.adding(days: 1))
+  }
+}
+
 extension ChartV1 {
   /// This page with the candles of `older` that open before its first one put in front, and the
   /// paging carried on from `older` (its `nextBefore`): an older page read while scrolling back,

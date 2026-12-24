@@ -368,11 +368,12 @@ struct ChartView: View {
     guard showsDay else {
       let shownRange = range
       let shownInterval = interval
-      // Market data over several sessions or months: it reaches today whatever day is shown, and
-      // only intraday candles (five sessions) still change during the day.
+      // Market data over several sessions or months, ending on the shown day: only today's intraday
+      // candles (five sessions) still change.
       repeat {
-        await chart.loadRange(endpoint: endpoint, symbol: symbol, interval: shownInterval, range: shownRange)
-        guard shownInterval.isIntraday else { return }
+        await chart.loadRange(
+          endpoint: endpoint, symbol: symbol, interval: shownInterval, range: shownRange, through: live ? nil : day)
+        guard live, shownInterval.isIntraday else { return }
         try? await Task.sleep(for: .seconds(Pace.chartSeconds))
       } while !Task.isCancelled
       return
