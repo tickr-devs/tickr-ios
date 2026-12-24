@@ -547,6 +547,17 @@ struct LiveBidStub: APITransport {
     #expect(shown.nextBefore == (try WireDate(Self.movedNext)))
   }
 
+  @Test("A recorded day's range is the page that ends on it, and the latest one goes with today")
+  func rangeOfARecordedDay() async throws {
+    let chart = await weekly()
+    chart.selectedDay = try WireDate("2025-01-05")
+    #expect(chart.rangeChart == nil && chart.series == nil, "today's range stood under a recorded day")
+    answerOlder()
+    await chart.loadRange(Self.address)
+    #expect(chart.rangeChart?.bars.count == Self.olderStarts.count)
+    #expect(chart.series != nil)
+  }
+
   @Test("Choosing the minutes of one day drops the paging")
   func minutesDropThePaging() async {
     let chart = await weekly()

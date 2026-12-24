@@ -31,7 +31,18 @@ final class ChartModel {
   /// Today's session of the chosen symbol from market data (GET /chart, 1d): pre-market, regular
   /// session and after-hours; nil on a recorded day (its bars are the bot's capture).
   private(set) var dayChart: ChartV1?
-  var selectedDay: WireDate?
+  /// The chosen day. Another one takes the last one's longer range off at once: it ends on its day.
+  var selectedDay: WireDate? {
+    didSet {
+      guard selectedDay != oldValue, rangeChart != nil || rangeFailure != nil else { return }
+      rangeChart = nil
+      rangeWarmup = nil
+      rangeFailure = nil
+      rebuild()
+    }
+  }
+  /// The recorded day a longer range ends on; nil while today is chosen.
+  var pastDay: WireDate? { isToday ? nil : selectedDay }
   /// The chosen symbol. Another one takes the last one's candles off at once: they never stand
   /// under its name while its own are read, however long the bot takes to answer.
   var symbol: String? {
@@ -278,19 +289,20 @@ final class ChartModel {
     if timeframe == period.timeframe { rebuild() } else { timeframe = period.timeframe }
   }
 
-  /// Read the chosen symbol's candles over the chosen range beyond one day (GET /chart). An
-  /// answer for a symbol, range or interval no longer chosen is dropped.
+  /// Read the chosen symbol's candles over the chosen range beyond one day (GET /chart), ending on
+  /// the chosen day. An answer for a symbol, range, interval or day no longer chosen is dropped.
   func loadRange(_ url: URL) async {
     guard range != .oneDay, let symbol else { return }
     let asked = (range, timeframe)
+    let day = pastDay
     do {
-      let loaded = try await client(url).chart(symbol: symbol, interval: asked.1, range: asked.0)
+      let loaded = try await client(url).chart(symbol: symbol, interval: asked.1, range: asked.0, through: day)
       // The warm-up only shapes the lines' first values: without it the chart still shows.
       var warmup: ChartV1?
       if let longer = asked.0.warmup(for: asked.1) {
-        warmup = try? await client(url).chart(symbol: symbol, interval: asked.1, range: longer)
+        warmup = try? await client(url).chart(symbol: symbol, interval: asked.1, range: longer, through: day)
       }
-      guard symbol == self.symbol, asked == (range, timeframe) else { return }
+      guard symbol == self.symbol, asked == (range, timeframe), day == pastDay else { return }
       // Older pages read while scrolling back stay under the fresh newest page.
       let joined = rangeChart.flatMap(loaded.prepending) ?? loaded
       if joined != rangeChart || warmup != rangeWarmup {
@@ -302,7 +314,7 @@ final class ChartModel {
     } catch is CancellationError {
       return
     } catch {
-      guard symbol == self.symbol, asked == (range, timeframe) else { return }
+      guard symbol == self.symbol, asked == (range, timeframe), day == pastDay else { return }
       rangeFailure = ErrorText.cause(error)
     }
   }
@@ -516,7 +528,7 @@ final class ChartModel {
     } else if let rangeChart, rangeChart.symbol == symbol, rangeChart.range == range, rangeChart.interval == timeframe {
       // On a recorded day the range ends on that day, not today.
       let warm = WarmChart(
-        chart: rangeChart, warmup: rangeWarmup, through: isToday ? nil : selectedDay, live: isToday ? liveMinutes : nil)
+        chart: rangeChart, warmup: rangeWarmup, through: pastDay, live: isToday ? liveMinutes : nil)
       let drawn = warm.series.gapless()
       series = drawn
       atr = warm.atr
