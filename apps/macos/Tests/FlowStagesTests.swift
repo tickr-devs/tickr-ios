@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TickrDesign
 @testable import TickrKit
 @testable import TickrScreens
 
@@ -19,10 +20,19 @@ struct FlowStagesTests {
     #expect(stage.agrees == false)
   }
 
+  @Test("The fences of a pause or an ordinary close are amber; any other fence and a mismatch are red")
+  func calmFences() throws {
+    let latest = try latest("flow-v1.json")
+    let fences = try #require(latest.fences)
+    #expect(FlowStages.reconcile(liveFences: fences, calm: true, latest: latest).tone == .warning)
+    #expect(FlowStages.reconcile(liveFences: fences, latest: latest).tone == .loss)
+  }
+
   @Test("Without live fences a match reads as a match")
   func match() throws {
     let stage = FlowStages.reconcile(liveFences: [], latest: try latest("flow-v1.json"))
-    #expect(stage == .init(value: String(localized: L10n.Flow.match), note: nil, agrees: true))
+    #expect(stage == .init(value: String(localized: L10n.Flow.match), note: nil, check: .agrees))
+    #expect(stage.tone == nil)
   }
 
   @Test("An unknown agreement is not shown as fine; its cause becomes the tooltip")
@@ -33,7 +43,7 @@ struct FlowStagesTests {
     #expect(stage.note == empty.agreementCauseText)
     #expect(stage.note != empty.agreementCause)
     #expect(stage.agrees == nil)
-    #expect(FlowStages.reconcile(liveFences: nil, latest: nil) == .init(value: nil, note: nil))
+    #expect(FlowStages.reconcile(liveFences: nil, latest: nil) == .init(value: nil, note: nil, check: .unknown))
   }
 
   /// A recorded day's clean-day verdict, with `causes` as JSON.
@@ -48,7 +58,7 @@ struct FlowStagesTests {
   @Test("A recorded clean day with reconciliation passes reads as a match, not a bare dash")
   func recordedMatch() throws {
     let stage = FlowStages.reconcile(recorded: try clean("clean", rows: 3))
-    #expect(stage == .init(value: String(localized: L10n.Flow.match), note: nil, agrees: true))
+    #expect(stage == .init(value: String(localized: L10n.Flow.match), note: nil, check: .agrees))
   }
 
   @Test("A recorded mismatch reads as a mismatch; a day with no pass or no verdict stays unknown")
@@ -59,20 +69,5 @@ struct FlowStagesTests {
     #expect(FlowStages.reconcile(recorded: try clean("not_clean", rows: 3, causes: mismatch)).agrees == false)
     #expect(FlowStages.reconcile(recorded: try clean("clean", rows: 0)).value == nil)
     #expect(FlowStages.reconcile(recorded: try clean("unknown", rows: 3)).agrees == nil)
-  }
-}
-
-@Suite("What each early stage of the Overview pipeline dropped")
-struct FlowDropsTests {
-  @Test("Each stage drops the difference to the one before; the first drops nothing")
-  func funnel() {
-    #expect(FlowStages.dropped([412, 268, 141, 96]) == [nil, 144, 127, 45])
-  }
-
-  @Test("An unknown count, or one not below the stage before, drops nothing (never a guess or a minus zero)")
-  func unknownOrNoDrop() {
-    #expect(FlowStages.dropped([412, nil, 141, 141]) == [nil, nil, nil, nil])
-    #expect(FlowStages.dropped([100, 120]) == [nil, nil])
-    #expect(FlowStages.dropped([]) == [])
   }
 }

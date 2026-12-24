@@ -5136,23 +5136,6 @@
         }
       }
     },
-    "flow.dropped" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%lld out"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%lld fuera"
-          }
-        }
-      }
-    },
     "flow.entriesAllowed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11595,6 +11578,23 @@
         }
       }
     },
+    "settings.rightNow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora mismo"
+          }
+        }
+      }
+    },
     "settings.serviceFlat" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15439,6 +15439,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ @ %2$@ · stop %3$@"
+          }
+        }
+      }
+    },
+    "trades.openLineNoPrice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ @ %2$@ · %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ @ %2$@ · %3$@"
           }
         }
       }

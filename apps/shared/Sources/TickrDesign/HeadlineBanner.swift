@@ -56,6 +56,8 @@ public struct HeadlineBanner: View {
   /// What ends the pill's row at the trailing edge (iOS Home's environment badge, board
   /// PHomeHeader); with it the facts always take the row below.
   private var badge: AnyView?
+  /// The pill ends in the disclosure chevron: a press on it leads somewhere (`leading()`).
+  private var leads = false
   /// The narrowest a wrapped pill gets beside the badge before the badge moves under it.
   @ScaledMetric(relativeTo: .subheadline) private var besideBadge = Tokens.Headline.besideBadge
 
@@ -186,17 +188,27 @@ public struct HeadlineBanner: View {
     return banner
   }
 
+  /// This banner as a link's face: the pill ends in the chevron.
+  public func leading() -> HeadlineBanner {
+    var banner = self
+    banner.leads = true
+    return banner
+  }
+
   // MARK: pill
 
   /// The pill: on one line it hugs its text in a capsule; `wrapped`, it takes the whole row and
   /// its text wraps under smaller corners.
   @ViewBuilder private func pill(wrapped: Bool) -> some View {
     let shape = RoundedRectangle(cornerRadius: radius(wrapped: wrapped), style: .continuous)
-    let face = HStack(alignment: wrapped ? .top : .center, spacing: Tokens.Headline.dotGap) {
-      PulseDot(tone.fill, pulsing: pulse != nil, event: pulse)
-        .padding(.top, wrapped ? Tokens.Headline.wrappedDotTop : 0)
-      words
-        .fixedSize(horizontal: !wrapped, vertical: true)
+    let face = HStack(spacing: Tokens.Headline.dotGap) {
+      HStack(alignment: wrapped ? .top : .center, spacing: Tokens.Headline.dotGap) {
+        PulseDot(tone.fill, pulsing: pulse != nil, event: pulse)
+          .padding(.top, wrapped ? Tokens.Headline.wrappedDotTop : 0)
+        words
+          .fixedSize(horizontal: !wrapped, vertical: true)
+      }
+      if leads { Chevron().foregroundStyle(tone.text) }
     }
     .padding(.vertical, vertical(wrapped: wrapped))
     .padding(.leading, leading(wrapped: wrapped))

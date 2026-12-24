@@ -72,7 +72,7 @@ struct SettingsView: View {
     .task(id: model.endpoint) { await model.followJobs() }
     .onChange(of: tour.step, initial: true) { old, step in
       switch step {
-      case .settings: tab = .trading
+      case .settings: tab = .environment
       case .alerts: tab = .notifications
       default:
         // The tour left its Settings tips: the window it opened for them goes.
@@ -377,8 +377,6 @@ private struct TradingSettings: View {
         }
       }
       .fixedSize(horizontal: false, vertical: true)
-      // The tour's Settings tip lights the trading cards.
-      .tourTarget(.settings)
       Text(L10n.Settings.configFootnote)
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textQuaternary)
@@ -431,36 +429,38 @@ private struct NotificationSettings: View {
 
 // MARK: - Environment
 
-/// The design's "Environment": the environment the bot runs in, big with a dot in its badge's
-/// colour, then the trading gate with its cause and whether new entries are allowed. A status,
-/// never a picker: config/bot.toml sets it, the app never does.
+/// The Environment pane: the trading mode with the bot's checks before live trading
+/// (`TradingModePanel`), then the trading gate with its cause and whether new entries are allowed. A
+/// status, never a picker: the bot's config sets the environment, and nothing here turns live
+/// trading on.
 private struct EnvironmentSettings: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
-    let raw = model.status?.environment ?? model.settings?.environment
-    SettingsCard(L10n.Settings.environment, info: L10n.Settings.environmentFixed) {
-      HStack(spacing: Tokens.Space.s) {
+    Group {
+      let raw = model.status?.environment ?? model.settings?.environment
+      SettingsCard(ReadinessText.tradingMode, info: L10n.Settings.environmentFixed) {
+        TradingModePanel(raw.flatMap(BotEnvironment.init(rawValue:)), card: model.readiness.map(ReadinessCard.init),
+          error: model.readinessError)
+      } trailing: {
         if let raw {
-          PulseDot(EnvironmentBadge.Kind(raw: raw).tone.fill, pulsing: false)
-          Text(verbatim: ApiText.environment(raw))
-            .font(Tokens.Typography.heading)
-            .foregroundStyle(Palette.textPrimary)
-            .accessibilityLabel(Text(verbatim: ApiText.environmentLabel(raw)))
-        } else {
-          Text(verbatim: Format.missing)
-            .font(Tokens.Typography.heading)
-            .foregroundStyle(Palette.textQuaternary)
+          EnvironmentBadge(ApiText.environment(raw), raw: raw, accessibilityLabel: ApiText.environmentLabel(raw))
         }
       }
+      // The tour's Settings tip lights the trading mode.
+      .tourTarget(.settings)
+      // On this card alone: a task on the group would run once for each of its cards.
+      .task(id: model.endpoint) { await model.followReadiness() }
       if let status = model.status {
         let gate = status.tradingGate
         let entries = NewEntries.of(status, stands: model.standingStatus != nil)
-        WrappingRow(L10n.Settings.tradingGate,
-          value: String(localized: gate.open ? L10n.Settings.gateOpen : L10n.Settings.gateClosed)
-            + Format.itemSeparator + ApiText.gate(gate),
-          color: gate.open ? Palette.profitText : Palette.lossText)
-        WrappingRow(L10n.Settings.newEntries, value: String(localized: entries.title), color: entries.color)
+        SettingsCard(L10n.Settings.rightNow) {
+          WrappingRow(L10n.Settings.tradingGate,
+            value: String(localized: gate.open ? L10n.Settings.gateOpen : L10n.Settings.gateClosed)
+              + Format.itemSeparator + ApiText.gate(gate),
+            color: gate.open ? Palette.profitText : Palette.lossText)
+          WrappingRow(L10n.Settings.newEntries, value: String(localized: entries.title), color: entries.color)
+        }
       }
     }
   }
@@ -604,7 +604,7 @@ private struct BotServiceCard: View {
           Label { Text(L10n.Settings.startBotAction) } icon: { Image(systemName: Self.startSymbol) }
         }
         // Start is the card's main action; Stop is a destructive bot command, as on Overview.
-        .buttonStyle(.action(.primary, size: .compact))
+        .buttonStyle(.action(.primary))
         .disabled(!model.canStartBot)
         .hint(L10n.Settings.startBotHint)
         Button(role: .destructive) { askingStop = true } label: {
@@ -620,15 +620,15 @@ private struct BotServiceCard: View {
       }
       // Pause new entries (or Resume) beside the bot's Start and Stop (board PCalSettings), the
       // same card as Overview's Safety card, while the bot runs. A start or a stop on its way
-      // stands in its place, as on Overview; what went wrong stays under the buttons.
+      // stands in its place, as on Overview; what went wrong stands under the buttons (`FollowedNote`).
       switch model.botCards {
       case .start:
-        if model.startCard.phase == .ready { FollowedCard(.start) { EmptyView() } } else { OverviewStartButton() }
+        if model.startCard.phase == .ready { FollowedNote(.start) } else { OverviewStartButton() }
       case .stop: BotCommandCard(action: .stopBot, place: .window)
       case .entriesAndStop:
         BotCommandCard(action: model.shownPauseAction, place: .window, identifier: Self.pauseID)
         if model.stopCard.phase == .ready {
-          FollowedCard(model.stopCard.press) { EmptyView() }
+          FollowedNote(model.stopCard.press)
         } else {
           BotCommandCard(action: .stopBot, place: .window)
         }

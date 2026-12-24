@@ -206,9 +206,20 @@ struct BotControls: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      cards
+      if Self.sharesLine(model.botCards, entries: model.shownPauseAction, model.status) {
+        SharedLineCards(CommandCardText.stopLine) { cards }
+      } else {
+        cards
+      }
       LeftNotes(besides: shown)
     }
+  }
+
+  /// Whether one line stands for both cards: with no position open Pause and Stop leave the stops at
+  /// the broker alike. Read from the status, as Stop's own line is, so a recorded day says the same.
+  static func sharesLine(_ cards: CommandDesk.Cards, entries: BotAction, _ status: StatusV1?) -> Bool {
+    cards == .entriesAndStop && entries == .pauseEntries && status?.botState == .running
+      && status?.positions.isEmpty == true
   }
 
   private var stopped: Bool { model.isLive && model.status?.botState == .stopped }
@@ -280,7 +291,7 @@ struct BotCommandCard: View {
         busyLine: Text(stop?.line ?? close?.line ?? model.desk.line(sent))) {
         model.press(action, in: place, held: true)
       }
-      .disabled(phase == .ready && (!model.commandsEnabled || rests))
+      .commandOff(phase == .ready && (!model.commandsEnabled || rests), model.linkRest ?? (rests ? rest : nil))
       .accessibilityIdentifier(identifier ?? action.id)
     }
   }
@@ -301,6 +312,15 @@ struct BotCommandCard: View {
     case .flatten: close?.rests ?? false
     case .closeAll: model.closeAllRests
     default: false
+    }
+  }
+
+  /// Why it rests (`rests`).
+  private var rest: CommandRest? {
+    switch action {
+    case .pauseEntries, .resumeEntries: model.stopCard.phase == .loading ? .stopping : nil
+    case .closeAll: model.closeAllRest
+    default: .closing
     }
   }
 
@@ -442,6 +462,11 @@ extension AppModel {
     if phase(.pauseEntries) != .ready { return .pauseEntries }
     if phase(.resumeEntries) != .ready { return .resumeEntries }
     return pauseAction
+  }
+
+  /// Why no command can be sent now; nil while one can, or for the moment another is being sent.
+  var linkRest: CommandRest? {
+    isLive ? CommandRest.link(response, failed: fetchError != nil, offBySchedule: restsBySchedule) : .pastDay
   }
 
   /// The presses of `botCards`.
