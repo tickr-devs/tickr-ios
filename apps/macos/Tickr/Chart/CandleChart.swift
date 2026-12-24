@@ -51,8 +51,8 @@ struct CandleChart: View {
   /// and the bands' captions (mockup v113).
   @State private var plotWidth: CGFloat = 0
   @State private var pinchStart: Double?
-  /// The price pane's height, in points: where the tags sit on its axis, so the axis's own
-  /// labels they would cover give way (`AxisLabels`).
+  /// The price pane's plot height, in points, without the time axis under it: where the tags sit
+  /// on its scale (`AxisTags`), so the scale's own labels they would cover give way (`AxisLabels`).
   @State private var priceHeight: CGFloat = 0
   /// The bid the chart was last drawn again for: the scale's labels keep clear of the
   /// price's tag there. Set when the tag has moved too far from it (`tagLeft`); nil before.
@@ -238,11 +238,11 @@ struct CandleChart: View {
       valueAxis(ticks: Self.priceTicks, hiding: shownTagValues(span: scale), span: scale)
     }
     .chartXAxis { timeAxis(labels: studyPanes.isEmpty) }
-    .modifier(SharedAxis(chart: self, pane: .price, showsTime: studyPanes.isEmpty, tags: priceTags))
+    .modifier(SharedAxis(chart: self, pane: .price, showsTime: studyPanes.isEmpty, tags: priceTags,
+      plotHeight: { priceHeight = $0 }))
     .onGeometryChange(for: Int.self, of: { Self.slotCount(chartWidth: $0.size.width) }, action: { labelSlots = $0 })
     .onGeometryChange(for: CGFloat.self, of: { max($0.size.width - Self.axisLabelWidth, 0).rounded(.down) },
       action: { plotWidth = $0 })
-    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { priceHeight = $0 })
   }
 
   /// Where the price tags are drawn on the axis, in prices: placed apart as `AxisTags` draws
@@ -1254,7 +1254,7 @@ private struct SharedAxis: ViewModifier {
   /// Whether this pane shows the time axis (the bottom pane), and so the pointed time's tag.
   let showsTime: Bool
   let tags: [AxisTag]
-  /// Told the plot area's height as it changes (a band pane's labels fit by it); nil when unused.
+  /// Told the plot area's height as it changes (the scale's labels fit by it); nil when unused.
   var plotHeight: ((CGFloat) -> Void)?
 
   func body(content: Content) -> some View {
@@ -1307,7 +1307,10 @@ extension SharedAxis {
         .chartScrollableAxes(chart.zoomed ? .horizontal : [])
         .chartXVisibleDomain(length: chart.visibleLength)
         .chartScrollPosition(x: chart.scrollPosition)
-        .chartPlotStyle { $0.clipped() }
+        .chartPlotStyle { plotArea in
+          plotArea.clipped()
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { plotHeight?($0) })
+        }
         // What it really draws becomes the lower panes' time scale.
         .chartBackground { proxy in ShownWindow(proxy: proxy, window: chart.shown) }
     } else {
@@ -1433,9 +1436,10 @@ private struct AxisTags: View {
     return price
   }
 
-  /// The tags inside the plot with where each sits, moved apart top to bottom so no two are
-  /// closer than `CandleChart.tagSpacing`; a coloured plate (last price, entry, stop) keeps its
-  /// place and a plain high or low moves out of its way.
+  /// The tags inside the plot with where each sits (`AxisLabels.placed`): the coloured plates
+  /// (last price, entry, stop) moved apart top to bottom so no two are closer than
+  /// `CandleChart.tagSpacing`, and kept inside the plot's `height`; a plain high or low that close
+  /// to a plate is left out.
   /// With each, where the forming candle's countdown under it sits (one `tagSpacing` lower), for
   /// a tag with `closesAt` whose countdown fits inside the plot (`AxisLabels.countdownFits`); the
   /// room under it is kept only then.
