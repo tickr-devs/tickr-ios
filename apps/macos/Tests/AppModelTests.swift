@@ -512,6 +512,26 @@ struct AppModelTests {
     }
   }
 
+  @Test("A silent bot's commands are called off under cards that rest, not under a Start that works")
+  func commandsCalledOff() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    #expect(!model.saysCommandsAreOff, "a bot that is heard")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = try? Self.status(botState: "running", stale: true) }
+    await model.refreshStatus()
+    #expect(model.response?.silent == true)
+    #expect(model.botCards == .start)
+    #expect(!model.saysCommandsAreOff, "Start is offered and works")
+    // A stop on its way keeps the cards of a running bot, which rest.
+    model.desk.asking = .command(.stopBot)
+    #expect(model.botCards == .entriesAndStop)
+    #expect(model.saysCommandsAreOff)
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
+    for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
+    #expect(model.fetchError != nil)
+    #expect(!model.saysCommandsAreOff, "the connection banner says it")
+  }
+
   @Test("Each command send carries its own idempotency key")
   func sendCarriesAKey() async throws {
     let accepted = try Data(contentsOf: fixturesDir.appendingPathComponent("command-accepted-v1.json"))
@@ -1168,7 +1188,8 @@ struct AppModelTests {
   /// A kept sign-in with the bot, its tokens in memory, renewals through the stub network.
   static func signInHeld() async throws {
     let answer = try Wire.decoder().decode(SessionV1.self, from: Data(Self.sessionBody.utf8))
-    let session = BotSession(keychain: Keychain(items: HeldItems()), transport: RouteProtocol.session(), now: { Date() })
+    let session = BotSession(keychain: Keychain(items: HeldItems()), transport: RouteProtocol.session(),
+      keys: EnclaveKeys(), now: { Date() })
     #expect(await session.signedIn(answer))
     Container.shared.botSession.register { session }
   }
