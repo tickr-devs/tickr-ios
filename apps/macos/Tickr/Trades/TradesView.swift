@@ -1144,7 +1144,8 @@ private struct NotTakenCard: View {
 }
 
 /// One run of skipped signals: the symbol, when (with the repeats) and what it would have made;
-/// the cause; then whose rule it was and its value. A click opens the what-if levels and the price after under it; the context menu opens the Chart on its symbol.
+/// the cause; then whose rule it was and its value. A click opens the what-if levels and the price
+/// after under it; the context menu opens the Chart on its symbol.
 private struct SkippedRow: View {
   let group: SkippedGroup
   let showOnChart: (String) -> Void
