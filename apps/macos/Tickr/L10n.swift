@@ -177,17 +177,6 @@ enum L10n {
     }
   }
 
-  enum Planned {
-    static var backlog: LocalizedStringResource {
-      LocalizedStringResource("planned.backlog", defaultValue: "BACKLOG", bundle: L10n.bundle)
-    }
-    static var backlogHelp: LocalizedStringResource {
-      LocalizedStringResource("planned.backlogHelp",
-        defaultValue: "Planned, not built yet (docs/backlog.md).",
-        bundle: L10n.bundle)
-    }
-  }
-
   enum Bot {
     /// A command confirmation's message with where the command goes: the real bot.
     static func confirmToBot(_ explanation: String) -> LocalizedStringResource {
@@ -2456,32 +2445,6 @@ enum L10n {
       LocalizedStringResource("risk.jobsUnavailable",
         defaultValue: "Next read unknown: jobs unavailable",
         bundle: L10n.bundle)
-    }
-    /// Planned card: broker calls per route.
-    static var budget: LocalizedStringResource {
-      LocalizedStringResource("risk.budget", defaultValue: "Request budget · per route", bundle: L10n.bundle)
-    }
-    /// Planned card: what the request budget will show.
-    static var budgetNote: LocalizedStringResource {
-      LocalizedStringResource("risk.budgetNote",
-        // swiftlint:disable:next line_length
-        defaultValue: "Calls per broker route in the last minute, and the entry and stop budget kept before every order. Hitting the budget will be shown, never a silent cut.",
-        bundle: L10n.bundle)
-    }
-    /// Planned card: quote freshness per symbol.
-    static var stream: LocalizedStringResource {
-      LocalizedStringResource("risk.stream", defaultValue: "Quote stream · per symbol", bundle: L10n.bundle)
-    }
-    /// Planned card: what the quote stream card will show.
-    static var streamNote: LocalizedStringResource {
-      LocalizedStringResource("risk.streamNote",
-        // swiftlint:disable:next line_length
-        defaultValue: "Fresh, quiet or lost quotes for every watched symbol, and the quote latency from the provider. Today the app shows one stream state and the quote age.",
-        bundle: L10n.bundle)
-    }
-    /// Planned card chip: the bot does not serve this yet.
-    static var notServed: LocalizedStringResource {
-      LocalizedStringResource("risk.notServed", defaultValue: "Not in /status yet", bundle: L10n.bundle)
     }
     /// Loss card pill while the bot status is unknown.
     static var entriesUnknown: LocalizedStringResource {

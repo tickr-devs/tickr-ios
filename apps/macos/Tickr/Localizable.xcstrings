@@ -7699,40 +7699,6 @@
         }
       }
     },
-    "planned.backlog" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BACKLOG"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PENDIENTE"
-          }
-        }
-      }
-    },
-    "planned.backlogHelp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planned, not built yet (docs/backlog.md)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planeado, aún sin construir (docs/backlog.md)."
-          }
-        }
-      }
-    },
     "position.bid" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8518,40 +8484,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Posiciones en el bróker"
-          }
-        }
-      }
-    },
-    "risk.budget" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Request budget · per route"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cupo de solicitudes · por ruta"
-          }
-        }
-      }
-    },
-    "risk.budgetNote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calls per broker route in the last minute, and the entry and stop budget kept before every order. Hitting the budget will be shown, never a silent cut."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Llamadas por ruta del bróker en el último minuto, y el cupo de entrada y stop reservado antes de cada orden. Alcanzar el cupo se mostrará, nunca un recorte silencioso."
           }
         }
       }
@@ -9406,23 +9338,6 @@
         }
       }
     },
-    "risk.notServed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not in /status yet"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no está en /status"
-          }
-        }
-      }
-    },
     "risk.ofLimit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9876,40 +9791,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "risk.stream" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quote stream · per symbol"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flujo de cotizaciones · por símbolo"
-          }
-        }
-      }
-    },
-    "risk.streamNote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fresh, quiet or lost quotes for every watched symbol, and the quote latency from the provider. Today the app shows one stream state and the quote age."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cotizaciones al día, en calma o perdidas para cada símbolo vigilado, y la latencia de cotización del proveedor. Hoy la app muestra un estado del flujo y la antigüedad de la cotización."
           }
         }
       }

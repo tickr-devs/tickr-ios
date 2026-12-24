@@ -3,28 +3,27 @@ import TickrDesign
 import TickrKit
 
 /// Risk & account, as the design's board (MacRisk v134): three columns of cards. The room left of
-/// the daily loss limit as a half gauge with whether entries are open, the market's session, and
-/// the planned request budget; the position slots, the configured limits with the last calculated
-/// size, and the broker check with the safety stops; the broker account and the planned
-/// quote-stream health. Every card keeps its own height: the columns are independent, so a short
+/// the daily loss limit as a half gauge with whether entries are open, and the market's session;
+/// the position slots, the configured limits with the last calculated size, and the broker check
+/// with the safety stops; the broker account. Every card keeps its own height: the columns are independent, so a short
 /// card is never stretched to a taller neighbour's column or to the window's bottom.
 struct RiskView: View {
   /// Entrance order of the cards.
   private enum Order: Int {
-    case lossRoom = 0, slots, limits, account, session, fences, budget, stream
+    case lossRoom = 0, slots, limits, account, session, fences
   }
 
   /// Positions of the cards in the screen's `CardGrid`.
-  private enum Slot: Int { case lossRoom = 0, session, budget, slots, limits, fences, account, stream }
+  private enum Slot: Int { case lossRoom = 0, session, slots, limits, fences, account }
 
   /// The design's three columns; a screen too narrow for three columns of the least width gets
   /// two. The same cards in both: a resize moves them and never makes them anew.
   static let arrangements: [CardArrangement] = [
     CardArrangement(minWidth: CardArrangement.columnsMinWidth(CardArrangement.wideColumns), rows: [
-      columns([[.lossRoom, .session, .budget], [.slots, .limits, .fences], [.account, .stream]])
+      columns([[.lossRoom, .session], [.slots, .limits, .fences], [.account]])
     ]),
     CardArrangement(minWidth: 0, rows: [
-      columns([[.lossRoom, .session, .slots, .limits, .budget], [.account, .fences, .stream]])
+      columns([[.lossRoom, .session, .slots, .limits], [.account, .fences]])
     ]),
   ]
 
@@ -37,12 +36,10 @@ struct RiskView: View {
       CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
         lossRoom.hugging()
         session.hugging()
-        budget.hugging()
         slots.hugging()
         limits.hugging()
         fences.hugging()
         account.hugging()
-        stream.hugging()
       }
       .padding(Tokens.Space.l)
     }
@@ -56,35 +53,11 @@ struct RiskView: View {
   // The New York clock is this Mac's own: it stays while the link is down.
   private var session: some View { SessionCard().keepsContentOffline().rise(step: Order.session.rawValue) }
   private var fences: some View { ReconciliationCard().rise(step: Order.fences.rawValue) }
-  private var budget: some View {
-    PlannedCard(title: L10n.Risk.budget, note: L10n.Risk.budgetNote).keepsContentOffline().rise(step: Order.budget.rawValue)
-  }
-  private var stream: some View {
-    PlannedCard(title: L10n.Risk.stream, note: L10n.Risk.streamNote).keepsContentOffline().rise(step: Order.stream.rawValue)
-  }
 }
 
 extension View {
   /// A card at its own height in a column: its texts never shrink to fit a proposed height.
   fileprivate func hugging() -> some View { fixedSize(horizontal: false, vertical: true) }
-}
-
-/// A card the design draws for data the bot does not serve yet: its title, the BACKLOG tag and
-/// what it will show. No sample figures.
-private struct PlannedCard: View {
-  let title: LocalizedStringResource
-  let note: LocalizedStringResource
-
-  var body: some View {
-    Card(title, tone: .highlight, trailing: {
-      Badge.backlog
-    }, content: {
-      Text.joined(Text(L10n.Risk.notServed), Text(verbatim: Format.itemSeparator), Text(note))
-        .font(Tokens.Typography.caption)
-        .foregroundStyle(Palette.textTertiary)
-        .fixedSize(horizontal: false, vertical: true)
-    })
-  }
 }
 
 /// Whether the bot may open a position now: allowed; waiting for an ordinary reason that passes
