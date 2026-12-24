@@ -179,8 +179,16 @@ struct ScreenColumn: View {
   @Environment(AppModel.self) private var model
   /// The first-run tour: each tip opens the section it shows on.
   @State private var tour = Container.shared.tour()
-  /// Where the command toasts stand and the finger on them (iPad).
+  /// Where the command toasts stand and the finger on one (iPad).
   @State private var toastTouch = NoticeTouch()
+  /// `toastTouch` where fingers touch the toasts; nil on the Mac, which leaves them as they are.
+  private var fingers: Binding<NoticeTouch>? {
+    #if os(iOS)
+    $toastTouch
+    #else
+    nil
+    #endif
+  }
   #if os(macOS)
   @Environment(\.openSettings) private var openSettings
   #endif
@@ -237,21 +245,19 @@ struct ScreenColumn: View {
         #endif
         if let toast = model.toast {
           CommandToast(command: toast)
+            .floatingNotice(fingers, id: toast.id)
             .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
         }
         if let sold = model.soldNotice {
           SoldToast(notice: sold)
+            .floatingNotice(fingers, id: sold.id.uuidString)
             .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
         }
       }
-      #if os(iOS)
-      .floatingNotice($toastTouch)
-      #else
-      .clickableNotice { model.dismissToasts() }
-      #endif
       .padding(.bottom, Tokens.Space.xl)
     }
-    .noticeTouches($toastTouch) { model.dismissToasts() }
+    .noticeTouches($toastTouch) { model.dismissToast($0) }
+    .onChange(of: toastTouch.held) { _, held in model.toastTimers.hold(held) }
     // The title bar's hairline over the screen (the sidebar draws its own).
     .overlay(alignment: .top) { Hairline(axis: .horizontal) }
     #if os(iOS)

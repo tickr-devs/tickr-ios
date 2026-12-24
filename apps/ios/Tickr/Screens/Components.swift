@@ -845,24 +845,24 @@ struct NoticeOverlay: ViewModifier {
 
   @Environment(AppModel.self) private var model
   @State private var refusals = Container.shared.holdRefusals()
-  /// Where the notices stand and the finger on them (its timer waits meanwhile).
+  /// Where the notices stand and the finger on one (its timer waits meanwhile).
   @State private var touch = NoticeTouch()
 
   func body(content: Content) -> some View {
     content
-      .noticeTouches($touch) {
-        model.notice = nil
-        if let refusal = refusals.shown { refusals.dismiss(refusal) }
+      // Only the notice the finger was on goes.
+      .noticeTouches($touch) { id in
+        if model.notice?.id.uuidString == id { model.notice = nil }
+        if let refusal = refusals.shown, refusal.id.uuidString == id { refusals.dismiss(refusal) }
       }
       .overlay {
         GeometryReader { proxy in
           // A refused hold's notice (`HoldRefusalNotice`) stands in the same place, over the
           // command notice when both show.
           VStack(spacing: Tokens.Space.s) {
-            HoldRefusalNotice()
+            HoldRefusalNotice($touch)
             notice
           }
-          .floatingNotice($touch)
           .padding(.bottom, lift(above: proxy.frame(in: .global).maxY) + Tokens.Space.s)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
@@ -901,14 +901,15 @@ struct NoticeOverlay: ViewModifier {
         .padding(.horizontal, Tokens.Space.l)
         .padding(.vertical, Tokens.Space.m)
         .glassEffect(.regular, in: Capsule())
+        .floatingNotice($touch, id: notice.id.uuidString)
         .padding(.horizontal, Tokens.Space.xl)
         .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
         .id(notice.id)
         // Keyed by the notice too: this modifier stands outside the `id` above, so a notice that
         // replaced one still on screen ("Stop bot: done" after "queued") kept the old timer,
         // which woke to a newer notice, left it, and nothing ever took it away.
-        .task(id: NoticeTimer(notice: notice.id, touching: touch.touching)) {
-          guard !touch.touching else { return }
+        .task(id: NoticeTimer(notice: notice.id.uuidString, touching: touch.held == notice.id.uuidString)) {
+          guard touch.held != notice.id.uuidString else { return }
           try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
           if !Task.isCancelled, model.notice?.id == notice.id { model.notice = nil }
         }
@@ -928,11 +929,6 @@ struct NoticeOverlay: ViewModifier {
 }
 
 /// What restarts a notice's timer: a new notice, or a finger put on or lifted off it.
-private struct NoticeTimer: Hashable {
-  let notice: UUID
-  let touching: Bool
-}
-
 /// A settings row's leading icon, as iOS settings draw them: a white symbol on a small solid tile
 /// in the row's tone. Decorative: the row's own label carries the meaning.
 struct SettingsIcon: View {
