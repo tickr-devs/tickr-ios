@@ -137,11 +137,12 @@ public enum Board {
         // While the bot sells the position its stop is off on purpose: the event says the close, amber.
         tag: status.isClosing(position.symbol) ? String(localized: CloseStepText.closing) : stopTag(position.stop.state),
         text: "\(position.symbol) \(position.stop.price?.text ?? String(localized: L10n.noPrice))",
-        tone: position.stop.state.isProtected ? .green : status.isClosing(position.symbol) ? .amber : .red))
+        tone: stopTone(position, status)))
     }
     for fence in status.fences {
       events.append(Event(
-        id: "\(fenceID)\(fence.kind)", time: fence.since.date, tag: String(localized: L10n.tagFence),
+        id: "\(fenceID)\(fence.kind)", time: fence.since.date,
+        tag: String(localized: fence.isPause ? L10n.tagPaused : L10n.tagFence),
         text: fenceText(fence, status: status), tone: .amber))
     }
     // The bot keeps its latest commands across days: only today's belong in today's events.
@@ -211,6 +212,12 @@ public enum Board {
     }
     guard let event, let refusal else { return event ?? refusal }
     return refusal.time > event.time ? refusal : event
+  }
+
+  /// Amber while the bot sells the position or the broker still has to confirm its stop.
+  private static func stopTone(_ position: Position, _ status: StatusV1) -> Event.Tone {
+    if position.stop.state.isProtected { return .green }
+    return status.isClosing(position.symbol) || status.awaitsItsStop(position) ? .amber : .red
   }
 
   public static func stopTag(_ state: StopState) -> String {

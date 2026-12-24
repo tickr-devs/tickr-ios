@@ -2,7 +2,7 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Risk & account, as the design's board (MacRisk v134): three columns of cards. The room left of
+/// Risk & balance, as the design's board (MacRisk v134): three columns of cards. The room left of
 /// the daily loss limit as a half gauge with whether entries are open, and the market's session;
 /// the position slots, the configured limits with the last calculated size, and the broker check
 /// with the safety stops; the broker account. Every card keeps its own height: the columns are independent, so a short
@@ -61,10 +61,10 @@ extension View {
 }
 
 /// Whether the bot may open a position now: allowed; waiting for an ordinary reason that passes
-/// on its own (calm); blocked for a reason the operator should look at; or unknown, since a silent
-/// bot's last status allows nothing now. Read by the loss card's pill.
+/// on its own (calm); blocked for a reason the operator should look at; paused by the operator; or unknown,
+/// since a silent bot's last status allows nothing now. Read by the loss card's pill.
 enum RiskEntryGate: Hashable {
-  case allowed, waiting, blocked, unknown
+  case allowed, waiting, paused, blocked, unknown
 
   /// `stands`: the bot wrote the status lately; `rests`: it is off by its schedule, so an old
   /// status is expected and entries wait for the next start.
@@ -75,8 +75,10 @@ enum RiskEntryGate: Hashable {
     }
     if rests {
       self = .waiting
-    } else if status.botState == .stopped || status.entryStop || !status.tradingGate.open {
+    } else if status.botState == .stopped || !status.tradingGate.open {
       self = .blocked
+    } else if status.entryStop {
+      self = .paused
     } else if let block = status.entryBlock {
       self = block.attention ? .blocked : stands ? .waiting : .unknown
     } else {
@@ -88,7 +90,7 @@ enum RiskEntryGate: Hashable {
     switch self {
     case .allowed: .accent
     case .waiting: .neutral
-    case .blocked, .unknown: .warning
+    case .paused, .blocked, .unknown: .warning
     }
   }
 
@@ -97,6 +99,7 @@ enum RiskEntryGate: Hashable {
     switch self {
     case .allowed: L10n.Risk.entriesOpen
     case .waiting: L10n.Risk.entriesWaiting
+    case .paused: L10n.Risk.entriesPaused
     case .blocked: L10n.Risk.entriesBlocked
     case .unknown: L10n.Risk.entriesUnknown
     }
@@ -253,7 +256,7 @@ private struct LossRoomCard: View {
 
   /// What keeps entries from opening: the operator stop, a closed gate, or the bot's block.
   private static func gateCause(_ status: StatusV1) -> String {
-    if status.entryStop { return String(localized: L10n.Risk.fenceOperator) }
+    if status.entryStop { return String(localized: BlockCode.entryStop.title) }
     if !status.tradingGate.open { return ApiText.gate(status.tradingGate) }
     return status.entryBlock.map(ApiText.entryBlock) ?? String(localized: L10n.Risk.entriesOpen)
   }
@@ -369,7 +372,7 @@ private struct NeedleShape: Shape {
 /// The design's fence groups: every kind of fence the bot can raise, under the name the operator
 /// knows it by, so the card always lists each one with its state, not only the active ones.
 private enum FenceGroup: CaseIterable, Identifiable {
-  case foreign, quantity, orderStatus, protection, exits, brokerReads, session, operatorStop
+  case foreign, quantity, orderStatus, protection, exits, brokerReads, session, watchdog, operatorStop
 
   var id: Self { self }
 
@@ -382,7 +385,8 @@ private enum FenceGroup: CaseIterable, Identifiable {
     case .exits: [.closing, .exitRefused, .exitNotFilled, .extendedExitSlow, .cancelFailed, .cancelNotSent]
     case .brokerReads: [.startupReconcile, .brokerReadFailed, .detailBudget]
     case .session: [.shuttingDown, .marketClosed, .heldOutsideSessions]
-    case .operatorStop: [.entryStop, .watchdogStarted]
+    case .watchdog: [.watchdogStarted]
+    case .operatorStop: [.entryStop]
     }
   }
 
@@ -395,6 +399,7 @@ private enum FenceGroup: CaseIterable, Identifiable {
     case .exits: L10n.Risk.fenceExits
     case .brokerReads: L10n.Risk.fenceBrokerReads
     case .session: L10n.Risk.fenceSession
+    case .watchdog: L10n.Risk.fenceWatchdog
     case .operatorStop: L10n.Risk.fenceOperator
     }
   }
@@ -468,7 +473,8 @@ private struct ReconciliationCard: View {
           }
         }
         if let fences {
-          let active = fences.count + (model.status?.entryStop == true ? 1 : 0)
+          // The operator's own pause is no block: its row below says it.
+          let active = fences.blocks.count
           FooterDetail(L10n.Risk.safetyStops,
             summary: String(localized: active == 0 ? L10n.Risk.noneActive : L10n.Common.fences(active)),
             summaryColor: active > 0 ? Palette.warningText : botHeard ? Palette.profitText : Palette.textQuaternary) {

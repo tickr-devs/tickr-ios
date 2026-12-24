@@ -29,7 +29,7 @@ for code, en, es in [
     ("bot_stopping", "The bot is stopping.", "El bot se está deteniendo."),
     ("bot_stopped", "The bot is stopped.", "El bot está detenido."),
     ("trading_gate_closed", "The trading gate is closed.", "La puerta de trading está cerrada."),
-    ("entry_stop", "Entries stopped by the operator.", "Entradas detenidas por el operador."),
+    ("entry_stop", "Entries paused by you.", "Entradas pausadas por ti."),
     (
         "strategy_not_loaded",
         "The active strategy is not loaded.",
@@ -175,7 +175,7 @@ for code, en, es in [
         "Las cantidades difieren de las del bróker",
     ),
     ("shutting_down", "The bot is shutting down", "El bot se está apagando"),
-    ("entry_stop", "Entries stopped by the operator", "Entradas detenidas por el operador"),
+    ("entry_stop", "Entries paused by you", "Entradas pausadas por ti"),
     (
         "replace_unresolved",
         "A stop change is not confirmed",

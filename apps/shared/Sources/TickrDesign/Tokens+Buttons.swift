@@ -17,6 +17,8 @@ public extension Tokens {
     public static let closeAllSeconds = 2.0
     /// Turn live trading on, before Face ID or Touch ID.
     public static let liveOnSeconds = 2.0
+    /// Turn live trading off: it stops new trades only, so a short hold.
+    public static let liveOffSeconds = 1.0
     /// How long a hold released early takes to empty, in seconds.
     public static let rollbackSeconds = 0.2
     /// How long a card shows its done state (a checkmark and the result title) once the bot
@@ -39,7 +41,8 @@ public extension Tokens {
     /// can be pressed, in seconds: longer than the pauses of a finger that repeats the hold.
     public static let repeatSeconds = 4.0
     /// How long that wait can last at most once the other card stands there ready, in seconds,
-    /// however often it is pressed: a person in an emergency gets through.
+    /// however often it is pressed: a person in an emergency gets through. Not for a finger that holds
+    /// an answer which takes a short tap (`ActionCard.AfterHold.takesShortTap`): the tap is its way.
     public static let repeatLimitSeconds = 6.0
     /// How far outside a card, in points, a touch can still reach it: iOS gives a touch between
     /// two controls to the nearer one (at least 6 pt away on an iPhone; the rest is margin).
@@ -56,6 +59,8 @@ public extension Tokens {
     public static let refuseSeconds = 0.45
     public static let refuseShake: [CGFloat] = [-6, 5, -3, 2, 0]
     public static let refuseNoticeSeconds = 4.0
+    /// How long the line under a button says why a press did not count, in seconds.
+    public static let missedSeconds = 2.0
     /// How long a command's notice (the iPhone's capsule, the Mac and iPad toast) stays once
     /// nobody touches it, in seconds: every notice leaves by itself, a failure too.
     public static let noticeSeconds = 4.0

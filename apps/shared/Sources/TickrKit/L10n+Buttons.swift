@@ -43,6 +43,26 @@ extension L10n {
   static var buttonCancel: LocalizedStringResource {
     LocalizedStringResource("kit.button.cancel", defaultValue: "Cancel", bundle: bundle)
   }
+  static var buttonMissedTap: LocalizedStringResource {
+    #if os(macOS)
+    LocalizedStringResource("kit.button.missedClick",
+      defaultValue: "Not counted: the buttons had just moved. Click again.", bundle: bundle)
+    #else
+    LocalizedStringResource("kit.button.missedTap",
+      defaultValue: "Not counted: the buttons had just moved. Tap again.", bundle: bundle)
+    #endif
+  }
+  static var buttonMissedHold: LocalizedStringResource {
+    LocalizedStringResource("kit.button.missedHold",
+      defaultValue: "Not counted: the buttons had just moved. Hold again.", bundle: bundle)
+  }
+  static var buttonMissedLong: LocalizedStringResource {
+    #if os(macOS)
+    LocalizedStringResource("kit.button.missedLongClick", defaultValue: "Not counted: click it briefly.", bundle: bundle)
+    #else
+    LocalizedStringResource("kit.button.missedLong", defaultValue: "Not counted: tap it briefly.", bundle: bundle)
+    #endif
+  }
   static var buttonRefusedSwitched: LocalizedStringResource {
     LocalizedStringResource("kit.button.refusedSwitched",
       defaultValue: "Not sent: the screen switched between the demo day and your bot. Hold again to send.", bundle: bundle)
@@ -105,11 +125,21 @@ public enum ButtonText {
   public static var confirmHint: LocalizedStringResource { L10n.buttonConfirmHint }
   /// The confirmation's way out.
   public static var cancel: LocalizedStringResource { L10n.buttonCancel }
-  /// The notice after a hold held to its end that sent nothing (`HoldRefusal`).
+  /// The notice after a hold held to its end that sent nothing, or a press a small card did not
+  /// count (`HoldRefusal`).
   public static func refused(_ cause: HoldRefusal.Cause) -> LocalizedStringResource {
     switch cause {
     case .switched: L10n.buttonRefusedSwitched
     case .unwired: L10n.buttonRefusedUnwired
+    case .missed(let reason): missed(reason)
+    }
+  }
+  /// Under a button whose press did not count, for a moment.
+  public static func missed(_ reason: PressMiss) -> LocalizedStringResource {
+    switch reason {
+    case .movedTap: L10n.buttonMissedTap
+    case .movedHold: L10n.buttonMissedHold
+    case .long: L10n.buttonMissedLong
     }
   }
 }

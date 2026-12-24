@@ -107,6 +107,28 @@ import TickrKit
     #expect(desk.closeAllRests(sending: nil, two), "the screen settles first")
   }
 
+  @Test("With one position Close all stands only where the position's own close card cannot sell it")
+  func closeAllStandsWithTwo() throws {
+    let desk = CommandDesk()
+    func open(_ count: Int, step: String? = nil) throws -> StatusResponseV1 {
+      try response("running") { status in
+        let first = (status["positions"] as? [[String: Any]])?.first ?? [:]
+        status["positions"] = [first, first.merging(["symbol": "NEXT"]) { $1 }].prefix(count).map { $0 }
+        if let step {
+          status["closes"] = [["symbol": first["symbol"] ?? "", "step": step, "sold_quantity": "0", "since": NSNull()]]
+        }
+      }
+    }
+    #expect(try desk.closeAllStands(sending: nil, open(2), soldElsewhere: false))
+    #expect(try !desk.closeAllStands(sending: nil, open(1), soldElsewhere: false))
+    #expect(try !desk.closeAllStands(sending: nil, open(1, step: "selling"), soldElsewhere: false))
+    #expect(try desk.closeAllStands(sending: nil, open(1, step: "refused"), soldElsewhere: false), "a stuck close")
+    #expect(try desk.closeAllStands(sending: nil, open(1), soldElsewhere: true), "the hand-sale answer stands there")
+    #expect(try desk.closeAllStands(sending: .emergency, open(1), soldElsewhere: false), "its own press keeps it")
+    desk.finish(.command(.flattenSymbol("SOLD")))
+    #expect(try desk.closeAllStands(sending: nil, open(1), soldElsewhere: false), "nothing moves while SOLD shows done")
+  }
+
   @Test("What went wrong stays under its card until the next press")
   func notes() {
     let desk = CommandDesk()
@@ -235,16 +257,16 @@ import TickrKit
     desk.use(bot)
     let paused = try status("entry-stop-on", "done")
     #expect(desk.outcomes(in: paused).isEmpty, "sent elsewhere")
-    desk.awaits(id, title: "Pause")
+    desk.awaits(id, .entryStop(on: true), title: "Pause")
     #expect(desk.outcomes(in: nil).isEmpty)
     desk.use(bot)
     #expect(desk.outcomes(in: paused).map(\.title) == ["Pause"], "the other layout joined the same bot")
     #expect(desk.outcomes(in: paused).isEmpty)
-    desk.awaits(id, title: "Stop")
+    desk.awaits(id, .stopBot, title: "Stop")
     #expect(try desk.outcomes(in: status("stop-bot", "done")).isEmpty, "the bot only took it")
-    desk.awaits(id, title: "Stop")
+    desk.awaits(id, .stopBot, title: "Stop")
     #expect(try desk.outcomes(in: status("stop-bot", "refused")).map(\.title) == ["Stop"])
-    desk.awaits(id, title: "Pause")
+    desk.awaits(id, .entryStop(on: true), title: "Pause")
     desk.use(URL(filePath: "/other"))
     #expect(desk.outcomes(in: paused).isEmpty)
   }

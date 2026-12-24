@@ -98,6 +98,11 @@ public enum Money {
     return rounded(value, centsDigits) < 0 ? minus + body : body
   }
 
+  /// "$5,000", "$2,500.50": a limit the owner set, its cents only where it has any.
+  public static func limit(_ value: Decimal) -> String {
+    rounded(value, 0) == value ? dollar + fixed(value, fractionDigits: 0, grouped: true) : usd(value)
+  }
+
   /// "0.12", "−0.12": a value with its sign only below zero (a study's value: MACD, RSI, ATR).
   public static func number(_ value: Decimal, fractionDigits: Int = centsDigits) -> String {
     let body = fixed(abs(value), fractionDigits: fractionDigits)

@@ -1242,7 +1242,9 @@ private struct CauseWords {
     } else {
       title = nil
     }
-    if let cooldown = cause.cooldown {
+    if cause.titleSaysAll {
+      detail = nil
+    } else if let cooldown = cause.cooldown {
       detail = String(localized: L10n.Cause.cooldownDetail(Format.marketMinute(cooldown.loss),
         Format.marketMinute(cooldown.until)))
     } else if !cause.hasCode {

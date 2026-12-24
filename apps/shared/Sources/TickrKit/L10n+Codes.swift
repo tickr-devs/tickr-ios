@@ -23,7 +23,7 @@ extension L10n {
   }
   /// Why entries are blocked: entry_stop
   static var blockEntryStop: LocalizedStringResource {
-    LocalizedStringResource("kit.block.entry_stop", defaultValue: "Entries stopped by the operator.", bundle: bundle)
+    LocalizedStringResource("kit.block.entry_stop", defaultValue: "Entries paused by you.", bundle: bundle)
   }
   /// Why entries are blocked: strategy_not_loaded
   static var blockStrategyNotLoaded: LocalizedStringResource {
@@ -213,7 +213,7 @@ extension L10n {
   }
   /// A fence (a block on new entries): entry_stop
   static var fenceEntryStop: LocalizedStringResource {
-    LocalizedStringResource("kit.fence.entry_stop", defaultValue: "Entries stopped by the operator", bundle: bundle)
+    LocalizedStringResource("kit.fence.entry_stop", defaultValue: "Entries paused by you", bundle: bundle)
   }
   /// A fence (a block on new entries): replace_unresolved
   static var fenceReplaceUnresolved: LocalizedStringResource {

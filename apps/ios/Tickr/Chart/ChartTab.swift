@@ -1,6 +1,7 @@
 import SwiftUI
 import TickrDesign
 import TickrKit
+import TickrScreens
 
 /// The Chart tab: one symbol's candles on one recorded day, with the bot's indicator lines, its
 /// entry, exit and stop, and the day's trades: the day picked on Home (board PHomeHeader). Pick the
@@ -17,6 +18,7 @@ struct ChartTab: View {
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.dynamicTypeSize) private var typeSize
   @State private var chart = Container.shared.chartModel()
+  @State private var places = Container.shared.openPlaces()
   @State private var lines = CandleChart.Lines(kept: .standard)
   @State private var viewport = ChartViewport()
   /// The screen starts at the display's edge: no status bar above it (the folded Duo's clock
@@ -24,12 +26,9 @@ struct ChartTab: View {
   @State private var startsAtEdge = false
   /// The side column of the whole-screen chart is open; nil until the person chooses, and then
   /// the screen's length decides (`FullChartFit.opensSide`).
-  @AppStorage(ChartTab.sideKey) private var sideChoice: Bool?
+  @AppStorage(ChartKeys.fullSide) private var sideChoice: Bool?
   /// The screen now is long enough for the side column to open by itself (`FullChartFit.opensSide`).
   @State private var sideFits = false
-
-  /// Settings key of the side column's choice.
-  static let sideKey = "chart.full.side"
 
   /// An iPhone in landscape.
   private var compactHeight: Bool { verticalSizeClass == .compact }
@@ -137,6 +136,11 @@ struct ChartTab: View {
     .onChange(of: chart.symbol) { _, symbol in
       if let symbol, app.selectedSymbol != symbol { app.selectedSymbol = symbol }
     }
+    // So does the period, both ways (`OpenPlaces`).
+    .onAppear {
+      if let period = places.chartOpens(with: chart.period) { chart.choose(period: period) }
+    }
+    .onChange(of: chart.period) { _, period in places.chartShows(period) }
     // The app's one shown day: another tab's pick shows here.
     .task(id: app.shownDay) {
       guard let url = app.connection.url else { return }

@@ -1,65 +1,45 @@
 #if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// The Settings window (⌘,) as the design draws it (board "macOS — Settings"): the pane's name in
-/// small monospace in the title bar, the design's tab strip, then the pane's cards on the pale
-/// background. The app's own preferences are editable; the bot's configuration is shown read-only
-/// because it lives in config/bot.toml, not in the app.
+#if os(macOS)
+/// The Settings window (⌘,): `SettingsPages` at one size, drawn up into the window's title bar.
 struct SettingsView: View {
   @Environment(AppModel.self) private var model
   @State private var tab: SettingsTab
-  /// Where the pane is scrolled; back to the top on each tab, never the last tab's offset.
-  @State private var scroll = ScrollPosition(edge: .top)
-  /// Height of the title bar the window still reserves above the content (measured): the tab
-  /// strip is drawn into it, so the pane asks for that much less height.
+  @AppStorage(Defaults.demoDay) private var demoDay = false
+  /// Height of the title bar the window still reserves above the content (measured): the list and
+  /// the page's name are drawn into it, so the content asks for that much less height.
   @State private var titleInset: CGFloat = 0
-  /// The first-run tour: its Settings tips show their tab here, and the window closes after them.
-  @State private var tour = Container.shared.tour()
   @Environment(\.dismissWindow) private var dismissWindow
 
-  /// Size of the Settings window's pane area, in points: the design's compact 680 wide, one size
-  /// for every tab, so switching tabs never resizes the window; a longer pane scrolls inside it.
-  /// Notifications fits this width with its cards one under another, as a narrow iPad shows them.
-  static let width: CGFloat = 680
-  static let paneHeight: CGFloat = 600
+  /// Size of the Settings window, in points: one size for every page, so choosing another never
+  /// resizes the window; a longer page scrolls inside it.
+  static let width: CGFloat = 900
+  static let height: CGFloat = 640
 
-  /// The window opens on General; previews and the layout checks open another pane.
-  init(tab: SettingsTab = .general) {
+  /// The window opens on the bot's status; previews and the layout checks open another page.
+  init(tab: SettingsTab = .status) {
     _tab = State(initialValue: tab)
   }
 
   var body: some View {
-    VStack(spacing: 0) {
-      SettingsTabBar(selection: $tab)
-      ScrollView {
-        ScrollViewReader { reader in
-          pane
-            .padding(Tokens.Space.l)
-            .tourScroll(reader)
-        }
-      }
-      .scrollEdgeHints(position: $scroll)
-      .scrollBounceBehavior(.basedOnSize)
-      .frame(height: Self.paneHeight)
-      .onChange(of: tab) { _, _ in scroll.scrollTo(edge: .top) }
-      // A press elsewhere asked for a tab (the headline's "Choose one in Settings ›"): show it.
-      .onChange(of: model.settingsTabRequest, initial: true) { _, request in
-        guard let request else { return }
-        tab = request
-        model.settingsTabRequest = nil
-      }
-    }
-    .frame(width: Self.width)
+    SettingsPages(tab: $tab, demoDay: Binding(get: { model.demoSwitch }, set: { on in
+      demoDay = on
+      model.setDemoDay(on)
+    }), tourLeft: { dismissWindow() })
+    .frame(width: Self.width, height: Self.height)
     .background(Palette.background)
     // The window still adds the title bar's height below a view drawn up into it; the view asks
-    // for that much less, so the window ends where the pane does, with no empty band.
+    // for that much less, so the window ends where the page does, with no empty band.
     .padding(.bottom, -titleInset)
-    // No title bar of its own: the tab strip sits in it, level with the window buttons (the strip
-    // is centred and narrow enough to clear them), and the chosen tab says which pane this is.
-    // The window keeps the pane's name for the Window menu.
+    // No title bar of its own: the window buttons stand over the list, and the page's name is in
+    // the page. The window keeps that name for the Window menu.
     .ignoresSafeArea(.container, edges: .top)
     .navigationTitle(Text(tab.title))
     .toolbar(removing: .title)
@@ -69,123 +49,187 @@ struct SettingsView: View {
     .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { inset in
       if titleInset == 0 { titleInset = inset }
     }
+  }
+}
+#else
+/// Settings on an iPad and on the unfolded iPhone Duo in landscape (boards PAccIPad, PAccDuo): the
+/// Mac's `SettingsPages` as a sheet over the screens, closed by its ✕. It takes the design's size
+/// where the window has the room and the window's own where it has not.
+struct SettingsSheet: View {
+  @State private var tab = SettingsTab.status
+  @Environment(\.dismiss) private var dismiss
+  /// The iPad's "Demo day" switch (`RegularScreens.demoDay`).
+  let demoDay: Binding<Bool>
+
+  /// Size of the sheet, in points, on every page: a longer page scrolls inside it.
+  static let width: CGFloat = 900
+  static let height: CGFloat = 680
+
+  var body: some View {
+    SettingsPages(tab: $tab, demoDay: demoDay, close: { dismiss() }, tourLeft: { dismiss() })
+      .frame(minWidth: 0, idealWidth: Self.width, maxWidth: .infinity,
+        minHeight: 0, idealHeight: Self.height, maxHeight: .infinity)
+      .background(Palette.background)
+      .presentationSizing(.fitted)
+      .presentationGround()
+      .hintHost()
+      // The tour's Settings tips stand over the sheet, which covers the screens' own host.
+      .tourHost(.settings)
+      .tourRegularScreens()
+  }
+}
+#endif
+
+/// Settings as the design draws it on the Mac, the iPad and the unfolded Duo: the list of pages at
+/// the leading edge (the account, the bot's pages, this app's), and beside it the chosen page's name
+/// over its cards. The app's own preferences are editable; the bot's configuration is shown
+/// read-only because it lives in config/bot.toml, not in the app.
+struct SettingsPages: View {
+  @Environment(AppModel.self) private var model
+  @Binding var tab: SettingsTab
+  /// The "Demo day" switch, which each app keeps in its own place.
+  let demoDay: Binding<Bool>
+  /// Closes Settings; nil where the window has its own close button.
+  var close: (() -> Void)?
+  /// The first-run tour left its Settings tips: what it opened for them goes.
+  let tourLeft: () -> Void
+  /// Where the page is scrolled; back to the top on each page, never the last one's offset.
+  @State private var scroll = ScrollPosition(edge: .top)
+  /// The first-run tour: its Settings tips show their page here.
+  @State private var tour = Container.shared.tour()
+
+  /// Least height of the row with the page's name, in points.
+  static let headerHeight: CGFloat = 52
+  /// The page's name: 17-point bold on the Mac.
+  static let nameFont = Font.system(.title2, weight: .bold)
+  /// SF Symbol of the close button.
+  static let closeSymbol = "xmark"
+  /// Accessibility id of the close button, for the UI tests.
+  static let closeID = "settings-close"
+
+  var body: some View {
+    HStack(spacing: 0) {
+      SettingsList(selection: $tab)
+      VStack(alignment: .leading, spacing: 0) {
+        header
+        ScrollView {
+          ScrollViewReader { reader in
+            pane
+              .padding([.horizontal, .bottom], Tokens.Space.l)
+              .padding(.top, Tokens.Space.xxs)
+              .tourScroll(reader)
+          }
+        }
+        .scrollEdgeHints(position: $scroll)
+        .scrollBounceBehavior(.basedOnSize)
+        .onChange(of: tab) { _, _ in scroll.scrollTo(edge: .top) }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    // A stop with positions open asks over the window it was pressed in.
+    .botCommandQuestions(in: .settings)
+    // A press elsewhere asked for a page (the sidebar's foot, the headline): show it.
+    .onChange(of: model.settingsTabRequest, initial: true) { _, request in
+      guard let request else { return }
+      tab = request
+      model.settingsTabRequest = nil
+    }
     .task(id: model.endpoint) { await model.followJobs() }
+    // The account's, the broker's and the trading mode's pages show these. One reader for all of
+    // them: a page that goes never ends the reads of the one that came.
+    .task(id: model.endpoint) { await model.followBrokerAccounts() }
+    .task(id: model.endpoint) { await model.followBroker() }
     .onChange(of: tour.step, initial: true) { old, step in
       switch step {
       case .settings: tab = .environment
       case .alerts: tab = .notifications
       default:
-        // The tour left its Settings tips: the window it opened for them goes.
-        if old?.screen == .settings { dismissWindow() }
+        if old?.screen == .settings { tourLeft() }
       }
     }
   }
 
+  /// The page's name, after a way back on a page opened from another.
+  private var header: some View {
+    HStack(spacing: Tokens.Space.s) {
+      if let parent = tab.parent {
+        Button { tab = parent } label: {
+          Label { Text(parent.title) } icon: { Image(systemName: Symbols.previous) }
+        }
+        .buttonStyle(.icon(compact: true))
+        .keyboardShortcut(.cancelAction)
+      }
+      Text(tab.title)
+        .font(Self.nameFont)
+        .foregroundStyle(Palette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityAddTraits(.isHeader)
+      if let close {
+        Spacer(minLength: Tokens.Space.s)
+        Button(action: close) {
+          Label { Text(ListWords.close) } icon: { Image(systemName: Self.closeSymbol) }
+        }
+        .buttonStyle(.icon())
+        .keyboardShortcut(tab.parent == nil ? .cancelAction : nil)
+        .accessibilityIdentifier(Self.closeID)
+      }
+    }
+    .padding(.leading, Tokens.Space.l)
+    .padding(.trailing, close == nil ? Tokens.Space.l : Tokens.Space.m)
+    .padding(.vertical, Tokens.Space.xs)
+    .frame(minHeight: Self.headerHeight)
+  }
+
   @ViewBuilder private var pane: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      // The pane's cards rise one after another each time a tab is shown, as the design's.
+      // The page's cards rise one after another each time a page is shown, as the design's.
       Group(subviews: paneCards) { cards in
         ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
           card.rise(step: index)
         }
       }
     }
-    // A new identity per tab: the next tab's cards rise afresh.
+    // A new identity per page: the next page's cards rise afresh.
     .id(tab)
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   @ViewBuilder private var paneCards: some View {
     switch tab {
-    case .general: GeneralSettings()
+    case .account: AccountSettings(openBroker: { tab = .broker }, openDevices: { tab = .devices })
+    case .broker: BrokerSettings()
+    case .devices: DevicesList(client: model.devicesClient, wide: true)
+    case .status: StatusSettings()
     case .trading: TradingSettings()
-    case .notifications: NotificationSettings()
     case .environment: EnvironmentSettings()
+    case .notifications: NotificationSettings()
     case .storage: StorageSettings()
     case .advanced: AdvancedSettings()
+    case .app: AppSettings(demoDay: demoDay)
     }
   }
 }
 
-// MARK: - General
+// MARK: - Status and control
 
-struct GeneralSettings: View {
+/// The bot now and what can be told to it: its connection, its state with Start, Stop and Pause,
+/// today's session, the morning check and the system.
+struct StatusSettings: View {
   @Environment(AppModel.self) private var model
-  @AppStorage(Defaults.showMenuBarExtra) private var showMenuBarExtra = true
-  @State private var signIn = Container.shared.signInState()
-  @State private var notifications = Container.shared.notificationPermission()
-  /// The sign-out question is open.
-  @State private var askingSignOut = false
 
   var body: some View {
-    Group {
-      connection
-      BrokerAccountSection()
-      HStack(alignment: .top, spacing: Tokens.Space.s) {
-        SettingsCard(L10n.Settings.menuBar) {
-          SwitchRow(L10n.Settings.showInMenuBar, isOn: $showMenuBarExtra)
-        }
-        ThemeCard()
-      }
-      .fixedSize(horizontal: false, vertical: true)
-      DemoDaySection()
-      SessionSection()
-      MorningCheckSection()
-      SystemSection()
-    }
+    SettingsCard(L10n.SignIn.connection) { linkLine }
+    BotServiceCard()
+    SessionSection()
+    MorningCheckSection()
+    SystemSection()
   }
 
-  /// The design's "Connection" (MacSystem > General): who this Mac is signed in as beside the
-  /// account's initial, one small line under it with the bot's address and the link's state,
-  /// "Notifications · Off" while they are (board PushAsk), the version, then Sign Out (a destructive
-  /// command) with what it does. A development address shows only its address and state.
-  private var connection: some View {
-    let ownAddress = model.address == BotAddress.url
-    let signedIn = ownAddress && model.signedIn
-    return SettingsCard(L10n.SignIn.connection) {
-      HStack(alignment: .center, spacing: Tokens.Space.m) {
-        if signedIn { AccountInitial(email: signIn.email) }
-        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-          if signedIn {
-            Text(signIn.email.map { L10n.SignIn.signedInMac($0) } ?? L10n.SignIn.signedInNoEmail)
-              .font(Tokens.Typography.body.weight(.semibold))
-              .foregroundStyle(Palette.textPrimary)
-              .fixedSize(horizontal: false, vertical: true)
-          }
-          linkLine
-        }
-      }
-      if signedIn, notifications.state == .notAsked || notifications.state == .denied {
-        NotificationsOffRow(permission: notifications)
-      }
-      // This build, and "Update available ›" when the App Store has a newer one (board MacUpdates).
-      SettingsRow(L10n.Updates.version) { AppVersionValue() }
-      if signedIn {
-        Divider()
-        HStack(spacing: Tokens.Space.m) {
-          Button(role: .destructive) { askingSignOut = true } label: {
-            Label { Text(L10n.SignIn.signOut) } icon: { Image(systemName: Self.signOutSymbol) }
-          }
-          .buttonStyle(.command(.destructive))
-          .fixedSize()
-          Text(L10n.SignIn.outHintMac)
-            .font(Tokens.Typography.callout)
-            .foregroundStyle(Palette.textTertiary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-      }
-    }
-    .task { await notifications.refresh() }
-    .alert(Text(L10n.SignIn.outQuestionMac), isPresented: $askingSignOut) {
-      Button(role: .destructive) { Task { await DeviceSignOut.run() } } label: { Text(L10n.SignIn.signOut) }
-      Button(role: .cancel) {} label: { Text(L10n.SignIn.cancel) }
-    } message: {
-      Text(L10n.SignIn.outBody)
-    }
+  /// The bot's address; the demo day by its name (on the iPad it stands in the address's place).
+  private var address: Text {
+    DemoDay.isDemo(model.address) ? Text(L10n.Settings.demoDay)
+      : Text(verbatim: model.address.host() ?? model.address.absoluteString)
   }
-
-  /// SF Symbol of Sign Out's glyph tile.
-  private static let signOutSymbol = "rectangle.portrait.and.arrow.right"
 
   /// The link's words and tone: the app at it by itself is not a lost bot.
   static func words(_ link: LinkAnswer) -> (text: LocalizedStringResource, tone: Tone) {
@@ -197,19 +241,18 @@ struct GeneralSettings: View {
     }
   }
 
-  /// "Bot · api.tickr.bot · ● Connected": the address in mono, the state in the body font. One pulse
+  /// "api.tickr.bot · ● Connected": the address in mono, the state in the body font. One pulse
   /// when the state of the link changes, never per read.
   private var linkLine: some View {
     let link = LinkAnswer.of(answered: model.response != nil, failed: model.fetchError != nil,
       message: model.connectionMessage)
     let (words, tone) = Self.words(link)
     return HStack(spacing: Tokens.Space.s) {
-      Text(L10n.SignIn.bot)
-        .foregroundStyle(Palette.textTertiary)
-      Text(verbatim: model.address.host() ?? model.address.absoluteString)
+      address
         .font(Tokens.Typography.calloutMono)
         .foregroundStyle(Palette.textSecondary)
         .textSelection(.enabled)
+      Spacer(minLength: Tokens.Space.s)
       HStack(spacing: Tokens.Space.xs) {
         PulseDot(tone.fill, event: link)
         if let error = model.fetchError {
@@ -225,31 +268,58 @@ struct GeneralSettings: View {
   }
 }
 
-/// The account's initial in a round tinted tile beside "Signed in as …" (MacSystem > General).
-private struct AccountInitial: View {
-  /// Side of the tile, in points.
-  private static let side: CGFloat = 36
-  /// SF Symbol shown when the account's email was not kept.
-  private static let personSymbol = "person.fill"
-  let email: String?
+// MARK: - This app
+
+/// What belongs to this app alone: on the Mac the menu bar, everywhere the appearance, the demo day
+/// and the version. The iPad has no Help menu, so the way back to the first-run tour is here.
+private struct AppSettings: View {
+  let demoDay: Binding<Bool>
+  #if os(macOS)
+  @AppStorage(Defaults.showMenuBarExtra) private var showMenuBarExtra = true
+  #else
+  @State private var tour = Container.shared.tour()
+  @Environment(\.dismiss) private var dismiss
+  #endif
 
   var body: some View {
-    Group {
-      if let letter = email?.first {
-        Text(verbatim: String(letter).uppercased())
-      } else {
-        Image(systemName: Self.personSymbol)
+    #if os(macOS)
+    HStack(alignment: .top, spacing: Tokens.Space.s) {
+      SettingsCard(L10n.Settings.menuBar) {
+        SwitchRow(L10n.Settings.showInMenuBar, isOn: $showMenuBarExtra)
       }
+      ThemeCard()
     }
-    .font(Tokens.Typography.body.weight(.semibold))
-    .foregroundStyle(Palette.accentText)
-    .frame(width: Self.side, height: Self.side)
-    .background(Palette.accent.opacity(Tokens.Opacity.wash), in: Circle())
-    .accessibilityHidden(true)
+    .fixedSize(horizontal: false, vertical: true)
+    #else
+    ThemeCard()
+    #endif
+    DemoDaySection(isOn: demoDay)
+    #if os(iOS)
+    SettingsCard(TourWords.help) {
+      Button {
+        dismiss()
+        tour.replay()
+      } label: {
+        HStack(spacing: Tokens.Space.s) {
+          Text(TourWords.replay)
+            .font(Tokens.Typography.body)
+            .foregroundStyle(Palette.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          Chevron().foregroundStyle(Palette.textQuaternary)
+        }
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+    }
+    #endif
+    // This build, and "Update available ›" when the App Store has a newer one (board MacUpdates).
+    SettingsCard(L10n.Settings.about) {
+      SettingsRow(L10n.Updates.version) { AppVersionValue() }
+    }
   }
 }
 
-/// Settings › Connection's "Notifications · Off" (board PushAsk): Turn on opens the screen that
+/// The Notifications page's "Notifications · Off" (board PushAsk): Turn on opens the screen that
 /// asks, or the system's settings once the system was told no.
 private struct NotificationsOffRow: View {
   let permission: NotificationPermission
@@ -304,17 +374,19 @@ private struct ThemeCard: View {
   /// delays the new colours.
   private func choose(_ value: String) {
     appearance = value
+    #if os(macOS)
     NSApplication.shared.appearance = TickrMacApp.appearance(value)
+    #else
+    DeviceAppearance.apply()
+    #endif
   }
 }
 
 /// The "Demo day" switch as a card: the name with a one-line explanation, the demo chip while it
-/// is on, and the switch in the Sandbox badge's colour. On, the app shows the demo day behind
-/// the bot's address (AppModel.setDemoDay) and remembers the choice; the address above is
-/// untouched.
+/// is on, and the switch in the Sandbox badge's colour. On, the app shows the demo day in place of
+/// the bot and remembers the choice; the address and the sign-in are untouched.
 private struct DemoDaySection: View {
-  @Environment(AppModel.self) private var model
-  @AppStorage(Defaults.demoDay) private var demoDay = false
+  @Binding var isOn: Bool
 
   /// Accessibility id of the switch, for the UI tests.
   static let id = "settings-demo-day"
@@ -322,10 +394,7 @@ private struct DemoDaySection: View {
   var body: some View {
     SettingsCard(L10n.Settings.demoDay, footnote: Text(L10n.Settings.demoDayExplanation)) {
       HStack(spacing: Tokens.Space.m) {
-        Toggle(isOn: Binding(get: { model.demoSwitch }, set: { on in
-          demoDay = on
-          model.setDemoDay(on)
-        })) {
+        Toggle(isOn: $isOn) {
           Text(L10n.Settings.demoDay)
         }
         .labelsHidden()
@@ -339,11 +408,11 @@ private struct DemoDaySection: View {
       }
     } trailing: {
       // On: the demo day's own environment badge (dashed violet), the one look of the demo.
-      if model.demoSwitch {
+      if isOn {
         EnvironmentBadge.demoDay
       }
     }
-    .animation(Tokens.Motion.quick, value: model.demoSwitch)
+    .animation(Tokens.Motion.quick, value: isOn)
   }
 }
 
@@ -406,9 +475,16 @@ private struct TradingSettings: View {
 /// is one change sent to the bot at once.
 private struct NotificationSettings: View {
   @Environment(AppModel.self) private var model
+  @State private var signIn = Container.shared.signInState()
+  @State private var permission = Container.shared.notificationPermission()
 
   var body: some View {
     let routing = model.alertRouting
+    // Off on this device: said first, since no choice below reaches it until they are on.
+    // At a development address nobody signed in, so nobody is asked.
+    if model.accountSignedIn(signIn), permission.isOff {
+      SettingsCard(L10n.Settings.thisApp) { NotificationsOffRow(permission: permission) }
+    }
     Group {
       if let alerts = routing.alerts {
         NotificationSettingsView(alerts, routing: routing, wide: false) { cell, on in
@@ -424,28 +500,48 @@ private struct NotificationSettings: View {
     }
     .tourTarget(.alerts)
     .task(id: model.endpoint) { await model.refreshAlerts() }
+    .task { await permission.refresh() }
+  }
+}
+
+// MARK: - Broker
+
+/// The broker's accounts, which of them the bot trades, and the keys it uses.
+private struct BrokerSettings: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    BrokerAccountSection()
+    Group {
+      if let document = model.broker.document {
+        SettingsCard(BrokerKeyText.title) {
+          BrokerKeyPanel(BrokerKeyCard(document, running: model.status?.environment))
+        }
+      } else if let error = model.broker.error {
+        SettingsCard(BrokerKeyText.title) { ReadFailureNote(BrokerKeyText.readFailed, detail: error, standsAlone: true) }
+      }
+    }
   }
 }
 
 // MARK: - Environment
 
 /// The Environment pane: the trading mode with the bot's checks before live trading
-/// (`TradingModePanel`), then the trading gate with its cause and whether new entries are allowed. A
-/// status, never a picker: the bot's config sets the environment, and nothing here turns live
-/// trading on.
+/// and live trading's switch (`TradingModePanel`), then the trading gate with its cause and whether
+/// new entries are allowed.
 private struct EnvironmentSettings: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
     Group {
       let raw = model.status?.environment ?? model.settings?.environment
-      SettingsCard(ReadinessText.tradingMode, info: L10n.Settings.environmentFixed) {
+      let live = model.liveControl
+      // The page's name already says "Trading mode".
+      SettingsCard(L10n.Settings.environment, info: L10n.Settings.environmentFixed) {
         TradingModePanel(raw.flatMap(BotEnvironment.init(rawValue:)), card: model.readiness.map(ReadinessCard.init),
-          error: model.readinessError)
+          error: model.readinessError, live: live)
       } trailing: {
-        if let raw {
-          EnvironmentBadge(ApiText.environment(raw), raw: raw, accessibilityLabel: ApiText.environmentLabel(raw))
-        }
+        if let raw { TradingModeBadge(raw, card: live?.card) }
       }
       // The tour's Settings tip lights the trading mode.
       .tourTarget(.settings)
@@ -568,109 +664,29 @@ private struct AdvancedSettings: View {
           value: model.settings.map { Format.seconds($0.statusStaleSeconds.value) } ?? Format.missing)
       }
     }
-    BotServiceCard()
     JobsSection()
     ConfigCard()
       .task(id: model.endpoint) { await model.refreshConfig() }
   }
 }
 
-/// The design's "Bot" card: the bot's state with a power glyph, Start (the API starts the bot
-/// job on its host, which runs the morning check first), Stop (the stop-bot command, refused by
-/// the bot while a trade is open) and, while it runs, Pause new entries. Stop asks first, inside the card, as the design draws the
-/// question; Start does not, as on the board.
+/// The design's "Bot" card: the bot's state with a power glyph, and under it the commands the state
+/// allows (`BotControls`): Start while it is stopped, Pause or Resume and Stop while it runs.
 private struct BotServiceCard: View {
   @Environment(AppModel.self) private var model
-  @State private var askingStop = false
-
-  /// Symbol of the service glyph (the design's power sign).
-  static let serviceSymbol = "power"
-  /// Symbol of the Start button.
-  static let startSymbol = "play.fill"
-  /// Accessibility id of the card's pause command, apart from the Safety card's.
-  static let pauseID = "settings-pause-entries"
 
   var body: some View {
     SettingsCard(L10n.Common.bot) {
       HStack(spacing: Tokens.Space.m) {
-        StateGlyph(Self.serviceSymbol, tone: tone, label: L10n.Common.bot, live: running,
+        StateGlyph(SettingsTab.statusSymbol, tone: tone, label: L10n.Common.bot, live: running,
           event: model.status?.botState)
         VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
           title.font(Tokens.Typography.body.weight(.semibold)).foregroundStyle(Palette.textPrimary)
           Text(note).font(Tokens.Typography.body).foregroundStyle(Palette.textTertiary)
         }
-        Spacer(minLength: Tokens.Space.s)
-        Button { Task { await model.startBot() } } label: {
-          Label { Text(L10n.Settings.startBotAction) } icon: { Image(systemName: Self.startSymbol) }
-        }
-        // Start is the card's main action; Stop is a destructive bot command, as on Overview.
-        .buttonStyle(.action(.primary))
-        .disabled(!model.canStartBot)
-        .hint(L10n.Settings.startBotHint)
-        Button(role: .destructive) { askingStop = true } label: {
-          Label { Text(L10n.Settings.stopBotAction) } icon: { Image(systemName: BotAction.stopSymbol) }
-        }
-        .buttonStyle(.command(.destructive))
-        .fixedSize()
-        .disabled(!model.canStopBot)
-        .hint(verbatim: BotAction.stopBot.explanation)
       }
-      if askingStop {
-        stopQuestion
-      }
-      // Pause new entries (or Resume) beside the bot's Start and Stop (board PCalSettings), the
-      // same card as Overview's Safety card, while the bot runs. A start or a stop on its way
-      // stands in its place, as on Overview; what went wrong stands under the buttons (`FollowedNote`).
-      switch model.botCards {
-      case .start:
-        if model.startCard.phase == .ready { FollowedNote(.start) } else { OverviewStartButton() }
-      case .stop: BotCommandCard(action: .stopBot, place: .window)
-      case .entriesAndStop:
-        BotCommandCard(action: model.shownPauseAction, place: .window, identifier: Self.pauseID)
-        if model.stopCard.phase == .ready {
-          FollowedNote(model.stopCard.press)
-        } else {
-          BotCommandCard(action: .stopBot, place: .window)
-        }
-      case .none: EmptyView()
-      }
-      LeftNotes(besides: model.shownPresses)
+      BotControls(place: .settings)
     }
-    .animation(Tokens.Motion.quick, value: askingStop)
-    // The question is withdrawn when the state no longer allows a stop.
-    .onChange(of: model.canStopBot) { _, enabled in
-      if !enabled { askingStop = false }
-    }
-  }
-
-  /// The design's question inside the card: what happens, then Cancel and Stop.
-  private var stopQuestion: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      Text(L10n.Bot.stopQuestion)
-        .font(Tokens.Typography.body.weight(.semibold))
-        .foregroundStyle(Palette.textPrimary)
-      Text(verbatim: BotAction.stopBot.explanation)
-        .font(Tokens.Typography.body)
-        .foregroundStyle(Palette.textTertiary)
-        .fixedSize(horizontal: false, vertical: true)
-      HStack(spacing: Tokens.Space.s) {
-        Spacer()
-        Button { askingStop = false } label: { Text(L10n.Common.cancel) }
-          .buttonStyle(.action(.secondary, size: .compact))
-          .keyboardShortcut(.cancelAction)
-        Button(role: .destructive) {
-          askingStop = false
-          Task { await model.send(BotAction.stopBot.command, title: BotAction.stopBot.title) }
-        } label: { Text(verbatim: BotAction.stopBot.title) }
-          .buttonStyle(.action(.destructive, size: .compact))
-          .disabled(!model.canStopBot)
-      }
-    }
-    .padding(Tokens.Space.m)
-    .background(Palette.surfaceSunken, in: RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous)
-      .strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin))
-    .transition(.opacity)
   }
 
   private var stale: Bool { model.response?.silent == true }
@@ -1230,4 +1246,3 @@ struct BackupSection: View {
     DayText.day(WireDate(newYorkDateOf: date)) + dayTimeSeparator + Format.marketMinute(date)
   }
 }
-#endif

@@ -158,9 +158,13 @@ extension Board {
     case .exitRequested:
       return (L10n.journalExit, joined(symbol, journalReason(cause)), exitKind(cause) == .ordinary ? .blue : .amber)
     case .fenceSet, .fenceCleared:
-      let title = String(localized: event.subject.flatMap(ApiText.fenceKindCase)?.title ?? L10n.fenceOther)
-      return kind == .fenceSet
-        ? (L10n.tagFence, joined(symbol, title), .amber) : (L10n.journalFenceCleared, joined(symbol, title), .green)
+      let fence = event.subject.flatMap(ApiText.fenceKindCase)
+      let text = joined(symbol, String(localized: fence?.title ?? L10n.fenceOther))
+      // The operator's own pause is no block of the bot's: it begins and ends as a pause.
+      if fence == .entryStop {
+        return kind == .fenceSet ? (L10n.tagPaused, text, .amber) : (L10n.tagResumed, text, .green)
+      }
+      return kind == .fenceSet ? (L10n.tagFence, text, .amber) : (L10n.journalFenceCleared, text, .green)
     case .commandDone, .commandRefused:
       let title = event.subject.flatMap(CommandKind.init(rawValue:)).map(commandTitle)
         ?? String(localized: L10n.journalCommandOther)

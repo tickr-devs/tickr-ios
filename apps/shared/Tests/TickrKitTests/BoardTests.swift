@@ -130,7 +130,7 @@ import Testing
     #expect(opened.count == 2)
     #expect(opened.contains { $0.hasPrefix("EFGH") })
     let headline = Headline.make(response: response, readFailed: false)
-    #expect(headline.severity == .alarm)
+    #expect(headline.severity == .attention)
     #expect(headline.text.contains("EFGH"))
   }
 
@@ -180,7 +180,7 @@ import Testing
     response["status"] = status
     let decoded = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: response))
     let headline = Headline.make(response: decoded, readFailed: false)
-    #expect(headline.severity == .alarm)
+    #expect(headline.severity == .attention)
     #expect(!headline.text.contains(String(localized: L10n.fenceUnprotected)))
     #expect(!headline.text.hasSuffix(" "))
   }
@@ -223,7 +223,7 @@ import Testing
   @Test func eventsCoverEverythingNewestFirst() throws {
     let events = Board.events(try status("status-response-v1.json"))
     // The fixture's trade closed with the replay word "stop": the shared map reads it as stopped out.
-    #expect(Set(events.map(\.tag)) == ["ENTER", "STOPPED OUT", "OPEN", "STOP \u{2713}", "FENCE", "DONE"])
+    #expect(Set(events.map(\.tag)) == ["ENTER", "STOPPED OUT", "OPEN", "STOP \u{2713}", "ENTRIES BLOCKED", "DONE"])
     #expect(Set(events.map(\.id)).count == events.count, "ids must be unique")
     #expect(events.first { $0.tag == "STOPPED OUT" }?.text == "WXYZ @ 5.02 -1.67")  // the exact result once listed
     #expect(events.first { $0.tag == "DONE" }?.text == "Pause entries")
