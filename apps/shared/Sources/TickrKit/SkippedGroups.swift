@@ -40,8 +40,6 @@ public enum RefusalCode: String, Sendable, CaseIterable {
   case quoteStale = "QUOTE_STALE"
   case spreadTooWide = "SPREAD_TOO_WIDE"
   case priceOutside = "PRICE_OUTSIDE_WINDOW"
-  case priceCollarUnknown = "PRICE_COLLAR_UNKNOWN"
-  case priceCollarBreach = "PRICE_COLLAR_BREACH"
   case quantityBelowOne = "QUANTITY_BELOW_ONE"
   case quantityNotWhole = "QUANTITY_NOT_WHOLE"
   case notionalOverCap = "NOTIONAL_OVER_CAP"
@@ -60,13 +58,6 @@ public enum RefusalCode: String, Sendable, CaseIterable {
   case equityUnknown = "EQUITY_UNKNOWN"
   case entryBudget = "ENTRY_BUDGET_UNAVAILABLE"
   case stopBudget = "STOP_BUDGET_UNAVAILABLE"
-  case tradabilityBudget = "TRADABILITY_BUDGET_UNAVAILABLE"
-  /// The broker's tradability answer (backlog T8, only with the check on in config).
-  case tradabilityUnknown = "TRADABILITY_UNKNOWN"
-  case instrumentHalted = "INSTRUMENT_HALTED"
-  case instrumentCloseOnly = "INSTRUMENT_CLOSE_ONLY"
-  case instrumentDenied = "INSTRUMENT_DENIED"
-  case instrumentNotTradable = "INSTRUMENT_NOT_TRADABLE"
   /// Admission passed but the engine refused to open the trade (src/tickr/runtime/entries.py).
   case engineRefused = "ENGINE_REFUSED"
 
@@ -92,8 +83,7 @@ public enum RefusalCode: String, Sendable, CaseIterable {
   public var symbol: String {
     switch self {
     case .gateClosed, .entryStop, .engineRefused: return Self.gateSymbol
-    case .clockInvalid, .notReconciled, .brokerReadMissing, .brokerReadStale, .buyingPowerUnknown, .equityUnknown,
-      .tradabilityUnknown, .instrumentHalted, .instrumentCloseOnly, .instrumentDenied, .instrumentNotTradable:
+    case .clockInvalid, .notReconciled, .brokerReadMissing, .brokerReadStale, .buyingPowerUnknown, .equityUnknown:
       return Self.brokerSymbol
     case .unresolvedExposure, .foreignExposure: return Self.exposureSymbol
     case .calendarUnknown, .calendarDayMismatch, .halfDay, .outsideSession, .beforeFirstEntry, .sessionTimesInvalid,
@@ -105,13 +95,13 @@ public enum RefusalCode: String, Sendable, CaseIterable {
       return Self.setupSymbol
     case .quoteMissing, .quoteSymbolMismatch, .quoteInvalid, .quoteTimeInvalid, .quoteStale, .spreadTooWide:
       return Self.quoteSymbol
-    case .orderPricesMissing, .orderPricesInvalid, .priceOutside, .priceCollarUnknown, .priceCollarBreach:
+    case .orderPricesMissing, .orderPricesInvalid, .priceOutside:
       return Self.priceSymbol
     case .quantityBelowOne, .quantityNotWhole, .notionalOverCap, .plannedLossOver, .dailyMoneyUnknown,
       .dailyMoneyInvalid, .dailyCeiling, .weeklyMoneyUnknown, .weeklyMoneyInvalid, .weeklyCeiling,
       .buyingPowerShort:
       return Self.sizeSymbol
-    case .entryBudget, .stopBudget, .tradabilityBudget: return Self.budgetSymbol
+    case .entryBudget, .stopBudget: return Self.budgetSymbol
     }
   }
 }
@@ -148,6 +138,9 @@ public struct RefusalCause: Hashable, Sendable {
       detail = ""
     }
   }
+
+  /// The rule's title is the whole cause (the operator's own pause): no detail under it.
+  public var titleSaysAll: Bool { known == .entryStop }
 
   /// The detail in the person's language, nil when there is no sentence for it or a value is
   /// missing.

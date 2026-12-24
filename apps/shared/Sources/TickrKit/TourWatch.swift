@@ -31,10 +31,10 @@ public enum TourWatch {
   }
 
   /// Whether `response` is an alarm on the screens' headline, at the moment the bot served it. The
-  /// run's start is unknown here, as on the screens, so the stale limit plays no part.
+  /// stale limit is unknown here (it is in the bot's settings), so a starting bot counts as silent.
   static func alarms(_ response: StatusResponseV1) -> Bool {
     let now = response.servedAt.date
-    let run = BotRun.make(response: response, staleSeconds: nil, runStartedAt: nil, now: now)
+    let run = BotRun.make(response: response, staleSeconds: nil, now: now)
     return Headline.make(response: response, readFailed: false, run: run, now: now).severity == .alarm
   }
 }

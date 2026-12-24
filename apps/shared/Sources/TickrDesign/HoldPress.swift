@@ -13,12 +13,28 @@ struct HoldCount {
   var enabled = true
   @Binding var progress: CGFloat
   @Binding var holding: Bool
+  /// The press going on is one that `accepts` refused.
+  var refused: Binding<Bool> = .constant(false)
+  /// Whether a press that begins now counts; one that does not runs nothing.
+  var accepts: () -> Bool = { true }
+  /// A finger landed (true) or left, whatever it does.
+  var touched: (Bool) -> Void = { _ in }
+  /// The press that begins now is a key's: it has no place on the screen.
+  var keyed: () -> Void = {}
+  /// A press that did not count was held to the end all the same: with true, because `accepts` refused
+  /// it; with false, because it began while the control was off or was let go in the middle.
+  var ignored: (Bool) -> Void = { _ in }
   var began: () -> Void = {}
   let action: () -> Void
 
   /// A press began: the count runs to the end over `seconds`.
   func start() {
+    refused.wrappedValue = false
     guard enabled, !holding else { return }
+    guard accepts() else {
+      refused.wrappedValue = true
+      return
+    }
     holding = true
     began()
     withAnimation(.linear(duration: seconds)) { progress = 1 }
@@ -33,7 +49,8 @@ struct HoldCount {
 
   /// Held to the end: the action runs once.
   func finish() {
-    guard enabled, holding else { return }
+    guard enabled else { return }
+    guard holding else { return ignored(refused.wrappedValue) }
     holding = false
     var still = Transaction()
     still.disablesAnimations = true
@@ -48,7 +65,8 @@ extension View {
     onLongPressGesture(minimumDuration: count.seconds, maximumDistance: slop) {
       count.finish()
     } onPressingChanged: { pressing in
-      pressing ? count.start() : count.release()
+      if pressing { count.start() } else { count.release() }
+      count.touched(pressing)
     }
   }
 
@@ -75,6 +93,7 @@ private struct HoldKeys: ViewModifier {
         switch press.phase {
         case .down:
           guard keyHold == nil else { return .handled }
+          count.keyed()
           count.start()
           let seconds = count.seconds
           keyHold = Task {

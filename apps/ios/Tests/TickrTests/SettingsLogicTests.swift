@@ -22,23 +22,82 @@ import TickrKit
     ] as [String: Any])
   }
 
+  @Test("The status row says connecting while the app reconnects by itself, then not reachable")
+  func linkWords() throws {
+    let reconnecting = try #require(BotLink.words(.reconnecting))
+    #expect(reconnecting.text.key == L10n.Settings.connecting.key && reconnecting.tone == .warning)
+    let lost = try #require(BotLink.words(.unreachable))
+    #expect(lost.text.key == L10n.Settings.notReachable.key && lost.tone == .loss)
+    let first = try #require(BotLink.words(.connecting))
+    #expect(first.text.key == L10n.Settings.connecting.key && first.tone == .neutral)
+    #expect(BotLink.words(.connected) == nil)
+  }
+
   @Test func noBackupYetIsNeutral() throws {
-    #expect(JobsSection.backupTone(try job(last: nil, failed: nil)) == .neutral)
+    #expect(BackupRow.tone(try job(last: nil, failed: nil)) == .neutral)
   }
 
   @Test func goodBackupIsGreen() throws {
-    #expect(JobsSection.backupTone(try job(last: Self.later, failed: Self.earlier)) == .profit)
-    #expect(JobsSection.backupTone(try job(last: Self.later, failed: nil)) == .profit)
+    #expect(BackupRow.tone(try job(last: Self.later, failed: Self.earlier)) == .profit)
+    #expect(BackupRow.tone(try job(last: Self.later, failed: nil)) == .profit)
   }
 
   @Test func newerFailureIsRed() throws {
-    #expect(JobsSection.backupTone(try job(last: Self.earlier, failed: Self.later)) == .loss)
-    #expect(JobsSection.backupTone(try job(last: nil, failed: Self.later)) == .loss)
+    #expect(BackupRow.tone(try job(last: Self.earlier, failed: Self.later)) == .loss)
+    #expect(BackupRow.tone(try job(last: nil, failed: Self.later)) == .loss)
   }
 
   @Test func fixtureBackupIsGreen() throws {
     let jobs = try fixture(JobsV1.self, "jobs-v1.json")
-    #expect(JobsSection.backupTone(jobs.backup) == .profit)
+    #expect(BackupRow.tone(jobs.backup) == .profit)
+  }
+}
+
+/// The row that opens the morning check says what the check found.
+@MainActor
+@Suite struct MorningCheckRowTests {
+  private func check(_ outcome: String, passed: [Bool]) throws -> MorningCheckV1 {
+    try decode(MorningCheckV1.self, [
+      "job": "preflight", "started_at": "2026-11-16T09:00:00.000Z", "finished_at": "2026-11-16T09:05:00.000Z",
+      "day": "2026-11-16", "outcome": outcome, "blocks_start": false, "cause": NSNull(),
+      "checks": passed.enumerated().map {
+        ["name": "check\($0.offset)", "passed": $0.element, "cause": NSNull()] as [String: Any]
+      },
+    ] as [String: Any])
+  }
+
+  @Test func saysHowManyChecksFail() throws {
+    #expect(MorningCheckSection.summary(try check("ready", passed: [true, true])) == L10n.Settings.allPassed)
+    #expect(MorningCheckSection.summary(try check("failed", passed: [true, false])) == L10n.Settings.failing(1))
+  }
+
+  @Test("An outcome no check explains is said in words, never as passed")
+  func outcomeWithoutAFailedCheck() throws {
+    #expect(MorningCheckSection.summary(try check("no-session", passed: [])) == SystemText.noSession)
+    #expect(MorningCheckSection.result(try check("failed", passed: [true])) != nil)
+  }
+}
+
+/// Settings' reads go on while one of its screens is pushed over another, and end with the last.
+@MainActor
+@Suite struct SettingsScreensTests {
+  @Test func aPushKeepsSettingsRead() {
+    let app = AppModel()
+    app.settingsScreen(shown: true)
+    app.settingsScreen(shown: true)
+    app.settingsScreen(shown: false)
+    #expect(app.readsSettings)
+    app.settingsScreen(shown: false)
+    #expect(!app.readsSettings)
+  }
+
+  @Test("Without a bot's address no recorded days are read, which is not a bot with none")
+  func noBotHasNoDays() async throws {
+    let app = AppModel()
+    app.connection = Connection()
+    #expect(!app.isConfigured)
+    let days = try await app.recordedDays()
+    #expect(days == nil)
   }
 }
 
@@ -82,17 +141,66 @@ import TickrKit
   }
 }
 
+/// Holds a test server's answers back until the test lets them go: a slow server by the test's word,
+/// not by a clock that a busy machine outruns. A held answer waits also after its read was cancelled,
+/// as a real server's would.
+final class AnswerGate: Sendable {
+  private struct State {
+    var held = true
+    var waiting: [CheckedContinuation<Void, Never>] = []
+  }
+
+  private let state = Mutex(State())
+
+  /// An answer goes out here: at once, or when `release()` lets it go.
+  func pass() async {
+    await withCheckedContinuation { answer in
+      let waits = state.withLock { state in
+        if state.held { state.waiting.append(answer) }
+        return state.held
+      }
+      if !waits { answer.resume() }
+    }
+  }
+
+  /// How long `reached()` waits for a read that never comes: it only bounds a failure, so it is far
+  /// longer than any machine needs for one that does.
+  static let patience: Duration = .seconds(60)
+
+  /// Returns once a read waits here; a read that never comes fails the test by name.
+  func reached(sourceLocation: SourceLocation = #_sourceLocation) async {
+    let deadline = ContinuousClock.now.advanced(by: Self.patience)
+    while state.withLock({ $0.waiting.isEmpty }) {
+      guard ContinuousClock.now < deadline else {
+        Issue.record("no read reached the gate", sourceLocation: sourceLocation)
+        return
+      }
+      await Task.yield()
+    }
+  }
+
+  /// The held answers go out, and later ones at once.
+  func release() {
+    let waiting = state.withLock { state in
+      defer { state.waiting = [] }
+      state.held = false
+      return state.waiting
+    }
+    for answer in waiting { answer.resume() }
+  }
+}
+
 /// Answers GET /broker-accounts with the document and HTTP status the test sets; answers of
-/// `slowHost` come only after `slowSeconds`, as a server that is slow to answer.
+/// `slowHost` come only once `gate` lets them go, as a server that is slow to answer.
 struct BrokerAccountsStub: APITransport {
+  let gate: AnswerGate
   static let answer = Mutex((status: okStatus, body: Data()))
   static let okStatus = 200
   static let slowHost = "old.test"
-  static let slowSeconds = 0.4
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     let url = try #require(request.url)
-    if url.host() == Self.slowHost { try await Task.sleep(for: .seconds(Self.slowSeconds)) }
+    if url.host() == Self.slowHost { await gate.pass() }
     let (status, body) = Self.answer.withLock { ($0.status, $0.body) }
     let response = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1",
       headerFields: ["Content-Type": "application/json"]))
@@ -107,10 +215,11 @@ struct BrokerAccountsStub: APITransport {
   static let otherAddress = URL(string: "http://\(BrokerAccountsStub.slowHost)")!
   static let forbidden = 403
   static let notFound = 404
+  private let gate = AnswerGate()
 
   init() {
-    Container.shared.apiClient.register { endpoint in
-      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: BrokerAccountsStub())
+    Container.shared.apiClient.register { [gate] endpoint in
+      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: BrokerAccountsStub(gate: gate))
     }
   }
 
@@ -141,10 +250,10 @@ struct BrokerAccountsStub: APITransport {
     answer(Self.forbidden, try Data(contentsOf: fixturesDir.appending(path: "error-v1.json")))
     await model.refreshBrokerAccounts()
     #expect(model.brokerAccounts == nil, "a failed read never shows the older list as current")
-    #expect(model.brokerAccountsError != nil, "the card says the read failed")
+    #expect(model.brokerAccountsError != nil && model.showsBroker, "the card says the read failed")
     answer(Self.notFound, try refusal("not_found"))
     await model.refreshBrokerAccounts()
-    #expect(model.brokerAccounts == nil && model.brokerAccountsError == nil, "an older bot has no card at all")
+    #expect(model.brokerAccounts == nil && !model.showsBroker, "an older bot has no card and no row at all")
   }
 
   @Test("A late list from the address before a switch never shows as the new address's")
@@ -152,8 +261,9 @@ struct BrokerAccountsStub: APITransport {
     let model = model(at: Self.otherAddress)
     answer(BrokerAccountsStub.okStatus, try Data(contentsOf: fixturesDir.appending(path: "broker-accounts-v1.json")))
     let late = Task { await model.refreshBrokerAccounts() }
-    try await Task.sleep(for: .seconds(BrokerAccountsStub.slowSeconds / 2))
+    await gate.reached()
     model.connection = Connection(address: Self.address)
+    gate.release()
     await late.value
     #expect(model.brokerAccounts == nil, "the old address's list replaced the new one's")
   }

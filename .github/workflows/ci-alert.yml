@@ -7,7 +7,7 @@ name: ci-alert
 # the pull request.
 on:
   workflow_run:
-    workflows: [swift-rules, macos-app, ios-app, ui-tests, layout-sweep, release]
+    workflows: [swift-rules, macos-app, ios-app, ui-tests, layout-sweep, release, nightly-gives-way]
     types: [completed]
 # One report at a time per workflow, so two runs finishing together cannot open two issues.
 concurrency:

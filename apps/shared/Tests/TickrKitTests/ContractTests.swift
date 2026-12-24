@@ -17,8 +17,10 @@ func fixture(_ name: String) throws -> Data {
 
 /// Schemas the apps never read, so they keep no Swift model of them: the shadow strategies' day and the AI
 /// advisor's runs (endpoints the apps no longer call, re-scoped to the trained model, docs/backlog.md), and the
+/// answers to a key change on tickr.bot (`broker-key-answer-v1`: the apps never change a key), and
 /// files only the API reads: the bot's run facts (served inside `status`) and its chart minutes (GET /chart/live).
-let unmirroredSchemas: Set<String> = ["observers-v1", "advisor-runs-v1", "run-facts-v1", "chart-live-v1", "chart-wants-v1"]
+let unmirroredSchemas: Set<String> = ["observers-v1", "advisor-runs-v1", "run-facts-v1", "chart-live-v1", "chart-wants-v1",
+  "broker-key-answer-v1"]
 
 /// Decode with the Swift model, encode again, and compare as JSON values.
 /// Equality proves every key and value of the fixture is modelled, including nulls.
@@ -61,8 +63,8 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "account-response-v1": { try roundTrip(AccountResponseV1.self, $0) },
   "chart-v1": { try roundTrip(ChartV1.self, $0) }, "chart-live-response-v1": { try roundTrip(ChartLiveResponseV1.self, $0) },
   "jobs-v1": { try roundTrip(JobsV1.self, $0) }, "broker-accounts-v1": { try roundTrip(BrokerAccountsV1.self, $0) },
-  "journal-v1": { try roundTrip(JournalV1.self, $0) },
-  "system-v1": { try roundTrip(SystemV1.self, $0) },
+  "journal-v1": { try roundTrip(JournalV1.self, $0) }, "devices-v1": { try roundTrip(DevicesV1.self, $0) },
+  "system-v1": { try roundTrip(SystemV1.self, $0) }, "onboarding-v1": { try roundTrip(OnboardingV1.self, $0) },
   "readiness-v1": { try roundTrip(ReadinessV1.self, $0) },
   "alerts-v1": { try roundTrip(AlertsV1.self, $0) },
   "day-events-v1": { try roundTrip(DayEventsV1.self, $0) },
@@ -71,13 +73,13 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   "quotes-v1": { try roundTrip(QuotesV1.self, $0) },
   "quotes-response-v1": { try roundTrip(QuotesResponseV1.self, $0) },
   "session-v1": { try roundTrip(SessionV1.self, $0) },
-  "broker-v1": { try roundTrip(BrokerV1.self, $0) },
+  "broker-v1": { try roundTrip(BrokerV1.self, $0) }, "live-intent-v1": { try roundTrip(LiveIntentV1.self, $0) },
   "command-challenge-v1": { try roundTrip(CommandChallengeV1.self, $0) },
   "push-token-v1": { try roundTrip(PushTokenV1.self, $0) },
   "app-support-v1": { try roundTrip(AppSupportV1.self, $0) },
-  "live-activity-v1": { try roundTrip(LiveActivityV1.self, $0) },
   "live-hello-v1": { try roundTrip(LiveHelloV1.self, $0) }, "live-reply-v1": { try roundTrip(LiveReplyV1.self, $0) },
   "live-doc-v1": { try roundTrip(LiveDocV1.self, $0) }, "live-beat-v1": { try roundTrip(LiveBeatV1.self, $0) },
+  "live-patch-v1": { try roundTrip(LivePatchV1.self, $0) }, "live-activity-v1": { try roundTrip(LiveActivityV1.self, $0) },
   "live-request-v1": { try roundTrip(LiveRequestV1.self, $0) }, "live-watch-v1": { try roundTrip(LiveWatchV1.self, $0) },
 ]
 
@@ -106,11 +108,11 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
       "days-v1", "day-v1", "bars-v1", "settings-v1", "explain-v1", "decisions-v1", "skipped-v1", "performance-v1",
       "flow-v1", "watching-v1", "symbols-v1", "movers-v1", "account-v1", "account-response-v1",
       "chart-v1", "chart-live-response-v1", "jobs-v1", "journal-v1", "lab-replay-v1", "bot-start-v1", "config-v1",
-      "trade-whatif-v1", "quotes-v1", "quotes-response-v1", "day-events-v1", "system-v1",
+      "trade-whatif-v1", "quotes-v1", "quotes-response-v1", "day-events-v1", "system-v1", "devices-v1",
       "settings-schema-v1", "settings-values-v1", "settings-draft-v1", "settings-history-v1",
-      "settings-applied-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1",
-      "broker-v1", "broker-accounts-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
-      "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-beat-v1", "live-request-v1", "live-watch-v1"])
+      "settings-applied-v1", "onboarding-v1", "alerts-v1", "readiness-v1", "push-token-v1", "session-v1", "live-watch-v1",
+      "broker-v1", "broker-accounts-v1", "live-intent-v1", "command-challenge-v1", "app-support-v1", "live-activity-v1",
+      "live-hello-v1", "live-reply-v1", "live-doc-v1", "live-patch-v1", "live-beat-v1", "live-request-v1"])
   }
 
   @Test func flowStagesChipsAndCauses() throws {
@@ -331,70 +333,5 @@ let fixtureRoundTrips: [String: @Sendable (Data) throws -> (Any, Any)] = [
   @Test(arguments: ["", "1.", ".5", "1e3", "NaN", "+1", "1,5"])
   func refusesBadDecimal(text: String) {
     #expect(throws: ContractError.self) { try DecimalString(text) }
-  }
-}
-
-@Suite struct HeadlineTests {
-  func response(_ name: String) throws -> StatusResponseV1 {
-    try Wire.decoder().decode(StatusResponseV1.self, from: fixture(name))
-  }
-
-  @Test("An open, protected position is calm, and the headline says what the bot holds, not the refusal")
-  func ordinaryBlockIsCalm() throws {
-    let headline = Headline.make(response: try response("status-response-v1.json"), readFailed: false)
-    #expect(headline.severity == .ok)
-    #expect(headline.text == "Holding 1 position")
-    #expect(headline.detail == "stop verified")
-  }
-
-  @Test func blockNeedingTheOperatorIsAttention() throws {
-    let calm = try fixture("status-response-v1.json")
-    let text = try #require(String(data: calm, encoding: .utf8))
-      .replacingOccurrences(of: "\"attention\": false", with: "\"attention\": true")
-    let response = try Wire.decoder().decode(StatusResponseV1.self, from: Data(text.utf8))
-    #expect(response.status?.entryBlock?.attention == true)
-    let headline = Headline.make(response: response, readFailed: false)
-    #expect(headline.severity == .attention)
-    #expect(headline.detail == "1 open · 1 protected")
-  }
-
-  @Test func allowedIsOK() throws {
-    let headline = Headline.make(response: try response("status-response-v1.minimal.json"), readFailed: false)
-    #expect(headline == Headline(text: "Entries allowed.", severity: .ok, detail: "No open position"))
-  }
-
-  @Test(arguments: ["status-response-v1.stale.json", "status-response-v1.unavailable.json"])
-  func staleAndUnavailableAreAlarms(name: String) throws {
-    #expect(Headline.make(response: try response(name), readFailed: false).severity == .alarm)
-  }
-
-  @Test func failedReadWinsOverOldResponse() throws {
-    let headline = Headline.make(response: try response("status-response-v1.minimal.json"), readFailed: true)
-    #expect(headline.severity == .alarm)
-    #expect(headline.text == String(localized: L10n.headlineNoConnection))
-  }
-
-  @Test("A failed read's headline is plain words: no address, port or system error in it")
-  func failedReadHeadlineHasNoTechnicalDetail() {
-    let headline = Headline.make(response: nil, readFailed: true)
-    #expect(headline.text == "Can't reach the bot. Entry status unknown.")
-  }
-
-  /// A stale status read again is older but no new state: its pulse key stays, though its text
-  /// counts the age.
-  @Test func staleStatusReadAgainKeepsItsPulse() throws {
-    let older = try #require(String(data: try fixture("status-response-v1.stale.json"), encoding: .utf8))
-      .replacingOccurrences(of: "\"age_seconds\": \"42.500\"", with: "\"age_seconds\": \"43.500\"")
-    let first = Headline.make(response: try response("status-response-v1.stale.json"), readFailed: false)
-    let second = Headline.make(
-      response: try Wire.decoder().decode(StatusResponseV1.self, from: Data(older.utf8)), readFailed: false)
-    #expect(first.text != second.text)
-    #expect(first.pulse == .stale)
-    #expect(second.pulse == first.pulse)
-  }
-
-  @Test func freshHeadlinePulsesOnItsText() throws {
-    let headline = Headline.make(response: try response("status-response-v1.minimal.json"), readFailed: false)
-    #expect(headline.pulse == .text(headline.text))
   }
 }

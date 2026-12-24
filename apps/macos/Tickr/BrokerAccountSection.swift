@@ -2,7 +2,7 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Settings › General's broker account card (board PBrokerAccount, variant A), under Connection:
+/// Settings › Account › Broker (board PBrokerAccount, variant A):
 /// the accounts the bot's broker key lists, with the one in use badged and the ones it cannot
 /// trade greyed. A click on another margin account picks it and a held card (the bot restarts on
 /// it) chooses it; while the bot refuses a choice the card is greyed and one line under it says
@@ -20,9 +20,7 @@ struct BrokerAccountSection: View {
   @State private var picked: String?
 
   var body: some View {
-    // A stack, not a Group: a Group with no content yet has no view to run the task on, so the
-    // first read would never start.
-    VStack(spacing: 0) {
+    Group {
       if let accounts = model.brokerAccounts {
         card(BrokerAccountCard(accounts))
           // A list without the picked account (read again meanwhile) forgets the pick.
@@ -33,12 +31,10 @@ struct BrokerAccountSection: View {
           }
       } else if let error = model.brokerAccountsError {
         SettingsCard(BrokerAccountText.title) {
-          ReadFailureNote(BrokerAccountText.readFailed, detail: error)
+          ReadFailureNote(BrokerAccountText.readFailed, detail: error, standsAlone: true)
         }
       }
     }
-    // Keyed by the bot's address: a new connection follows its own list.
-    .task(id: model.endpoint) { await model.followBrokerAccounts() }
   }
 
   private func card(_ card: BrokerAccountCard) -> some View {
@@ -130,11 +126,16 @@ struct BrokerAccountSection: View {
     let command = OperatorCommand.chooseAccount(account.handle)
     let name = BrokerAccountCard.name(account)
     let phase = model.phase(of: command)
-    return ActionCard(Text(BrokerAccountText.holdTitle(name)), done: Text(BrokerAccountText.switching(name)),
-      consequence: Text(BrokerAccountText.holdLine), symbol: Self.chooseSymbol, tone: .accent,
-      press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase) {
-      Task { await model.send(command, title: Board.commandTitle(.chooseAccount)) }
+    let sent = CommandPress.command(command)
+    return FollowedCard(sent) {
+      ActionCard(Text(BrokerAccountText.holdTitle(name)), done: Text(BrokerAccountText.switching(name)),
+        consequence: Text(BrokerAccountText.holdLine), symbol: Self.chooseSymbol, tone: .accent,
+        press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase, busy: Text(sent.busyTitle),
+        busyLine: Text(model.desk.line(sent))) {
+        Task { await model.send(command, title: Board.commandTitle(.chooseAccount)) }
+      }
+      // Dimmed only while it could be held: a sent choice shows its progress whatever blocks the next.
+      .disabled(phase == .ready && (blocked || !model.commandsEnabled))
     }
-    .disabled(blocked || !model.commandsEnabled && phase == .ready)
   }
 }

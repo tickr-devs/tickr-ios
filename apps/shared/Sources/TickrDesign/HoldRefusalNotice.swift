@@ -1,7 +1,8 @@
 import SwiftUI
 import TickrKit
 
-/// The notice after a hold card held to its end sent nothing (button library, board HoldRefuse):
+/// The notice after a hold held to its end sent nothing, or after a press a small card did not count
+/// (button library, board HoldRefuse):
 /// bottom centre where the window's other notices are, a warning glyph and an amber edge, the
 /// reason in a line, read out by VoiceOver, gone after `Tokens.Hold.refuseNoticeSeconds` or a tap.
 /// The windows place it; it shows the latest refusal of `Container.holdRefusals`.
@@ -51,4 +52,12 @@ public struct HoldRefusalNotice: View {
     .accessibilityAddTraits(.isButton)
     .accessibilityAction { refusals.dismiss(refusal) }
   }
+}
+
+extension EnvironmentValues {
+  /// Where the screen's commands go now: true while they go to the demo day (its switch on, or
+  /// the tour running), false while they go to the bot. Set at the root of every scene that
+  /// shows hold cards; a hold card lets go when it changes. Unset (nil), a hold card never acts:
+  /// there is no default destination.
+  @Entry public var commandsOnDemo: Bool?
 }

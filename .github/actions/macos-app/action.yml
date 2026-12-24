@@ -1,0 +1,70 @@
+name: macos-app
+description: Build and test the macOS app and the shared package (needs a checkout and a macOS runner)
+# `bash -e {0}` is the shell of a workflow step that names none.
+runs:
+  using: composite
+  steps:
+    # The one Xcode both apps build with; the version is written in the script only.
+    - name: Select Xcode
+      shell: bash -e {0}
+      run: apps/scripts/select-xcode.sh
+    # The Swift code rules and SwiftLint run in the swift-rules workflow (Linux), on every pull request.
+    - shell: bash -e {0}
+      run: swift --version
+    - name: Toolchain id for the build cache
+      shell: bash -e {0}
+      run: echo "XCODE_ID=$(xcodebuild -version | head -1 | tr ' ' '-')" >> "$GITHUB_ENV"
+    # SwiftPM build folders (with the fetched Factory checkout), so unchanged modules are not
+    # compiled again. Saved only from main (every merge that touches the app and the nightly run,
+    # below); the merge queue and manual runs on a branch restore the newest one and never save,
+    # because a cache is visible to its own branch alone and ~300 MB per branch evicts main's from
+    # the 10 GB repository limit.
+    # Key prefix v2: caches from before the repo rename hold absolute .../Aperture paths that break
+    # the module cache under .../Tickr.
+    - name: Restore SwiftPM builds
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          apps/shared/.build
+          apps/macos/.build
+        key: spm-v2-${{ runner.os }}-${{ env.XCODE_ID }}-${{ hashFiles('apps/shared/Package.swift', 'apps/macos/Package.swift', 'apps/shared/Sources/**', 'apps/macos/Tickr/**', 'apps/macos/Launch/**') }}
+        restore-keys: spm-v2-${{ runner.os }}-${{ env.XCODE_ID }}-
+    - name: Tests of the shared package and of the macOS app
+      shell: bash -e {0}
+      run: apps/macos/scripts/ci-tests.sh
+    # A test run that hangs until the job's time limit cancels it (#853, 2026-11-27: 41 Swift
+    # tests started and never finished): the stacks of the test processes still alive, so the
+    # hang names the threads it waits on instead of only the tests that never ended. Runs only
+    # on a cancel; `sample` (3 s per process) prints call stacks, never the process environment.
+    - name: Stacks of a hung test run
+      if: cancelled()
+      shell: bash -e {0}
+      run: |
+        for pid in $(pgrep -f 'swiftpm-testing-helper|xctest' || true); do
+          echo "::group::sample $pid"
+          sample "$pid" 3 2>&1
+          echo "::endgroup::"
+        done
+    # Before the release build below, so the cache holds the debug builds the merge queue reuses.
+    - name: Save SwiftPM builds
+      if: github.ref == 'refs/heads/main'
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          apps/shared/.build
+          apps/macos/.build
+        key: spm-v2-${{ runner.os }}-${{ env.XCODE_ID }}-${{ hashFiles('apps/shared/Package.swift', 'apps/macos/Package.swift', 'apps/shared/Sources/**', 'apps/macos/Tickr/**', 'apps/macos/Launch/**') }}
+    # The release bundle (scripts/make-app.sh, ~2 min) is checked nightly on main and on manual
+    # runs, not on every push.
+    - name: Release app bundle carries its icon
+      if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      working-directory: apps/macos
+      shell: bash -e {0}
+      run: |
+        scripts/make-app.sh
+        scripts/check-app-bundle.sh build/Tickr.bot.app
+    # Builds the app and its UI test runner as the owner does in Xcode, without running them: the
+    # UI tests (~8 min) run in ui-tests.yml on the `ui-tests` label and nightly on main.
+    - name: Xcode workspace builds the macOS app and its UI tests
+      shell: bash -e {0}
+      run: apps/macos/scripts/ci-workspace-build.sh apps/macos/build/xcode

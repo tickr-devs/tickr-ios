@@ -1,8 +1,8 @@
 import Foundation
 
 // Swift mirror of readiness-v1 (GET /readiness) in src/tickr/api/contract.py: the
-// readiness view of Settings › Environment (Mac) and Settings › Safety (iOS). Read-only: the
-// trading gate stays the single barrier, and nothing here enables an environment.
+// checks on the Trading mode card of both apps' Settings. Read-only: the trading gate stays the
+// single barrier, and nothing here enables an environment.
 
 /// What a readiness check proved.
 public enum ReadinessState: String, FallbackDecodable, Codable, Sendable {
@@ -13,7 +13,7 @@ public enum ReadinessState: String, FallbackDecodable, Codable, Sendable {
 }
 
 /// A readiness check, in the fixed order the bot lists them.
-public enum ReadinessCode: String, Codable, Sendable {
+public enum ReadinessCode: String, FallbackDecodable, Codable, Sendable {
   case cleanDays = "clean_days"
   case preflight
   case unattendedSafeguard = "unattended_safeguard"
@@ -21,6 +21,11 @@ public enum ReadinessCode: String, Codable, Sendable {
   case dataProbe = "data_probe"
   case tradingEnabled = "trading_enabled"
   case authorization
+  case other
+
+  /// A check newer than the app reads as `other`: it stays on the list, so a check that failed
+  /// is never left out.
+  public static let fallback = Self.other
 }
 
 /// One readiness check of one environment.

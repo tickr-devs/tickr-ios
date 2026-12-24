@@ -48,4 +48,13 @@ struct BotClockTests {
     #expect(changed7)
     #expect(clock.offset == demo.timeIntervalSince(Self.start))
   }
+
+  @Test func aStandingClockStandsWithItsStamps() {
+    var clock = BotClock()
+    clock.follow(servedAt: Self.start, now: Self.start, standing: true)
+    // The tour's held moment, served again half a window later: the bot's clock has not moved.
+    let later = Self.start.addingTimeInterval(BotClock.windowSeconds / 2)
+    clock.follow(servedAt: Self.start, now: later, standing: true)
+    #expect(later.addingTimeInterval(clock.offset) == Self.start)
+  }
 }

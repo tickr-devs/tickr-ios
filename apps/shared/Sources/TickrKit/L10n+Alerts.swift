@@ -161,5 +161,15 @@ extension L10n {
     LocalizedStringResource("kit.alert.device-session",
       defaultValue: "A device signed in or out of the bot", bundle: bundle)
   }
+  /// An alert the owner can receive: auth-authority
+  static var alertAuthAuthority: LocalizedStringResource {
+    LocalizedStringResource("kit.alert.auth-authority",
+      defaultValue: "The bot's check of tickr.bot sign-ins changed", bundle: bundle)
+  }
+  /// An alert the owner can receive: operator-hold
+  static var alertOperatorHold: LocalizedStringResource {
+    LocalizedStringResource("kit.alert.operator-hold",
+      defaultValue: "Daily reminder: the bot is stopped or entries are paused", bundle: bundle)
+  }
   // END Bot codes
 }

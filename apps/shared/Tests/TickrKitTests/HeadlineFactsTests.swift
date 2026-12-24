@@ -67,7 +67,7 @@ import Testing
 
   /// `swift test` reads the English defaults only; the Spanish texts are read from the catalog
   /// and filled in as the app fills them.
-  @Test("Spanish: «Empieza en 9 h 25 m», «Termina en 42 m»")
+  @Test("Spanish: «El trading empieza en 9 h 25 m», «El trading termina en 42 m», and the badge's words")
   func spanish() throws {
     let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
       .deletingLastPathComponent().appending(path: "Sources/TickrKit/Resources/Localizable.xcstrings")
@@ -86,17 +86,19 @@ import Testing
       }
     }
     #expect(try spanish("kit.countdown.opensIn") + " " + filled(try spanish("kit.countdown.hoursMinutes"), 9, 25)
-      == "Empieza en 9\u{00A0}h 25\u{00A0}m")
+      == "El trading empieza en 9\u{00A0}h 25\u{00A0}m")
     #expect(try spanish("kit.countdown.closesIn") + " " + filled(try spanish("kit.countdown.minutes"), 42)
-      == "Termina en 42\u{00A0}m")
-    #expect(try spanish("kit.countdown.opensOn") == "Empieza")
+      == "El trading termina en 42\u{00A0}m")
+    #expect(try spanish("kit.countdown.opensOn") == "El trading empieza")
     // Beside a closed gate's badge, as the English "Holding 2 positions · stops verified".
     #expect(filled(try spanish("kit.headline.holding"), 2) + " · " + (try spanish("kit.headline.stopsVerified"))
       == "Posiciones: 2 · stops verificados")
     #expect(String(localized: L10n.headlineHolding(2)) + " · " + String(localized: L10n.headlineStopsVerified)
       == "Holding 2 positions · stops verified")
-    #expect(try spanish("kit.entryGate.open") == "Puerta abierta")
+    #expect(try spanish("kit.entryGate.open") == "Entradas abiertas")
     #expect(try spanish("kit.entryGate.paused") == "Entradas en pausa")
+    #expect(try spanish("kit.entryGate.waiting") == "Sin entradas nuevas")
+    #expect(try spanish("kit.entryGate.blocked") == "Entradas bloqueadas")
   }
 
   // MARK: gate
@@ -106,10 +108,36 @@ import Testing
     return try Wire.decoder().decode(StatusResponseV1.self, from: Data(edit(text).utf8))
   }
 
-  @Test("The gate badge follows the bot: open, entries paused, or the gate closed")
+  @Test("While the bot starts there is no gate badge, the operator's pause included")
+  func startingHasNoGate() throws {
+    let starting = try status {
+      $0.replacingOccurrences(of: "\"entry_stop\": false", with: "\"entry_stop\": true")
+        .replacingOccurrences(of: "own_trade_open", with: "bot_starting")
+    }
+    #expect(starting.status?.entryStop == true)
+    #expect(EntryGate.make(starting.status, headline: Headline.make(response: starting, readFailed: false)) == nil)
+  }
+
+  /// The fixture with its entry block replaced: `attention` true or false, or no block at all.
+  func blocked(attention: Bool?) throws -> StatusResponseV1 {
+    try status { text in
+      guard let attention else {
+        return text.replacing(/"entry_block": \{[^}]*\}\s*\}/, with: "\"entry_block\": null")
+      }
+      return text.replacingOccurrences(of: "\"attention\": false", with: "\"attention\": \(attention)")
+    }
+  }
+
+  @Test("The gate badge says whether the bot may enter now, never only that the gate is open")
   func gate() throws {
-    let open = try status()
+    let open = try blocked(attention: nil)
+    #expect(open.status?.entryBlock == nil)
     #expect(EntryGate.make(open.status, headline: Headline.make(response: open, readFailed: false)) == .open)
+    let waiting = try blocked(attention: false)
+    #expect(waiting.status?.tradingGate.open == true)
+    #expect(EntryGate.make(waiting.status, headline: Headline.make(response: waiting, readFailed: false)) == .waiting)
+    let refused = try blocked(attention: true)
+    #expect(EntryGate.make(refused.status, headline: Headline.make(response: refused, readFailed: false)) == .blocked)
     let paused = try status { $0.replacingOccurrences(of: "\"entry_stop\": false", with: "\"entry_stop\": true") }
     #expect(EntryGate.make(paused.status, headline: Headline.make(response: paused, readFailed: false)) == .paused)
     let closed = try status { $0.replacingOccurrences(of: "\"open\": true", with: "\"open\": false") }
@@ -130,6 +158,37 @@ import Testing
     #expect(headline.choosesAccount)
     #expect(headline.text == "No broker account · entries stopped")
     #expect(!Headline.make(response: try status(), readFailed: false).choosesAccount)
+  }
+
+  /// The fixture with the gate closed by `code`, its bot silent or not.
+  func keyGone(_ code: String, change: String? = nil, stale: Bool = false) throws -> StatusResponseV1 {
+    let text = try #require(String(data: try fixture("status-response-v1.json"), encoding: .utf8))
+    var document = try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+    var status = try #require(document["status"] as? [String: Any])
+    status["trading_gate"] = ["open": false, "cause": code, "code": code, "params": change.map { ["change": $0] } ?? [:]]
+      as [String: Any]
+    document["status"] = status
+    document["stale"] = stale
+    return try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: document))
+  }
+
+  @Test("A broker key being taken out warns, a missing one alarms, also once the bot has ended")
+  func brokerKeyRemoved() throws {
+    for change in ["remove_when_flat", "remove_now"] {
+      let headline = Headline.make(response: try keyGone("credentials_changing", change: change), readFailed: false)
+      #expect(headline.text == "Removing the key · no new trades" && headline.severity == .attention)
+    }
+    for stale in [false, true] {
+      let headline = Headline.make(response: try keyGone("no_broker_key", stale: stale), readFailed: false,
+        run: stale ? .silent(start: nil) : .running)
+      #expect(headline.text == "No broker key · no new trades" && headline.severity == .alarm)
+      // The positions of an old status are not said as current.
+      #expect((headline.detail == nil) == stale)
+    }
+    let replaced = Headline.make(response: try keyGone("credentials_changing", change: "replace"), readFailed: false)
+    #expect(replaced.text != "Removing the key · no new trades")
+    #expect(Headline.make(response: try keyGone("no_broker_key", stale: true), readFailed: true).text
+      == String(localized: L10n.headlineNoConnection))
   }
 
   /// The fixture with the trading gate closed in config: the bot's block and gate say so.
@@ -179,5 +238,19 @@ import Testing
     let response = try status()
     #expect(EntryGate.make(response.status, headline: Headline(text: "", severity: .alarm)) == nil)
     #expect(EntryGate.make(nil, headline: Headline(text: "", severity: .ok)) == nil)
+  }
+
+  @Test("Under a silent bot's banner the headline says only when the last status came")
+  func belowSilentBanner() throws {
+    let stale = try Wire.decoder().decode(StatusResponseV1.self, from: fixture("status-response-v1.stale.json"))
+    let headline = Headline.make(response: stale, readFailed: false)
+    let below = headline.belowSilentBanner(ageSeconds: stale.ageSeconds)
+    #expect(below.text == "Last status \(Elapsed.text(seconds: 42)) ago")
+    #expect(below.severity == .alarm)
+    #expect(below.pulse == .stale)
+    // Without an age, and for any other headline, nothing changes.
+    #expect(headline.belowSilentBanner(ageSeconds: nil) == headline)
+    let failed = Headline.make(response: stale, readFailed: true)
+    #expect(failed.belowSilentBanner(ageSeconds: stale.ageSeconds) == failed)
   }
 }

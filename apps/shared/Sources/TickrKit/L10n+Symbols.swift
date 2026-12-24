@@ -2,37 +2,13 @@ import Foundation
 
 /// Texts of the Symbols screen and the fast movers (SymbolsBoard).
 extension L10n {
-  /// Funnel stage: the screeners' lists.
-  static var symbolStageScreeners: LocalizedStringResource {
-    LocalizedStringResource("kit.symbols.stage.screeners", defaultValue: "Found", bundle: bundle)
+  /// In place of the stage's name for a trade that is over: its stop is no longer set.
+  static var symbolSold: LocalizedStringResource {
+    LocalizedStringResource("kit.symbols.sold", defaultValue: "Sold", bundle: bundle)
   }
-  /// Funnel stage: the universe filter (common stocks, exchange, type).
-  static var symbolStageUniverse: LocalizedStringResource {
-    LocalizedStringResource("kit.symbols.stage.universe", defaultValue: "Stocks", bundle: bundle)
-  }
-  /// Funnel stage: a fresh quote and a tight spread.
-  static var symbolStageQuote: LocalizedStringResource {
-    LocalizedStringResource("kit.symbols.stage.quote", defaultValue: "Price ok", bundle: bundle)
-  }
-  /// Funnel stage: minute bars and enough dollar volume.
-  static var symbolStageBars: LocalizedStringResource {
-    LocalizedStringResource("kit.symbols.stage.bars", defaultValue: "Volume ok", bundle: bundle)
-  }
-  /// Funnel stage: the decision to enter or not.
-  static var symbolStageStrategy: LocalizedStringResource {
-    LocalizedStringResource("kit.symbols.stage.strategy", defaultValue: "Decision", bundle: bundle)
-  }
-  /// Funnel stage: the platform's risk admission.
-  static var symbolStageRisk: LocalizedStringResource {
-    LocalizedStringResource("kit.symbols.stage.risk", defaultValue: "Risk ok", bundle: bundle)
-  }
-  /// Funnel stage: the entry order.
-  static var symbolStageOrder: LocalizedStringResource {
-    LocalizedStringResource("kit.symbols.stage.order", defaultValue: "Bought", bundle: bundle)
-  }
-  /// Funnel stage: the broker-side stop.
-  static var symbolStageStop: LocalizedStringResource {
-    LocalizedStringResource("kit.symbols.stage.stop", defaultValue: "Stop set", bundle: bundle)
+  /// A stage of the bot's pipeline this app does not know (a bot of a newer release).
+  static var symbolStageOther: LocalizedStringResource {
+    LocalizedStringResource("kit.symbols.stage.other", defaultValue: "New stage", bundle: bundle)
   }
   /// Symbols with a sudden jump against the previous bars.
   static var symbolsFastMovers: LocalizedStringResource {
@@ -233,7 +209,11 @@ extension L10n {
   }
   /// How to sort and move through the table.
   static var symbolsSortHint: LocalizedStringResource {
+    #if os(macOS)
     LocalizedStringResource("kit.symbols.sortHint", defaultValue: "click a column to sort · ↑↓ to move", bundle: bundle)
+    #else
+    LocalizedStringResource("kit.symbols.sortHintTouch", defaultValue: "tap a column to sort", bundle: bundle)
+    #endif
   }
   /// A filter of the table with how many rows it holds.
   static func symbolsFilterCount(_ title: String, _ count: Int) -> LocalizedStringResource {

@@ -23,7 +23,7 @@ extension L10n {
   }
   /// Why entries are blocked: entry_stop
   static var blockEntryStop: LocalizedStringResource {
-    LocalizedStringResource("kit.block.entry_stop", defaultValue: "Entries stopped by the operator.", bundle: bundle)
+    LocalizedStringResource("kit.block.entry_stop", defaultValue: "Entries paused by you.", bundle: bundle)
   }
   /// Why entries are blocked: strategy_not_loaded
   static var blockStrategyNotLoaded: LocalizedStringResource {
@@ -93,6 +93,21 @@ extension L10n {
     LocalizedStringResource("kit.block.stop_out_streak",
       defaultValue: "Too many stop-outs in a row today: no new entries until tomorrow.", bundle: bundle)
   }
+  /// Why entries are blocked: model_no_scores
+  static var blockModelNoScores: LocalizedStringResource {
+    LocalizedStringResource("kit.block.model_no_scores",
+      defaultValue: "The model can’t rate stocks right now.", bundle: bundle)
+  }
+  /// Why entries are blocked: model_version_open
+  static var blockModelVersionOpen: LocalizedStringResource {
+    LocalizedStringResource("kit.block.model_version_open",
+      defaultValue: "Waiting for other trades to close ({symbols}).", bundle: bundle)
+  }
+  /// Why entries are blocked: model_version_open, without its symbols
+  static var waitingOtherTrades: LocalizedStringResource {
+    LocalizedStringResource("kit.waitingOtherTrades",
+      defaultValue: "Waiting for other trades to close.", bundle: bundle)
+  }
   /// A fence (a block on new entries): startup_reconcile
   static var fenceStartupReconcile: LocalizedStringResource {
     LocalizedStringResource("kit.fence.startup_reconcile",
@@ -152,6 +167,11 @@ extension L10n {
   static var fenceStopRejected: LocalizedStringResource {
     LocalizedStringResource("kit.fence.stop_rejected", defaultValue: "The broker rejected a stop", bundle: bundle)
   }
+  /// A fence (a block on new entries): stops_refused
+  static var fenceStopsRefused: LocalizedStringResource {
+    LocalizedStringResource("kit.fence.stops_refused",
+      defaultValue: "The broker did not confirm stops several times in a row", bundle: bundle)
+  }
   /// A fence (a block on new entries): exit_refused
   static var fenceExitRefused: LocalizedStringResource {
     LocalizedStringResource("kit.fence.exit_refused", defaultValue: "An exit was refused", bundle: bundle)
@@ -193,7 +213,7 @@ extension L10n {
   }
   /// A fence (a block on new entries): entry_stop
   static var fenceEntryStop: LocalizedStringResource {
-    LocalizedStringResource("kit.fence.entry_stop", defaultValue: "Entries stopped by the operator", bundle: bundle)
+    LocalizedStringResource("kit.fence.entry_stop", defaultValue: "Entries paused by you", bundle: bundle)
   }
   /// A fence (a block on new entries): replace_unresolved
   static var fenceReplaceUnresolved: LocalizedStringResource {

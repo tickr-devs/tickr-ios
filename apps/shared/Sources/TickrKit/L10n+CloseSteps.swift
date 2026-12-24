@@ -69,9 +69,16 @@ public enum CloseStepText {
   public static var stopKept: LocalizedStringResource {
     LocalizedStringResource("kit.close.stopKept", defaultValue: "Stop stays", bundle: L10n.bundle)
   }
-  /// The notice once a close sold everything; arguments: symbol, the exit price, the result.
-  public static func soldNotice(_ symbol: String, _ price: String, _ result: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.close.soldNotice", defaultValue: "\(symbol) sold at \(price) · \(result)",
+  /// The notice once a close sold everything; arguments: symbol, the exit price, the result. With a
+  /// past day on screen (`pastDay`) it says the sale is today's.
+  public static func soldNotice(
+    _ symbol: String, _ price: String, _ result: String, pastDay: Bool
+  ) -> LocalizedStringResource {
+    if pastDay {
+      return LocalizedStringResource("kit.close.soldNoticeToday",
+        defaultValue: "Today: \(symbol) sold at \(price) · \(result)", bundle: L10n.bundle)
+    }
+    return LocalizedStringResource("kit.close.soldNotice", defaultValue: "\(symbol) sold at \(price) · \(result)",
       bundle: L10n.bundle)
   }
 }
