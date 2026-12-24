@@ -88,12 +88,20 @@ import TickrKit
 
   /// A refusal the bot sent with an end says when entries may resume, after its value if it has one.
   @Test func aRefusalWithAnEndSaysUntilWhen() throws {
-    let refusal = try JSONDecoder().decode(RefusalV1.self, from: Data("""
-      {"code": "QUOTE_MISSING", "message": "no quote", "params": {}, "since": null, "until": "2026-11-13T15:30:00+00:00"}
-      """.utf8))
-    #expect(CauseText.value(RefusalCause("QUOTE_MISSING: no quote", refusal: refusal))
-      == String(localized: L10n.Cause.until("10:30")))
-    #expect(CauseText.value(RefusalCause("QUOTE_MISSING: no quote")) == nil)
+    func value(_ code: String, params: String) throws -> String? {
+      let refusal = try JSONDecoder().decode(RefusalV1.self, from: Data("""
+        {"code": "\(code)", "message": "m", "params": {\(params)}, "since": null, "until": "2026-11-13T15:30:00+00:00"}
+        """.utf8))
+      return CauseText.value(RefusalCause(code + RefusalCause.separator + refusal.message, refusal: refusal))
+    }
+    let until = String(localized: L10n.Cause.until("10:30"))
+    #expect(try value("QUOTE_MISSING", params: "") == until)
+    #expect(CauseText.value(RefusalCause("QUOTE_MISSING: m")) == nil)
+    // A sentence that names the end says it once; one that cannot be written leaves it to "until".
+    let end = "\"until\": \"2026-11-13T15:30:00+00:00\""
+    let sentence = try #require(try value("SYMBOL_COOLDOWN", params: "\"symbol\": \"WXYZ\", " + end))
+    #expect(sentence.contains("WXYZ") && !sentence.contains(until))
+    #expect(try value("SYMBOL_COOLDOWN", params: end) == until)
   }
 }
 

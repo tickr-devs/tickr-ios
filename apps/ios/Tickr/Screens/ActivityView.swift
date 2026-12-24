@@ -1000,10 +1000,10 @@ struct CauseText: View {
 
   /// The rule's value, then when entries may resume where the bot sent an end the value does not say.
   static func value(_ cause: RefusalCause) -> String? {
-    var parts = [detail(cause)].compactMap { $0 }
-    if cause.cooldown == nil, cause.params[endParam] == nil, let until = cause.until {
-      parts.append(String(localized: L10n.Cause.until(Format.time(until))))
-    }
+    let detail = detail(cause)
+    let namesEnd = cause.cooldown != nil || (detail != nil && cause.params[endParam] != nil)
+    let end = namesEnd ? nil : cause.until.map { String(localized: L10n.Cause.until(Format.time($0))) }
+    let parts = [detail, end].compactMap { $0 }
     return parts.isEmpty ? nil : parts.joined(separator: Format.separator)
   }
 
