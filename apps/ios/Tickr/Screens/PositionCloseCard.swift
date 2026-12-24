@@ -39,7 +39,7 @@ struct PositionCloseCard: View {
     let sent = CommandPress.command(close)
     return FollowedCard(sent) {
       ActionCard(Text(CommandCardText.closeTitle(card.symbol)), done: Text(CommandCardText.closeDone(card.symbol)),
-        consequence: Text(CommandCardText.closeLine(position.quantity.text, stop: position.stop.state)),
+        consequence: Text(CommandCardText.closeLine(position.quantity.grouped, stop: position.stop.state)),
         symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds), phase: card.phase,
         doneLine: Text(CommandCardText.closeDoneLine), busy: Text(sent.busyTitle), busyLine: Text(card.line)) {
         Task { await BotControl.send(close, model: model) }

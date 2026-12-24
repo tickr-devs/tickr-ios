@@ -255,6 +255,11 @@ extension L10n {
     LocalizedStringResource("kit.prose.quote_age_not_recorded",
       defaultValue: "Not recorded: decisions hold no quote time", bundle: bundle)
   }
+  /// A cause the API writes itself (`<field>_codes`). fast_mover_rules_not_recorded
+  static var proseReasonFastMoverRulesNotRecorded: LocalizedStringResource {
+    LocalizedStringResource("kit.prose.fast_mover_rules_not_recorded",
+      defaultValue: "The fast mover thresholds of that day were not recorded", bundle: bundle)
+  }
   /// A cause the API writes itself (`<field>_codes`). yes_no_check (values: rule)
   static var proseReasonYesNoCheck: LocalizedStringResource {
     LocalizedStringResource("kit.prose.yes_no_check",
@@ -379,10 +384,5 @@ extension L10n {
   static var proseReasonModuleEntryMalformed: LocalizedStringResource {
     LocalizedStringResource("kit.prose.module_entry_malformed",
       defaultValue: "A strategy module entry is not name=module: {detail}", bundle: bundle)
-  }
-  /// A cause the API writes itself (`<field>_codes`). module_listed_twice (values: strategy)
-  static var proseReasonModuleListedTwice: LocalizedStringResource {
-    LocalizedStringResource("kit.prose.module_listed_twice",
-      defaultValue: "The strategy module list names {strategy} twice", bundle: bundle)
   }
 }

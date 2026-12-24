@@ -353,7 +353,9 @@ struct ChartView: View {
 
   /// The shown symbol's live bid (GET /quotes) while today is shown, whatever the period; nil
   /// otherwise or without a live quote, and then the last closed candle stands for the price.
-  private var livePrice: Double? {
+  private var livePrice: Double? { Self.livePrice(of: symbol, in: model) }
+
+  private static func livePrice(of symbol: String?, in model: AppModel) -> Double? {
     guard model.isLive, let symbol, let live = model.livePrice(symbol) else { return nil }
     return NSDecimalNumber(decimal: live.bid).doubleValue
   }
@@ -807,6 +809,7 @@ struct ChartView: View {
         // Only the shown live day and intraday ranges reaching today still change.
         live: model.isLive && (showsDay || interval.isIntraday),
         livePrice: livePrice,
+        currentPrice: { [model, symbol] in Self.livePrice(of: symbol, in: model) },
         closesAt: chart.formingClosesAt(plot), botClockOffset: model.botClockOffset,
         viewport: $viewport, pointer: pointer, closePane: { close($0) })
         // The bot's status arrives every few seconds and redraws this screen; the chart itself

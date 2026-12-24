@@ -477,8 +477,8 @@ private struct DayResult: View {
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textTertiary)
       }
-      if model.isLive && !model.positions.isEmpty {
-        Text(L10n.Overview.openCount(model.positions.count))
+      if !model.positionSymbols.isEmpty {
+        Text(L10n.Overview.openCount(model.positionSymbols.count))
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textTertiary)
       }
@@ -1019,7 +1019,7 @@ private struct PositionsCard: View {
           .id(WorkingEntryPanel.idPrefix + entry.symbol)
           .transition(.opacity.combined(with: .scale(scale: PositionsCard.switchScale)))
       } else if let row = shown {
-        PositionDetail(row: row, isTourClose: !closeAll)
+        PositionDetail(row: row, status: model.status, isTourClose: !closeAll)
           .id(row.id)
           .transition(.opacity.combined(with: .scale(scale: PositionsCard.switchScale)))
       } else {
@@ -1051,7 +1051,7 @@ private struct PositionsCard: View {
   ) -> some View {
     HStack(spacing: Tokens.Space.s) {
       ForEach(rows) { row in
-        PositionTab(row: row, selected: row.id == shown?.id, showsResult: results) {
+        PositionTab(row: row, status: model.status, selected: row.id == shown?.id, showsResult: results) {
           selected = row.id
           selectedEntry = nil
         }
@@ -1075,8 +1075,11 @@ private struct PositionsCard: View {
 
 /// A position's tab on the Positions card: its symbol and open result, outlined when shown.
 private struct PositionTab: View {
-  @Environment(AppModel.self) private var model
   let row: PositionRow
+  /// The status the position was read from, never the model's latest: a sold position's tab fades out
+  /// with its old position, whose stop is off, and the next status no longer has its close, so the
+  /// two together would flash a missing stop.
+  let status: StatusV1?
   let selected: Bool
   /// Whether the open result is written beside the symbol; without it the symbol takes its colour.
   let showsResult: Bool
@@ -1085,7 +1088,7 @@ private struct PositionTab: View {
   var body: some View {
     Button(action: action) {
       HStack(spacing: Tokens.Space.xs) {
-        StopDot(model.status?.coverState(row.position) ?? row.position.stop.state)
+        StopDot(status?.coverState(row.position) ?? row.position.stop.state)
         if showsResult || row.unrealized == nil {
           SymbolText(row.position.symbol).foregroundStyle(Palette.textPrimary)
         } else if let value = row.unrealized {
@@ -1100,7 +1103,7 @@ private struct PositionTab: View {
     .buttonStyle(.chip(selected: selected))
     // The dot's state in words, as the iPhone's position tab says it; the result too, which the
     // narrow tab may not write.
-    .accessibilityValue(Text(verbatim: [model.status?.coverTitle(row.position) ?? Board.stopStateTitle(row.position.stop.state),
+    .accessibilityValue(Text(verbatim: [status?.coverTitle(row.position) ?? Board.stopStateTitle(row.position.stop.state),
       row.unrealized.map(Money.signedUSD)].compactMap { $0 }.joined(separator: Format.itemSeparator)))
     .tip(Text(verbatim: row.unrealized.map(Money.signedUSD) ?? row.position.symbol))
   }
@@ -1140,6 +1143,10 @@ private struct EntryTab: View {
 private struct PositionDetail: View {
   @Environment(AppModel.self) private var model
   let row: PositionRow
+  /// The status the position was read from, never the model's latest: a sold position's card fades out
+  /// with its old position, whose stop is off, and the next status no longer has its close, so the
+  /// two together would flash a missing stop.
+  let status: StatusV1?
   /// Without Close all in the header this position's Close is what the tour's Close tip lights.
   let isTourClose: Bool
 
@@ -1150,12 +1157,12 @@ private struct PositionDetail: View {
   static let closeWidth: CGFloat = 330
 
   /// The close whose steps stand in place of this position's stop.
-  private var closing: PositionCloseV1? { model.status?.closeSteps(row.position) }
+  private var closing: PositionCloseV1? { status?.closeSteps(row.position) }
   /// Whether the bot has a close of this position, its steps shown or not.
-  private var closeAsked: Bool { model.status?.close(of: row.position.symbol) != nil }
+  private var closeAsked: Bool { status?.close(of: row.position.symbol) != nil }
   /// The broker holds none of this position: it asks whether it was sold by hand.
   private var soldElsewhere: PositionMismatchV1? {
-    model.status?.mismatch(of: row.position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
+    status?.mismatch(of: row.position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
   }
   /// The held answer "I sold it" for this position is on its way or done.
   private var answering: Bool { model.phase(.soldByHand(symbol: row.position.symbol)) != .ready }
