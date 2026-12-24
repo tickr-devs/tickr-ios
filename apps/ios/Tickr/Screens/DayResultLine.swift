@@ -24,14 +24,43 @@ struct DayResultLine<Figure: View>: View {
       // Too long beside the label (the largest text sizes): under it.
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
         CardLabel(label)
-        SizedToFit { whole }
+        WholeFigure(text, font: Tokens.Typography.metric) { figure }
       }
     }
   }
 
   private var whole: some View {
+    CountedFigure(text: text, font: Tokens.Typography.metric, figure: figure)
+  }
+}
+
+/// A figure that counts up to `text`, whole on one line at every text size: at the reader's own
+/// size where it fits, else at the largest smaller one that does.
+struct WholeFigure<Figure: View>: View {
+  let text: String
+  let font: Font
+  let figure: Figure
+
+  init(_ text: String, font: Font, @ViewBuilder figure: () -> Figure) {
+    self.text = text
+    self.font = font
+    self.figure = figure()
+  }
+
+  var body: some View {
+    SizedToFit { CountedFigure(text: text, font: font, figure: figure) }
+  }
+}
+
+/// The figure over its last value, hidden: the width stands still while the drawn one counts.
+private struct CountedFigure<Figure: View>: View {
+  let text: String
+  let font: Font
+  let figure: Figure
+
+  var body: some View {
     ZStack(alignment: .leading) {
-      Text(verbatim: text).font(Tokens.Typography.metric).hidden()
+      Text(verbatim: text).font(font).hidden()
       figure
     }
     .fixedSize()
