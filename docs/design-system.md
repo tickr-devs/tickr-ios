@@ -564,13 +564,14 @@ appearing in the UI tests (#711). Each scene's root applies it too, but that alo
 views (bars on Overview and Trades, 2026-11-19). The `scrollbars` rule of `check_swift_rules.py`
 rejects indicators set by hand and any of these scrolls without its modifier.
 
-In their place every vertical scroll view, form and list has `scrollEdgeHints()`: where the content
-goes on past an edge it dissolves in the system's soft scroll edge, the same at the top and at the
-bottom, on the iPhone, the iPad and the Mac. On the iPhone the content runs under the tab bar to the
-screen's edge. Nothing else says that there is more: no arrow, and no strip, which took 44 pt from
-every screen. The system draws the edge only where a bar stands, so a bare edge (a sheet, a screen
-beside the sidebar) gets a bar without height. No mask over a scroll view and no state that follows
-the scroll: both cost frames. `scrollEdgeFades()` is the same for a `Form` or `List`.
+Every vertical scroll view, form and list has `scrollEdgeHints()`: content passing under a bar
+dissolves in the system's soft scroll edge, as in the system's own apps. Only a bar gets it: the
+navigation bar on top, the tab bar at the bottom, where the content runs on to the screen's edge. An
+edge without a bar (the bottom of a sheet, of a pushed screen, of a screen beside the sidebar) shows
+the content plainly up to the edge, and the first and the last row at rest stand clear of the bars.
+Nothing else says that there is more: no arrow, and no strip, which took 44 pt from every screen. No
+mask over a scroll view and no state that follows the scroll: both cost frames.
+`scrollEdgeFades()` is the same for a `Form` or `List`.
 The same rule rejects a file with fewer `scrollEdgeHints` calls than vertical scroll views, or
 fewer `scrollEdgeFades` calls than forms and lists.
 

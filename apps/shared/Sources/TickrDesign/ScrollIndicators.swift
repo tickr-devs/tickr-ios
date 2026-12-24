@@ -14,10 +14,10 @@ public extension View {
     scrollIndicators(.never, axes: [.horizontal, .vertical])
   }
 
-  /// What stands in for the hidden indicators on a vertical scroll view, list or form: an edge with
-  /// more content beyond it lets the content dissolve there, in the system's soft scroll edge, under
-  /// a bar or at the bare edge. No arrow and no strip of its own: they took height from every screen
-  /// and hid the content under the tab bar. Apply it on the scroll view itself (a sheet as tall as
+  /// What a vertical scroll view, list or form does at its edges: content passing under a bar (the
+  /// navigation bar, the tab bar) dissolves in the system's soft scroll edge, as in the system's own
+  /// apps. At an edge without a bar nothing is drawn over the content. No arrow and no strip of its
+  /// own: they took height from every screen and hid the content under the tab bar. Apply it on the scroll view itself (a sheet as tall as
   /// its content reads that view's geometry through it).
   func scrollEdgeHints() -> some View {
     modifier(ScrollEdgeHints())
@@ -66,7 +66,9 @@ struct ScrollEdgeHints: ViewModifier {
           sheet.content = nil
         }
       }
-      .modifier(SoftEdges())
+      // The system draws it, at the display's rate and only under a bar. No state follows the scroll,
+      // and no mask lies over it: a mask rendered all of the content offscreen on every frame.
+      .scrollEdgeEffectStyle(.soft, for: .vertical)
       // In a sheet as tall as its content: the sheet around this scroll view, read with the
       // scroll view's own height in one pass (`SheetFitting`).
       .onGeometryChange(for: SheetRoom.self) { proxy in
@@ -78,21 +80,5 @@ struct ScrollEdgeHints: ViewModifier {
         sheet.chrome = chrome
         needed = sheet.needed
       }
-  }
-}
-
-/// The system's soft scroll edge: content dissolves where it goes on past an edge. Drawn by the
-/// system at the display's rate, and no state follows the scroll: a mask over the whole scroll view
-/// rendered all of its content offscreen on every frame.
-private struct SoftEdges: ViewModifier {
-  func body(content: Content) -> some View {
-    content
-      .scrollEdgeEffectStyle(.soft, for: .vertical)
-      // The system draws the edge only where a bar stands (the navigation bar, the tab bar). A bar
-      // without height gives a bare edge the same one and takes no room.
-      .safeAreaBar(edge: .bottom, spacing: .zero) { Color.clear.frame(height: .zero) }
-      #if os(macOS)
-      .safeAreaBar(edge: .top, spacing: .zero) { Color.clear.frame(height: .zero) }
-      #endif
   }
 }
