@@ -66,7 +66,7 @@ struct LabFiguresTests {
   @Test("The active version's line counts the open positions on the live day only, then the fees not in yet")
   @MainActor func daySummary() {
     func line(open: Int?, beforeFees: Bool = false) -> String {
-      ActiveVersionCard.summary(day: "Today", closed: 3, wins: 2, losses: 1, open: open, beforeFees: beforeFees)
+      ActiveVersionCard.summary(closed: L10n.Lab.daySummary("Today", 3, 2, 1), open: open, beforeFees: beforeFees)
     }
     #expect(line(open: 1) == "Today · 3 closed, 2 won, 1 lost · 1 open")
     #expect(line(open: 0) == "Today · 3 closed, 2 won, 1 lost · 0 open")
