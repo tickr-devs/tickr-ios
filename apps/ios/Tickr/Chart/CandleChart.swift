@@ -1435,6 +1435,8 @@ struct CandleChart: View {
   private func marker(_ image: Image, _ colour: Color, lift: Int) -> some View {
     image
       .font(Tokens.Typography.chevron)
+      // The circle keeps its side at every text size, as the candles do: so does what is in it.
+      .dynamicTypeSize(.large)
       .foregroundStyle(Palette.onAccent)
       .frame(width: Self.markerSide, height: Self.markerSide)
       .background(colour, in: Circle())
