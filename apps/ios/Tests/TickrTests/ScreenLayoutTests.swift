@@ -268,4 +268,10 @@ import TickrScreens
     // An iPhone 17e less its bars.
     #expect(FullChartFit.opensSide(screenLength: 763))
   }
+
+  /// In landscape the scroll chevron stands beside the tab bar, its middle level with the bar's.
+  @Test @MainActor func theChevronInLandscapeIsLevelWithTheTabBar() {
+    let middle = TickrTabBar.compactBottomGap + TickrTabBar.compactHeight / 2
+    #expect(Tokens.Scroll.sideSlotHeight / 2 == middle)
+  }
 }

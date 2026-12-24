@@ -67,7 +67,7 @@ struct ChartTab: View {
       // The whole-screen chart is fitted to the height, so nothing moves under a drag.
       .scrollBounceBehavior(full ? .basedOnSize : .automatic)
       // A strip's height would come out of the whole-screen chart, which never needs it: it fits.
-      .scrollEdgeHints(strip: !full)
+      .scrollEdgeHints(strip: !full, sideInLandscape: !full)
       .scrollContentBackground(.hidden)
     }
     .safeAreaInset(edge: .trailing, spacing: .zero) {
