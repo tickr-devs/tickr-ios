@@ -206,15 +206,20 @@ struct BotControls: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      // With no position open Pause and Stop leave the stops at the broker alike: one line for both.
-      if model.botCards == .entriesAndStop, model.shownPauseAction == .pauseEntries, model.status?.botState == .running,
-        model.positions.isEmpty {
+      if Self.sharesLine(model.botCards, entries: model.shownPauseAction, model.status) {
         SharedLineCards(CommandCardText.stopLine) { cards }
       } else {
         cards
       }
       LeftNotes(besides: shown)
     }
+  }
+
+  /// Whether one line stands for both cards: with no position open Pause and Stop leave the stops at
+  /// the broker alike. Read from the status, as Stop's own line is, so a recorded day says the same.
+  static func sharesLine(_ cards: CommandDesk.Cards, entries: BotAction, _ status: StatusV1?) -> Bool {
+    cards == .entriesAndStop && entries == .pauseEntries && status?.botState == .running
+      && status?.positions.isEmpty == true
   }
 
   private var stopped: Bool { model.isLive && model.status?.botState == .stopped }
