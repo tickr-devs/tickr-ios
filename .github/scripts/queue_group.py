@@ -70,6 +70,22 @@ def at_fault(ahead: Entry | None) -> bool:
     return ahead is None or ahead.build == PASSED
 
 
+def may_ask(later: list[Entry], ahead: list[Entry], in_cloud: set[str]) -> bool:
+    """Whether an entry needs a build in Xcode Cloud now. `in_cloud`: the commits that Xcode Cloud builds
+    at the moment.
+
+    An entry behind that may still build covers this one. Behind an entry that Xcode Cloud builds this one
+    waits too: meanwhile more entries may come that share the next build, and a failure there gives this
+    one a new commit. After a failed shared build the entries go one by one from the front, because the
+    first that fails sends the others back.
+    """
+    if choose(later) != "build":
+        return False
+    shared_failed = any(entry.build == FAILED for entry in later)
+    held_by = {FAILED, BUILDING, UNDECIDED} if shared_failed else {FAILED}
+    return not any(entry.sha in in_cloud or entry.build in held_by for entry in ahead)
+
+
 def build_state(run: dict | None, jobs: list[dict]) -> str:
     """The macOS build of one entry, from its queue run."""
     if run is None:
@@ -162,10 +178,17 @@ class Queue:
             return None
         return [self.entry(c) for c in commits if contains(c, self.head)]
 
+    def commits_ahead(self) -> list[str]:
+        """The app entries ahead of this one that are not in main yet, nearest last."""
+        return [c for c in self.others() or [] if contains(self.head, c)
+                and not contains("origin/main", c)]
+
     def ahead(self) -> Entry | None:
-        commits = [c for c in self.others() or [] if contains(self.head, c)
-                   and not contains("origin/main", c)]
+        commits = self.commits_ahead()
         return self.entry(commits[-1]) if commits else None
+
+    def turn(self, later: list[Entry], in_cloud: set[str]) -> bool:
+        return may_ask(later, [self.entry(c) for c in self.commits_ahead()], in_cloud)
 
 
 def wait_after(error: subprocess.CalledProcessError) -> None:

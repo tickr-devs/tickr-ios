@@ -73,6 +73,11 @@ extension L10n {
     LocalizedStringResource("kit.refusal.OUTSIDE_REGULAR_SESSION",
       defaultValue: "Regular hours are {open}–{close} New York time", bundle: bundle)
   }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. BEFORE_FIRST_ENTRY (values: time)
+  static var refusalReasonBeforeFirstEntry: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.BEFORE_FIRST_ENTRY",
+      defaultValue: "No new entries before {time}", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. AFTER_LAST_ENTRY (values: time)
   static var refusalReasonAfterLastEntry: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.AFTER_LAST_ENTRY",
@@ -123,6 +128,11 @@ extension L10n {
     LocalizedStringResource("kit.refusal.DECISION_NOT_ACTIVE",
       defaultValue: "Decision from {strategy} {version}; the active strategy is {active}", bundle: bundle)
   }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. STRATEGY_NOT_EXTENDED (values: strategy)
+  static var refusalReasonStrategyNotExtended: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.STRATEGY_NOT_EXTENDED",
+      defaultValue: "{strategy} may not enter outside regular hours", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. DECISION_INCOMPLETE (values: fields)
   static var refusalReasonDecisionIncomplete: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.DECISION_INCOMPLETE",
@@ -163,10 +173,20 @@ extension L10n {
     LocalizedStringResource("kit.refusal.QUOTE_STALE",
       defaultValue: "Quote {age}\u{00A0}s old, limit {limit}\u{00A0}s", bundle: bundle)
   }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. SPREAD_TOO_WIDE (values: spread, limit)
+  static var refusalReasonSpreadTooWide: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.SPREAD_TOO_WIDE",
+      defaultValue: "Spread {spread}%, limit {limit}%", bundle: bundle)
+  }
   /// A refused entry's detail (`refusal.params`), after the rule's title. PRICE_OUTSIDE_WINDOW (values: ask, entry_low, limit)
   static var refusalReasonPriceOutsideWindow: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.PRICE_OUTSIDE_WINDOW",
       defaultValue: "Ask {ask} outside the entry range {entry_low}–{limit}", bundle: bundle)
+  }
+  /// A refused entry's detail (`refusal.params`), after the rule's title. PRICE_OUTSIDE_WINDOW low (values: ask, entry_low)
+  static var refusalReasonPriceOutsideWindowLow: LocalizedStringResource {
+    LocalizedStringResource("kit.refusal.PRICE_OUTSIDE_WINDOW.low",
+      defaultValue: "Ask {ask} under the lowest entry price {entry_low}", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. QUANTITY_NOT_WHOLE (values: quantity)
   static var refusalReasonQuantityNotWhole: LocalizedStringResource {

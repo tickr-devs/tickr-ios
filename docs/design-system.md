@@ -513,7 +513,14 @@ profit factor with 2 decimals, win rate and confidence in whole percents.
 pause, the day as a bar with a `markWidth` × `markHeight` tick at each of the bot's purchases (`info`)
 and sales (`warning`), the minute shown, "To the next trade", the speed and Done. A wide screen also
 has one minute back and on. What it shows comes from `ChartReplay` (TickrKit): only what the bot
-recorded up to the minute shown, the stop where it stood then.
+recorded up to the minute shown, the stop where it stood then. `ReplaySession` reads the day (its candles,
+trades and events; without any of them nothing plays) and runs the clock while the chart is on screen.
+`ReplayDayButton` stands in the place of "Live": "Replay · Mon, Dec 21" in `warningText`, which opens the
+days that can be replayed. While the day is read, or could not be, the row holds Done alone
+(`ReplayWaitingBar`). The chart opens on the last 40 candles and follows the newest, with 5% of the
+window free after it (`ChartViewport.replayRoom`), so a sale on the newest candle shows its mark; nothing live
+is drawn.
+The tool opens from a `ChoiceCell` on top of the chart tools (the cell of the chart types).
 
 | Token | pt | Use |
 |---|---|---|
