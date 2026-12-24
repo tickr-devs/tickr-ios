@@ -93,6 +93,41 @@ extension L10n {
     LocalizedStringResource("kit.gate.restart_pending",
       defaultValue: "Restart pending: broker key generation {generation} is committed, and the bot runs another", bundle: bundle)
   }
+  /// The trading gate's cause (`Gate.code`). authorization_no_revision
+  static var gateReasonAuthorizationNoRevision: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.authorization_no_revision",
+      defaultValue: "The owner authorization has no revision number", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). authorization_not_checked (values: cause)
+  static var gateReasonAuthorizationNotChecked: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.authorization_not_checked",
+      defaultValue: "The owner authorization could not be checked ({cause})", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). live_starting
+  static var gateReasonLiveStarting: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.live_starting",
+      defaultValue: "Live trading starts once no paper trade is open", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). live_turning_off
+  static var gateReasonLiveTurningOff: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.live_turning_off",
+      defaultValue: "Live trading is being turned off", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). live_limits_changed
+  static var gateReasonLiveLimitsChanged: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.live_limits_changed",
+      defaultValue: "A money limit changed: confirm it to buy again", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). live_off
+  static var gateReasonLiveOff: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.live_off",
+      defaultValue: "Live trading is off", bundle: bundle)
+  }
+  /// The trading gate's cause (`Gate.code`). live_unreadable
+  static var gateReasonLiveUnreadable: LocalizedStringResource {
+    LocalizedStringResource("kit.gate.live_unreadable",
+      defaultValue: "The live trading switch cannot be read", bundle: bundle)
+  }
   /// A fence's cause (`Fence.code`). startup_reconcile_pending
   static var fenceReasonStartupReconcilePending: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.startup_reconcile_pending",
@@ -287,6 +322,11 @@ extension L10n {
     LocalizedStringResource("kit.fenceReason.operator_emergency",
       defaultValue: "Stopped by an operator emergency command", bundle: bundle)
   }
+  /// A fence's cause (`Fence.code`). pause_unknown
+  static var fenceReasonPauseUnknown: LocalizedStringResource {
+    LocalizedStringResource("kit.fenceReason.pause_unknown",
+      defaultValue: "Whether new entries were paused before could not be read; no new entry until you resume", bundle: bundle)
+  }
   /// A fence's cause (`Fence.code`). replace_unresolved (values: stop_price)
   static var fenceReasonReplaceUnresolved: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.replace_unresolved",
@@ -342,44 +382,5 @@ extension L10n {
   static var fenceReasonWatchBlind: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.watch_blind",
       defaultValue: "The bot-watched stop for {symbol} has no usable quotes: closing the position", bundle: bundle)
-  }
-  /// A fence's cause (`Fence.code`). disk_low (values: mb)
-  static var fenceReasonDiskLow: LocalizedStringResource {
-    LocalizedStringResource("kit.fenceReason.disk_low",
-      defaultValue: "Less than {mb} MB free on the data disk; no new entry until there is room", bundle: bundle)
-  }
-  /// A fence's cause (`Fence.code`). market_feed_down
-  static var fenceReasonMarketFeedDown: LocalizedStringResource {
-    LocalizedStringResource("kit.fenceReason.market_feed_down",
-      defaultValue: "The market data stream is not connected; no new entry until it is back", bundle: bundle)
-  }
-  /// A fence's cause (`Fence.code`). disk_unknown
-  static var fenceReasonDiskUnknown: LocalizedStringResource {
-    LocalizedStringResource("kit.fenceReason.disk_unknown",
-      defaultValue: "Free space on the data disk unreadable; no new entry until it reads", bundle: bundle)
-  }
-  /// A fence's cause (`Fence.code`). watchdog_started (values: time)
-  static var fenceReasonWatchdogStarted: LocalizedStringResource {
-    LocalizedStringResource("kit.fenceReason.watchdog_started",
-      // swiftlint:disable:next line_length
-      defaultValue: "The watchdog started the bot at {time} for a resting entry; no new entry until you clear this (tickr clear-fence watchdog-started)", bundle: bundle)
-  }
-  /// A fence's cause (`Fence.code`). watchdog_record_unreadable
-  static var fenceReasonWatchdogRecordUnreadable: LocalizedStringResource {
-    LocalizedStringResource("kit.fenceReason.watchdog_record_unreadable",
-      // swiftlint:disable:next line_length
-      defaultValue: "The watchdog's restart record is unreadable; no new entry until you clear this (tickr clear-fence watchdog-started)", bundle: bundle)
-  }
-  /// A fence's cause (`Fence.code`). watchdog_started_unprotected (values: time)
-  static var fenceReasonWatchdogStartedUnprotected: LocalizedStringResource {
-    LocalizedStringResource("kit.fenceReason.watchdog_started_unprotected",
-      // swiftlint:disable:next line_length
-      defaultValue: "The watchdog started the bot at {time} for a position without a broker stop; no new entry until you clear this (tickr clear-fence watchdog-started)", bundle: bundle)
-  }
-  /// A fence's cause (`Fence.code`). watchdog_extended_record_unreadable
-  static var fenceReasonWatchdogExtendedRecordUnreadable: LocalizedStringResource {
-    LocalizedStringResource("kit.fenceReason.watchdog_extended_record_unreadable",
-      // swiftlint:disable:next line_length
-      defaultValue: "The watchdog's extended-hours restart record is unreadable; no new entry until you clear this (tickr clear-fence watchdog-started)", bundle: bundle)
   }
 }

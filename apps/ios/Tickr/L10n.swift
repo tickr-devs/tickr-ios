@@ -1944,6 +1944,9 @@ enum ChartText {
   static func rsi(_ period: Int) -> LocalizedStringResource {
     LocalizedStringResource("chart.indicator.rsi", defaultValue: "RSI\(period)")
   }
+  /// A study pane whose line has no value on any of the chart's candles: too few for its period.
+  static let studyWaiting = LocalizedStringResource("chart.indicator.waiting",
+    defaultValue: "Not enough bars for this period")
   /// The line above the chart while no candle is read: how to move and read the chart.
   static let caption = LocalizedStringResource("chart.caption",
     defaultValue: "drag to scroll · pinch to zoom · touch and hold to read")

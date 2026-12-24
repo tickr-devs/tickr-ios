@@ -552,7 +552,7 @@ private struct ReconciliationCard: View {
       Text(L10n.Risk.checkCovers)
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textTertiary)
-      if let mismatch = response.account.mismatch {
+      if let mismatch = response.account.mismatch.flatMap(ApiText.mismatch) {
         Text(verbatim: mismatch)
           .font(Tokens.Typography.caption)
           .foregroundStyle(Palette.lossText)
@@ -723,6 +723,7 @@ private struct LimitsCard: View {
 /// amber, missing or unknown red), and one word, "Free", for each unused slot. More positions than
 /// the limit (a broker mismatch) still show every one.
 private struct PositionSlots: View {
+  @Environment(AppModel.self) private var model
   let limit: Int
   let positions: [PositionRow]
   let entries: [EntryRow]
@@ -759,7 +760,8 @@ private struct PositionSlots: View {
   }
 
   private func taken(_ row: PositionRow) -> some View {
-    let state = row.position.stop.state
+    let state = model.status?.coverState(row.position) ?? row.position.stop.state
+    let title = model.stopTitle(row.position)
     let colors = colors(state)
     return tile(frame: colors.frame) {
       SymbolText(row.position.symbol)
@@ -772,7 +774,7 @@ private struct PositionSlots: View {
         .fixedSize(horizontal: false, vertical: true)
       // Without a stop price the line says the state ("No stop"), never a bare dash.
       HStack(spacing: Tokens.Space.xxs) {
-        if let stop = row.stop { Text(L10n.Risk.slotStop(Format.price(stop))) } else { Text(verbatim: state.title) }
+        if let stop = row.stop { Text(L10n.Risk.slotStop(Format.price(stop))) } else { Text(verbatim: title) }
         if state.isProtected {
           Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
         }
@@ -781,9 +783,9 @@ private struct PositionSlots: View {
       .foregroundStyle(colors.text)
     }
     // The state in words too, not only in colour: read by VoiceOver and shown on hover.
-    .plainTip(state.title)
+    .plainTip(title)
     .accessibilityElement(children: .combine)
-    .accessibilityValue(Text(verbatim: state.title))
+    .accessibilityValue(Text(verbatim: title))
   }
 
   /// A slot a working entry holds: its symbol and label, framed in the entry's colour.
@@ -946,7 +948,7 @@ private struct AccountCard: View {
       if let response = model.account {
         content(response)
       } else if model.accountError != nil {
-        ReadFailureNote(L10n.Risk.accountUnavailable, detail: nil)
+        ReadFailureNote(L10n.Risk.accountUnavailable, detail: nil, standsAlone: true)
       } else {
         Footnote(L10n.Risk.accountReading)
       }
@@ -996,7 +998,8 @@ private struct AccountCard: View {
       SectionHeader(Text(L10n.Risk.fillsToday)) { EmptyView() }
         .padding(.top, Tokens.Space.xs)
       if account.fills.isEmpty {
-        empty
+        // Not read yet is not none.
+        nothing(account.fillsRead ? Text(L10n.Risk.none) : Text(verbatim: Format.missing))
       }
       // The latest fills, then "Show all N ›" on the card's bottom edge: the list grows all day.
       CappedList(account.fillsLatestFirst, id: \.self, title: L10n.Risk.fillsToday) { _, fill in fillRow(fill) }
@@ -1097,8 +1100,10 @@ private struct AccountCard: View {
     .fixedSize()
   }
 
-  private var empty: some View {
-    Text(L10n.Risk.none)
+  private var empty: some View { nothing(Text(L10n.Risk.none)) }
+
+  private func nothing(_ words: Text) -> some View {
+    words
       .font(Tokens.Typography.callout)
       .foregroundStyle(Palette.textQuaternary)
   }

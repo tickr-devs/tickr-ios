@@ -24,6 +24,14 @@ import TickrKit
     return try decode(StatusV1.self, object)
   }
 
+  @Test("A tab without a status waits for the first read, says why, or leaves it to the connection")
+  func tabWithoutAStatus() {
+    #expect(NoStatusContent.of(answered: false, failed: false) == .skeleton)
+    #expect(NoStatusContent.of(answered: true, failed: false) == .cause)
+    #expect(NoStatusContent.of(answered: false, failed: true) == .outline)
+    #expect(NoStatusContent.of(answered: true, failed: true) == .outline)
+  }
+
   @Test func noBlockMeansAllowed() throws {
     let glyph = EntriesGlyph.make(try status(block: nil))
     #expect(glyph.symbol == EntriesGlyph.entriesAllowedSymbol)
@@ -62,6 +70,15 @@ import TickrKit
     #expect(EntriesGlyph.clause("Pause after a loss") == "Pause after a loss")
   }
 
+  /// The bot sheet says that broker stops stay only while no card in it may sell the positions.
+  @Test func stopsStayUnlessACardMaySell() {
+    for cards in [CommandDesk.Cards.stop, .entriesAndStop] {
+      #expect(cards.keepsStops(open: 0))
+      #expect(!cards.keepsStops(open: 1))
+    }
+    for cards in [CommandDesk.Cards.start, .none] { #expect(cards.keepsStops(open: 1)) }
+  }
+
   @Test func connectionDot() throws {
     let current = try fixture(StatusResponseV1.self, "status-response-v1.json")
     let stale = try fixture(StatusResponseV1.self, "status-response-v1.stale.json")
@@ -70,6 +87,25 @@ import TickrKit
     #expect(ConnectionFreshness.color(response: current, fetchError: "offline") == Palette.textQuaternary)
     #expect(ConnectionFreshness.color(response: nil, fetchError: "offline") == Palette.textQuaternary)
     #expect(ConnectionFreshness.color(response: nil, fetchError: nil) == Palette.loss)
+  }
+
+  /// Beside "quotes off" the dot is the stream's; an old status, a failed read or a resting bot
+  /// outranks it.
+  @Test func connectionDotFollowsTheStream() throws {
+    let current = try fixture(StatusResponseV1.self, "status-response-v1.json")
+    let stale = try fixture(StatusResponseV1.self, "status-response-v1.stale.json")
+    func dot(_ stream: StreamHealth?) -> Color {
+      ConnectionFreshness.color(response: current, fetchError: nil, stream: stream)
+    }
+    #expect(dot(.fresh) == Palette.profit)
+    #expect(dot(.off) == Palette.textQuaternary)
+    #expect(dot(.quiet) == Palette.warning)
+    #expect(dot(.lost) == Palette.warning)
+    #expect(dot(nil) == Palette.profit)
+    #expect(ConnectionFreshness.color(response: stale, fetchError: nil, stream: .off) == Palette.warning)
+    #expect(ConnectionFreshness.color(response: current, fetchError: "offline", stream: .lost) == Palette.textQuaternary)
+    #expect(ConnectionFreshness.color(response: current, fetchError: nil, rests: true, stream: .lost)
+      == Palette.textQuaternary)
   }
 
   /// While the bot rests by its schedule (a weekend), its last session's status is old by design:
@@ -159,7 +195,7 @@ import TickrKit
   static let tallHeight: CGFloat = 4000
 
   private func size(offered height: CGFloat, text: DynamicTypeSize) -> CGSize {
-    let bar = TickrTabBar().environment(AppModel()).environment(\.dynamicTypeSize, text)
+    let bar = TickrTabBar(fromEdge: true).environment(AppModel()).environment(\.dynamicTypeSize, text)
     return UIHostingController(rootView: bar).sizeThatFits(in: CGSize(width: Self.screenWidth, height: height))
   }
 

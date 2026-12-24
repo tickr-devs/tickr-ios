@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TickrDesign
 import TickrKit
 @testable import TickrScreens
 
@@ -30,6 +31,16 @@ struct SettingsStatesTests {
     #expect(MorningCheckSection.summary(try morningCheck { $0["outcome"] = "no-session" }).key == "kit.system.noSession")
     #expect(MorningCheckSection.summary(try morningCheck { $0["outcome"] = "config-invalid" }).key
       == "kit.system.configInvalid")
+  }
+
+  @Test("The bot's line says reconnecting while the app is at it by itself, as the status line does")
+  func linkWords() {
+    #expect(GeneralSettings.words(.connected).tone == .profit)
+    #expect(GeneralSettings.words(.connecting).tone == .neutral)
+    let reconnecting = GeneralSettings.words(.reconnecting)
+    #expect(reconnecting.text.key == "kit.connection.status.reconnecting" && reconnecting.tone == .warning)
+    let lost = GeneralSettings.words(.unreachable)
+    #expect(lost.text.key == L10n.Settings.notReachable.key && lost.tone == .loss)
   }
 
   @Test("New entries are off with the gate closed, paused by the entry-stop, else allowed")
@@ -109,5 +120,44 @@ struct SettingsStatesTests {
   private func json(_ name: String) throws -> [String: Any] {
     try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixturesDir.appendingPathComponent(name)))
       as? [String: Any])
+  }
+}
+
+/// The labels above and below the session bar.
+@MainActor
+@Suite struct StripMarksTests {
+  /// 09:30, 15:35 (it ends there) and 16:00 on a 04:00 to 20:00 bar.
+  let places: [StripMarks.Place] = [
+    .init(share: 5.5 / 16), .init(share: 11.6 / 16, trailing: true), .init(share: 12.0 / 16, inset: Tokens.Space.xs),
+  ]
+
+  @Test("On a wide bar the labels share one line, each at its moment")
+  func oneLine() {
+    let sizes = [80, 130, 80].map { CGSize(width: $0, height: 13) }
+    let spots = StripMarks.placements(width: 800, sizes: sizes, places: places)
+    #expect(spots.map(\.line) == [0, 0, 0])
+    let open: CGFloat = 800 * 5.5 / 16
+    #expect(spots[0].x == open)
+    let close: CGFloat = 800 * 12 / 16 + Tokens.Space.xs
+    #expect(spots[2].x == close)
+  }
+
+  @Test("Where two would touch, the later one goes a line further from the bar, never past the edge")
+  func secondLine() {
+    let sizes = [95, 135, 80].map { CGSize(width: $0, height: 13) }
+    let spots = StripMarks.placements(width: 320, sizes: sizes, places: places)
+    #expect(spots.map(\.line) == [0, 1, 0])
+    #expect(spots.allSatisfy { $0.x >= 0 })
+    let edge: CGFloat = 320
+    #expect(spots[2].x + sizes[2].width <= edge)
+  }
+
+  @Test("A label wrapped to the bar's whole width starts at its edge, and its line is as tall as it is")
+  func wrapped() {
+    let sizes = [CGSize(width: 80, height: 13), CGSize(width: 120, height: 26), CGSize(width: 80, height: 13)]
+    let spots = StripMarks.placements(width: 120, sizes: sizes, places: places)
+    #expect(spots.map(\.line) == [0, 1, 2])
+    #expect(spots[1].x == 0)
+    #expect(StripMarks.lineHeights(spots, sizes: sizes) == [13, 26, 13])
   }
 }

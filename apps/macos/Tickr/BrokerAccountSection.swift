@@ -33,7 +33,7 @@ struct BrokerAccountSection: View {
           }
       } else if let error = model.brokerAccountsError {
         SettingsCard(BrokerAccountText.title) {
-          ReadFailureNote(BrokerAccountText.readFailed, detail: error)
+          ReadFailureNote(BrokerAccountText.readFailed, detail: error, standsAlone: true)
         }
       }
     }

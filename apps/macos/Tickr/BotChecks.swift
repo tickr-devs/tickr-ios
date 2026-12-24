@@ -82,7 +82,7 @@ enum BotChecks {
       BotCheck(id: .entries, label: L10n.EntrySent.safetyRow,
         value: sent?.text ?? String(localized: L10n.Common.none), tone: sent?.tone ?? .neutral),
       BotCheck(id: .stream, label: L10n.Safety.quoteStream, value: stream.title,
-        tone: stream == .fresh ? .profit : stream == .off ? .neutral : .warning),
+        tone: stream.tone),
       BotCheck(id: .read, label: L10n.Safety.lastBrokerRead, value: Format.age(since: read, now: now),
         tone: BrokerReadAge.tone(since: read, now: now, limits: limits)),
       BotCheck(id: .foreign, label: L10n.Safety.foreignAtBroker,

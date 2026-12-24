@@ -83,6 +83,7 @@ import Testing
     }
     #expect(try paused("entry_stop").pauseReason == String(localized: BlockCode.entryStop.title))
     #expect(try paused("stop_held").pauseReason == String(localized: FenceKind.stopHeld.title))
+    #expect(try paused("model_version_open").pauseReason == String(localized: L10n.waitingOtherTrades))
     #expect(try paused("a_newer_cause").pauseReason == String(localized: L10n.reasonOther))
     #expect(try decode(Self.open).pauseReason == nil)
   }

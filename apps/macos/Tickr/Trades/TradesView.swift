@@ -573,6 +573,9 @@ private struct TradesTable: View {
       .width(min: Column.moneyMin, ideal: Column.money)
     }
     .withoutScrollIndicators()
+    // The rows stand on the card: the table's own background is another colour (black on a dark
+    // iPad).
+    .scrollContentBackground(.hidden)
     #if os(macOS)
     // A double-click opens the trade's chart; a click selects it.
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu) { ids in
@@ -582,6 +585,8 @@ private struct TradesTable: View {
     // On iPad a tap is the primary action, so it would leave for the chart before the trade's
     // details could be read: a tap selects, and the chart is in the long-press menu.
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu)
+    // iPadOS fills the selected row with the tint: at full strength it hid the row's own colours.
+    .tint(Palette.info.opacity(Tokens.Opacity.selectedRow))
     #endif
   }
 
@@ -599,8 +604,14 @@ private struct TradesTable: View {
   /// under the pointer, as the design's rows. Each cell's tint reaches half the gap to the next, so
   /// the row tints as one.
   private func cell(_ row: TradeRow, step: Int?, @ViewBuilder _ content: () -> some View) -> some View {
-    let lit = hovered == row.id
+    // The selected row has its own, stronger fill.
+    let lit = hovered == row.id && selection != row.id
     return content()
+      #if os(iOS)
+      // iPadOS writes a selected row's plain text in white, for a full tint; here the tint is a
+      // light wash (see `table`).
+      .foregroundStyle(Palette.textPrimary)
+      #endif
       .frame(maxWidth: .infinity, alignment: .leading)
       .background {
         Rectangle().fill(Palette.info.opacity(lit ? Tokens.Opacity.wash : 0))
@@ -685,16 +696,18 @@ enum TradeRow: Identifiable {
 /// the tick only once the broker confirmed the stop (MacTrades v134); its state in words when
 /// it has no stop price.
 private struct OpenLine: View {
+  @Environment(AppModel.self) private var model
   let row: PositionRow
 
   /// Symbol after a confirmed stop.
   static let confirmedSymbol = "checkmark"
 
   var body: some View {
-    let state = row.position.stop.state
+    let state = model.status?.coverState(row.position) ?? row.position.stop.state
+    let title = model.stopTitle(row.position)
     HStack(spacing: Tokens.Space.xxs) {
       Text(L10n.Trades.openLine(Format.quantity(row.quantity), Format.price(row.entry),
-        row.stop == nil ? state.title : Format.price(row.stop)))
+        row.stop == nil ? title : Format.price(row.stop)))
       if state.isProtected {
         Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
       }
@@ -702,7 +715,7 @@ private struct OpenLine: View {
     .font(Tokens.Typography.captionMono)
     .foregroundStyle(state.isProtected ? Palette.textSecondary : state.tone.text)
     .fixedSize()
-    .plainTip(state.title)
+    .plainTip(title)
   }
 }
 
@@ -916,7 +929,7 @@ private struct AnotherStrategyView: View {
         .fontWeight(.semibold)
       if model.labReplay == nil {
         if let error = model.labReplayError {
-          ReadFailureNote(L10n.ReadFailed.replay, detail: error)
+          ReadFailureNote(L10n.ReadFailed.replay, detail: error, standsAlone: true)
         } else {
           Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.lines) }
         }
@@ -1088,7 +1101,7 @@ private struct NotTakenCard: View {
         }
         .onArrival(of: groups.map(\.id)) { arrived = $0 }
       } else if let error = model.skippedError {
-        ReadFailureNote(L10n.Trades.notTakenUnavailable, detail: error)
+        ReadFailureNote(L10n.Trades.notTakenUnavailable, detail: error, standsAlone: true)
       } else if model.skipped != nil {
         // The apps' empty state, centred in the card beside the trade's detail: a lone line at
         // the top left the card half empty.
