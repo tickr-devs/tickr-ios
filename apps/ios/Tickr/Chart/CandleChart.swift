@@ -183,8 +183,8 @@ struct CandleChart: View {
   /// while none is.
   var comparison: ChartComparison?
   /// The crosshair shared with the other of two charts, and which one this is; nil with one chart.
-  var link: ChartLink?
-  var half = ChartLink.Half.first
+  var link: ChartSync?
+  var half = ChartSync.Half.first
   /// When the newest candle closes, while the bot's newest minutes draw it (`ChartModel`): its
   /// countdown hangs under the last price. Nil otherwise.
   var closesAt: Date?

@@ -3,7 +3,7 @@ import Observation
 
 /// The crosshair two charts share: the moment pointed at in one shows in the other.
 @MainActor @Observable
-public final class ChartLink {
+public final class ChartSync {
   public enum Half: Hashable, Sendable {
     case first, second
   }

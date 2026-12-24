@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 @Suite("The crosshair two charts share")
-struct ChartLinkTests {
+struct ChartSyncTests {
   /// Candles of `minutes` back to back.
   static func candles(_ minutes: Int, count: Int) -> [Candle] {
     (0..<count).map { index in
@@ -16,7 +16,7 @@ struct ChartLinkTests {
 
   @Test("A minute pointed at in one chart is found in the other's longer candle, never in its own")
   func across() {
-    let link = ChartLink(), minutes = Self.candles(1, count: 12), fives = Self.candles(5, count: 2)
+    let link = ChartSync(), minutes = Self.candles(1, count: 12), fives = Self.candles(5, count: 2)
     link.point(minutes[7].start, in: .first)
     #expect(link.index(in: fives, .m5, of: .second) == 1 && link.index(in: minutes, .m1, of: .first) == nil)
     link.point(minutes[11].start, in: .first)
@@ -26,7 +26,7 @@ struct ChartLinkTests {
 
   @Test("Letting go clears only what the same chart pointed at")
   func letGo() {
-    let link = ChartLink(), minutes = Self.candles(1, count: 3)
+    let link = ChartSync(), minutes = Self.candles(1, count: 3)
     link.point(minutes[1].start, in: .second)
     link.point(nil, in: .first)
     #expect(link.index(in: minutes, .m1, of: .first) == 1)

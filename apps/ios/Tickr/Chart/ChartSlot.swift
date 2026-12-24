@@ -14,8 +14,8 @@ struct ChartSlot: View {
   /// Opens the chart on the whole screen; nil draws no button.
   let expand: (@MainActor () -> Void)?
   /// The crosshair shared by two charts; nil with one.
-  let link: ChartLink?
-  let half: ChartLink.Half
+  let link: ChartSync?
+  let half: ChartSync.Half
 
   /// The chart, or the skeleton standing in the chart's own card, its size.
   var body: some View {

@@ -342,8 +342,8 @@ import TickrScreens
     var growsBars = true
     var drawings = DrawingSession()
     var comparison: ChartComparison?
-    var link: ChartLink?
-    var half = ChartLink.Half.first
+    var link: ChartSync?
+    var half = ChartSync.Half.first
     var closesAt: Date?
     var botClockOffset: TimeInterval = 0
     var heights = PaneHeights()

@@ -9,7 +9,7 @@ import TickrKit
 final class SecondChart {
   let chart: ChartModel
   /// The crosshair the two share.
-  let link = ChartLink()
+  let link = ChartSync()
   let pointer = ChartPointer()
   private(set) var isOpen = false
   /// The period row, the chart type and the zoom act on it, not on the first chart.
@@ -201,13 +201,13 @@ struct HalfReadout: View {
 /// other, unless a click holds the other's crosshair. It alone reads the two pointers, so a move
 /// redraws no more than the crosshairs.
 struct PointerLink: View {
-  let link: ChartLink
+  let link: ChartSync
   let first: ChartPointer
   let second: ChartPointer
   let plot: ChartPlot?
   let other: ChartPlot?
   /// The candle last shown in each chart for the other one: no move of its own.
-  @State private var placed: [ChartLink.Half: Int?] = [:]
+  @State private var placed: [ChartSync.Half: Int?] = [:]
 
   var body: some View {
     Color.clear
@@ -216,7 +216,7 @@ struct PointerLink: View {
   }
 
   private func lead(
-    _ half: ChartLink.Half, _ index: Int?, _ plot: ChartPlot?, to follower: ChartPointer, _ shown: ChartPlot?
+    _ half: ChartSync.Half, _ index: Int?, _ plot: ChartPlot?, to follower: ChartPointer, _ shown: ChartPlot?
   ) {
     guard placed[half] != .some(index) else { return }
     placed.removeValue(forKey: half)
@@ -225,7 +225,7 @@ struct PointerLink: View {
     }
     link.point(candle?.start, in: half)
     guard !follower.pinned else { return }
-    let otherHalf: ChartLink.Half = half == .first ? .second : .first
+    let otherHalf: ChartSync.Half = half == .first ? .second : .first
     let next = shown.flatMap { link.index(in: $0.real, $0.timeframe, of: otherHalf) }
     placed.updateValue(next, forKey: otherHalf)
     if follower.index != next { follower.index = next }

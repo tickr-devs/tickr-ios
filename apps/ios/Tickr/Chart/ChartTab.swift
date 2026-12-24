@@ -271,7 +271,7 @@ struct ChartTab: View {
 
   /// One chart, with a line over it that names it while there are two.
   private func half(
-    _ shown: ChartModel, _ half: ChartLink.Half, lines: Binding<CandleChart.Lines>, viewport: Binding<ChartViewport>
+    _ shown: ChartModel, _ half: ChartSync.Half, lines: Binding<CandleChart.Lines>, viewport: Binding<ChartViewport>
   ) -> some View {
     let two = chart.second != nil, isSecond = half == .second
     return VStack(spacing: .zero) {

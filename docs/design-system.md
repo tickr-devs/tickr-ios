@@ -568,7 +568,7 @@ has none here, stands in the legend with "—".
 The second chart shows the first one's day with its own symbol, period and chart type: under it on an
 upright iPhone, beside it on the whole screen, the iPad and the Mac, where the side column gives its
 width. `ChartHalfHeader` (TickrDesign) over each names it; the active one stands on `selection`, and the
-period row, the chart type and the zoom act on it. `ChartLink` (TickrKit) shows the moment pointed at in
+period row, the chart type and the zoom act on it. `ChartSync` (TickrKit) shows the moment pointed at in
 one also in the other. The studies' panes are not drawn while two are open; they stay chosen. The
 drawing, the replay and the comparison close the second chart.
 

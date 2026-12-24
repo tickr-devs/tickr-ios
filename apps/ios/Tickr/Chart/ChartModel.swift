@@ -125,7 +125,7 @@ final class ChartModel {
   /// The second chart beside this one, with its own symbol and period; nil with one chart.
   private(set) var second: ChartModel?
   /// The crosshair the two share.
-  let link = ChartLink()
+  let link = ChartSync()
   /// Candles of the whole replayed day in the chosen minutes; nil outside a replay.
   private(set) var replaySlots: Int?
   /// The period shown before the replay, which it goes back to.
