@@ -34,6 +34,10 @@ public final class HoldGuard {
 
   /// The last hold held to its end; nil once another card in its place was pressed on purpose.
   private var last: Held?
+  /// The last press longer than a tap that was let go before its hold ran to the end.
+  private var letGo: Held?
+  /// The press going on: its card, and when it learned of it.
+  private var began: (card: UUID, at: Date)?
   /// A finger is on the screen (`FingerWatch`).
   private var fingerDown = false
   /// The last landing: when, and where in its window (the Mac: on the screen).
@@ -75,9 +79,13 @@ public final class HoldGuard {
   }
 
   /// `card` left the screen. Under the finger that counts as held: whoever pressed it lifts and
-  /// presses the same place again. The held card that goes by itself (its position is sold) gives
-  /// its place to another: the pause there starts anew.
+  /// presses the same place again. So does whoever let its hold go early just before (`letGo`). The
+  /// held card that goes by itself (its position is sold) gives its place to another: the pause there
+  /// starts anew.
   func vanished(_ card: UUID, at now: Date) {
+    if !fingerDown, let letGo, letGo.card == card, !dragged, !tapped(at: now),
+      last.map({ $0.ended < letGo.ended }) != false,
+      now.timeIntervalSince(letGo.ended) < Tokens.Hold.repeatSeconds { last = letGo }
     if last?.card == card, !tapped(at: now) { last?.touched = now }
     guard fingerDown, let pressed, pressed.card == card, last?.card != card else { return }
     held(card, in: pressed.frame, of: pressed.window, at: now)
@@ -91,6 +99,13 @@ public final class HoldGuard {
     if down {
       pressed = (card, frame, window)
       presses[card] = point ?? touch?.point
+      began = (card, now)
+    } else if let began, began.card == card {
+      self.began = nil
+      if now.timeIntervalSince(began.at) >= Tokens.Hold.shortTapSeconds, last?.card != card {
+        letGo = Held(card: card, frame: frame, window: window, ended: now, point: presses[card] ?? touch?.point,
+          lifted: now, touched: now)
+      }
     }
     if last?.window == window, last?.frame.intersects(Self.reach(frame)) == true { last?.touched = now }
   }
