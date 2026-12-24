@@ -133,6 +133,14 @@ extension AppModelTests {
     #expect(Self.sentCount() == 1)
   }
 
+  @MainActor @Test("A looser trading rule needs the device's own check: without one set nothing is confirmed")
+  func looserRuleNeedsACheck() async {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    #expect(await model.rulesOwner.check("reason") != .confirmed)
+    MacOwner.protect(model, name: "Touch ID") { _ in true }
+    #expect(model.rulesOwner.look.name == "Touch ID")
+  }
+
   @MainActor @Test("The iPad's check (`protect`) asks only for a live Resume or Start; what lowers the risk goes out unasked")
   func protectAsksOnlyForWhatLetsTheBotTrade() async throws {
     let live = try Self.status(environment: "production")

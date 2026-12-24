@@ -36,8 +36,15 @@ public enum StepUpError: Error, Equatable, Sendable {
   case unusable
 }
 
+/// The check that opens a step-up key on this device.
+public enum StepUpCheck: Hashable, Sendable {
+  case faceID, touchID
+}
+
 /// Makes and uses step-up keys (`Container.stepUpKeys`).
 public protocol StepUpKeys: Sendable {
+  /// The check this device has set up; nil where a face or finger has to be enrolled first, or cannot be.
+  func check() -> StepUpCheck?
   /// A new key, or nil where the device cannot keep one (no Secure Enclave, no Face ID or Touch ID).
   func make() -> StepUpKey?
   /// Asks for Face ID or Touch ID with `reason`, then the DER signature (ECDSA P-256 SHA-256) of
@@ -66,6 +73,19 @@ public struct EnclaveStepUpKeys: StepUpKeys {
   private static func access() -> SecAccessControl? {
     SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly,
       [.privateKeyUsage, .biometryCurrentSet], nil)
+  }
+
+  public func check() -> StepUpCheck? {
+    let context = LAContext()
+    var refusal: NSError?
+    let ready = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &refusal)
+    // A locked check is set up all the same.
+    guard ready || StepUpError(refusal) != .unusable else { return nil }
+    return switch context.biometryType {
+    case .faceID: .faceID
+    case .touchID: .touchID
+    default: nil
+    }
   }
 
   public func make() -> StepUpKey? {

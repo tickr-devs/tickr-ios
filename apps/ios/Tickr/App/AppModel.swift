@@ -78,7 +78,7 @@ final class AppModel {
   private(set) var readiness: ReadinessV1?
   /// Why the checks could not be read, if they could not.
   private(set) var readinessError: String?
-  /// The broker keys (GET /broker), read while a screen shows them.
+  /// The broker keys and live trading (GET /broker), read while a screen shows them.
   let broker = BrokerDesk()
   /// What runs on its own on the Mac (GET /jobs), read while Settings is on screen.
   private(set) var jobs: JobsV1?
@@ -170,8 +170,8 @@ final class AppModel {
   /// The height of the wordmark the opening lands on: Home's, or the sign-in's.
   @ObservationIgnored var homeMarkHeight = Tokens.Size.wordmark
   var selectedSymbol: String?
-  /// Settings is open: pushed on Home on the iPhone screens, a sheet over the Mac screens. One for
-  /// both, so folding or unfolding a Duo keeps it open.
+  /// Settings is open: pushed on Home on the iPhone screens, a sheet of pages over the Mac screens.
+  /// One for both, so folding or unfolding a Duo keeps it open.
   var settingsShown = false
 
   /// How far the bot's clock is ahead of this phone's, from the last status's `served_at`. The
@@ -616,6 +616,12 @@ final class AppModel {
     }
   }
 
+  /// Whether the broker's screen has something to show: the accounts, the keys, or why they could
+  /// not be read.
+  var showsBroker: Bool {
+    brokerAccounts != nil || brokerAccountsError != nil || broker.document != nil || broker.error != nil
+  }
+
   /// Reads the broker key's accounts whenever the bot writes them, until cancelled; used while
   /// Settings is on screen.
   func followBrokerAccounts() async {
@@ -653,7 +659,22 @@ final class AppModel {
     }
   }
 
-  /// Reads the broker keys until cancelled, while a screen shows them.
+  /// What Settings' trading mode card shows and does about live trading; nil from a bot that cannot
+  /// switch it.
+  var liveControl: LiveControl? {
+    guard let card = broker.card else { return nil }
+    return LiveControl(card, live: broker.live, limit: settings?.risk.maxDailyLossUsd.value,
+      open: status?.positions.count, now: botNow, device: SignInDevice.current.connectionDevice,
+      confirm: { [weak self] in
+        guard let self else { return false }
+        return await broker.confirm(client: client, reason: LiveText.reason(broker.live.offer))
+      }, turnOff: { [weak self] in
+        guard let self else { return false }
+        return await broker.turnOff(client: client)
+      }, signInAgain: { await DeviceSignOut.run() })
+  }
+
+  /// Reads the broker keys and live trading until cancelled, while a screen shows them.
   func followBroker() async {
     guard connection.url != nil else { return }
     await broker.follow(client: client)
@@ -765,6 +786,36 @@ final class AppModel {
         configError = described
       }
     }
+  }
+
+  /// How many screens of Settings show: a pushed one comes before the one under it goes, so the
+  /// count stays above zero until Settings is left.
+  private(set) var settingsScreens = 0
+  /// Settings or a screen pushed over it is in front, so what they show is read.
+  var readsSettings: Bool { settingsScreens > 0 }
+
+  /// A screen of Settings appeared, or went.
+  func settingsScreen(shown: Bool) {
+    settingsScreens = max(0, settingsScreens + (shown ? 1 : -1))
+  }
+
+  /// Everything Settings' screens show, read until cancelled. One reader for all of them: each
+  /// owner of the live socket is followed once, so a screen that goes never ends the reads of the
+  /// one that came.
+  func followSettings() async {
+    async let account: Void = followAccount()
+    async let jobs: Void = followJobs()
+    async let accounts: Void = followBrokerAccounts()
+    async let readiness: Void = followReadiness()
+    async let keys: Void = followBroker()
+    await refreshConfig()
+    _ = await (account, jobs, accounts, readiness, keys)
+  }
+
+  /// The bot's recorded days, newest first (GET /days); nil without a bot's address, where nothing is read.
+  func recordedDays() async throws -> [DaySummary]? {
+    guard connection.url != nil else { return nil }
+    return try await client.days().days
   }
 
   /// Reads the jobs and the System card at the status poll rate until cancelled; used while
@@ -953,6 +1004,9 @@ final class AppModel {
   private var client: APIClient {
     Container.shared.apiClient(connection.url.map { connection.endpoint(for: $0) } ?? APIClient.Endpoint(baseURL: BotAddress.url))
   }
+
+  /// What the account's devices are read and signed out with.
+  var devicesClient: APIClient { client }
 
   /// The live socket the shown address is read over, when it is (signed in with the bot).
   private var liveSocket: LiveSocket? { connection.url == nil ? nil : client.liveSocket }
@@ -1198,6 +1252,14 @@ final class AppModel {
 
   /// The close card of the position `symbol` on screen.
   func closeCard(_ symbol: String) -> CommandDesk.CloseCard { desk.close(of: symbol, sending: inFlight, response) }
+  /// Close all has something of its own to sell (`CommandDesk.closeAllStands`).
+  var closeAllStands: Bool {
+    let status = response?.status
+    let sold = status?.positions.first.map(\.symbol).map { symbol in
+      status?.close(of: symbol) == nil && status?.mismatch(of: symbol)?.brokerHoldsNone == true
+    }
+    return desk.closeAllStands(sending: inFlight, response, soldElsewhere: sold == true)
+  }
   /// Every open position is already being closed (`CommandDesk.closeAllRests`).
   var closeAllRests: Bool { desk.closeAllRests(sending: inFlight, response) }
   var closeAllRest: CommandRest? { desk.closeAllRest(sending: inFlight, response) }

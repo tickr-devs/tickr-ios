@@ -339,23 +339,3 @@ extension View {
     #endif
   }
 }
-
-/// The words under the name of the Settings row that opens the rules, with how many changes wait.
-public struct TradingRulesRowLine: View {
-  let store: TradingRulesStore
-
-  public init(_ store: TradingRulesStore) { self.store = store }
-
-  /// The row's symbol, for an app that draws its own Settings row.
-  public static var symbol: String { RuleSymbol.settings }
-
-  public var body: some View {
-    let waiting = store.rules?.waitingCount ?? 0
-    if waiting == 0 {
-      Text(TradingRulesText.rowLine)
-    } else {
-      Text.joined(Text(TradingRulesText.rowLine), Text(verbatim: RuleWords.separator),
-        Text(TradingRulesText.waiting(waiting)).foregroundStyle(Palette.warningText))
-    }
-  }
-}
