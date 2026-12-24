@@ -296,7 +296,7 @@ struct BotStateSaid: Equatable {
 
   /// `run`: the bot's run by its schedule; `fresh`: the last read succeeded and the status is current.
   static func of(_ status: StatusV1, run: BotRun?, fresh: Bool) -> BotStateSaid {
-    let title = String(localized: status.botState.title).localizedCapitalized
+    let title = String(localized: status.botState.title).sentence
     guard status.botState != .stopped else { return BotStateSaid(title: title, tone: .neutral) }
     if let calm = run?.shortText { return BotStateSaid(title: calm, tone: .neutral) }
     guard fresh else { return BotStateSaid(title: String(localized: L10n.Settings.notReported), tone: .warning) }
