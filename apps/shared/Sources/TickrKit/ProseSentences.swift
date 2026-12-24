@@ -57,6 +57,7 @@ extension ProseReason {
     case .emergencyCommand: [ReasonSentence(L10n.proseReasonEmergencyCommand, [])]
     case .allChecksPassed: [ReasonSentence(L10n.proseReasonAllChecksPassed, [])]
     case .quoteAgeNotRecorded: [ReasonSentence(L10n.proseReasonQuoteAgeNotRecorded, [])]
+    case .fastMoverRulesNotRecorded: [ReasonSentence(L10n.proseReasonFastMoverRulesNotRecorded, [])]
     case .yesNoCheck: [ReasonSentence(L10n.proseReasonYesNoCheck, [.rule])]
     case .needsPositiveThreshold: [ReasonSentence(L10n.proseReasonNeedsPositiveThreshold, [.rule])]
     case .needsPositiveMeasured: [ReasonSentence(L10n.proseReasonNeedsPositiveMeasured, [.rule])]

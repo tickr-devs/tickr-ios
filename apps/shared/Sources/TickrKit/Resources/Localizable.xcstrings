@@ -13860,6 +13860,47 @@
         }
       }
     },
+    "kit.headline.manyWithoutStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld position has no verified stop. "
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld positions have no verified stop. "
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posición no tiene un stop verificado. "
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posiciones no tienen un stop verificado. "
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "kit.headline.noBrokerAccount" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14146,6 +14187,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "stop verificado"
+          }
+        }
+      }
+    },
+    "kit.headline.twoWithoutStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions %@ and %@ have no verified stop. "
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las posiciones %@ y %@ no tienen un stop verificado. "
           }
         }
       }
@@ -18502,6 +18560,24 @@
         }
       }
     },
+    "kit.prose.fast_mover_rules_not_recorded" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). fast_mover_rules_not_recorded",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The fast mover thresholds of that day were not recorded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se registraron los umbrales de movimientos rápidos de ese día"
+          }
+        }
+      }
+    },
     "kit.prose.fence_still_set" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). fence_still_set",
       "extractionState" : "manual",
@@ -22358,6 +22434,24 @@
         }
       }
     },
+    "kit.refusal.BEFORE_FIRST_ENTRY" : {
+      "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. BEFORE_FIRST_ENTRY",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new entries before {time}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin nuevas entradas antes de las {time}"
+          }
+        }
+      }
+    },
     "kit.refusal.BROKER_READ_STALE" : {
       "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. BROKER_READ_STALE",
       "extractionState" : "manual",
@@ -22826,6 +22920,24 @@
         }
       }
     },
+    "kit.refusal.PRICE_OUTSIDE_WINDOW.low" : {
+      "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. PRICE_OUTSIDE_WINDOW low",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask {ask} under the lowest entry price {entry_low}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask {ask} por debajo del precio mínimo de entrada {entry_low}"
+          }
+        }
+      }
+    },
     "kit.refusal.QUANTITY_BELOW_ONE" : {
       "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. QUANTITY_BELOW_ONE",
       "extractionState" : "manual",
@@ -22934,6 +23046,24 @@
         }
       }
     },
+    "kit.refusal.SPREAD_TOO_WIDE" : {
+      "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. SPREAD_TOO_WIDE",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spread {spread}%, limit {limit}%"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spread {spread}%, límite {limit}%"
+          }
+        }
+      }
+    },
     "kit.refusal.STOP_OUT_STREAK" : {
       "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. STOP_OUT_STREAK",
       "extractionState" : "manual",
@@ -22948,6 +23078,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{count} {count#stop ejecutado|stops ejecutados seguidos} hoy, límite {limit}; sin nuevas entradas hoy"
+          }
+        }
+      }
+    },
+    "kit.refusal.STRATEGY_NOT_EXTENDED" : {
+      "comment" : "A refused entry's detail (`refusal.params`), after the rule's title. STRATEGY_NOT_EXTENDED",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{strategy} may not enter outside regular hours"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{strategy} no puede entrar fuera del horario regular"
           }
         }
       }
@@ -23193,6 +23341,23 @@
         }
       }
     },
+    "kit.replay.botBy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot by %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot hasta las %@"
+          }
+        }
+      }
+    },
     "kit.replay.chooseDay" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23210,6 +23375,23 @@
         }
       }
     },
+    "kit.replay.closedTrades" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed trades"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operaciones cerradas"
+          }
+        }
+      }
+    },
     "kit.replay.done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23223,6 +23405,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Listo"
+          }
+        }
+      }
+    },
+    "kit.replay.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This day can't be replayed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este día no se puede reproducir"
           }
         }
       }
@@ -23278,6 +23477,57 @@
         }
       }
     },
+    "kit.replay.noBars" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another symbol or another day."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige otro símbolo u otro día."
+          }
+        }
+      }
+    },
+    "kit.replay.noPosition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna"
+          }
+        }
+      }
+    },
+    "kit.replay.noTradesYet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No trades yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay operaciones"
+          }
+        }
+      }
+    },
     "kit.replay.pause" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23308,6 +23558,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reproducir"
+          }
+        }
+      }
+    },
+    "kit.replay.positionAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position at %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posición a las %@"
+          }
+        }
+      }
+    },
+    "kit.replay.result" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Result"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultado"
           }
         }
       }
@@ -23363,6 +23647,23 @@
         }
       }
     },
+    "kit.replay.stopAt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stop %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stop %@"
+          }
+        }
+      }
+    },
     "kit.replay.time" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23410,6 +23711,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repetición · %@"
+          }
+        }
+      }
+    },
+    "kit.replay.tryAnother" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another day, or try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige otro día o inténtalo más tarde."
           }
         }
       }

@@ -53,9 +53,9 @@ extension StatusV1 {
     position.stop.state.isProtected || isClosing(position.symbol)
   }
 
-  /// A position nobody looks after, so every screen says it, not only the first. A stop only on its
-  /// way to the broker does not count: every purchase passes through that.
-  var lacksStop: Bool { positions.contains { !isCovered($0) && !awaitsItsStop($0) } }
+  /// The positions nobody looks after, which every screen names, not only the first. A stop only on
+  /// its way to the broker does not count: every purchase passes through that.
+  public var withoutStop: [Position] { positions.filter { !isCovered($0) && !awaitsItsStop($0) } }
 
   /// The position to warn about first: of those not looked after, the first with no stop, then
   /// one whose stop is unknown, then one whose stop waits for the broker.
@@ -119,6 +119,6 @@ extension StatusResponseV1 {
   /// A running bot holds a position without a stop: every screen says so in the headline's words.
   /// false while the bot itself is down, when `Unattended` speaks for its positions.
   public var stopAlarmEverywhere: Bool {
-    Unattended.make(self) == nil && status?.lacksStop == true
+    Unattended.make(self) == nil && status?.withoutStop.isEmpty == false
   }
 }
