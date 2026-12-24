@@ -26,12 +26,12 @@ struct DecisionsCard: View {
         }
         runs(list.strategy)
         if list.total > list.key {
-          FooterDetail(ListWords.showAll, count: list.total) {
+          FooterDetail(ListWords.showAll, sheetTitle: ChartText.allDecisions, count: list.total) {
             runs(DecisionList(decisions.decisions, everything: true).strategy)
           }
         }
       } else if let failure {
-        ReadFailureNote(ChartText.decisionsFailed, detail: failure)
+        ReadFailureNote(ChartText.decisionsFailed, detail: failure, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.fewRows, badge: true) }
       }
@@ -42,7 +42,7 @@ struct DecisionsCard: View {
   }
 
   private func runs(_ runs: [DecisionRun]) -> some View {
-    LazyVStack(alignment: .leading, spacing: Tokens.Space.s) {
+    FittedRows(count: runs.count, spacing: Tokens.Space.s) {
       ForEach(runs, id: \.self) { run in
         DecisionRow(run: run)
           .transition(.moving(from: .top, reduceMotion: reduceMotion))
@@ -73,7 +73,7 @@ private struct DecisionRow: View {
             .font(Tokens.Typography.captionMono)
             .foregroundStyle(Palette.textSecondary)
         }
-        ForEach(Array(decision.checks.enumerated()), id: \.offset) { _, check in
+        ForEach(Array(decision.checksWhyFirst.enumerated()), id: \.offset) { _, check in
           CheckLine(check: check)
         }
       }

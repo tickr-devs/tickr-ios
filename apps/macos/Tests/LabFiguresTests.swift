@@ -34,6 +34,12 @@ struct LabFiguresTests {
     #expect(test.sessions == 20)
   }
 
+  @Test("A name on two lines keeps the dot of its version after its last word")
+  func versionTitle() {
+    let name = LabFigures.versionTitle("price-action-v3", nil)
+    #expect(LabFigures.versionTitle("price-action-v3", "2") == name + "\u{00A0}· v3.2")
+  }
+
   @Test("No test from a run of another version, of one day, still running or none")
   func noActiveTest() throws {
     #expect(LabFigures.activeTest(nil) == nil)

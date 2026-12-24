@@ -15,7 +15,8 @@ public struct ChartEvent: Hashable, Sendable, Identifiable {
   public let kind: Kind
   /// Start of the candle the decision fell in.
   public let candle: Date
-  /// That candle's close, where the mark sits.
+  /// Where the mark sits: an ENTER that was filled at its entry price, any other at the close of
+  /// that candle.
   public let price: Double
 
   public var id: ChartEvent { self }
@@ -25,17 +26,19 @@ public struct ChartEvent: Hashable, Sendable, Identifiable {
   /// whose checks changed, does not start a new watch, as on the Mac's chart): a WATCH is marked
   /// where a watch starts, an ENTER where a run of the same admission starts; one candle carries
   /// at most one mark of each kind; a decision outside every candle is not marked.
-  public static func make(_ decisions: [DecisionV1], candles: [Candle]) -> [ChartEvent] {
-    make(decisions, candles: candles, drawn: candles)
+  public static func make(_ decisions: [DecisionV1], candles: [Candle], fills: [EntryFill] = []) -> [ChartEvent] {
+    make(decisions, candles: candles, drawn: candles, fills: fills)
   }
 
   /// The same marks on candles drawn back to back (`ChartSeries.gapless`): a decision is found in
   /// its real candle (`candles`) and marked at the drawn candle of the same index (`drawn`).
-  public static func make(_ decisions: [DecisionV1], candles: [Candle], drawn: [Candle]) -> [ChartEvent] {
+  /// `fills`: the symbol's entries, which give a taken ENTER its price.
+  public static func make(_ decisions: [DecisionV1], candles: [Candle], drawn: [Candle], fills: [EntryFill] = [])
+    -> [ChartEvent] {
     let strategy = decisions.filter { !$0.observer && ![.ignore, .hold, .other].contains($0.action) }
     var events: [ChartEvent] = []
     var previous: Kind?
-    for decision in strategy {
+    for (position, decision) in strategy.enumerated() {
       let kind = kind(decision)
       defer { previous = kind }
       // A WATCH, ENTER or refused ENTER right after one of its own kind continues it.
@@ -43,7 +46,8 @@ public struct ChartEvent: Hashable, Sendable, Identifiable {
         let index = candles.firstIndex(where: { $0.start <= decision.at.date && decision.at.date < $0.end }),
         drawn.indices.contains(index)
       else { continue }
-      let event = ChartEvent(kind: kind, candle: drawn[index].start, price: candles[index].close)
+      let fill = kind == .enter ? EntryFill.price(ofEnterAt: position, in: strategy, fills: fills) : nil
+      let event = ChartEvent(kind: kind, candle: drawn[index].start, price: fill ?? candles[index].close)
       if !events.contains(event) { events.append(event) }
     }
     return events

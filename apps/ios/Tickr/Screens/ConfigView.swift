@@ -68,7 +68,7 @@ struct ConfigView: View {
           }
         }
       } else if let error = model.configError {
-        ReadFailureNote(L10n.ReadFailed.config, detail: error)
+        ReadFailureNote(L10n.ReadFailed.config, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.manyLines) }
       }

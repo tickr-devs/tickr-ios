@@ -5,19 +5,9 @@ import Foundation
 // model both apps render, so the Mac and the iPhone never disagree.
 
 extension SymbolStage {
-  /// The stage's name, as the funnel names it.
+  /// The stage's name, the funnel's own (`PipelineStage.title`): one name on every screen.
   public var title: LocalizedStringResource {
-    switch self {
-    case .screeners: L10n.symbolStageScreeners
-    case .universe: L10n.symbolStageUniverse
-    case .quote: L10n.symbolStageQuote
-    case .bars: L10n.symbolStageBars
-    case .strategy: L10n.symbolStageStrategy
-    case .risk: L10n.symbolStageRisk
-    case .order: L10n.symbolStageOrder
-    case .stop: L10n.symbolStageStop
-    case .other: L10n.symbolStageOther
-    }
+    PipelineStage(rawValue: rawValue)?.title ?? L10n.symbolStageOther
   }
 
   /// Position in the pipeline: 0 for screeners, and for `other`, which has none.
@@ -134,7 +124,7 @@ public enum SymbolsBoard {
       switch filter {
       case .all: return true
       case .passed: return passed(row, stage)
-      case .droppedHere: return row.stage == stage && row.state == .dropped
+      case .droppedHere: return dropped(row, stage)
       }
     }
     return sorted(shown, by: sort)
@@ -143,6 +133,12 @@ public enum SymbolsBoard {
   /// The row went on past `stage`: it reached a later one, or it is through the last.
   public static func passed(_ row: SymbolRowV1, _ stage: SymbolStage) -> Bool {
     row.wentPast(stage) || (row.stage == stage && row.state == .passed)
+  }
+
+  /// The row got no further than `stage`, which dropped it. One that went past it earlier and was
+  /// dropped there at a later check counts as passed, as in the stages' own counts.
+  public static func dropped(_ row: SymbolRowV1, _ stage: SymbolStage) -> Bool {
+    row.stage == stage && row.state == .dropped && !row.wentPast(stage)
   }
 
   public static func sorted(_ rows: [SymbolRowV1], by sort: SymbolsSort) -> [SymbolRowV1] {
@@ -360,7 +356,7 @@ public enum SymbolsBoard {
   static let plus = "+"
 
   static func fixed(_ value: Decimal, digits: Int) -> String {
-    value.formatted(.number.precision(.fractionLength(digits)))
+    value.formatted(.number.precision(.fractionLength(digits)).locale(Wire.numberLocale))
   }
 
   static func signed(_ value: Decimal, digits: Int) -> String {

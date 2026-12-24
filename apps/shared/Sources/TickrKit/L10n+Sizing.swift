@@ -1,10 +1,10 @@
 import Foundation
 
-/// Texts of the "Last entry size" block of the Risk room card (`EntrySizing`, mockup v115).
+/// Texts of the "Last calculated size" block of the Risk room card (`EntrySizing`, mockup v115).
 extension L10n {
   /// The block's title.
   static var sizingTitle: LocalizedStringResource {
-    LocalizedStringResource("kit.sizing.title", defaultValue: "Last entry size", bundle: bundle)
+    LocalizedStringResource("kit.sizing.title", defaultValue: "Last calculated size", bundle: bundle)
   }
   /// The symbol and minute of the latest sized decision: "IQ · 10:31".
   static func sizingMeta(_ symbol: String, _ time: String) -> LocalizedStringResource {
@@ -77,11 +77,11 @@ extension L10n {
     LocalizedStringResource("kit.sizing.wouldBeSetBy",
       defaultValue: "Would be set by: \(limit) \(amount) · \(shares) sh", bundle: bundle)
   }
-  /// The Risk screens' headline of an entry: "3,521 shares".
+  /// The Risk screens' headline of a calculated size: "3,521 shares".
   static func sizingSharesLine(_ shares: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.sizing.sharesLine", defaultValue: "\(shares) shares", bundle: bundle)
   }
-  /// Where and when the entry was sized, on the Risk screens: "IQ at $0.7100 · 10:31 ET".
+  /// Where and when the size was calculated, on the Risk screens: "IQ at $0.7100 · 10:31 ET".
   static func sizingPlace(_ symbol: String, _ price: String, _ time: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.sizing.place", defaultValue: "\(symbol) at \(price) · \(time) ET", bundle: bundle)
   }
@@ -103,7 +103,7 @@ extension L10n {
   static func sizingPlainDailyRoom(_ amount: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.sizing.plain.dailyRoom", defaultValue: "Room left \(amount)", bundle: bundle)
   }
-  /// The Risk screens' caption when the planned loss sized the entry.
+  /// The Risk screens' caption when the planned loss set the size.
   static var sizingSetByPlannedLoss: LocalizedStringResource {
     LocalizedStringResource("kit.sizing.setByPlannedLoss", defaultValue: "Set by the planned loss", bundle: bundle)
   }
@@ -127,9 +127,9 @@ public enum RiskRoomText {
   public static func left(_ limit: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.riskRoom.left", defaultValue: "of \(limit) left", bundle: L10n.bundle)
   }
-  /// Today's net result, fees included.
+  /// Today's result: the closed trades and the open positions at their current price.
   public static var netResult: LocalizedStringResource {
-    LocalizedStringResource("kit.riskRoom.netResult", defaultValue: "Net day result", bundle: L10n.bundle)
+    LocalizedStringResource("kit.riskRoom.netResult", defaultValue: "Day result", bundle: L10n.bundle)
   }
   /// What open orders reserve of the daily room.
   public static var reservations: LocalizedStringResource {
@@ -139,7 +139,7 @@ public enum RiskRoomText {
   public static var positions: LocalizedStringResource {
     LocalizedStringResource("kit.riskRoom.positions", defaultValue: "Positions", bundle: L10n.bundle)
   }
-  /// The Risk room card's link to every sizing limit of the last entry, and its popover's title.
+  /// The Risk room card's link to every sizing limit of the last calculated size, and its popover's title.
   public static var limits: LocalizedStringResource {
     LocalizedStringResource("kit.riskRoom.limits", defaultValue: "Limits", bundle: L10n.bundle)
   }
@@ -171,9 +171,9 @@ extension RiskRoomText {
     guard let status, status.dailyRoomUsd == nil else { return nil }
     return unknownRoom
   }
-  /// Fences are up now: "fences: 2".
+  /// Something keeps entries out now: "blocks: 2".
   static func fences(_ count: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.riskRoom.fences", defaultValue: "fences: \(count)", bundle: L10n.bundle)
+    LocalizedStringResource("kit.riskRoom.fences", defaultValue: "blocks: \(count)", bundle: L10n.bundle)
   }
 }
 
@@ -181,7 +181,7 @@ extension RiskRoomText {
 /// than any reconciliation), then the latest reconciliation's match or mismatch; without one, no
 /// value (never read as fine), with the bot's cause.
 public struct RecordsAgreement: Equatable, Sendable {
-  /// "match", "mismatch", "fences: 2"; nil when nothing says.
+  /// "match", "mismatch", "blocks: 2"; nil when nothing says.
   public let value: String?
   /// True only on a match without fences; nil when nothing says.
   public let agrees: Bool?
@@ -189,8 +189,9 @@ public struct RecordsAgreement: Equatable, Sendable {
   public let note: String?
 
   public init(fences: [Fence], latest: FlowReconcileV1?) {
-    if !fences.isEmpty {
-      value = String(localized: RiskRoomText.fences(fences.count))
+    let blocks = fences.blocks
+    if !blocks.isEmpty {
+      value = String(localized: RiskRoomText.fences(blocks.count))
       agrees = false
       note = nil
       return

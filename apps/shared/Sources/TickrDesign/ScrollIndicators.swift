@@ -35,8 +35,8 @@ public extension View {
 
   /// `scrollEdgeHints()` for a scroll view whose position the screen also drives (a pane that
   /// goes back to the top when another tab is picked): the hints scroll through the same binding.
-  func scrollEdgeHints(position: Binding<ScrollPosition>) -> some View {
-    modifier(ScrollEdgeHints(external: position, pages: true))
+  func scrollEdgeHints(position: Binding<ScrollPosition>, strip: Bool = true) -> some View {
+    modifier(ScrollEdgeHints(external: position, pages: true, strip: strip))
   }
 
   /// `scrollEdgeHints()` with the chevron on the bottom edge over the content even on the iPhone
@@ -98,8 +98,12 @@ struct ScrollEdges: Equatable {
   /// and iPad, for a scroll view with the chevron, `pages`): while the content scrolls at all,
   /// not only while more is below. A strip that left at the end would give the content its
   /// height back, move the end and bring the strip back.
-  func showsStrip(pages: Bool, strip: Bool) -> Bool {
-    strip && pages && (above || below)
+  ///
+  /// In a sheet as tall as its content (`fits`), not at all: the strip takes height from the scroll
+  /// view, so there `above` and `below` answer to the strip itself, and one shown for a moment while
+  /// the sheet moves would keep itself there.
+  func showsStrip(pages: Bool, strip: Bool, fits: Bool = false) -> Bool {
+    strip && pages && !fits && (above || below)
   }
 }
 
@@ -123,6 +127,14 @@ enum ScrollStep: Equatable {
   var visible: CGFloat = 0
   /// The largest `shown`: the content's end at the visible area's bottom.
   var end: CGFloat = 0
+  /// The whole content's height with the top inset over it, as the sheet counts it
+  /// (`SheetFitting.content`), and the height of the scroll view with the chevron's strip under it:
+  /// neither changes when the strip comes or goes.
+  var content: CGFloat = 0
+  var room: CGFloat = 0
+
+  /// Whether the whole content fits the scroll view when no strip stands under it.
+  var fits: Bool { content <= room + Tokens.Scroll.edgeTolerance }
 
   func follow(_ geometry: ScrollGeometry) {
     follow(offset: geometry.contentOffset.y, insetTop: geometry.contentInsets.top,
@@ -133,6 +145,7 @@ enum ScrollStep: Equatable {
     shown = offset + insetTop
     visible = container
     end = content - container
+    self.content = content + insetTop
   }
 
   /// One page further down; when no more than a page is left (or a page would leave less than
@@ -161,6 +174,8 @@ struct ScrollEdgeHints: ViewModifier {
   /// The sheet height this scroll view last needed, told to the sheet again when its page shows
   /// again (back from a page pushed inside the sheet, which told the sheet its own).
   @State private var needed: CGFloat?
+  /// Whether the whole content fits this scroll view without the chevron's strip (`ScrollPage.fits`).
+  @State private var fits = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var position: Binding<ScrollPosition> { external ?? $own }
@@ -182,17 +197,7 @@ struct ScrollEdgeHints: ViewModifier {
       }
       .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { _, new in
         page.follow(new)
-      }
-      // In a sheet as tall as its content: the sheet around this scroll view, read with the
-      // scroll view's own height in one pass, and the content's height (`SheetFitting`).
-      .onGeometryChange(for: CGFloat?.self) { proxy in
-        proxy.bounds(of: .named(SheetHeight.space)).flatMap {
-          SheetHeight.chrome(sheet: $0.height, scroll: proxy.size.height)
-        }
-      } action: { chrome in
-        guard let sheet, let chrome else { return }
-        sheet.chrome = chrome
-        needed = sheet.needed
+        fits = page.fits
       }
       // The content with the top inset a sheet's own navigation bar puts over it (70 pt on a
       // 6.3-inch iPhone): the bar is not part of the sheet area the chrome is read from. The
@@ -210,9 +215,25 @@ struct ScrollEdgeHints: ViewModifier {
         }
       }
       .modifier(EdgeFade(edges: edges, motion: motion))
-      .modifier(ChevronPlace(strip: edges.showsStrip(pages: pages, strip: strip)) {
+      .modifier(ChevronPlace(strip: edges.showsStrip(pages: pages, strip: strip, fits: sheet != nil && fits)) {
         if pages { chevronSlot }
       })
+      // In a sheet as tall as its content: the sheet around this scroll view, read with the
+      // scroll view's own height in one pass (`SheetFitting`). Read outside the chevron's strip:
+      // with the strip counted as chrome the sheet grew by it, the content then fitted, the strip
+      // left, the sheet shrank, the content ran over for a moment and the strip came back, so an
+      // open sheet jumped between two heights without end.
+      .onGeometryChange(for: SheetRoom.self) { proxy in
+        SheetRoom(scroll: proxy.size.height, sheet: proxy.bounds(of: .named(SheetHeight.space))?.height)
+      } action: { room in
+        page.room = room.scroll
+        fits = page.fits
+        guard let sheet, let height = room.sheet,
+          let chrome = SheetHeight.chrome(sheet: height, scroll: room.scroll)
+        else { return }
+        sheet.chrome = chrome
+        needed = sheet.needed
+      }
   }
 
   /// The chevron while more is below, fading in and out. Only the chevron animates when the end
@@ -241,10 +262,11 @@ struct ScrollEdgeHints: ViewModifier {
         .font(Tokens.Scroll.chevronFont)
         .foregroundStyle(Palette.textTertiary)
         .frame(width: Tokens.Scroll.capsuleWidth, height: Tokens.Scroll.capsuleHeight)
-        .background(Palette.surface, in: Capsule())
+        // The capsule casts the shadow: on the whole label the arrow would cast one too.
+        .background(Capsule().fill(Palette.surface)
+          .shadow(color: Palette.shadow.opacity(Tokens.Opacity.faint), radius: Tokens.Size.shadowRadius,
+            y: Tokens.Space.xxs))
         .overlay(Capsule().strokeBorder(Palette.separatorStrong, lineWidth: Tokens.Stroke.thin))
-        .shadow(color: Palette.shadow.opacity(Tokens.Opacity.faint), radius: Tokens.Size.shadowRadius,
-          y: Tokens.Space.xxs)
         .contentShape(Capsule())
     }
     .buttonStyle(.plain)

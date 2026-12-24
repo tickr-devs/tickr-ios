@@ -38,7 +38,7 @@ jobs:
         run: echo "XCODE_ID=$(xcodebuild -version | head -1 | tr ' ' '-')" >> "$GITHUB_ENV"
       # Restore only: main's macos-app runs save the cache (debug builds with the tests). This job
       # builds less (the app product alone), so saving from here under the same key would replace
-      # the cache pull requests restore with a poorer one.
+      # the cache the merge queue restores with a poorer one.
       - name: Restore SwiftPM builds
         uses: actions/cache/restore@v6
         with:

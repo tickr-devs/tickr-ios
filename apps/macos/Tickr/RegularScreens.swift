@@ -21,6 +21,8 @@ public struct RegularScreens: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   /// The width the screens get, which decides whether the sidebar may sit beside them.
   @State private var width: CGFloat = 0
+  /// The width of an iPad window's own buttons in its top leading corner (zero without them).
+  @State private var windowButtonsWidth: CGFloat = .zero
   /// Whether this model is reading the bot now (`active`); never started twice.
   @State private var polling = false
 
@@ -28,6 +30,10 @@ public struct RegularScreens: View {
   /// The shown section, kept by the app across its layouts: folding a Duo or narrowing an iPad
   /// window and back shows the same screen.
   @Binding var section: AppSection
+  /// The shown day (nil: today), kept by the app across its layouts like the section.
+  @Binding var day: WireDate?
+  /// The Chart fills the whole screen, without the sidebar and the bar.
+  @Binding var fullChart: Bool
   /// Settings key of the Chart screen's symbol, for the iOS app to carry the shown symbol between
   /// its layouts.
   public static let chartSymbolKey = ChartView.Keys.symbol
@@ -40,25 +46,30 @@ public struct RegularScreens: View {
   let opening: (flying: Bool, landed: Bool)
   /// Where the Overview's wordmark stands on screen, for the opening to land on.
   let markMoved: (CGPoint) -> Void
-  let ownerCheck: @MainActor (OperatorCommand?, String) async -> Bool
+  let ownerCheck: (name: String, ask: @MainActor (String) async -> Bool)
   let settings: @MainActor () -> Void
 
   /// - Parameters:
   ///   - endpoint: the iPad's connection: where to read and send, with its token.
   ///   - section: the shown section, shared with the iPhone screens' tab.
+  ///   - day: the shown day, shared with the iPhone screens' day; nil is today.
+  ///   - fullChart: whether the Chart fills the whole screen; the app opens it on a turn.
   ///   - active: the scene is in front and this layout is the one shown.
   ///   - opening: whether the launch's wordmark flies, and whether it has landed.
   ///   - markMoved: told where the Overview's wordmark stands, while the opening may land on it.
-  ///   - ownerCheck: Face ID or the passcode before a command (`AppModel.ownerCheck`).
+  ///   - ownerCheck: Face ID or the passcode, as a card names it and the check (`AppModel.protect`).
   ///   - settings: opens the iPad's settings.
   public init(
-    endpoint: APIClient.Endpoint, section: Binding<AppSection>, active: Bool,
+    endpoint: APIClient.Endpoint, section: Binding<AppSection>, day: Binding<WireDate?>,
+    fullChart: Binding<Bool>, active: Bool,
     opening: (flying: Bool, landed: Bool), markMoved: @escaping (CGPoint) -> Void,
-    ownerCheck: @escaping @MainActor (OperatorCommand?, String) async -> Bool,
+    ownerCheck: (name: String, ask: @MainActor (String) async -> Bool),
     settings: @escaping @MainActor () -> Void
   ) {
     self.endpoint = endpoint
     _section = section
+    _day = day
+    _fullChart = fullChart
     self.active = active
     self.opening = opening
     self.markMoved = markMoved
@@ -76,6 +87,8 @@ public struct RegularScreens: View {
         .navigationTitle(Text(model.section.title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { RegularToolbar(settings: settings) }
+        .environment(\.fullChart, $fullChart)
+        .environment(\.windowButtonsWidth, windowButtonsWidth)
         .environment(\.openAppSettings, OpenAppSettingsAction(run: settings))
     }
     .modifier(SidebarOverScreen(over: !roomy))
@@ -87,12 +100,20 @@ public struct RegularScreens: View {
     // portrait or in Split View), the sidebar starts closed and its button opens it: open beside
     // the screen, it cut the Chart's rail at 951 points.
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-    .onChange(of: roomy) { _, room in columns = room ? .automatic : .detailOnly }
+    // Read on the whole window: `containerCornerOffset` finds no corner from inside the screens'
+    // scroll view. Only an iPad's window has buttons there: the unfolded Duo reports its screen's
+    // round corner.
+    .onGeometryChange(for: CGFloat.self) { $0.containerCornerInsets.topLeading.width } action: { corner in
+      windowButtonsWidth = UIDevice.current.userInterfaceIdiom == .pad ? corner : .zero
+    }
+    // The whole-screen chart has no sidebar; it comes back as it stood by the width.
+    .onChange(of: roomy && !fullChart) { _, room in columns = room ? .automatic : .detailOnly }
     .onChange(of: section, initial: true) { _, new in
       if model.section != new { model.section = new }
     }
     .onChange(of: model.section) { _, new in
       if section != new { section = new }
+      if new != .chart { fullChart = false }
     }
     .botCommandQuestions(in: .window)
     .hintHost()
@@ -107,8 +128,15 @@ public struct RegularScreens: View {
     .onChange(of: model.overviewMarkCentre, initial: true) { _, centre in
       if let centre { markMoved(centre) }
     }
-    .onAppear { model.ownerCheck = ownerCheck }
+    .onAppear { model.protect(name: ownerCheck.name, ask: ownerCheck.ask) }
     .onChange(of: endpoint, initial: true) { _, new in model.connect(to: new) }
+    // After the connection: a new one starts on today.
+    .onChange(of: day, initial: true) { _, new in
+      if model.selectedDay != new { model.selectedDay = new }
+    }
+    .onChange(of: model.selectedDay) { _, new in
+      if day != new { day = new }
+    }
     .onChange(of: active, initial: true) { _, on in poll(on) }
     .onDisappear { poll(false) }
   }
@@ -169,13 +197,13 @@ private struct RegularToolbar: ToolbarContent {
 /// is shown, and off on the demo day, which has no other day.
 private struct DayCalendarButton: View {
   @Environment(AppModel.self) private var model
-  @State private var open = false
+  @State private var places = Container.shared.openPlaces()
 
   /// SF Symbol of the calendar.
   static let calendarSymbol = "calendar"
 
   var body: some View {
-    Button { open = true } label: {
+    Button { open.wrappedValue = true } label: {
       Label { Text(L10n.Toolbar.pickDayHelp) } icon: { Image(systemName: Self.calendarSymbol) }
     }
     .tint(model.isLive ? Palette.textTertiary : Palette.highlightText)
@@ -183,11 +211,19 @@ private struct DayCalendarButton: View {
     .accessibilityValue(Text(verbatim: DayText.day(model.isLive ? model.today : model.shownDay)))
     // Under the bar item, its arrow on the popover's top edge pointing up at the button (with the
     // arrow at the bottom the popover had to stand above the bar and was laid over the button).
-    .popover(isPresented: $open, arrowEdge: .top) {
-      TradingDaysPopover { open = false }
+    .popover(isPresented: open, arrowEdge: .top) {
+      TradingDaysPopover { open.wrappedValue = false }
         .presentationCompactAdaptation(.popover)
+        .onAppear { places.calendarIs(up: true, in: .wide) }
+        .onDisappear { places.calendarIs(up: false, in: .wide) }
     }
     .tourTarget(.daySwitch)
+  }
+
+  /// Leaving the Mac screens takes the popover away without closing the calendar: the iPhone screens
+  /// then show theirs (`OpenPlaces`).
+  private var open: Binding<Bool> {
+    Binding(get: { places.showsCalendar(.wide) }, set: { places.setCalendar($0, from: .wide) })
   }
 }
 #endif

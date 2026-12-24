@@ -44,17 +44,21 @@ struct LabView: View {
       .padding(Tokens.Space.l)
     }
     .scrollEdgeHints()
+    // The replay's lists of versions have a search; only the explained symbol is typed here.
+    .keepsSizeUnderKeyboard(typing: typingSymbol)
     // Session times for the chart's axis, and the reconcile clock other screens read.
     .task(id: model.endpoint) { await model.followJobs() }
   }
 
   @Environment(AppModel.self) private var model
+  /// The Explain card's symbol field has the keyboard.
+  @FocusState private var typingSymbol: Bool
 
   private var active: some View { ActiveVersionCard().gridColumn().rise(step: Order.active.rawValue) }
   private var versions: some View { VersionsCard().gridColumn().rise(step: Order.versions.rawValue) }
   private var replay: some View { ReplayCard().gridColumn().rise(step: Order.replay.rawValue) }
   private var refusals: some View { RefusalsCard().gridColumn().rise(step: Order.refusals.rawValue) }
-  private var explain: some View { ExplainCard().gridColumn().rise(step: Order.explain.rawValue) }
+  private var explain: some View { ExplainCard(typing: $typingSymbol).gridColumn().rise(step: Order.explain.rawValue) }
 }
 
 /// Every model version the bot knows, as the board's rows: the active one that trades and the
@@ -90,15 +94,10 @@ private struct VersionsCard: View {
   /// One version's row under a hairline, its role's `Badge` at the end.
   private func row(name: String, version: String?, tag: Badge) -> some View {
     HStack(spacing: Tokens.Space.s) {
-      HStack(spacing: 0) {
-        Text(verbatim: StrategyName.title(name))
-        if let version {
-          Text(L10n.Lab.versionSuffix(StrategyName.version(name, version)))
-        }
-      }
-      .font(Tokens.Typography.calloutMono.bold())
-      .foregroundStyle(Palette.textPrimary)
-      .fixedSize(horizontal: false, vertical: true)
+      Text(verbatim: LabFigures.versionTitle(name, version))
+        .font(Tokens.Typography.calloutMono.bold())
+        .foregroundStyle(Palette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: Tokens.Space.s)
       tag
     }
@@ -137,7 +136,7 @@ private struct RefusalsCard: View {
             row(count, share: Double(count.count) / most, color: Self.colors[index % Self.colors.count], step: index)
           }
         } else if let error = model.skippedError {
-          ReadFailureNote(L10n.Trades.notTakenUnavailable, detail: error)
+          ReadFailureNote(L10n.Trades.notTakenUnavailable, detail: error, standsAlone: true)
         } else {
           Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.rows) }
         }
@@ -168,7 +167,7 @@ private struct RefusalsCard: View {
 
   private func row(_ count: RefusalCount, share: Double, color: Color, step: Int) -> some View {
     HStack(spacing: Tokens.Space.s) {
-      title(count.cause)
+      Text(verbatim: title(count.cause))
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textSecondary)
         .frame(width: Self.labelWidth, alignment: .leading)
@@ -189,20 +188,20 @@ private struct RefusalsCard: View {
         .foregroundStyle(Palette.textPrimary)
         .frame(width: Self.countWidth, alignment: .trailing)
     }
-    .tip(help(count.cause))
+    .plainTip(help(count.cause))
     .accessibilityElement(children: .combine)
   }
 
-  private func title(_ cause: RefusalCause?) -> Text {
-    if let code = cause?.known { return Text(L10n.Cause.title(code)) }
-    if let cause { return cause.hasCode ? Text(L10n.Cause.other) : Text(verbatim: cause.code) }
-    return Text(L10n.Lab.noCause)
+  private func title(_ cause: RefusalCause?) -> String {
+    if let code = cause?.known { return String(localized: L10n.Cause.title(code)) }
+    if let cause { return cause.hasCode ? String(localized: L10n.Cause.other) : cause.code }
+    return String(localized: L10n.Lab.noCause)
   }
 
   /// The tooltip: the bot's detail of the first refusal with this cause, else the title.
-  private func help(_ cause: RefusalCause?) -> Text {
+  private func help(_ cause: RefusalCause?) -> String {
     guard let cause, cause.hasCode, !cause.detail.isEmpty else { return title(cause) }
-    return Text(verbatim: cause.readable(time: Format.marketMinute))
+    return cause.readable(time: Format.marketMinute)
   }
 }
 
@@ -301,17 +300,20 @@ private struct ReplayCard: View {
   /// document (never found out by a refused start).
   private var waitsUntil: Date? { replay?.waitsUntil(now: model.botNow) }
 
-  /// Why the button rests: "Available after 16:00 ET · in 1:12:03", counting down; the parts
-  /// wrap whole in a narrow card.
+  /// Why the button rests: "Available after 16:00 ET · in 1:12:03", counting down; in a narrow card
+  /// the countdown stands on its own line, without the dot.
   private func availability(_ until: Date) -> some View {
     Label {
-      ChipFlow {
-        Text(L10n.Lab.replayAvailableAfter(Format.marketMinute(until)))
+      ViewThatFits(in: .horizontal) {
         HStack(spacing: Tokens.Space.xs) {
+          Text(L10n.Lab.replayAvailableAfter(Format.marketMinute(until)))
           Text(verbatim: Format.itemSeparator)
-          Text(L10n.Lab.replayAvailableIn)
-          Text(timerInterval: Date.now...Date.now.addingTimeInterval(until.timeIntervalSince(model.botNow)))
-            .monospacedDigit()
+          countdown(until)
+        }
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          Text(L10n.Lab.replayAvailableAfter(Format.marketMinute(until)))
+            .fixedSize(horizontal: false, vertical: true)
+          countdown(until)
         }
       }
     } icon: {
@@ -320,6 +322,14 @@ private struct ReplayCard: View {
     .font(Tokens.Typography.caption)
     .foregroundStyle(Palette.textSecondary)
     .accessibilityElement(children: .combine)
+  }
+
+  private func countdown(_ until: Date) -> some View {
+    HStack(spacing: Tokens.Space.xs) {
+      Text(L10n.Lab.replayAvailableIn)
+      Text(timerInterval: Date.now...Date.now.addingTimeInterval(until.timeIntervalSince(model.botNow)))
+        .monospacedDigit()
+    }
   }
 
   /// "Run again" once a replay has a result, else what the next run does.
@@ -382,6 +392,9 @@ private struct ReplayCard: View {
         .accessibilityLabel(Text(L10n.Lab.replayDay))
         .popover(isPresented: choosingBinding(.day)) {
           calendar(days)
+            #if os(iOS)
+            .presentationSurface()
+            #endif
             .presentationCompactAdaptation(.popover)
         }
       } else if oneDay {
@@ -415,13 +428,15 @@ private struct ReplayCard: View {
   /// them, as the toolbar's day popover): every replay day can be picked whether or not GET /days
   /// has read it, and a day recorded there shows its result.
   private func calendar(_ pool: [WireDate]) -> some View {
-    TradingDayPicker(days: model.days, today: model.today, shown: chosenDay ?? pool[0], next: nil,
-      swipeFirst: TradingDaysPopover.swipeFirst, only: Set(pool)) { picked in
-      choosing = nil
-      if let picked, pool.contains(picked) { day = picked }
+    ScrollsWhenTall {
+      TradingDayPicker(days: model.days, today: model.today, shown: chosenDay ?? pool[0], next: nil,
+        swipeFirst: TradingDaysPopover.swipeFirst, only: Set(pool)) { picked in
+        choosing = nil
+        if let picked, pool.contains(picked) { day = picked }
+      }
+      .padding(Tokens.Space.l)
+      .frame(width: TradingDaysPopover.width)
     }
-    .padding(Tokens.Space.l)
-    .frame(width: TradingDaysPopover.width)
   }
 
   private func item(_ folder: String) -> LabVersionV1? {
@@ -477,7 +492,7 @@ private struct ReplayCard: View {
         EmptyState(L10n.Lab.replayIdle)
       }
     } else if let error = model.labReplayError {
-      ReadFailureNote(L10n.ReadFailed.replay, detail: error)
+      ReadFailureNote(L10n.ReadFailed.replay, detail: error, standsAlone: true)
     }
   }
 
@@ -623,6 +638,7 @@ private struct ReplayCard: View {
 /// shown day, the decision big, then check by check, from the decisions the bot recorded
 /// (GET /decisions). Opens on the day's latest traded symbol.
 private struct ExplainCard: View {
+  let typing: FocusState<Bool>.Binding
   @Environment(AppModel.self) private var model
   @State private var symbol = ""
   @State private var explain = ExplainModel()
@@ -663,6 +679,7 @@ private struct ExplainCard: View {
           .textFieldStyle(.roundedBorder)
           .font(Tokens.Typography.calloutMono.bold())
           .frame(width: Self.fieldWidth)
+          .focused(typing)
           .onSubmit { load() }
           Button {
             load()
@@ -693,7 +710,7 @@ private struct ExplainCard: View {
 
   @ViewBuilder private var content: some View {
     if let error {
-      ReadFailureNote(L10n.ReadFailed.explain, detail: error)
+      ReadFailureNote(L10n.ReadFailed.explain, detail: error, standsAlone: true)
     } else if let decision {
       headline(decision)
       // Every check, at the card's own height (the strategy's fixed set of checks, not a list
@@ -773,7 +790,7 @@ private struct ExplainCard: View {
         .font(Tokens.Typography.annotation)
         .foregroundStyle(Palette.textQuaternary)
     }
-    .tip(check.note.isEmpty ? Text(verbatim: ApiText.rule(check.rule)) : Text(verbatim: check.note))
+    .plainTip(check.note.isEmpty ? ApiText.rule(check.rule) : check.note)
     .accessibilityElement(children: .combine)
     .accessibilityValue(Text(check.passed ? L10n.Chart.checkPassed : L10n.Chart.checkFailed))
   }

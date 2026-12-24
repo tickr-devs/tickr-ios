@@ -1,8 +1,9 @@
+import CoreGraphics
 import FactoryTesting
 import Foundation
 import Synchronization
 import Testing
-import TickrDesign
+@testable import TickrDesign
 import TickrKit
 @testable import TickrScreens
 
@@ -17,6 +18,20 @@ final class CountingDialer: LiveDialer, Sendable {
     requests.withLock { $0.append(request) }
     return LostWire()
   }
+}
+
+/// A device clock a test moves on by hand.
+final class MovingClock: Sendable {
+  /// A step the bot's clock takes notice of, inside the window its stamps count in, in seconds.
+  static let step = BotClock.windowSeconds / 2
+
+  private let time: Mutex<Date>
+
+  init(_ start: Date) { time = Mutex(start) }
+
+  var now: Date { time.withLock { $0 } }
+
+  func advance(_ seconds: TimeInterval) { time.withLock { $0 += seconds } }
 }
 
 /// A wire whose link is already lost.
@@ -102,28 +117,82 @@ final class RouteProtocol: URLProtocol {
   override func stopLoading() {}
 }
 
-/// Answers through `session`, every answer of `host` after `seconds`: a slow server.
+/// Holds a test server's answers back until the test lets them go: a slow server by the test's word,
+/// not by a clock that a busy machine outruns. A held answer waits also after its read was cancelled,
+/// as a real server's would.
+final class AnswerGate: Sendable {
+  private struct State {
+    var held: Bool
+    var waiting: [CheckedContinuation<Void, Never>] = []
+  }
+
+  private let state: Mutex<State>
+
+  init(held: Bool = true) { state = Mutex(State(held: held)) }
+
+  /// An answer goes out here: at once, or when `release()` lets it go.
+  func pass() async {
+    await withCheckedContinuation { answer in
+      let waits = state.withLock { state in
+        if state.held { state.waiting.append(answer) }
+        return state.held
+      }
+      if !waits { answer.resume() }
+    }
+  }
+
+  /// How long `reached()` waits for a read that never comes: it only bounds a failure, so it is far
+  /// longer than any machine needs for one that does.
+  static let patience: Duration = .seconds(60)
+
+  /// Returns once a read waits here; a read that never comes fails the test by name.
+  func reached(sourceLocation: SourceLocation = #_sourceLocation) async {
+    let deadline = ContinuousClock.now.advanced(by: Self.patience)
+    while state.withLock({ $0.waiting.isEmpty }) {
+      guard ContinuousClock.now < deadline else {
+        Issue.record("no read reached the gate", sourceLocation: sourceLocation)
+        return
+      }
+      await Task.yield()
+    }
+  }
+
+  /// Answers wait from now on.
+  func hold() { state.withLock { $0.held = true } }
+
+  /// The held answers go out, and later ones at once.
+  func release() {
+    let waiting = state.withLock { state in
+      defer { state.waiting = [] }
+      state.held = false
+      return state.waiting
+    }
+    for answer in waiting { answer.resume() }
+  }
+}
+
+/// Answers through `session`, every answer of `host` once `gate` lets it go: a slow server.
 struct SlowHost: APITransport {
   let host: String
-  let seconds: Double
+  let gate: AnswerGate
   let session: URLSession
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
-    if request.url?.host() == host { try await Task.sleep(for: .seconds(seconds)) }
+    if request.url?.host() == host { await gate.pass() }
     return try await session.data(for: request)
   }
 }
 
-/// Answers through `session`, every read of an older chart page (GET /chart with `before`) after
-/// `seconds`: a slow page while the chart goes on.
+/// Answers through `session`, every read of an older chart page (GET /chart with `before`) once
+/// `gate` lets it go: a slow page while the chart goes on.
 struct SlowOlderPages: APITransport {
-  let seconds: Double
+  let gate: AnswerGate
   let session: URLSession
 
   func response(to request: URLRequest) async throws -> (Data, URLResponse) {
     let older = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?.queryItems?
       .contains { $0.name == "before" } ?? false
-    if older { try await Task.sleep(for: .seconds(seconds)) }
+    if older { await gate.pass() }
     return try await session.data(for: request)
   }
 }
@@ -153,12 +222,24 @@ struct AppModelTests {
     return try JSONSerialization.data(withJSONObject: chart)
   }
 
-  /// The status fixture with the bot in `state`.
-  static func status(botState state: String, stale: Bool = false) throws -> Data {
+  /// Another bot's address: nothing is asked of it.
+  static let elsewhere = URL(string: "http://127.0.0.1:1") ?? APIClient.defaultBaseURL
+
+  /// The status fixture with the bot in `state`; with `answering`, the outcome of that command.
+  static func status(
+    botState state: String, stale: Bool = false, answering id: String? = nil, outcome: CommandOutcome = .done,
+    edit: (inout [String: Any]) -> Void = { _ in }
+  ) throws -> Data {
     let data = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.json"))
     var response = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     var status = try #require(response["status"] as? [String: Any])
     status["bot_state"] = state
+    if let id {
+      status["recent_commands"] = [["command_id": id, "kind": "entry-stop-on", "requested_at": "2026-11-16T15:00:01.000Z",
+        "processed_at": "2026-11-16T15:00:02.000Z", "outcome": outcome.rawValue, "cause": NSNull(),
+        "cause_codes": [Any]()] as [String: Any]]
+    }
+    edit(&status)
     response["status"] = status
     response["stale"] = stale
     return try JSONSerialization.data(withJSONObject: response)
@@ -275,19 +356,21 @@ struct AppModelTests {
   func lateBrokerAccountsAreDropped() async throws {
     let list = try Data(contentsOf: fixturesDir.appendingPathComponent("broker-accounts-v1.json"))
     RouteProtocol.routes.withLock { $0.byHost[Self.slowHost] = [Self.brokerAccountsPath: list] }
+    let gate = AnswerGate()
     Container.shared.apiClient.register { endpoint in
       APIClient(baseURL: endpoint.baseURL, token: endpoint.token,
-        transport: SlowHost(host: Self.slowHost, seconds: Self.slowAnswerSeconds, session: RouteProtocol.session()))
+        transport: SlowHost(host: Self.slowHost, gate: gate, session: RouteProtocol.session()))
     }
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     let late = Task { await model.refreshBrokerAccounts() }
-    try await Task.sleep(for: .seconds(Self.slowAnswerSeconds / 2))
+    await gate.reached()
     model.connect(to: try #require(URL(string: "http://localhost:8766")))
+    gate.release()
     await late.value
     #expect(model.brokerAccounts == nil, "the old server's list replaced the new one's")
   }
 
-  @Test("The broker account's hold card is ready, then done once its choice is queued; another account's stays ready")
+  @Test("The broker account's hold card waits for the bot once its choice is queued; another account's stays ready")
   func chooseAccountPhase() async throws {
     RouteProtocol.routes.withLock { $0.bodies["/commands/choose-account"] = try? Data(contentsOf:
       fixturesDir.appendingPathComponent("command-accepted-v1.json")) }
@@ -297,7 +380,7 @@ struct AppModelTests {
     #expect(model.phase(of: chosen) == .ready)
     await model.send(chosen, title: "Choose")
     #expect(Self.sentCount() == 1)
-    #expect(model.phase(of: chosen) == .done)
+    #expect(model.phase(of: chosen) == .loading)
     #expect(model.phase(of: .chooseAccount("handle-b")) == .ready)
   }
 
@@ -313,6 +396,21 @@ struct AppModelTests {
     let served = try WireTime("2026-11-16T15:00:02.123Z").date
     #expect(abs(model.botNow.timeIntervalSince(served)) < 1)
     #expect(model.isLive)
+  }
+
+  @Test("While the tour runs the bot's clock stands with the moment it serves")
+  func tourHoldsTheBotClock() async throws {
+    let clock = MovingClock(try WireTime("2026-11-16T15:00:00.000Z").date)
+    Container.shared.now.register { { clock.now } }
+    let tour = Tour(enabled: false)
+    Container.shared.tour.register { tour }
+    tour.replay()
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    let held = model.botNow
+    clock.advance(MovingClock.step)
+    await model.refreshStatus()
+    #expect(abs(model.botNow.timeIntervalSince(held)) < 1)
   }
 
   @Test("The session strip's stripes drift only while the bot runs with live, fresh status")
@@ -418,7 +516,79 @@ struct AppModelTests {
       RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
       await model.refreshStatus()
       #expect(model.unattendedPositions == expected, "\(state), stale \(stale)")
+      let stands = expected.map { $0.reason != .unknown } ?? false
+      #expect(model.pricesStand == stands, "\(state), stale \(stale)")
     }
+  }
+
+  @Test("The alarm above a section: nobody watching comes first, and Overview says a missing stop itself")
+  func screenAlarm() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    let read = { (state: String, stop: String) in
+      let body = try Self.status(botState: state) { status in
+        guard var positions = status["positions"] as? [[String: Any]] else { return }
+        positions[0]["stop"] = (positions[0]["stop"] as? [String: Any] ?? [:]).merging(["state": stop]) { $1 }
+        status["positions"] = positions
+      }
+      RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
+      await model.refreshStatus()
+    }
+    try await read("running", "missing")
+    #expect(model.screenAlarm == nil)
+    model.section = .risk
+    #expect(model.screenAlarm == .missingStop)
+    try await read("running", "verified")
+    #expect(model.screenAlarm == nil)
+    let stopped = Unattended(reason: .stopped, count: 1)
+    try await read("stopped", "missing")
+    #expect(model.screenAlarm == .unattended(stopped))
+    model.section = .overview
+    #expect(model.screenAlarm == nil, "its own panel says it")
+    model.section = .risk
+    try await read("running", "missing")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
+    for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
+    #expect(model.screenAlarm == nil, "the connection banner speaks")
+  }
+
+  @Test("A command sent in one layout is answered in the other: a Duo folded meanwhile loses no outcome",
+    arguments: [CommandOutcome.done, .refused])
+  func outcomeReachesTheOtherLayout(outcome: CommandOutcome) async throws {
+    let accepted = try Data(contentsOf: fixturesDir.appendingPathComponent("command-accepted-v1.json"))
+    RouteProtocol.routes.withLock { $0.bodies["/commands/entry-stop"] = accepted }
+    let before = AppModel(baseURL: APIClient.defaultBaseURL)
+    await before.refreshStatus()
+    await before.send(.entryStop(on: true), title: "Pause entries")
+    let id = try JSONDecoder().decode(CommandAcceptedV1.self, from: accepted).command.commandId
+    let answered = try Self.status(botState: "running", answering: id, outcome: outcome)
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = answered }
+    // The other layout's model joins the same bot, and reads its first status after the outcome.
+    let after = AppModel(baseURL: Self.elsewhere)
+    after.connect(to: APIClient.defaultBaseURL)
+    await after.refreshStatus()
+    #expect(after.toast?.id == id && after.toast?.outcome == outcome && after.toast?.title == "Pause entries")
+    await before.refreshStatus()
+    #expect(before.toast?.outcome == nil, "said once")
+  }
+
+  @Test("A silent bot's commands are called off under cards that rest, not under a Start that works")
+  func commandsCalledOff() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    #expect(!model.saysCommandsAreOff, "a bot that is heard")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = try? Self.status(botState: "running", stale: true) }
+    await model.refreshStatus()
+    #expect(model.response?.silent == true)
+    #expect(model.botCards == .start)
+    #expect(!model.saysCommandsAreOff, "Start is offered and works")
+    // A stop on its way keeps the cards of a running bot, which rest.
+    model.desk.asking = .command(.stopBot)
+    #expect(model.botCards == .entriesAndStop)
+    #expect(model.saysCommandsAreOff)
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
+    for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
+    #expect(model.fetchError != nil)
+    #expect(!model.saysCommandsAreOff, "the connection banner says it")
   }
 
   @Test("Each command send carries its own idempotency key")
@@ -461,6 +631,21 @@ struct AppModelTests {
     await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
     keys = RouteProtocol.routes.withLock { $0.idempotencyKeys }.compactMap { $0 }
     #expect(keys.count == 3 && Set(keys).count == 2)
+  }
+
+  @Test("A lost send's key outlives the other layout's first join: the next press there is no new command")
+  func lostKeyReachesTheOtherLayout() async throws {
+    // No receipt either: the send stays unknown while the other layout's model joins and reads.
+    RouteProtocol.routes.withLock { $0.failing = ["/commands/flatten", "/commands/receipt"] }
+    let before = AppModel(baseURL: APIClient.defaultBaseURL)
+    await before.refreshStatus()
+    await before.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
+    let after = AppModel(baseURL: Self.elsewhere)
+    after.connect(to: APIClient.defaultBaseURL)
+    await after.refreshStatus()
+    await after.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
+    let keys = RouteProtocol.routes.withLock { $0.idempotencyKeys }.compactMap { $0 }
+    #expect(keys.count == 2 && Set(keys).count == 1)
   }
 
   @Test("A receipt that says not queued drops the key and says so")
@@ -566,21 +751,22 @@ struct AppModelTests {
   func lateAnswerFromTheOldServerIsDropped() async throws {
     let stale = try Self.status(botState: "running", stale: true)
     RouteProtocol.routes.withLock { $0.byHost[Self.slowHost] = ["/status": stale] }
+    let gate = AnswerGate()
     Container.shared.apiClient.register { endpoint in
       APIClient(baseURL: endpoint.baseURL, token: endpoint.token,
-        transport: SlowHost(host: Self.slowHost, seconds: Self.slowAnswerSeconds, session: RouteProtocol.session()))
+        transport: SlowHost(host: Self.slowHost, gate: gate, session: RouteProtocol.session()))
     }
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     let late = Task { await model.refreshStatus() }
-    try await Task.sleep(for: .seconds(Self.slowAnswerSeconds / 2))
+    await gate.reached()
     model.connect(to: try #require(URL(string: "http://localhost:8766")))
+    gate.release()
     #expect(await late.value == false)
     #expect(model.response?.stale != true, "the old server's stale status replaced the new one's")
   }
 
-  /// The old server of the switch test, and how long its answers take, in seconds.
+  /// The old server of the switch tests.
   static let slowHost = "127.0.0.1"
-  static let slowAnswerSeconds = 0.4
 
   /// Commands sent so far (each POST carries one idempotency key).
   static func sentCount() -> Int { RouteProtocol.routes.withLock { $0.idempotencyKeys.count } }
@@ -634,7 +820,6 @@ struct AppModelTests {
     model.press(.stopBot, in: .window)
     let question = try #require(model.confirming)
     #expect(question.stop == .choose(symbols: ["ABCD", "EFGH"]))
-    #expect(StopChoice.title(question.stop) == String(localized: StopText.chooseTitle(2)))
     #expect(model.accept(question) == nil, "a choice without an answer sends nothing")
     #expect(model.confirming == question, "and stays open")
     model.withdraw(question)
@@ -767,7 +952,8 @@ struct AppModelTests {
     await model.refreshStatus()
     #expect(model.canStartBot && !model.canStopBot)
     await model.startBot()
-    #expect(model.botStart == .accepted(stopCleared: true))
+    #expect(model.startCard.phase == .loading, "accepted is not started: the bot has not said it runs")
+    #expect(!model.canStartBot, "a start on its way is not asked again")
     #expect(RouteProtocol.routes.withLock { $0.idempotencyKeys }.count == 1)
   }
 
@@ -917,17 +1103,19 @@ struct AppModelTests {
   @Test("An older page whose paging moved during its read is dropped")
   func olderPageAfterThePagingMoved() async throws {
     let chart = try await pagedChart()
+    let gate = AnswerGate()
     Container.shared.apiClient.register { endpoint in
       APIClient(baseURL: endpoint.baseURL, token: endpoint.token,
-        transport: SlowOlderPages(seconds: Self.slowAnswerSeconds, session: RouteProtocol.session()))
+        transport: SlowOlderPages(gate: gate, session: RouteProtocol.session()))
     }
     let moved = try Self.rangePage(Self.newestStarts, before: nil, nextBefore: Self.olderBefore)
     let late = Task { await chart.loadOlder(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays) }
-    try await Task.sleep(for: .seconds(Self.slowAnswerSeconds / 2))
+    await gate.reached()
     RouteProtocol.routes.withLock { $0.bodies["/chart"] = moved }
     await chart.loadRange(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays)
     let shown = chart.rangeChart
     #expect(shown?.nextBefore == (try WireDate(Self.olderBefore)))
+    gate.release()
     await late.value
     #expect(chart.rangeChart == shown, "a page for the old paging went in front")
   }
@@ -939,6 +1127,7 @@ struct AppModelTests {
     #expect(chart.plot(timeframe: .m1) == nil)
     await chart.load(endpoint: APIClient.Endpoint(baseURL: APIClient.defaultBaseURL), symbol: "ABCD", day: day)
     let first = try #require(chart.plot(timeframe: .m1))
+    #expect(chart.holds("ABCD") && !chart.holds("WXYZ"), "one symbol's candles under another's name")
     #expect(chart.plot(timeframe: .m1)?.revision == first.revision)
     await chart.load(endpoint: APIClient.Endpoint(baseURL: APIClient.defaultBaseURL), symbol: "ABCD", day: day)
     #expect(chart.revision == first.revision, "the same bars read again must not redraw the chart")
@@ -963,6 +1152,23 @@ struct AppModelTests {
     // A recorded day: the ornaments stand still even while the bot runs.
     model.selectedDay = try WireDate("2020-01-02")
     #expect(!model.ornamentsMove(reduceMotion: false))
+  }
+
+  @Test("Only a running bot free to buy waits for a setup: not one stopped, silent or closed for entries")
+  func emptyPositionsWaitForASetup() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    #expect(!model.waitsForSetup, "no status yet")
+    let cases = [("running", false, true), ("running", true, false), ("stopped", false, false), ("stopping", false, false),
+      ("starting", false, false), ("a-newer-state", false, false)]
+    for (state, stale, waits) in cases {
+      for blocked in [false, true] {
+        let body = try Self.status(botState: state, stale: stale) { if !blocked { $0["entry_block"] = NSNull() } }
+        RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
+        await model.refreshStatus()
+        #expect(model.runsNow == waits, "\(state), stale \(stale)")
+        #expect(model.waitsForSetup == (waits && !blocked), "\(state), stale \(stale), blocked \(blocked)")
+      }
+    }
   }
 
   @Test("A click on the event strip opens the Overview at the event's journal line, once; leaving it ends the mark")
@@ -1056,7 +1262,8 @@ struct AppModelTests {
   /// A kept sign-in with the bot, its tokens in memory, renewals through the stub network.
   static func signInHeld() async throws {
     let answer = try Wire.decoder().decode(SessionV1.self, from: Data(Self.sessionBody.utf8))
-    let session = BotSession(keychain: Keychain(items: HeldItems()), transport: RouteProtocol.session(), now: { Date() })
+    let session = BotSession(keychain: Keychain(items: HeldItems()), transport: RouteProtocol.session(),
+      keys: EnclaveKeys(), now: { Date() })
     #expect(await session.signedIn(answer))
     Container.shared.botSession.register { session }
   }

@@ -16,9 +16,9 @@ runs:
       run: echo "XCODE_ID=$(xcodebuild -version | head -1 | tr ' ' '-')" >> "$GITHUB_ENV"
     # SwiftPM build folders (with the fetched Factory checkout), so unchanged modules are not
     # compiled again. Saved only from main (every merge that touches the app and the nightly run,
-    # below); pull requests restore the newest one and never save, because a pull request's cache
-    # is visible to that pull request alone and ~300 MB per branch evicts main's from the 10 GB
-    # repository limit.
+    # below); the merge queue and manual runs on a branch restore the newest one and never save,
+    # because a cache is visible to its own branch alone and ~300 MB per branch evicts main's from
+    # the 10 GB repository limit.
     # Key prefix v2: caches from before the repo rename hold absolute .../Aperture paths that break
     # the module cache under .../Tickr.
     - name: Restore SwiftPM builds
@@ -29,22 +29,9 @@ runs:
           apps/macos/.build
         key: spm-v2-${{ runner.os }}-${{ env.XCODE_ID }}-${{ hashFiles('apps/shared/Package.swift', 'apps/macos/Package.swift', 'apps/shared/Sources/**', 'apps/macos/Tickr/**', 'apps/macos/Launch/**') }}
         restore-keys: spm-v2-${{ runner.os }}-${{ env.XCODE_ID }}-
-    - name: Shared package (contract models, design) tests
-      working-directory: apps/shared
+    - name: Tests of the shared package and of the macOS app
       shell: bash -e {0}
-      run: swift test
-    # The truncation check's rules on recognized lines (which ellipses are a catalog text's own),
-    # so a change to them cannot excuse a cut text unnoticed (ui-tests.yml reads the pictures).
-    - name: Truncation check rules
-      shell: bash -e {0}
-      run: swift apps/scripts/find_truncated_text.swift --self-test
-    # `swift test` builds the app's modules too, so no separate `swift build`.
-    - name: macOS app screen-logic tests
-      working-directory: apps/macos
-      shell: bash -e {0}
-      run: |
-        swift test
-        scripts/check-deployment-target.sh
+      run: apps/macos/scripts/ci-tests.sh
     # A test run that hangs until the job's time limit cancels it (#853, 2026-11-27: 41 Swift
     # tests started and never finished): the stacks of the test processes still alive, so the
     # hang names the threads it waits on instead of only the tests that never ended. Runs only
@@ -58,9 +45,9 @@ runs:
           sample "$pid" 3 2>&1
           echo "::endgroup::"
         done
-    # Before the release build below, so the cache holds the debug builds pull requests reuse.
+    # Before the release build below, so the cache holds the debug builds the merge queue reuses.
     - name: Save SwiftPM builds
-      if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      if: github.ref == 'refs/heads/main'
       uses: actions/cache/save@v6
       with:
         path: |
@@ -80,12 +67,4 @@ runs:
     # UI tests (~8 min) run in ui-tests.yml on the `ui-tests` label and nightly on main.
     - name: Xcode workspace builds the macOS app and its UI tests
       shell: bash -e {0}
-      run: |
-        # The build's own exit status, not tee's, decides the step.
-        set -o pipefail
-        xcodebuild -version
-        xcodebuild -workspace Tickr.xcworkspace -scheme "Tickr macOS" \
-          -destination "platform=macOS" -derivedDataPath apps/macos/build/xcode \
-          CODE_SIGN_IDENTITY=- build-for-testing 2>&1 | tee "$RUNNER_TEMP/xcode-macos.log"
-        # Our own Swift warnings fail the job: the owner's Xcode stops on them (own-warnings.sh).
-        apps/scripts/own-warnings.sh "$RUNNER_TEMP/xcode-macos.log"
+      run: apps/macos/scripts/ci-workspace-build.sh apps/macos/build/xcode

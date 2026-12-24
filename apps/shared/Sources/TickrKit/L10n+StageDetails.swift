@@ -102,7 +102,7 @@ extension L10n {
   static var stagePositionsUsed: LocalizedStringResource {
     LocalizedStringResource("kit.stage.positionsUsed", defaultValue: "Positions in use", bundle: bundle)
   }
-  /// The latest entry size.
+  /// The latest calculated size.
   static var stageLatestSize: LocalizedStringResource {
     LocalizedStringResource("kit.stage.latestSize", defaultValue: "Latest size", bundle: bundle)
   }
@@ -184,11 +184,11 @@ extension L10n {
   }
   /// Count of fences.
   static var stageFences: LocalizedStringResource {
-    LocalizedStringResource("kit.stage.fences", defaultValue: "Fences", bundle: bundle)
+    LocalizedStringResource("kit.stage.fences", defaultValue: "Entry blocks", bundle: bundle)
   }
   /// Group: the fences.
   static var stageFenceList: LocalizedStringResource {
-    LocalizedStringResource("kit.stage.fenceList", defaultValue: "Fences", bundle: bundle)
+    LocalizedStringResource("kit.stage.fenceList", defaultValue: "Entry blocks", bundle: bundle)
   }
   /// A run of identical refusals; arguments: first and last New York time, how many.
   static func stageRun(_ first: String, _ last: String, _ count: Int) -> LocalizedStringResource {

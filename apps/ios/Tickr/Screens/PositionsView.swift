@@ -2,9 +2,10 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Open positions (IOS2Position board): one picker chip per position, then the selected one with
-/// its result big, its price against entry and stop, its protection (the broker stop, three
-/// figures, the steps behind "How it was protected ›") and its Close card, then Close all.
+/// Open positions (IOS2Position board): one picker chip per position where there are
+/// several, then the selected one with its result big, its price against entry and stop, its
+/// protection (the broker stop, three figures, the steps behind "How it was protected ›") and its
+/// Close card, then Close all.
 /// Prices come from the captured bars (`PositionsModel`), for display only.
 struct PositionsView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -16,7 +17,7 @@ struct PositionsView: View {
     Screen(L10n.App.positions, tab: .positions) {
       // The slots in use, mono and dim at the end of the title row, as on the design.
       if model.isLive, let status = model.status, let limit = model.settings?.risk.maxOpenPositions {
-        Text(L10n.Positions.slots(status.positions.count, limit))
+        Text(verbatim: Slots.withPending(String(localized: L10n.Positions.slots(Slots.used(status), limit)), status))
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
           .contentTransition(.numericText())
@@ -31,17 +32,20 @@ struct PositionsView: View {
           .padding(Tokens.Space.l)
           .tickrCard()
           .rise()
-        WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
-          .rise(step: PositionDetail.Order.watching.rawValue)
+        // Of a finished day only what it recorded: with nothing recorded, no card about waiting "now".
+        if watching.watching.map({ !$0.rows.isEmpty }) ?? true {
+          WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
+            .rise(step: PositionDetail.Order.watching.rawValue)
+        }
       } else if let status = model.status {
         let positions = Board.positions(status)
         if positions.isEmpty {
           ContentUnavailableView {
             Label { Text(L10n.Positions.none) } icon: { Image(systemName: EmptyState.nothingSymbol) }
           } description: {
-            if model.restsBySchedule {
-              // Off by its schedule: the last run's block ("The bot is stopped.") is history and
-              // would contradict Home; say what Home's headline says ("Bot is off until …").
+            if model.restsBySchedule || !model.isFresh {
+              // Off by its schedule, or silent: what the last status says is history and would
+              // contradict Home; say what Home's headline says ("Bot is off until …").
               Text(verbatim: model.headline.text)
             } else if let block = status.entryBlock {
               Text(verbatim: ApiText.entryBlock(block))
@@ -53,24 +57,44 @@ struct PositionsView: View {
           .tourTarget(.position)
           .rise()
         } else {
-          PositionChips(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
-            .rise(step: PositionDetail.Order.chips.rawValue)
+          // One position needs no choice: its chip would repeat the card's own title. The free slots
+          // beside it go too; the title row says how many are used.
+          if positions.count > 1 {
+            PositionChips(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
+              .rise(step: PositionDetail.Order.chips.rawValue)
+          }
           if let position = positions.first(where: { $0.symbol == model.selectedSymbol }) ?? positions.first {
             PositionDetail(position: position, marks: prices.marks[position.symbol])
               .id(position.symbol)
               .transition(.asymmetric(insertion: .moving(from: .trailing, reduceMotion: reduceMotion), removal: .opacity))
+            PositionCloseCard(position: position)
+              .rise(step: PositionDetail.Order.close.rawValue)
           }
-          // While the bot already sells every position, a second close of them all is left out.
-          if !positions.allSatisfy({ status.isClosing($0.symbol) }) {
-            PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
-              .tourTarget(.closePositions)
-              .rise(step: PositionDetail.Order.closeAll.rawValue)
+          PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
+            .tourTarget(.closePositions)
+            .rise(step: PositionDetail.Order.closeAll.rawValue)
+          // Why the close cards rest. While the link is down the connection line at the top says it.
+          if model.response?.silent == true, model.fetchError == nil {
+            Text(CommandCardText.offWhileUntrusted)
+              .font(Tokens.Typography.footnote)
+              .foregroundStyle(Palette.lossText)
+              .fixedSize(horizontal: false, vertical: true)
+              .frame(maxWidth: .infinity, alignment: .leading)
           }
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)
+      } else {
+        NoStatusCard(title: L10n.App.positions) {
+          VStack(alignment: .leading, spacing: Tokens.Space.l) {
+            SkeletonTiles(Tokens.Loading.tiles)
+            SkeletonLines(Tokens.Loading.lines, leadingValue: true)
+          }
+        }
       }
     }
+    // The first status takes the skeleton's place without rising (design-system "Loading").
+    .loadsInPlace(!model.isLive || model.firstReadDone)
     .animation(Tokens.Motion.standard, value: model.selectedSymbol)
     .refreshable {
       await model.pull(AppModel.LiveOwner.status, AppModel.LiveOwner.quotes, AppModel.LiveOwner.account)
@@ -83,34 +107,20 @@ struct PositionsView: View {
       guard let url = model.connection.url else { return }
       await watching.follow(url, day: model.shownDay)
     }
-    .task(id: followKey) {
+    .task(id: PriceFollowKey(model)) {
       guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
       await prices.follow(url)
     }
-  }
-
-  /// Changes when the address, the session or the open positions change, restarting the reads.
-  private var followKey: FollowKey {
-    FollowKey(url: model.connection.url, day: model.status.map { WireDate(newYorkDateOf: $0.writtenAt.date) },
-      positions: model.status?.positions.map(\.symbol) ?? [])
   }
 
   private struct WatchKey: Hashable {
     let url: URL?
     let day: WireDate
   }
-
-  private struct FollowKey: Hashable {
-    let url: URL?
-    let day: WireDate?
-    /// The open positions' symbols: a position opening or closing restarts the reads, a status
-    /// that only updates a position (its stop, its entry) does not, or a slow read never finished.
-    let positions: [String]
-  }
 }
 
 /// Close all under the positions (button library: a destructive card held 2 s), with their
-/// count and about what they are worth: POST /commands/emergency, which pauses entries, cancels
+/// count and about what they are worth: POST /commands/emergency, which cancels
 /// the bot's working entry orders and closes every position it holds at market. The hold is the
 /// confirmation.
 struct PositionsCloseAll: View {
@@ -132,13 +142,19 @@ struct PositionsCloseAll: View {
   var body: some View {
     let phase = model.phase(Self.command)
     let count = positions.count
-    ActionCard(Text(CommandCardText.closeAllTitle(count)), done: Text(CommandCardText.closeAllDone(count)),
-      consequence: Text(CommandCardText.closeAllLine(Money.usd(Self.worth(positions, marks: marks)))),
-      symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
-      phase: phase) {
-      Task { await BotControl.send(Self.command, model: model) }
+    let sent = CommandPress.command(Self.command)
+    FollowedCard(sent) {
+      ActionCard(Text(CommandCardText.closeAllTitle(count)), done: Text(CommandCardText.closeAllDone),
+        consequence: Text(CommandCardText.closeAllLine(Money.usd(Self.worth(positions, marks: marks)))),
+        symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
+        phase: phase, busy: Text(sent.busyTitle), busyLine: Text(model.desk.line(sent))) {
+        Task { await BotControl.send(Self.command, model: model) }
+      }
+      // It stays where it is while the bot already sells every position, and rests: a second close
+      // of them all would only be refused.
+      .commandOff(phase == .ready && (!model.canCommand || model.closeAllRests),
+        model.linkRest ?? (model.closeAllRests ? model.closeAllRest : nil))
     }
-    .disabled(phase == .ready && !model.canCommand)
   }
 }
 
@@ -149,12 +165,12 @@ private struct PositionChips: View {
 
   /// Slots the bot may still fill, from max_open_positions in its settings; none while unknown.
   private var freeSlots: Int {
-    guard let limit = model.settings?.risk.maxOpenPositions else { return 0 }
-    return max(0, limit - positions.count)
+    guard let limit = model.settings?.risk.maxOpenPositions, let status = model.status else { return 0 }
+    return Slots.free(status, limit: limit)
   }
 
-  /// Columns of the chip row: positions and free slots share them equally, so a lone position's
-  /// chip is a third of the row as on the design, never the whole width.
+  /// Least columns of the chip row. Positions and free slots share the row equally and empty
+  /// columns fill the rest, so two chips without a free slot take two thirds of it, never all.
   static let columns = 3
   /// Least height of a chip, in points.
   static let chipHeight: CGFloat = 40
@@ -184,7 +200,7 @@ private struct PositionChips: View {
             HStack(spacing: Tokens.Space.xs) {
               // Every tab carries its stop's dot, as on the Mac and the Main board: green verified,
               // amber pending, red missing (`StopState.tone`); the words are the tab's accessibility value.
-              StopDot(position.stop.state)
+              StopDot(model.status?.coverState(position) ?? position.stop.state)
               SymbolText(position.symbol)
             }
             .font(Tokens.Typography.footnoteMonoBold)
@@ -209,7 +225,7 @@ private struct PositionChips: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityValue(Text(verbatim: Board.stopStateTitle(position.stop.state)))
+        .accessibilityValue(Text(verbatim: model.status?.coverTitle(position) ?? Board.stopStateTitle(position.stop.state)))
         .transition(.scale(scale: Tokens.Motion.enterScale).combined(with: .opacity))
       }
       ForEach(0..<freeSlots, id: \.self) { _ in
@@ -276,8 +292,7 @@ private struct PositionDetail: View {
           // dated, never as a live result.
           let current = model.isCurrent(marks)
           VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
-            Text(verbatim: Money.signedUSD(marks.unrealized))
-              .font(Tokens.Typography.metric)
+            result(marks.unrealized)
               .foregroundStyle(current ? Palette.result(marks.unrealized) : Palette.textQuaternary)
               .contentTransition(.numericText())
             Text(marks.resultR.map { (marks.isLive ? L10n.Positions.bidAndR : L10n.Positions.lastAndR)(
@@ -307,57 +322,31 @@ private struct PositionDetail: View {
       .buttonStyle(.plain)
       .accessibilityHint(Text(L10n.Flow.openOnChart))
       .rise(step: Order.levels.rawValue)
-      let closing = model.status?.close(of: position.symbol)
+      let closing = model.status?.closeSteps(position)
+      let cover = (state: model.status?.coverState(position) ?? position.stop.state,
+        title: model.status?.coverTitle(position) ?? Board.stopStateTitle(position.stop.state))
       let soldElsewhere = model.status?.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
       let answering = model.phase(.soldByHand(position.symbol)) != .ready
       ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,
         reconciled: model.isFresh && model.account?.stale == false, closing: closing,
-        soldElsewhere: soldElsewhere, kept: keptOpen, answering: answering)
+        cover: cover, soldElsewhere: soldElsewhere, kept: keptOpen, answering: answering)
         .rise(step: Order.protection.rawValue)
-
-      // While a close works or is stuck its steps stand in the Protection card: the button goes,
-      // as a second close would only be refused. Once the broker holds none of the position there is
-      // nothing to sell: the held answer that closes the trade from the owner's own sale stands
-      // there instead, until the answer is "I did not sell it".
-      if closing == nil, soldElsewhere != nil {
-        // Once sent, the held answer stays with its progress whatever is tapped above it.
-        if !keptOpen.wrappedValue || answering {
-          handSaleCard
-            .rise(step: Order.close.rawValue)
-            .transition(.opacity)
-        }
-      } else if closing == nil {
-        let close = OperatorCommand.flattenSymbol(position.symbol)
-        let phase = model.phase(close)
-        ActionCard(Text(CommandCardText.closeTitle(position.symbol)), done: Text(CommandCardText.closeDone(position.symbol)),
-          consequence: Text(CommandCardText.closeLine(position.quantity.text)), symbol: BotControl.flattenSymbol,
-          tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase) {
-          Task { await BotControl.send(close, model: model) }
-        }
-        .disabled(phase == .ready && !model.canCommand)
-        .rise(step: Order.close.rawValue)
-        .transition(.opacity)
-      }
     }
-    // The held answer comes and goes with "I did not sell it" and "Ask again"; Close all moves with it.
-    .animation(Tokens.Motion.standard, value: keptOpen.wrappedValue)
   }
 
-  /// "Did you sell it by hand?" over the held answer that closes the trade from the broker's fills.
-  private var handSaleCard: some View {
-    let command = OperatorCommand.soldByHand(position.symbol)
-    let phase = model.phase(command)
-    return VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      Text(HandSaleText.question)
-        .font(Tokens.Typography.subheadlineStrong)
-        .foregroundStyle(Palette.textPrimary)
-        .padding(.horizontal, Tokens.Space.xxs)
-      ActionCard(Text(HandSaleText.yes), done: Text(HandSaleText.yesDone), consequence: Text(HandSaleText.yesLine),
-        symbol: HandSaleQuestion.answerSymbol, tone: .warning, press: .hold(seconds: Tokens.Hold.closeSeconds),
-        phase: phase) {
-        Task { await BotControl.send(command, model: model) }
+  /// The open result, always whole on one line: beside the entry facts they wrap for it; under them,
+  /// at the largest text sizes, a long one ("+$233,331.84") takes the first size that fits.
+  @ViewBuilder
+  private func result(_ unrealized: Decimal) -> some View {
+    let figure = Text(verbatim: Money.signedUSD(unrealized))
+    if typeSize.stacksRows {
+      ViewThatFits(in: .horizontal) {
+        figure.font(Tokens.Typography.metric)
+        figure.font(Tokens.Typography.calloutMono.bold())
+        figure.font(Tokens.Typography.captionMono.bold())
       }
-      .disabled(phase == .ready && !model.canCommand)
+    } else {
+      figure.font(Tokens.Typography.metric).fixedSize()
     }
   }
 }
@@ -369,14 +358,6 @@ private struct PositionDetail: View {
 private struct LevelsCard: View {
   /// Height of the band drawing, in points.
   static let height: CGFloat = 112
-  /// Room shown above the entry and below the stop, in R, as the design spaces them.
-  static let roomAbove: Decimal = 1.15
-  static let roomBelow: Decimal = 0.55
-  /// Space kept above the highest and below the lowest price when the scale has no R, as a
-  /// fraction of the height.
-  static let inset: CGFloat = 0.12
-  /// Where everything sits when the scale has no range (one price only), as a fraction from the top.
-  static let middle: CGFloat = 0.5
   /// Width of the price line, in points.
   static let priceLine: CGFloat = 2.4
   /// Largest text size of the level labels: they sit on their lines in a drawing of fixed height,
@@ -392,29 +373,8 @@ private struct LevelsCard: View {
   /// Whether the marks are current; an old last close does not pulse.
   let current: Bool
 
-  /// Entry minus stop, when the stop is below the entry.
-  private var risk: Decimal? {
-    guard let stop, stop < entry else { return nil }
-    return entry - stop
-  }
-
-  /// Highest and lowest price the drawing must show.
-  private var top: Decimal {
-    let room = risk.map { entry + $0 * Self.roomAbove } ?? entry
-    return max(room, marks?.high ?? entry)
-  }
-  private var bottom: Decimal {
-    let room = risk.map { entry - $0 - $0 * Self.roomBelow } ?? min(stop ?? entry, entry)
-    return min(room, marks?.low ?? entry)
-  }
-
-  /// Where `price` sits, as a fraction of the height from the top.
-  private func level(of price: Decimal) -> CGFloat {
-    let range = top - bottom
-    guard range > 0 else { return Self.middle }
-    let share = CGFloat(NSDecimalNumber(decimal: (top - price) / range).doubleValue)
-    let inset = risk == nil ? Self.inset : 0
-    return inset + share * (1 - inset - inset)
+  private var scale: RiskBandScale {
+    RiskBandScale(entry: entry, stop: stop, high: marks?.high, low: marks?.low)
   }
 
   var body: some View {
@@ -437,12 +397,14 @@ private struct LevelsCard: View {
             price(marks, width: width, height: height)
           }
           line(L10n.Positions.entryLevel(Money.price(entry)), color: Palette.textQuaternary,
-            textColor: Palette.textTertiary, y: height * level(of: entry), width: width)
+            textColor: Palette.textTertiary, y: scale.y(of: entry, height: height), width: width,
+            below: !scale.entryIsUpper)
           if let stop {
-            // The lower level's label hangs under its line, so the two labels never meet.
+            // The upper level's label stands on its line and the lower one's hangs under its own, so
+            // the two labels never meet, however close the levels are.
             let label = watched ? L10n.Home.stopWatched(Money.price(stop)) : L10n.Positions.stopLevel(Money.price(stop))
             line(label, color: Palette.loss, textColor: Palette.lossText,
-              y: height * level(of: stop), width: width, below: stop < entry)
+              y: scale.y(of: stop, height: height), width: width, below: scale.entryIsUpper)
           }
         }
       }
@@ -465,7 +427,7 @@ private struct LevelsCard: View {
   private func price(_ marks: PositionMarks, width: CGFloat, height: CGFloat) -> some View {
     let points = marks.closes.enumerated().map { index, close in
       CGPoint(x: marks.closes.count > 1 ? width * CGFloat(index) / CGFloat(marks.closes.count - 1) : width,
-        y: height * level(of: close))
+        y: scale.y(of: close, height: height))
     }
     let color = current ? Palette.accent : Palette.textQuaternary
     return ZStack(alignment: .topLeading) {
@@ -490,14 +452,15 @@ private struct LevelsCard: View {
   private func line(
     _ text: LocalizedStringResource, color: Color, textColor: Color, y: CGFloat, width: CGFloat, below: Bool = false
   ) -> some View {
-    ZStack(alignment: .leading) {
-      Path { path in
-        path.move(to: .zero)
-        path.addLine(to: CGPoint(x: width, y: 0))
-      }
-      .stroke(color, style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
-      .frame(height: Tokens.Stroke.thin)
-      .clipped()
+    Path { path in
+      path.move(to: .zero)
+      path.addLine(to: CGPoint(x: width, y: 0))
+    }
+    .stroke(color, style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
+    .frame(height: Tokens.Stroke.thin)
+    .clipped()
+    // Over the line, not stacked with it: a label takes no room, so the line stays at its price.
+    .overlay(alignment: .leading) {
       Text(text)
         .font(Tokens.Typography.annotation)
         .foregroundStyle(textColor)
@@ -517,6 +480,7 @@ private struct ProtectionCard: View {
   /// Digits after the point of the distance to the stop, in percent.
   static let percentDigits = 1
 
+  @Environment(\.dynamicTypeSize) private var typeSize
   let position: Position
   let marks: PositionMarks?
   /// When the bot last read the broker, and whether that read is current (`ProtectionSteps`).
@@ -524,6 +488,9 @@ private struct ProtectionCard: View {
   let reconciled: Bool
   /// The close of this position under way or stuck; its steps stand in place of the stop's line.
   let closing: PositionCloseV1?
+  /// Its stop's state and name for the steps of "How it was protected": pending and "closing" while
+  /// the bot sells the position.
+  let cover: (state: StopState, title: String)
   /// The broker holds none of the position: the question whether it was sold by hand stands in
   /// place of the stop's line and figures (`HandSaleQuestion`).
   let soldElsewhere: PositionMismatchV1?
@@ -572,8 +539,8 @@ private struct ProtectionCard: View {
         RowStack(alignment: .top, spacing: Tokens.Space.s) {
           figure(L10n.Positions.maxLoss,
             Risk.plannedLoss(entry: entry, stop: stop, quantity: position.quantity.value).map(Money.usd) ?? Format.missing)
-          figure(L10n.Positions.toStop, stop.map {
-            Percent.signed(fraction: ($0 - entry) / entry, fractionDigits: Self.percentDigits)
+          figure(L10n.Positions.toStop, Risk.toStop(last: marks?.last, stop: stop).map {
+            Percent.signed(fraction: $0, fractionDigits: Self.percentDigits)
           } ?? Format.missing)
           figure(L10n.Positions.excursion, excursion)
         }
@@ -583,7 +550,8 @@ private struct ProtectionCard: View {
         summary: String(localized: L10n.Positions.checkedAt(brokerReadAt.map(Format.clock) ?? Format.missing)),
         summaryColor: reconciled && brokerReadAt != nil ? Palette.textQuaternary : Palette.warningText,
         endsCard: false) {
-        ProtectionSteps(position: position, brokerReadAt: brokerReadAt, reconciled: reconciled)
+        ProtectionSteps(position: position, stop: cover.state, stopTitle: cover.title, brokerReadAt: brokerReadAt,
+          reconciled: reconciled)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -602,7 +570,9 @@ private struct ProtectionCard: View {
     return position.stop.state.isProtected ? nil : Palette.loss
   }
 
-  /// One of the three figures: its name over a bold mono value, as on the board.
+  /// One of the three figures: its name over a bold mono value, as on the board. In a row the value
+  /// stays on one line; stacked at large text sizes it wraps, since a long one ("−0.6 / +1.2 R") is
+  /// wider than the screen there and pushed the whole tab off its left edge.
   private func figure(_ label: LocalizedStringResource, _ value: String) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       Text(label)
@@ -612,7 +582,7 @@ private struct ProtectionCard: View {
         .font(Tokens.Typography.subheadlineMonoBold)
         .foregroundStyle(Palette.textPrimary)
         .contentTransition(.numericText())
-        .fixedSize()
+        .fixedSize(horizontal: !typeSize.stacksRows, vertical: true)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .combine)
@@ -630,6 +600,9 @@ private struct ProtectionSteps: View {
   /// Once the chain has assembled, a dot that changes pops at once instead of in its turn.
   @State private var assembled = false
   let position: Position
+  /// Its stop's state and its name; pending and "closing" while the bot sells the position.
+  let stop: StopState
+  let stopTitle: String
   /// When the bot last read the broker's positions and orders, and whether that read is current:
   /// the status is current and GET /account says the read is within account_stale_seconds. A
   /// failing reconciliation stops the read while the status keeps updating, so the status alone
@@ -652,19 +625,20 @@ private struct ProtectionSteps: View {
           ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
             HStack(spacing: Tokens.Space.m) {
               Circle()
-                .fill(step.ok ? Palette.profit : Palette.loss)
+                .fill(step.tone.fill)
                 .frame(width: Self.dotSide, height: Self.dotSide)
-                .shadow(color: (step.ok ? Palette.profit : Palette.loss).opacity(Tokens.Opacity.medium),
+                .shadow(color: step.tone.fill.opacity(Tokens.Opacity.medium),
                   radius: Self.glowRadius)
                 // As on the board: the dots pop in one after another as the line comes down, and
                 // a step pops again when the bot proves it (or loses it): one pop per real change.
                 .popIn(delay: assembled ? 0 : Self.firstDelay + Double(index) * Tokens.Motion.popStagger)
-                .id(step.ok)
+                .id(step.tone)
               Text(step.label).font(Tokens.Typography.footnote)
               Spacer()
               if step.badge {
-                // The stop's state as a tag, as on the design: green VERIFIED, red otherwise.
-                Badge(verbatim: step.detail, color: step.ok ? Palette.profitText : Palette.lossText)
+                // The stop's state as a tag, as on the design: green VERIFIED, amber while it is on
+                // its way or the bot sells the position, red otherwise (`StopState.tone`).
+                Badge(verbatim: step.detail, color: step.tone.text)
               } else {
                 Text(verbatim: step.detail)
                   .font(Tokens.Typography.annotation)
@@ -719,18 +693,21 @@ private struct ProtectionSteps: View {
     let detail: String
     var badge = false
     let ok: Bool
+    /// The colour of its dot and tag; nil for the plain one (green proven, red not).
+    var stateTone: Tone?
+    var tone: Tone { stateTone ?? (ok ? .profit : .loss) }
   }
 
   private var steps: [Step] {
-    let state = position.stop.state
-    return [
+    [
       Step(label: L10n.Positions.entrySent, detail: entryDetail, ok: entryProven),
       Step(label: L10n.Positions.filled(position.quantity.text, Money.price(position.entryPrice.value)),
         detail: Format.clock((position.entry.filledAt ?? position.openedAt).date), ok: true),
       // No time: the status does not say when the stop was sent, and its order id means nothing here.
       Step(label: L10n.Positions.stopSent(position.stop.price.map { Money.price($0.value) } ?? Format.missing),
-        detail: "", ok: state == .pending || state == .verified),
-      Step(label: L10n.Positions.stopWorking, detail: Board.stopStateTitle(state), badge: true, ok: state.isProtected),
+        detail: "", ok: stop == .pending || stop == .verified),
+      Step(label: L10n.Positions.stopWorking, detail: stopTitle, badge: true, ok: stop.isProtected,
+        stateTone: stop.tone),
       Step(label: L10n.Positions.reconciled, detail: brokerReadAt.map(Format.clock) ?? Format.missing,
         ok: brokerReadAt != nil && reconciled),
     ]

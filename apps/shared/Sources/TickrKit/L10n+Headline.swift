@@ -15,6 +15,15 @@ extension L10n {
     LocalizedStringResource("kit.headline.chooseAccount", defaultValue: "Choose one in Settings ›", bundle: bundle)
   }
 
+  /// The headline once the broker key was taken out (board PKeysMap): the bot can send nothing.
+  static var headlineNoBrokerKey: LocalizedStringResource {
+    LocalizedStringResource("kit.headline.noBrokerKey", defaultValue: "No broker key · no new trades", bundle: bundle)
+  }
+  /// The headline while the broker key waits for the last trade to close before it goes.
+  static var headlineRemovingKey: LocalizedStringResource {
+    LocalizedStringResource("kit.headline.removingKey", defaultValue: "Removing the key · no new trades", bundle: bundle)
+  }
+
   /// The headline's detail when no position is open.
   static var headlineNoOpenPosition: LocalizedStringResource {
     LocalizedStringResource("kit.headline.noOpenPosition", defaultValue: "No open position", bundle: bundle)
@@ -101,9 +110,17 @@ extension L10n {
 
   // MARK: Entry gate badge
 
-  /// The trading gate is open and the operator has not paused entries.
+  /// The bot may enter now.
   static var gateOpen: LocalizedStringResource {
-    LocalizedStringResource("kit.entryGate.open", defaultValue: "Gate open", bundle: bundle)
+    LocalizedStringResource("kit.entryGate.open", defaultValue: "Entries open", bundle: bundle)
+  }
+  /// No entry now for an ordinary reason that passes by itself.
+  static var gateWaiting: LocalizedStringResource {
+    LocalizedStringResource("kit.entryGate.waiting", defaultValue: "No new entries", bundle: bundle)
+  }
+  /// The bot refuses entries for a reason that needs a look.
+  static var gateBlocked: LocalizedStringResource {
+    LocalizedStringResource("kit.entryGate.blocked", defaultValue: "Entries blocked", bundle: bundle)
   }
   /// The operator's entry stop is on.
   static var gatePaused: LocalizedStringResource {

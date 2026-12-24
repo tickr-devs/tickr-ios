@@ -72,7 +72,7 @@ struct SettingsView: View {
     .task(id: model.endpoint) { await model.followJobs() }
     .onChange(of: tour.step, initial: true) { old, step in
       switch step {
-      case .settings: tab = .trading
+      case .settings: tab = .environment
       case .alerts: tab = .notifications
       default:
         // The tour left its Settings tips: the window it opened for them goes.
@@ -109,7 +109,7 @@ struct SettingsView: View {
 
 // MARK: - General
 
-private struct GeneralSettings: View {
+struct GeneralSettings: View {
   @Environment(AppModel.self) private var model
   @AppStorage(Defaults.showMenuBarExtra) private var showMenuBarExtra = true
   @State private var signIn = Container.shared.signInState()
@@ -120,7 +120,7 @@ private struct GeneralSettings: View {
   var body: some View {
     Group {
       connection
-      BrokerAccountSection()
+      BrokerSettings()
       HStack(alignment: .top, spacing: Tokens.Space.s) {
         SettingsCard(L10n.Settings.menuBar) {
           SwitchRow(L10n.Settings.showInMenuBar, isOn: $showMenuBarExtra)
@@ -187,10 +187,22 @@ private struct GeneralSettings: View {
   /// SF Symbol of Sign Out's glyph tile.
   private static let signOutSymbol = "rectangle.portrait.and.arrow.right"
 
+  /// The link's words and tone: the app at it by itself is not a lost bot.
+  static func words(_ link: LinkAnswer) -> (text: LocalizedStringResource, tone: Tone) {
+    switch link {
+    case .connected: (L10n.Settings.linkConnected, .profit)
+    case .connecting: (LinkAnswer.connectingWords, .neutral)
+    case .reconnecting: (LinkAnswer.reconnectingWords, .warning)
+    case .unreachable: (L10n.Settings.notReachable, .loss)
+    }
+  }
+
   /// "Bot · api.tickr.bot · ● Connected": the address in mono, the state in the body font. One pulse
-  /// when the bot becomes reachable or unreachable, never per read.
+  /// when the state of the link changes, never per read.
   private var linkLine: some View {
-    let reachable = model.fetchError == nil
+    let link = LinkAnswer.of(answered: model.response != nil, failed: model.fetchError != nil,
+      message: model.connectionMessage)
+    let (words, tone) = Self.words(link)
     return HStack(spacing: Tokens.Space.s) {
       Text(L10n.SignIn.bot)
         .foregroundStyle(Palette.textTertiary)
@@ -199,14 +211,14 @@ private struct GeneralSettings: View {
         .foregroundStyle(Palette.textSecondary)
         .textSelection(.enabled)
       HStack(spacing: Tokens.Space.xs) {
-        PulseDot(reachable ? Palette.profit : Palette.loss, event: reachable)
+        PulseDot(tone.fill, event: link)
         if let error = model.fetchError {
-          ReadFailureNote(L10n.Settings.notReachable, detail: error, tone: .loss, defersToConnection: false)
+          ReadFailureNote(words, detail: error, tone: tone, defersToConnection: false)
         } else {
-          Text(L10n.Settings.linkConnected)
+          Text(words)
         }
       }
-      .foregroundStyle(reachable ? Palette.profitText : Palette.lossText)
+      .foregroundStyle(tone.text)
     }
     .font(Tokens.Typography.callout)
     .fixedSize(horizontal: false, vertical: true)
@@ -365,8 +377,6 @@ private struct TradingSettings: View {
         }
       }
       .fixedSize(horizontal: false, vertical: true)
-      // The tour's Settings tip lights the trading cards.
-      .tourTarget(.settings)
       Text(L10n.Settings.configFootnote)
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textQuaternary)
@@ -375,7 +385,7 @@ private struct TradingSettings: View {
       SettingsCard(L10n.Common.strategy) {
         Group {
           if let error = model.settingsError {
-            ReadFailureNote(L10n.ReadFailed.settings, detail: error)
+            ReadFailureNote(L10n.ReadFailed.settings, detail: error, standsAlone: true)
           } else {
             Text(L10n.Settings.readingSettings)
           }
@@ -407,7 +417,7 @@ private struct NotificationSettings: View {
           Task { await model.setAlertRoutes(cells, on: on) }
         }
       } else if let error = routing.readError {
-        SettingsCard(AlertText.title) { ReadFailureNote(AlertText.readFailed, detail: error) }
+        SettingsCard(AlertText.title) { ReadFailureNote(AlertText.readFailed, detail: error, standsAlone: true) }
       } else {
         SettingsCard(AlertText.title) { NotificationSettingsLoading() }
       }
@@ -417,68 +427,100 @@ private struct NotificationSettings: View {
   }
 }
 
+// MARK: - Broker
+
+/// The broker's accounts, which of them the bot trades, and the keys it uses.
+private struct BrokerSettings: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    BrokerAccountSection()
+    // A stack, not a Group, as in `BrokerAccountSection`: the first read needs a view to run on.
+    VStack(spacing: 0) {
+      if let document = model.broker.document {
+        SettingsCard(BrokerKeyText.title) {
+          BrokerKeyPanel(BrokerKeyCard(document, running: model.status?.environment))
+        }
+      } else if let error = model.broker.error {
+        SettingsCard(BrokerKeyText.title) { ReadFailureNote(BrokerKeyText.readFailed, detail: error, standsAlone: true) }
+      }
+    }
+    .task(id: model.endpoint) { await model.followBroker() }
+  }
+}
+
 // MARK: - Environment
 
-/// The design's "Environment": the environment the bot runs in, big with a dot in its badge's
-/// colour, then the trading gate with its cause and whether new entries are allowed. A status,
-/// never a picker: config/bot.toml sets it, the app never does.
+/// The Environment pane: the trading mode with the bot's checks before live trading
+/// (`TradingModePanel`), then the trading gate with its cause and whether new entries are allowed. A
+/// status, never a picker: the bot's config sets the environment, and nothing here turns live
+/// trading on.
 private struct EnvironmentSettings: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
-    let raw = model.status?.environment ?? model.settings?.environment
-    SettingsCard(L10n.Settings.environment, info: L10n.Settings.environmentFixed) {
-      HStack(spacing: Tokens.Space.s) {
+    Group {
+      let raw = model.status?.environment ?? model.settings?.environment
+      SettingsCard(ReadinessText.tradingMode, info: L10n.Settings.environmentFixed) {
+        TradingModePanel(raw.flatMap(BotEnvironment.init(rawValue:)), card: model.readiness.map(ReadinessCard.init),
+          error: model.readinessError)
+      } trailing: {
         if let raw {
-          PulseDot(EnvironmentBadge.Kind(raw: raw).tone.fill, pulsing: false)
-          Text(verbatim: ApiText.environment(raw))
-            .font(Tokens.Typography.heading)
-            .foregroundStyle(Palette.textPrimary)
-            .accessibilityLabel(Text(verbatim: ApiText.environmentLabel(raw)))
-        } else {
-          Text(verbatim: Format.missing)
-            .font(Tokens.Typography.heading)
-            .foregroundStyle(Palette.textQuaternary)
+          EnvironmentBadge(ApiText.environment(raw), raw: raw, accessibilityLabel: ApiText.environmentLabel(raw))
         }
       }
+      // The tour's Settings tip lights the trading mode.
+      .tourTarget(.settings)
+      // On this card alone: a task on the group would run once for each of its cards.
+      .task(id: model.endpoint) { await model.followReadiness() }
       if let status = model.status {
         let gate = status.tradingGate
-        let entries = NewEntries.of(status)
-        WrappingRow(L10n.Settings.tradingGate,
-          value: String(localized: gate.open ? L10n.Settings.gateOpen : L10n.Settings.gateClosed)
-            + Format.itemSeparator + ApiText.gate(gate),
-          color: gate.open ? Palette.profitText : Palette.lossText)
-        WrappingRow(L10n.Settings.newEntries, value: String(localized: entries.title), color: entries.color)
+        let entries = NewEntries.of(status, stands: model.standingStatus != nil)
+        SettingsCard(L10n.Settings.rightNow) {
+          WrappingRow(L10n.Settings.tradingGate,
+            value: String(localized: gate.open ? L10n.Settings.gateOpen : L10n.Settings.gateClosed)
+              + Format.itemSeparator + ApiText.gate(gate),
+            color: gate.open ? Palette.profitText : Palette.lossText)
+          WrappingRow(L10n.Settings.newEntries, value: String(localized: entries.title), color: entries.color)
+        }
       }
     }
   }
 }
 
 /// Whether the bot may open new positions: off while the gate is closed, paused by the
-/// operator's entry-stop, else allowed.
+/// operator's entry-stop, blocked by the bot after refused stops, else allowed; off too under a
+/// stopped bot, unknown under a silent one.
 enum NewEntries: Equatable {
-  case allowed, paused, off
+  case allowed, paused, blocked, off, unknown
 
   var title: LocalizedStringResource {
     switch self {
     case .allowed: L10n.Settings.entriesAllowed
     case .paused: L10n.Settings.entriesPaused
+    case .blocked: L10n.Settings.entriesBlocked
     case .off: L10n.Settings.entriesOff
+    case .unknown: L10n.Risk.entriesUnknown
     }
   }
 
   var color: Color {
     switch self {
     case .allowed: Palette.profitText
-    case .paused: Palette.warningText
+    case .paused, .blocked: Palette.warningText
     case .off: Palette.lossText
+    case .unknown: Palette.textQuaternary
     }
   }
 
-  /// The state of `status`.
-  static func of(_ status: StatusV1) -> NewEntries {
-    guard status.tradingGate.open else { return .off }
-    return status.entryStop ? .paused : .allowed
+  /// The state of `status`; `stands`: the bot wrote it lately, so what it allows still holds.
+  static func of(_ status: StatusV1, stands: Bool) -> NewEntries {
+    guard status.tradingGate.open, status.botState != .stopped else { return .off }
+    return switch status.entriesHold {
+    case .paused: .paused
+    case .stopsRefused: .blocked
+    case nil: stands ? .allowed : .unknown
+    }
   }
 }
 
@@ -584,9 +626,8 @@ private struct BotServiceCard: View {
           Label { Text(L10n.Settings.startBotAction) } icon: { Image(systemName: Self.startSymbol) }
         }
         // Start is the card's main action; Stop is a destructive bot command, as on Overview.
-        .buttonStyle(.action(.primary, size: .compact))
+        .buttonStyle(.action(.primary))
         .disabled(!model.canStartBot)
-        .inFlight(model.botStarting ? Text(InFlightText.startBot) : nil)
         .hint(L10n.Settings.startBotHint)
         Button(role: .destructive) { askingStop = true } label: {
           Label { Text(L10n.Settings.stopBotAction) } icon: { Image(systemName: BotAction.stopSymbol) }
@@ -594,27 +635,28 @@ private struct BotServiceCard: View {
         .buttonStyle(.command(.destructive))
         .fixedSize()
         .disabled(!model.canStopBot)
-        .inFlight(model.inFlight == .stopBot ? Text(OperatorCommand.stopBot.inFlightTitle) : nil)
         .hint(verbatim: BotAction.stopBot.explanation)
       }
       if askingStop {
         stopQuestion
       }
       // Pause new entries (or Resume) beside the bot's Start and Stop (board PCalSettings), the
-      // same card as Overview's Safety card, while the bot runs.
-      if model.status?.botState == .running || model.phase(model.shownPauseAction) != .ready {
+      // same card as Overview's Safety card, while the bot runs. A start or a stop on its way
+      // stands in its place, as on Overview; what went wrong stands under the buttons (`FollowedNote`).
+      switch model.botCards {
+      case .start:
+        if model.startCard.phase == .ready { FollowedNote(.start) } else { OverviewStartButton() }
+      case .stop: BotCommandCard(action: .stopBot, place: .window)
+      case .entriesAndStop:
         BotCommandCard(action: model.shownPauseAction, place: .window, identifier: Self.pauseID)
-      }
-      if let outcome = model.botStart {
-        switch outcome {
-        case .accepted(let cleared):
-          Text(cleared ? L10n.Settings.startAcceptedCleared : L10n.Settings.startAccepted)
-            .font(Tokens.Typography.body).foregroundStyle(Palette.profitText)
-        case .refused(let cause):
-          Text(L10n.Settings.startRefused(cause))
-            .font(Tokens.Typography.body).foregroundStyle(Palette.lossText)
+        if model.stopCard.phase == .ready {
+          FollowedNote(model.stopCard.press)
+        } else {
+          BotCommandCard(action: .stopBot, place: .window)
         }
+      case .none: EmptyView()
       }
+      LeftNotes(besides: model.shownPresses)
     }
     .animation(Tokens.Motion.quick, value: askingStop)
     // The question is withdrawn when the state no longer allows a stop.
@@ -653,13 +695,13 @@ private struct BotServiceCard: View {
     .transition(.opacity)
   }
 
-  private var stale: Bool { model.response?.stale == true }
+  private var stale: Bool { model.response?.silent == true }
   private var running: Bool { model.status?.botState == .running && !stale }
 
   private var tone: Tone {
     if stale { return .warning }
     switch model.status?.botState {
-    case .running: return model.status?.entryStop == true ? .warning : .accent
+    case .running: return model.status?.entriesHold == nil ? .accent : .warning
     case .starting: return .info
     case .stopping, .other: return .warning
     case .stopped, nil: return .neutral
@@ -677,8 +719,8 @@ private struct BotServiceCard: View {
     switch status.botState {
     case .running:
       let holds = status.positions.isEmpty ? L10n.Settings.serviceFlat : L10n.Settings.serviceHolds(status.positions.count)
-      // Entries paused by the operator say so on the line ("Flat · new entries paused").
-      return status.entryStop ? CommandCardText.pausedLine(String(localized: holds)) : holds
+      // Entries held until Resume say so on the line ("Flat · new entries paused").
+      return CommandCardText.heldLine(holds, status.entriesHold)
     case .starting: return L10n.Settings.serviceStarting
     case .stopping: return L10n.Settings.serviceStopping
     case .stopped: return L10n.Settings.serviceStopped
@@ -713,7 +755,7 @@ private struct ConfigCard: View {
           }
         }
       } else if let error = model.configError {
-        ReadFailureNote(L10n.ReadFailed.config, detail: error)
+        ReadFailureNote(L10n.ReadFailed.config, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.manyLines) }
       }
@@ -780,7 +822,7 @@ struct SessionSection: View {
       } else if let cause = model.jobs?.sessionCauseText {
         Text(verbatim: cause).font(Tokens.Typography.body).foregroundStyle(Palette.textTertiary)
       } else if let error = model.jobsError {
-        ReadFailureNote(L10n.ReadFailed.jobs, detail: error)
+        ReadFailureNote(L10n.ReadFailed.jobs, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
       }
@@ -822,7 +864,7 @@ struct JobsSection: View {
         backup(jobs.backup)
         api
       } else if let error = model.jobsError {
-        ReadFailureNote(L10n.ReadFailed.jobs, detail: error)
+        ReadFailureNote(L10n.ReadFailed.jobs, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.rows, badge: true) }
       }
@@ -972,7 +1014,7 @@ struct JobsSection: View {
 /// Today's session as the design's strip: pre-market and post-market striped and dashed, marked
 /// "not traded" (the bot trades the regular session only), the regular session in the accent with the
 /// minutes after the flatten time in amber, the open, last entry, flatten and close times above
-/// and below, and a line at now with a dot on top.
+/// and below, and a line at now with a dot on it, both inside the bar, clear of the labels.
 ///
 /// Its motion, as the design's: the now line glides to each new minute (`Motion.nowGlide`), and
 /// its dot sends out one ring each time now passes a mark of the session (open, last entry,
@@ -987,61 +1029,65 @@ struct SessionStrip: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// Height of the bar, and of the whole strip with a row of labels above and below, in points.
+  /// Height of the bar, in points.
   static let barHeight: CGFloat = 22
-  static let height: CGFloat = 62
-  /// Side of the dot on the now line, and how far the line starts above the bar, in points (the
-  /// design's 10 px and 10 px).
+  /// Side of the dot on the now line, in points (the design's 10 px).
   static let nowDot: CGFloat = 10
-  static let lineAbove: CGFloat = 10
 
   var body: some View {
-    let open = span.regularOpen
-    let close = span.regularClose
     let flatten = span.flatten
-    let barTop = (Self.height - Self.barHeight) / 2
-    let below = Self.height - Tokens.Typography.annotationSize - Tokens.Space.xs
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      StripMarks(places: [
+        .init(share: span.share(span.regularOpen)), .init(share: span.share(span.lastEntry), trailing: true),
+        .init(share: span.share(span.regularClose), inset: Tokens.Space.xs),
+      ], above: true) {
+        mark(L10n.Settings.markOpen(Format.marketMinute(span.regularOpen)), color: Palette.accentText)
+        mark(L10n.Settings.markLastEntry(Format.marketMinute(span.lastEntry)), color: Palette.warningText)
+        mark(L10n.Settings.markClose(Format.marketMinute(span.regularClose)), color: Palette.accentText)
+      }
+      bar
+      StripMarks(places: [
+        .init(share: 0, inset: Tokens.Space.s), .init(share: span.share(flatten), trailing: true),
+      ], above: false) {
+        mark(L10n.Settings.notTraded, color: Palette.textQuaternary)
+          .hint(L10n.Settings.notTradedHint)
+        mark(L10n.Settings.markFlatten(Format.marketMinute(flatten)), color: Palette.warningText)
+      }
+    }
+    .accessibilityElement(children: .combine)
+  }
+
+  private var bar: some View {
     let minute = SessionSpan.minute(now)
-    GeometryReader { proxy in
+    return GeometryReader { proxy in
       let width = proxy.size.width
       let x = { (date: Date) -> CGFloat in CGFloat(span.share(date)) * width }
+      let open = x(span.regularOpen)
+      let close = x(span.regularClose)
+      let flatten = x(span.flatten)
       ZStack(alignment: .topLeading) {
-        planned.frame(width: x(open), height: Self.barHeight).offset(y: barTop)
+        planned.frame(width: open)
         Rectangle().fill(Palette.accent.opacity(Tokens.Opacity.glow))
           .overlay(Rectangle().strokeBorder(Palette.accent, lineWidth: Tokens.Stroke.thin))
-          .frame(width: x(close) - x(open), height: Self.barHeight).offset(x: x(open), y: barTop)
+          .frame(width: close - open).offset(x: open)
         Rectangle().fill(Palette.warning.opacity(Tokens.Opacity.faint))
-          .frame(width: x(close) - x(flatten), height: Self.barHeight).offset(x: x(flatten), y: barTop)
-        planned.frame(width: width - x(close), height: Self.barHeight).offset(x: x(close), y: barTop)
+          .frame(width: close - flatten).offset(x: flatten)
+        planned.frame(width: width - close).offset(x: close)
         if span.contains(minute) {
           Rectangle().fill(Palette.textPrimary)
-            .frame(width: Tokens.Stroke.bold, height: Self.height - barTop + Self.lineAbove)
-            .offset(x: x(minute), y: barTop - Self.lineAbove)
+            .frame(width: Tokens.Stroke.bold)
+            .offset(x: x(minute))
             .animation(reduceMotion ? nil : Tokens.Motion.nowGlide, value: minute)
-        }
-        mark(L10n.Settings.markOpen(Format.marketMinute(open)), color: Palette.accentText, x: x(open))
-        mark(L10n.Settings.markLastEntry(Format.marketMinute(span.lastEntry)), color: Palette.warningText,
-          x: x(span.lastEntry), trailing: true)
-        mark(L10n.Settings.markClose(Format.marketMinute(close)), color: Palette.accentText,
-          x: x(close) + Tokens.Space.xs)
-        mark(L10n.Settings.notTraded, color: Palette.textQuaternary, x: Tokens.Space.s, y: below)
-          .hint(L10n.Settings.notTradedHint)
-        mark(L10n.Settings.markFlatten(Format.marketMinute(flatten)), color: Palette.warningText,
-          x: x(flatten), y: below, trailing: true)
-        // The dot over the labels, as the design's: the line passes behind them.
-        if span.contains(minute) {
           nowDot
-            .offset(x: x(minute) + (Tokens.Stroke.bold - Self.nowDot) / 2,
-              y: barTop - Self.lineAbove - Self.nowDot / 2)
+            .offset(x: x(minute) + (Tokens.Stroke.bold - Self.nowDot) / 2, y: (Self.barHeight - Self.nowDot) / 2)
             .animation(reduceMotion ? nil : Tokens.Motion.nowGlide, value: minute)
         }
       }
     }
-    .frame(height: Self.height)
-    .accessibilityElement(children: .combine)
+    .frame(height: Self.barHeight)
   }
 
-  /// The now line's dot, centred on the line's top end; its ring plays once per change of
+  /// The now line's dot, in the middle of the bar; its ring plays once per change of
   /// `phase`.
   private var nowDot: some View {
     Circle().fill(Palette.textPrimary)
@@ -1050,20 +1096,11 @@ struct SessionStrip: View {
         event: span.marksPassed(at: now))
   }
 
-  /// A label at `x` (its leading edge, or its trailing edge when `trailing`), `y` from the top.
-  private func mark(
-    _ text: LocalizedStringResource, color: Color, x: CGFloat, y: CGFloat = 0, trailing: Bool = false
-  ) -> some View {
-    // A trailing label ends at `x`: it sits at the end of a frame that reaches from the strip's
-    // leading edge to `x` (an alignment guide would move the whole strip instead).
+  private func mark(_ text: LocalizedStringResource, color: Color) -> some View {
     Text(text)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(color)
-      .fixedSize()
-      // On the card's colour, so the now line passes behind a label rather than through it.
-      .background(Palette.surface)
-      .frame(width: trailing ? max(x - Tokens.Space.xs, 0) : nil, alignment: .trailing)
-      .offset(x: trailing ? 0 : x, y: y)
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   /// A planned stretch: the highlight's stripes inside its dashed outline, as the design's.
@@ -1071,6 +1108,77 @@ struct SessionStrip: View {
     Hatch(Palette.highlight, moving: moving)
       .overlay(Rectangle().strokeBorder(Palette.highlight,
         style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dashFine)))
+  }
+}
+
+/// The labels of a session strip in a row above or below its bar: each starts, or with `trailing`
+/// ends, at its moment on the bar, and stays inside the width, wrapping when it is longer than the
+/// bar. A label that would touch one already on its line goes a line further from the bar, so a
+/// narrow card or a longer language never runs two of them together.
+struct StripMarks: Layout {
+  /// Where a label stands: its moment's share (0 to 1) of the width, at its leading or trailing edge.
+  struct Place {
+    let share: Double
+    /// Between the moment and a leading label's start, in points.
+    var inset: CGFloat = 0
+    var trailing = false
+  }
+
+  /// One place for each label, in the labels' order.
+  let places: [Place]
+  /// Whether the row stands above the bar, its first line lowest.
+  let above: Bool
+
+  /// Between a trailing label and its moment, and the least room between two labels on one line.
+  static let gap = Tokens.Space.xs
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let sizes = Self.sizes(subviews, width: proposal.width)
+    let width = proposal.width ?? sizes.reduce(0) { $0 + $1.width + Self.gap }
+    let spots = Self.placements(width: width, sizes: sizes, places: places)
+    return CGSize(width: width, height: Self.lineHeights(spots, sizes: sizes).reduce(0, +))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let sizes = Self.sizes(subviews, width: bounds.width)
+    let spots = Self.placements(width: bounds.width, sizes: sizes, places: places)
+    let heights = Self.lineHeights(spots, sizes: sizes)
+    for (index, spot) in spots.enumerated() {
+      let nearer = heights[..<spot.line].reduce(0, +)
+      let y = above ? bounds.maxY - nearer - sizes[index].height : bounds.minY + nearer
+      subviews[index].place(at: CGPoint(x: bounds.minX + spot.x, y: y), proposal: ProposedViewSize(sizes[index]))
+    }
+  }
+
+  /// Each label's size on a bar `width` wide: on one line where it fits, wrapped where it does not.
+  private static func sizes(_ subviews: Subviews, width: CGFloat?) -> [CGSize] {
+    subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
+  }
+
+  /// Each label's leading edge, and its line counted from the bar: the first where it touches none.
+  static func placements(width: CGFloat, sizes: [CGSize], places: [Place]) -> [(x: CGFloat, line: Int)] {
+    var lines: [[ClosedRange<CGFloat>]] = []
+    return zip(sizes, places).map { size, place in
+      let moment = CGFloat(place.share) * width
+      let start = place.trailing ? moment - gap - size.width : moment + place.inset
+      let x = min(max(start, 0), max(width - size.width, 0))
+      let taken = x...(x + size.width + gap)
+      if let line = lines.firstIndex(where: { !$0.contains { $0.overlaps(taken) } }) {
+        lines[line].append(taken)
+        return (x, line)
+      }
+      lines.append([taken])
+      return (x, lines.count - 1)
+    }
+  }
+
+  /// The height of each line, from the bar outwards: its tallest label's.
+  static func lineHeights(_ spots: [(x: CGFloat, line: Int)], sizes: [CGSize]) -> [CGFloat] {
+    zip(spots, sizes).reduce(into: []) { heights, label in
+      let (spot, size) = label
+      if spot.line == heights.count { heights.append(0) }
+      heights[spot.line] = max(heights[spot.line], size.height)
+    }
   }
 }
 
@@ -1103,7 +1211,7 @@ struct BackupSection: View {
           Text(verbatim: cause).font(Tokens.Typography.body).foregroundStyle(Palette.warningText)
         }
       } else if let error = model.jobsError {
-        ReadFailureNote(L10n.ReadFailed.jobs, detail: error)
+        ReadFailureNote(L10n.ReadFailed.jobs, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
       }

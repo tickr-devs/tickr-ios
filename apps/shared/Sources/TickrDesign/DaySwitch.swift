@@ -22,11 +22,13 @@ public struct DaySwitch<Face: View>: View {
   /// The control's face; its argument says whether a tap opens the calendar.
   let face: (Bool) -> Face
   let pick: @MainActor (WireDate?) -> Void
-  @State private var open = false
+  /// The calendar is open.
+  @Binding var open: Bool
+  @State private var places = Container.shared.openPlaces()
 
   public init(
     day: String, away: Bool, steps: DayArrows, days: [DaySummary], today: WireDate,
-    shown: WireDate, next: WireDate?, @ViewBuilder face: @escaping (_ opens: Bool) -> Face,
+    shown: WireDate, next: WireDate?, open: Binding<Bool>, @ViewBuilder face: @escaping (_ opens: Bool) -> Face,
     pick: @escaping @MainActor (WireDate?) -> Void
   ) {
     self.day = day
@@ -36,6 +38,7 @@ public struct DaySwitch<Face: View>: View {
     self.today = today
     self.shown = shown
     self.next = next
+    _open = open
     self.face = face
     self.pick = pick
   }
@@ -51,6 +54,8 @@ public struct DaySwitch<Face: View>: View {
       .sheet(isPresented: $open) {
         let shown = $open
         CardSheet(title: DayWords.title, subtitle: nil, close: { shown.wrappedValue = false }, rows: { picker })
+          .onAppear { places.calendarIs(up: true, in: .phone) }
+          .onDisappear { places.calendarIs(up: false, in: .phone) }
       }
     } else {
       face(false)
@@ -60,10 +65,11 @@ public struct DaySwitch<Face: View>: View {
 
   /// The trading day calendar (p-daypick); a pick closes the sheet.
   private var picker: some View {
-    TradingDayPicker(days: days, today: today, shown: shown, next: next) { picked in
-      open = false
-      pick(picked)
-    }
+    TradingDayPicker(days: days, today: today, shown: shown, next: next,
+      marked: places.calendarDay, mark: { places.markCalendar($0) }, pick: { picked in
+        open = false
+        pick(picked)
+      })
   }
 }
 

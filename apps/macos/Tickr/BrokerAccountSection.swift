@@ -33,7 +33,7 @@ struct BrokerAccountSection: View {
           }
       } else if let error = model.brokerAccountsError {
         SettingsCard(BrokerAccountText.title) {
-          ReadFailureNote(BrokerAccountText.readFailed, detail: error)
+          ReadFailureNote(BrokerAccountText.readFailed, detail: error, standsAlone: true)
         }
       }
     }
@@ -130,11 +130,16 @@ struct BrokerAccountSection: View {
     let command = OperatorCommand.chooseAccount(account.handle)
     let name = BrokerAccountCard.name(account)
     let phase = model.phase(of: command)
-    return ActionCard(Text(BrokerAccountText.holdTitle(name)), done: Text(BrokerAccountText.switching(name)),
-      consequence: Text(BrokerAccountText.holdLine), symbol: Self.chooseSymbol, tone: .accent,
-      press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase) {
-      Task { await model.send(command, title: Board.commandTitle(.chooseAccount)) }
+    let sent = CommandPress.command(command)
+    return FollowedCard(sent) {
+      ActionCard(Text(BrokerAccountText.holdTitle(name)), done: Text(BrokerAccountText.switching(name)),
+        consequence: Text(BrokerAccountText.holdLine), symbol: Self.chooseSymbol, tone: .accent,
+        press: .hold(seconds: Tokens.Hold.closeSeconds), phase: phase, busy: Text(sent.busyTitle),
+        busyLine: Text(model.desk.line(sent))) {
+        Task { await model.send(command, title: Board.commandTitle(.chooseAccount)) }
+      }
+      // Dimmed only while it could be held: a sent choice shows its progress whatever blocks the next.
+      .disabled(phase == .ready && (blocked || !model.commandsEnabled))
     }
-    .disabled(blocked || !model.commandsEnabled && phase == .ready)
   }
 }

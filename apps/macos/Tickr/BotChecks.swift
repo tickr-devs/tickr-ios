@@ -62,6 +62,7 @@ enum BotChecks {
     let fenceKinds = Set(status.fences.compactMap { fence in
       ApiText.fenceKindCase(String(fence.kind.split(separator: Fence.keySeparator, maxSplits: 1).first ?? ""))
     })
+    let blocks = status.fences.blocks
     let foreign = !fenceKinds.isDisjoint(with: [.foreignPosition, .foreignOrder])
     let stream = status.freshness.stream
     let entries = positions.map { (symbol: $0.symbol, entry: $0.entry) }
@@ -70,9 +71,9 @@ enum BotChecks {
     let read = status.freshness.lastBrokerReadAt?.date
     return [
       BotCheck(id: .reconcile, label: L10n.Safety.reconciliation,
-        value: status.fences.isEmpty
-          ? String(localized: L10n.Safety.noFences) : String(localized: L10n.Common.fences(status.fences.count)),
-        tone: status.fences.isEmpty ? .profit : .warning),
+        value: blocks.isEmpty
+          ? String(localized: L10n.Safety.noFences) : String(localized: L10n.Common.fences(blocks.count)),
+        tone: blocks.isEmpty ? .profit : .warning),
       BotCheck(id: .stops, label: L10n.Safety.brokerStops,
         value: positions.isEmpty
           ? String(localized: L10n.Common.noPosition) : String(localized: L10n.Safety.verified(verified, positions.count)),
@@ -81,7 +82,7 @@ enum BotChecks {
       BotCheck(id: .entries, label: L10n.EntrySent.safetyRow,
         value: sent?.text ?? String(localized: L10n.Common.none), tone: sent?.tone ?? .neutral),
       BotCheck(id: .stream, label: L10n.Safety.quoteStream, value: stream.title,
-        tone: stream == .fresh ? .profit : stream == .off ? .neutral : .warning),
+        tone: stream.tone),
       BotCheck(id: .read, label: L10n.Safety.lastBrokerRead, value: Format.age(since: read, now: now),
         tone: BrokerReadAge.tone(since: read, now: now, limits: limits)),
       BotCheck(id: .foreign, label: L10n.Safety.foreignAtBroker,
@@ -113,7 +114,8 @@ struct BotStatusLine: View {
     TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
       let now = model.botTime(context.date)
       if model.isLive, let status = model.status {
-        let checks = BotChecks.checks(status, limits: BrokerReadAge.Limits(model.settings), now: now)
+        // A bot at rest reads no broker: the age of its last read is not judged.
+        let checks = BotChecks.checks(status, limits: atRest ? nil : BrokerReadAge.Limits(model.settings), now: now)
         Button { open = true } label: {
           face(checks, status: status, now: now)
         }
@@ -133,15 +135,24 @@ struct BotStatusLine: View {
     .accessibilityIdentifier(Self.id)
   }
 
+  /// The status is old and that is expected: the bot said it stopped, or is off by its schedule.
+  private var atRest: Bool {
+    model.response?.stale == true && (model.restsBySchedule || model.response?.restsStopped == true)
+  }
+
+  /// At rest with nothing failing the line is grey and says when the broker was last read, never
+  /// that all checks pass now or that the bot does not answer.
   private func face(_ checks: [BotCheck], status: StatusV1, now: Date) -> some View {
     let summary = BotChecks.summary(checks)
-    let worst = checks.first { $0.id == summary.worst }
-    let silent = model.response?.stale == true
+    let failing = checks.first { $0.id == summary.worst }
+    let worst = failing ?? (atRest ? checks.first { $0.id == .read } : nil)
+    let silent = model.response?.silent == true && !atRest
     let tone: Tone = silent ? .loss : worst?.tone ?? .profit
     let head = silent ? String(localized: L10n.Bot.notAnswering)
       : worst.map { [String(localized: $0.label), $0.value].joined(separator: Format.itemSeparator) }
         ?? String(localized: L10n.Bot.checksPass)
-    let read = status.freshness.lastBrokerReadAt?.date
+    // Said once: not under a line that is the last read itself.
+    let read = worst?.id == .read ? nil : status.freshness.lastBrokerReadAt?.date
     let sub = read.map { L10n.Bot.checksCountRead(summary.passed, summary.total, Format.age(since: $0, now: now)) }
       ?? L10n.Bot.checksCount(summary.passed, summary.total)
     return HStack(spacing: Tokens.Space.m) {
@@ -224,11 +235,20 @@ private struct BotChecksPopover: View {
 struct BotPill: View {
   @Environment(AppModel.self) private var model
 
-  /// The pill's tone: amber while new entries are paused, green while running, grey otherwise. A
+  /// The pill's tone: amber while new entries wait for Resume, green while running, grey otherwise. A
   /// recorded day's state is history, so it is grey whatever it was.
-  static func tone(running: Bool, entryStop: Bool, live: Bool) -> Tone {
+  static func tone(running: Bool, held: Bool, live: Bool) -> Tone {
     guard live else { return .neutral }
-    return entryStop ? .warning : running ? .accent : .neutral
+    return held ? .warning : running ? .accent : .neutral
+  }
+
+  /// What holds new entries, else the bot's state.
+  static func title(_ status: StatusV1) -> String {
+    switch status.entriesHold {
+    case .paused: String(localized: L10n.Common.entriesPaused)
+    case .stopsRefused: String(localized: L10n.Common.entriesBlocked)
+    case nil: status.botState.title
+    }
   }
 
   var body: some View {
@@ -236,7 +256,7 @@ struct BotPill: View {
       if model.isLive, let calm = model.botRun?.shortText {
         // Off by the schedule (mockup v190, page p-off): grey, never "no answer".
         StatusPill(verbatim: calm, tone: .neutral)
-      } else if model.isLive, model.response?.stale == true {
+      } else if model.isLive, model.response?.silent == true {
         TimelineView(.periodic(from: .now, by: Tokens.Motion.clockTickSeconds)) { context in
           StatusPill(L10n.Bot.noAnswer(BotChecks.silence(since: status.writtenAt.date, now: model.botTime(context.date))),
             tone: .loss)
@@ -244,9 +264,9 @@ struct BotPill: View {
       } else {
         let running = status.botState == .running
         let isCurrent = model.isLive && model.fetchError == nil && model.response?.stale == false
-        StatusPill(verbatim: status.entryStop ? String(localized: L10n.Common.entriesPaused) : status.botState.title,
-          tone: Self.tone(running: running, entryStop: status.entryStop, live: model.isLive),
-          live: running && isCurrent, event: [AnyHashable(status.botState), AnyHashable(status.entryStop)])
+        StatusPill(verbatim: Self.title(status),
+          tone: Self.tone(running: running, held: status.entriesHold != nil, live: model.isLive),
+          live: running && isCurrent, event: [AnyHashable(status.botState), AnyHashable(status.entriesHold)])
       }
     }
   }
