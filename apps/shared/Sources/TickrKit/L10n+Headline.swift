@@ -15,6 +15,15 @@ extension L10n {
     LocalizedStringResource("kit.headline.chooseAccount", defaultValue: "Choose one in Settings ›", bundle: bundle)
   }
 
+  /// The headline once the broker key was taken out (board PKeysMap): the bot can send nothing.
+  static var headlineNoBrokerKey: LocalizedStringResource {
+    LocalizedStringResource("kit.headline.noBrokerKey", defaultValue: "No broker key · no new trades", bundle: bundle)
+  }
+  /// The headline while the broker key waits for the last trade to close before it goes.
+  static var headlineRemovingKey: LocalizedStringResource {
+    LocalizedStringResource("kit.headline.removingKey", defaultValue: "Removing the key · no new trades", bundle: bundle)
+  }
+
   /// The headline's detail when no position is open.
   static var headlineNoOpenPosition: LocalizedStringResource {
     LocalizedStringResource("kit.headline.noOpenPosition", defaultValue: "No open position", bundle: bundle)
