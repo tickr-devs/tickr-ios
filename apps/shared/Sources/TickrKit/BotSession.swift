@@ -65,8 +65,13 @@ public struct BotTokens: Codable, Hashable, Sendable {
   public let accessExpiresAt: Date
   public let refreshToken: String
   public let refreshExpiresAt: Date
+  /// What restores the key the refresh token is bound to (`DeviceKey.stored`); nil when the bot
+  /// replaces the token at each renewal. Kept with the token, so neither is ever without the other.
+  public let deviceKey: Data?
 
-  public init(_ answer: SessionV1, receivedAt now: Date) {
+  /// `key` is the one this device proved; it is kept only when the bot bound the token to it.
+  public init(_ answer: SessionV1, receivedAt now: Date, key: Data? = nil) {
+    deviceKey = answer.refreshBound == true ? key : nil
     accessToken = answer.accessToken
     accessExpiresAt = now.addingTimeInterval(TimeInterval(answer.accessExpiresIn))
     refreshToken = answer.refreshToken
@@ -83,7 +88,7 @@ extension BotTokens {
 }
 
 public enum SignInEnd: Equatable, Sendable {
-  /// It ran out, or a renewal's answer was lost.
+  /// It ran out, or the answer to a renewal of an unbound sign-in was lost.
   case expired
   /// The bot refused this device's tokens: signed out elsewhere or revoked.
   case revoked
@@ -91,14 +96,19 @@ public enum SignInEnd: Equatable, Sendable {
 
 /// Why the device has no usable access token.
 public enum BotSessionError: Error, Equatable, Sendable {
-  /// Not signed in, or the sign-in ended (expired, revoked, or a renewal whose answer was lost):
-  /// the owner signs in again.
+  /// Not signed in, or the sign-in ended (expired, revoked, its device's key lost for good, or an
+  /// unbound sign-in's renewal whose answer was lost): the owner signs in again.
   case signInAgain
-  /// The renewal could not leave this device (no network): the tokens are kept, try later.
-  case offline(String)
+  /// No answer to the renewal: it never left this device, or the sign-in is bound to the device's
+  /// key, so a lost answer retired nothing. The tokens are kept, try later.
+  case noAnswer(String)
+  /// The key this sign-in is bound to cannot sign now, so no renewal was sent: the tokens are
+  /// kept, try later.
+  case keyUnusable
   /// The bot answered the renewal with a status that retires no token (a limit, a restart, a
-  /// failure: anything but 200 and 401): the tokens are kept, try again after `retryAfter`
-  /// seconds when the bot named them (`Retry-After`, at most `ReadFailure.longestWaitSeconds`).
+  /// failure: anything but 200 and 401), or a bound renewal with a 200 this app cannot read: the
+  /// tokens are kept, try again after `retryAfter` seconds when the bot named them (`Retry-After`,
+  /// at most `ReadFailure.longestWaitSeconds`).
   case unavailable(status: Int, retryAfter: Int?)
 }
 
@@ -109,7 +119,8 @@ extension BotSessionError: LocalizedError {
   public var errorDescription: String? {
     switch self {
     case .signInAgain: String(localized: L10n.sessionSignInAgain)
-    case .offline(let detail): String(localized: L10n.apiUnreachable(detail))
+    case .noAnswer(let detail): String(localized: L10n.apiUnreachable(detail))
+    case .keyUnusable: String(localized: L10n.sessionKeyUnusable)
     case .unavailable(let status, _):
       String(localized: status == Self.tooManyRequests ? L10n.sessionTooMany : L10n.sessionUnavailable)
     }
@@ -119,13 +130,20 @@ extension BotSessionError: LocalizedError {
 /// This device's sign-in with the bot: its tokens in the Keychain, the access token handed to
 /// every request (`APIClient`) and renewed once it has run out. One per app run
 /// (`Container.botSession`), so two screens never renew at once: a refresh token sent twice is
-/// reuse to the bot, which signs the device out. A renewal is sent once and never resent; when its
-/// answer may have been lost, the refresh token may already be retired, so the device signs in
-/// again (docs/api.md) instead of guessing. An attempt that wrote no byte reached no one: it is
-/// not a send, and goes once more.
+/// reuse to the bot, which signs the device out.
+///
+/// A sign-in bound to this device's key (`BotTokens.deviceKey`) keeps one refresh token, which no
+/// renewal retires: each carries a new proof by the key, and one whose answer was lost is simply
+/// asked again. Any failure but the bot's 401 keeps the sign-in.
+///
+/// The renewal of an unbound sign-in (an older bot, or no Secure Enclave) is sent once and never
+/// resent; when its answer may have been lost, the refresh token may already be retired, so the
+/// device signs in again (docs/api.md) instead of guessing. An attempt that wrote no byte reached
+/// no one: it is not a send, and goes once more.
 public actor BotSession {
   private let keychain: Keychain
   private let transport: any APITransport
+  private let keys: any DeviceKeys
   private let now: @Sendable () -> Date
   private var tokens: BotTokens?
   private var loaded = false
@@ -140,11 +158,12 @@ public actor BotSession {
   private let ended: @Sendable (SignInEnd) -> Void
 
   public init(
-    keychain: Keychain, transport: any APITransport, now: @escaping @Sendable () -> Date,
+    keychain: Keychain, transport: any APITransport, keys: any DeviceKeys, now: @escaping @Sendable () -> Date,
     ended: @escaping @Sendable (SignInEnd) -> Void = { _ in }
   ) {
     self.keychain = keychain
     self.transport = transport
+    self.keys = keys
     self.now = now
     self.ended = ended
   }
@@ -176,15 +195,15 @@ public actor BotSession {
     _ = try? await renewOnce(held)
   }
 
-  /// Keep the pair the bot answered to POST /session. False when the Keychain did not keep it:
-  /// then the pair is dropped and the bot is asked to sign the device out (once, never resent),
-  /// so the bot lists no device this app does not hold.
+  /// Keep the pair the bot answered to POST /session, with the key this device proved. False when
+  /// the Keychain did not keep it: then the pair is dropped and the bot is asked to sign the device
+  /// out (once, never resent), so the bot lists no device this app does not hold.
   @discardableResult
-  public func signedIn(_ answer: SessionV1) async -> Bool {
+  public func signedIn(_ answer: SessionV1, key: Data? = nil) async -> Bool {
     generation += 1
     renewing = nil
     renewWait = nil
-    if store(BotTokens(answer, receivedAt: now())) { return true }
+    if store(BotTokens(answer, receivedAt: now(), key: key)) { return true }
     forget()
     try? await APIClient(baseURL: BotAddress.url, token: answer.accessToken, transport: transport).signOut()
     return false
@@ -238,26 +257,29 @@ public actor BotSession {
     let data: Data
     let response: URLResponse
     do {
-      (data, response) = try await sendOnce(request)
+      (data, response) = try await send(request, for: held)
     } catch {
       // Signed out or in again meanwhile: this renewal's sign-in is gone, nothing to keep or end.
       guard generation == started else { throw BotSessionError.signInAgain }
-      throw failed(error)
+      throw failed(error, bound: held.deviceKey != nil)
     }
     guard generation == started else { throw BotSessionError.signInAgain }
-    guard let http = response as? HTTPURLResponse else {
-      end(.expired)
-      throw BotSessionError.signInAgain
+    let http = response as? HTTPURLResponse
+    if http == nil, held.deviceKey != nil {
+      throw BotSessionError.noAnswer(URLError(.badServerResponse).localizedDescription)
     }
-    if http.statusCode != APIClient.ok { throw refused(http) }
-    guard let answer = try? Wire.decoder().decode(SessionV1.self, from: data) else {
+    if let http, http.statusCode != APIClient.ok { throw refused(http) }
+    guard http != nil, let answer = try? Wire.decoder().decode(SessionV1.self, from: data) else {
+      // A bound refresh token is still live: ask again later.
+      if held.deviceKey != nil { throw BotSessionError.unavailable(status: APIClient.ok, retryAfter: nil) }
       // The bot answered 200, so it retired the refresh token, but the new pair is unreadable.
       end(.expired)
       throw BotSessionError.signInAgain
     }
     renewWait = nil
-    let renewed = BotTokens(answer, receivedAt: now())
-    if !store(renewed) {
+    let renewed = BotTokens(answer, receivedAt: now(), key: held.deviceKey)
+    // A bound refresh token is the one the Keychain already holds, so a failed write loses nothing.
+    if !store(renewed), renewed.deviceKey == nil {
       // The Keychain may still hold the refresh token the bot just retired: presented after the
       // next launch, it would read as reuse and revoke this device. Delete it and run on the pair
       // in memory; if even the delete fails, end the sign-in here.
@@ -269,10 +291,28 @@ public actor BotSession {
     return renewed
   }
 
+  /// The answer to `held`'s renewal, with a proof by its key when it is bound to one. A bound
+  /// renewal whose connection was lost is asked once more at once, whatever was sent.
+  private func send(_ request: URLRequest, for held: BotTokens) async throws -> (Data, URLResponse) {
+    guard let stored = held.deviceKey else { return try await sendOnce(request, on: transport) }
+    let key: any DeviceKey
+    do {
+      key = try keys.restore(stored)
+    } catch {
+      throw UnusableKey(error: error)
+    }
+    let proven = ProvenTransport(base: transport, key: key, now: now)
+    do {
+      return try await sendOnce(request, on: proven)
+    } catch let error as URLError where error.code == .networkConnectionLost {
+      return try await sendOnce(request, on: proven)
+    }
+  }
+
   /// The renewal's answer. A first attempt that wrote no byte (a connection that died while the
   /// app was suspended fails so on its first request) reached no one, so it is sent once more,
   /// on a new connection; a failure after any byte left is never resent.
-  private func sendOnce(_ request: URLRequest) async throws -> (Data, URLResponse) {
+  private func sendOnce(_ request: URLRequest, on transport: any APITransport) async throws -> (Data, URLResponse) {
     do {
       return try await transport.answerOnce(to: request)
     } catch is UnsentRequest {
@@ -280,15 +320,30 @@ public actor BotSession {
     }
   }
 
-  /// A renewal that got no answer: kept when it never left this device, else ended (never resent).
-  private func failed(_ error: any Error) -> BotSessionError {
-    if let unsent = error as? UnsentRequest { return .offline(unsent.error.localizedDescription) }
-    if let code = (error as? URLError)?.code, Self.neverSent.contains(code) {
-      return .offline(error.localizedDescription)
+  /// A renewal that got no answer: kept when it is bound or never left this device, else ended
+  /// (never resent).
+  private func failed(_ error: any Error, bound: Bool) -> BotSessionError {
+    if error is UnusableKey {
+      // Another key works, so this one is gone for good (a Mac's data moved to another Mac). None
+      // works: the Secure Enclave cannot be used now, and the sign-in waits for it.
+      guard canSign else { return .keyUnusable }
+      end(.expired)
+      return .signInAgain
     }
+    if let unsent = error as? UnsentRequest { return .noAnswer(unsent.error.localizedDescription) }
+    if let code = (error as? URLError)?.code, Self.neverSent.contains(code) {
+      return .noAnswer(error.localizedDescription)
+    }
+    if bound { return .noAnswer(error.localizedDescription) }
     // The request may have reached the bot and retired the refresh token.
     end(.expired)
     return .signInAgain
+  }
+
+  /// Whether a new key of this device can sign now.
+  private var canSign: Bool {
+    guard let key = keys.make() else { return false }
+    return (try? key.signature(of: Data())) != nil
   }
 
   /// A renewal the bot answered with another status than 200.

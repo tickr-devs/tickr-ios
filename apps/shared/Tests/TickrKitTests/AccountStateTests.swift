@@ -26,6 +26,19 @@ import Testing
     #expect(first.state == second.state)
   }
 
+  @Test("An empty list of fills means none only once the bot has read them")
+  func fillsNotReadYet() throws {
+    var json = try #require(JSONSerialization.jsonObject(with: fixture("account-v1.json")) as? [String: Any])
+    func account() throws -> AccountV1 {
+      try Wire.decoder().decode(AccountV1.self, from: JSONSerialization.data(withJSONObject: json))
+    }
+    #expect(try account().fillsRead)
+    json["fills"] = [[String: Any]]()
+    #expect(try account().fillsRead, "read, and there were none")
+    json["fills_read_at"] = NSNull()
+    #expect(try !account().fillsRead)
+  }
+
   @Test func staleAccountIsANewState() throws {
     let text = try fixtureText()
     let stale = text.replacingOccurrences(of: "\"stale\": false", with: "\"stale\": true")

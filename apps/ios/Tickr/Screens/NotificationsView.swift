@@ -26,7 +26,7 @@ struct NotificationsView: View {
           Task { await model.setAlertRoutes(cells, on: on) }
         }
       } else if let error = routing.readError {
-        ReadFailureNote(AlertText.readFailed, detail: error)
+        ReadFailureNote(AlertText.readFailed, detail: error, standsAlone: true)
       } else {
         NotificationSettingsLoading()
       }

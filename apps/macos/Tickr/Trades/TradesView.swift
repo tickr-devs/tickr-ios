@@ -11,6 +11,7 @@ struct TradesView: View {
   @Environment(AppModel.self) private var model
   @AppStorage(ChartView.Keys.symbol) private var chartSymbol = ""
   @State private var selection: DayTrade.ID?
+  @State private var places = Container.shared.openPlaces()
 
   /// Padding around the screen's content, in points: the board's 16 (top, bottom) and 12 (sides)
   /// (MacTrades v106, `main` padding 16px 12px), which lets the trades table, never cut or
@@ -84,10 +85,29 @@ struct TradesView: View {
     }
     .onGeometryChange(for: CGSize.self) { $0.size } action: { screenSize = $0 }
     .plainCardLabels()
-    // The first trade of the day is selected until another is picked, so its details show at once.
+    // The first trade of the day is selected until another is picked, so its details show at once;
+    // the one opened on the iPhone screens as soon as the list holds it.
     .onChange(of: model.shownTrades.map(\.id), initial: true) { _, ids in
-      if selection.map({ !ids.contains($0) }) ?? true { selection = ids.first }
+      if let openTrade {
+        selection = openTrade
+      } else if selection.map({ !ids.contains($0) }) ?? true {
+        selection = ids.first
+      }
     }
+  }
+
+  /// The table's selection, as the person picks it: while a trade is open (`OpenPlaces`), the one
+  /// picked here takes its place. A trade selected by itself never does.
+  private var picked: Binding<DayTrade.ID?> {
+    Binding(get: { selection }, set: { id in
+      selection = id
+      if places.trade != nil { places.trade = model.shownTrades.first { $0.id == id }?.key }
+    })
+  }
+
+  /// The shown day's trade that was open on the iPhone screens (`OpenPlaces`).
+  private var openTrade: DayTrade.ID? {
+    model.shownTrades.first { $0.key == places.trade }?.id
   }
 
   /// One of the two columns (`part`): its own vertical scroll area, the screen's height, while
@@ -173,7 +193,7 @@ struct TradesView: View {
       case .live, .loaded:
         DayStatsRow()
           .rise(step: Order.stats.rawValue)
-        TradesTable(selection: $selection, showOnChart: showOnChart)
+        TradesTable(selection: picked, showOnChart: showOnChart)
           .rise(step: Order.trades.rawValue)
         selectedAndNotTaken
       }
@@ -693,17 +713,28 @@ enum TradeRow: Identifiable {
 /// An open position's size, entry and stop in the trades table: "10 @ 12.34 · stop 11.90 ✓",
 /// the tick only once the broker confirmed the stop (MacTrades v134); its state in words when
 /// it has no stop price.
-private struct OpenLine: View {
+struct OpenLine: View {
+  @Environment(AppModel.self) private var model
   let row: PositionRow
 
   /// Symbol after a confirmed stop.
   static let confirmedSymbol = "checkmark"
 
+  /// The line's words: "stop" with its price, or the state alone, which already names the stop.
+  static func text(_ row: PositionRow, stopTitle: String) -> LocalizedStringResource {
+    let quantity = Format.quantity(row.quantity)
+    let entry = Format.price(row.entry)
+    guard let stop = row.stop else {
+      return L10n.Trades.openLineNoPrice(quantity, entry, stopTitle)
+    }
+    return L10n.Trades.openLine(quantity, entry, Format.price(stop))
+  }
+
   var body: some View {
-    let state = row.position.stop.state
+    let state = model.status?.coverState(row.position) ?? row.position.stop.state
+    let title = model.stopTitle(row.position)
     HStack(spacing: Tokens.Space.xxs) {
-      Text(L10n.Trades.openLine(Format.quantity(row.quantity), Format.price(row.entry),
-        row.stop == nil ? state.title : Format.price(row.stop)))
+      Text(Self.text(row, stopTitle: title))
       if state.isProtected {
         Image(systemName: Self.confirmedSymbol).accessibilityHidden(true)
       }
@@ -711,7 +742,7 @@ private struct OpenLine: View {
     .font(Tokens.Typography.captionMono)
     .foregroundStyle(state.isProtected ? Palette.textSecondary : state.tone.text)
     .fixedSize()
-    .plainTip(state.title)
+    .plainTip(title)
   }
 }
 
@@ -925,7 +956,7 @@ private struct AnotherStrategyView: View {
         .fontWeight(.semibold)
       if model.labReplay == nil {
         if let error = model.labReplayError {
-          ReadFailureNote(L10n.ReadFailed.replay, detail: error)
+          ReadFailureNote(L10n.ReadFailed.replay, detail: error, standsAlone: true)
         } else {
           Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.lines) }
         }
@@ -1097,7 +1128,7 @@ private struct NotTakenCard: View {
         }
         .onArrival(of: groups.map(\.id)) { arrived = $0 }
       } else if let error = model.skippedError {
-        ReadFailureNote(L10n.Trades.notTakenUnavailable, detail: error)
+        ReadFailureNote(L10n.Trades.notTakenUnavailable, detail: error, standsAlone: true)
       } else if model.skipped != nil {
         // The apps' empty state, centred in the card beside the trade's detail: a lone line at
         // the top left the card half empty.

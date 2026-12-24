@@ -13,6 +13,7 @@ struct CloseCoverTests {
     #expect(status.isClosing("ABCD"))
     #expect(status.isCovered(position))
     #expect(status.coverState(position) == .pending)
+    #expect(status.coverTitle(position) == String(localized: L10n.stateClosing))
     let headline = Headline.make(response: response, readFailed: false)
     #expect(headline.severity == .attention)
     #expect(headline.text == String(localized: L10n.headlineClosing("ABCD")))
@@ -21,6 +22,22 @@ struct CloseCoverTests {
     let stop = try #require(Board.events(status).first { $0.text.hasPrefix("ABCD ") && $0.tag != open })
     #expect(stop.tone == .amber)
     #expect(stop.tag == String(localized: CloseStepText.closing))
+  }
+
+  /// The Risk screen's row counts what is under a stop; a sale under way is neither that nor a fault.
+  @Test("The count of stops never takes a position being sold for one under a stop", arguments: [
+    (["closing:t1"], StatusV1.StopsCheck.Mark.underWay), (["closing:t1", "stop-rejected:t1"], .failed),
+  ])
+  func aSaleIsNoStop(fences: [String], mark: StatusV1.StopsCheck.Mark) throws {
+    let check = try #require(try served(fences: fences).status?.stopsCheck)
+    #expect(check == StatusV1.StopsCheck(covered: 0, total: 1, mark: mark))
+  }
+
+  @Test func theCountPassesOnlyWithEveryPositionUnderAStop() throws {
+    let status = try Wire.decoder().decode(StatusV1.self, from: fixture("status-v1.example.json"))
+    let check = try #require(status.stopsCheck)
+    #expect(status.positions.allSatisfy { $0.stop.state.isProtected })
+    #expect(check == StatusV1.StopsCheck(covered: status.positions.count, total: status.positions.count, mark: .passed))
   }
 
   @Test("A close goes on under the fences it sets itself and those that only end buying", arguments: [
@@ -134,5 +151,44 @@ struct CloseCoverTests {
     #expect(!status.isClosing("ABCD"))
     let position = try #require(status.positions.first)
     #expect(status.coverState(position) == position.stop.state)
+    #expect(status.coverTitle(position) == Board.stopStateTitle(position.stop.state))
+  }
+
+  @Test("The notice of a finished sale says Today only while a past day is on screen")
+  func soldNotice() {
+    let live = String(localized: CloseStepText.soldNotice("NVRA", "4.12", "+$8.00", pastDay: false))
+    let past = String(localized: CloseStepText.soldNotice("NVRA", "4.12", "+$8.00", pastDay: true))
+    #expect(live == "NVRA sold at 4.12 · +$8.00")
+    #expect(past == "Today: " + live)
+  }
+
+  /// The bot's own stop after the broker refused the stops of several trades: buying waits for
+  /// Resume, a close goes on. The entry block names one cause, here the close's or the stop's own.
+  @Test(arguments: ["closing", "stops_refused"])
+  func refusedStopsHoldEntriesNotCloses(cause: String) throws {
+    let values = ["broker": "Some Broker", "trades": "3"]
+    let params = values.merging(["fence": "stops_refused"]) { _, new in new }
+    let response = try served(fences: ["closing:t1", "stops-refused"]) { status in
+      status["fences"] = (status["fences"] as? [[String: Any]])?.map { fence in
+        fence["kind"] as? String == "stops-refused"
+          ? fence.merging(["code": "stops_refused", "params": values]) { _, new in new } : fence
+      }
+      status["entry_block"] = ["cause": cause, "text": "bot words", "attention": true, "params": params] as [String: Any]
+    }
+    let read = try #require(response.status)
+    #expect(read.isClosing("ABCD"))
+    #expect(read.entriesHold == .stopsRefused)
+    let line = try #require(FenceReason.stopsRefused.text(values))
+    #expect(line.contains("Some Broker") && line.contains("3"))
+    #expect(read.resumeLine == line)
+  }
+
+  /// A block with its values says the fence's sentence; without them the fence's name.
+  @Test func refusedStopsBlockInWords() {
+    let params = ["fence": "stops_refused", "broker": "Some Broker", "trades": "3"]
+    #expect(ApiText.entryBlock(EntryBlock(cause: "stops_refused", text: "bot words", attention: true, params: params))
+      == FenceReason.stopsRefused.text(params))
+    #expect(ApiText.entryBlock(EntryBlock(cause: "stops_refused", text: "bot words", attention: true))
+      == String(localized: L10n.fenceStopsRefused))
   }
 }

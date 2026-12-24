@@ -194,6 +194,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
+    // Home's wordmark has no bar behind it; a title collapses into the system's own.
+    .groundUnderBar(!titleShown)
     .modifier(ScreenBar(brand: !titleShown, back: tab == nil ? back ?? L10n.Common.back : nil,
       leading: leading, actions: actions))
     if let tab {
@@ -1025,6 +1027,16 @@ struct SettingsRow<Value: View, Subtitle: View>: View {
         value.fixedSize()
       } label: {
         labelView(whole: true)
+      }
+      // The value under a label that keeps its line and its icon, so the row still reads as its
+      // neighbours whose value fits beside the label.
+      Label {
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          words(whole: true)
+          value.fixedSize()
+        }
+      } icon: {
+        SettingsIcon(systemImage, tone: tone)
       }
       // The icon over the label too, so the label has the row's whole width for its words.
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {

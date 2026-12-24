@@ -78,6 +78,11 @@ import TickrScreens
     #expect(AppTab(AppSection.risk) == .home)
     #expect(AppSection(AppTab.positions) == .overview)
   }
+
+  @Test("Settings' back button names the section its sheet covers", arguments: AppSection.allCases)
+  @MainActor func settingsGoBackToTheSection(section: AppSection) {
+    #expect(String(localized: SettingsView(over: section).back) == String(localized: section.title))
+  }
 }
 
 /// The design's pull-to-refresh ring (p-refresh v220): its arc fills with the pull and is full
@@ -158,6 +163,64 @@ import TickrScreens
     #expect(ScreenLayout.regular.readsAppModel(active: true, settingsShown: true))
     #expect(!ScreenLayout.regular.readsAppModel(active: false, settingsShown: true))
     #expect(!ScreenLayout.compact.readsAppModel(active: false, settingsShown: false))
+  }
+}
+
+/// What goes along as a Duo folds or unfolds.
+@Suite struct CarriedPlacesTests {
+  /// Home and the Overview on today, nothing open, changed by `edit`.
+  private static func places(_ edit: (inout CarriedPlaces) -> Void) -> CarriedPlaces {
+    var places = CarriedPlaces(tab: .home, section: .overview, sectionSymbol: "", settingsShown: false)
+    edit(&places)
+    return places
+  }
+
+  private static let trade = OpenPlaces.TradeKey(symbol: "WXYZ", openedAt: Date(timeIntervalSince1970: 0))
+
+  @Test("The section follows the tab, but one the tab stands for as well is kept, both ways")
+  func sectionAndTab() {
+    #expect(Self.places { $0.tab = .lab }.carried(to: .regular).section == .lab)
+    #expect(Self.places { $0.section = .risk }.carried(to: .regular).section == .risk)
+    #expect(Self.places { $0.section = .chart }.carried(to: .compact).tab == .chart)
+    #expect(Self.places { $0.tab = .positions }.carried(to: .compact).tab == .positions)
+  }
+
+  @Test("The shown day and the symbol go along both ways, an unpicked symbol never")
+  func dayAndSymbol() throws {
+    let day = try WireDate("2026-12-17")
+    let wide = Self.places { ($0.tabDay, $0.tabSymbol) = (day, "WXYZ") }.carried(to: .regular)
+    #expect(wide.sectionDay == day && wide.sectionSymbol == "WXYZ")
+    let phone = Self.places { ($0.sectionDay, $0.sectionSymbol) = (day, "ABCD") }.carried(to: .compact)
+    #expect(phone.tabDay == day && phone.tabSymbol == "ABCD")
+    #expect(Self.places { $0.tabDay = day }.carried(to: .compact).tabDay == nil, "back on today there, today here")
+    #expect(Self.places { $0.sectionSymbol = "ABCD" }.carried(to: .regular).sectionSymbol == "ABCD")
+    #expect(Self.places { $0.tabSymbol = "WXYZ" }.carried(to: .compact).tabSymbol == "WXYZ")
+  }
+
+  @Test("Settings stays open unfolding from Home only, and folding shows it on Home, alone")
+  func settings() {
+    #expect(Self.places { $0.settingsShown = true }.carried(to: .regular).settingsShown)
+    #expect(!Self.places { ($0.settingsShown, $0.tab) = (true, .chart) }.carried(to: .regular).settingsShown)
+    let folded = Self.places {
+      ($0.settingsShown, $0.tab, $0.section, $0.symbolsTab) = (true, .chart, .chart, .fastMovers)
+    }.carried(to: .compact)
+    #expect(folded.settingsShown && folded.tab == .home && folded.symbolsTab == nil)
+  }
+
+  @Test("The Symbols screen goes along, and a trade while its own section shows")
+  func symbolsAndTrade() {
+    #expect(Self.places { $0.symbolsTab = .fastMovers }.carried(to: .compact).symbolsTab == .fastMovers)
+    #expect(Self.places { ($0.trade, $0.section) = (Self.trade, .trades) }.carried(to: .compact).trade == Self.trade)
+    #expect(Self.places { ($0.trade, $0.section) = (Self.trade, .chart) }.carried(to: .compact).trade == nil)
+    #expect(Self.places { ($0.trade, $0.tab) = (Self.trade, .activity) }.carried(to: .regular).trade == Self.trade)
+  }
+
+  @Test("A trade has one name in today's status and in the day's record, on both sets of screens")
+  func tradeKey() throws {
+    let today = try #require(try fixture(StatusV1.self, "status-v1.example.json").tradesToday.first)
+    let recorded = try #require(try fixture(DayV1.self, "day-v1.json").trades.first { $0.symbol == today.symbol })
+    #expect(TradeLine(today, recorded: []).key == recorded.key)
+    #expect(TradeLine(recorded).key == recorded.key)
   }
 }
 
