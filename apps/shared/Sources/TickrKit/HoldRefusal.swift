@@ -1,15 +1,18 @@
 import Foundation
 import Observation
 
-/// A hold card held to its end that sent nothing (button library, board HoldRefuse): the
-/// destination of its commands changed during the hold (the demo day and the bot), or its window
-/// never said where they go. The card shows the refusal itself; the window's notice says why.
+/// A press that sent nothing and that the window's notice explains (button library, board
+/// HoldRefuse): a hold held to its end whose commands' destination changed meanwhile (the demo day
+/// and the bot) or was never set by its window, or a press a small card did not count. The card
+/// shows the refusal itself; the notice says why.
 public struct HoldRefusal: Identifiable, Equatable, Sendable {
   public enum Cause: Sendable, Equatable {
     /// The commands went elsewhere when the hold ended than when it began.
     case switched
     /// The card's window never set where its commands go: an app fault, never a guess.
     case unwired
+    /// The press did not count, on a small card with no line of its own to say so.
+    case missed(PressMiss)
   }
 
   public let id = UUID()
@@ -28,8 +31,9 @@ public enum PressMiss: Hashable, Sendable {
   case long
 }
 
-/// The latest refused hold, for the window's notice (`Container.holdRefusals`): every card
-/// reports here, so a window that cannot say it still has it said by the main window.
+/// The latest press the window's notice explains (`Container.holdRefusals`): every card reports its
+/// refused holds here, and a small card its presses that did not count, so a window that cannot say
+/// it still has it said by the main window.
 @MainActor
 @Observable
 public final class HoldRefusals {

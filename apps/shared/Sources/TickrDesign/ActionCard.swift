@@ -71,13 +71,16 @@ public struct ActionCard: View {
   ///   - doneLine: the line under `done`; nil keeps `consequence`.
   ///   - busy: the title while loading, as "Stopping the bot"; nil keeps `title`.
   ///   - busyLine: the button's second line while loading; nil says it waits for the bot.
+  ///   - compact: the short title of a small button in a header, which hugs its words and has no line
+  ///     under it: VoiceOver and its question still say `title` and `consequence`, and the screen shows
+  ///     under the header why a press was not carried out (`CommandNoteLine`).
   ///   - afterHold: whether a finger that repeats the hold just before it may press this card.
   public init(
     _ title: Text, done: Text, consequence: Text, symbol: String, tone: Tone, press: Press = .tap,
     phase: Phase = .ready, doneLine: Text? = nil, busy: Text? = nil, busyLine: Text? = nil,
-    afterHold: AfterHold = .waits, action: @escaping () -> Void
+    compact: Text? = nil, afterHold: AfterHold = .waits, action: @escaping () -> Void
   ) {
-    content = ActionCardContent(title: title, done: done, consequence: consequence, symbol: symbol,
+    content = ActionCardContent(title: title, compact: compact, done: done, consequence: consequence, symbol: symbol,
       tone: tone, held: press != .tap, doneLine: doneLine ?? consequence, busy: busy ?? title,
       busyLine: busyLine ?? Text(ButtonText.waiting))
     self.press = press
@@ -103,7 +106,7 @@ public struct ActionCard: View {
       .background {
         Color.clear.contentShape(Rectangle()).onTapGesture {}.environment(\.isEnabled, true)
       }
-      if !lineShared {
+      if !lineShared, content.compact == nil {
         CommandLine(text: phase == .done ? content.doneLine : content.consequence,
           done: phase == .done ? content.consequence : content.doneLine, misses: misses, missed: $missed)
         // The button's value already says it.
@@ -115,9 +118,18 @@ public struct ActionCard: View {
     .onChange(of: phase) { miss(nil) }
   }
 
-  /// Says why a press did not count (nil: no longer), in the line under the button or in the group's one line.
+  /// Says why a press did not count (nil: no longer), in the line under the button or in the group's
+  /// one line. A small card has no line: the window's notice says it.
   private func miss(_ press: MissedPress?) {
+    if Self.noticeSays(press, content) { return }
     if let sharedMiss { sharedMiss.wrappedValue = press } else { missed = press }
+  }
+
+  /// Gives a small card's missed press to the window's notice; false for a full card, whose line says it.
+  static func noticeSays(_ press: MissedPress?, _ content: ActionCardContent) -> Bool {
+    guard content.compact != nil else { return false }
+    if let press { Container.shared.holdRefusals().report(.missed(press.reason)) }
+    return true
   }
 
   /// The reasons a press on this button can be missed for.
@@ -200,6 +212,8 @@ private struct ActionCardHold: View {
   var body: some View {
     ActionCardFace(content: content, phase: phase, pressed: holding, progress: progress, refused: refused)
       .modifier(RefusedShake(refusals: refusals))
+      // The small button is drawn less tall than a finger needs.
+      .modifier(CompactReach(compact: content.compact != nil))
       // Dimmed or waiting, the card keeps the finger: only the look and VoiceOver know it is off.
       .environment(\.isEnabled, enabled)
       .holdPress(count)
@@ -276,6 +290,39 @@ private struct ActionCardHold: View {
     refused = true
     if let cause { refusalNotice.report(cause) }
     RefusedShake.drain($progress, $refused)
+  }
+}
+
+/// A small button is laid out as tall as a full touch target, so the frame its guard knows (`HoldPlace`)
+/// holds every point that presses it; a full one already is.
+private struct CompactReach: ViewModifier {
+  let compact: Bool
+
+  func body(content: Content) -> some View {
+    if compact { content.touchTarget() } else { content }
+  }
+}
+
+/// As much room as a small held card takes in its widest state, nothing drawn: a bar asks with it
+/// whether the card fits before showing it there.
+public struct CompactCardRoom: View {
+  let title: Text
+  let done: Text
+
+  /// - Parameters:
+  ///   - title: the card's `compact` title.
+  ///   - done: its title once done.
+  public init(_ title: Text, done: Text) {
+    self.title = title
+    self.done = done
+  }
+
+  public var body: some View {
+    ActionCardFace(content: ActionCardContent(title: title, compact: title, done: done, consequence: title,
+      symbol: Symbols.failure, tone: .loss, held: true, doneLine: title, busy: title, busyLine: title),
+      phase: .ready, pressed: false, progress: 0)
+      .fixedSize()
+      .hidden()
   }
 }
 
