@@ -49,7 +49,15 @@ struct LabView: View {
     // (design-system "Loading").
     .loadsInPlace(model.firstReadDone
       && (model.isLive || lab.pastDay?.day == model.shownDay || lab.pastDayFailure != nil))
-    .task(id: sessionKey) { await load() }
+    .task(id: sessionKey) {
+      await load()
+      // Today's refusals keep coming: read them again while the Lab shows today.
+      while model.isLive, let url = model.connection.url, let day = labDay, day == model.today {
+        try? await Task.sleep(for: .seconds(ChartModel.liveReloadSeconds))
+        guard !Task.isCancelled else { return }
+        await lab.loadRefusals(url, day: day)
+      }
+    }
     .task(id: followKey) {
       guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
       await prices.follow(url)
@@ -301,8 +309,8 @@ private struct RefusalsCard: View {
         }
         let most = Double(counts.first?.count ?? 1)
         // The most frequent causes, then "Show all N ›".
-        CappedList(counts, id: \.id, title: L10n.Lab.refusals, limit: Self.shownCauses, spacing: Tokens.Space.m,
-          fills: false) { _, count in
+        CappedList(counts, id: \.id, title: L10n.Lab.refusals, order: .mostFirst, limit: Self.shownCauses,
+          spacing: Tokens.Space.m, fills: false) { _, count in
           RowExpander {
             RefusedSymbolsList(count.symbols)
           } label: {
