@@ -204,7 +204,7 @@ struct ChartTab: View {
     // What leaves the whole screen folds instead of going: turning back finds it built, and the
     // turn does not wait for it.
     VStack(alignment: .leading, spacing: full ? .zero : Tokens.Space.m) {
-      SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
+      SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard, offScreen: full)
         .folded(full)
       // At the largest text sizes the controls' rows grow tall and the chart fills the screen:
       // above the chart they stay on the first screen instead of under the tab bar.
@@ -596,6 +596,8 @@ private struct SymbolChips: View {
   let url: URL
   /// The day is being read: chips of the real size stand as skeleton pills.
   var loading = false
+  /// Off the screen while the chart takes the whole of it.
+  var offScreen = false
 
   /// Skeleton chips while the day loads.
   static let skeletonChips = 4
@@ -625,6 +627,10 @@ private struct SymbolChips: View {
         .onChange(of: chart.symbol) { reveal(proxy, animated: true) }
         .onChange(of: chart.range) { reveal(proxy, animated: false) }
         .onChange(of: chart.symbols) { reveal(proxy, animated: false) }
+        // Turned back from the whole-screen chart the row stands at its start again: revealed once
+        // it has its height, and again at the width the turn ends on.
+        .onChange(of: offScreen) { if !offScreen { reveal(proxy, animated: false) } }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in reveal(proxy, animated: false) }
     }
     .sensoryFeedback(.selection, trigger: chart.symbol)
   }
