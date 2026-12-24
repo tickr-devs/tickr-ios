@@ -48,10 +48,14 @@ public enum MarkPlateLayout {
 
   /// Where the lines' labels are drawn, in the same order: on top of the line where it begins,
   /// or centred on it at the left edge of `frame`; inside `frame` and clear of each other (an
-  /// entry and its stop a few cents apart). Nil for a line off the scale, and for the last ones
+  /// entry and its stop a few cents apart). Nil for a line off the scale or one that begins past
+  /// the right end of `frame` (the chart is scrolled back to before it), and for the last ones
   /// where `frame` is too short for all (`PriceTagPlacement`).
   static func lineLabels(_ labels: [LineLabel], in frame: CGRect) -> [CGRect?] {
-    let middles = labels.map { label in label.line.map { label.start == nil ? $0 : $0 - label.size.height / 2 } }
+    let middles = labels.map { label -> CGFloat? in
+      guard let start = label.start else { return label.line }
+      return start < frame.maxX ? label.line.map { $0 - label.size.height / 2 } : nil
+    }
     let drawn = labels.indices.filter { middles[$0] != nil }
     let half = Double(drawn.map { labels[$0].size.height }.max() ?? 0) / 2
     let placed = PriceTagPlacement.positions(of: drawn.map { Double(middles[$0] ?? 0) },
