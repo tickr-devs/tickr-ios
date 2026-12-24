@@ -651,7 +651,8 @@ final class AppModel {
   var liveControl: LiveControl? {
     guard let card = broker.card else { return nil }
     return LiveControl(card, live: broker.live, limit: settings?.risk.maxDailyLossUsd.value,
-      open: status?.positions.count ?? 0, device: SignInDevice.current.connectionDevice, confirm: { [weak self] in
+      open: status?.positions.count, now: botNow, device: SignInDevice.current.connectionDevice,
+      confirm: { [weak self] in
         guard let self else { return false }
         return await broker.confirm(client: client, reason: LiveText.reason(broker.live.offer))
       }, turnOff: { [weak self] in

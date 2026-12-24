@@ -24,8 +24,9 @@ public enum LiveText {
   public static var turningOff: LocalizedStringResource {
     LocalizedStringResource("kit.live.turningOff", defaultValue: "Turning off", bundle: L10n.bundle)
   }
-  public static func turningOffTitle(_ open: Int) -> LocalizedStringResource {
-    guard open > 0 else { return busyOff }
+  /// `open` in this and the other words: the trades still open, nil before the bot's status was read.
+  public static func turningOffTitle(_ open: Int?) -> LocalizedStringResource {
+    guard let open, open > 0 else { return busyOff }
     return LocalizedStringResource("kit.live.turningOffTitle", defaultValue: "Turning off: \(open) trades still open",
       bundle: L10n.bundle)
   }
@@ -39,12 +40,17 @@ public enum LiveText {
   public static var turningOn: LocalizedStringResource {
     LocalizedStringResource("kit.live.turningOn", defaultValue: "Turning on", bundle: L10n.bundle)
   }
-  public static func turningOnTitle(_ open: Int) -> LocalizedStringResource {
-    guard open > 0 else { return busyOn }
+  public static func turningOnTitle(_ open: Int?) -> LocalizedStringResource {
+    guard let open, open > 0 else { return busyOn }
     return LocalizedStringResource("kit.live.turningOnTitle",
       defaultValue: "Turning on: \(open) paper trades still open", bundle: L10n.bundle)
   }
-  public static func turningOnLine(_ open: Int) -> LocalizedStringResource {
+  public static func turningOnLine(_ open: Int?) -> LocalizedStringResource {
+    guard let open else {
+      return LocalizedStringResource("kit.live.turningOnUnknown",
+        defaultValue: "No new trades. Live trading starts once open trades have closed by the normal rules.",
+        bundle: L10n.bundle)
+    }
     guard open > 0 else {
       return LocalizedStringResource("kit.live.turningOnFlat", defaultValue: "The bot restarts with live trading.",
         bundle: L10n.bundle)
@@ -143,6 +149,17 @@ public enum LiveText {
       defaultValue: "Face ID or Touch ID is locked or not available now. Unlock the device again, then retry.",
       bundle: L10n.bundle)
   }
+  /// The check's name ("Face ID"); before it is known, both.
+  public static func name(_ check: StepUpCheck?) -> String {
+    switch check {
+    case .faceID: String(localized: CommandCardText.faceID)
+    case .touchID: String(localized: CommandCardText.touchID)
+    case nil: String(localized: eitherCheck)
+    }
+  }
+  static var eitherCheck: LocalizedStringResource {
+    LocalizedStringResource("kit.live.eitherCheck", defaultValue: "Face ID or Touch ID", bundle: L10n.bundle)
+  }
   /// Under that button; `check` is "Face ID" or "Touch ID".
   public static func confirms(_ check: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.live.confirms", defaultValue: "\(check) confirms.", bundle: L10n.bundle)
@@ -175,6 +192,18 @@ public enum LiveText {
     LocalizedStringResource("kit.live.elsewhereLine",
       // swiftlint:disable:next line_length
       defaultValue: "Apple confirms the key for live trading on an iPhone, an iPad, or a Mac with macOS 27 or later. Turning live trading off works here too.",
+      bundle: L10n.bundle)
+  }
+
+  /// A device without Face ID or Touch ID set up: it can keep no key.
+  public static var noCheckTitle: LocalizedStringResource {
+    LocalizedStringResource("kit.live.noCheckTitle", defaultValue: "Set up Face ID or Touch ID first",
+      bundle: L10n.bundle)
+  }
+  public static var noCheckLine: LocalizedStringResource {
+    LocalizedStringResource("kit.live.noCheckLine",
+      // swiftlint:disable:next line_length
+      defaultValue: "Only a face or a finger confirms live trading. Set it up in this device's settings, or use another device. Turning live trading off works here too.",
       bundle: L10n.bundle)
   }
 
@@ -220,7 +249,13 @@ public enum LiveText {
   public static var offQuestion: LocalizedStringResource {
     LocalizedStringResource("kit.live.offQuestion", defaultValue: "Turn off live trading?", bundle: L10n.bundle)
   }
-  public static func offExplained(_ open: Int) -> LocalizedStringResource {
+  public static func offExplained(_ open: Int?) -> LocalizedStringResource {
+    guard let open else {
+      return LocalizedStringResource("kit.live.offExplainedUnknown",
+        // swiftlint:disable:next line_length
+        defaultValue: "No new trades from now. Open trades close by the normal rules, with their stops. Then the bot goes back to paper.",
+        bundle: L10n.bundle)
+    }
     guard open > 0 else {
       return LocalizedStringResource("kit.live.offExplainedFlat",
         defaultValue: "No new trades from now. The bot goes back to paper.", bundle: L10n.bundle)

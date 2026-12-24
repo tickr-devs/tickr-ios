@@ -139,6 +139,52 @@ import Testing
     #expect(live.failure == .text(String(localized: LiveText.checkUnavailable)) && transport.sent.count == 2)
   }
 
+  /// Without Face ID or Touch ID a sign-in makes no key, so it is not offered.
+  @Test func aDeviceWithoutACheckIsNotSentToSignIn() async throws {
+    _ = try await device(signedIn: false)
+    Container.shared.stepUpKeys.register { NoStepUpKeys() }
+    let bare = LiveSwitch()
+    await bare.look(environment: "live", client: client(ScriptedTransport([])))
+    #expect(bare.failure == .noCheck && bare.check == nil)
+    #expect(LiveText.name(bare.check) == "Face ID or Touch ID")
+  }
+
+  /// A refused turn-off is not the confirm button's note, nor the reverse, and goes with its sheet.
+  @Test func eachPressKeepsItsOwnFailureUntilItsSheetCloses() async throws {
+    let (live, _) = try await device()
+    let refused = Self.refusal("conflict", "not now")
+    let bot = client(ScriptedTransport([
+      .http(200, Self.intent("i1", confirms: "limits")), .http(409, refused), .http(200, Self.intent("i2")),
+    ]))
+    await live.look(environment: "live", client: bot)
+    #expect(await live.turnOff(environment: "live", client: bot) == nil)
+    #expect(live.offFailure != nil && live.failure == nil)
+    #expect(await live.confirm(client: bot, reason: "why") == nil)
+    #expect(live.offFailure != nil && live.failure == .changed)
+    live.closed(.off)
+    #expect(live.offFailure == nil && live.failure == .changed)
+    live.closed(.on)
+    #expect(live.failure == nil)
+  }
+
+  @Test func aQuestionLastsOnlyWhileTheCardAsksIt() throws {
+    func asks(_ state: String, toConfirm: Bool = false) throws -> [LiveQuestion] {
+      let card = try #require(try Self.card(Self.broker(state, toConfirm: toConfirm)))
+      return [.on, .off, .device].filter(card.asks)
+    }
+    #expect(try asks("off") == [.on, .device])
+    #expect(try asks("on") == [.off])
+    #expect(try asks("on", toConfirm: true) == [.off, .device])
+    #expect(try asks("turning_off") == [])
+  }
+
+  /// Before the status is read nobody knows that no trade is open.
+  @Test func anUnknownCountOfTradesIsNotNone() {
+    #expect(String(localized: LiveText.offExplained(nil)).contains("Open trades close"))
+    #expect(!String(localized: LiveText.offExplained(0)).contains("Open trades"))
+    #expect(String(localized: LiveText.turningOnLine(nil)) != String(localized: LiveText.turningOnLine(0)))
+  }
+
   @Test func aLostAnswerIsNeverSentAgain() async throws {
     let (live, _) = try await device()
     let transport = ScriptedTransport([
@@ -174,9 +220,11 @@ import Testing
     #expect(try Self.card(Self.broker("turning_off"))?.canTurnOff == false)
     #expect(try Self.card(Self.broker("paused_by_the_moon"))?.canTurnOff == true)
   }
+}
 
-  // MARK: the broker desk
+// MARK: the broker desk and the card's words
 
+extension LiveSwitchTests {
   @Test func theDeskShowsTheBotsAnswerAndForgetsAFailedRead() async throws {
     let (_, _) = try await device()
     let desk = BrokerDesk()
@@ -193,6 +241,18 @@ import Testing
     #expect(desk.card?.state == .turningOff)
     await desk.refresh(client: bot)
     #expect(desk.document == nil && desk.error != nil)
+  }
+
+  /// A poll that fails under a press leaves the card, or its sheet would close on Face ID.
+  @Test func aReadThatFailsUnderAPressKeepsTheCard() async throws {
+    let (_, _) = try await device()
+    let desk = BrokerDesk()
+    let failing = client(ScriptedTransport([.failure(.timedOut)]))
+    let pressing = ScriptedTransport([.http(200, Self.broker("turning_off"))])
+    pressing.whileSending { await desk.refresh(client: failing) }
+    await desk.refresh(client: client(ScriptedTransport([.http(200, Self.broker("on"))])))
+    #expect(await desk.turnOff(client: client(pressing)))
+    #expect(desk.card?.state == .turningOff && desk.error == nil)
   }
 
   @Test func afterALostAnswerTheDeskReadsHowThingsStand() async throws {

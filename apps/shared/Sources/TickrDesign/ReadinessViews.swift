@@ -68,6 +68,8 @@ public struct TradingModePanel: View {
         .accessibilityLabel(Text(ReadinessText.tradingMode))
         // A later read can leave nothing to explain (it failed, or every check passed): never an empty list.
         .onChange(of: explain == nil) { _, nothing in if nothing { explains = false } }
+        // So can a question: the card could not be read, or another device answered it.
+        .onChange(of: question.map { live?.card.asks($0) == true }) { _, asks in if asks == false { question = nil } }
         .sheet(item: $question) { asked in
           if let live { LiveQuestionSheet(question: asked, control: live) { question = nil } }
         }

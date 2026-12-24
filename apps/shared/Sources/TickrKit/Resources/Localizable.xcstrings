@@ -14728,6 +14728,23 @@
         }
       }
     },
+    "kit.live.eitherCheck" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID or Touch ID"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID o Touch ID"
+          }
+        }
+      }
+    },
     "kit.live.elsewhereLine" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14983,6 +15000,40 @@
         }
       }
     },
+    "kit.live.noCheckLine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only a face or a finger confirms live trading. Set it up in this device's settings, or use another device. Turning live trading off works here too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo un rostro o un dedo confirma el trading real. Configúralo en los ajustes de este dispositivo o usa otro. Desactivar el trading real también funciona aquí."
+          }
+        }
+      }
+    },
+    "kit.live.noCheckTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up Face ID or Touch ID first"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero configura Face ID o Touch ID"
+          }
+        }
+      }
+    },
     "kit.live.offExplained" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15037,6 +15088,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin operaciones nuevas desde ahora. El bot vuelve al trading simulado."
+          }
+        }
+      }
+    },
+    "kit.live.offExplainedUnknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new trades from now. Open trades close by the normal rules, with their stops. Then the bot goes back to paper."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin operaciones nuevas desde ahora. Las operaciones abiertas se cierran con las reglas normales, con sus stops. Luego el bot vuelve al trading simulado."
           }
         }
       }
@@ -15449,6 +15517,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "kit.live.turningOnUnknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new trades. Live trading starts once open trades have closed by the normal rules."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin operaciones nuevas. El trading real empieza cuando las operaciones abiertas se hayan cerrado con las reglas normales."
           }
         }
       }

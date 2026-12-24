@@ -1,5 +1,13 @@
 import Foundation
 
+/// What the trading mode card asks in a sheet.
+public enum LiveQuestion: String, Identifiable, Sendable {
+  case on, off
+  /// This device needs a new sign-in, Face ID or Touch ID, before it can confirm anything.
+  case device
+  public var id: String { rawValue }
+}
+
 /// What Settings' trading mode card shows of live trading, the same on every app: the bot's state
 /// (GET /broker) with what this device can do about it.
 public struct LiveCard: Hashable, Sendable {
@@ -45,6 +53,15 @@ public struct LiveCard: Hashable, Sendable {
   /// Whether there is something for the owner to confirm with Face ID or Touch ID, so the card
   /// reads it from the bot (`LiveSwitch.look`).
   public var asksToConfirm: Bool { state == .ready || limitsToConfirm }
+
+  /// Whether `question` still has something to ask: another device may have answered it.
+  public func asks(_ question: LiveQuestion) -> Bool {
+    switch question {
+    case .on: state == .ready
+    case .off: canTurnOff
+    case .device: asksToConfirm
+    }
+  }
 
   /// Whether a turn-off means anything now. A state this app does not know keeps it: turning off
   /// is always safe to ask.

@@ -13,6 +13,8 @@ final class MemoryStepUpKeys: StepUpKeys {
   /// The texts signed, with the reason shown for each.
   let signed = Mutex<[(text: String, reason: String)]>([])
 
+  func check() -> StepUpCheck? { .faceID }
+
   func make() -> StepUpKey? {
     let key = P256.Signing.PrivateKey()
     return StepUpKey(publicPoint: key.publicKey.x963Representation, stored: key.rawRepresentation)
@@ -27,6 +29,7 @@ final class MemoryStepUpKeys: StepUpKeys {
 
 /// A device without Face ID or Touch ID.
 struct NoStepUpKeys: StepUpKeys {
+  func check() -> StepUpCheck? { nil }
   func make() -> StepUpKey? { nil }
   func signature(of data: Data, by stored: Data, reason: String) async throws -> Data { throw StepUpError.unusable }
 }

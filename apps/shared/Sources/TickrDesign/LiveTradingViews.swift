@@ -1,4 +1,3 @@
-import LocalAuthentication
 import SwiftUI
 import TickrKit
 
@@ -12,8 +11,10 @@ public struct LiveControl {
   let live: LiveSwitch
   /// The running bot's daily loss limit in dollars; nil before its settings are read.
   let limit: Decimal?
-  /// The trades still open.
-  let open: Int
+  /// The trades still open; nil before the bot's status was read.
+  let open: Int?
+  /// The bot's clock.
+  let now: Date
   /// Face ID or Touch ID, then the confirmation; whether the bot took it.
   let confirm: @MainActor () async -> Bool
   let turnOff: @MainActor () async -> Bool
@@ -23,7 +24,7 @@ public struct LiveControl {
   let device: ConnectionDevice
 
   public init(
-    _ card: LiveCard, live: LiveSwitch, limit: Decimal?, open: Int, device: ConnectionDevice,
+    _ card: LiveCard, live: LiveSwitch, limit: Decimal?, open: Int?, now: Date, device: ConnectionDevice,
     confirm: @escaping @MainActor () async -> Bool, turnOff: @escaping @MainActor () async -> Bool,
     signInAgain: @escaping @MainActor () async -> Void
   ) {
@@ -31,6 +32,7 @@ public struct LiveControl {
     self.live = live
     self.limit = limit
     self.open = open
+    self.now = now
     self.confirm = confirm
     self.turnOff = turnOff
     self.signInAgain = signInAgain
@@ -43,12 +45,12 @@ public struct LiveControl {
   /// Whether the card shows the state itself in place of the checks.
   var showsState: Bool { card.state != .locked && card.state != .ready }
 
-  /// What stands on the button after a press that was not carried out.
+  /// What stands on the button after a confirmation that was not carried out.
   @MainActor var note: String? {
     switch live.failure {
     case nil: nil
     case .changed: String(localized: LiveText.limitsChanged)
-    case .signInAgain: String(localized: LiveText.signInAgain)
+    case .signInAgain, .noCheck: String(localized: LiveText.signInAgain)
     case .text(let text): text
     }
   }
@@ -115,12 +117,12 @@ struct LiveStateRows: View {
         systemImage: Symbols.failure, tone: .loss)
       if control.card.limitsToConfirm, let offer = control.live.offer, offer.confirms == .nextLimits {
         let start = offer.nextFrom?.date
-        let now = control.live.now
+        let now = control.now
         TitledNotice(LiveText.nextTitle(start, now: now),
           line: LiveText.nextLine(change, amount: change.amount, day: LiveText.nextDay(start, now: now)),
           systemImage: Self.waitingSymbol, tone: .warning)
         confirmLimits
-      } else if control.card.limitsToConfirm, control.live.failure == .signInAgain {
+      } else if control.card.limitsToConfirm, control.live.failure?.isTheDevice == true {
         confirmLimits
       }
     case .starting:
@@ -139,7 +141,7 @@ struct LiveStateRows: View {
     if control.card.state == .starting {
       Button { Task { await control.turnOff() } } label: {
         SystemRow(LiveText.stay, symbol: Self.powerSymbol, health: .unknown, tone: .neutral,
-          note: Text(verbatim: control.note ?? String(localized: LiveText.stayLine))) { EmptyView() }
+          note: Text(verbatim: control.live.offFailure ?? String(localized: LiveText.stayLine))) { EmptyView() }
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
@@ -163,7 +165,7 @@ struct LiveStateRows: View {
   /// Why the last press confirmed nothing; a missing sign-in has its own sheet.
   private var confirmNote: String? {
     switch control.live.failure {
-    case .signInAgain: nil
+    case .signInAgain, .noCheck: nil
     case .changed: String(localized: LiveText.confirmAgain)
     case nil, .text: control.note
     }
@@ -172,28 +174,19 @@ struct LiveStateRows: View {
   /// One press, then Face ID or Touch ID; on a device Apple has not confirmed it says what to do first.
   private var confirmLimits: some View {
     let title = Text(LiveText.confirm(change, amount: change.amount))
-    let check = LiveQuestionSheet.checkName
-    return ActionCard(title, done: title, consequence: Text(LiveText.confirms(check)),
-      symbol: LiveQuestionSheet.checkSymbol, tone: .accent, phase: control.live.busy ? .loading : .ready,
+    return ActionCard(title, done: title, consequence: Text(LiveText.confirms(LiveText.name(control.live.check))),
+      symbol: LiveQuestionSheet.symbol(control.live.check), tone: .accent, phase: control.live.busy ? .loading : .ready,
       busyLine: Text(ButtonText.confirming)) {
-      guard control.live.failure != .signInAgain else { return ask(.device) }
+      guard control.live.failure?.isTheDevice != true else { return ask(.device) }
       Task {
-        if await !control.confirm(), control.live.failure == .signInAgain { ask(.device) }
+        if await !control.confirm(), control.live.failure?.isTheDevice == true { ask(.device) }
       }
     }
     .environment(\.commandNote, confirmNote)
     // Nothing is confirmed before it was read.
-    .disabled(control.live.offer == nil && control.live.failure != .signInAgain)
+    .disabled(control.live.offer == nil && control.live.failure?.isTheDevice != true)
     .accessibilityIdentifier(Self.confirmID)
   }
-}
-
-/// What the trading mode card asks in a sheet.
-enum LiveQuestion: String, Identifiable {
-  case on, off
-  /// This device needs a new sign-in before it can confirm anything.
-  case device
-  var id: String { rawValue }
 }
 
 /// "Turn on live trading?" with the account and the most a day can lose, or "Turn off live
@@ -216,13 +209,14 @@ struct LiveQuestionSheet: View {
   var body: some View {
     Group {
       switch question {
-      case .on where control.live.failure == .signInAgain: confirmDevice
+      case .on where control.live.failure?.isTheDevice == true: confirmDevice
       case .on: turnOn
       case .off: turnOff
       case .device: confirmDevice
       }
     }
-    .environment(\.commandNote, control.note)
+    .environment(\.commandNote, question == .off ? control.live.offFailure : control.note)
+    .onDisappear { control.live.closed(question) }
     // The answer of a sent request belongs on this sheet.
     .interactiveDismissDisabled(control.live.busy)
   }
@@ -233,8 +227,8 @@ struct LiveQuestionSheet: View {
       TitledNotice(LiveText.lossTitle(limit ?? ApiText.missing), line: LiveText.lossLine, systemImage: Symbols.failure,
         tone: .loss)
         .padding(.bottom, Tokens.Space.s)
-      ActionCard(Text(LiveText.turnOn), done: Text(LiveText.turnOn), consequence: Text(Self.checkLine),
-        symbol: Self.checkSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.liveOnSeconds), phase: phase,
+      ActionCard(Text(LiveText.turnOn), done: Text(LiveText.turnOn), consequence: Text(checkLine),
+        symbol: Self.symbol(control.live.check), tone: .loss, press: .hold(seconds: Tokens.Hold.liveOnSeconds), phase: phase,
         busy: Text(LiveText.busyOn), busyLine: Text(ButtonText.confirming)) {
         send(control.confirm)
       }
@@ -261,9 +255,14 @@ struct LiveQuestionSheet: View {
     })
   }
 
-  /// "Confirm this iPhone first" with the sign-in; on a Mac that Apple cannot confirm, where to do it.
+  /// "Confirm this iPhone first" with the sign-in. Where a sign-in would not help: on a Mac that Apple
+  /// cannot confirm, where to do it; without Face ID or Touch ID, to set it up.
   @ViewBuilder private var confirmDevice: some View {
-    if control.live.signInHelps {
+    if !control.live.signInHelps {
+      sized(CardSheet(title: LiveText.elsewhereTitle, subtitle: LiveText.elsewhereLine, close: close) { EmptyView() })
+    } else if control.live.failure == .noCheck {
+      sized(CardSheet(title: LiveText.noCheckTitle, subtitle: LiveText.noCheckLine, close: close) { EmptyView() })
+    } else {
       sized(CardSheet(title: LiveText.deviceTitle(control.device), subtitle: LiveText.deviceLine(control.device),
         close: close) {
         ActionCard(Text(LiveText.signIn), done: Text(LiveText.signIn), consequence: Text(LiveText.signInLine),
@@ -274,8 +273,6 @@ struct LiveQuestionSheet: View {
         .environment(\.commandNote, nil)
         .accessibilityIdentifier(Self.signInID)
       })
-    } else {
-      sized(CardSheet(title: LiveText.elsewhereTitle, subtitle: LiveText.elsewhereLine, close: close) { EmptyView() })
     }
   }
 
@@ -294,27 +291,21 @@ struct LiveQuestionSheet: View {
     #endif
   }
 
-  /// The kind of check this device's chip makes, enrolled or not.
-  private static var biometry: LABiometryType {
-    let context = LAContext()
-    _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
-    return context.biometryType
-  }
-
   /// Symbols of the two checks.
   static let faceSymbol = "faceid"
   static let touchSymbol = "touchid"
 
-  static var checkSymbol: String { biometry == .faceID ? faceSymbol : touchSymbol }
-
-  /// "Face ID" or "Touch ID".
-  static var checkName: String {
-    String(localized: biometry == .faceID ? CommandCardText.faceID : CommandCardText.touchID)
+  static func symbol(_ check: StepUpCheck?) -> String {
+    switch check {
+    case .faceID: faceSymbol
+    case .touchID: touchSymbol
+    case nil: signInSymbol
+    }
   }
 
   /// "Face ID confirms. The passcode can't."
-  private static var checkLine: LocalizedStringResource {
-    let check = checkName
+  private var checkLine: LocalizedStringResource {
+    let check = LiveText.name(control.live.check)
     #if os(macOS)
     return LiveText.passwordCannot(check)
     #else

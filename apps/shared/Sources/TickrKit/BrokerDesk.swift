@@ -49,7 +49,8 @@ public final class BrokerDesk {
     } catch is CancellationError {
       return
     } catch {
-      guard mine == asked else { return }
+      // Under a press the card stays: the press's own answer, or the read after it, settles it.
+      guard mine == asked, !live.busy else { return }
       document = nil
       self.error = BrokerKeyCard.notServed(error) ? nil : ErrorText.cause(error)
     }
@@ -94,21 +95,21 @@ public final class BrokerDesk {
   /// Confirms what the card shows with Face ID or Touch ID; whether the bot took it.
   public func confirm(client: APIClient, reason: String) async -> Bool {
     let answer = await live.confirm(client: client, reason: reason)
-    return await took(answer, client: client)
+    return await took(answer, failed: live.failure != nil, client: client)
   }
 
   /// Turns live trading off; whether the bot took it.
   public func turnOff(client: APIClient) async -> Bool {
     guard let card else { return false }
     let answer = await live.turnOff(environment: card.environment, client: client)
-    return await took(answer, client: client)
+    return await took(answer, failed: live.offFailure != nil, client: client)
   }
 
   /// Shows the bot's answer. Without one it asks how things stand: a lost answer may have been
   /// carried out.
-  private func took(_ answer: BrokerV1?, client: APIClient) async -> Bool {
+  private func took(_ answer: BrokerV1?, failed: Bool, client: APIClient) async -> Bool {
     guard let answer else {
-      if live.failure != nil { await refresh(client: client) }
+      if failed { await refresh(client: client) }
       return false
     }
     asked += 1
