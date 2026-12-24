@@ -61,6 +61,13 @@ import Testing
     #expect(Board.DayParts(closed: 0, open: 0).legend(amount).isEmpty)
   }
 
+  @Test("In words the closed part comes first, and a part of nothing is still said")
+  func partsInWords() {
+    let amount: (Decimal) -> String = { "$\($0)" }
+    #expect(Board.DayParts(closed: -25, open: 75).words(amount) == ["Closed $-25", "Open $75"])
+    #expect(Board.DayParts(closed: 0, open: 3).words(amount) == ["Closed $0", "Open $3"])
+  }
+
   @Test func positionsIsAList() throws {
     #expect(Board.positions(try status("status-response-v1.json")).map(\.symbol) == ["ABCD"])
     #expect(Board.positions(try status("status-response-v1.minimal.json")).isEmpty)

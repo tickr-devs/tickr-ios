@@ -60,44 +60,55 @@ public struct StopStepsList: View {
 /// knowledge, and the app's own Start bot (`start`).
 public struct StoppedPositionsPanel<Start: View>: View {
   let panel: StoppedPositions
+  let showsHeading: Bool
   let start: Start
 
-  public init(_ panel: StoppedPositions, @ViewBuilder start: () -> Start) {
+  /// `showsHeading`: false where the screen's headline already says the bot is down and since when.
+  public init(_ panel: StoppedPositions, showsHeading: Bool = true, @ViewBuilder start: () -> Start) {
     self.panel = panel
+    self.showsHeading = showsHeading
     self.start = start()
   }
 
   public var body: some View {
     let shape = RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous)
     VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: Tokens.Space.m) {
-          heading
-          Spacer(minLength: Tokens.Space.s)
-          start.fixedSize()
-        }
-        VStack(alignment: .leading, spacing: Tokens.Space.m) {
-          heading
-          start
+      if showsHeading {
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: Tokens.Space.m) {
+            heading
+            Spacer(minLength: Tokens.Space.s)
+            start.fixedSize()
+          }
+          VStack(alignment: .leading, spacing: Tokens.Space.m) {
+            heading
+            start
+          }
         }
       }
-      Text(StopText.stoppedBody)
+      Text(panel.body)
         .font(Tokens.Typography.callout)
         .foregroundStyle(Palette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
       table
-      Text(panel.note)
-        .font(Tokens.Typography.caption)
-        .foregroundStyle(Palette.textTertiary)
-        .fixedSize(horizontal: false, vertical: true)
+      if let note = panel.note {
+        Text(note)
+          .font(Tokens.Typography.caption)
+          .foregroundStyle(Palette.textTertiary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      if !showsHeading, panel.offersStart { start }
     }
     .padding(Tokens.Space.m)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.warning.opacity(Tokens.Opacity.wash), in: shape)
-    .overlay(shape.strokeBorder(Palette.warning.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin))
+    .background(tone.fill.opacity(Tokens.Opacity.wash), in: shape)
+    .overlay(shape.strokeBorder(tone.fill.opacity(Tokens.Opacity.border), lineWidth: Tokens.Stroke.thin))
     .accessibilityElement(children: .contain)
-    .accessibilityLabel(Text(panel.title))
+    .accessibilityLabel(Text(showsHeading ? panel.title : panel.openCount))
   }
+
+  /// Amber for a bot that said it stopped, red for one nobody hears or understands.
+  private var tone: Tone { panel.reason == .stopped ? .warning : .loss }
 
   private var heading: some View {
     HStack(spacing: Tokens.Space.s) {
@@ -140,7 +151,7 @@ public struct StoppedPositionsPanel<Start: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
           Text(verbatim: row.stop.map { Money.dollar + Money.price($0) } ?? Money.missing)
             .font(Tokens.Typography.calloutMono)
-            .foregroundStyle(Palette.warningText)
+            .foregroundStyle(tone.text)
         }
         .padding(.vertical, Tokens.Space.xs)
         .accessibilityElement(children: .combine)

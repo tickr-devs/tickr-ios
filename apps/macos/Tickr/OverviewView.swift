@@ -23,9 +23,6 @@ struct OverviewView: View {
   /// The design's column widths (CSS fr units): Watching closely over Risk room, Positions over
   /// Fast movers, Safety and the bot over the journal (Main v115, p-cardheights).
   static let columnWeights: [CGFloat] = [1, 1.4, 1]
-  /// Width of the day's result beside the header on the two-column board, in points
-  /// (MainNarrow v110, 1024-point board: `width:250px`).
-  static let dayResultNarrowWidth: CGFloat = 250
   /// Positions beside Safety · bot on the two-column board (MainNarrow v110, 1024-point board:
   /// `grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)`), and two equal columns below them.
   static let positionsSafetyWeights: [CGFloat] = [1.15, 1]
@@ -50,14 +47,24 @@ struct OverviewView: View {
   /// The board for a grid `width` points wide: the arrangement `arrangements` picks for it.
   static func layout(gridWidth width: CGFloat) -> OverviewLayout {
     if width >= threeColumnsMinWidth - padding * CardArrangement.paddedEdges { return .board }
-    if width >= headerBesideNarrowResultMinGridWidth { return .twoColumns }
+    if width >= headerBesideResultMinGridWidth { return .twoColumns }
     return width >= twoColumnsMinGridWidth ? .twoColumnsResultBelow : .oneColumn
   }
 
+  /// Digits of a count in the sample line of the day's result: a busy day's trades.
+  static let sampleDigits = 2
+
+  /// The count the line of the day's result is measured with: `sampleDigits` nines, or as many as
+  /// `trades` has. The wins and the losses never have more digits than the trades.
+  static func sampleCount(trades: Int) -> Int {
+    Int(String(repeating: "9", count: max(sampleDigits, String(trades).count))) ?? trades
+  }
+
   /// Narrowest two-column grid, in points, with the day's result beside the header: the result's
-  /// narrow column and its gap, beside the wordmark and the day controls (`DayControls`) side by side,
-  /// the parts of the header that never wrap. Narrower, the result is one line under it.
-  static let headerBesideNarrowResultMinGridWidth: CGFloat = OverviewView.dayResultNarrowWidth + Tokens.Space.xl
+  /// column (its ring and the words beside it, each on one line) and its gap, beside the wordmark
+  /// and the day controls (`DayControls`) side by side, the parts of the header that never wrap.
+  /// Narrower, the result is one line under it.
+  static let headerBesideResultMinGridWidth: CGFloat = Tokens.Size.dayResultWidth + Tokens.Space.xl
     + Wordmark.width(height: Tokens.Size.wordmark) + Tokens.Space.m
     + DayControls.stepperWidth(today: String(localized: L10n.Common.today))
 
@@ -74,8 +81,8 @@ struct OverviewView: View {
       CardRow(columns: zip(columnWeights, [[Slot.watching, .riskRoom], [.positions, .fastMovers], [.safety, .journal]])
         .map { CardColumn(width: .share($0), cards: $1.map(\.rawValue)) }),
     ]),
-    CardArrangement(minWidth: headerBesideNarrowResultMinGridWidth,
-      rows: [headerBesideResult(OverviewView.dayResultNarrowWidth)] + twoColumnRows),
+    CardArrangement(minWidth: headerBesideResultMinGridWidth,
+      rows: [headerBesideResult(Tokens.Size.dayResultWidth)] + twoColumnRows),
     CardArrangement(minWidth: twoColumnsMinGridWidth, rows: [single(.header), single(.result)] + twoColumnRows),
     CardArrangement(minWidth: 0, rows: [
       single(.header), single(.result), single(.safety), single(.flow), single(.positions), single(.watching),
@@ -325,7 +332,9 @@ private struct Header: View {
         title: title, detail: String(localized: L10n.Overview.recordedDetail),
         tone: .highlight, alarm: false, pulse: .text(title))
     }
-    let headline = model.headline
+    // A silent bot with positions is explained once, by the banner above (`UnattendedBanner`).
+    let headline = model.unattendedPositions?.reason == .silent
+      ? model.headline.belowSilentBanner(ageSeconds: model.response?.ageSeconds) : model.headline
     return Content(title: headline.text, detail: headline.detail, tone: headline.tone,
       alarm: headline.severity == .alarm, choosesAccount: headline.choosesAccount, pulse: headline.pulse)
   }
@@ -446,8 +455,8 @@ private struct DayResult: View {
             .foregroundStyle(Palette.textQuaternary)
             .accessibilityLabel(Text(L10n.Overview.dayResultUnavailable))
         } else {
-          MoneyText(value: counted, font: Tokens.Typography.ringFigure)
-            .fixedSize()
+          RingFigure(Money.signedUSD(parts?.total ?? counted)) { MoneyText(value: counted, font: $0) }
+            .frame(maxWidth: RingFigureLimit.width(side: Self.ringSide, line: Self.ringLine))
         }
       }
     }
@@ -461,10 +470,10 @@ private struct DayResult: View {
   private var facts: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       DayPartsLegend(model.shownDayParts,
-        waiting: model.isLive ? model.status.map { Board.todayPartsWaiting($0, sample: Decimal(SkeletonSample.price)) } : nil,
+        waiting: model.isLive ? model.todayWaitingParts : nil,
         font: Tokens.Typography.calloutMono.weight(.semibold), amount: Money.signedUSD)
       if model.dayKnown {
-        Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
+        dayCounts
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textTertiary)
       }
@@ -479,6 +488,26 @@ private struct DayResult: View {
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.warningText)
           .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+  }
+
+  /// The closed trades with their wins and losses on one line; where a longer language does not fit
+  /// beside the ring, the wins and losses together under the trades, never one of them alone.
+  /// A sample line decides, not the live counts, so a sale does not move the cards below; the
+  /// sample is never shorter than the line it stands for.
+  private var dayCounts: some View {
+    let sample = OverviewView.sampleCount(trades: model.shownTradeCount)
+    return ViewThatFits(in: .horizontal) {
+      Text(L10n.Overview.dayCounts(sample, sample, sample))
+        .hidden()
+        .overlay(alignment: .leading) {
+          Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
+            .fixedSize()
+        }
+      VStack(alignment: .leading, spacing: 0) {
+        Text(L10n.Trades.tradeCount(model.shownTradeCount))
+        Text(L10n.Trades.winsLosses(model.shownWins, model.shownLosses))
       }
     }
   }
@@ -526,7 +555,8 @@ private struct LiveFlowCard: View {
           }
         }
         let marks = self.marks
-        Pipeline(stages: stages(marks), marks: marks, moving: model.isLive,
+        let counts = FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
+        Pipeline(stages: stages(counts), marks: marks, counts: counts, moving: model.isLive,
           sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
             status: model.isLive ? model.status : nil, settings: model.settings))
       }
@@ -537,12 +567,15 @@ private struct LiveFlowCard: View {
     .accessibilityIdentifier(Self.id)
   }
 
-  /// Live: a green dot and the New York time of the bot's last status write, as in the design; a
-  /// recorded day says so.
+  /// Live: a dot and the New York time of the bot's last status write, green while that status is
+  /// current and the bot runs, as in the design, and grey otherwise; a recorded day says so.
   @ViewBuilder private var time: some View {
     if model.isLive, let written = model.status?.writtenAt.date {
+      // A stopped bot's last status stays current for a while, so the state counts as well.
+      let live = model.runsNow
       HStack(spacing: Tokens.Space.xs) {
-        PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: model.status?.botState)
+        PulseDot(live ? Palette.profit : Palette.textQuaternary, size: Tokens.Size.dotSmall, pulsing: live,
+          event: model.status?.botState)
         Text(L10n.Risk.clock(Format.marketTime(written)))
       }
       .font(Tokens.Typography.captionMono)
@@ -561,13 +594,8 @@ private struct LiveFlowCard: View {
       closing: Set((status?.positions ?? []).map(\.symbol).filter { status?.isClosing($0) ?? false }))
   }
 
-  private func stages(_ marks: [FlowMark]) -> [Pipeline.Stage] {
+  private func stages(_ counts: FunnelCounts) -> [Pipeline.Stage] {
     let status = model.isLive ? model.status : nil
-    // How many each early stage dropped of the one before it (mockup Main: "−144"), and how many
-    // entries the risk limits refused.
-    let funnel = FlowStages.dropped([flowCount(.screeners), flowCount(.universe), symbolCount(.quote),
-      symbolCount(.bars)]).map { $0.map { String(localized: L10n.Flow.dropped($0)) } }
-    let refused = marks.filter { $0.stage == .risk && $0.refused }.count
     let positions = status.map(Board.positions) ?? []
     // An open position whose stop is not verified outranks the day's count of verified stops.
     // A position the bot is selling is no alarm: its stop is off on purpose.
@@ -576,91 +604,68 @@ private struct LiveFlowCard: View {
     // worst of the open and the day's stops.
     let stopTone = StopState.stageTone(open: positions.map { status?.coverState($0) ?? $0.stop.state },
       day: (model.flow?.stops ?? []).map(\.state))
-    // Checked lime only while the broker agrees; red on a mismatch or a fence; quiet while nothing
-    // has been compared yet (never a healthy colour for an unknown state), as on iOS.
-    let reconcileFill: Color = switch reconcile.agrees {
-    case true?: PipelineStage.reconcile.fill
-    case false?: Palette.loss
-    case nil: Palette.textQuaternary
-    }
-    let reconcileText: Color = switch reconcile.agrees {
-    case true?: PipelineStage.reconcile.text
-    case false?: Palette.lossText
-    case nil: Palette.textQuaternary
-    }
+    let reconcileText = reconcile.agrees == nil ? Palette.textQuaternary : reconcile.tone?.text
     return [
-      .init(id: .screeners, name: L10n.Flow.screeners, value: count(.screeners),
+      .init(id: .screeners, name: PipelineStage.screeners.title, value: counts.number(.screeners),
         glyph: .screeners, color: PipelineStage.screeners.fill, text: PipelineStage.screeners.text),
-      .init(id: .universe, name: L10n.Flow.universe, value: count(.universe), drop: funnel[1],
+      .init(id: .universe, name: PipelineStage.universe.title, value: counts.number(.universe), drop: counts.note(.universe),
         glyph: .universe, color: PipelineStage.universe.fill, text: PipelineStage.universe.text),
       // Quote and bars come from GET /symbols only (the flow keeps its six stages for older apps).
-      .init(id: .quote, name: L10n.Flow.quote, value: reached(.quote), note: model.symbolsError, drop: funnel[2],
+      .init(id: .quote, name: PipelineStage.quote.title, value: counts.number(.quote), note: model.symbolsError,
+        drop: counts.note(.quote),
         glyph: .quote, color: PipelineStage.quote.fill, text: PipelineStage.quote.text),
-      .init(id: .bars, name: L10n.Flow.bars, value: reached(.bars), note: model.symbolsError, drop: funnel[3],
+      .init(id: .bars, name: PipelineStage.bars.title, value: counts.number(.bars), note: model.symbolsError,
+        drop: counts.note(.bars),
         glyph: .bars, color: PipelineStage.bars.fill, text: PipelineStage.bars.text),
-      .init(id: .strategy, name: L10n.Common.strategy,
-        value: count(.strategy) ?? status.map { Format.strategy($0.strategy) },
+      .init(id: .strategy, name: PipelineStage.strategy.title,
+        value: counts.number(.strategy) ?? status.map { Format.strategy($0.strategy) }, drop: counts.note(.strategy),
         glyph: .strategy, color: PipelineStage.strategy.fill, text: PipelineStage.strategy.text),
       // The day's count, as in the design; only an entry block that needs the operator outranks
       // it. A calm pause ("not now") shows only when there is no count yet.
-      .init(id: .risk, name: L10n.Common.risk,
+      .init(id: .risk, name: PipelineStage.risk.title,
         value: (status?.entryBlock?.attention == true ? String(localized: L10n.Flow.blocked) : nil)
-          ?? count(.risk)
+          ?? counts.number(.risk)
           ?? status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
           ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil),
-        drop: refused > 0 ? String(localized: L10n.Flow.dropped(refused)) : nil,
+        drop: counts.note(.risk),
         glyph: .risk, color: PipelineStage.risk.fill, text: PipelineStage.risk.text),
-      .init(id: .order, name: L10n.Flow.order,
-        value: count(.order) ?? status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) },
+      .init(id: .order, name: PipelineStage.order.title,
+        value: counts.number(.order) ?? status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) },
+        drop: counts.note(.order),
         glyph: .order, color: PipelineStage.order.fill, text: PipelineStage.order.text),
-      .init(id: .stop, name: L10n.Flow.brokerStop,
-        value: unprotected.map { $0.stop.state.title } ?? count(.stop)
+      .init(id: .stop, name: PipelineStage.stop.title,
+        value: unprotected.map { $0.stop.state.title } ?? counts.number(.stop)
           ?? positions.first.map { $0.stop.state.title }
           ?? status.map { _ in String(localized: L10n.Common.noPosition) },
         glyph: .brokerStop, color: stopTone.fill, text: stopTone.text),
-      .init(id: .reconcile, name: L10n.Flow.reconcile, value: reconcile.value, note: reconcile.note,
-        glyph: .reconcile, color: reconcileFill, text: reconcileText),
+      .init(id: .reconcile, name: PipelineStage.reconcile.title, value: reconcile.value, note: reconcile.note,
+        glyph: .reconcile, color: reconcile.tone?.fill ?? PipelineStage.reconcile.fill,
+        text: reconcileText ?? PipelineStage.reconcile.text),
     ]
   }
 }
 
+extension FunnelCounts {
+  /// "1,412": how many symbols reached `stage` on the shown day, grouped as every number of the
+  /// apps; nil until read.
+  fileprivate func number(_ stage: SymbolStage) -> String? {
+    count(stage).map { Money.number(Decimal($0), fractionDigits: 0) }
+  }
+}
+
 extension LiveFlowCard {
-  /// "412": how many symbols reached `stage` on the shown day; nil without a flow.
-  fileprivate func count(_ stage: FlowStage) -> String? {
-    flowCount(stage).map(Self.number)
-  }
-
-  /// "141": how many symbols got to `stage` (GET /symbols); nil before the symbols are read.
-  fileprivate func reached(_ stage: SymbolStage) -> String? {
-    symbolCount(stage).map(Self.number)
-  }
-
   fileprivate func flowCount(_ stage: FlowStage) -> Int? {
     model.flow?.stages.first { $0.stage == stage }?.count
   }
 
-  fileprivate func symbolCount(_ stage: SymbolStage) -> Int? {
-    model.symbols?.stages.first { $0.stage == stage }?.count
-  }
-
-  /// A count of symbols, grouped as every number of the apps.
-  fileprivate static func number(_ count: Int) -> String {
-    Money.number(Decimal(count), fractionDigits: 0)
-  }
-
   fileprivate var reconcile: FlowStages.Reconcile { model.shownReconcile }
 
-  /// The stop line's figures: an open position whose stop does not protect it first (the status
-  /// is newer than the flow), else the day's stops, one per trade, against the trades bought; nil
-  /// before any buy.
+  /// The stop line's figures: the trades bought and the open positions' stops; nil before any buy
+  /// and while today's status is not current.
   fileprivate var stopLine: FunnelStops? {
-    // A position the bot is selling is left out: its stop is off on purpose.
-    let status = model.isLive ? model.status : nil
-    let open = (status.map { status in Board.positions(status).filter { !status.isClosing($0.symbol) } } ?? [])
-      .map(\.stop.state)
-    if !StopState.allProtected(open) { return FunnelStops(open: open) }
-    let day = (model.flow?.stops ?? []).map(\.state)
-    return FunnelStops(stops: day, bought: flowCount(.order)) ?? FunnelStops(open: open)
+    // Nothing of the positions and stops of a bot that is silent, as on the iPhone.
+    guard model.isCurrent || !model.isLive else { return nil }
+    return FunnelStops(status: model.isLive ? model.status : nil, flow: model.flow, bought: flowCount(.order))
   }
 }
 
@@ -729,7 +734,8 @@ private struct Pipeline: View {
     let value: String?
     /// Why the value is missing, shown as its tooltip; nil = the API does not report it.
     var note: String?
-    /// The small line under the value: how many the stage dropped ("−144") or refused.
+    /// The small line under the value: how many the stage dropped and how many wait there
+    /// ("−7 · 5 wait"), or the day's buys ("8 buys").
     var drop: String?
     /// The stage's line glyph, as on the board.
     let glyph: DesignGlyph
@@ -741,6 +747,7 @@ private struct Pipeline: View {
   let stages: [Stage]
   /// Today's symbols, each at its furthest stage (FlowBoard).
   let marks: [FlowMark]
+  let counts: FunnelCounts
   /// The shown day is today: a stage whose value changes pulses once. On a past day nothing moves.
   let moving: Bool
   /// What the stages' details are built from (`StageDetail`).
@@ -867,7 +874,7 @@ private struct Pipeline: View {
       .eventPulse(Circle(), color: stage.color, scale: Tokens.Motion.funnelWaveScale,
         event: reported && moving && !oneLine ? stage.value : nil)
       // The same rows in every column, so they line up across the stages (PFunnelMotion): name,
-      // value, "−N out", one row of dots, "+N more"; a row a stage has nothing for stays empty.
+      // value, "−N", one row of dots, "+N more"; a row a stage has nothing for stays empty.
       Text(stage.name)
         .textCase(.uppercase)
         .font(Tokens.Typography.annotationBold)
@@ -900,12 +907,13 @@ private struct Pipeline: View {
     .frame(maxWidth: .infinity)
   }
 
-  /// How many the stage dropped or refused ("−144 out"), the symbols left out and why on hover;
+  /// What explains the next count ("−7 · 5 wait"), the symbols left out and why on hover;
   /// an empty row when none.
   @ViewBuilder
   private func outLine(_ stage: Stage) -> some View {
-    let out = stage.id.flowStage.map { flowStage in marks.filter { $0.stage == flowStage && $0.refused } } ?? []
-    let line = Text(verbatim: stage.drop ?? String(localized: L10n.Flow.dropped(0)))
+    // The same symbols the line counts.
+    let out = SymbolStage(rawValue: stage.id.pipeline.rawValue).map(counts.leftOut) ?? []
+    let line = Text(verbatim: stage.drop ?? FunnelCounts.sampleNote)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
       .contentTransition(.numericText())
@@ -914,7 +922,7 @@ private struct Pipeline: View {
     if out.isEmpty {
       line
     } else {
-      line.hint(verbatim: out.map { [$0.id, $0.note].compactMap { $0 }.joined(separator: Format.itemSeparator) }
+      line.hint(verbatim: out.map { [$0.symbol, $0.why].compactMap { $0 }.joined(separator: Format.itemSeparator) }
         .joined(separator: Format.lineSeparator))
     }
   }
@@ -1191,6 +1199,8 @@ private struct PositionDetail: View {
         }
         .font(Tokens.PositionChart.resultFont)
         .contentTransition(.numericText())
+        // Whole beside the close's steps, whose words wrap: a cut amount is a wrong one.
+        .fixedSize()
         .hint(L10n.Position.unrealized)
       }
       Spacer(minLength: Tokens.Space.s)
@@ -1350,11 +1360,11 @@ private struct EmptyPositions: View {
           if model.isCurrent, let block = model.status?.entryBlock {
             // Paused, stopped or closed for entries: the bot's reason, as on the iPhone.
             Text(verbatim: ApiText.entryBlock(block))
-          } else if model.isCurrent {
+          } else if model.waitsForSetup {
             Text(L10n.Position.waitingForSetup)
           } else if model.isLive {
-            // Without a status of now nobody waits for a setup: what the bot's state is, as the
-            // headline says it.
+            // Without a status of now, or with a bot that does not run, nobody waits for a setup:
+            // what the bot's state is, as the headline says it.
             if model.dayKnown { Text(verbatim: model.headline.text) }
           } else {
             Text(L10n.Position.closedThisDay(model.shownTradeCount))
@@ -1508,8 +1518,8 @@ private struct BotSection: View {
       }
       if !model.isLive {
         Footnote(L10n.Safety.offWhileRecorded)
-      } else if model.response?.silent == true && !linkDown {
-        Footnote(L10n.Safety.offWhileUntrusted, color: Palette.lossText)
+      } else if model.saysCommandsAreOff {
+        Footnote(CommandCardText.offWhileUntrusted, color: Palette.lossText)
       }
     }
   }
@@ -1535,8 +1545,9 @@ private struct RiskRoomCard: View {
         let reservations = model.status?.openReservationsUsd?.value
         RiskRoomPanel(room: model.dailyRoom, limit: risk.maxDailyLossUsd.value, reserved: reservations, facts: [
           RiskFact(.netResult, RiskRoomText.netResult,
-            value: model.dayKnown ? Money.signedUSD(model.shownResult) : Format.missing,
-            color: model.dayKnown ? Palette.result(model.shownResult) : Palette.textQuaternary),
+            value: model.todayTotal.map(Money.signedUSD) ?? Format.missing,
+            color: model.todayTotal.map(Palette.result) ?? Palette.textQuaternary,
+            parts: DayPartsLine(model.todayResultParts, waiting: model.todayWaitingParts)),
           RiskFact(.reservations, RiskRoomText.reservations, value: reservations.map(Money.usd) ?? Format.missing,
             color: reservations.map { Tone.amount($0, .warning).text } ?? Palette.textQuaternary),
           RiskFact(.positions, RiskRoomText.positions, value: model.slotsText(risk.maxOpenPositions)),
@@ -1614,7 +1625,9 @@ private struct JournalCard: View {
 
   /// The shown day's journal; without it (an older bot), today's events from the status.
   private var lines: [Board.Event] {
-    if let read = model.events { return Board.journal(read, price: Money.price) }
+    if let read = model.events {
+      return Board.withResults(Board.journal(read, price: Money.price), model.shownSales)
+    }
     return model.isLive ? (model.status.map(Board.events) ?? []) : []
   }
 }

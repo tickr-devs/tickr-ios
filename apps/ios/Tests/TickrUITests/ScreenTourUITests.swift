@@ -125,6 +125,34 @@ final class ScreenTourUITests: XCTestCase {
     XCTAssertTrue(back.waitForNonExistence(timeout: Self.wait), "the back button did not go back")
   }
 
+  /// Least height of a navigation bar with its large title whole, in points: the inline bar is 54
+  /// tall, the large one 106.
+  private static let largeTitleBar: CGFloat = 90
+
+  /// With Thai, a taller script, among the device's languages, the screens pushed from Home
+  /// (Settings, Risk, a funnel stage's symbols) still open with their large titles.
+  func testLargeTitlesWithTallerScriptAmongLanguages() throws {
+    app.terminate()
+    let language = try XCTUnwrap(app.launchArguments.firstIndex(of: "-AppleLanguages")) + 1
+    app.launchArguments[language] = "(en, th)"
+    app.launch()
+    sleep(Self.settle)
+    XCTAssertTrue(tap(app.buttons[Identifier.settings]), "Home has no Settings")
+    checkLargeTitle("Settings")
+    for id in [Identifier.risk, Identifier.funnelStage] {
+      let row = app.buttons[Identifier.funnel].firstMatch
+      XCTAssertTrue(reveal(row) && tap(row), "Home has no funnel row")
+      XCTAssertTrue(tap(app.buttons.matching(identifier: id).firstMatch), "the funnel sheet has no \(id)")
+      checkLargeTitle(id)
+    }
+  }
+
+  /// The pushed screen's title is large, not collapsed into the bar; then back to Home.
+  private func checkLargeTitle(_ screen: String) {
+    XCTAssertGreaterThan(app.navigationBars.firstMatch.frame.height, Self.largeTitleBar, "\(screen) opened collapsed")
+    back()
+  }
+
   /// At the largest accessibility text size every header button keeps a 44-point touch target.
   func testHeaderTouchTargetsAtAccessibilitySize() {
     app.terminate()

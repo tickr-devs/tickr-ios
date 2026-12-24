@@ -315,7 +315,7 @@ extension StageDetail {
     case nil: facts.append(fact(L10n.stageRecords, latest.agreementCauseText ?? missing))
     }
     if let read = latest.readAt { facts.append(fact(L10n.stageReadAt, FlowBoard.newYorkMinute(read.date))) }
-    if let mismatch = latest.mismatch { facts.append(fact(L10n.stageMismatchDetail, mismatch, .red)) }
+    if let mismatch = latest.mismatch.flatMap(ApiText.mismatch) { facts.append(fact(L10n.stageMismatchDetail, mismatch, .red)) }
     let fences = sources.status?.fences ?? latest.fences
     if let fences {
       facts.append(fact(L10n.stageFences, String(fences.count), fences.isEmpty ? .green : .amber))

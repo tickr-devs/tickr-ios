@@ -25,7 +25,7 @@ import Testing
       .http(401, Self.needsAuthenticator), .http(200, Self.signedIn), .http(200, Self.grant),
       .http(200, sessionJSON("a1", "r1")), .http(401, Self.signedOut),
     ])
-    let account = AccountSignIn(client: .ios, transport: transport)
+    let account = AccountSignIn(client: .ios, transport: transport, keys: NoKeys(), now: { .now })
     #expect(try await account.signIn(email: "owner@example.com", password: "pw") == .secondFactor([.authenticator]))
     #expect(try await account.secondFactor(code: "123456") == .signedIn)
     let answer = try await account.botSession(name: "iPhone 3F2A1B7C")
@@ -55,7 +55,7 @@ import Testing
     let transport = ScriptedTransport([
       .http(200, Self.signedIn), .http(200, Self.grant), .http(401, refusal), .http(401, Self.signedOut),
     ])
-    let account = AccountSignIn(client: .mac, transport: transport)
+    let account = AccountSignIn(client: .mac, transport: transport, keys: NoKeys(), now: { .now })
     _ = try await account.signIn(email: "owner@example.com", password: "pw")
     await #expect(throws: APIError.self) { try await account.botSession(name: "Mac") }
     #expect(transport.sent.last?.httpMethod == "DELETE")
@@ -66,14 +66,15 @@ import Testing
     let transport = ScriptedTransport([
       .http(200, Self.signedIn), .http(403, #"{"error":"needs_passkey_or_authenticator"}"#), .http(401, Self.signedOut),
     ])
-    let account = AccountSignIn(client: .ios, transport: transport)
+    let account = AccountSignIn(client: .ios, transport: transport, keys: NoKeys(), now: { .now })
     _ = try await account.confirmCode("ABCD-EFGH")
     await #expect(throws: AccountError.needsPasskeyOrAuthenticator) { try await account.botSession(name: "iPhone") }
     #expect(transport.sent.count == 3 && transport.sent.last?.httpMethod == "DELETE")
   }
 
   @Test func aWrongPasswordShowsTickrBotsOwnWords() async {
-    let account = AccountSignIn(client: .ios, transport: ScriptedTransport([.http(400, Self.wrongPassword)]))
+    let account = AccountSignIn(client: .ios, transport: ScriptedTransport([.http(400, Self.wrongPassword)]),
+      keys: NoKeys(), now: { .now })
     let words = "The email address and/or password you specified are not correct."
     await #expect(throws: AccountError.refused(code: "email_password_mismatch", message: words)) {
       try await account.signIn(email: "owner@example.com", password: "no")
@@ -86,12 +87,13 @@ import Testing
   @Test func aRateLimitCarriesTheWaitTickrBotNamed() async {
     let body = #"{"status":429,"errors":[{"message":"Too many failed login attempts.","#
       + #""code":"too_many_login_attempts"}]}"#
-    let named = AccountSignIn(client: .ios, transport: ScriptedTransport([.headed(429, body, ["Retry-After": "900"])]))
+    let named = AccountSignIn(client: .ios, transport: ScriptedTransport([.headed(429, body, ["Retry-After": "900"])]),
+      keys: NoKeys(), now: { .now })
     await #expect(throws: AccountError.refused(code: "too_many_login_attempts",
       message: "Too many failed login attempts.", retryAfter: 900)) {
       try await named.signIn(email: "owner@example.com", password: "no")
     }
-    let unnamed = AccountSignIn(client: .ios, transport: ScriptedTransport([.http(429, body)]))
+    let unnamed = AccountSignIn(client: .ios, transport: ScriptedTransport([.http(429, body)]), keys: NoKeys(), now: { .now })
     await #expect(throws: AccountError.refused(code: "too_many_login_attempts",
       message: "Too many failed login attempts.", retryAfter: nil)) {
       try await unnamed.signIn(email: "owner@example.com", password: "no")
@@ -100,14 +102,14 @@ import Testing
 
   @Test func aSpentCodeAsksForANewOne() async throws {
     let transport = ScriptedTransport([.http(401, Self.codeSent), .http(409, #"{"status":409}"#)])
-    let account = AccountSignIn(client: .ios, transport: transport)
+    let account = AccountSignIn(client: .ios, transport: transport, keys: NoKeys(), now: { .now })
     _ = try await account.requestCode(email: "owner@example.com")
     await #expect(throws: AccountError.codeSpent) { try await account.confirmCode("123456") }
   }
 
   @Test func anEmailedCodeIsRequestedThenConfirmed() async throws {
     let transport = ScriptedTransport([.http(401, Self.codeSent), .http(401, Self.needsAuthenticator)])
-    let account = AccountSignIn(client: .ios, transport: transport)
+    let account = AccountSignIn(client: .ios, transport: transport, keys: NoKeys(), now: { .now })
     #expect(try await account.requestCode(email: "owner@example.com") == .codeSent)
     #expect(try await account.confirmCode("ABCD-EFGH") == .secondFactor([.authenticator]))
     #expect(transport.sent[1].value(forHTTPHeaderField: "X-Session-Token") == "s-code")
@@ -115,7 +117,7 @@ import Testing
 
   @Test func aPasskeyChallengeAndItsAssertion() async throws {
     let transport = ScriptedTransport([.http(200, Self.passkeyOptions), .http(200, Self.signedIn)])
-    let account = AccountSignIn(client: .ios, transport: transport)
+    let account = AccountSignIn(client: .ios, transport: transport, keys: NoKeys(), now: { .now })
     let challenge = try await account.passkeyChallenge()
     #expect(challenge.relyingParty == "tickr.bot")
     #expect(Base64URL.encode(challenge.challenge) == "rx8Mbze0LVeLtgUaFhsF_U4mUHaqkW-IasCsUjXWFmw")
@@ -132,7 +134,7 @@ import Testing
 
   @Test func nothingIsDeletedWithoutASiteSession() async {
     let transport = ScriptedTransport([])
-    await AccountSignIn(client: .ios, transport: transport).signOutOfSite()
+    await AccountSignIn(client: .ios, transport: transport, keys: NoKeys(), now: { .now }).signOutOfSite()
     #expect(transport.sent.isEmpty)
   }
 
