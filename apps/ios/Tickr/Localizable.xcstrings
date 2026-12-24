@@ -5617,67 +5617,6 @@
         }
       }
     },
-    "home.slotsFree" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %#@a2@"
-          },
-          "substitutions" : {
-            "a2" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg slot free"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg slots free"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld de %#@a2@"
-          },
-          "substitutions" : {
-            "a2" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg espacio libre"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg espacios libres"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "home.stopPending" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7811,13 +7750,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg slot"
+                      "value" : "%arg slot used"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg slots"
+                      "value" : "%arg slots used"
                     }
                   }
                 }
@@ -7839,13 +7778,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg cupo"
+                      "value" : "%arg cupo ocupado"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg cupos"
+                      "value" : "%arg cupos ocupados"
                     }
                   }
                 }
