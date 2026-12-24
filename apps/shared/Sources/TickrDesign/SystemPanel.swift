@@ -22,12 +22,17 @@ extension SystemCard.Health {
 /// The card's summary: "All good", or how many rows need a look (red when one is dangerous).
 public struct SystemPill: View {
   let system: SystemV1
+  /// The bot is silent when it should answer (`StatusResponseV1.silentUnexpectedly`).
+  let silent: Bool
 
-  public init(_ system: SystemV1) { self.system = system }
+  public init(_ system: SystemV1, silent: Bool) {
+    self.system = system
+    self.silent = silent
+  }
 
   public var body: some View {
-    let count = SystemCard.needingALook(system)
-    let danger = SystemCard.all(system).contains(.danger)
+    let count = SystemCard.needingALook(system, silent: silent)
+    let danger = SystemCard.all(system, silent: silent).contains(.danger)
     StatusPill(count == 0 ? SystemText.allGood : SystemText.needALook(count),
       tone: count == 0 ? .profit : danger ? .loss : .warning)
       .contentTransition(.opacity)
@@ -42,11 +47,14 @@ public struct SystemPanel: View {
 
   @Environment(\.dynamicTypeSize) private var typeSize
   let system: SystemV1
+  /// The bot is silent when it should answer (`StatusResponseV1.silentUnexpectedly`).
+  let silent: Bool
   /// The bot's clock now, so ages tick between reads.
   let now: Date
 
-  public init(_ system: SystemV1, now: Date) {
+  public init(_ system: SystemV1, silent: Bool, now: Date) {
     self.system = system
+    self.silent = silent
     self.now = now
   }
 
@@ -62,8 +70,8 @@ public struct SystemPanel: View {
 
   private var linkRow: some View {
     let link = system.brokerLink
-    let health = SystemCard.link(system)
-    let note = Self.linkNote(link, health, silent: system.botSilent)
+    let health = SystemCard.link(system, silent: silent)
+    let note = Self.linkNote(link, health, silent: silent)
     return SystemRow(SystemText.link, symbol: Self.linkSymbol, health: health, note: note) {
       VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
         if let read = link.lastReadAt {

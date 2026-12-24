@@ -21,14 +21,14 @@ import TickrKit
 
   @Test func allGoodRowsHaveNoNotes() throws {
     let system = try system("system-v1.json")
-    #expect(SystemPanel.linkNote(system.brokerLink, SystemCard.link(system), silent: system.botSilent) == nil)
+    #expect(SystemPanel.linkNote(system.brokerLink, SystemCard.link(system, silent: false), silent: false) == nil)
     #expect(SystemPanel.morningNote(system.morningCheck, SystemCard.morningCheck(system)) == nil)
   }
 
   @Test func rowsNeedingALookSayWhy() throws {
     let system = try system("system-v1.attention.json")
     // A stale link blocks entries, and today's failed check stops the start.
-    #expect(SystemPanel.linkNote(system.brokerLink, SystemCard.link(system), silent: system.botSilent) != nil)
+    #expect(SystemPanel.linkNote(system.brokerLink, SystemCard.link(system, silent: false), silent: false) != nil)
     #expect(SystemPanel.morningNote(system.morningCheck, SystemCard.morningCheck(system)) != nil)
   }
 
