@@ -459,18 +459,21 @@ private struct TradesTable: View {
   /// 2026-11-16, 3 and 9 rows): the first row starts `headerHeight` under the table's top (the
   /// 28-point header and the gap under it), rows are `rowHeight` apart, and `bottomInset` stays
   /// under the last row. The fewest rows the table is tall for. With 32 and 28 the table was 10
-  /// points plus one per row too short and scrolled inside its card.
+  /// points plus one per row too short and scrolled inside its card. On iPadOS they serve only
+  /// until the table's first layout (`tableHeight`).
   static let headerHeight: CGFloat = 33
   static let rowHeight: CGFloat = 29
   static let bottomInset: CGFloat = 10
   static let fewestRows = 2
 
   /// The table's height: every row of the day, so the screen scrolls as one and no row is cut
-  /// inside a box. Set from the trade count, because the screen scrolls and a table has no height
-  /// of its own; a fixed height left empty striped rows under a day of two trades.
+  /// inside a box. The screen scrolls and a table has no height of its own; a fixed height left
+  /// empty striped rows under a day of two trades. On the Mac it is worked out from the trade
+  /// count. On iPadOS it is the height the table's content reports (`contentHeight`), one row for
+  /// one trade; the count stands in for it until the first layout.
   private var tableHeight: CGFloat {
     #if os(iOS)
-    // The rows of iPadOS are taller than the Mac's and grow with the text size: its own measure.
+    // The rows of iPadOS are taller than the Mac's and grow with the text size.
     if let contentHeight { return contentHeight }
     #endif
     let count = CGFloat(max(rows.count, Self.fewestRows))
