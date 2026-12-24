@@ -28,6 +28,68 @@ struct ChartViewportTests {
     #expect(viewport.scroll == Self.origin)
   }
 
+  @Test("A replay opens zoomed in at its minute, follows it, and comes back with it")
+  func replayFollowsItsMinute() {
+    var viewport = ChartViewport()
+    viewport.openReplay(series(10), slots: 200)
+    #expect(viewport.visible == ChartViewport.defaultVisible && viewport.scroll == Self.origin)
+    viewport.take(series(100), slots: 200, previous: series(10))
+    let end = Self.origin.addingTimeInterval(100 * Self.minute)
+    // The newest candle keeps the free room to its right, so a mark on it is drawn whole.
+    let shown = viewport.visible * (1 - ChartViewport.replayRoom)
+    #expect(viewport.scroll == end.addingTimeInterval(-shown * Self.minute))
+    // Read further back by hand, then the day is moved to before the window.
+    viewport.scroll = Self.origin.addingTimeInterval(50 * Self.minute)
+    viewport.take(series(20), slots: 200, previous: series(100))
+    #expect(viewport.scroll == Self.origin)
+  }
+
+  @Test("A replay with few candles a day opens on the whole day")
+  func shortReplayFits() {
+    var viewport = ChartViewport()
+    viewport.openReplay(series(3), slots: 16)
+    let whole = 16 / (1 - ChartViewport.replayRoom)
+    #expect(viewport.visible == whole && viewport.isFitted)
+    // At the day's end it still keeps the room; a chart fitted after the replay has none.
+    viewport.take(series(16), slots: 16, previous: series(3))
+    #expect(viewport.visible == whole && viewport.scroll == Self.origin)
+    viewport.fit(series(16), slots: 16)
+    #expect(viewport.visible == 16)
+  }
+
+  @Test("Zooming out at the end of the day or going back in it never leaves the window past the range drawn")
+  func windowStaysInRange() {
+    var viewport = ChartViewport()
+    let day = series(200)
+    viewport.openReplay(day, slots: 200)
+    // Pinched out around the left edge, the end of the day on screen: the whole day, from its start.
+    viewport.zoom(to: 1_000, keeping: 0, day)
+    #expect(viewport.isFitted && viewport.scroll == Self.origin)
+    viewport.openReplay(day, slots: 200)
+    viewport.zoom(to: 100, keeping: 0, day)
+    #expect(viewport.showsEnd(day))
+    let end = Self.origin.addingTimeInterval(200 * Self.minute)
+    let free = viewport.scroll.addingTimeInterval(viewport.window(day)).timeIntervalSince(end)
+    #expect(abs(free - viewport.window(day) * ChartViewport.replayRoom) < 1)
+    // Read further back by hand, then the day is taken back into that window.
+    viewport.openReplay(day, slots: 200)
+    viewport.scroll = Self.origin.addingTimeInterval(100 * Self.minute)
+    viewport.take(series(110), slots: 200, previous: day)
+    #expect(viewport.scroll < Self.origin.addingTimeInterval(75 * Self.minute))
+    // The usual chart, with today's empty slots after its candles.
+    viewport.fit(day, slots: 300)
+    viewport.zoom(to: 40, keeping: 1, day)
+    viewport.zoom(to: 1_000, keeping: 0, day)
+    #expect(viewport.isFitted && viewport.scroll == Self.origin)
+    // The button's zoom keeps the right edge: from the first candles and from a window past the range.
+    for start in [0, 290] {
+      viewport.zoom(to: 40, keeping: 0, day)
+      viewport.scroll = Self.origin.addingTimeInterval(Double(start) * Self.minute)
+      viewport.zoom(by: 100, day)
+      #expect(viewport.isFitted && viewport.scroll == Self.origin)
+    }
+  }
+
   @Test("A zoomed window at the live edge follows the new candle to the right edge")
   func liveEdgeFollows() {
     var viewport = ChartViewport()

@@ -352,7 +352,7 @@ struct BotCommandCard: View {
     case .flatten(let symbol):
       let position = model.positions.first { $0.position.symbol == symbol }?.position
       return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol),
-        CommandCardText.closeLine(position?.quantity.text ?? Format.missing, stop: position?.stop.state))
+        CommandCardText.closeLine(position?.quantity.grouped ?? Format.missing, stop: position?.stop.state))
     case .closeAll:
       let rows = model.positions
       return (CommandCardText.closeAllTitle(rows.count), CommandCardText.closeAllDone,

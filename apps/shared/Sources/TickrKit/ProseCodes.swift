@@ -54,6 +54,7 @@ public enum ProseReason: String, CaseIterable, Sendable { // swiftlint:disable:t
   case emergencyCommand = "emergency_command"
   case allChecksPassed = "all_checks_passed"
   case quoteAgeNotRecorded = "quote_age_not_recorded"
+  case fastMoverRulesNotRecorded = "fast_mover_rules_not_recorded"
   case yesNoCheck = "yes_no_check"
   case needsPositiveThreshold = "needs_positive_threshold"
   case needsPositiveMeasured = "needs_positive_measured"
