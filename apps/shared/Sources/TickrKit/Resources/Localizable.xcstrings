@@ -2941,6 +2941,23 @@
         }
       }
     },
+    "kit.button.closing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already closing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya se está cerrando"
+          }
+        }
+      }
+    },
     "kit.button.confirmHint" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2981,13 +2998,64 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HOLD"
+            "value" : "Hold"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MANTÉN"
+            "value" : "Mantén"
+          }
+        }
+      }
+    },
+    "kit.button.keepHolding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep holding"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigue presionando"
+          }
+        }
+      }
+    },
+    "kit.button.noLink" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No link to the bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión con el bot"
+          }
+        }
+      }
+    },
+    "kit.button.pastDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off while a past day is shown"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inactivo al ver un día pasado"
           }
         }
       }
@@ -3026,6 +3094,57 @@
         }
       }
     },
+    "kit.button.silent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot not answering"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot no responde"
+          }
+        }
+      }
+    },
+    "kit.button.stopped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot stopped"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot detenido"
+          }
+        }
+      }
+    },
+    "kit.button.stopping" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot is stopping"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot se está deteniendo"
+          }
+        }
+      }
+    },
     "kit.button.waiting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3039,6 +3158,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esperando al bot"
+          }
+        }
+      }
+    },
+    "kit.button.waits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waits until %@ is closed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera a que se cierre %@"
           }
         }
       }

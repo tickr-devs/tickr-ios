@@ -1792,6 +1792,7 @@ public final class AppModel {
   func closeCard(_ symbol: String) -> CommandDesk.CloseCard { desk.close(of: symbol, sending: inFlight, response) }
   /// Every open position is already being closed (`CommandDesk.closeAllRests`).
   var closeAllRests: Bool { desk.closeAllRests(sending: inFlight, response) }
+  var closeAllRest: CommandRest? { desk.closeAllRest(sending: inFlight, response) }
 
   /// Which of the bot's cards Overview's Bot card and Settings show.
   var botCards: CommandDesk.Cards {

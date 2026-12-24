@@ -224,8 +224,7 @@ extension FunnelCard {
       case nil: nil
       }
     }
-    let agrees = fences.isEmpty && agreement == .match
-    let tone: Tone? = value == nil ? .neutral : agrees ? nil : .loss
+    let tone = BrokerCheck(fencesOn: !fences.isEmpty, calm: status.fencesRaiseNoAlarm, agreement: agreement).tone
     return FunnelStage(stage: .reconcile, color: tone?.fill ?? PipelineStage.reconcile.fill,
       text: tone?.text ?? PipelineStage.reconcile.text, count: nil, value: value.map { String(localized: $0) })
   }
