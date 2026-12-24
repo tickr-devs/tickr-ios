@@ -516,6 +516,8 @@ struct AppModelTests {
       RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
       await model.refreshStatus()
       #expect(model.unattendedPositions == expected, "\(state), stale \(stale)")
+      let stands = expected.map { $0.reason != .unknown } ?? false
+      #expect(model.pricesStand == stands, "\(state), stale \(stale)")
     }
   }
 

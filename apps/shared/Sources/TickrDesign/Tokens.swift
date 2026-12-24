@@ -283,8 +283,6 @@ public enum Tokens {
     public static let miniRing: CGFloat = 52
     /// Widest a hint bubble gets before its text wraps.
     public static let hintMaxWidth: CGFloat = 260
-    /// Blur of the accent glow under a primary button.
-    public static let glowRadius: CGFloat = 8
   }
 
   /// The loss-room ring (Risk on both apps), as shares of the daily loss limit.

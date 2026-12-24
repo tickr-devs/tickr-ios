@@ -44,6 +44,8 @@ public enum ChartKeys {
   public static let extremes = "chart.extremes"
   /// Whether the rail (symbols, the explain card, the position) is shown beside the chart.
   public static let decisions = "chart.decisions"
+  /// Whether the whole-screen chart's side column is open.
+  public static let fullSide = "chart.full.side"
 
   /// The lines a device draws until the person chooses: the slow EMA and the RSI pane are off on a
   /// phone, folded or not, and on where the screen is always large.
