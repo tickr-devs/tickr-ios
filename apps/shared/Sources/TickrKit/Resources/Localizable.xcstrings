@@ -2080,6 +2080,42 @@
         }
       }
     },
+    "kit.block.model_no_scores" : {
+      "comment" : "Why entries are blocked: model_no_scores",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model can’t rate stocks right now."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo no puede evaluar acciones ahora."
+          }
+        }
+      }
+    },
+    "kit.block.model_version_open" : {
+      "comment" : "Why entries are blocked: model_version_open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for other trades to close ({symbols})."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A la espera de que se cierren otras operaciones ({symbols})."
+          }
+        }
+      }
+    },
     "kit.block.no_session_today" : {
       "comment" : "Why entries are blocked: no_session_today",
       "extractionState" : "manual",
@@ -4098,6 +4134,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "después"
+          }
+        }
+      }
+    },
+    "kit.chart.change.since" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "since %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desde el %@"
+          }
+        }
+      }
+    },
+    "kit.chart.change.sinceTime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "since %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desde las %@"
+          }
+        }
+      }
+    },
+    "kit.chart.change.today" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hoy"
           }
         }
       }
@@ -6256,7 +6343,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Termina en"
+            "value" : "El trading termina en"
           }
         }
       }
@@ -6307,7 +6394,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Empieza en"
+            "value" : "El trading empieza en"
           }
         }
       }
@@ -6324,7 +6411,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Empieza"
+            "value" : "El trading empieza"
           }
         }
       }
@@ -8093,6 +8180,23 @@
         }
       }
     },
+    "kit.entryGate.blocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entradas bloqueadas"
+          }
+        }
+      }
+    },
     "kit.entryGate.closed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8116,13 +8220,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gate open"
+            "value" : "Entries open"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puerta abierta"
+            "value" : "Entradas abiertas"
           }
         }
       }
@@ -8140,6 +8244,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entradas en pausa"
+          }
+        }
+      }
+    },
+    "kit.entryGate.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new entries"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin entradas nuevas"
           }
         }
       }
@@ -9861,6 +9982,24 @@
         }
       }
     },
+    "kit.fenceReason.pause_unknown" : {
+      "comment" : "A fence's cause (`Fence.code`). pause_unknown",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whether new entries were paused before could not be read; no new entry until you resume"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer si las entradas estaban en pausa; sin nuevas entradas hasta que las reanudes"
+          }
+        }
+      }
+    },
     "kit.fenceReason.positions_read_failed" : {
       "comment" : "A fence's cause (`Fence.code`). positions_read_failed",
       "extractionState" : "manual",
@@ -11321,6 +11460,42 @@
         }
       }
     },
+    "kit.gate.authorization_no_revision" : {
+      "comment" : "The trading gate's cause (`Gate.code`). authorization_no_revision",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The owner authorization has no revision number"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La autorización del propietario no tiene número de revisión"
+          }
+        }
+      }
+    },
+    "kit.gate.authorization_not_checked" : {
+      "comment" : "The trading gate's cause (`Gate.code`). authorization_not_checked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The owner authorization could not be checked ({cause})"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo comprobar la autorización del propietario ({cause})"
+          }
+        }
+      }
+    },
     "kit.gate.authorization_not_toml" : {
       "comment" : "The trading gate's cause (`Gate.code`). authorization_not_toml",
       "extractionState" : "manual",
@@ -11497,6 +11672,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La variable de generación de la clave del bróker {variable} no está definida"
+          }
+        }
+      }
+    },
+    "kit.gate.live_limits_changed" : {
+      "comment" : "The trading gate's cause (`Gate.code`). live_limits_changed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A money limit changed: confirm it to buy again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambió un límite de dinero: confírmalo para volver a comprar"
+          }
+        }
+      }
+    },
+    "kit.gate.live_off" : {
+      "comment" : "The trading gate's cause (`Gate.code`). live_off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live trading is off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El trading real está desactivado"
+          }
+        }
+      }
+    },
+    "kit.gate.live_starting" : {
+      "comment" : "The trading gate's cause (`Gate.code`). live_starting",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live trading starts once no paper trade is open"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El trading real empieza cuando no quede ninguna operación simulada abierta"
+          }
+        }
+      }
+    },
+    "kit.gate.live_turning_off" : {
+      "comment" : "The trading gate's cause (`Gate.code`). live_turning_off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live trading is being turned off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El trading real se está desactivando"
+          }
+        }
+      }
+    },
+    "kit.gate.live_unreadable" : {
+      "comment" : "The trading gate's cause (`Gate.code`). live_unreadable",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The live trading switch cannot be read"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer el interruptor del trading real"
           }
         }
       }
@@ -15468,6 +15733,78 @@
         }
       }
     },
+    "kit.prose.confirmation_late" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). confirmation_late",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The confirmation came too late: try again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La confirmación llegó demasiado tarde: inténtalo de nuevo"
+          }
+        }
+      }
+    },
+    "kit.prose.confirmation_stale" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). confirmation_stale",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something changed since you looked: check it and try again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algo cambió desde que lo viste: revísalo e inténtalo de nuevo"
+          }
+        }
+      }
+    },
+    "kit.prose.confirmation_unknown" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). confirmation_unknown",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This confirmation is not known: try again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se reconoce esta confirmación: inténtalo de nuevo"
+          }
+        }
+      }
+    },
+    "kit.prose.confirmation_used" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). confirmation_used",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This confirmation was already used: try again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta confirmación ya se usó: inténtalo de nuevo"
+          }
+        }
+      }
+    },
     "kit.prose.database_unreadable" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). database_unreadable",
       "extractionState" : "manual",
@@ -15842,6 +16179,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diario ilegible: {detail}"
+          }
+        }
+      }
+    },
+    "kit.prose.live_already_on" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). live_already_on",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live trading is already on"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El trading real ya está activado"
+          }
+        }
+      }
+    },
+    "kit.prose.live_still_ending" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). live_still_ending",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live trading is still ending for an earlier key: try again once it is off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El trading real todavía está terminando con una clave anterior: inténtalo cuando esté desactivado"
+          }
+        }
+      }
+    },
+    "kit.prose.live_switch_unreadable" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). live_switch_unreadable",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The live trading switch cannot be read"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer el interruptor del trading real"
           }
         }
       }
@@ -17916,6 +18307,24 @@
         }
       }
     },
+    "kit.prose.sign_in_too_old" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). sign_in_too_old",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account's security changed after this sign-in: sign in again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La seguridad de tu cuenta cambió después de este inicio de sesión: vuelve a iniciar sesión"
+          }
+        }
+      }
+    },
     "kit.prose.simulation_failed" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). simulation_failed",
       "extractionState" : "manual",
@@ -18218,6 +18627,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Este dispositivo no tiene clave de Face ID o Touch ID: vuelve a iniciar sesión en él"
+          }
+        }
+      }
+    },
+    "kit.prose.step_up_unattested" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). step_up_unattested",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple has not confirmed this device: sign in again on it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple no ha confirmado este dispositivo: vuelve a iniciar sesión en él"
           }
         }
       }
@@ -19547,6 +19974,227 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechazado por riesgo: %@"
+          }
+        }
+      }
+    },
+    "kit.replay.chooseDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day to replay"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Día para repetir"
+          }
+        }
+      }
+    },
+    "kit.replay.done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listo"
+          }
+        }
+      }
+    },
+    "kit.replay.minuteBack" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One minute back"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un minuto atrás"
+          }
+        }
+      }
+    },
+    "kit.replay.minuteForward" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One minute forward"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un minuto adelante"
+          }
+        }
+      }
+    },
+    "kit.replay.nextTrade" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To the next trade"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A la siguiente operación"
+          }
+        }
+      }
+    },
+    "kit.replay.pause" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausar"
+          }
+        }
+      }
+    },
+    "kit.replay.play" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducir"
+          }
+        }
+      }
+    },
+    "kit.replay.speed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld×"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld×"
+          }
+        }
+      }
+    },
+    "kit.replay.speedName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velocidad"
+          }
+        }
+      }
+    },
+    "kit.replay.speedValue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day minutes per second: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minutos del día por segundo: %lld"
+          }
+        }
+      }
+    },
+    "kit.replay.time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time of the day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora del día"
+          }
+        }
+      }
+    },
+    "kit.replay.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replay"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetición"
+          }
+        }
+      }
+    },
+    "kit.replay.titled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replay · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetición · %@"
           }
         }
       }
@@ -21846,6 +22494,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verificado"
+          }
+        }
+      }
+    },
+    "kit.state.closing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "closing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cerrando"
           }
         }
       }
@@ -26596,6 +27261,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo mismo para la semana, de lunes a viernes."
+          }
+        }
+      }
+    },
+    "kit.waitingOtherTrades" : {
+      "comment" : "Why entries are blocked: model_version_open, without its symbols",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for other trades to close."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A la espera de que se cierren otras operaciones."
           }
         }
       }
