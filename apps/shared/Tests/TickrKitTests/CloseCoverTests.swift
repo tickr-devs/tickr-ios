@@ -137,4 +137,12 @@ struct CloseCoverTests {
     #expect(status.coverState(position) == position.stop.state)
     #expect(status.coverTitle(position) == Board.stopStateTitle(position.stop.state))
   }
+
+  @Test("The notice of a finished sale says Today only while a past day is on screen")
+  func soldNotice() {
+    let live = String(localized: CloseStepText.soldNotice("NVRA", "4.12", "+$8.00", pastDay: false))
+    let past = String(localized: CloseStepText.soldNotice("NVRA", "4.12", "+$8.00", pastDay: true))
+    #expect(live == "NVRA sold at 4.12 · +$8.00")
+    #expect(past == "Today: " + live)
+  }
 }

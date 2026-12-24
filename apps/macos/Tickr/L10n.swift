@@ -813,7 +813,7 @@ enum L10n {
       LocalizedStringResource("settings.lastEntry", defaultValue: "Last entry", bundle: L10n.bundle)
     }
     static var flatten: LocalizedStringResource {
-      LocalizedStringResource("settings.flatten", defaultValue: "Close all positions", bundle: L10n.bundle)
+      LocalizedStringResource("settings.flatten", defaultValue: "Bot sells everything", bundle: L10n.bundle)
     }
     static var halfDays: LocalizedStringResource {
       LocalizedStringResource("settings.halfDays", defaultValue: "Half days", bundle: L10n.bundle)
@@ -2236,7 +2236,7 @@ enum L10n {
     }
     /// Flatten time.
     static var flatten: LocalizedStringResource {
-      LocalizedStringResource("risk.flatten", defaultValue: "Close all", bundle: L10n.bundle)
+      LocalizedStringResource("risk.flatten", defaultValue: "Bot sells everything", bundle: L10n.bundle)
     }
     /// Half-day handling.
     static var halfDays: LocalizedStringResource {

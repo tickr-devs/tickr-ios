@@ -6147,7 +6147,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "en"
+            "value" : "faltan"
           }
         }
       }
@@ -8276,13 +8276,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close all"
+            "value" : "Bot sells everything"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar todo"
+            "value" : "El bot vende todo"
           }
         }
       }
@@ -8945,7 +8945,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No válido"
+            "value" : "No válida"
           }
         }
       }
@@ -8996,7 +8996,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Válido"
+            "value" : "Válida"
           }
         }
       }
