@@ -511,7 +511,16 @@ extension View {
       // Only the bar's room and that edge: the bar itself reaches into the home indicator's strip,
       // where nothing drawn in this inset gets a touch.
       .safeAreaBar(edge: .bottom, spacing: 0) {
-        if !barHidden { TickrTabBar(fromEdge: false).hidden() }
+        if !barHidden {
+          switch EdgeProbe.tab {
+          case "wash":
+            TickrTabBar(fromEdge: false).hidden().background(Palette.background.opacity(0.02))
+          case "drawn":
+            TickrTabBar(fromEdge: false).allowsHitTesting(false).accessibilityHidden(true)
+          default:
+            TickrTabBar(fromEdge: false).hidden()
+          }
+        }
       }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.

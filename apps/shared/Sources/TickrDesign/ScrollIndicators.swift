@@ -68,7 +68,7 @@ struct ScrollEdgeHints: ViewModifier {
       }
       // The system draws it, at the display's rate and only under a bar. No state follows the scroll,
       // and no mask lies over it: a mask rendered all of the content offscreen on every frame.
-      .scrollEdgeEffectStyle(.soft, for: .vertical)
+      .scrollEdgeEffectStyle(EdgeProbe.style, for: .vertical)
       // In a sheet as tall as its content: the sheet around this scroll view, read with the
       // scroll view's own height in one pass (`SheetFitting`).
       .onGeometryChange(for: SheetRoom.self) { proxy in
@@ -81,4 +81,19 @@ struct ScrollEdgeHints: ViewModifier {
         needed = sheet.needed
       }
   }
+}
+
+/// Debug only, never merged: the scroll edge picked by the launch arguments `-edgeStyle` and `-tabEdge`.
+public enum EdgeProbe {
+  static var style: ScrollEdgeEffectStyle {
+    switch UserDefaults.standard.string(forKey: "edgeStyle") {
+    case "automatic": .automatic
+    case "hard": .hard
+    default: .soft
+    }
+  }
+
+  /// "hidden" (as now), "wash" (a barely visible fill in the bar's room), "drawn" (the bar itself drawn
+  /// there too, without touches).
+  public static let tab = UserDefaults.standard.string(forKey: "tabEdge") ?? "hidden"
 }
