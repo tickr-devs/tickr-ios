@@ -18,6 +18,11 @@ apps/shared/Sources/TickrKit/DeviceKey.swift
 apps/shared/Sources/TickrKit/PushRegistrar.swift
 apps/ios/Tickr/App/Connection.swift
 *Keychain*
+# Signing this device and the account's other devices out: the list with its commands, and the
+# account's page in each app.
+apps/macos/Tickr/Devices/*
+apps/macos/Tickr/AccountSettings.swift
+apps/ios/Tickr/Screens/SettingsScreens.swift
 # Where the session, keychain, sign-in and passkey services are registered.
 apps/shared/Sources/TickrKit/Dependencies.swift
 apps/macos/Tickr/Dependencies.swift
@@ -28,6 +33,13 @@ apps/shared/Sources/TickrKit/APITransport.swift
 apps/shared/Sources/TickrKit/AppForeground.swift
 apps/shared/Sources/TickrKit/CommandSend.swift
 apps/shared/Sources/TickrKit/LiveIntent.swift
+apps/shared/Sources/TickrKit/LiveCard.swift
+apps/shared/Sources/TickrKit/LiveLimitChange.swift
+apps/shared/Sources/TickrKit/LiveSwitch.swift
+apps/shared/Sources/TickrKit/LiveTrading.swift
+apps/shared/Sources/TickrKit/BrokerDesk.swift
+apps/shared/Sources/TickrDesign/LiveTradingViews.swift
+apps/shared/Sources/TickrDesign/ReadinessViews.swift
 # The bot's risk limits and hours: which change asks for the owner check, and its send.
 apps/shared/Sources/TickrKit/TradingRule*
 # The owner check in front of commands.

@@ -12,6 +12,10 @@ public enum ReadinessText {
   public static func count(_ passed: Int, _ total: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.readiness.count", defaultValue: "\(passed) of \(total)", bundle: bundle)
   }
+  /// The badge beside the figure once every check passed.
+  public static var ready: LocalizedStringResource {
+    LocalizedStringResource("kit.readiness.ready", defaultValue: "Ready", bundle: bundle)
+  }
   /// Folds the list of checks back.
   public static var showFewer: LocalizedStringResource {
     LocalizedStringResource("kit.readiness.showFewer", defaultValue: "Show fewer", bundle: bundle)

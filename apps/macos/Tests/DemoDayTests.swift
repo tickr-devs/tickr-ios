@@ -102,6 +102,17 @@ struct DemoDayTests {
     #expect(!model.dayLocked)
   }
 
+  @Test("An account is signed in at the bot's own address and on its demo day, nowhere else")
+  func accountSignedIn() throws {
+    let defaults = try #require(UserDefaults(suiteName: "account-signed-in"))
+    let (signIn, signedOut) = (SignInState(signedIn: true, defaults: defaults), SignInState(signedIn: false, defaults: defaults))
+    #expect(AppModel(baseURL: BotAddress.url, signedIn: true).accountSignedIn(signIn))
+    #expect(!AppModel(baseURL: BotAddress.url).accountSignedIn(signedOut))
+    #expect(AppModel(baseURL: demo).accountSignedIn(signIn), "the iPad's demo day keeps the sign-in")
+    #expect(!AppModel(baseURL: demo).accountSignedIn(signedOut))
+    #expect(!AppModel(baseURL: bot, signedIn: true).accountSignedIn(signIn), "a development address has no account")
+  }
+
   @Test("A confirmation names the bot; on the demo day the header's badge is its only demo sign")
   func confirmationNamesTheTarget() {
     #expect(BotControls.confirmation("Closes MVLD.", demo: false)

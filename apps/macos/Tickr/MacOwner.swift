@@ -38,6 +38,7 @@ enum MacOwner {
     _ model: AppModel, name: String = name, ask: @escaping @MainActor (String) async -> Bool = { await confirm($0) }
   ) {
     model.protect(name: name, ask: ask)
+    model.rulesOwner = RulesOwner(look: OwnerCheckLook(name: name)) { await check($0) }
   }
 }
 #endif
