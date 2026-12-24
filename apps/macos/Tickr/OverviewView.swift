@@ -1183,8 +1183,9 @@ private struct PositionDetail: View {
         } else {
           BotCommandCard(action: .flatten(symbol: card.symbol), place: .window, identifier: Self.closePrefix + card.symbol,
             close: card)
-            // Another position is another card: a hold begun on one never ends on the other.
-            .id(card.symbol)
+            // Another position is another card, and so is the same symbol bought again: a hold begun
+            // on one never ends on the other.
+            .id(model.desk.tradeID(card))
             .transition(.identity)
         }
       }

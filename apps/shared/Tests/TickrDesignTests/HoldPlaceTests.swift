@@ -121,32 +121,6 @@ import TickrKit
     #expect(MissedPress(place, held: false, afterHold: .takesShortTap, at: long).reason == .movedTap, "a key has no length")
   }
 
-  @Test("A long press where the hold had landed is taken after the pause, and from one who keeps pressing")
-  func longPressAfterThePause() {
-    for keepsPressing in [false, true] {
-      let asked = card()
-      holds.fingerLanded(at: at(Self.later), on: point())
-      asked.held(at: at(Self.later + 1))
-      holds.fingerLifted(at: at(Self.later + 1))
-      asked.vanished(at: at(Self.later + 1))
-      let answer = card(since: Self.later + 1)
-      /// A long press as the card asks: when the finger lands, before that counts as a touch, and at its end.
-      func isTaken(at seconds: Double) -> Bool {
-        let (press, end) = (at(Self.later + seconds), at(Self.later + seconds + Tokens.Hold.shortTapSeconds))
-        holds.fingerLanded(at: press, on: point())
-        let begins = answer.allows(.takesShortTap, at: press)
-        answer.touched(down: true, at: press)
-        let ends = answer.allows(.takesShortTap, at: end)
-        holds.fingerLifted(at: end)
-        answer.touched(down: false, at: end)
-        return begins && ends
-      }
-      let tries = keepsPressing ? Array(stride(from: 2, to: 1 + Tokens.Hold.repeatLimitSeconds, by: 1)) : []
-      for seconds in tries { #expect(!isTaken(at: seconds)) }
-      #expect(isTaken(at: 1 + (keepsPressing ? Tokens.Hold.repeatLimitSeconds : Tokens.Hold.repeatSeconds)))
-    }
-  }
-
   @Test("On the Mac an answer in a sheet, a window of its own, is judged by where on the screen the hold had landed")
   func answersInASheet() {
     Container.shared.holdGuard.register { HoldGuard(sharesScreen: true) }

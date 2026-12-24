@@ -24,8 +24,9 @@ struct PositionCloseCard: View {
         }
       } else {
         closeCard(card)
-          // Another position is another card: a hold begun on one never ends on the other.
-          .id(card.symbol)
+          // Another position is another card, and so is the same symbol bought again: a hold begun
+          // on one never ends on the other.
+          .id(model.desk.tradeID(card))
           .transition(.identity)
       }
     }

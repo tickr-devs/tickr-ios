@@ -16,6 +16,15 @@ struct OpenPlacesTests {
     #expect(places.symbolsSearch.isEmpty)
   }
 
+  @Test("A chart opens on the period shown last, whichever layout showed it; the first on its own")
+  func chartPeriodIsKept() {
+    let places = OpenPlaces()
+    #expect(places.chartOpens(with: .minutes(.m5)) == .minutes(.m5))
+    places.chartShows(.day)
+    places.chartShows(nil)
+    #expect(places.chartOpens(with: .minutes(.m5)) == .day)
+  }
+
   @Test("Only the layout shown may close what is open")
   func shownLayout() {
     let places = OpenPlaces()
