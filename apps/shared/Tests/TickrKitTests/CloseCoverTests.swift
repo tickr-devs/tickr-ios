@@ -145,7 +145,7 @@ struct CloseCoverTests {
 
   @Test("Every screen says a missing or unreadable stop, not one on its way, nor while the bot is down", arguments: [
     ("missing", "running", true), ("unknown", "running", true), ("pending", "running", false),
-    ("verified", "running", false), ("watched", "running", false), ("missing", "stopped", false),
+    ("pending", "stopping", true), ("verified", "running", false), ("watched", "running", false), ("missing", "stopped", false),
   ])
   func aMissingStopIsSaidOnEveryScreen(stop: String, state: String, said: Bool) throws {
     let response = try served(fences: ["unprotected:t1"]) { status in
@@ -160,6 +160,18 @@ struct CloseCoverTests {
     #expect(response.stopAlarmEverywhere == said)
     guard said else { return }
     #expect(Headline.make(response: response, readFailed: false).severity == .alarm)
+  }
+
+  @Test("A stop the broker refused, or one waited for past the bot's limit, is said on every screen",
+    arguments: ["stops-refused", "stop-rejected:t1", "unprotected-timeout:t1"])
+  func aFailedWaitIsSaidOnEveryScreen(fence: String) throws {
+    let response = try served(fences: ["unprotected:t1", fence]) { status in
+      status["closes"] = [[String: Any]]()
+      var positions = status["positions"] as? [[String: Any]] ?? []
+      positions[0]["stop"] = (positions[0]["stop"] as? [String: Any] ?? [:]).merging(["state": "pending"]) { $1 }
+      status["positions"] = positions
+    }
+    #expect(response.stopAlarmEverywhere)
   }
 
   @Test func aPositionTheBotSellsIsNotSaidOnEveryScreen() throws {

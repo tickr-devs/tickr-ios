@@ -41,9 +41,11 @@ extension StatusV1 {
 
   /// Whether the broker still has to confirm the stop of `position`, as after every purchase. Only
   /// while the bot runs (in any other state, one unknown here too, nobody may follow the stop) and
-  /// has not seen stops refused in a row.
-  private func awaitsItsStop(_ position: Position) -> Bool {
-    position.stop.state == .pending && botState == .running && !fences.contains { $0.kindCase == .stopsRefused }
+  /// has seen neither a stop refused nor the wait pass its limit.
+  public func awaitsItsStop(_ position: Position) -> Bool {
+    let failed: Set<FenceKind> = [.stopsRefused, .stopRejected, .unprotectedTimeout]
+    return position.stop.state == .pending && botState == .running
+      && !fences.contains { $0.kindCase.map(failed.contains) == true }
   }
 
   /// Whether a position is looked after: its stop protects it, or the bot is selling it.
@@ -51,26 +53,15 @@ extension StatusV1 {
     position.stop.state.isProtected || isClosing(position.symbol)
   }
 
+  /// The positions nobody looks after, which every screen names, not only the first. A stop only on
+  /// its way to the broker does not count: every purchase passes through that.
+  public var withoutStop: [Position] { positions.filter { !isCovered($0) && !awaitsItsStop($0) } }
+
   /// The position to warn about first: of those not looked after, the first with no stop, then
   /// one whose stop is unknown, then one whose stop waits for the broker.
   public var leastCovered: Position? {
     let open = positions.filter { !isCovered($0) }
     return open.first { $0.stop.state == .missing } ?? open.first { $0.stop.state == .unknown } ?? open.first
-  }
-
-  /// A stop is missing or cannot be read, so every screen says it, not only the first. One only on
-  /// its way to the broker does not count: every purchase passes through that.
-  var lacksStop: Bool { positions.contains { !isCovered($0) && $0.stop.state != .pending } }
-
-  /// Whether the broker still has to confirm the stop of `position`: every entry waits so for some
-  /// seconds, amber wherever it shows. It is an alarm once the bot says that the wait is over its
-  /// limit or that a stop was refused, and while the bot is stopped: nobody then follows it.
-  public func stopIsOnItsWay(_ position: Position) -> Bool {
-    let failed: Set<FenceKind> = [.unprotectedTimeout, .stopRejected, .stopsRefused]
-    return position.stop.state == .pending && botState != .stopped && !fences.contains { fence in
-      let name = String(fence.kind.prefix { $0 != Fence.keySeparator })
-      return ApiText.fenceKindCase(name).map(failed.contains) ?? false
-    }
   }
 
   /// The close whose steps stand where a position's stop does; nil while none is asked. Also nil when
@@ -83,10 +74,6 @@ extension StatusV1 {
     let held = mismatch(of: position.symbol)?.brokerHoldsNone != true
     return bare && held && !isClosing(position.symbol) ? nil : close
   }
-
-  /// The positions an alarm has to name: not looked after, and not only waiting for the broker to
-  /// confirm a new stop.
-  public var withoutStop: [Position] { positions.filter { !isCovered($0) && !stopIsOnItsWay($0) } }
 
   /// The stop state each position counts with in a colour that sums them up: a position the bot is
   /// selling counts as pending (amber, under way), never as a missing stop.
@@ -132,6 +119,6 @@ extension StatusResponseV1 {
   /// A running bot holds a position without a stop: every screen says so in the headline's words.
   /// false while the bot itself is down, when `Unattended` speaks for its positions.
   public var stopAlarmEverywhere: Bool {
-    Unattended.make(self) == nil && status?.lacksStop == true
+    Unattended.make(self) == nil && status?.withoutStop.isEmpty == false
   }
 }

@@ -98,7 +98,7 @@ public struct Headline: Equatable, Sendable {
       let start = String(localized: withoutStop(status, least: position))
       return Headline(
         text: saysMore ? start + summary(response) : start.trimmingCharacters(in: .whitespaces),
-        severity: status.stopIsOnItsWay(position) ? .attention : .alarm,
+        severity: status.awaitsItsStop(position) ? .attention : .alarm,
         detail: detail(status), saysEntryBlock: status.entryBlock != nil)
     }
     // A position the bot is selling: its stop is off on purpose, so the close is said, amber;
