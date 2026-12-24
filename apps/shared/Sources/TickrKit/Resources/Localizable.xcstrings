@@ -22383,13 +22383,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Order value {value} USD over the free buying power {free} USD (buying power {buying_power}, open trades {committed})"
+            "value" : "Order value ${value} over the free buying power ${free} (buying power ${buying_power}, open trades ${committed})"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valor de la orden {value} USD por encima del poder de compra libre {free} USD (poder de compra {buying_power}, operaciones abiertas {committed})"
+            "value" : "Valor de la orden ${value} por encima del poder de compra libre ${free} (poder de compra ${buying_power}, operaciones abiertas ${committed})"
           }
         }
       }
@@ -22473,13 +22473,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Room {room} USD is under the minimum {min_room} USD (limit {ceiling}, realized {realized}, reserved {reserved})"
+            "value" : "Room ${room}, minimum ${min_room}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El margen de {room} USD está por debajo del mínimo de {min_room} USD (límite {ceiling}, realizado {realized}, reservado {reserved})"
+            "value" : "Margen ${room}, mínimo ${min_room}"
           }
         }
       }
@@ -22491,13 +22491,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Realized {realized} + reserved {reserved} + this trade {new} = {total} USD, over the daily limit of {ceiling} USD"
+            "value" : "Realized ${realized} + reserved ${reserved} + this trade ${new} = ${total}, over the daily limit of ${ceiling}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Realizado {realized} + reservado {reserved} + esta operación {new} = {total} USD, por encima del límite diario de {ceiling} USD"
+            "value" : "Realizado ${realized} + reservado ${reserved} + esta operación ${new} = ${total}, por encima del límite diario de ${ceiling}"
           }
         }
       }
@@ -22671,13 +22671,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Value {notional} USD over the cap of {cap} USD"
+            "value" : "Value ${notional}, cap ${cap}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valor de {notional} USD por encima del tope de {cap} USD"
+            "value" : "Valor ${notional}, tope ${cap}"
           }
         }
       }
@@ -22779,13 +22779,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Planned loss {planned_loss} USD over the limit of {limit} USD"
+            "value" : "Planned loss ${planned_loss}, limit ${limit}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pérdida planeada de {planned_loss} USD por encima del límite de {limit} USD"
+            "value" : "Pérdida planeada ${planned_loss}, límite ${limit}"
           }
         }
       }
@@ -22977,13 +22977,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This week {realized} + reserved {reserved} + this trade {new} = {total} USD, over the weekly limit of {ceiling} USD"
+            "value" : "This week ${realized} + reserved ${reserved} + this trade ${new} = ${total}, over the weekly limit of ${ceiling}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta semana {realized} + reservado {reserved} + esta operación {new} = {total} USD, por encima del límite semanal de {ceiling} USD"
+            "value" : "Esta semana ${realized} + reservado ${reserved} + esta operación ${new} = ${total}, por encima del límite semanal de ${ceiling}"
           }
         }
       }
@@ -23036,6 +23036,159 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechazado por riesgo: %@"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.bot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot rule"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regla del bot"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.cap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cap %1$@, up to %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tope %1$@, hasta %2$@"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.capToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cap %1$@, up to %2$@ today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tope %1$@, hasta %2$@ hoy"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit %1$@, up to %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite %1$@, hasta %2$@"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.limitToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit %1$@, up to %2$@ today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite %1$@, hasta %2$@ hoy"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.percent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@%%"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@%%"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.repeats" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "×%lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "×%lld"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
+          }
+        }
+      }
+    },
+    "kit.refusedRule.yours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your limit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu límite"
           }
         }
       }
