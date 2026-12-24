@@ -70,19 +70,27 @@ public struct ChartMarkPlates: View {
     }
   }
 
-  /// A price line's label ("POS 31 @ 31.19"), drawn at the left edge of the plot on screen at
-  /// its price, kept inside the plot; the marks' plates go around it.
+  /// A price line's label ("POS 31 @ 31.19"), drawn where its line begins on screen (`start`; nil
+  /// for a line across the whole plot) at its price, or just `above` the line, kept inside the
+  /// plot; the marks' plates go around it.
   public struct Level {
     let price: Double
     let label: LocalizedStringResource
     let color: Color
     let textColor: Color
+    let start: Date?
+    let above: Bool
 
-    public init(price: Double, label: LocalizedStringResource, color: Color, textColor: Color) {
+    public init(
+      price: Double, label: LocalizedStringResource, color: Color, textColor: Color, start: Date? = nil,
+      above: Bool = false
+    ) {
       self.price = price
       self.label = label
       self.color = color
       self.textColor = textColor
+      self.start = start
+      self.above = above
     }
   }
 
@@ -175,13 +183,20 @@ public struct ChartMarkPlates: View {
     }
   }
 
-  /// Each level's label at the left edge of `frame`, or right after a mark it would hide there,
-  /// centred on its price, kept inside `frame` and clear of the other levels' labels (an entry and
-  /// its stop a few cents apart); nil for a price off the scale, and for the last levels where the
-  /// plot is too short for all.
+  /// Each level's label where its line begins in `frame`, or right after a mark it would hide there,
+  /// centred on its price or above it, kept inside `frame` and clear of the other levels' labels (an
+  /// entry and its stop a few cents apart); nil for a price off the scale, for a line that begins
+  /// past `frame`, and for the last levels where the plot is too short for all.
   private func levelRects(origin: CGPoint, in frame: CGRect) -> [CGRect?] {
-    let centres = levels.map { level in proxy.position(forY: level.price).map { origin.y + $0 } }
     let sizes = levels.map { size($0.label) }
+    let starts = levels.map { level -> CGFloat? in
+      guard let start = level.start else { return frame.minX }
+      return proxy.position(forX: start).map { max(origin.x + $0, frame.minX) }.flatMap { $0 < frame.maxX ? $0 : nil }
+    }
+    let centres = levels.indices.map { index -> CGFloat? in
+      guard starts[index] != nil, let y = proxy.position(forY: levels[index].price) else { return nil }
+      return origin.y + y - (levels[index].above ? sizes[index].height / 2 + Tokens.Space.xxs : 0)
+    }
     let drawn = levels.indices.filter { centres[$0] != nil }
     let half = Double(drawn.map { sizes[$0].height }.max() ?? 0) / 2
     let placed = PriceTagPlacement.positions(of: drawn.map { Double(centres[$0] ?? 0) },
@@ -189,8 +204,9 @@ public struct ChartMarkPlates: View {
     let marks = glyphRects(origin: origin)
     var rects = [CGRect?](repeating: nil, count: levels.count)
     for (index, middle) in zip(drawn, placed) {
-      guard let middle else { continue }
-      let label = CGRect(x: frame.minX, y: CGFloat(middle) - sizes[index].height / 2,
+      guard let middle, let start = starts[index] else { continue }
+      let left = max(min(start, frame.maxX - sizes[index].width), frame.minX)
+      let label = CGRect(x: left, y: CGFloat(middle) - sizes[index].height / 2,
         width: sizes[index].width, height: sizes[index].height)
       // The position's own entry mark stands on its line: the label starts after it.
       rects[index] = MarkPlateLayout.moved(label, past: marks, in: frame, gap: Tokens.Space.xxs)

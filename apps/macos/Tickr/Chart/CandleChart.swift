@@ -93,8 +93,6 @@ struct CandleChart: View {
   /// Width a range's time label needs with a gap to the next, in points: labels closer than
   /// this are left out ("Mon 9Tue 10").
   nonisolated static let timeLabelSlot: CGFloat = 64
-  /// Annotations near an edge move inside the chart instead of being cut off.
-  static let keepInside = AnnotationOverflowResolution(x: .fit(to: .plot), y: .fit(to: .plot))
   /// Least distance between the centres of two tags on a value axis, in points: closer tags are
   /// moved apart so none covers another ("Entry 29.55" over the last price).
   static let tagSpacing: CGFloat = 18
@@ -206,11 +204,6 @@ struct CandleChart: View {
           y: .value(Plot.price, level.price))
           .foregroundStyle(level.color)
           .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
-          // Where the line begins on screen (the entry, or the left edge), on a plate so candles
-          // under it never hide it; at the right end it ran into the price tags on the scale.
-          .annotation(position: .top, alignment: .leading, overflowResolution: Self.keepInside) {
-            ChartMarkPlate(level.label, color: level.color, textColor: level.textColor)
-          }
       }
       ForEach(decisions) { mark in
         PointMark(x: .value(Plot.time, mark.time), y: .value(Plot.price, mark.price))
@@ -608,7 +601,13 @@ struct CandleChart: View {
     }
     let glyphs = marks.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
       + decisions.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
-    return ChartMarkPlates(plates: trades + verdicts, columns: columns, glyphs: glyphs, proxy: proxy)
+    // Above the line where it begins on screen (the entry, or the left edge): at the right end the
+    // label ran into the price tags on the scale.
+    let lines = levels.map { level in
+      ChartMarkPlates.Level(price: level.price, label: level.label, color: level.color, textColor: level.textColor,
+        start: max(level.since, windowStart), above: true)
+    }
+    return ChartMarkPlates(plates: trades + verdicts, columns: columns, glyphs: glyphs, levels: lines, proxy: proxy)
   }
 
   /// The drawings over the part of the plot on screen; nil without candles or room.
@@ -1339,8 +1338,8 @@ extension SharedAxis {
   /// Constraints in Window pass"), on opening the chart with several panes.
   @ViewBuilder func scrolling(_ content: Content) -> some View {
     // Every pane's marks are clipped to its plot: a line or marker off the value scale ends at
-    // the plot's edge instead of running over the controls above the chart. Labels stay inside
-    // by their own fit (`keepInside`); the crosshair and axis tags are an overlay, not clipped.
+    // the plot's edge instead of running over the controls above the chart. The plates
+    // (`ChartMarkPlates`, which keeps them inside), the crosshair and the axis tags are an overlay, not clipped.
     if pane == .price {
       content
         .chartXScale(domain: chart.xDomain)
