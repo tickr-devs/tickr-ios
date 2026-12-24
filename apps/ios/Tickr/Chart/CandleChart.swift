@@ -204,8 +204,15 @@ struct CandleChart: View {
       touched = time
     })
   }
-  /// The window when the pinch began: the pinch scales it, not the window it last set.
-  @State private var pinchStart: ChartViewport?
+  /// How the chart stood when a pinch began.
+  private struct PinchStart {
+    /// The pinch scales this window, not the one it last set.
+    let viewport: ChartViewport
+    /// Whether the chart had its card: a turn to or from the whole screen changes it.
+    let framed: Bool
+  }
+  /// Forgotten also when the system ends the pinch, so the next one starts from the window shown.
+  @GestureState private var pinchStart: PinchStart?
   /// Start of the newest candle the chart has taken in. A candle after it, a new minute bar that
   /// just arrived, is left out until it has grown in over the chart (the board's `grow`).
   @State private var grownThrough: Date?
@@ -1617,13 +1624,17 @@ struct CandleChart: View {
   private var pinch: some Gesture {
     MagnifyGesture()
       .onChanged { value in
-        let start = pinchStart ?? viewport
-        pinchStart = start
-        var zoomed = start
-        zoomed.zoom(to: start.visible / value.magnification, keeping: value.startAnchor.x, series)
+        let start = pinchStart ?? PinchStart(viewport: viewport, framed: framed)
+        // The chart turned under the fingers: they no longer lie on the times they began at, and a
+        // window set during the turn is not the one the chart then shows.
+        guard start.framed == framed else { return }
+        var zoomed = start.viewport
+        zoomed.zoom(to: zoomed.visible / value.magnification, keeping: value.startAnchor.x, series)
         viewport = zoomed
       }
-      .onEnded { _ in pinchStart = nil }
+      .updating($pinchStart) { _, start, _ in
+        if start == nil { start = PinchStart(viewport: viewport, framed: framed) }
+      }
   }
 
   /// The touched candle's open, high, low, close, volume and change, the newest candle's while
