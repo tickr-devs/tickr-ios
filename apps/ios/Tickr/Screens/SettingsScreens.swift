@@ -369,7 +369,7 @@ struct AdvancedScreen: View {
           SettingsForm(SystemText.title, back: L10n.Settings.advanced) { SystemSection() }
         } label: {
           SettingsRow(SystemText.title, systemImage: Self.systemSymbol, tone: .profit) {
-            if let value = SystemRowValue.make(model.system) { value.text.foregroundStyle(value.color) }
+            if let value = SystemRowValue.make(model.system, silent: model.botSilent) { value.text.foregroundStyle(value.color) }
           }
         }
       }

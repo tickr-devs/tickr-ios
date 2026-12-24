@@ -88,6 +88,9 @@ public struct StatusResponseV1: Codable, Hashable, Sendable {
   /// The status is old and the bot did not say it stopped: it may be down.
   public var silent: Bool { stale && !restsStopped }
 
+  /// The bot is silent when it should answer: not while its schedule (`run`) has it off or starting.
+  public func silentUnexpectedly(run: BotRun?) -> Bool { silent && run?.calm != true }
+
   /// Why the bot's status is unavailable, in the person's language (the bot's words for an unknown code).
   public var unavailableCauseText: String? { ApiText.prose(unavailableCauseCodes, text: unavailableCause) }
 
