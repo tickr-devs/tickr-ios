@@ -177,6 +177,9 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
           content
             .linkDownDimmed(enabled: dimsContent)
         }
+        // The whole width, whatever is in it: with nothing to show yet the screen's background
+        // would otherwise shrink to the content.
+        .frame(maxWidth: .infinity, alignment: .leading)
         // The gap from the bar to the first card: never less than under the old title row.
         .padding(.top, ScreenBarMetrics.gapBelow)
         .padding(.horizontal, Tokens.Space.l)
@@ -271,6 +274,55 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
         .sharedBackgroundVisibility(.hidden)
       }
   }
+}
+
+/// What a tab shows in place of its content while it has no bot status.
+enum NoStatusContent: Equatable {
+  /// The first read is still on its way.
+  case skeleton
+  /// The link is down: the connection's own state speaks, the tab keeps the quiet outline.
+  case outline
+  /// The API answers without a status: why, in Home's words.
+  case cause
+
+  /// `answered`: a read of the status has answered; `failed`: the last one failed.
+  static func of(answered: Bool, failed: Bool) -> NoStatusContent {
+    if failed { return .outline }
+    return answered ? .cause : .skeleton
+  }
+}
+
+/// A tab without a bot status to show anything from (`NoStatusContent`). `placeholder` is the
+/// skeleton in the shape of the tab's first content.
+struct NoStatusCard<Placeholder: View>: View {
+  @Environment(AppModel.self) private var model
+  private let title: LocalizedStringResource
+  private let placeholder: Placeholder
+
+  init(title: LocalizedStringResource, @ViewBuilder placeholder: () -> Placeholder) {
+    self.title = title
+    self.placeholder = placeholder()
+  }
+
+  var body: some View {
+    Group {
+      switch model.noStatusContent {
+      case .skeleton: Skeleton(L10n.Common.loading) { placeholder }
+      case .outline: OfflineOutline()
+      case .cause: UnavailableState(title, message: L10n.Control.unknown, cause: model.headline.text)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(Tokens.Space.l)
+    .tickrCard()
+    .rise()
+  }
+}
+
+extension AppModel {
+  var noStatusContent: NoStatusContent { .of(answered: response != nil, failed: fetchError != nil) }
+  /// The first read answered or failed: a tab's skeleton has gone (`loadsInPlace`).
+  var firstReadDone: Bool { noStatusContent != .skeleton }
 }
 
 /// What stands in the bar's centre where no title shows (Home beside its wordmark, Chart under
@@ -403,16 +455,19 @@ extension Screen where Leading == EmptyView, Actions == EmptyView {
 extension View {
   /// A tab's own screen: the tab's name as its title (and as the name a pushed screen's back shows,
   /// "‹ Home"), and the design's tab bar under it. Pushed screens have no tab bar, as on the
-  /// design's Settings.
-  func tabRoot(_ tab: AppTab) -> some View {
+  /// design's Settings. With `barHidden` the screen has none either: the chart on the whole screen.
+  func tabRoot(_ tab: AppTab, barHidden: Bool = false) -> some View {
     navigationTitle(Text(tab.title))
       // The tour's bar stands in the room above the tab bar, which ends at the bar's own top.
       .modifier(TabTourRoom(tab: tab))
       // A bar, not a plain inset: the scroll view under it gets the system's soft scroll edge.
-      .safeAreaBar(edge: .bottom, spacing: 0) { TickrTabBar().reportsTop(of: tab) }
+      .safeAreaBar(edge: .bottom, spacing: 0) {
+        // Gone, not folded: a folded bar's buttons stay in the accessibility tree.
+        if !barHidden { TickrTabBar().reportsTop(of: tab) }
+      }
       // The bar sits lower than the space it reserves (it reaches into the home indicator's
       // strip): a gap more, so the last card ends clear of the bar instead of under its edge.
-      .contentMargins(.bottom, Tokens.Space.l, for: .scrollContent)
+      .contentMargins(.bottom, barHidden ? .zero : Tokens.Space.l, for: .scrollContent)
   }
 }
 
@@ -540,6 +595,15 @@ private struct TabTourRoom: ViewModifier {
 }
 
 extension View {
+  /// Takes the view off the screen while `folded` without taking it apart: no height, nothing
+  /// drawn, tapped or read out.
+  func folded(_ folded: Bool) -> some View {
+    frame(height: folded ? .zero : nil, alignment: .top)
+      .opacity(folded ? 0 : 1)
+      .allowsHitTesting(!folded)
+      .accessibilityHidden(folded)
+  }
+
   /// Reports where this tab's bar starts while it is on screen (`EnvironmentValues.tabBarTops`).
   func reportsTop(of tab: AppTab) -> some View { modifier(TabBarTopReport(tab: tab)) }
 }
