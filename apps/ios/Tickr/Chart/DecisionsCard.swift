@@ -26,7 +26,7 @@ struct DecisionsCard: View {
         }
         runs(list.strategy)
         if list.total > list.key {
-          FooterDetail(ListWords.showAll, count: list.total) {
+          FooterDetail(ListWords.showAll, sheetTitle: ChartText.allDecisions, count: list.total) {
             runs(DecisionList(decisions.decisions, everything: true).strategy)
           }
         }

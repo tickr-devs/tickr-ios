@@ -23,9 +23,6 @@ struct OverviewView: View {
   /// The design's column widths (CSS fr units): Watching closely over Risk room, Positions over
   /// Fast movers, Safety and the bot over the journal (Main v115, p-cardheights).
   static let columnWeights: [CGFloat] = [1, 1.4, 1]
-  /// Width of the day's result beside the header on the two-column board, in points
-  /// (MainNarrow v110, 1024-point board: `width:250px`).
-  static let dayResultNarrowWidth: CGFloat = 250
   /// Positions beside Safety · bot on the two-column board (MainNarrow v110, 1024-point board:
   /// `grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)`), and two equal columns below them.
   static let positionsSafetyWeights: [CGFloat] = [1.15, 1]
@@ -50,14 +47,24 @@ struct OverviewView: View {
   /// The board for a grid `width` points wide: the arrangement `arrangements` picks for it.
   static func layout(gridWidth width: CGFloat) -> OverviewLayout {
     if width >= threeColumnsMinWidth - padding * CardArrangement.paddedEdges { return .board }
-    if width >= headerBesideNarrowResultMinGridWidth { return .twoColumns }
+    if width >= headerBesideResultMinGridWidth { return .twoColumns }
     return width >= twoColumnsMinGridWidth ? .twoColumnsResultBelow : .oneColumn
   }
 
+  /// Digits of a count in the sample line of the day's result: a busy day's trades.
+  static let sampleDigits = 2
+
+  /// The count the line of the day's result is measured with: `sampleDigits` nines, or as many as
+  /// `trades` has. The wins and the losses never have more digits than the trades.
+  static func sampleCount(trades: Int) -> Int {
+    Int(String(repeating: "9", count: max(sampleDigits, String(trades).count))) ?? trades
+  }
+
   /// Narrowest two-column grid, in points, with the day's result beside the header: the result's
-  /// narrow column and its gap, beside the wordmark and the day controls (`DayControls`) side by side,
-  /// the parts of the header that never wrap. Narrower, the result is one line under it.
-  static let headerBesideNarrowResultMinGridWidth: CGFloat = OverviewView.dayResultNarrowWidth + Tokens.Space.xl
+  /// column (its ring and the words beside it, each on one line) and its gap, beside the wordmark
+  /// and the day controls (`DayControls`) side by side, the parts of the header that never wrap.
+  /// Narrower, the result is one line under it.
+  static let headerBesideResultMinGridWidth: CGFloat = Tokens.Size.dayResultWidth + Tokens.Space.xl
     + Wordmark.width(height: Tokens.Size.wordmark) + Tokens.Space.m
     + DayControls.stepperWidth(today: String(localized: L10n.Common.today))
 
@@ -74,8 +81,8 @@ struct OverviewView: View {
       CardRow(columns: zip(columnWeights, [[Slot.watching, .riskRoom], [.positions, .fastMovers], [.safety, .journal]])
         .map { CardColumn(width: .share($0), cards: $1.map(\.rawValue)) }),
     ]),
-    CardArrangement(minWidth: headerBesideNarrowResultMinGridWidth,
-      rows: [headerBesideResult(OverviewView.dayResultNarrowWidth)] + twoColumnRows),
+    CardArrangement(minWidth: headerBesideResultMinGridWidth,
+      rows: [headerBesideResult(Tokens.Size.dayResultWidth)] + twoColumnRows),
     CardArrangement(minWidth: twoColumnsMinGridWidth, rows: [single(.header), single(.result)] + twoColumnRows),
     CardArrangement(minWidth: 0, rows: [
       single(.header), single(.result), single(.safety), single(.flow), single(.positions), single(.watching),
@@ -325,7 +332,9 @@ private struct Header: View {
         title: title, detail: String(localized: L10n.Overview.recordedDetail),
         tone: .highlight, alarm: false, pulse: .text(title))
     }
-    let headline = model.headline
+    // A silent bot with positions is explained once, by the banner above (`UnattendedBanner`).
+    let headline = model.unattendedPositions?.reason == .silent
+      ? model.headline.belowSilentBanner(ageSeconds: model.response?.ageSeconds) : model.headline
     return Content(title: headline.text, detail: headline.detail, tone: headline.tone,
       alarm: headline.severity == .alarm, choosesAccount: headline.choosesAccount, pulse: headline.pulse)
   }
@@ -446,8 +455,8 @@ private struct DayResult: View {
             .foregroundStyle(Palette.textQuaternary)
             .accessibilityLabel(Text(L10n.Overview.dayResultUnavailable))
         } else {
-          MoneyText(value: counted, font: Tokens.Typography.ringFigure)
-            .fixedSize()
+          RingFigure(Money.signedUSD(parts?.total ?? counted)) { MoneyText(value: counted, font: $0) }
+            .frame(maxWidth: RingFigureLimit.width(side: Self.ringSide, line: Self.ringLine))
         }
       }
     }
@@ -461,10 +470,10 @@ private struct DayResult: View {
   private var facts: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       DayPartsLegend(model.shownDayParts,
-        waiting: model.isLive ? model.status.map { Board.todayPartsWaiting($0, sample: Decimal(SkeletonSample.price)) } : nil,
+        waiting: model.isLive ? model.todayWaitingParts : nil,
         font: Tokens.Typography.calloutMono.weight(.semibold), amount: Money.signedUSD)
       if model.dayKnown {
-        Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
+        dayCounts
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textTertiary)
       }
@@ -479,6 +488,26 @@ private struct DayResult: View {
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.warningText)
           .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+  }
+
+  /// The closed trades with their wins and losses on one line; where a longer language does not fit
+  /// beside the ring, the wins and losses together under the trades, never one of them alone.
+  /// A sample line decides, not the live counts, so a sale does not move the cards below; the
+  /// sample is never shorter than the line it stands for.
+  private var dayCounts: some View {
+    let sample = OverviewView.sampleCount(trades: model.shownTradeCount)
+    return ViewThatFits(in: .horizontal) {
+      Text(L10n.Overview.dayCounts(sample, sample, sample))
+        .hidden()
+        .overlay(alignment: .leading) {
+          Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
+            .fixedSize()
+        }
+      VStack(alignment: .leading, spacing: 0) {
+        Text(L10n.Trades.tradeCount(model.shownTradeCount))
+        Text(L10n.Trades.winsLosses(model.shownWins, model.shownLosses))
       }
     }
   }
@@ -537,12 +566,15 @@ private struct LiveFlowCard: View {
     .accessibilityIdentifier(Self.id)
   }
 
-  /// Live: a green dot and the New York time of the bot's last status write, as in the design; a
-  /// recorded day says so.
+  /// Live: a dot and the New York time of the bot's last status write, green while that status is
+  /// current and the bot runs, as in the design, and grey otherwise; a recorded day says so.
   @ViewBuilder private var time: some View {
     if model.isLive, let written = model.status?.writtenAt.date {
+      // A stopped bot's last status stays current for a while, so the state counts as well.
+      let live = model.runsNow
       HStack(spacing: Tokens.Space.xs) {
-        PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: model.status?.botState)
+        PulseDot(live ? Palette.profit : Palette.textQuaternary, size: Tokens.Size.dotSmall, pulsing: live,
+          event: model.status?.botState)
         Text(L10n.Risk.clock(Format.marketTime(written)))
       }
       .font(Tokens.Typography.captionMono)
@@ -589,36 +621,36 @@ private struct LiveFlowCard: View {
     case nil: Palette.textQuaternary
     }
     return [
-      .init(id: .screeners, name: L10n.Flow.screeners, value: count(.screeners),
+      .init(id: .screeners, name: PipelineStage.screeners.title, value: count(.screeners),
         glyph: .screeners, color: PipelineStage.screeners.fill, text: PipelineStage.screeners.text),
-      .init(id: .universe, name: L10n.Flow.universe, value: count(.universe), drop: funnel[1],
+      .init(id: .universe, name: PipelineStage.universe.title, value: count(.universe), drop: funnel[1],
         glyph: .universe, color: PipelineStage.universe.fill, text: PipelineStage.universe.text),
       // Quote and bars come from GET /symbols only (the flow keeps its six stages for older apps).
-      .init(id: .quote, name: L10n.Flow.quote, value: reached(.quote), note: model.symbolsError, drop: funnel[2],
+      .init(id: .quote, name: PipelineStage.quote.title, value: reached(.quote), note: model.symbolsError, drop: funnel[2],
         glyph: .quote, color: PipelineStage.quote.fill, text: PipelineStage.quote.text),
-      .init(id: .bars, name: L10n.Flow.bars, value: reached(.bars), note: model.symbolsError, drop: funnel[3],
+      .init(id: .bars, name: PipelineStage.bars.title, value: reached(.bars), note: model.symbolsError, drop: funnel[3],
         glyph: .bars, color: PipelineStage.bars.fill, text: PipelineStage.bars.text),
-      .init(id: .strategy, name: L10n.Common.strategy,
+      .init(id: .strategy, name: PipelineStage.strategy.title,
         value: count(.strategy) ?? status.map { Format.strategy($0.strategy) },
         glyph: .strategy, color: PipelineStage.strategy.fill, text: PipelineStage.strategy.text),
       // The day's count, as in the design; only an entry block that needs the operator outranks
       // it. A calm pause ("not now") shows only when there is no count yet.
-      .init(id: .risk, name: L10n.Common.risk,
+      .init(id: .risk, name: PipelineStage.risk.title,
         value: (status?.entryBlock?.attention == true ? String(localized: L10n.Flow.blocked) : nil)
           ?? count(.risk)
           ?? status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
           ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil),
         drop: refused > 0 ? String(localized: L10n.Flow.dropped(refused)) : nil,
         glyph: .risk, color: PipelineStage.risk.fill, text: PipelineStage.risk.text),
-      .init(id: .order, name: L10n.Flow.order,
+      .init(id: .order, name: PipelineStage.order.title,
         value: count(.order) ?? status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) },
         glyph: .order, color: PipelineStage.order.fill, text: PipelineStage.order.text),
-      .init(id: .stop, name: L10n.Flow.brokerStop,
+      .init(id: .stop, name: PipelineStage.stop.title,
         value: unprotected.map { $0.stop.state.title } ?? count(.stop)
           ?? positions.first.map { $0.stop.state.title }
           ?? status.map { _ in String(localized: L10n.Common.noPosition) },
         glyph: .brokerStop, color: stopTone.fill, text: stopTone.text),
-      .init(id: .reconcile, name: L10n.Flow.reconcile, value: reconcile.value, note: reconcile.note,
+      .init(id: .reconcile, name: PipelineStage.reconcile.title, value: reconcile.value, note: reconcile.note,
         glyph: .reconcile, color: reconcileFill, text: reconcileText),
     ]
   }
@@ -652,8 +684,10 @@ extension LiveFlowCard {
 
   /// The stop line's figures: an open position whose stop does not protect it first (the status
   /// is newer than the flow), else the day's stops, one per trade, against the trades bought; nil
-  /// before any buy.
+  /// before any buy and while today's status is not current.
   fileprivate var stopLine: FunnelStops? {
+    // Nothing of the positions and stops of a bot that is silent, as on the iPhone.
+    guard model.isCurrent || !model.isLive else { return nil }
     // A position the bot is selling is left out: its stop is off on purpose.
     let status = model.isLive ? model.status : nil
     let open = (status.map { status in Board.positions(status).filter { !status.isClosing($0.symbol) } } ?? [])
@@ -1191,6 +1225,8 @@ private struct PositionDetail: View {
         }
         .font(Tokens.PositionChart.resultFont)
         .contentTransition(.numericText())
+        // Whole beside the close's steps, whose words wrap: a cut amount is a wrong one.
+        .fixedSize()
         .hint(L10n.Position.unrealized)
       }
       Spacer(minLength: Tokens.Space.s)
@@ -1350,11 +1386,11 @@ private struct EmptyPositions: View {
           if model.isCurrent, let block = model.status?.entryBlock {
             // Paused, stopped or closed for entries: the bot's reason, as on the iPhone.
             Text(verbatim: ApiText.entryBlock(block))
-          } else if model.isCurrent {
+          } else if model.waitsForSetup {
             Text(L10n.Position.waitingForSetup)
           } else if model.isLive {
-            // Without a status of now nobody waits for a setup: what the bot's state is, as the
-            // headline says it.
+            // Without a status of now, or with a bot that does not run, nobody waits for a setup:
+            // what the bot's state is, as the headline says it.
             if model.dayKnown { Text(verbatim: model.headline.text) }
           } else {
             Text(L10n.Position.closedThisDay(model.shownTradeCount))
@@ -1509,7 +1545,7 @@ private struct BotSection: View {
       if !model.isLive {
         Footnote(L10n.Safety.offWhileRecorded)
       } else if model.response?.silent == true && !linkDown {
-        Footnote(L10n.Safety.offWhileUntrusted, color: Palette.lossText)
+        Footnote(CommandCardText.offWhileUntrusted, color: Palette.lossText)
       }
     }
   }
@@ -1535,8 +1571,9 @@ private struct RiskRoomCard: View {
         let reservations = model.status?.openReservationsUsd?.value
         RiskRoomPanel(room: model.dailyRoom, limit: risk.maxDailyLossUsd.value, reserved: reservations, facts: [
           RiskFact(.netResult, RiskRoomText.netResult,
-            value: model.dayKnown ? Money.signedUSD(model.shownResult) : Format.missing,
-            color: model.dayKnown ? Palette.result(model.shownResult) : Palette.textQuaternary),
+            value: model.todayTotal.map(Money.signedUSD) ?? Format.missing,
+            color: model.todayTotal.map(Palette.result) ?? Palette.textQuaternary,
+            parts: DayPartsLine(model.todayResultParts, waiting: model.todayWaitingParts)),
           RiskFact(.reservations, RiskRoomText.reservations, value: reservations.map(Money.usd) ?? Format.missing,
             color: reservations.map { Tone.amount($0, .warning).text } ?? Palette.textQuaternary),
           RiskFact(.positions, RiskRoomText.positions, value: model.slotsText(risk.maxOpenPositions)),
@@ -1614,7 +1651,9 @@ private struct JournalCard: View {
 
   /// The shown day's journal; without it (an older bot), today's events from the status.
   private var lines: [Board.Event] {
-    if let read = model.events { return Board.journal(read, price: Money.price) }
+    if let read = model.events {
+      return Board.withResults(Board.journal(read, price: Money.price), model.shownSales)
+    }
     return model.isLive ? (model.status.map(Board.events) ?? []) : []
   }
 }
