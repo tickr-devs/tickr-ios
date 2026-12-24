@@ -1,7 +1,6 @@
 import Charts
 import SwiftUI
 import TickrDesign
-import TickrKit
 
 /// The price pane's trade and decision plates, drawn over the chart where `MarkPlateLayout` puts
 /// them (none covers another), instead of each mark's own annotation, which Swift Charts places
