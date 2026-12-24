@@ -1568,11 +1568,6 @@ enum L10n {
     static func backupFailed(_ time: String) -> LocalizedStringResource {
       LocalizedStringResource("settings.backupFailed", defaultValue: "Failed \(time)", bundle: L10n.bundle)
     }
-    static var environmentFooter: LocalizedStringResource {
-      LocalizedStringResource("settings.environmentFooter",
-        defaultValue: "The app shows the environment the bot trades in.",
-        bundle: L10n.bundle)
-    }
     static var session: LocalizedStringResource {
       LocalizedStringResource("settings.session", defaultValue: "Session · New York", bundle: L10n.bundle)
     }
@@ -1652,9 +1647,6 @@ enum L10n {
     }
     static var state: LocalizedStringResource {
       LocalizedStringResource("settings.state", defaultValue: "State", bundle: L10n.bundle)
-    }
-    static var environment: LocalizedStringResource {
-      LocalizedStringResource("settings.environment", defaultValue: "Environment", bundle: L10n.bundle)
     }
     static var gate: LocalizedStringResource {
       LocalizedStringResource("settings.gate", defaultValue: "Trading gate", bundle: L10n.bundle)

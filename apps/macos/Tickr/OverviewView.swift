@@ -1544,7 +1544,7 @@ private struct BotSection: View {
       }
       if !model.isLive {
         Footnote(L10n.Safety.offWhileRecorded)
-      } else if model.response?.silent == true && !linkDown {
+      } else if model.saysCommandsAreOff {
         Footnote(CommandCardText.offWhileUntrusted, color: Palette.lossText)
       }
     }

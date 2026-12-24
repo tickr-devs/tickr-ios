@@ -9120,40 +9120,6 @@
         }
       }
     },
-    "settings.environment" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Environment"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entorno"
-          }
-        }
-      }
-    },
-    "settings.environmentFooter" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The app shows the environment the bot trades in."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La app muestra el entorno en el que opera el bot."
-          }
-        }
-      }
-    },
     "settings.failing" : {
       "extractionState" : "manual",
       "localizations" : {

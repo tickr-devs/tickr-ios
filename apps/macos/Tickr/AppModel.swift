@@ -193,6 +193,10 @@ public final class AppModel {
   /// Settings is open.
   public private(set) var brokerAccounts: BrokerAccountsV1?
   public private(set) var brokerAccountsError: String?
+  /// The checks before live trading (GET /readiness), read while Settings is on screen.
+  public private(set) var readiness: ReadinessV1?
+  /// Why the checks could not be read, if they could not.
+  public private(set) var readinessError: String?
   /// The Settings tab a press elsewhere asked the Settings window to show (the headline's "Choose
   /// one in Settings ›" asks for General, where the broker account card is); nil once shown.
   var settingsTabRequest: SettingsTab?
@@ -253,9 +257,14 @@ public final class AppModel {
   }
   /// The Symbols screen's tab while it is open over the Overview (a funnel stage or "Show all"
   /// of the fast movers opened it); nil shows the Overview itself.
+  /// Kept by `OpenPlaces`, so a fold of the Duo keeps it open.
   var symbolsTab: SymbolsTab? {
-    // The Symbols screen over the Overview ends the mark of a clicked journal line.
-    didSet { if symbolsTab != nil { clearJournalFocus() } }
+    get { places.symbolsTab }
+    set {
+      places.symbolsTab = newValue
+      // The Symbols screen over the Overview ends the mark of a clicked journal line.
+      if newValue != nil { clearJournalFocus() }
+    }
   }
   /// Whether this launch's opening animation (BrandOpening) has played: once per launch, not on
   /// reopening the window.
@@ -376,6 +385,7 @@ public final class AppModel {
   /// the app's one store (`CommandKeyStore`): on iPad the iPhone screens' model sends from the
   /// same keys, so a press after a lost send is never a second send under a new key.
   @ObservationIgnored @Injected(\.commandKeys) private var keyStore
+  @ObservationIgnored @Injected(\.openPlaces) private var places
   private var keys: CommandKeys {
     get { keyStore.keys }
     set { keyStore.keys = newValue }
@@ -895,6 +905,8 @@ public final class AppModel {
     account = nil
     brokerAccounts = nil
     brokerAccountsError = nil
+    readiness = nil
+    readinessError = nil
     jobs = nil
     jobsError = nil
     jobsReadDay = nil
@@ -1257,6 +1269,34 @@ public final class AppModel {
       // failure is said on the card.
       brokerAccounts = nil
       brokerAccountsError = BrokerAccountCard.notServed(error) ? nil : Self.describe(error) ?? brokerAccountsError
+    }
+  }
+
+  /// Reads the checks before live trading; a failed read clears them, so an old "ready" never
+  /// reads as current.
+  public func refreshReadiness() async {
+    let asked = link
+    do {
+      let read = try await client.readiness()
+      guard asked == link else { return }
+      readiness = read
+      readinessError = nil
+    } catch is CancellationError {
+      return
+    } catch {
+      guard asked == link else { return }
+      // A bot without the route (an older bot, the demo day) has no checks to show.
+      readiness = nil
+      readinessError = ReadinessCard.notServed(error) ? nil : Self.describe(error) ?? readinessError
+    }
+  }
+
+  /// Reads the checks before live trading until cancelled, while Settings shows them: an answer is
+  /// about today, so one read when Settings opened would soon be an old one.
+  public func followReadiness() async {
+    while !Task.isCancelled {
+      await refreshReadiness()
+      try? await Task.sleep(for: .seconds(ReadinessCard.readSeconds))
     }
   }
 
@@ -1738,6 +1778,12 @@ public final class AppModel {
   /// Which of the bot's cards Overview's Bot card and Settings show.
   var botCards: CommandDesk.Cards {
     desk.cards(response, sending: inFlight, starting: botStarting, canStart: isLive && canStartBot)
+  }
+
+  /// Whether Overview's Bot card says that commands are off while the bot is silent. Only under
+  /// cards that rest: Start works then. Not while the link is down: the connection banner says it.
+  var saysCommandsAreOff: Bool {
+    isLive && response?.silent == true && fetchError == nil && botCards != .start
   }
 
   /// Where a command's card stands that is no `BotAction` (the broker account's hold card), as

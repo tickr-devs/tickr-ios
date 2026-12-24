@@ -13,6 +13,7 @@
 *SignIn*
 *Passkey*
 apps/shared/Sources/TickrKit/BotSession.swift
+apps/shared/Sources/TickrKit/DeviceKey.swift
 apps/shared/Sources/TickrKit/PushRegistrar.swift
 apps/ios/Tickr/App/Connection.swift
 *Keychain*
