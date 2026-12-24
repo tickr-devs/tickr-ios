@@ -177,6 +177,7 @@ private struct SymbolList: View {
 /// "Open position" (mockup MacChart): the R it stands at now, big, then its entry and its stop as
 /// the chart draws them.
 private struct PositionCard: View {
+  @Environment(AppModel.self) private var model
   let row: PositionRow
 
   var body: some View {
@@ -221,11 +222,14 @@ private struct PositionCard: View {
   /// tone (`StopState.tone`): green VERIFIED, amber pending, red missing or unknown.
   @ViewBuilder private var stop: some View {
     if let price = row.stop {
-      let state = row.position.stop.state
+      let state = model.status?.coverState(row.position) ?? row.position.stop.state
       HStack(spacing: Tokens.Space.xs) {
         Text(verbatim: Format.price(price)).foregroundStyle(Palette.lossText)
-        Badge(verbatim: Board.stopStateTitle(state), color: state.tone.text)
+        Badge(verbatim: model.status?.coverTitle(row.position) ?? Board.stopStateTitle(state), color: state.tone.text)
       }
+    } else if let status = model.status, status.isClosing(row.position.symbol) {
+      // The bot took the stop off for the sale.
+      Text(verbatim: status.coverTitle(row.position)).foregroundStyle(Palette.warningText)
     } else {
       Text(L10n.Chart.positionNoStop).foregroundStyle(Palette.lossText)
     }

@@ -3,12 +3,14 @@ import Testing
 @testable import TickrDesign
 import TickrKit
 
-/// Every text and its fill in the destructive command tier keeps WCAG AA (4.5:1
-/// for normal text) in both appearances, computed from the palette's own values. A text drawn at
-/// an opacity, and a fill under a shade, are blended first, as the screen shows them.
+/// Every text and its fill on a glass button keeps WCAG AA (4.5:1 for normal text) in both
+/// appearances, computed from the palette's own values. The layers are blended over the surface
+/// first, as the screen shows them.
 @Suite struct PaletteContrastTests {
   /// WCAG AA, normal text.
   static let minimum = 4.5
+  /// WCAG 1.4.11, a graphic such as a symbol.
+  static let graphicMinimum = 3.0
 
   enum Appearance: String, CaseIterable {
     case light, dark
@@ -55,28 +57,61 @@ import TickrKit
     return (lighter + 0.05) / (darker + 0.05)
   }
 
-  /// Each text on its fill, by name.
+  /// The words of a glass button (`ButtonFace`) on its fill: the title, the second line (at rest,
+  /// off, a refusal) and both under a running hold, where they take the primary text's colour.
   static func pairs(_ appearance: Appearance) -> [(String, text: RGB, fill: RGB)] {
-    let white = RGB(Swatch.onLoss, appearance)
-    let fill = RGB(Swatch.lossFill, appearance)
-    let surface = RGB(Swatch.surface, appearance)
-    let loss = RGB(Swatch.loss, appearance)
-    let lossText = RGB(Swatch.lossText, appearance)
-    let washed = loss.over(surface, opacity: Tokens.Opacity.wash)
-    let washedPressed = loss.over(surface, opacity: Tokens.Opacity.glow)
-    var pairs: [(String, text: RGB, fill: RGB)] = []
-    pairs.append(("destructive glyph tile", white, fill))
-    pairs.append(("destructive title and detail", lossText, washed))
-    pairs.append(("destructive pressed", lossText, washedPressed))
-    return pairs
+    let buttons = Tokens.Buttons.self
+    let primary = RGB(Swatch.textPrimary, appearance)
+    let white = RGB(red: 1, green: 1, blue: 1)
+    let rest = white.over(RGB(Swatch.surface, appearance), opacity: appearance == .dark ? buttons.glassDark : 0)
+    let hovered = primary.over(rest, opacity: buttons.hoverShade)
+    let pressed = primary.over(rest, opacity: buttons.pressedShade)
+    let words = [("at rest", rest), ("under the pointer", hovered)].flatMap { name, fill in
+      [
+        ("title \(name)", primary, fill),
+        ("second line \(name)", RGB(Swatch.textTertiary, appearance), fill),
+        ("refusal \(name)", RGB(Swatch.warningText, appearance), fill),
+      ]
+    }
+    let tones: [Tone] = [.neutral, .accent, .profit, .loss, .warning, .highlight]
+    return words + [("title pressed", primary, pressed)] + tones.map { tone in
+      ("\(tone) held", primary, RGB(tone.tileSwatch, appearance).over(pressed, opacity: buttons.holdFill))
+    }
   }
 
   @Test(arguments: Appearance.allCases)
-  func commandTiersPassAA(_ appearance: Appearance) {
+  func buttonWordsPassAA(_ appearance: Appearance) {
     for (name, text, fill) in Self.pairs(appearance) {
       let ratio = Self.ratio(text, fill)
       #expect(ratio >= Self.minimum, "\(appearance.rawValue) \(name): \(ratio)")
     }
+  }
+
+  /// A button's symbol on its tile, whose top is lightened, in every tone, and on the grey tile of a
+  /// switched-off one.
+  @Test(arguments: Appearance.allCases)
+  func tileSymbolsPassAsGraphics(_ appearance: Appearance) {
+    let buttons = Tokens.Buttons.self
+    let white = RGB(red: 1, green: 1, blue: 1)
+    let surface = RGB(Swatch.surface, appearance)
+    var pairs = Tone.allCases.flatMap { tone in
+      let tile = RGB(tone.tileSwatch, appearance)
+      let glyph = tone == .warning ? RGB(Swatch.onTileWarning, appearance) : white
+      return [("\(tone) tile", glyph, tile), ("\(tone) tile's top", glyph, white.over(tile, opacity: buttons.tileLight))]
+    }
+    pairs.append(("switched-off tile", surface,
+      RGB(Swatch.textTertiary, appearance).over(surface, opacity: buttons.tileOff)))
+    for (name, glyph, fill) in pairs {
+      let ratio = Self.ratio(glyph, fill)
+      #expect(ratio >= Self.graphicMinimum, "\(appearance.rawValue) \(name): \(ratio)")
+    }
+  }
+
+  /// The live activity's alarm: words and a symbol on the solid red.
+  @Test(arguments: Appearance.allCases)
+  func solidRedPassesAA(_ appearance: Appearance) {
+    let ratio = Self.ratio(RGB(Swatch.onLoss, appearance), RGB(Swatch.lossFill, appearance))
+    #expect(ratio >= Self.minimum, "\(appearance.rawValue): \(ratio)")
   }
 
   /// Every tone's text colour and every verdict's colour is a text role: 4.5:1 on `surface`.
@@ -90,6 +125,15 @@ import TickrKit
       let ratio = Self.ratio(RGB(swatch, appearance), surface)
       #expect(ratio >= Self.minimum, "\(appearance.rawValue) \(name): \(ratio)")
     }
+  }
+
+  /// A selected row reads as one beside a row under the pointer, and its plain text stays readable.
+  @Test(arguments: Appearance.allCases)
+  func selectedRowStandsOut(_ appearance: Appearance) {
+    #expect(Tokens.Opacity.selectedRow >= Tokens.Opacity.wash * 2)
+    let surface = RGB(Swatch.surface, appearance)
+    let selected = RGB(Swatch.info, appearance).over(surface, opacity: Tokens.Opacity.selectedRow)
+    #expect(Self.ratio(RGB(Swatch.textPrimary, appearance), selected) >= Self.minimum)
   }
 
   /// Why a fill is never text: `info` itself is below 4.5:1 on `surface` in light mode.

@@ -15,6 +15,17 @@ import TickrKit
     #expect(Self.states.map(\.tone) == [.profit, .warning, .loss, .loss])
   }
 
+  @Test("The check is amber under calm fences, red on a failure, quiet while unknown, else its own colour")
+  func checkTones() {
+    #expect([BrokerCheck.calmFences, .fails, .unknown, .agrees].map(\.tone) == [.warning, .loss, .neutral, nil])
+  }
+
+  @Test("A quote stream that is off is calm; a quiet or lost one is amber")
+  func streamTones() {
+    let streams: [StreamHealth] = [.fresh, .off, .quiet, .lost]
+    #expect(streams.map(\.tone) == [.profit, .neutral, .warning, .warning])
+  }
+
   @Test("One symbol per stop state, none shared with the stop's level")
   func stopSymbols() {
     #expect(Self.states.map(\.symbol) == ["checkmark.shield", "hourglass", "xmark.shield", "exclamationmark.shield"])
@@ -71,10 +82,12 @@ import TickrKit
     #expect(Headline(text: "", severity: .alarm).tone == .loss)
   }
 
-  @Test("The gate badge (mockup v109): open green, paused amber, closed grey with a lock")
+  @Test("The gate badge: open green, paused and blocked amber, no new entries and closed grey")
   func gateTones() {
-    #expect([EntryGate.open, .paused, .closed].map(\.tone) == [.profit, .warning, .neutral])
-    #expect([EntryGate.open, .paused, .closed].map(\.symbol) == [nil, nil, Symbols.gateClosed])
+    #expect([EntryGate.open, .waiting, .paused, .blocked, .closed].map(\.tone)
+      == [.profit, .neutral, .warning, .warning, .neutral])
+    #expect([EntryGate.open, .waiting, .paused, .blocked, .closed].map(\.symbol)
+      == [nil, nil, nil, nil, Symbols.gateClosed])
   }
 
   @Test("Verdicts: ENTER and HOLD accent, WATCH info, IGNORE pink, EXIT warning, all text roles")

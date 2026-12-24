@@ -38,9 +38,6 @@ extension L10n {
   static var inFlightCloseAndStop: LocalizedStringResource {
     LocalizedStringResource("kit.inFlight.closeAndStop", defaultValue: "Closing and stopping", bundle: bundle)
   }
-  static var inFlightEmergency: LocalizedStringResource {
-    LocalizedStringResource("kit.inFlight.emergency", defaultValue: "Stopping everything", bundle: bundle)
-  }
 }
 
 extension OperatorCommand {
@@ -50,11 +47,11 @@ extension OperatorCommand {
     case .entryStop(let on): on ? L10n.inFlightPauseEntries : L10n.inFlightResumeEntries
     case .cancelOwnOrders: L10n.inFlightCancelOrders
     case .cancelEntry: L10n.inFlightCancelEntry
-    case .flatten: L10n.inFlightFlatten
+    // Close all sends the emergency command: it sells every position and cancels waiting buys.
+    case .flatten, .emergency: L10n.inFlightFlatten
     case .flattenSymbol(let symbol): L10n.inFlightFlattenSymbol(symbol)
     case .stopBot, .stopBotMode(.leaveOpen): L10n.inFlightStopBot
     case .stopBotMode(.closeAndStop): L10n.inFlightCloseAndStop
-    case .emergency: L10n.inFlightEmergency
     case .soldByHand(let symbol): L10n.inFlightSoldByHand(symbol)
     case .chooseAccount: L10n.inFlightChooseAccount
     }

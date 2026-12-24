@@ -75,26 +75,57 @@ public struct SessionCountdown: Equatable, Sendable {
   }
 }
 
-/// Whether the bot may enter, as the badge beside the headline says it: the operator's entry stop
-/// first (entries paused), then the trading gate (open or closed).
+/// Whether the bot may enter now, as the badge beside the headline says it: the operator's entry
+/// stop first (entries paused), then a trading gate closed in config, then the bot's own block: one
+/// that needs a look (blocked) or an ordinary one that passes by itself (no new entries).
 public enum EntryGate: Equatable, Sendable {
-  case open, paused, closed
+  case open, waiting, paused, blocked, closed
 
   /// The gate of `status`; nil without a status, and under an alarm headline, which takes the
-  /// whole row and says what is wrong itself.
+  /// whole row and says what is wrong itself, and while the bot starts.
   public static func make(_ status: StatusV1?, headline: Headline) -> EntryGate? {
-    // An alarm, or the bot off by its schedule: the last status's gate is not the bot's now.
-    guard let status, headline.severity != .alarm, !headline.calm else { return nil }
+    // An alarm, or the bot stopped or off by its schedule: the last status's gate is not the bot's now.
+    guard let status, headline.severity != .alarm, !headline.calm, !headline.botDown else { return nil }
+    // A starting bot takes no entry yet whatever the operator's pause: the headline says it starts.
+    guard status.entryBlock.map({ BlockCode(rawValue: $0.cause) }) != .botStarting else { return nil }
     if status.entryStop { return .paused }
-    return status.tradingGate.open ? .open : .closed
+    guard status.tradingGate.open else { return .closed }
+    return status.entryBlock.map { $0.attention ? .blocked : .waiting } ?? .open
   }
 
   /// The badge's words.
   public var title: LocalizedStringResource {
     switch self {
     case .open: L10n.gateOpen
+    case .waiting: L10n.gateWaiting
     case .paused: L10n.gatePaused
+    case .blocked: L10n.gateBlocked
     case .closed: L10n.gateClosed
+    }
+  }
+}
+
+/// How far the removal of the broker key the bot trades with is, by the trading gate's cause.
+enum KeyRemoval: Equatable, Sendable {
+  /// The key goes once every trade has closed, or now.
+  case waiting
+  /// No key is connected.
+  case done
+
+  /// The value of `credentials_changing` that names the change (`BrokerChangeKind`); no sentence shows it.
+  private static let changeParam = "change"
+
+  /// Nil when no key is being taken out: a new key being entered closes the gate too.
+  static func make(_ gate: Gate) -> KeyRemoval? {
+    guard !gate.open else { return nil }
+    switch GateReason(rawValue: gate.code) {
+    case .noBrokerKey: return .done
+    case .credentialsChanging:
+      switch gate.params[changeParam].flatMap(BrokerChangeKind.init(rawValue:)) {
+      case .removeWhenFlat, .removeNow: return .waiting
+      default: return nil
+      }
+    default: return nil
     }
   }
 }
