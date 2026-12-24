@@ -177,17 +177,6 @@ enum L10n {
     }
   }
 
-  enum Planned {
-    static var backlog: LocalizedStringResource {
-      LocalizedStringResource("planned.backlog", defaultValue: "BACKLOG", bundle: L10n.bundle)
-    }
-    static var backlogHelp: LocalizedStringResource {
-      LocalizedStringResource("planned.backlogHelp",
-        defaultValue: "Planned, not built yet (docs/backlog.md).",
-        bundle: L10n.bundle)
-    }
-  }
-
   enum Bot {
     /// A command confirmation's message with where the command goes: the real bot.
     static func confirmToBot(_ explanation: String) -> LocalizedStringResource {
@@ -1584,7 +1573,8 @@ enum L10n {
     }
     /// Decisions inspector over a range beyond one day.
     static var decisionsDayOnly: LocalizedStringResource {
-      LocalizedStringResource("chart.decisionsDayOnly", defaultValue: "Decisions are recorded per day. Choose Day to see them.",
+      LocalizedStringResource("chart.decisionsDayOnly",
+        defaultValue: "Decisions are shown on the minute chart. Choose a minutes period to see them.",
         bundle: L10n.bundle)
     }
     /// Why the decisions read failed.
@@ -2452,32 +2442,6 @@ enum L10n {
         defaultValue: "Next read unknown: jobs unavailable",
         bundle: L10n.bundle)
     }
-    /// Planned card: broker calls per route.
-    static var budget: LocalizedStringResource {
-      LocalizedStringResource("risk.budget", defaultValue: "Request budget · per route", bundle: L10n.bundle)
-    }
-    /// Planned card: what the request budget will show.
-    static var budgetNote: LocalizedStringResource {
-      LocalizedStringResource("risk.budgetNote",
-        // swiftlint:disable:next line_length
-        defaultValue: "Calls per broker route in the last minute, and the entry and stop budget kept before every order. Hitting the budget will be shown, never a silent cut.",
-        bundle: L10n.bundle)
-    }
-    /// Planned card: quote freshness per symbol.
-    static var stream: LocalizedStringResource {
-      LocalizedStringResource("risk.stream", defaultValue: "Quote stream · per symbol", bundle: L10n.bundle)
-    }
-    /// Planned card: what the quote stream card will show.
-    static var streamNote: LocalizedStringResource {
-      LocalizedStringResource("risk.streamNote",
-        // swiftlint:disable:next line_length
-        defaultValue: "Fresh, quiet or lost quotes for every watched symbol, and the quote latency from the provider. Today the app shows one stream state and the quote age.",
-        bundle: L10n.bundle)
-    }
-    /// Planned card chip: the bot does not serve this yet.
-    static var notServed: LocalizedStringResource {
-      LocalizedStringResource("risk.notServed", defaultValue: "Not in /status yet", bundle: L10n.bundle)
-    }
     /// Loss card pill while the bot status is unknown.
     static var entriesUnknown: LocalizedStringResource {
       LocalizedStringResource("risk.entriesUnknown", defaultValue: "Status unknown", bundle: L10n.bundle)
@@ -2516,7 +2480,7 @@ enum L10n {
     }
     /// What the broker check covers, under its verdict.
     static var checkCovers: LocalizedStringResource {
-      LocalizedStringResource("risk.checkCovers", defaultValue: "Positions, orders and stops", bundle: L10n.bundle)
+      LocalizedStringResource("risk.checkCovers", defaultValue: "Positions and orders", bundle: L10n.bundle)
     }
     /// The line that opens every kind of safety stop (fence).
     static var safetyStops: LocalizedStringResource {
@@ -2733,9 +2697,9 @@ enum L10n {
     static var tagCandidate: LocalizedStringResource {
       LocalizedStringResource("lab.tagCandidate", defaultValue: "Candidate", bundle: L10n.bundle)
     }
-    /// After a version name: its version.
+    /// After a version name: its version; the dot stays on the name's line.
     static func versionSuffix(_ version: String) -> LocalizedStringResource {
-      LocalizedStringResource("lab.versionSuffix", defaultValue: " · v\(version)", bundle: L10n.bundle)
+      LocalizedStringResource("lab.versionSuffix", defaultValue: "\u{00A0}· v\(version)", bundle: L10n.bundle)
     }
     /// Beside the refusals' total on the live day.
     static var refusalsToday: LocalizedStringResource {
