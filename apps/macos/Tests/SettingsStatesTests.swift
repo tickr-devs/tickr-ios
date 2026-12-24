@@ -76,6 +76,22 @@ struct SettingsStatesTests {
     }
   }
 
+  @Test("A pause is said as one, calm words in amber; a stopped bot or a closed gate still comes before it")
+  func entryGatePaused() throws {
+    let stopped = try status { $0["entry_stop"] = true; $0["bot_state"] = "stopped" }
+    let closed = try status { object in
+      var gate = object["trading_gate"] as? [String: Any] ?? [:]
+      gate["open"] = false
+      object["trading_gate"] = gate
+      object["entry_stop"] = true
+    }
+    #expect(RiskEntryGate(stopped, stands: true, rests: false) == .blocked)
+    #expect(RiskEntryGate(closed, stands: true, rests: false) == .blocked)
+    #expect(RiskEntryGate.paused.tone == .warning)
+    #expect(String(localized: RiskEntryGate.paused.entriesTitle) == String(localized: L10n.Risk.entriesPaused))
+    #expect(String(localized: RiskEntryGate.paused.entriesTitle) != String(localized: L10n.Risk.entriesBlocked))
+  }
+
   @Test("The broker check: a match counts only while both reads are of now, a mismatch until a read says otherwise")
   func brokerVerdict() {
     #expect(BrokerVerdict(matches: true, stands: true) == .matches)
