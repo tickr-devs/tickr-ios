@@ -9,6 +9,7 @@ public struct DrawingBar: View {
   let wide: Bool
   let done: @MainActor () -> Void
   @State private var choosing = false
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   public init(board: Binding<DrawingBoard>, wide: Bool, done: @escaping @MainActor () -> Void) {
     _board = board
@@ -64,20 +65,25 @@ public struct DrawingBar: View {
     .fixedSize()
     .choicePanel(isPresented: $choosing) { popover in
       ChoicePanel(title: DrawingWords.choose, popover: popover) { choosing = false } content: {
-        ChipFlow(spacing: Tokens.Space.s) {
+        LazyVGrid(columns: columns, spacing: Tokens.Space.s) {
           ForEach(ChartDrawing.Kind.allCases, id: \.self) { kind in
-            Button {
+            ChoiceCell(kind.title, chosen: board.tool == kind) {
               choosing = false
               board.choose(kind)
-            } label: {
-              Label { Text(kind.title) } icon: { Image(systemName: kind.symbol) }
-                .labelStyle(ControlLabelStyle())
+            } drawing: {
+              Image(systemName: kind.symbol)
+                .font(Tokens.Typography.headerSymbol)
             }
-            .buttonStyle(.chip(selected: board.tool == kind))
           }
         }
       }
     }
+  }
+
+  /// The kinds' grid, or one per row at accessibility text sizes, where the names need the width.
+  private var columns: [GridItem] {
+    Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.s),
+      count: typeSize.isAccessibilitySize ? 1 : Tokens.Drawing.kindColumns)
   }
 
   private var trailing: some View {
@@ -125,6 +131,8 @@ public struct DrawingBar: View {
 
   /// Accessibility id of Done, for the UI tests.
   static let doneID = "chart.drawing.done"
+  /// Accessibility id of the tool that opens it.
+  public static let openID = "chart.drawing.open"
 }
 
 /// SF Symbols of the drawing tool.

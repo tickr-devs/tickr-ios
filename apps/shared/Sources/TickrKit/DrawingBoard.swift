@@ -57,6 +57,8 @@ public struct DrawingBoard: Equatable, Sendable {
   public var selected: ChartDrawing? { sheet[scale].first { $0.id == selection } }
   public var canUndo: Bool { !past.isEmpty }
   public var isEmpty: Bool { sheet[scale].isEmpty }
+  /// A finger holds a drawing now.
+  public var isHeld: Bool { held != nil }
 
   public mutating func show(_ scale: Scale) {
     guard scale != self.scale else { return }
@@ -65,8 +67,18 @@ public struct DrawingBoard: Equatable, Sendable {
     selection = nil
   }
 
+  /// The kind the next touch draws; choosing the chosen one again puts it away, so touches move the
+  /// chart.
   public mutating func choose(_ tool: ChartDrawing.Kind) {
-    self.tool = tool
+    self.tool = tool == self.tool ? nil : tool
+    selection = nil
+  }
+
+  /// A tap the chart took: beside every drawing it lets the selected one go; on a drawing that
+  /// drawing's own touch has chosen it.
+  public mutating func tap(_ point: CGPoint, on plane: ChartPlane) {
+    guard !shown.contains(where: { plane.part(of: $0, at: point) != nil }) else { return }
+    cancel()
     selection = nil
   }
 

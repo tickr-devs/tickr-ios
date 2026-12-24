@@ -22,7 +22,7 @@ struct DrawingBoardTests {
   static func drawn(_ kind: ChartDrawing.Kind, from: CGPoint, to: CGPoint) throws -> (DrawingBoard, ChartPlane) {
     let plane = try plane()
     var board = DrawingBoard()
-    board.choose(kind)
+    if board.tool != kind { board.choose(kind) }
     let began = board.touch(from, on: plane)
     #expect(began)
     board.drag(to: to, on: plane)
