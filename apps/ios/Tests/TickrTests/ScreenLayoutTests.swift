@@ -363,6 +363,7 @@ import TickrScreens
     var viewport = ChartViewport()
     var replaySlots: Int?
     var growsBars = true
+    var drawings = DrawingSession()
     var closesAt: Date?
     var botClockOffset: TimeInterval = 0
     var heights = PaneHeights()
@@ -375,7 +376,7 @@ import TickrScreens
       CandleChart(
         series: series, times: times, studies: studies, readoutShapes: ReadoutShapes(series.candles), atr: atr,
         trades: trades, position: position, events: events, lines: lines, livePrice: livePrice,
-        viewport: .constant(viewport), replaySlots: replaySlots, growsBars: growsBars,
+        viewport: .constant(viewport), replaySlots: replaySlots, growsBars: growsBars, drawings: drawings,
         closesAt: closesAt, botClockOffset: botClockOffset, heights: heights,
         framed: framed, expand: expand, closePane: closePane, chartWidth: chartWidth)
     }
@@ -413,6 +414,7 @@ import TickrScreens
       ("livePrice", { $0.livePrice = 12.4 }),
       ("replaySlots", { $0.replaySlots = series.candles.count }),
       ("growsBars", { $0.growsBars = false }),
+      ("drawings", { $0.drawings = DrawingSession() }),
       ("viewport", { $0.viewport.visible = ChartViewport.fewestVisible }),
       ("closesAt", { $0.closesAt = .distantFuture }),
       ("botClockOffset", { $0.botClockOffset = 1 }),

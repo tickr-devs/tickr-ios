@@ -1,56 +1,106 @@
 import SwiftUI
 import TickrKit
 
-/// The drawings over the candles, clipped to the plot. While the drawing tool is open it also takes
-/// the finger or the pointer; closed, every touch goes to the chart under it.
+/// The drawings over the candles, clipped to the plot, and the levels' prices on the scale beside
+/// it. While the drawing tool is open it takes the touches on a drawing, and every touch while a kind
+/// to draw is chosen; all others go to the chart under it, which scrolls and zooms as ever.
 public struct DrawingLayer: View {
-  @Binding var board: DrawingBoard
+  let session: DrawingSession
   let plane: ChartPlane
-  let editing: Bool
+  /// The price scale's width beside the plot, in points.
+  let scaleWidth: CGFloat
   /// A touch is on the layer.
   @GestureState private var touching = false
   /// The board knows of that touch.
   @State private var began = false
 
-  public init(board: Binding<DrawingBoard>, plane: ChartPlane, editing: Bool) {
-    _board = board
+  public init(session: DrawingSession, plane: ChartPlane, scaleWidth: CGFloat) {
+    self.session = session
     self.plane = plane
-    self.editing = editing
+    self.scaleWidth = scaleWidth
   }
+
+  private var editing: Bool { session.isOpen }
 
   public var body: some View {
     Canvas { context, _ in
-      for drawing in board.shown { draw(drawing, in: &context) }
+      for drawing in session.board.shown { draw(drawing, in: &context) }
     }
     .frame(width: plane.size.width, height: plane.size.height)
-    .contentShape(.rect)
+    .contentShape(reach)
     .gesture(touch, isEnabled: editing)
     .allowsHitTesting(editing)
     // A touch the system took (a call, a system gesture) puts back what it was changing.
     .onChange(of: touching) { _, now in
       guard !now else { return }
-      board.cancel()
+      session.board.cancel()
       began = false
     }
+    .overlay(alignment: .topLeading) { levelPrices }
+    // The chart under the layer takes the taps beside the drawings; the session tells them apart.
+    .onChange(of: plane, initial: true) { _, plane in session.plane = plane }
+    .onGeometryChange(for: CGPoint.self, of: { $0.frame(in: .global).origin }, action: { session.corner = $0 })
     .accessibilityHidden(true)
+  }
+
+  /// Where a touch is the drawings': everywhere while a kind to draw is chosen, else on and near
+  /// each drawing.
+  private var reach: Path {
+    guard session.board.tool == nil else { return Path(CGRect(origin: .zero, size: plane.size)) }
+    var reach = Path()
+    for drawing in session.board.shown {
+      let lines = Path { path in
+        for (from, to) in plane.lines(drawing) {
+          path.move(to: from)
+          path.addLine(to: to)
+        }
+      }
+      reach.addPath(lines.strokedPath(StrokeStyle(lineWidth: ChartPlane.lineReach + ChartPlane.lineReach, lineCap: .round)))
+      if let inside = inside(drawing, plane.lines(drawing)) { reach.addPath(inside) }
+      for (_, point) in plane.handles(drawing) {
+        reach.addEllipse(in: CGRect(origin: point, size: .zero)
+          .insetBy(dx: -ChartPlane.handleReach, dy: -ChartPlane.handleReach))
+      }
+    }
+    return reach
+  }
+
+  /// Each level's price on the scale, in its colour; none for a level off the scale.
+  private var levelPrices: some View {
+    ZStack(alignment: .topLeading) {
+      ForEach(session.board.shown.filter { $0.kind == .level }) { level in
+        let height = plane.y(level.start.price)
+        if (0...plane.size.height).contains(height) {
+          Text(verbatim: Money.price(Money.decimal(level.start.price)))
+            .font(Tokens.Typography.annotationBold)
+            .foregroundStyle(Palette.surface)
+            .padding(.horizontal, Tokens.Space.xxs)
+            .frame(width: scaleWidth, alignment: .leading)
+            .background(level.ink.color, in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
+            .alignmentGuide(.top) { $0[VerticalAlignment.center] - height }
+            .alignmentGuide(.leading) { _ in -plane.size.width }
+        }
+      }
+    }
+    .allowsHitTesting(false)
   }
 
   private var touch: some Gesture {
     DragGesture(minimumDistance: 0)
       .updating($touching) { _, touching, _ in touching = true }
       .onChanged { drag in
-        if !began { _ = board.touch(drag.startLocation, on: plane) }
+        if !began { _ = session.board.touch(drag.startLocation, on: plane) }
         began = true
-        board.drag(to: drag.location, on: plane)
+        session.board.drag(to: drag.location, on: plane)
       }
       .onEnded { _ in
-        board.release(on: plane)
+        session.board.release(on: plane)
         began = false
       }
   }
 
   private func draw(_ drawing: ChartDrawing, in context: inout GraphicsContext) {
-    let selected = editing && drawing.id == board.selection
+    let selected = editing && drawing.id == session.board.selection
     let color = drawing.ink.color
     let line = drawing.kind == .fibonacci ? Tokens.Stroke.regular
       : selected ? Tokens.Drawing.selectedLine : Tokens.Drawing.line
@@ -133,5 +183,7 @@ public extension Tokens {
     public static let ink: CGFloat = 22
     /// Decimals of a retracement's percent ("61.8%").
     public static let retracementDigits = 1
+    /// Kinds across in the narrow bar's choice.
+    public static let kindColumns = 3
   }
 }

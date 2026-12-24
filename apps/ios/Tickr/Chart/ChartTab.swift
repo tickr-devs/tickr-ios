@@ -270,7 +270,7 @@ struct ChartTab: View {
       HeldChart(chart: CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
         atr: atr, trades: trades, position: position, events: events, lines: lines,
         livePrice: livePrice, viewport: $viewport, replaySlots: replaySlots, growsBars: growsBars,
-        closesAt: closesAt, botClockOffset: botClockOffset,
+        drawings: chart.drawings, closesAt: closesAt, botClockOffset: botClockOffset,
         framed: !full, expand: expand, closePane: { lines.remove($0) }), shown: shown)
         // Its panes have a fixed height: past this size the scale's tags and legends would
         // cover each other and the candles.
@@ -734,7 +734,8 @@ private struct SymbolChips: View {
 /// The design's period row (minutes per candle, then Day, Week, Month, Qtr), then the chart type
 /// and the chart tools as round buttons at its end. Zoom is the pinch; the way back to the newest
 /// candle and every line the chart draws are in the tools.
-/// While a day is replayed its controls stand in the row's place, at the row's height.
+/// While a day is replayed or the drawing tool is open, that tool's controls stand in the row's place,
+/// at the row's height.
 private struct ChartControls: View {
   let chart: ChartModel
   let url: URL?
@@ -749,13 +750,19 @@ private struct ChartControls: View {
 
   var body: some View {
     ZStack {
-      // Kept under the replay's controls: the row keeps its height, and the tools' sheet that
-      // opened the replay closes from where it stands.
+      // Kept under a tool's controls: the row keeps its height, and the tools' sheet that opened
+      // the tool closes from where it stands.
+      let tool = chart.replay.isOpen || chart.drawings.isOpen
       periodRow
-        .opacity(chart.replay.isOpen ? 0 : 1)
-        .allowsHitTesting(!chart.replay.isOpen)
-        .accessibilityHidden(chart.replay.isOpen)
-      if chart.replay.isOpen { replayBar }
+        .opacity(tool ? 0 : 1)
+        .allowsHitTesting(!tool)
+        .accessibilityHidden(tool)
+      if chart.replay.isOpen {
+        replayBar
+      } else if chart.drawings.isOpen {
+        @Bindable var drawings = chart.drawings
+        DrawingBar(board: $drawings.board, wide: false) { drawings.close() }
+      }
     }
   }
 
@@ -842,7 +849,7 @@ private struct ChartControls: View {
       }
       .accessibilityLabel(Text(ChartText.tools))
       .choicePanel(isPresented: $showsTools) { popover in
-        ChartToolsPanel(popover: popover, lines: $lines, replay: openReplay, backToLive: backToLive) {
+        ChartToolsPanel(popover: popover, lines: $lines, draw: openDrawing, replay: openReplay, backToLive: backToLive) {
           showsTools = false
         }
       }
@@ -850,6 +857,15 @@ private struct ChartControls: View {
     .foregroundStyle(Palette.textPrimary)
     .buttonStyle(.glyph)
     .fixedSize()
+  }
+
+  /// Opens the drawing tool; nil while there are no candles to draw on.
+  private var openDrawing: (@MainActor () -> Void)? {
+    guard series != nil else { return nil }
+    return {
+      showsTools = false
+      chart.drawings.open()
+    }
   }
 
   /// Opens the replay; nil while no finished day is recorded.
@@ -885,17 +901,20 @@ private struct ChartControls: View {
   static let toolsSymbol = "slider.horizontal.3"
 }
 
-/// The chart tools (the design's sheet "Chart tools"): the replay of a day, then Indicators, which opens the indicators in
-/// place, then switches for the order lines, the high and low marks and the volume, then Back to
+/// The chart tools (the design's sheet "Chart tools"): the tools that take the period row's place
+/// (drawing, the replay of a day), then Indicators, which opens the indicators in place, then switches for the order lines, the high and low marks and the volume, then Back to
 /// live on today's chart.
 private struct ChartToolsPanel: View {
   let popover: Bool
   @Binding var lines: CandleChart.Lines
+  /// Opens the drawing tool; nil leaves its cell out, as there are no candles to draw on.
+  let draw: (@MainActor () -> Void)?
   /// Opens the replay; nil leaves its cell out, as there is no day to replay.
   let replay: (@MainActor () -> Void)?
   let backToLive: (@MainActor () -> Void)?
   let close: @MainActor () -> Void
   @State private var showsIndicators = false
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     if showsIndicators {
@@ -922,12 +941,21 @@ private struct ChartToolsPanel: View {
     } else {
       ChoicePanel(title: ChartText.tools, popover: popover, close: close) {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-          if let replay {
-            ChoiceCell(ReplayWords.title, action: replay) {
-              Image(systemName: ReplaySymbols.open)
-                .font(Tokens.Typography.headerSymbol)
+          cells {
+            if let draw {
+              ChoiceCell(DrawingWords.title, action: draw) {
+                Image(systemName: DrawingSymbols.open)
+                  .font(Tokens.Typography.headerSymbol)
+              }
+              .accessibilityIdentifier(DrawingBar.openID)
             }
-            .accessibilityIdentifier(ReplayID.open)
+            if let replay {
+              ChoiceCell(ReplayWords.title, action: replay) {
+                Image(systemName: ReplaySymbols.open)
+                  .font(Tokens.Typography.headerSymbol)
+              }
+              .accessibilityIdentifier(ReplayID.open)
+            }
           }
           ActionRow(ChartText.indicators, detail: ChartText.indicatorsOn(indicatorsOn), symbol: Symbols.next) {
             withAnimation(Tokens.Motion.quick) { showsIndicators = true }
@@ -942,6 +970,14 @@ private struct ChartToolsPanel: View {
         }
       }
     }
+  }
+
+  /// The tools side by side, or one under another at accessibility text sizes.
+  private func cells(@ViewBuilder _ tools: () -> some View) -> some View {
+    let layout = typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: Tokens.Space.s))
+      : AnyLayout(HStackLayout(spacing: Tokens.Space.s))
+    return layout { tools() }
   }
 
   /// Indicators drawn now, on the price and in panes.
