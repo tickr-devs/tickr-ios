@@ -42,6 +42,7 @@ final class NetworkTrap: URLProtocol {
     "/journal": { _ = try Wire.decoder().decode(JournalV1.self, from: $0) },
     "/settings": { _ = try Wire.decoder().decode(SettingsV1.self, from: $0) },
     "/config": { _ = try Wire.decoder().decode(ConfigV1.self, from: $0) },
+    "/readiness": { _ = try Wire.decoder().decode(ReadinessV1.self, from: $0) },
     "/lab/replay": { _ = try Wire.decoder().decode(LabReplayV1.self, from: $0) },
     "/days": { _ = try Wire.decoder().decode(DaysV1.self, from: $0) },
     "/days/": { _ = try Wire.decoder().decode(DayV1.self, from: $0) },
