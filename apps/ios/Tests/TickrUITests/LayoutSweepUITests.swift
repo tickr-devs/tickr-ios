@@ -41,8 +41,8 @@ final class LayoutSweepUITests: XCTestCase {
   /// (TickrDesign's `ListCap.closeID`).
   private static let homeSheets = ["home.funnel", "home.daySwitch"]
   private static let sheetClose = "card-sheet.close"
-  /// The Chart top bar's button for the "Chart options" sheet, there only in landscape.
-  private static let chartOptions = "chart.options"
+  /// The whole-screen chart's symbol, which opens the day's symbols (`FullChartID`).
+  private static let chartSymbol = "chart.full.symbol"
   /// Indices of Home, Chart and Activity in `tabs`.
   private static let homeTab = 0
   private static let chartTab = 2
@@ -122,8 +122,8 @@ final class LayoutSweepUITests: XCTestCase {
     }
   }
 
-  /// Home and Chart in landscape, each scrolled through, and the chart options sheet; then back
-  /// to portrait.
+  /// Home and the whole-screen Chart in landscape, each scrolled through, and the chart's symbols;
+  /// then back to portrait.
   private func landscape(_ app: XCUIApplication, _ prefix: String) {
     XCUIDevice.shared.orientation = .landscapeLeft
     defer {
@@ -141,15 +141,15 @@ final class LayoutSweepUITests: XCTestCase {
       sleep(Self.settle)
       capture(app, "\(prefix)-landscape-tab\(index)")
     }
-    let options = app.buttons[Self.chartOptions].firstMatch
-    guard reach(options, in: app) else {
-      XCTFail("Chart has no options button in landscape (\(prefix))")
+    let symbol = app.buttons[Self.chartSymbol].firstMatch
+    guard reach(symbol, in: app) else {
+      XCTFail("Chart has no symbol button in landscape (\(prefix))")
       return
     }
-    options.tap()
+    symbol.tap()
     sleep(Self.settle)
-    capture(app, "\(prefix)-landscape-tab\(Self.chartTab)-options")
-    closeSheet(app, Self.chartOptions)
+    capture(app, "\(prefix)-landscape-tab\(Self.chartTab)-symbols")
+    closeSheet(app, Self.chartSymbol)
   }
 
   /// Closes the open card sheet with its X; fails if the X is missing or the sheet stays (the

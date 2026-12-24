@@ -32,6 +32,7 @@ apps/shared/Sources/TickrKit/TradingRule*
 # The owner check in front of commands.
 *Biometrics*
 apps/macos/Tickr/MacOwner.swift
+*OwnerCheck*
 # Capabilities and keychain access groups.
 *.entitlements
 # The review gate: the model list above, the review instructions and the workflow that calls the
