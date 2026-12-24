@@ -17,7 +17,7 @@ struct HoldCount {
   var refused: Binding<Bool> = .constant(false)
   /// Whether a press that begins now counts; one that does not runs nothing.
   var accepts: () -> Bool = { true }
-  /// A finger landed (true) or left, whatever it does.
+  /// A finger or a key went down on the control (true) or left it, whatever it does.
   var touched: (Bool) -> Void = { _ in }
   /// The press that begins now is a key's: it has no place on the screen.
   var keyed: () -> Void = {}
@@ -38,6 +38,18 @@ struct HoldCount {
     holding = true
     began()
     withAnimation(.linear(duration: seconds)) { progress = 1 }
+  }
+
+  /// A press went down on the control or left it. A press is judged (`accepts`) by what was before it,
+  /// so its own touch is told after that.
+  func press(_ down: Bool, byKey: Bool = false) {
+    if down {
+      if byKey { keyed() }
+      start()
+    } else {
+      release()
+    }
+    touched(down)
   }
 
   /// Let go before the end: the count drains and nothing runs.
@@ -65,8 +77,7 @@ extension View {
     onLongPressGesture(minimumDuration: count.seconds, maximumDistance: slop) {
       count.finish()
     } onPressingChanged: { pressing in
-      if pressing { count.start() } else { count.release() }
-      count.touched(pressing)
+      count.press(pressing)
     }
   }
 
@@ -93,8 +104,7 @@ private struct HoldKeys: ViewModifier {
         switch press.phase {
         case .down:
           guard keyHold == nil else { return .handled }
-          count.keyed()
-          count.start()
+          count.press(true, byKey: true)
           let seconds = count.seconds
           keyHold = Task {
             try? await Task.sleep(for: .seconds(seconds))
@@ -105,7 +115,7 @@ private struct HoldKeys: ViewModifier {
         case .up:
           keyHold?.cancel()
           keyHold = nil
-          count.release()
+          count.press(false, byKey: true)
         default:
           break
         }

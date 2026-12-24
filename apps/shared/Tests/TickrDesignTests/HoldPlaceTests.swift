@@ -1,6 +1,7 @@
 import CoreGraphics
 import FactoryTesting
 import Foundation
+import SwiftUI
 import Testing
 @testable import TickrDesign
 import TickrKit
@@ -112,23 +113,31 @@ import TickrKit
     arguments: [true, false])
   func startWhereStopWas(byKey: Bool) {
     let stop = card()
-    func press(_ place: HoldPlace, at seconds: Double) -> Bool {
-      if byKey { place.keyed(at: at(seconds)) } else { holds.fingerLanded(at: at(seconds), on: point()) }
-      let taken = place.allows(.waitsForAPause, at: at(seconds))
-      place.touched(down: true, at: at(seconds))
-      if !byKey { holds.fingerLifted(at: at(seconds + 0.1)) }
-      return taken
+    var taken = 0
+    /// One short press, as the card's gesture or its key tells it.
+    func press(_ place: HoldPlace, at seconds: Double) {
+      var now = seconds
+      let count = HoldCount(seconds: Tokens.Hold.startSeconds, progress: .constant(0), holding: .constant(false),
+        accepts: { place.allows(.waitsForAPause, at: at(now)) },
+        touched: { place.touched(down: $0, holding: true, at: at(now)) }, keyed: { place.keyed(at: at(now)) },
+        began: { taken += 1 }, action: {})
+      if !byKey { holds.fingerLanded(at: at(now), on: point()) }
+      count.press(true, byKey: byKey)
+      now += 0.1
+      count.press(false, byKey: byKey)
+      if !byKey { holds.fingerLifted(at: at(now)) }
     }
-    #expect(press(stop, at: Self.later))
+    press(stop, at: Self.later)
+    #expect(taken == 1)
     stop.held(at: at(Self.later + 0.1))
     stop.vanished(at: at(Self.later + 0.2))
     let start = card(since: Self.later + 0.2)
     let last = Self.later + Tokens.Hold.repeatLimitSeconds * 2
-    for seconds in stride(from: Self.later + 1, through: last, by: 1) {
-      #expect(!press(start, at: seconds), "press at \(seconds)")
-    }
-    #expect(!press(start, at: last + Tokens.Hold.repeatSeconds - 0.5), "too short a pause")
-    #expect(press(start, at: last + Tokens.Hold.repeatSeconds * 2))
+    for seconds in stride(from: Self.later + 1, through: last, by: 1) { press(start, at: seconds) }
+    press(start, at: last + Tokens.Hold.repeatSeconds - 0.5)
+    #expect(taken == 1, "none of them, nor one after too short a pause")
+    press(start, at: last + Tokens.Hold.repeatSeconds * 2)
+    #expect(taken == 2)
   }
 
   @Test("A press that did not count says why: a long one on an answer that takes a tap only, else the move")
