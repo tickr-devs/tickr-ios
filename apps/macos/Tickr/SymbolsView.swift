@@ -816,6 +816,7 @@ private struct SymbolsDetailPanel: View {
         }
         HeaderLink(L10n.Symbols.tradesAndDays) { model.section = .trades }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.top, Tokens.Space.s)
       .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
     }
