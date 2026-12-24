@@ -157,15 +157,17 @@ private struct FigureRow: View {
 }
 
 /// "Room left today", the design's half gauge with a needle: the room the bot reports after the
-/// net day result (profits offset losses) and open reservations, against the limit; then the day
-/// result, what losers lost and what open orders hold. How the room works is in the header's "i".
+/// closed trades' net result (profits offset losses) and open reservations, against the limit; then
+/// the day result, which also counts the open positions at their current price, so it is not the
+/// figure the room comes from; then what losers lost and what open orders hold. How the room works is
+/// in the header's "i".
 private struct LossRoomCard: View {
   @Environment(AppModel.self) private var model
 
   private var limit: Decimal? { model.settings?.risk.maxDailyLossUsd.value }
-  /// Today's net result after the broker's fees once read (before them until then); nil while
-  /// the bot's status is unknown. The limit counts the live day only.
-  private var result: Decimal? { model.status?.resultTodayUsd.value }
+  /// Today's result with the open positions at their current price, as Today shows it; nil while
+  /// the bot's status or a price is unknown. The limit counts the live day only.
+  private var result: Decimal? { model.todayTotal }
   /// The bot's own number; the app never computes a room the bot did not report.
   private var room: Decimal? { model.dailyRoom }
 
@@ -232,6 +234,8 @@ private struct LossRoomCard: View {
         VStack(spacing: Tokens.Space.xs) {
           FigureRow(L10n.Risk.resultToday, value: result.map(Money.signedUSD) ?? Format.missing,
             color: result.map(Palette.result) ?? Palette.textQuaternary)
+          DayPartsLine(model.todayResultParts, waiting: model.todayWaitingParts)
+            .frame(maxWidth: .infinity, alignment: .trailing)
           // A loss and a reservation in their colour only while they show more than "$0.00".
           let lossTone = model.status?.realizedLossTodayUsd.map { Tone.loss($0.value) } ?? .neutral
           let reservedTone = model.status?.openReservationsUsd.map { Tone.amount($0.value, .warning) } ?? .neutral

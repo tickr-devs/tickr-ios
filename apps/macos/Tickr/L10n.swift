@@ -651,7 +651,7 @@ enum L10n {
       LocalizedStringResource("riskRoom.details", defaultValue: "Details", bundle: L10n.bundle)
     }
     static var netResult: LocalizedStringResource {
-      LocalizedStringResource("riskRoom.netResult", defaultValue: "net day result", bundle: L10n.bundle)
+      LocalizedStringResource("riskRoom.netResult", defaultValue: "day result", bundle: L10n.bundle)
     }
     static var recordsAgree: LocalizedStringResource {
       LocalizedStringResource("riskRoom.recordsAgree", defaultValue: "records agree", bundle: L10n.bundle)
@@ -1615,9 +1615,10 @@ enum L10n {
         defaultValue: "No bars were recorded on this day, so the Chart has nothing to show.",
         bundle: L10n.bundle)
     }
-    /// Stat card: the day's result after the broker's fees (before them while fees are unread).
+    /// Stat card: what the day's closed trades made, after the broker's fees once read; an open
+    /// position is not in it.
     static var resultGross: LocalizedStringResource {
-      LocalizedStringResource("trades.resultGross", defaultValue: "Result", bundle: L10n.bundle)
+      LocalizedStringResource("trades.resultGross", defaultValue: "Closed trades", bundle: L10n.bundle)
     }
     /// Stat card: number of trades.
     static var trades: LocalizedStringResource {
@@ -2159,7 +2160,7 @@ enum L10n {
     static var roomLeft: LocalizedStringResource {
       LocalizedStringResource("risk.roomLeft", defaultValue: "room left today", bundle: L10n.bundle)
     }
-    /// Today's net result.
+    /// Today's result, the open positions included.
     static var resultToday: LocalizedStringResource {
       LocalizedStringResource("risk.resultToday", defaultValue: "Day result", bundle: L10n.bundle)
     }
