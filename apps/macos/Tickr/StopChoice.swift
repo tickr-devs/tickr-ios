@@ -50,7 +50,7 @@ struct StopChoiceSheet: View {
         symbol: BotAction.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
         afterHold: .waitsAtTheFinger) { model.accept(question, mode: .closeAndStop) }
         .accessibilityIdentifier(StopChoice.closeAndStopID)
-      ActionCard(Text(StopText.leaveOpen), done: Text(CommandCardText.stopDone),
+      ActionCard(Text(StopText.leaveOpen(symbols.count)), done: Text(CommandCardText.stopDone),
         consequence: Text(StopText.leaveOpenDetail(symbols.count)), symbol: BotAction.stopSymbol, tone: .warning, press: .tap,
         afterHold: .takesShortTap) { model.accept(question, mode: .leaveOpen) }
         .accessibilityIdentifier(StopChoice.leaveOpenID)
@@ -117,7 +117,7 @@ struct OverviewStartButton: View {
         busyLine: Text(card.line)) {
         Task { await model.startBot() }
       }
-      .disabled(card.phase == .ready && !model.canStartBot)
+      .commandOff(card.phase == .ready && !model.canStartBot, model.fetchError == nil ? nil : .noLink)
       .accessibilityIdentifier(Self.id)
     }
   }

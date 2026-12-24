@@ -124,7 +124,7 @@ public enum SymbolsBoard {
       switch filter {
       case .all: return true
       case .passed: return passed(row, stage)
-      case .droppedHere: return row.stage == stage && row.state == .dropped
+      case .droppedHere: return dropped(row, stage)
       }
     }
     return sorted(shown, by: sort)
@@ -133,6 +133,12 @@ public enum SymbolsBoard {
   /// The row went on past `stage`: it reached a later one, or it is through the last.
   public static func passed(_ row: SymbolRowV1, _ stage: SymbolStage) -> Bool {
     row.wentPast(stage) || (row.stage == stage && row.state == .passed)
+  }
+
+  /// The row got no further than `stage`, which dropped it. One that went past it earlier and was
+  /// dropped there at a later check counts as passed, as in the stages' own counts.
+  public static func dropped(_ row: SymbolRowV1, _ stage: SymbolStage) -> Bool {
+    row.stage == stage && row.state == .dropped && !row.wentPast(stage)
   }
 
   public static func sorted(_ rows: [SymbolRowV1], by sort: SymbolsSort) -> [SymbolRowV1] {

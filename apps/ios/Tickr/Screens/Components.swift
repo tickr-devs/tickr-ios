@@ -139,6 +139,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
   /// own parts, so a control that is not a figure (a pane picker) keeps its look.
   private var dimsContent = true
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
+  private var titleWraps: Bool { titleShown && ScreenBarMetrics.titleWraps(pushed: tab == nil, at: typeSize) }
 
   init(
     _ title: LocalizedStringResource, tab: AppTab? = nil, back: LocalizedStringResource? = nil,
@@ -171,9 +173,17 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
       // The reader inside the scroll view: the scroll modifiers below need the view itself.
       ScrollViewReader { reader in
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
+          if titleWraps {
+            Text(title)
+              .font(Tokens.Typography.heading)
+              .foregroundStyle(Palette.textPrimary)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityAddTraits(.isHeader)
+          }
           // The link to the bot while it is not fine, the same on every screen (board PSockConn,
           // variant D): on Home in the wordmark's place (`ScreenBar`), elsewhere at the top.
           if titleShown { ConnectionPrompt() }
+          if let tab, tab != .home { BotDownPill() }
           content
             .linkDownDimmed(enabled: dimsContent)
         }
@@ -196,8 +206,8 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
     .background(TickrBackground())
     // Home's wordmark has no bar behind it; a title collapses into the system's own.
     .groundUnderBar(!titleShown)
-    .modifier(ScreenBar(brand: !titleShown, back: tab == nil ? back ?? L10n.Common.back : nil,
-      leading: leading, actions: actions))
+    .modifier(ScreenBar(brand: !titleShown, titleInContent: titleWraps,
+      back: tab == nil ? back ?? L10n.Common.back : nil, leading: leading, actions: actions))
     if let tab {
       scroll.tabRoot(tab)
     } else {
@@ -217,6 +227,11 @@ enum ScreenBarMetrics {
   static let systemMargin: CGFloat = 12
   /// The gap the old title row left above the first card, in points (measured as above).
   static let oldGap: CGFloat = 13
+
+  /// Whether a screen shows its title over the content, where it wraps. The bar keeps a large title
+  /// on one line and cuts a pushed screen's longer name at an accessibility text size; a tab's name
+  /// is one short word.
+  static func titleWraps(pushed: Bool, at size: DynamicTypeSize) -> Bool { pushed && size.isAccessibilitySize }
 }
 
 /// A screen's top in the system navigation bar (mockup p-refresh, option A). With
@@ -230,6 +245,8 @@ enum ScreenBarMetrics {
 struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
   /// `leading` (the wordmark) stands in for the title.
   let brand: Bool
+  /// The screen shows its title itself, over its content.
+  var titleInContent = false
   /// The name of the screen under a pushed one ("‹ Home"); nil on a tab.
   let back: LocalizedStringResource?
   let leading: Leading
@@ -239,7 +256,7 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .navigationBarTitleDisplayMode(brand ? .inline : .large)
+      .navigationBarTitleDisplayMode(brand || titleInContent ? .inline : .large)
       .navigationBarBackButtonHidden(back != nil)
       .toolbar {
         if let back {
@@ -259,6 +276,8 @@ struct ScreenBar<Leading: View, Actions: View>: ViewModifier {
               }, idle: { leading })
           }
             .sharedBackgroundVisibility(.hidden)
+        }
+        if brand || titleInContent {
           ToolbarItem(placement: .principal) { NoBarTitle() }
           .sharedBackgroundVisibility(.hidden)
         }
@@ -744,6 +763,33 @@ struct ConnectionPrompt: View {
   static func openSettings(_ openURL: OpenURLAction) {
     guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
     openURL(url)
+  }
+}
+
+/// Home's headline on every other tab while open positions have no bot watching them (board
+/// PUnattended): the same pill with a chevron, and a press opens Home, where they and Start bot
+/// are. Nothing otherwise. In landscape, where height is short, it is one line.
+struct BotDownPill: View {
+  @Environment(AppModel.self) private var model
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
+  /// The full-screen chart's one line has no room for the second half.
+  var saysDetail = true
+
+  var body: some View {
+    if model.unattended != nil {
+      let headline = model.headline
+      Button {
+        model.selectedTab = .home
+      } label: {
+        HeadlineBanner(headline.text, detail: saysDetail ? headline.detail : nil, tone: headline.tone,
+          alarm: headline.severity == .alarm, pulse: AnyHashable(headline.pulse),
+          arrangement: verticalSizeClass == .compact ? .inline : .stacked)
+          .leading()
+      }
+      .buttonStyle(.glyph)
+      .accessibilityIdentifier(AccessibilityID.botDown)
+      .rise()
+    }
   }
 }
 

@@ -142,4 +142,21 @@ private final class OneAnswer: APITransport {
     #expect(keys.expire(now: past, keepSeconds: nil) == [.stopBot])
     #expect(keys.unknown.isEmpty)
   }
+
+  @Test func aKeyOutlivesSettingsNotReadYet() throws {
+    var keys = CommandKeys()
+    let settings = try Wire.decoder().decode(SettingsV1.self, from: fixture("settings-v1.json"))
+    let start = Date.now
+    let past = start.addingTimeInterval(NSDecimalNumber(decimal: Self.keep).doubleValue)
+    keys.lost(.emergency, key: "first", at: start)
+    // A model that has just joined the bot knows no limit yet: it drops nothing and sends no second command.
+    #expect(keys.expire(now: past, settings: nil).isEmpty)
+    #expect(keys.key(for: .emergency, now: past, settings: nil) == "first")
+    #expect(keys.key(for: .stopBot, now: past, settings: nil) != "first")
+    // Once read, the bot's limit decides.
+    #expect(keys.key(for: .emergency, now: start, settings: settings) == "first")
+    #expect(keys.expire(now: start, settings: settings).isEmpty)
+    #expect(keys.key(for: .emergency, now: past, settings: settings) != "first")
+    #expect(keys.expire(now: past, settings: settings) == [.emergency])
+  }
 }

@@ -108,22 +108,6 @@ public struct PositionRow: Identifiable, Equatable, Sendable {
   }
 }
 
-/// Open positions the bot is not watching, and why.
-public struct Unattended: Equatable, Sendable {
-  public enum Reason: Equatable, Sendable {
-    /// The bot reported itself stopped.
-    case stopped
-    /// The bot's status went stale: it may have crashed.
-    case silent
-    /// The bot reports a state this app does not know (a newer bot): it may not be trading, so
-    /// the positions count as unattended until the app is updated.
-    case unknown
-  }
-
-  public let reason: Reason
-  public let count: Int
-}
-
 /// Everything the windows and the menu bar show. Polls the local API; never talks to the broker.
 @MainActor
 @Observable
@@ -533,17 +517,11 @@ public final class AppModel {
     }
   }
 
-  /// Open positions with no running bot behind them: the bot reported itself stopped (stop-bot
-  /// from any device, a graceful shutdown), or its status went stale (a crash leaves the last
-  /// status saying "running"). nil while a fresh status shows it running, or it holds nothing.
-  /// Nothing closes such positions at the session's end, so the app keeps saying so.
-  public var unattendedPositions: Unattended? {
-    guard let response, let status = response.status, !status.positions.isEmpty else { return nil }
-    if status.botState == .stopped { return Unattended(reason: .stopped, count: status.positions.count) }
-    if response.stale { return Unattended(reason: .silent, count: status.positions.count) }
-    if status.botState == .other { return Unattended(reason: .unknown, count: status.positions.count) }
-    return nil
-  }
+  /// Open positions with no running bot behind them (TickrKit `Unattended`).
+  public var unattendedPositions: Unattended? { Unattended.make(response) }
+
+  /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
+  public var pricesStand: Bool { isLive && response?.pricesStand == true }
 
   /// What is left of today's daily loss limit after realized losses and open reservations, as
   /// the bot computes it; nil while the status is unknown or the bot cannot compute it.
@@ -900,6 +878,12 @@ public final class AppModel {
     followSignIn()
   }
 
+  /// The commands and keys kept for both layouts' models belong to the address read now.
+  private func useServer() {
+    keyStore.use(baseURL)
+    desk.use(baseURL)
+  }
+
   /// Start again from nothing on `baseURL`: nothing read from the other address stays on screen.
   private func reconnect() {
     // A question asked of the other address (or the other side of the demo switch) is never
@@ -908,10 +892,8 @@ public final class AppModel {
     link += 1
     // Keys of the server before mean nothing at this one.
     entryWatch.forget()
-    desk.forget()
     startWatch?.cancel()
-    let url = baseURL
-    keyStore.use(url)
+    useServer()
     lostTitles = [:]
     client = Container.shared.apiClient(endpoint)
     response = nil
@@ -1000,6 +982,7 @@ public final class AppModel {
   /// read is false even while `ReadFailures` still hides it as a passing blip.
   @discardableResult
   public func refreshStatus() async -> Bool {
+    useServer()
     let asked = link
     var current = false
     let started = now()
@@ -1796,6 +1779,7 @@ public final class AppModel {
   func closeCard(_ symbol: String) -> CommandDesk.CloseCard { desk.close(of: symbol, sending: inFlight, response) }
   /// Every open position is already being closed (`CommandDesk.closeAllRests`).
   var closeAllRests: Bool { desk.closeAllRests(sending: inFlight, response) }
+  var closeAllRest: CommandRest? { desk.closeAllRest(sending: inFlight, response) }
 
   /// Which of the bot's cards Overview's Bot card and Settings show.
   var botCards: CommandDesk.Cards {
@@ -1919,7 +1903,7 @@ public final class AppModel {
         cause: String(localized: L10n.Bot.becameLive), warning: nil), of: command)
       return
     }
-    let key = keys.key(for: command, now: now(), keepSeconds: keepSeconds)
+    let key = keys.key(for: command, now: now(), settings: settings)
     // A kept key too old to reuse is left behind: this press is a new decision.
     if let old = keys.unknown[command]?.key, old != key { lostTitles[old] = nil }
     let sentAt = now()
@@ -1953,6 +1937,7 @@ public final class AppModel {
     let record = SentCommand(id: accepted.command.commandId, kind: accepted.command.kind, title: title,
       outcome: nil, cause: nil, warning: accepted.warning)
     sent.insert(record, at: 0)
+    desk.awaits(record.id, title: title)
     entryWatch.queued(accepted.command)
     if answered { return resolveSentCommands() }
     show(record, of: command)
@@ -1969,7 +1954,7 @@ public final class AppModel {
   private func settleLost() async {
     guard !sending, keyStore.sending.isEmpty else { return }
     let before = keys.unknown
-    for command in keys.expire(now: now(), keepSeconds: keepSeconds) {
+    for command in keys.expire(now: now(), settings: settings) {
       if let key = before[command]?.key { notKnown(command, key: key) }
     }
     let asked = link
@@ -2010,9 +1995,12 @@ public final class AppModel {
       if let record = records.first(where: { $0.commandId == sent[index].id }) {
         sent[index].outcome = record.outcome
         sent[index].cause = record.causeText
-        // A card on screen says it itself, and a stop's record only says that the bot took it.
-        if !desk.tells(record.commandId), record.kind != .stopBot || record.outcome == .refused { show(sent[index]) }
       }
+    }
+    // Also those the iPhone screens sent before the Duo was unfolded.
+    for (title, record) in desk.outcomes(in: status) {
+      show(sent.first { $0.id == record.commandId } ?? SentCommand(id: record.commandId, kind: record.kind,
+        title: title, outcome: record.outcome, cause: record.causeText, warning: nil))
     }
   }
 

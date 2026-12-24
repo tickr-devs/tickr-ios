@@ -20,8 +20,12 @@ public enum StopText {
     LocalizedStringResource("kit.stop.closeAndStopDetail", defaultValue: "Sells \(symbols) at market, then the bot stops",
       bundle: L10n.bundle)
   }
-  /// The second answer.
-  public static var leaveOpen: LocalizedStringResource {
+  /// The second answer, about `count` positions: Spanish has a form of its own for one.
+  public static func leaveOpen(_ count: Int) -> LocalizedStringResource { count == 1 ? leaveOneOpen : leaveAllOpen }
+  private static var leaveOneOpen: LocalizedStringResource {
+    LocalizedStringResource("kit.stop.leaveOpenOne", defaultValue: "Leave open", bundle: L10n.bundle)
+  }
+  private static var leaveAllOpen: LocalizedStringResource {
     LocalizedStringResource("kit.stop.leaveOpen", defaultValue: "Leave open", bundle: L10n.bundle)
   }
   /// What Leave open does to `count` positions, with the broker stops' end at the close.

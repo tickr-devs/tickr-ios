@@ -11,30 +11,26 @@ enum FlowStages {
   struct Reconcile: Equatable {
     let value: String?
     let note: String?
+    /// What the check says, and with it the stage's colour.
+    let check: BrokerCheck
+
     /// The broker and the bot's records agree; false on a fence or a mismatch, nil when unknown.
-    var agrees: Bool?
+    var agrees: Bool? { check.agrees }
+    var tone: Tone? { check.tone }
   }
 
   /// Live fences come first (they come from the status, newer than any reconciliation), then the
   /// latest reconciliation's mismatch or match; without one, unknown with the bot's cause.
-  static func reconcile(liveFences: [Fence]?, latest: FlowReconcileV1?) -> Reconcile {
-    if let fences = liveFences?.blocks, !fences.isEmpty {
-      return Reconcile(value: String(localized: L10n.Common.fences(fences.count)), note: nil, agrees: false)
+  static func reconcile(liveFences: [Fence]?, calm: Bool = false, latest: FlowReconcileV1?) -> Reconcile {
+    let fences = liveFences?.blocks ?? []
+    let check = BrokerCheck(fencesOn: !fences.isEmpty, calm: calm, agreement: latest?.agreement)
+    if !fences.isEmpty {
+      return Reconcile(value: String(localized: L10n.Common.fences(fences.count)), note: nil, check: check)
     }
     switch latest?.agreement {
-    case .mismatch: return Reconcile(value: String(localized: L10n.Screener.mismatch), note: nil, agrees: false)
-    case .match: return Reconcile(value: String(localized: L10n.Flow.match), note: nil, agrees: true)
-    case nil: return Reconcile(value: nil, note: latest?.agreementCauseText)
-    }
-  }
-
-  /// How many symbols each stage of a funnel dropped of the one before it (`counts` in stage
-  /// order): nil for the first, for a stage whose count or whose previous count is not known, and
-  /// where nothing was dropped (a later read can count more than an earlier one).
-  static func dropped(_ counts: [Int?]) -> [Int?] {
-    counts.indices.map { index in
-      guard index > 0, let before = counts[index - 1], let count = counts[index], before > count else { return nil }
-      return before - count
+    case .mismatch: return Reconcile(value: String(localized: L10n.Screener.mismatch), note: nil, check: check)
+    case .match: return Reconcile(value: String(localized: L10n.Flow.match), note: nil, check: check)
+    case nil: return Reconcile(value: nil, note: latest?.agreementCauseText, check: check)
     }
   }
 
@@ -43,12 +39,12 @@ enum FlowStages {
   /// when the day had reconciliation passes; unknown, with the cause, while the verdict is.
   static func reconcile(recorded clean: CleanDay) -> Reconcile {
     if clean.causes.contains(where: { $0.kind == .reconcileMismatch }) {
-      return Reconcile(value: String(localized: L10n.Screener.mismatch), note: nil, agrees: false)
+      return Reconcile(value: String(localized: L10n.Screener.mismatch), note: nil, check: .fails)
     }
     guard clean.verdict != .unknown, clean.reconcileRows > 0 else {
-      return Reconcile(value: nil, note: ApiText.prose(clean.causeCodes, text: clean.cause))
+      return Reconcile(value: nil, note: ApiText.prose(clean.causeCodes, text: clean.cause), check: .unknown)
     }
-    return Reconcile(value: String(localized: L10n.Flow.match), note: nil, agrees: true)
+    return Reconcile(value: String(localized: L10n.Flow.match), note: nil, check: .agrees)
   }
 }
 
@@ -453,6 +449,7 @@ extension AppModel {
     if !isLive, let clean = days.first(where: { $0.day == shownDay })?.clean {
       return FlowStages.reconcile(recorded: clean)
     }
-    return FlowStages.reconcile(liveFences: isLive ? status?.fences : nil, latest: flow?.reconcile)
+    return FlowStages.reconcile(liveFences: isLive ? status?.fences : nil, calm: status?.fencesRaiseNoAlarm == true,
+      latest: flow?.reconcile)
   }
 }
