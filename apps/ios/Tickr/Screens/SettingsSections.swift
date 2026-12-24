@@ -3,23 +3,23 @@ import TickrDesign
 import TickrKit
 
 /// Where the bot trades and what still stands before live trading: the environment's badge, paper |
-/// live and the bot's checks (`TradingModePanel`). The phone only shows it: the environment is set in
-/// the bot's config and live trading also needs the owner's authorization file, so nothing here
-/// changes it. Another environment (the demo day, a name set in config) raises no segment and is
-/// named by its badge.
+/// live and the bot's checks, and turning live trading on and off once the bot can switch it
+/// (`TradingModePanel`). Another environment (the demo day, a name set in config) raises no segment
+/// and is named by its badge.
 struct EnvironmentSection: View {
   let status: StatusV1
   /// The bot's checks before live trading; nil before they are read and from a bot without them.
   let readiness: ReadinessCard?
   /// Why the checks could not be read, if they could not.
   let error: String?
+  /// Live trading's switch; nil from a bot that cannot switch it.
+  let live: LiveControl?
 
   var body: some View {
     SettingsCard(ReadinessText.tradingMode) {
-      EnvironmentBadge(ApiText.environment(status.environment), raw: status.environment,
-        accessibilityLabel: ApiText.environmentLabel(status.environment))
+      TradingModeBadge(status.environment, card: live?.card)
     } content: {
-      TradingModePanel(BotEnvironment(rawValue: status.environment), card: readiness, error: error)
+      TradingModePanel(BotEnvironment(rawValue: status.environment), card: readiness, error: error, live: live)
         .padding(.vertical, Tokens.Space.xs)
     }
   }
