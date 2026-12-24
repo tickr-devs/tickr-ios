@@ -1762,6 +1762,12 @@ public final class AppModel {
     desk.cards(response, sending: inFlight, starting: botStarting, canStart: isLive && canStartBot)
   }
 
+  /// Whether Overview's Bot card says that commands are off while the bot is silent. Only under
+  /// cards that rest: Start works then. Not while the link is down: the connection banner says it.
+  var saysCommandsAreOff: Bool {
+    isLive && response?.silent == true && fetchError == nil && botCards != .start
+  }
+
   /// Where a command's card stands that is no `BotAction` (the broker account's hold card), as
   /// `phase(_:)`.
   func phase(of command: OperatorCommand) -> ActionCard.Phase {
