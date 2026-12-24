@@ -39,7 +39,7 @@ public struct HeadlineBanner: View {
   static let clockSymbol = "clock"
   /// The full stop a title's sentence may end with, dropped when a detail follows it.
   static let fullStop: Character = "."
-  /// Between the title and the detail of the inline pill; an alarm's two sentences take a space.
+  /// Between the title and the detail of the inline pill (`joint`).
   static let separator = " · "
   static let space = " "
 
@@ -103,6 +103,11 @@ public struct HeadlineBanner: View {
   public static func shownTitle(_ title: String, alarm: Bool, hasDetail: Bool) -> String {
     guard !alarm, hasDetail, title.last == fullStop else { return title }
     return String(title.dropLast())
+  }
+
+  /// Between the title as shown and the detail on its line: a space after a whole sentence, else "·".
+  public static func joint(after title: String) -> String {
+    title.last == fullStop ? space : separator
   }
 
   @ViewBuilder
@@ -237,7 +242,7 @@ public struct HeadlineBanner: View {
     switch arrangement {
     case .inline:
       if let detail {
-        let separator = Text(verbatim: alarm ? Self.space : Self.separator).foregroundStyle(Palette.textQuaternary)
+        let separator = Text(verbatim: Self.joint(after: shown)).foregroundStyle(Palette.textQuaternary)
         Text("\(titleText)\(separator)\(detailText(detail))").font(Tokens.Headline.detail)
       } else {
         titleText

@@ -23,6 +23,7 @@ public struct APIClient: Sendable {
   static let daysPath = "/days"
   static let barsPath = "/bars"
   static let accountPath = "/account"
+  static let brokerPath = "/broker"
   static let brokerAccountsPath = "/broker-accounts"
   static let readinessPath = "/readiness"
   static let quotesPath = "/quotes"
@@ -113,6 +114,11 @@ public struct APIClient: Sendable {
   /// its records.
   public func account() async throws -> AccountResponseV1 {
     try await perform(request(path: Self.accountPath, body: nil), expect: Self.ok)
+  }
+
+  /// The broker keys per environment, as the bot lets clients see them (broker-v1).
+  public func broker() async throws -> BrokerV1 {
+    try await perform(request(path: Self.brokerPath, body: nil), expect: Self.ok)
   }
 
   /// The accounts the bot's broker key lists and the one it trades (broker-accounts-v1).

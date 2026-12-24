@@ -86,9 +86,9 @@ public extension View {
 
 extension Text {
   /// The line under a command button: what it does.
-  func commandLine() -> some View {
+  func commandLine(_ color: Color = Palette.textSecondary) -> some View {
     font(Tokens.Buttons.line)
-      .foregroundStyle(Palette.textSecondary)
+      .foregroundStyle(color)
       .multilineTextAlignment(.center)
       .fixedSize(horizontal: false, vertical: true)
       .contentTransition(.opacity)
@@ -100,6 +100,7 @@ extension Text {
 /// Stop the bot both leave the positions' stops at the broker). What each waits for, and why its last
 /// press was not carried out, stand in its own button.
 public struct SharedLineCards<Cards: View>: View {
+  @State private var missed: MissedPress?
   let line: LocalizedStringResource
   let cards: Cards
 
@@ -110,8 +111,8 @@ public struct SharedLineCards<Cards: View>: View {
 
   public var body: some View {
     VStack(spacing: Tokens.Buttons.lineGap) {
-      cards.environment(\.commandLineShared, true)
-      Text(line).commandLine()
+      cards.environment(\.commandLineShared, true).environment(\.sharedMiss, $missed)
+      CommandLine(text: Text(line), misses: [.movedTap, .movedHold], missed: $missed)
     }
   }
 }

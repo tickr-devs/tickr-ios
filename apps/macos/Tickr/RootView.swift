@@ -162,7 +162,7 @@ struct RootView: View {
 }
 
 /// The shown section's screen under the event strip and the connection banner, with the
-/// unattended banner and the command toast over it: the Mac window's detail column, and the
+/// positions' alarm and the command toast over it: the Mac window's detail column, and the
 /// iPad's (`RegularScreens`).
 struct ScreenColumn: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -173,7 +173,12 @@ struct ScreenColumn: View {
   @Environment(\.openSettings) private var openSettings
   #endif
 
+  @Environment(\.fullChart) private var fullChart
+  @Environment(\.windowButtonsWidth) private var windowButtonsWidth
+
   private var section: AppSection { model.section }
+  /// The chart fills the whole screen: nothing else stands in the column with it.
+  private var full: Bool { section == .chart && fullChart?.wrappedValue == true }
 
   var body: some View {
     ZStack(alignment: .bottom) {
@@ -181,7 +186,9 @@ struct ScreenColumn: View {
       // The strip stacked above the screen rather than a top safe-area inset whose content
       // comes and goes, which made the screen's safe area change during layout.
       VStack(spacing: 0) {
-        if section != .overview { EventStrip() }
+        if section != .overview && !full { EventStrip() }
+        // Over the whole-screen chart the banner would cover its top line and the ×.
+        if full { positionsAlarm.padding(.leading, windowButtonsWidth) }
         // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
         // section keeps its last known data, dimmed while the link is down (board PSockConn,
         // variant D).
@@ -206,12 +213,9 @@ struct ScreenColumn: View {
           // two of them (one maybe the chart) laid out and animating together, and stuttered.
           .id(section)
       }
-      // On Overview a stopped bot's positions have their own panel (StoppedPositionsPanel).
-      if let unattended = model.unattendedPositions, unattended.reason != .stopped || model.section != .overview {
-        UnattendedBanner(unattended: unattended)
-          .padding(Tokens.Space.l)
+      if !full {
+        positionsAlarm
           .frame(maxHeight: .infinity, alignment: .top)
-          .transition(.moving(from: .top, reduceMotion: reduceMotion))
       }
       // A refused hold's notice over the command toast, at the bottom centre (the iPad's comes
       // with the phone's notices, over every layout).
@@ -239,7 +243,7 @@ struct ScreenColumn: View {
     #endif
     .animation(Tokens.Motion.standard, value: model.toast)
     .animation(Tokens.Motion.standard, value: model.soldNotice)
-    .animation(Tokens.Motion.standard, value: model.unattendedPositions)
+    .animation(Tokens.Motion.standard, value: model.screenAlarm)
     .animation(Tokens.Motion.standard, value: model.connectionState)
     #if os(macOS)
     // The tour's Settings tips open the Settings window; it closes itself after them. The iPad's
@@ -263,10 +267,21 @@ struct ScreenColumn: View {
     .hintHost()
   }
 
+  /// Positions no running bot watches, or one without a stop (`AppModel.screenAlarm`).
+  @ViewBuilder private var positionsAlarm: some View {
+    if let alarm = model.screenAlarm {
+      PositionsAlarm(alarm, headline: model.headline)
+        .padding(Tokens.Space.l)
+        .transition(.moving(from: .top, reduceMotion: reduceMotion))
+    }
+  }
+
   /// Least size of the shown screen, in points: Overview stacks its cards down to one column
   /// (`OverviewView.leastSize`); every other screen, the Symbols screen in Overview's place
   /// included, needs the screens' least size (`screenMinWidth`, `screenMinHeight`).
   private var screenLeast: CGSize {
+    // Fitted to the room: its panes give way, and it never scrolls.
+    if full { return .zero }
     if section == .overview && model.symbolsTab == nil { return OverviewView.leastSize }
     return CGSize(width: RootView.screenMinWidth, height: RootView.screenMinHeight)
   }
@@ -925,10 +940,23 @@ struct ConnectionStatus: View {
   }
 }
 
-/// Open positions with no running bot behind them: shown above every screen for as long as the
-/// status says so, since nothing closes these positions at the session's end.
-struct UnattendedBanner: View {
-  let unattended: Unattended
+/// Open positions with no running bot behind them, or one without a stop: shown above every screen
+/// for as long as the status says so.
+struct PositionsAlarm: View {
+  private let title: Text
+  private let detail: Text?
+
+  /// A missing stop is said in the words of Overview's `headline`.
+  init(_ alarm: AppModel.ScreenAlarm, headline: Headline) {
+    switch alarm {
+    case .unattended(let unattended):
+      title = Text(Self.title(unattended))
+      detail = Text(Self.detail(unattended))
+    case .missingStop:
+      title = Text(verbatim: headline.text)
+      detail = headline.detail.map { Text(verbatim: $0) }
+    }
+  }
 
   /// SF Symbol of the banner.
   static let symbol = "exclamationmark.octagon.fill"
@@ -939,9 +967,10 @@ struct UnattendedBanner: View {
         .font(Tokens.Typography.symbol)
         .foregroundStyle(Palette.loss)
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(title)
+        title
           .font(Tokens.Typography.callout.weight(.semibold))
-        Text(detail)
+          .fixedSize(horizontal: false, vertical: true)
+        detail?
           .font(Tokens.Typography.caption)
           .foregroundStyle(Palette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
@@ -954,7 +983,7 @@ struct UnattendedBanner: View {
     .accessibilityElement(children: .combine)
   }
 
-  private var title: LocalizedStringResource {
+  private static func title(_ unattended: Unattended) -> LocalizedStringResource {
     switch unattended.reason {
     case .stopped: return L10n.Bot.stoppedTitle
     case .silent: return L10n.Bot.silentTitle
@@ -962,7 +991,7 @@ struct UnattendedBanner: View {
     }
   }
 
-  private var detail: LocalizedStringResource {
+  private static func detail(_ unattended: Unattended) -> LocalizedStringResource {
     switch unattended.reason {
     case .stopped: return L10n.Bot.stoppedOpen(unattended.count)
     case .silent: return L10n.Bot.silentOpen(unattended.count)

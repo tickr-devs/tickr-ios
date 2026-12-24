@@ -29,10 +29,33 @@ extension StatusV1 {
     return !closesUnder.contains(kind) && !(kind == .shuttingDown && step == .selling)
   }
 
+  /// Whether the fences on are no alarm: only the operator's pause, the bot's own stop of buying after
+  /// refused stops, and shares without a stop for a moment (a sale took it off, or the broker still
+  /// has to confirm the one of a new purchase), while every position is looked after or waits so.
+  /// Past the bot's limit, or once a stop was refused, the wait is an alarm.
+  public var fencesRaiseNoAlarm: Bool {
+    let calm: Set<FenceKind> = [.entryStop, .stopsRefused, .closing, .unprotected]
+    return !fences.isEmpty && fences.allSatisfy { $0.kindCase.map(calm.contains) == true }
+      && positions.allSatisfy { isCovered($0) || awaitsItsStop($0) }
+  }
+
+  /// Whether the broker still has to confirm the stop of `position`, as after every purchase. Only
+  /// while the bot runs (in any other state, one unknown here too, nobody may follow the stop) and
+  /// has seen neither a stop refused nor the wait pass its limit.
+  func awaitsItsStop(_ position: Position) -> Bool {
+    let failed: Set<FenceKind> = [.stopsRefused, .stopRejected, .unprotectedTimeout]
+    return position.stop.state == .pending && botState == .running
+      && !fences.contains { $0.kindCase.map(failed.contains) == true }
+  }
+
   /// Whether a position is looked after: its stop protects it, or the bot is selling it.
   public func isCovered(_ position: Position) -> Bool {
     position.stop.state.isProtected || isClosing(position.symbol)
   }
+
+  /// A position nobody looks after, so every screen says it, not only the first. A stop only on its
+  /// way to the broker does not count: every purchase passes through that.
+  var lacksStop: Bool { positions.contains { !isCovered($0) && !awaitsItsStop($0) } }
 
   /// The position to warn about first: of those not looked after, the first with no stop, then
   /// one whose stop is unknown, then one whose stop waits for the broker.
@@ -89,5 +112,13 @@ extension StatusV1 {
   public func coverTitle(_ position: Position) -> String {
     isClosing(position.symbol) ? String(localized: L10n.stateClosing)
       : Board.stopStateTitle(position.stop.state)
+  }
+}
+
+extension StatusResponseV1 {
+  /// A running bot holds a position without a stop: every screen says so in the headline's words.
+  /// false while the bot itself is down, when `Unattended` speaks for its positions.
+  public var stopAlarmEverywhere: Bool {
+    Unattended.make(self) == nil && status?.lacksStop == true
   }
 }

@@ -521,6 +521,36 @@ struct AppModelTests {
     }
   }
 
+  @Test("The alarm above a section: nobody watching comes first, and Overview says a missing stop itself")
+  func screenAlarm() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    let read = { (state: String, stop: String) in
+      let body = try Self.status(botState: state) { status in
+        guard var positions = status["positions"] as? [[String: Any]] else { return }
+        positions[0]["stop"] = (positions[0]["stop"] as? [String: Any] ?? [:]).merging(["state": stop]) { $1 }
+        status["positions"] = positions
+      }
+      RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
+      await model.refreshStatus()
+    }
+    try await read("running", "missing")
+    #expect(model.screenAlarm == nil)
+    model.section = .risk
+    #expect(model.screenAlarm == .missingStop)
+    try await read("running", "verified")
+    #expect(model.screenAlarm == nil)
+    let stopped = Unattended(reason: .stopped, count: 1)
+    try await read("stopped", "missing")
+    #expect(model.screenAlarm == .unattended(stopped))
+    model.section = .overview
+    #expect(model.screenAlarm == nil, "its own panel says it")
+    model.section = .risk
+    try await read("running", "missing")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
+    for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
+    #expect(model.screenAlarm == nil, "the connection banner speaks")
+  }
+
   @Test("A command sent in one layout is answered in the other: a Duo folded meanwhile loses no outcome",
     arguments: [CommandOutcome.done, .refused])
   func outcomeReachesTheOtherLayout(outcome: CommandOutcome) async throws {
