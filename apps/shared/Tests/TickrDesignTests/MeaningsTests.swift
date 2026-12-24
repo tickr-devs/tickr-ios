@@ -71,10 +71,12 @@ import TickrKit
     #expect(Headline(text: "", severity: .alarm).tone == .loss)
   }
 
-  @Test("The gate badge (mockup v109): open green, paused amber, closed grey with a lock")
+  @Test("The gate badge: open green, paused and blocked amber, no new entries and closed grey")
   func gateTones() {
-    #expect([EntryGate.open, .paused, .closed].map(\.tone) == [.profit, .warning, .neutral])
-    #expect([EntryGate.open, .paused, .closed].map(\.symbol) == [nil, nil, Symbols.gateClosed])
+    #expect([EntryGate.open, .waiting, .paused, .blocked, .closed].map(\.tone)
+      == [.profit, .neutral, .warning, .warning, .neutral])
+    #expect([EntryGate.open, .waiting, .paused, .blocked, .closed].map(\.symbol)
+      == [nil, nil, nil, nil, Symbols.gateClosed])
   }
 
   @Test("Verdicts: ENTER and HOLD accent, WATCH info, IGNORE pink, EXIT warning, all text roles")
