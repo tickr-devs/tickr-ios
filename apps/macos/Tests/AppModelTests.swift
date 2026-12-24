@@ -1077,6 +1077,18 @@ struct AppModelTests {
     #expect(chart.rangeChart == joined, "a fresh newest page dropped the pages read before it")
   }
 
+  @Test("On a recorded day a range is the page that ends on that day, never the latest one")
+  func rangeOfARecordedDay() async throws {
+    let past = try Self.rangePage([Self.olderStart], before: Self.newestBefore, nextBefore: Self.olderBefore)
+    RouteProtocol.routes.withLock { $0.olderCharts[Self.newestBefore] = past }
+    let chart = ChartModel()
+    let day = try WireDate("2026-11-15")
+    await chart.loadRange(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays, through: day)
+    #expect(RouteProtocol.routes.withLock { $0.befores } == [Self.newestBefore])
+    let start = try WireTime(Self.olderStart).date
+    #expect(chart.rangeChart?.bars.map(\.start.date) == [start])
+  }
+
   @Test("A read for another symbol, interval or range than the one shown asks nothing and changes nothing")
   func olderPageOfAnotherChart() async throws {
     let chart = try await pagedChart()
