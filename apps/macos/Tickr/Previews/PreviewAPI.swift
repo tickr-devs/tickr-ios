@@ -13,6 +13,9 @@ enum PreviewAPI {
   /// Environment variable that names the status fixture to answer with instead of the running
   /// bot's (`FixtureProtocol.statusFile`), e.g. a stopped bot's.
   static let statusKey = "TICKR_FIXTURES_STATUS"
+  /// Environment variable that opens a second position (`FixtureProtocol.withSecondPosition`), so
+  /// what stands only with two or more, as Close all, shows.
+  static let secondPositionKey = "TICKR_FIXTURES_SECOND_POSITION"
   /// Size of a previewed main-window screen, in points.
   static let windowWidth: CGFloat = 1280
   static let windowHeight: CGFloat = 820
@@ -100,6 +103,8 @@ final class FixtureProtocol: URLProtocol {
   static let tradeWhatIfFile = "trade-whatif-v1.json"
   static let alertsPath = "/alerts"
   static let alertsFile = "alerts-v1.json"
+  static let readinessPath = "/readiness"
+  static let readinessFile = "readiness-v1.json"
   static let configPath = "/config"
   static let configFile = "config-v1.json"
   /// HTTP status codes, version and the JSON content type of an answer.
@@ -108,6 +113,24 @@ final class FixtureProtocol: URLProtocol {
   static let httpVersion = "HTTP/1.1"
   static let contentTypeHeader = "Content-Type"
   static let json = "application/json"
+
+  /// The symbol of the position `withSecondPosition` adds.
+  static let secondSymbol = "MNOP"
+  /// The status document's fields it changes.
+  static let statusField = "status"
+  static let positionsField = "positions"
+  static let symbolField = "symbol"
+  /// The status fixture with its first position twice, the second under `secondSymbol`; unchanged
+  /// when it holds none.
+  static func withSecondPosition(_ data: Data) -> Data {
+    guard var response = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+      var status = response[statusField] as? [String: Any],
+      let positions = status[positionsField] as? [[String: Any]], var second = positions.first else { return data }
+    second[symbolField] = secondSymbol
+    status[positionsField] = positions + [second]
+    response[statusField] = status
+    return (try? JSONSerialization.data(withJSONObject: response)) ?? data
+  }
 
   /// A session whose every request is answered from the fixtures.
   static func session() -> URLSession {
@@ -136,6 +159,7 @@ final class FixtureProtocol: URLProtocol {
     case labReplayPath: return labReplayFile
     case tradeWhatIfPath: return tradeWhatIfFile
     case alertsPath: return alertsFile
+    case readinessPath: return readinessFile
     case configPath: return configFile
     default:
       guard path.hasPrefix(daysPath + "/") else { return nil }
@@ -151,7 +175,10 @@ final class FixtureProtocol: URLProtocol {
       client?.urlProtocol(self, didFailWithError: URLError(.badURL))
       return
     }
-    let data = Self.file(for: url.path()).flatMap { try? Data(contentsOf: Self.folder.appendingPathComponent($0)) }
+    var data = Self.file(for: url.path()).flatMap { try? Data(contentsOf: Self.folder.appendingPathComponent($0)) }
+    if url.path() == Self.statusPath, ProcessInfo.processInfo.environment[PreviewAPI.secondPositionKey] != nil {
+      data = data.map(Self.withSecondPosition)
+    }
     let code = data == nil ? Self.notFound : Self.ok
     if let response = HTTPURLResponse(url: url, statusCode: code, httpVersion: Self.httpVersion,
       headerFields: [Self.contentTypeHeader: Self.json]) {

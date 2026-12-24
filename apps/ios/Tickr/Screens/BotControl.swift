@@ -58,8 +58,8 @@ struct BotControl: ViewModifier {
     .background(Palette.background)
   }
 
-  /// The bot's state, one line on broker stops while no card may sell the positions, Pause (or
-  /// Resume) and Stop the bot, then Cancel.
+  /// The bot's state, one line on broker stops where no card says it, Pause (or Resume) and Stop
+  /// the bot, then Cancel.
   @ViewBuilder private var controls: some View {
     HStack(spacing: Tokens.Space.s) {
       StateGlyph(stateSymbol, tone: stateTone, label: title, live: model.status?.botState == .running,
@@ -68,7 +68,7 @@ struct BotControl: ViewModifier {
         .font(Tokens.Typography.headline)
         .foregroundStyle(Palette.textPrimary)
     }
-    if model.botCards.keepsStops(open: model.status?.positions.count ?? 0) {
+    if model.botCards.keepsStops {
       Label { Text(L10n.Control.stopsStay) } icon: { Image(systemName: StopState.levelSymbol) }
         .font(Tokens.Typography.footnote)
         .foregroundStyle(Palette.textTertiary)
@@ -88,8 +88,18 @@ struct BotControl: ViewModifier {
       case .start: StartBotCard()
       case .stop: StopBotCard(press: pressStop)
       case .entriesAndStop:
-        if model.status != nil { EntriesCard() }
-        StopBotCard(press: pressStop)
+        if model.entriesCommand == .entryStop(on: true), model.status?.positions.isEmpty == true {
+          // With none open both leave the stops at the broker: one line says it for both.
+          SharedLineCards(CommandCardText.stopLine) {
+            VStack(spacing: Tokens.Space.s) {
+              EntriesCard()
+              StopBotCard(press: pressStop)
+            }
+          }
+        } else {
+          if model.status != nil { EntriesCard() }
+          StopBotCard(press: pressStop)
+        }
       case .none: EmptyView()
       }
       LeftNotes(besides: model.shownPresses)
@@ -119,20 +129,28 @@ struct BotControl: ViewModifier {
 
   private var stateSymbol: String {
     guard let status = model.status else { return Self.unknownSymbol }
-    if status.entryStop { return Symbols.pause }
+    switch status.entriesHold {
+    case .paused: return Symbols.pause
+    case .stopsRefused: return EntriesGlyph.entriesBlockedSymbol
+    case nil: break
+    }
     return status.botState == .running ? Self.resumeSymbol : Self.stoppedSymbol
   }
 
   private var stateTone: Tone {
     guard let status = model.status else { return .neutral }
-    if status.entryStop { return .warning }
+    if status.entriesHold != nil { return .warning }
     return status.botState == .running ? .accent : .neutral
   }
 
   private var title: LocalizedStringResource {
     guard let status = model.status else { return L10n.Control.unknown }
     let state = String(localized: status.botState.title)
-    return status.entryStop ? L10n.Control.statePaused(state) : L10n.Control.state(state)
+    return switch status.entriesHold {
+    case .paused: L10n.Control.statePaused(state)
+    case .stopsRefused: L10n.Control.stateBlocked(state)
+    case nil: L10n.Control.state(state)
+    }
   }
 
   /// The commands this sheet sends that it closes after, once done; a close-and-stop keeps it
@@ -188,18 +206,28 @@ struct BotControl: ViewModifier {
 }
 
 extension CommandDesk.Cards {
-  /// Whether broker stops stay in place whatever these cards do: with positions open, Stop the bot
-  /// also offers to sell them.
-  func keepsStops(open positions: Int) -> Bool { positions == 0 || self == .start || self == .none }
+  /// Whether broker stops stay in place whatever these cards do. Stop the bot says itself what
+  /// becomes of the positions, and with some open it also offers to sell them.
+  var keepsStops: Bool { self == .start || self == .none }
 }
 
 extension AppModel {
-  /// The entries card's command: Pause while entries run, Resume while they are paused; the one
-  /// just pressed stays until its card showed done.
+  /// The entries card's command: Pause while entries run, Resume while they are paused or the bot
+  /// stopped buying after refused stops; the one just pressed stays until its card showed done.
   var entriesCommand: OperatorCommand {
     for on in [true, false] where phase(.entryStop(on: on)) != .ready { return .entryStop(on: on) }
-    return .entryStop(on: status?.entryStop != true)
+    return Self.entriesCommand(status)
   }
+
+  /// Why no command can be sent now; nil while one can, or for the moment another is being sent.
+  var linkRest: CommandRest? {
+    CommandRest.link(response, failed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
+
+  /// The same for the commands a stopping bot no longer takes.
+  var commandRest: CommandRest? { linkRest ?? (stopCard.phase == .loading ? .stopping : nil) }
+
+  static func entriesCommand(_ status: StatusV1?) -> OperatorCommand { .entryStop(on: status?.entriesHold == nil) }
 
   /// The presses of `botCards`.
   var shownPresses: [CommandPress] { botCards.presses(entries: entriesCommand, stop: stopCard.press) }
@@ -224,18 +252,19 @@ struct EntriesCard: View {
     let pausing = command == .entryStop(on: true)
     let phase = model.phase(command)
     let asks = BotControl.needsOwner(command, live: model.tradesLive)
-    let line = pausing ? CommandCardText.pauseLine : CommandCardText.resumeLine
+    let resume = model.status?.resumeLine ?? String(localized: CommandCardText.resumeLine)
+    let line = pausing ? String(localized: CommandCardText.pauseLine) : resume
     FollowedCard(.command(command)) {
       ActionCard(Text(pausing ? CommandCardText.pauseTitle : CommandCardText.resumeTitle),
         done: Text(pausing ? CommandCardText.pauseDone : CommandCardText.resumeDone),
-        consequence: Text(asks ? CommandCardText.thenBiometry(String(localized: line), Biometrics.name) : line),
+        consequence: asks ? Text(CommandCardText.thenBiometry(line, Biometrics.name)) : Text(line),
         symbol: pausing ? Symbols.pause : BotControl.resumeSymbol, tone: pausing ? .warning : .accent,
         press: pausing ? .tap : .hold(seconds: Tokens.Hold.startSeconds), phase: phase,
         busy: Text(command.inFlightTitle), busyLine: Text(model.desk.line(.command(command)))) {
         Task { await BotControl.send(command, model: model) }
       }
       // A bot told to stop takes no other command.
-      .disabled(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready))
+      .commandOff(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready), model.commandRest)
       .accessibilityIdentifier(AccessibilityID.entriesCard)
     }
     // Pause turns into Resume (and back) at once: a crossfade laid the two cards over each other
@@ -260,7 +289,7 @@ struct StopBotCard: View {
         symbol: BotControl.stopSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.stopSeconds), phase: card.phase, doneLine: Text(CommandCardText.stopDoneLine),
         busy: Text(card.press.busyTitle), busyLine: Text(card.line), action: press)
-        .disabled(card.phase == .ready && !model.canCommand)
+        .commandOff(card.phase == .ready && !model.canCommand, model.linkRest)
         .accessibilityIdentifier(AccessibilityID.botControlStop)
     }
   }

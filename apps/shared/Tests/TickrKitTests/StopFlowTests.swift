@@ -26,6 +26,8 @@ import Testing
   func leaveOpenCounts() {
     #expect(String(localized: StopText.leaveOpenDetail(1)).hasSuffix("protects the position"))
     #expect(String(localized: StopText.leaveOpenDetail(2)).hasSuffix("protects the positions"))
+    #expect(StopText.leaveOpen(1).key == "kit.stop.leaveOpenOne")
+    #expect(StopText.leaveOpen(2).key == "kit.stop.leaveOpen")
   }
 
   @Test("Stop the bot says that it asks next while positions are open, by their number")
@@ -129,6 +131,6 @@ import Testing
     }
     let panel = try #require(StoppedPositions.make(status))
     #expect(panel.readAt == nil)
-    #expect(panel.note.key == StopText.lastKnownUnknown.key)
+    #expect(panel.note?.key == StopText.lastKnownUnknownOne.key)
   }
 }

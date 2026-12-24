@@ -21,7 +21,7 @@ extension GateReason {
     case .credentialStateUnreadable: [ReasonSentence(L10n.gateReasonCredentialStateUnreadable, [])]
     case .credentialStateMalformed: [ReasonSentence(L10n.gateReasonCredentialStateMalformed, [])]
     case .credentialStateOtherEnvironment: [ReasonSentence(L10n.gateReasonCredentialStateOtherEnvironment, [])]
-    case .credentialsChanging: [ReasonSentence(L10n.gateReasonCredentialsChanging, [.change])]
+    case .credentialsChanging: [ReasonSentence(L10n.gateReasonCredentialsChanging, [])]
     case .noBrokerKey: [ReasonSentence(L10n.gateReasonNoBrokerKey, [])]
     case .generationVariableMissing: [ReasonSentence(L10n.gateReasonGenerationVariableMissing, [.variable])]
     case .restartPending: [ReasonSentence(L10n.gateReasonRestartPending, [.generation])]
@@ -153,7 +153,7 @@ extension RefusalReason {
     case .notionalOverCap: [ReasonSentence(L10n.refusalReasonNotionalOverCap, [.notional, .cap])]
     case .plannedLossOverLimit: [ReasonSentence(L10n.refusalReasonPlannedLossOverLimit, [.plannedLoss, .limit])]
     case .dailyCeiling: [
-      ReasonSentence(L10n.refusalReasonDailyCeiling, [.room, .minRoom, .ceiling, .realized, .reserved]),
+      ReasonSentence(L10n.refusalReasonDailyCeiling, [.room, .minRoom]),
       ReasonSentence(L10n.refusalReasonDailyCeilingTotal, [.realized, .reserved, .new, .total, .ceiling]),
     ]
     case .weeklyCeiling: [ReasonSentence(L10n.refusalReasonWeeklyCeiling, [.realized, .reserved, .new, .total, .ceiling])]

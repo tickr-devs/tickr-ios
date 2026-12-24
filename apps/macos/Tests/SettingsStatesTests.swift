@@ -35,11 +35,11 @@ struct SettingsStatesTests {
 
   @Test("The bot's line says reconnecting while the app is at it by itself, as the status line does")
   func linkWords() {
-    #expect(GeneralSettings.words(.connected).tone == .profit)
-    #expect(GeneralSettings.words(.connecting).tone == .neutral)
-    let reconnecting = GeneralSettings.words(.reconnecting)
+    #expect(StatusSettings.words(.connected).tone == .profit)
+    #expect(StatusSettings.words(.connecting).tone == .neutral)
+    let reconnecting = StatusSettings.words(.reconnecting)
     #expect(reconnecting.text.key == "kit.connection.status.reconnecting" && reconnecting.tone == .warning)
-    let lost = GeneralSettings.words(.unreachable)
+    let lost = StatusSettings.words(.unreachable)
     #expect(lost.text.key == L10n.Settings.notReachable.key && lost.tone == .loss)
   }
 
@@ -47,6 +47,9 @@ struct SettingsStatesTests {
   func newEntries() throws {
     #expect(NewEntries.of(try status { _ in }, stands: true) == .allowed)
     #expect(NewEntries.of(try status { $0["entry_stop"] = true }, stands: true) == .paused)
+    let refused = try status { $0["fences"] = [Self.stopsRefused] }
+    #expect(NewEntries.of(refused, stands: true) == .blocked)
+    #expect(BotPill.title(refused) == String(localized: L10n.Common.entriesBlocked))
     let closed = try status { object in
       var gate = object["trading_gate"] as? [String: Any] ?? [:]
       gate["open"] = false
@@ -71,9 +74,25 @@ struct SettingsStatesTests {
     #expect(RiskEntryGate(nil, stands: false, rests: false) == .unknown)
     // What needs the operator holds until a status says otherwise.
     for stands in [true, false] {
-      #expect(RiskEntryGate(try status { $0["entry_stop"] = true }, stands: stands, rests: false) == .blocked)
+      #expect(RiskEntryGate(try status { $0["entry_stop"] = true }, stands: stands, rests: false) == .paused)
       #expect(RiskEntryGate(try status { $0["bot_state"] = "stopped" }, stands: stands, rests: false) == .blocked)
     }
+  }
+
+  @Test("A pause is said as one, calm words in amber; a stopped bot or a closed gate still comes before it")
+  func entryGatePaused() throws {
+    let stopped = try status { $0["entry_stop"] = true; $0["bot_state"] = "stopped" }
+    let closed = try status { object in
+      var gate = object["trading_gate"] as? [String: Any] ?? [:]
+      gate["open"] = false
+      object["trading_gate"] = gate
+      object["entry_stop"] = true
+    }
+    #expect(RiskEntryGate(stopped, stands: true, rests: false) == .blocked)
+    #expect(RiskEntryGate(closed, stands: true, rests: false) == .blocked)
+    #expect(RiskEntryGate.paused.tone == .warning)
+    #expect(String(localized: RiskEntryGate.paused.entriesTitle) == String(localized: L10n.Risk.entriesPaused))
+    #expect(String(localized: RiskEntryGate.paused.entriesTitle) != String(localized: L10n.Risk.entriesBlocked))
   }
 
   @Test("The broker check: a match counts only while both reads are of now, a mismatch until a read says otherwise")
@@ -83,6 +102,18 @@ struct SettingsStatesTests {
     #expect(BrokerVerdict(matches: false, stands: true) == .mismatch)
     #expect(BrokerVerdict(matches: false, stands: false) == .mismatch)
   }
+
+  @Test("Resume entries is offered while they are paused or stopped after refused stops, else Pause")
+  func pauseOrResume() throws {
+    #expect(AppModel.pauseAction(try status { $0["fences"] = [Self.stopsRefused] }) == .resumeEntries)
+    #expect(AppModel.pauseAction(try status { $0["entry_stop"] = true }) == .resumeEntries)
+    #expect(AppModel.pauseAction(try status { _ in }) == .pauseEntries)
+    #expect(AppModel.pauseAction(nil) == .pauseEntries)
+  }
+
+  /// The bot's own stop after the broker refused the stops of three trades in a row.
+  private static let stopsRefused: [String: Any] = ["kind": "stops-refused", "since": "2026-11-16T15:00:00.123Z",
+    "text": "3 in a row", "code": "stops_refused", "params": ["broker": "Some Broker", "trades": "3"]]
 
   /// The passing morning check of `system-v1.json`, changed by `edit`.
   private func morningCheck(_ edit: (inout [String: Any]) -> Void) throws -> MorningCheckV1 {
@@ -104,6 +135,14 @@ struct SettingsStatesTests {
   private func json(_ name: String) throws -> [String: Any] {
     try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixturesDir.appendingPathComponent(name)))
       as? [String: Any])
+  }
+
+  @Test("Every Settings page has a row in the list, or opens from one that has")
+  func everyPageIsReachable() {
+    #expect(Set(SettingsTab.rows).count == SettingsTab.rows.count)
+    for tab in SettingsTab.allCases {
+      #expect(SettingsTab.rows.contains(tab.parent ?? tab), "\(tab)")
+    }
   }
 }
 

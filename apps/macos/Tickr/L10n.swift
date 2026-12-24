@@ -94,13 +94,16 @@ enum L10n {
       LocalizedStringResource("common.noPosition", defaultValue: "no position", bundle: L10n.bundle)
     }
     static func fences(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("common.fences", defaultValue: "\(count) fences", bundle: L10n.bundle)
+      LocalizedStringResource("common.fences", defaultValue: "\(count) blocks", bundle: L10n.bundle)
     }
     static func countOf(_ count: Int, _ limit: Int) -> LocalizedStringResource {
       LocalizedStringResource("common.countOf", defaultValue: "\(count) of \(limit)", bundle: L10n.bundle)
     }
     static var entriesPaused: LocalizedStringResource {
       LocalizedStringResource("common.entriesPaused", defaultValue: "entries paused", bundle: L10n.bundle)
+    }
+    static var entriesBlocked: LocalizedStringResource {
+      LocalizedStringResource("common.entriesBlocked", defaultValue: "entries blocked", bundle: L10n.bundle)
     }
     static var strategy: LocalizedStringResource {
       LocalizedStringResource("common.strategy", defaultValue: "Strategy", bundle: L10n.bundle)
@@ -177,17 +180,6 @@ enum L10n {
     }
   }
 
-  enum Planned {
-    static var backlog: LocalizedStringResource {
-      LocalizedStringResource("planned.backlog", defaultValue: "BACKLOG", bundle: L10n.bundle)
-    }
-    static var backlogHelp: LocalizedStringResource {
-      LocalizedStringResource("planned.backlogHelp",
-        defaultValue: "Planned, not built yet (docs/backlog.md).",
-        bundle: L10n.bundle)
-    }
-  }
-
   enum Bot {
     /// A command confirmation's message with where the command goes: the real bot.
     static func confirmToBot(_ explanation: String) -> LocalizedStringResource {
@@ -237,6 +229,11 @@ enum L10n {
       LocalizedStringResource("bot.flattenExplanation",
         defaultValue: "The bot cancels the stop, reads the held quantity again and sells it through the normal exit.",
         bundle: L10n.bundle)
+    }
+    /// The same where no stop stands at the broker.
+    static var flattenExplanationNoStop: LocalizedStringResource {
+      LocalizedStringResource("bot.flattenExplanationNoStop",
+        defaultValue: "The bot reads the held quantity again and sells it through the normal exit.", bundle: L10n.bundle)
     }
     /// What Close all does (the API's emergency command), in its confirmation and its hint.
     static var closeAllExplanation: LocalizedStringResource {
@@ -336,7 +333,7 @@ enum L10n {
       LocalizedStringResource("section.trades", defaultValue: "Trades & days", bundle: L10n.bundle)
     }
     static var risk: LocalizedStringResource {
-      LocalizedStringResource("section.risk", defaultValue: "Risk & account", bundle: L10n.bundle)
+      LocalizedStringResource("section.risk", defaultValue: "Risk & balance", bundle: L10n.bundle)
     }
     static var lab: LocalizedStringResource {
       LocalizedStringResource("section.lab", defaultValue: "Model lab", bundle: L10n.bundle)
@@ -356,6 +353,9 @@ enum L10n {
     static func statePaused(_ state: String) -> LocalizedStringResource {
       LocalizedStringResource("root.statePaused", defaultValue: "\(state) · entries paused", bundle: L10n.bundle)
     }
+    static func stateBlocked(_ state: String) -> LocalizedStringResource {
+      LocalizedStringResource("root.stateBlocked", defaultValue: "\(state) · entries blocked", bundle: L10n.bundle)
+    }
     /// The bot card's time since the bot started ("running for 15h 54m").
     static func uptime(_ duration: String) -> LocalizedStringResource {
       LocalizedStringResource("root.uptime", defaultValue: "running for \(duration)", bundle: L10n.bundle)
@@ -363,6 +363,23 @@ enum L10n {
     /// The bot card's run: the start of the run's id ("run f17747de").
     static func run(_ id: String) -> LocalizedStringResource {
       LocalizedStringResource("root.run", defaultValue: "run \(id)", bundle: L10n.bundle)
+    }
+  }
+
+  /// The sidebar's account and its page in Settings.
+  enum Account {
+    static var title: LocalizedStringResource {
+      LocalizedStringResource("account.title", defaultValue: "Account", bundle: L10n.bundle)
+    }
+    static var broker: LocalizedStringResource {
+      LocalizedStringResource("account.broker", defaultValue: "Broker", bundle: L10n.bundle)
+    }
+    /// The bot's broker key lists more than one account and none is chosen.
+    static var chooseBroker: LocalizedStringResource {
+      LocalizedStringResource("account.chooseBroker", defaultValue: "Choose the account to trade", bundle: L10n.bundle)
+    }
+    static var signingOut: LocalizedStringResource {
+      LocalizedStringResource("account.signingOut", defaultValue: "Signing out…", bundle: L10n.bundle)
     }
   }
 
@@ -463,23 +480,15 @@ enum L10n {
       // swiftlint:disable:next line_length
       LocalizedStringResource("flow.stageDetailsHint", defaultValue: "Shows every symbol at this stage today", bundle: L10n.bundle)
     }
-    /// Pipeline stage: a fresh quote and the strategy's spread rule.
-    static var quote: LocalizedStringResource {
-      LocalizedStringResource("flow.quote", defaultValue: "Quote", bundle: L10n.bundle)
-    }
-    /// Pipeline stage: minute bars and the strategy's dollar volume rule.
-    static var bars: LocalizedStringResource {
-      LocalizedStringResource("flow.bars", defaultValue: "Bars", bundle: L10n.bundle)
-    }
     static var title: LocalizedStringResource {
       LocalizedStringResource("flow.title",
-        defaultValue: "Live flow · screeners → strategy → risk → order → broker stop",
+        defaultValue: "Live flow · found → model → risk → bought → protected",
         bundle: L10n.bundle)
     }
     /// The flow card's title on a recorded day: nothing on it is live.
     static var titleRecorded: LocalizedStringResource {
       LocalizedStringResource("flow.titleRecorded",
-        defaultValue: "Flow · screeners → strategy → risk → order → broker stop",
+        defaultValue: "Flow · found → model → risk → bought → protected",
         bundle: L10n.bundle)
     }
     static var recorded: LocalizedStringResource {
@@ -490,21 +499,6 @@ enum L10n {
     }
     static var nothingYet: LocalizedStringResource {
       LocalizedStringResource("flow.nothingYet", defaultValue: "nothing recorded yet today", bundle: L10n.bundle)
-    }
-    static var screeners: LocalizedStringResource {
-      LocalizedStringResource("flow.screeners", defaultValue: "Screeners", bundle: L10n.bundle)
-    }
-    static var universe: LocalizedStringResource {
-      LocalizedStringResource("flow.universe", defaultValue: "Universe", bundle: L10n.bundle)
-    }
-    static var order: LocalizedStringResource {
-      LocalizedStringResource("flow.order", defaultValue: "Order", bundle: L10n.bundle)
-    }
-    static var brokerStop: LocalizedStringResource {
-      LocalizedStringResource("flow.brokerStop", defaultValue: "Broker stop", bundle: L10n.bundle)
-    }
-    static var reconcile: LocalizedStringResource {
-      LocalizedStringResource("flow.reconcile", defaultValue: "Reconcile", bundle: L10n.bundle)
     }
     static var entriesAllowed: LocalizedStringResource {
       LocalizedStringResource("flow.entriesAllowed", defaultValue: "entries allowed", bundle: L10n.bundle)
@@ -637,7 +631,7 @@ enum L10n {
       LocalizedStringResource("safety.reconciliation", defaultValue: "Broker matches our records", bundle: L10n.bundle)
     }
     static var noFences: LocalizedStringResource {
-      LocalizedStringResource("safety.noFences", defaultValue: "no fences", bundle: L10n.bundle)
+      LocalizedStringResource("safety.noFences", defaultValue: "no blocks", bundle: L10n.bundle)
     }
     static var quoteStream: LocalizedStringResource {
       LocalizedStringResource("safety.quoteStream", defaultValue: "Live prices", bundle: L10n.bundle)
@@ -679,7 +673,7 @@ enum L10n {
       LocalizedStringResource("riskRoom.details", defaultValue: "Details", bundle: L10n.bundle)
     }
     static var netResult: LocalizedStringResource {
-      LocalizedStringResource("riskRoom.netResult", defaultValue: "net day result", bundle: L10n.bundle)
+      LocalizedStringResource("riskRoom.netResult", defaultValue: "day result", bundle: L10n.bundle)
     }
     static var recordsAgree: LocalizedStringResource {
       LocalizedStringResource("riskRoom.recordsAgree", defaultValue: "records agree", bundle: L10n.bundle)
@@ -759,31 +753,35 @@ enum L10n {
     static var serviceFlat: LocalizedStringResource {
       LocalizedStringResource("settings.serviceFlat", defaultValue: "flat, nothing open", bundle: L10n.bundle)
     }
-    static var startBotHint: LocalizedStringResource {
-      LocalizedStringResource("settings.startBotHint",
-        defaultValue: "Runs the morning check, then starts the bot",
-        bundle: L10n.bundle)
-    }
-    static var stopBotAction: LocalizedStringResource {
-      LocalizedStringResource("settings.stopBotAction", defaultValue: "Stop bot", bundle: L10n.bundle)
-    }
     static var startBotAction: LocalizedStringResource {
       LocalizedStringResource("settings.startBotAction", defaultValue: "Start bot", bundle: L10n.bundle)
     }
-    static var general: LocalizedStringResource {
-      LocalizedStringResource("settings.general", defaultValue: "General", bundle: L10n.bundle)
+    static var status: LocalizedStringResource {
+      LocalizedStringResource("settings.status", defaultValue: "Status and control", bundle: L10n.bundle)
     }
-    static var trading: LocalizedStringResource {
-      LocalizedStringResource("settings.trading", defaultValue: "Trading", bundle: L10n.bundle)
+    static var rules: LocalizedStringResource {
+      LocalizedStringResource("settings.rules", defaultValue: "Trading rules", bundle: L10n.bundle)
+    }
+    static var mode: LocalizedStringResource {
+      LocalizedStringResource("settings.mode", defaultValue: "Trading mode", bundle: L10n.bundle)
+    }
+    static var historyBackups: LocalizedStringResource {
+      LocalizedStringResource("settings.historyBackups", defaultValue: "History and backups", bundle: L10n.bundle)
+    }
+    static var look: LocalizedStringResource {
+      LocalizedStringResource("settings.look", defaultValue: "Look and menu bar", bundle: L10n.bundle)
+    }
+    static var thisApp: LocalizedStringResource {
+      LocalizedStringResource("settings.thisApp", defaultValue: "This app", bundle: L10n.bundle)
+    }
+    static var about: LocalizedStringResource {
+      LocalizedStringResource("settings.about", defaultValue: "About", bundle: L10n.bundle)
     }
     static var notifications: LocalizedStringResource {
       LocalizedStringResource("settings.notifications", defaultValue: "Notifications", bundle: L10n.bundle)
     }
     static var environment: LocalizedStringResource {
       LocalizedStringResource("settings.environment", defaultValue: "Environment", bundle: L10n.bundle)
-    }
-    static var storage: LocalizedStringResource {
-      LocalizedStringResource("settings.storage", defaultValue: "Storage", bundle: L10n.bundle)
     }
     static var advanced: LocalizedStringResource {
       LocalizedStringResource("settings.advanced", defaultValue: "Advanced", bundle: L10n.bundle)
@@ -796,7 +794,7 @@ enum L10n {
     static var notReachable: LocalizedStringResource {
       LocalizedStringResource("settings.notReachable", defaultValue: "Not reachable", bundle: L10n.bundle)
     }
-    /// Settings › Connection: the bot answers.
+    /// Settings › Status and control: the bot answers.
     static var linkConnected: LocalizedStringResource {
       LocalizedStringResource("settings.linkConnected", defaultValue: "Connected", bundle: L10n.bundle)
     }
@@ -847,7 +845,7 @@ enum L10n {
       LocalizedStringResource("settings.lastEntry", defaultValue: "Last entry", bundle: L10n.bundle)
     }
     static var flatten: LocalizedStringResource {
-      LocalizedStringResource("settings.flatten", defaultValue: "Close all positions", bundle: L10n.bundle)
+      LocalizedStringResource("settings.flatten", defaultValue: "Bot sells everything", bundle: L10n.bundle)
     }
     static var halfDays: LocalizedStringResource {
       LocalizedStringResource("settings.halfDays", defaultValue: "Half days", bundle: L10n.bundle)
@@ -928,6 +926,10 @@ enum L10n {
       LocalizedStringResource("settings.environmentFixed",
         defaultValue: "The app shows the environment the bot trades in.",
         bundle: L10n.bundle)
+    }
+    /// The card with the trading gate and new entries.
+    static var rightNow: LocalizedStringResource {
+      LocalizedStringResource("settings.rightNow", defaultValue: "Right now", bundle: L10n.bundle)
     }
     static var recordedDays: LocalizedStringResource {
       LocalizedStringResource("settings.recordedDays", defaultValue: "Recorded days", bundle: L10n.bundle)
@@ -1030,6 +1032,9 @@ enum L10n {
     static var entriesPaused: LocalizedStringResource {
       LocalizedStringResource("settings.entriesPaused", defaultValue: "paused", bundle: L10n.bundle)
     }
+    static var entriesBlocked: LocalizedStringResource {
+      LocalizedStringResource("settings.entriesBlocked", defaultValue: "blocked", bundle: L10n.bundle)
+    }
     static var entriesOff: LocalizedStringResource {
       LocalizedStringResource("settings.entriesOff", defaultValue: "off", bundle: L10n.bundle)
     }
@@ -1059,7 +1064,7 @@ enum L10n {
     }
   }
 
-  // MARK: Screens: Chart, Trades & days, Risk & account, Lab
+  // MARK: Screens: Chart, Trades & days, Risk & balance, Lab
   enum Chart {
     /// Label of the chart's symbol picker.
     static var symbol: LocalizedStringResource {
@@ -1584,7 +1589,8 @@ enum L10n {
     }
     /// Decisions inspector over a range beyond one day.
     static var decisionsDayOnly: LocalizedStringResource {
-      LocalizedStringResource("chart.decisionsDayOnly", defaultValue: "Decisions are recorded per day. Choose Day to see them.",
+      LocalizedStringResource("chart.decisionsDayOnly",
+        defaultValue: "Decisions are shown on the minute chart. Choose a minutes period to see them.",
         bundle: L10n.bundle)
     }
     /// Why the decisions read failed.
@@ -1639,9 +1645,10 @@ enum L10n {
         defaultValue: "No bars were recorded on this day, so the Chart has nothing to show.",
         bundle: L10n.bundle)
     }
-    /// Stat card: the day's result after the broker's fees (before them while fees are unread).
+    /// Stat card: what the day's closed trades made, after the broker's fees once read; an open
+    /// position is not in it.
     static var resultGross: LocalizedStringResource {
-      LocalizedStringResource("trades.resultGross", defaultValue: "Result", bundle: L10n.bundle)
+      LocalizedStringResource("trades.resultGross", defaultValue: "Closed trades", bundle: L10n.bundle)
     }
     /// Stat card: number of trades.
     static var trades: LocalizedStringResource {
@@ -2035,6 +2042,11 @@ enum L10n {
     static func openLine(_ quantity: String, _ entry: String, _ stop: String) -> LocalizedStringResource {
       LocalizedStringResource("trades.openLine", defaultValue: "\(quantity) @ \(entry) · stop \(stop)", bundle: L10n.bundle)
     }
+    /// The same while the position has no stop price; the state says what is with its stop:
+    /// "10 @ 12.34 · No stop".
+    static func openLineNoPrice(_ quantity: String, _ entry: String, _ state: String) -> LocalizedStringResource {
+      LocalizedStringResource("trades.openLineNoPrice", defaultValue: "\(quantity) @ \(entry) · \(state)", bundle: L10n.bundle)
+    }
     /// The selected trade's line that opens the rest of its figures.
     static var details: LocalizedStringResource {
       LocalizedStringResource("trades.details", defaultValue: "Details", bundle: L10n.bundle)
@@ -2183,7 +2195,7 @@ enum L10n {
     static var roomLeft: LocalizedStringResource {
       LocalizedStringResource("risk.roomLeft", defaultValue: "room left today", bundle: L10n.bundle)
     }
-    /// Today's net result.
+    /// Today's result, the open positions included.
     static var resultToday: LocalizedStringResource {
       LocalizedStringResource("risk.resultToday", defaultValue: "Day result", bundle: L10n.bundle)
     }
@@ -2269,7 +2281,7 @@ enum L10n {
     }
     /// Flatten time.
     static var flatten: LocalizedStringResource {
-      LocalizedStringResource("risk.flatten", defaultValue: "Close all", bundle: L10n.bundle)
+      LocalizedStringResource("risk.flatten", defaultValue: "Bot sells everything", bundle: L10n.bundle)
     }
     /// Half-day handling.
     static var halfDays: LocalizedStringResource {
@@ -2382,6 +2394,10 @@ enum L10n {
     static var entriesWaiting: LocalizedStringResource {
       LocalizedStringResource("risk.entriesWaiting", defaultValue: "No new entries", bundle: L10n.bundle)
     }
+    /// Loss card pill: the operator paused new entries.
+    static var entriesPaused: LocalizedStringResource {
+      LocalizedStringResource("risk.entriesPaused", defaultValue: "Entries paused", bundle: L10n.bundle)
+    }
     /// Loss card pill: entries are blocked for a reason to look at.
     static var entriesBlocked: LocalizedStringResource {
       LocalizedStringResource("risk.entriesBlocked", defaultValue: "Entries blocked", bundle: L10n.bundle)
@@ -2414,9 +2430,9 @@ enum L10n {
     static var fenceBrokerReads: LocalizedStringResource {
       LocalizedStringResource("risk.fenceBrokerReads", defaultValue: "Broker reads", bundle: L10n.bundle)
     }
-    /// Fence group: the session closed, shutdown or the operator stop.
+    /// Fence group: the market is closed, a position held outside the sessions, the bot shutting down.
     static var fenceSession: LocalizedStringResource {
-      LocalizedStringResource("risk.fenceSession", defaultValue: "Session and operator stop", bundle: L10n.bundle)
+      LocalizedStringResource("risk.fenceSession", defaultValue: "Session and shutdown", bundle: L10n.bundle)
     }
     /// A fence group with an active fence.
     static var fenceActive: LocalizedStringResource {
@@ -2452,39 +2468,17 @@ enum L10n {
         defaultValue: "Next read unknown: jobs unavailable",
         bundle: L10n.bundle)
     }
-    /// Planned card: broker calls per route.
-    static var budget: LocalizedStringResource {
-      LocalizedStringResource("risk.budget", defaultValue: "Request budget · per route", bundle: L10n.bundle)
-    }
-    /// Planned card: what the request budget will show.
-    static var budgetNote: LocalizedStringResource {
-      LocalizedStringResource("risk.budgetNote",
-        // swiftlint:disable:next line_length
-        defaultValue: "Calls per broker route in the last minute, and the entry and stop budget kept before every order. Hitting the budget will be shown, never a silent cut.",
-        bundle: L10n.bundle)
-    }
-    /// Planned card: quote freshness per symbol.
-    static var stream: LocalizedStringResource {
-      LocalizedStringResource("risk.stream", defaultValue: "Quote stream · per symbol", bundle: L10n.bundle)
-    }
-    /// Planned card: what the quote stream card will show.
-    static var streamNote: LocalizedStringResource {
-      LocalizedStringResource("risk.streamNote",
-        // swiftlint:disable:next line_length
-        defaultValue: "Fresh, quiet or lost quotes for every watched symbol, and the quote latency from the provider. Today the app shows one stream state and the quote age.",
-        bundle: L10n.bundle)
-    }
-    /// Planned card chip: the bot does not serve this yet.
-    static var notServed: LocalizedStringResource {
-      LocalizedStringResource("risk.notServed", defaultValue: "Not in /status yet", bundle: L10n.bundle)
-    }
     /// Loss card pill while the bot status is unknown.
     static var entriesUnknown: LocalizedStringResource {
       LocalizedStringResource("risk.entriesUnknown", defaultValue: "Status unknown", bundle: L10n.bundle)
     }
-    /// Fence row: the operator stopped new entries.
+    /// Fence row: the watchdog started the bot, and entries wait for the operator to clear it.
+    static var fenceWatchdog: LocalizedStringResource {
+      LocalizedStringResource("risk.fenceWatchdog", defaultValue: "Watchdog start", bundle: L10n.bundle)
+    }
+    /// Fence row: the operator paused new entries.
     static var fenceOperator: LocalizedStringResource {
-      LocalizedStringResource("risk.fenceOperator", defaultValue: "Operator entry stop", bundle: L10n.bundle)
+      LocalizedStringResource("risk.fenceOperator", defaultValue: "Your pause", bundle: L10n.bundle)
     }
     /// Where the limits come from.
     static var limitsSource: LocalizedStringResource {

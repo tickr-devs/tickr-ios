@@ -13,6 +13,18 @@ public enum CommandCardText {
   public static func pausedLine(_ state: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.pausedLine", defaultValue: "\(state) · new entries paused", bundle: L10n.bundle)
   }
+  /// The same line while the bot itself stopped buying ("1 open · new entries blocked").
+  public static func blockedLine(_ state: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.blockedLine", defaultValue: "\(state) · new entries blocked", bundle: L10n.bundle)
+  }
+  /// Settings' Bot line: `state`, and what holds new entries.
+  public static func heldLine(_ state: LocalizedStringResource, _ hold: EntriesHold?) -> LocalizedStringResource {
+    switch hold {
+    case nil: state
+    case .paused: pausedLine(String(localized: state))
+    case .stopsRefused: blockedLine(String(localized: state))
+    }
+  }
   public static var pauseDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.pauseDone", defaultValue: "Entries paused", bundle: L10n.bundle)
   }
@@ -72,9 +84,13 @@ public enum CommandCardText {
   public static func closeDone(_ symbol: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.closeDone", defaultValue: "\(symbol) closed", bundle: L10n.bundle)
   }
-  public static func closeLine(_ quantity: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.card.closeLine",
-      defaultValue: "Sells \(quantity) shares at market · stop cancelled first", bundle: L10n.bundle)
+  /// The stop is named only where the close cancels one (`StopState.isAtBroker`).
+  public static func closeLine(_ quantity: String, stop: StopState?) -> LocalizedStringResource {
+    stop?.isAtBroker == true
+      ? LocalizedStringResource("kit.card.closeLine",
+        defaultValue: "Sells \(quantity) shares at market · stop cancelled first", bundle: L10n.bundle)
+      : LocalizedStringResource("kit.card.closeLineNoStop", defaultValue: "Sells \(quantity) shares at market",
+        bundle: L10n.bundle)
   }
   /// Under "ABCD closed".
   public static var closeDoneLine: LocalizedStringResource {
@@ -82,6 +98,10 @@ public enum CommandCardText {
   }
   public static func closeAllTitle(_ count: Int) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.closeAllTitle", defaultValue: "Close all \(count) positions", bundle: L10n.bundle)
+  }
+  /// The same on its small button in the positions' header.
+  public static var closeAllShort: LocalizedStringResource {
+    LocalizedStringResource("kit.card.closeAllShort", defaultValue: "Close all", bundle: L10n.bundle)
   }
   public static var closeAllDone: LocalizedStringResource {
     LocalizedStringResource("kit.card.allClosed", defaultValue: "Positions closed", bundle: L10n.bundle)

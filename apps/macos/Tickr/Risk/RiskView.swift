@@ -2,29 +2,28 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Risk & account, as the design's board (MacRisk v134): three columns of cards. The room left of
-/// the daily loss limit as a half gauge with whether entries are open, the market's session, and
-/// the planned request budget; the position slots, the configured limits with the last calculated
-/// size, and the broker check with the safety stops; the broker account and the planned
-/// quote-stream health. Every card keeps its own height: the columns are independent, so a short
+/// Risk & balance, as the design's board (MacRisk v134): three columns of cards. The room left of
+/// the daily loss limit as a half gauge with whether entries are open, and the market's session;
+/// the position slots, the configured limits with the last calculated size, and the broker check
+/// with the safety stops; the broker account. Every card keeps its own height: the columns are independent, so a short
 /// card is never stretched to a taller neighbour's column or to the window's bottom.
 struct RiskView: View {
   /// Entrance order of the cards.
   private enum Order: Int {
-    case lossRoom = 0, slots, limits, account, session, fences, budget, stream
+    case lossRoom = 0, slots, limits, account, session, fences
   }
 
   /// Positions of the cards in the screen's `CardGrid`.
-  private enum Slot: Int { case lossRoom = 0, session, budget, slots, limits, fences, account, stream }
+  private enum Slot: Int { case lossRoom = 0, session, slots, limits, fences, account }
 
   /// The design's three columns; a screen too narrow for three columns of the least width gets
   /// two. The same cards in both: a resize moves them and never makes them anew.
   static let arrangements: [CardArrangement] = [
     CardArrangement(minWidth: CardArrangement.columnsMinWidth(CardArrangement.wideColumns), rows: [
-      columns([[.lossRoom, .session, .budget], [.slots, .limits, .fences], [.account, .stream]])
+      columns([[.lossRoom, .session], [.slots, .limits, .fences], [.account]])
     ]),
     CardArrangement(minWidth: 0, rows: [
-      columns([[.lossRoom, .session, .slots, .limits, .budget], [.account, .fences, .stream]])
+      columns([[.lossRoom, .session, .slots, .limits], [.account, .fences]])
     ]),
   ]
 
@@ -37,12 +36,10 @@ struct RiskView: View {
       CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
         lossRoom.hugging()
         session.hugging()
-        budget.hugging()
         slots.hugging()
         limits.hugging()
         fences.hugging()
         account.hugging()
-        stream.hugging()
       }
       .padding(Tokens.Space.l)
     }
@@ -56,12 +53,6 @@ struct RiskView: View {
   // The New York clock is this Mac's own: it stays while the link is down.
   private var session: some View { SessionCard().keepsContentOffline().rise(step: Order.session.rawValue) }
   private var fences: some View { ReconciliationCard().rise(step: Order.fences.rawValue) }
-  private var budget: some View {
-    PlannedCard(title: L10n.Risk.budget, note: L10n.Risk.budgetNote).keepsContentOffline().rise(step: Order.budget.rawValue)
-  }
-  private var stream: some View {
-    PlannedCard(title: L10n.Risk.stream, note: L10n.Risk.streamNote).keepsContentOffline().rise(step: Order.stream.rawValue)
-  }
 }
 
 extension View {
@@ -69,29 +60,11 @@ extension View {
   fileprivate func hugging() -> some View { fixedSize(horizontal: false, vertical: true) }
 }
 
-/// A card the design draws for data the bot does not serve yet: its title, the BACKLOG tag and
-/// what it will show. No sample figures.
-private struct PlannedCard: View {
-  let title: LocalizedStringResource
-  let note: LocalizedStringResource
-
-  var body: some View {
-    Card(title, tone: .highlight, trailing: {
-      Badge.backlog
-    }, content: {
-      Text.joined(Text(L10n.Risk.notServed), Text(verbatim: Format.itemSeparator), Text(note))
-        .font(Tokens.Typography.caption)
-        .foregroundStyle(Palette.textTertiary)
-        .fixedSize(horizontal: false, vertical: true)
-    })
-  }
-}
-
 /// Whether the bot may open a position now: allowed; waiting for an ordinary reason that passes
-/// on its own (calm); blocked for a reason the operator should look at; or unknown, since a silent
-/// bot's last status allows nothing now. Read by the loss card's pill.
+/// on its own (calm); blocked for a reason the operator should look at; paused by the operator; or unknown,
+/// since a silent bot's last status allows nothing now. Read by the loss card's pill.
 enum RiskEntryGate: Hashable {
-  case allowed, waiting, blocked, unknown
+  case allowed, waiting, paused, blocked, unknown
 
   /// `stands`: the bot wrote the status lately; `rests`: it is off by its schedule, so an old
   /// status is expected and entries wait for the next start.
@@ -102,8 +75,10 @@ enum RiskEntryGate: Hashable {
     }
     if rests {
       self = .waiting
-    } else if status.botState == .stopped || status.entryStop || !status.tradingGate.open {
+    } else if status.botState == .stopped || !status.tradingGate.open {
       self = .blocked
+    } else if status.entryStop {
+      self = .paused
     } else if let block = status.entryBlock {
       self = block.attention ? .blocked : stands ? .waiting : .unknown
     } else {
@@ -115,7 +90,7 @@ enum RiskEntryGate: Hashable {
     switch self {
     case .allowed: .accent
     case .waiting: .neutral
-    case .blocked, .unknown: .warning
+    case .paused, .blocked, .unknown: .warning
     }
   }
 
@@ -124,6 +99,7 @@ enum RiskEntryGate: Hashable {
     switch self {
     case .allowed: L10n.Risk.entriesOpen
     case .waiting: L10n.Risk.entriesWaiting
+    case .paused: L10n.Risk.entriesPaused
     case .blocked: L10n.Risk.entriesBlocked
     case .unknown: L10n.Risk.entriesUnknown
     }
@@ -184,15 +160,17 @@ private struct FigureRow: View {
 }
 
 /// "Room left today", the design's half gauge with a needle: the room the bot reports after the
-/// net day result (profits offset losses) and open reservations, against the limit; then the day
-/// result, what losers lost and what open orders hold. How the room works is in the header's "i".
+/// closed trades' net result (profits offset losses) and open reservations, against the limit; then
+/// the day result, which also counts the open positions at their current price, so it is not the
+/// figure the room comes from; then what losers lost and what open orders hold. How the room works is
+/// in the header's "i".
 private struct LossRoomCard: View {
   @Environment(AppModel.self) private var model
 
   private var limit: Decimal? { model.settings?.risk.maxDailyLossUsd.value }
-  /// Today's net result after the broker's fees once read (before them until then); nil while
-  /// the bot's status is unknown. The limit counts the live day only.
-  private var result: Decimal? { model.status?.resultTodayUsd.value }
+  /// Today's result with the open positions at their current price, as Today shows it; nil while
+  /// the bot's status or a price is unknown. The limit counts the live day only.
+  private var result: Decimal? { model.todayTotal }
   /// The bot's own number; the app never computes a room the bot did not report.
   private var room: Decimal? { model.dailyRoom }
 
@@ -259,6 +237,8 @@ private struct LossRoomCard: View {
         VStack(spacing: Tokens.Space.xs) {
           FigureRow(L10n.Risk.resultToday, value: result.map(Money.signedUSD) ?? Format.missing,
             color: result.map(Palette.result) ?? Palette.textQuaternary)
+          DayPartsLine(model.todayResultParts, waiting: model.todayWaitingParts)
+            .frame(maxWidth: .infinity, alignment: .trailing)
           // A loss and a reservation in their colour only while they show more than "$0.00".
           let lossTone = model.status?.realizedLossTodayUsd.map { Tone.loss($0.value) } ?? .neutral
           let reservedTone = model.status?.openReservationsUsd.map { Tone.amount($0.value, .warning) } ?? .neutral
@@ -276,7 +256,7 @@ private struct LossRoomCard: View {
 
   /// What keeps entries from opening: the operator stop, a closed gate, or the bot's block.
   private static func gateCause(_ status: StatusV1) -> String {
-    if status.entryStop { return String(localized: L10n.Risk.fenceOperator) }
+    if status.entryStop { return String(localized: BlockCode.entryStop.title) }
     if !status.tradingGate.open { return ApiText.gate(status.tradingGate) }
     return status.entryBlock.map(ApiText.entryBlock) ?? String(localized: L10n.Risk.entriesOpen)
   }
@@ -392,7 +372,7 @@ private struct NeedleShape: Shape {
 /// The design's fence groups: every kind of fence the bot can raise, under the name the operator
 /// knows it by, so the card always lists each one with its state, not only the active ones.
 private enum FenceGroup: CaseIterable, Identifiable {
-  case foreign, quantity, orderStatus, protection, exits, brokerReads, session, operatorStop
+  case foreign, quantity, orderStatus, protection, exits, brokerReads, session, watchdog, operatorStop
 
   var id: Self { self }
 
@@ -405,7 +385,8 @@ private enum FenceGroup: CaseIterable, Identifiable {
     case .exits: [.closing, .exitRefused, .exitNotFilled, .extendedExitSlow, .cancelFailed, .cancelNotSent]
     case .brokerReads: [.startupReconcile, .brokerReadFailed, .detailBudget]
     case .session: [.shuttingDown, .marketClosed, .heldOutsideSessions]
-    case .operatorStop: [.entryStop, .watchdogStarted]
+    case .watchdog: [.watchdogStarted]
+    case .operatorStop: [.entryStop]
     }
   }
 
@@ -418,6 +399,7 @@ private enum FenceGroup: CaseIterable, Identifiable {
     case .exits: L10n.Risk.fenceExits
     case .brokerReads: L10n.Risk.fenceBrokerReads
     case .session: L10n.Risk.fenceSession
+    case .watchdog: L10n.Risk.fenceWatchdog
     case .operatorStop: L10n.Risk.fenceOperator
     }
   }
@@ -491,7 +473,8 @@ private struct ReconciliationCard: View {
           }
         }
         if let fences {
-          let active = fences.count + (model.status?.entryStop == true ? 1 : 0)
+          // The operator's own pause is no block: its row below says it.
+          let active = fences.blocks.count
           FooterDetail(L10n.Risk.safetyStops,
             summary: String(localized: active == 0 ? L10n.Risk.noneActive : L10n.Common.fences(active)),
             summaryColor: active > 0 ? Palette.warningText : botHeard ? Palette.profitText : Palette.textQuaternary) {
@@ -580,10 +563,13 @@ private struct ReconciliationCard: View {
     } else {
       check(nil, Text(model.accountError == nil ? L10n.Risk.accountReading : L10n.Risk.accountUnavailable))
     }
-    if let status = model.status, !status.positions.isEmpty {
-      let covered = status.positions.filter { $0.stop.state.isProtected }.count
-      let all = covered == status.positions.count
-      check(all && !botHeard ? nil : all, Text(L10n.Risk.stopsCover(covered, status.positions.count)))
+    if let stops = model.status?.stopsCheck {
+      let text = Text(L10n.Risk.stopsCover(stops.covered, stops.total))
+      switch stops.mark {
+      case .passed: check(botHeard ? true : nil, text)
+      case .underWay: check(nil, text, waiting: Palette.warningText)
+      case .failed: check(false, text)
+      }
     }
     HStack(spacing: Tokens.Space.s) {
       glyph(Self.clockSymbol, color: Palette.infoText)
@@ -597,13 +583,14 @@ private struct ReconciliationCard: View {
     .foregroundStyle(Palette.textTertiary)
   }
 
-  /// A check row: a green tick, a red cross, or a grey clock while unknown.
-  private func check(_ passed: Bool?, _ text: Text) -> some View {
+  /// A check row: a green tick, a red cross, or a clock while neither, grey unless `waiting` says
+  /// something is under way.
+  private func check(_ passed: Bool?, _ text: Text, waiting: Color = Palette.textQuaternary) -> some View {
     HStack(spacing: Tokens.Space.s) {
       switch passed {
       case true?: glyph(Self.checkSymbol, color: Palette.profitText)
       case false?: glyph(Self.crossSymbol, color: Palette.lossText)
-      case nil: glyph(Self.clockSymbol, color: Palette.textQuaternary)
+      case nil: glyph(Self.clockSymbol, color: waiting)
       }
       text
         .font(Tokens.Typography.callout)
