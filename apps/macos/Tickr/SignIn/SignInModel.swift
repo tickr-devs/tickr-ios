@@ -223,7 +223,7 @@ final class SignInModel {
   private func finish(on account: AccountSignIn) async throws {
     self.account = nil
     let answer = try await account.botSession(name: device.botName)
-    guard await session.signedIn(answer.session, key: answer.key) else {
+    guard await session.signedIn(answer.session, key: answer.key, stepUp: answer.stepUp) else {
       problem = .keychain
       return
     }
