@@ -57,6 +57,8 @@ struct CandleChart: View {
   /// The bid the chart was last drawn again for: the scale's labels keep clear of the
   /// price's tag there. Set when the tag has moved too far from it (`tagLeft`); nil before.
   @State private var drawnPrice: Double?
+  /// Where the button that opens the chart on the whole screen lies; nil without it.
+  @State private var expandFrame: CGRect?
   /// Each band pane's plot height, in points (RSI, stochastic): whether its band labels fit.
   @State private var bandHeights: [ChartPane: CGFloat] = [:]
 
@@ -130,6 +132,7 @@ struct CandleChart: View {
             .padding([.horizontal, .top], Tokens.Space.s)
           priceChart
             .overlay(alignment: .bottomTrailing) { expandButton }
+            .coordinateSpace(.named(ChartMarkPlates.space))
         }
         ForEach(studyPanes, id: \.self) { pane in
           studyChart(pane)
@@ -171,6 +174,7 @@ struct CandleChart: View {
         Image(systemName: FullChartSymbols.expand)
       }
       .buttonStyle(.icon(compact: true))
+      .coversPlates($expandFrame)
       .padding(.trailing, Self.axisLabelWidth + Tokens.Space.s)
       .padding(.bottom, studyPanes.isEmpty ? Tokens.Chart.timeAxisHeight : Tokens.Space.xs)
       .accessibilityLabel(Text(FullChartWords.open))
@@ -603,7 +607,8 @@ struct CandleChart: View {
       ChartMarkPlates.Level(price: level.price, label: level.label, color: level.color,
         textColor: level.textColor, since: max(level.since, windowStart))
     }
-    return ChartMarkPlates(plates: trades + verdicts, columns: columns, glyphs: glyphs, levels: lines, proxy: proxy)
+    return ChartMarkPlates(plates: trades + verdicts, columns: columns, glyphs: glyphs, levels: lines, proxy: proxy,
+      cover: expandFrame)
   }
 
   /// Whether the decisions on screen are few enough to label.

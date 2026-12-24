@@ -175,6 +175,8 @@ struct CandleChart: View {
   var closePane: ((Pane) -> Void)?
   /// How much higher the panes are than `panesHeight`, in points: words that need more than a pane.
   @State private var paneGrowth: CGFloat = 0
+  /// Where the button that opens the chart on the whole screen lies; nil without it.
+  @State private var expandFrame: CGRect?
   /// The value scales' width, grown with Dynamic Type so a price such as 128.40 is never cut.
   @ScaledMetric(relativeTo: .caption2) private var axisWidth = CandleChart.axisLabelWidth
   /// A price tag's height on the scale, grown with Dynamic Type like the tag's text.
@@ -282,6 +284,7 @@ struct CandleChart: View {
       priceChart
         .frame(height: heights.price)
         .overlay(alignment: .bottomTrailing) { expandButton }
+        .coordinateSpace(.named(ChartMarkPlates.space))
       ForEach(lines.panes, id: \.self) { pane in
         // Too few candles for the study's period: its name and why, instead of an empty plot.
         let items = paneLegend(pane)
@@ -367,6 +370,7 @@ struct CandleChart: View {
         Image(systemName: FullChartSymbols.expand)
       }
       .buttonStyle(.icon(compact: true))
+      .coversPlates($expandFrame)
       .padding(.trailing, axisWidth)
       .padding(.bottom, Tokens.Chart.timeAxisHeight)
       .accessibilityLabel(Text(FullChartWords.open))
@@ -1311,7 +1315,8 @@ struct CandleChart: View {
       ChartMarkPlates.Column(start: bodyStart(candle), end: bodyEnd(candle), low: candle.low, high: candle.high)
     }
     return ChartMarkPlates(plates: exits + entries + verdicts, columns: columns, glyphs: glyphs,
-      levels: positionLevels, spots: extremeSpots(scale), proxy: proxy, glyphSide: Self.markerSide)
+      levels: positionLevels, spots: extremeSpots(scale), proxy: proxy, glyphSide: Self.markerSide,
+      cover: expandFrame)
   }
 
   /// The high's and low's labels as `extremes` draws them, for the plates to go around.
