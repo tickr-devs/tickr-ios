@@ -11,17 +11,29 @@ import TickrKit
 @Suite struct HomeLogicTests {
   /// The example status with its entry block, operator pause and gate replaced.
   private func status(
-    block cause: String?, attention: Bool = true, entryStop: Bool = false, gateOpen: Bool = true
+    block cause: String?, attention: Bool = true, entryStop: Bool = false, gateOpen: Bool = true, fence: String? = nil
   ) throws -> StatusV1 {
     var object = try fixtureObject("status-v1.example.json")
     object["entry_block"] = cause.map {
       ["cause": $0, "text": "held", "attention": attention, "params": [String: String]()] as [String: Any]
     } ?? NSNull()
     object["entry_stop"] = entryStop
+    if let fence {
+      let sample = try #require((object["fences"] as? [[String: Any]])?.first)
+      object["fences"] = [sample.merging(["kind": fence]) { _, new in new }]
+    }
     var gate = try #require(object["trading_gate"] as? [String: Any])
     gate["open"] = gateOpen
     object["trading_gate"] = gate
     return try decode(StatusV1.self, object)
+  }
+
+  @Test("A tab without a status waits for the first read, says why, or leaves it to the connection")
+  func tabWithoutAStatus() {
+    #expect(NoStatusContent.of(answered: false, failed: false) == .skeleton)
+    #expect(NoStatusContent.of(answered: true, failed: false) == .cause)
+    #expect(NoStatusContent.of(answered: false, failed: true) == .outline)
+    #expect(NoStatusContent.of(answered: true, failed: true) == .outline)
   }
 
   @Test func noBlockMeansAllowed() throws {
@@ -55,11 +67,39 @@ import TickrKit
     #expect(glyph.tone == .warning)
   }
 
+  /// The bot's own stop after refused broker stops offers Resume, whatever cause the entry block
+  /// names, and so does the operator's pause; Pause otherwise.
+  @Test func refusedStopsOfferResume() throws {
+    let refused = "stops-refused"
+    for cause in ["stops_refused", "closing"] {
+      let held = try status(block: cause, fence: refused)
+      #expect(held.entriesHold == .stopsRefused)
+      #expect(AppModel.entriesCommand(held) == .entryStop(on: false))
+    }
+    let paused = try status(block: "stops_refused", entryStop: true, fence: refused)
+    #expect(paused.entriesHold == .paused)
+    #expect(AppModel.entriesCommand(paused) == .entryStop(on: false))
+    let capped = try status(block: "daily_ceiling")
+    #expect(capped.entriesHold == nil)
+    #expect(AppModel.entriesCommand(capped) == .entryStop(on: true))
+    #expect(AppModel.entriesCommand(nil) == .entryStop(on: true))
+    #expect(EntriesGlyph.make(try status(block: "stops_refused", fence: refused)).tone == .warning)
+  }
+
   /// A cause that is a sentence already loses its full stop inside "Entries blocked: …." (it read
   /// "…..").
   @Test func causeInsideTheSentenceHasOneFullStop() {
     #expect(EntriesGlyph.clause("The bot is stopped.") == "The bot is stopped")
     #expect(EntriesGlyph.clause("Pause after a loss") == "Pause after a loss")
+  }
+
+  /// The bot sheet says that broker stops stay only while no card in it may sell the positions.
+  @Test func stopsStayUnlessACardMaySell() {
+    for cards in [CommandDesk.Cards.stop, .entriesAndStop] {
+      #expect(cards.keepsStops(open: 0))
+      #expect(!cards.keepsStops(open: 1))
+    }
+    for cards in [CommandDesk.Cards.start, .none] { #expect(cards.keepsStops(open: 1)) }
   }
 
   @Test func connectionDot() throws {
@@ -178,7 +218,7 @@ import TickrKit
   static let tallHeight: CGFloat = 4000
 
   private func size(offered height: CGFloat, text: DynamicTypeSize) -> CGSize {
-    let bar = TickrTabBar().environment(AppModel()).environment(\.dynamicTypeSize, text)
+    let bar = TickrTabBar(fromEdge: true).environment(AppModel()).environment(\.dynamicTypeSize, text)
     return UIHostingController(rootView: bar).sizeThatFits(in: CGSize(width: Self.screenWidth, height: height))
   }
 

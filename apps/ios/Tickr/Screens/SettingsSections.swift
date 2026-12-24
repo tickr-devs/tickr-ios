@@ -18,9 +18,6 @@ struct EnvironmentSection: View {
   var body: some View {
     let current = BotEnvironment(rawValue: status.environment)
     SettingsCard(L10n.Settings.environment, note: L10n.Settings.environmentFooter) {
-      // The board's tag: the Production gate's readiness checks come later.
-      Badge(L10n.Settings.productionGateBacklog, tone: .highlight, planned: true)
-    } content: {
       if current != .sandbox && current != .production {
         SettingsRow(L10n.Settings.environment, systemImage: Self.symbol,
           tone: EnvironmentBadge.Kind(raw: status.environment).tone) {
@@ -77,7 +74,7 @@ struct SessionSection: View {
         SettingsRow(L10n.Risk.lastEntry, systemImage: Self.lastEntrySymbol, tone: .info) {
           Text(L10n.Risk.beforeClose(session.lastEntryMinutesBeforeClose))
         }
-        SettingsRow(L10n.Risk.flatten, systemImage: Self.flattenSymbol, tone: .loss) {
+        SettingsRow(L10n.Risk.flatten, systemImage: Self.flattenSymbol, tone: .neutral) {
           Text(L10n.Risk.beforeClose(session.flattenMinutesBeforeClose))
         }
       }
@@ -194,7 +191,7 @@ struct PreflightSection: View {
           .animation(Tokens.Motion.standard, value: result.outcome)
           .accessibilityElement(children: .combine)
       }
-      if let mismatch = model.account?.account.mismatch {
+      if let mismatch = model.account?.account.mismatch.flatMap(ApiText.mismatch) {
         Text(verbatim: mismatch)
           .font(Tokens.Typography.footnote)
           .foregroundStyle(Palette.lossText)

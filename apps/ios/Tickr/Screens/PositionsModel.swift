@@ -18,16 +18,20 @@ final class PositionsModel {
 
   /// Marks by symbol at the live bid of the bot's quote stream where it has one
   /// (`AppModel.livePrice`): over the bars where they could be read, else from the bid alone, so
-  /// a position's price and result never wait for its bars. A position with neither has none.
+  /// a position's price and result never wait for its bars. A position with neither has none. The
+  /// shares, the entry and the stop are always the current status's: the bars are read only now
+  /// and then, and a sale in parts between two reads changes the result at once.
   var marks: [String: PositionMarks] {
     let app = Container.shared.appModel()
-    var found = barMarks.reduce(into: [String: PositionMarks]()) { found, entry in
-      found[entry.key] = entry.value.live(app.livePrice(entry.key))
-    }
-    for position in app.status?.positions ?? [] where found[position.symbol] == nil {
-      guard let price = app.livePrice(position.symbol) else { continue }
-      found[position.symbol] = PositionMarks(live: price, entry: position.entryPrice.value,
-        stop: position.stop.price?.value, quantity: position.quantity.value)
+    var found: [String: PositionMarks] = [:]
+    for position in app.status?.positions ?? [] {
+      let price = app.livePrice(position.symbol)
+      let entry = position.entryPrice.value, stop = position.stop.price?.value, quantity = position.quantity.value
+      if let bars = barMarks[position.symbol] {
+        found[position.symbol] = bars.held(entry: entry, stop: stop, quantity: quantity).live(price)
+      } else if let price {
+        found[position.symbol] = PositionMarks(live: price, entry: entry, stop: stop, quantity: quantity)
+      }
     }
     return found
   }

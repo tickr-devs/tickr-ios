@@ -108,6 +108,16 @@ import Testing
     return try Wire.decoder().decode(StatusResponseV1.self, from: Data(edit(text).utf8))
   }
 
+  @Test("While the bot starts there is no gate badge, the operator's pause included")
+  func startingHasNoGate() throws {
+    let starting = try status {
+      $0.replacingOccurrences(of: "\"entry_stop\": false", with: "\"entry_stop\": true")
+        .replacingOccurrences(of: "own_trade_open", with: "bot_starting")
+    }
+    #expect(starting.status?.entryStop == true)
+    #expect(EntryGate.make(starting.status, headline: Headline.make(response: starting, readFailed: false)) == nil)
+  }
+
   /// The fixture with its entry block replaced: `attention` true or false, or no block at all.
   func blocked(attention: Bool?) throws -> StatusResponseV1 {
     try status { text in
@@ -197,5 +207,19 @@ import Testing
     let response = try status()
     #expect(EntryGate.make(response.status, headline: Headline(text: "", severity: .alarm)) == nil)
     #expect(EntryGate.make(nil, headline: Headline(text: "", severity: .ok)) == nil)
+  }
+
+  @Test("Under a silent bot's banner the headline says only when the last status came")
+  func belowSilentBanner() throws {
+    let stale = try Wire.decoder().decode(StatusResponseV1.self, from: fixture("status-response-v1.stale.json"))
+    let headline = Headline.make(response: stale, readFailed: false)
+    let below = headline.belowSilentBanner(ageSeconds: stale.ageSeconds)
+    #expect(below.text == "Last status \(Elapsed.text(seconds: 42)) ago")
+    #expect(below.severity == .alarm)
+    #expect(below.pulse == .stale)
+    // Without an age, and for any other headline, nothing changes.
+    #expect(headline.belowSilentBanner(ageSeconds: nil) == headline)
+    let failed = Headline.make(response: stale, readFailed: true)
+    #expect(failed.belowSilentBanner(ageSeconds: stale.ageSeconds) == failed)
   }
 }

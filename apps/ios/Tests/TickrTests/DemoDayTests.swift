@@ -184,6 +184,28 @@ import TickrScreens
     #expect(obv.first?.format(-200_000) == "\u{2212}200K")
   }
 
+  /// A study pane says why it is empty only when none of its lines has a value on any candle.
+  @Test func onlyAPaneWithoutALineIsEmpty() throws {
+    // The recorded day over again, for more candles than the longest study needs (MACD).
+    let day = try series(on: "2026-11-16").candles
+    let needed = Studies.macdSlow + Studies.macdSignal
+    let candles = (0..<needed).flatMap { _ in day }
+    let last = try #require(candles.indices.last)
+    let panes = [CandleChart.Pane.macd, .stochastic, .rsi, .atr, .obv]
+    let none = CandleStudies(candles: [])
+    let full = CandleStudies(candles: candles)
+    let atr = [Double?](repeating: 1, count: candles.count)
+    for pane in panes {
+      #expect(CandleChart.nothingDrawn(CandleChart.paneLegend(pane, studies: none, atr: [], at: last)))
+      #expect(!CandleChart.nothingDrawn(CandleChart.paneLegend(pane, studies: full, atr: atr, at: last)))
+    }
+    // One line of two is enough; a pane without lines is not waiting for one.
+    let macd = try #require(CandleChart.paneLegend(.macd, studies: none, atr: [], at: last).first)
+    let obv = try #require(CandleChart.paneLegend(.obv, studies: full, atr: atr, at: last).first)
+    #expect(!CandleChart.nothingDrawn([macd, obv]))
+    #expect(!CandleChart.nothingDrawn([]))
+  }
+
   /// A study pane's scale holds its line: one value or equal values get a range around them,
   /// only an empty pane the unit range.
   @Test func flatPaneScaleHoldsItsValue() {
@@ -267,12 +289,32 @@ struct ChartReadStub: APITransport {
   }
 }
 
+/// Answers the status, the settings and the quotes with the contract's fixtures, all of one moment.
+struct LiveBidStub: APITransport {
+  /// The bid of `ABCD` in the quotes fixture, in dollars.
+  static let bid = 12.5
+  static let fixtures = ["status": "status-response-v1.json", "settings": "settings-v1.json",
+    "quotes": "quotes-response-v1.json"]
+
+  func response(to request: URLRequest) async throws -> (Data, URLResponse) {
+    let url = try #require(request.url)
+    let fixture = Self.fixtures[url.lastPathComponent]
+    let body = try fixture.map { try Data(contentsOf: fixturesDir.appending(path: $0)) } ?? Data()
+    let status = fixture == nil ? ChartAnswers.unavailable : ChartAnswers.okStatus
+    let response = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1",
+      headerFields: ["Content-Type": "application/json"]))
+    return (body, response)
+  }
+}
+
 /// The Chart tab's period row: a period reads its own range and interval, a change drops what
 /// was read for the period before, and the minutes chosen last stay for the minutes chip.
 @MainActor
 @Suite(.container, .serialized) struct ChartPeriodChoiceTests {
   static let address = URL(string: "http://chart.test")!
   static let symbol = "ABCD"
+  /// A last close, in dollars.
+  static let close = 10.5
   let answers = ChartAnswers()
 
   init() {
@@ -333,6 +375,45 @@ struct ChartReadStub: APITransport {
     try answer(ChartAnswers.okStatus, "bars-v1.json")
     await chart.show(symbol: Self.symbol, from: Self.address)
     #expect(chart.series != nil && chart.barsFailure == nil)
+  }
+
+  @Test("A price follows the market on today's day chart only, while the bot has no live bid")
+  func liveOnlyWithAMovingPrice() {
+    let chart = ChartModel()
+    chart.symbol = Self.symbol
+    chart.selectedDay = Container.shared.appModel().today
+    #expect(chart.followsLive)
+    chart.choose(period: .week)
+    #expect(!chart.followsLive, "a standing price was called live")
+    #expect(chart.headerPrice(close: Self.close) == Self.close)
+    chart.choose(period: .minutes(.m1))
+    #expect(chart.followsLive)
+    chart.selectedDay = nil
+    #expect(!chart.followsLive)
+  }
+
+  @Test("With a live bid the price stands at it and follows the market on every period of today")
+  func liveBidOnEveryPeriod() async throws {
+    let noted = try WireTime("2026-11-16T15:00:02.123Z").date
+    Container.shared.now.register { { noted } }
+    Container.shared.apiClient.register { endpoint in
+      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: LiveBidStub())
+    }
+    let app = AppModel()
+    app.connection = Connection(address: Self.address)
+    Container.shared.appModel.register { app }
+    await app.refresh()
+    await app.refreshQuotes()
+    let chart = ChartModel()
+    chart.symbol = Self.symbol
+    chart.selectedDay = app.today
+    for period in [ChartPeriod.day, .week, .month] {
+      chart.choose(period: period)
+      #expect(chart.livePrice == LiveBidStub.bid && chart.headerPrice(close: Self.close) == LiveBidStub.bid)
+      #expect(chart.followsLive)
+    }
+    chart.selectedDay = nil
+    #expect(chart.livePrice == nil && chart.headerPrice(close: Self.close) == Self.close)
   }
 
   @Test("The minutes chosen last stay through the longer periods")
