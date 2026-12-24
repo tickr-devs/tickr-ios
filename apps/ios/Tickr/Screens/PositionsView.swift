@@ -329,7 +329,7 @@ private struct PositionDetail: View {
       let answering = model.phase(.soldByHand(position.symbol)) != .ready
       ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,
         reconciled: model.isFresh && model.account?.stale == false, closing: closing,
-        waiting: model.status?.stopIsOnItsWay(position) ?? false, cover: cover, soldElsewhere: soldElsewhere,
+        waiting: model.status?.awaitsItsStop(position) ?? false, cover: cover, soldElsewhere: soldElsewhere,
         kept: keptOpen, answering: answering)
         .rise(step: Order.protection.rawValue)
     }
@@ -489,7 +489,7 @@ private struct ProtectionCard: View {
   let reconciled: Bool
   /// The close of this position under way or stuck; its steps stand in place of the stop's line.
   let closing: PositionCloseV1?
-  /// The broker still has to confirm the stop, as after every entry (`stopIsOnItsWay`).
+  /// The broker still has to confirm the stop, as after every entry (`awaitsItsStop`).
   let waiting: Bool
   /// Its stop's state and name for the steps of "How it was protected": pending and "closing" while
   /// the bot sells the position.

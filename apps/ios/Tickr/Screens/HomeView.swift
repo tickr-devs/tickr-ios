@@ -685,7 +685,7 @@ private struct PositionRow: View {
   /// The bot is selling this position: its stop is off on purpose, so the row is amber, not red.
   private var closing: Bool { model.status?.isClosing(position.symbol) ?? false }
   /// The broker still has to confirm the stop, as after every entry: amber too.
-  private var waiting: Bool { model.status?.stopIsOnItsWay(position) ?? false }
+  private var waiting: Bool { model.status?.awaitsItsStop(position) ?? false }
   /// The colour of the stop's price: quiet while it needs no look.
   private var stopText: Color {
     if position.stop.state.isProtected || closing { return Palette.textQuaternary }

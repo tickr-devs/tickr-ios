@@ -23,7 +23,7 @@ import Testing
     // The position's own card follows the same rule as the headline.
     let read = try #require(response.status)
     let position = try #require(read.positions.first)
-    #expect(read.stopIsOnItsWay(position) == (severity == .attention))
+    #expect(read.awaitsItsStop(position) == (severity == .attention))
     return severity
   }
 
