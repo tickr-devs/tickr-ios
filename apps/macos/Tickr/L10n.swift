@@ -230,6 +230,11 @@ enum L10n {
         defaultValue: "The bot cancels the stop, reads the held quantity again and sells it through the normal exit.",
         bundle: L10n.bundle)
     }
+    /// The same where no stop stands at the broker.
+    static var flattenExplanationNoStop: LocalizedStringResource {
+      LocalizedStringResource("bot.flattenExplanationNoStop",
+        defaultValue: "The bot reads the held quantity again and sells it through the normal exit.", bundle: L10n.bundle)
+    }
     /// What Close all does (the API's emergency command), in its confirmation and its hint.
     static var closeAllExplanation: LocalizedStringResource {
       LocalizedStringResource("bot.closeAllExplanation",

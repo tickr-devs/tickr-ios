@@ -84,9 +84,13 @@ public enum CommandCardText {
   public static func closeDone(_ symbol: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.closeDone", defaultValue: "\(symbol) closed", bundle: L10n.bundle)
   }
-  public static func closeLine(_ quantity: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.card.closeLine",
-      defaultValue: "Sells \(quantity) shares at market · stop cancelled first", bundle: L10n.bundle)
+  /// The stop is named only where the close cancels one (`StopState.isAtBroker`).
+  public static func closeLine(_ quantity: String, stop: StopState?) -> LocalizedStringResource {
+    stop?.isAtBroker == true
+      ? LocalizedStringResource("kit.card.closeLine",
+        defaultValue: "Sells \(quantity) shares at market · stop cancelled first", bundle: L10n.bundle)
+      : LocalizedStringResource("kit.card.closeLineNoStop", defaultValue: "Sells \(quantity) shares at market",
+        bundle: L10n.bundle)
   }
   /// Under "ABCD closed".
   public static var closeDoneLine: LocalizedStringResource {

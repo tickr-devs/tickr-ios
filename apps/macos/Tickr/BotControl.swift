@@ -148,14 +148,17 @@ enum BotAction: Identifiable, Equatable {
     }
   }
 
-  var explanation: String {
+  /// What the command does, in its question and its hint. `stop`: the stop of the position it closes
+  /// (`AppModel.explanation(of:)`); a close names the stop only where it cancels one.
+  func explanation(stop: StopState? = nil) -> String {
     switch self {
     case .pauseEntries:
       return String(localized: L10n.Bot.pauseExplanation)
     case .resumeEntries:
       return String(localized: L10n.Bot.resumeExplanation)
     case .flatten:
-      return String(localized: L10n.Bot.flattenExplanation) + " " + String(localized: L10n.Common.tradesAndDaysHint)
+      let words = stop?.isAtBroker == true ? L10n.Bot.flattenExplanation : L10n.Bot.flattenExplanationNoStop
+      return String(localized: words) + " " + String(localized: L10n.Common.tradesAndDaysHint)
     case .closeAll:
       return String(localized: L10n.Bot.closeAllExplanation)
     case .stopBot:
@@ -172,6 +175,14 @@ enum BotAction: Identifiable, Equatable {
   var keepLabel: LocalizedStringResource {
     if case .cancelEntry = self { return EntryText.keep }
     return L10n.Common.cancel
+  }
+}
+
+extension AppModel {
+  /// What `action` does now: a close's words follow its position's stop.
+  func explanation(of action: BotAction) -> String {
+    guard case .flatten(let symbol) = action else { return action.explanation() }
+    return action.explanation(stop: positions.first { $0.position.symbol == symbol }?.position.stop.state)
   }
 }
 
@@ -337,8 +348,9 @@ struct BotCommandCard: View {
       return (CommandCardText.stopTitle, CommandCardText.stopDone,
         CommandCardText.stopLine(open: model.status?.positions.count ?? 0))
     case .flatten(let symbol):
-      let quantity = model.positions.first { $0.position.symbol == symbol }?.position.quantity.text ?? Format.missing
-      return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol), CommandCardText.closeLine(quantity))
+      let position = model.positions.first { $0.position.symbol == symbol }?.position
+      return (CommandCardText.closeTitle(symbol), CommandCardText.closeDone(symbol),
+        CommandCardText.closeLine(position?.quantity.text ?? Format.missing, stop: position?.stop.state))
     case .closeAll:
       let rows = model.positions
       return (CommandCardText.closeAllTitle(rows.count), CommandCardText.closeAllDone,
@@ -387,7 +399,7 @@ struct BotCommandButton: View {
     .disabled(!model.commandsEnabled || !applicable)
     .inFlight(inFlightTitle.map { Text($0) })
     // An off close command says why; the rest say what they do.
-    .hint(verbatim: applicable ? action.explanation : String(localized: L10n.Bot.noPositions))
+    .hint(verbatim: applicable ? model.explanation(of: action) : String(localized: L10n.Bot.noPositions))
     .accessibilityIdentifier(identifier ?? action.id)
   }
 
@@ -429,7 +441,7 @@ private struct BotCommandQuestions: ViewModifier {
       } message: { asked in
         // Where the command goes, named in every confirmation: a demo switch left on must never
         // swallow a real command unnoticed.
-        Text(BotControls.confirmation(asked.action.explanation, demo: model.demoDay))
+        Text(BotControls.confirmation(model.explanation(of: asked.action), demo: model.demoDay))
       }
       // Closed by its answers and Cancel; a sheet swiped away (iPad) is a Cancel too.
       .sheet(item: Binding(get: { choice }, set: { if $0 == nil, let choice { model.withdraw(choice) } })) { asked in

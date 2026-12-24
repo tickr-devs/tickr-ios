@@ -634,7 +634,7 @@ private struct BotServiceCard: View {
         .buttonStyle(.command(.destructive))
         .fixedSize()
         .disabled(!model.canStopBot)
-        .hint(verbatim: BotAction.stopBot.explanation)
+        .hint(verbatim: BotAction.stopBot.explanation())
       }
       if askingStop {
         stopQuestion
@@ -670,7 +670,7 @@ private struct BotServiceCard: View {
       Text(L10n.Bot.stopQuestion)
         .font(Tokens.Typography.body.weight(.semibold))
         .foregroundStyle(Palette.textPrimary)
-      Text(verbatim: BotAction.stopBot.explanation)
+      Text(verbatim: BotAction.stopBot.explanation())
         .font(Tokens.Typography.body)
         .foregroundStyle(Palette.textTertiary)
         .fixedSize(horizontal: false, vertical: true)
