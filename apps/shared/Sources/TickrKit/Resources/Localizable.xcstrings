@@ -11384,6 +11384,47 @@
         }
       }
     },
+    "kit.headline.manyWithoutStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld position has no verified stop. "
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld positions have no verified stop. "
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posición no tiene un stop verificado. "
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld posiciones no tienen un stop verificado. "
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "kit.headline.noBrokerAccount" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11636,6 +11677,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "stop verificado"
+          }
+        }
+      }
+    },
+    "kit.headline.twoWithoutStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions %@ and %@ have no verified stop. "
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las posiciones %@ y %@ no tienen un stop verificado. "
           }
         }
       }
