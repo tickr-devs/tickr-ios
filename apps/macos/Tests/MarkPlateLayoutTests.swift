@@ -289,4 +289,24 @@ struct MarkPlateLayoutTests {
     let label = try #require(MarkPlateLayout.lineLabels([.init(line: 150, start: nil, size: size)], in: frame)[0])
     #expect(label == CGRect(x: frame.minX, y: 150 - size.height / 2, width: size.width, height: size.height))
   }
+
+  @Test("A line that begins past the plot's right end has no label, and leaves its room to the others")
+  func lineLabelNotOnScreen() throws {
+    let labels = MarkPlateLayout.lineLabels([
+      .init(line: 150, start: frame.maxX, size: size), .init(line: 150, start: frame.maxX + size.width, size: size),
+      .init(line: 150, start: 100, size: size),
+    ], in: frame)
+    #expect(labels[0] == nil && labels[1] == nil)
+    #expect(labels[2] == CGRect(x: 100, y: 150 - size.height, width: size.width, height: size.height))
+  }
+
+  @Test("A label stays inside the plot when its line begins before the left end or close to the right one")
+  func lineLabelInsideThePlot() throws {
+    let labels = MarkPlateLayout.lineLabels([
+      .init(line: 100, start: frame.minX - size.width, size: size),
+      .init(line: 200, start: frame.maxX - size.width / 2, size: size),
+    ], in: frame)
+    #expect(try #require(labels[0]).minX == frame.minX)
+    #expect(try #require(labels[1]).maxX == frame.maxX)
+  }
 }
