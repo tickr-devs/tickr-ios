@@ -1,9 +1,6 @@
 import Foundation
 
 extension Fence {
-  /// What raised it, without the part after the separator ("foreign-position:EFGH"); nil for a kind
-  /// newer than the app.
-  var kindCase: FenceKind? { ApiText.fenceKindCase(String(kind.prefix { $0 != Self.keySeparator })) }
   /// The operator's own pause, which the bot also lists among its fences.
   var isPause: Bool { kindCase == .entryStop }
 }
