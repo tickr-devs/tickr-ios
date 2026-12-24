@@ -2,6 +2,9 @@ import CryptoKit
 import Foundation
 import Synchronization
 import Testing
+#if canImport(LocalAuthentication)
+import LocalAuthentication
+#endif
 @testable import TickrKit
 
 /// Step-up keys in memory: Face ID says yes, or what `refuses` says.
@@ -45,6 +48,16 @@ struct NoAttester: DeviceAttester {
   func attest(_ digest: Data) async -> DeviceAttestation? { nil }
 }
 
+/// Apple's answer never comes.
+struct SilentAttester: DeviceAttester {
+  var isSupported: Bool { true }
+  func attest(_ digest: Data) async -> DeviceAttestation? {
+    await withCheckedContinuation { (never: CheckedContinuation<Void, Never>) in Self.held.withLock { $0.append(never) } }
+    return nil
+  }
+  private static let held = Mutex<[CheckedContinuation<Void, Never>]>([])
+}
+
 /// The Face ID or Touch ID key a sign-in registers for live trading (StepUpKey.swift).
 @Suite struct StepUpKeyTests {
   static func session(stepUp: Bool) -> String {
@@ -52,10 +65,11 @@ struct NoAttester: DeviceAttester {
   }
 
   func signIn(
-    _ transport: ScriptedTransport, keys: any StepUpKeys, attester: any DeviceAttester
+    _ transport: ScriptedTransport, keys: any StepUpKeys, attester: any DeviceAttester,
+    proofWait: Duration = StepUpProof.longestWait
   ) async throws -> AccountSignIn.SignedIn {
     let account = AccountSignIn(client: .ios, transport: transport, keys: NoKeys(), stepUpKeys: keys,
-      attester: attester, now: { .now })
+      attester: attester, proofWait: proofWait, now: { .now })
     _ = try await account.signIn(email: "owner@example.com", password: "pw")
     return try await account.botSession(name: "iPhone")
   }
@@ -90,6 +104,42 @@ struct NoAttester: DeviceAttester {
     #expect(try await signIn(keyless, keys: NoStepUpKeys(), attester: MemoryAttester()).stepUp == nil)
     #expect(keyless.body(2)?.keys.sorted() == ["grant", "name"])
   }
+
+  /// The grant lives a minute, so a silent Apple must not use it up.
+  @Test func aProofThatDoesNotComeInTimeIsLeftOut() async throws {
+    let transport = Self.answers(stepUp: true)
+    let signedIn = try await signIn(transport, keys: MemoryStepUpKeys(), attester: SilentAttester(),
+      proofWait: .milliseconds(1))
+    #expect(signedIn.stepUp != nil)
+    #expect(transport.body(2)?["step_up_key"] != nil && transport.body(2)?["step_up_attestation"] == nil)
+  }
+
+  /// A renewal says whether the bot still holds the key.
+  @Test(arguments: [true, false]) func aRenewalKeepsTheKeyOnlyWhileTheBotHoldsIt(_ held: Bool) async throws {
+    let items = MemoryKeychain()
+    let clock = TestClock()
+    let bot = BotSession(keychain: Keychain(items: items), transport: ScriptedTransport([.http(200, Self.session(stepUp: held))]),
+      keys: MemoryKeys(), now: { clock.now })
+    let answer = try Wire.decoder().decode(SessionV1.self, from: Data(Self.session(stepUp: true).utf8))
+    await bot.signedIn(answer, stepUp: MemoryStepUpKeys().make())
+    clock.advance(900)
+    _ = try await bot.accessToken()
+    #expect((await bot.stepUpKey() != nil) == held)
+    #expect((BotTokens.kept(in: Keychain(items: items))?.stepUp != nil) == held)
+  }
+
+  #if canImport(LocalAuthentication)
+  @Test(arguments: [
+    (LAError.Code.userCancel, StepUpError.declined), (.systemCancel, .declined), (.authenticationFailed, .declined),
+    (.biometryLockout, .unavailable), (.biometryNotAvailable, .unavailable),
+    (.biometryNotEnrolled, .unusable), (.passcodeNotSet, .unusable),
+  ])
+  func aRefusalOfFaceIDNamesItsCause(_ code: LAError.Code, _ cause: StepUpError) {
+    #expect(StepUpError(LAError(code)) == cause)
+    // As canEvaluatePolicy gives it.
+    #expect(StepUpError(NSError(domain: LAError.errorDomain, code: code.rawValue)) == cause)
+  }
+  #endif
 
   @Test func theKeyIsKeptWithTheSignInAcrossRenewalsAndLeavesWithIt() async throws {
     let items = MemoryKeychain()

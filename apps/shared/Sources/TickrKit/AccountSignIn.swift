@@ -68,18 +68,20 @@ public actor AccountSignIn {
   private let keys: any DeviceKeys
   private let stepUpKeys: any StepUpKeys
   private let attester: any DeviceAttester
+  private let proofWait: Duration
   private let now: @Sendable () -> Date
   private var sessionToken: String?
 
   public init(
     client: Client, transport: any APITransport, keys: any DeviceKeys, stepUpKeys: any StepUpKeys,
-    attester: any DeviceAttester, now: @escaping @Sendable () -> Date
+    attester: any DeviceAttester, proofWait: Duration = StepUpProof.longestWait, now: @escaping @Sendable () -> Date
   ) {
     self.client = client
     self.transport = transport
     self.keys = keys
     self.stepUpKeys = stepUpKeys
     self.attester = attester
+    self.proofWait = proofWait
     self.now = now
   }
 
@@ -136,7 +138,7 @@ public actor AccountSignIn {
   public func botSession(name: String) async throws -> SignedIn {
     do {
       let grant = try await self.grant()
-      let stepUp = await StepUpProof.make(grant: grant.grant, keys: stepUpKeys, attester: attester)
+      let stepUp = await StepUpProof.make(grant: grant.grant, keys: stepUpKeys, attester: attester, wait: proofWait)
       let key = keys.make()
       let sender: any APITransport = key.map { ProvenTransport(base: transport, key: $0, now: now) } ?? transport
       let answer = try await APIClient(baseURL: BotAddress.url, transport: sender)

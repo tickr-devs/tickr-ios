@@ -2,6 +2,7 @@ import CryptoKit
 import Foundation
 #if canImport(DeviceCheck)
 import DeviceCheck
+import os
 #endif
 #if canImport(LocalAuthentication)
 import LocalAuthentication
@@ -24,10 +25,14 @@ public struct StepUpKey: Codable, Hashable, Sendable {
 
 /// Why a step-up key did not sign.
 public enum StepUpError: Error, Equatable, Sendable {
-  /// Face ID or Touch ID was cancelled or did not recognise the person: nothing was signed.
+  /// Face ID or Touch ID was cancelled, by the person or the system, or did not recognise the
+  /// person: nothing was signed.
   case declined
-  /// This device can no longer use the key (the enrolled faces or fingers changed, or it has
-  /// none): only a new sign-in makes another.
+  /// Face ID or Touch ID cannot be asked for now (locked after failed tries, the Mac's lid closed,
+  /// not allowed for this app); the key is intact, so a new sign-in would not help.
+  case unavailable
+  /// This device can no longer use the key (the enrolled faces or fingers changed, or it has none
+  /// or no passcode): only a new sign-in makes another.
   case unusable
 }
 
@@ -41,6 +46,17 @@ public protocol StepUpKeys: Sendable {
 }
 
 #if canImport(LocalAuthentication)
+extension StepUpError {
+  /// What Face ID's or Touch ID's own refusal means for the key.
+  init(_ error: (any Error)?) {
+    self = switch (error as? LAError)?.code {
+    case .userCancel, .userFallback, .systemCancel, .appCancel, .authenticationFailed: .declined
+    case .biometryNotEnrolled, .passcodeNotSet: .unusable
+    default: .unavailable
+    }
+  }
+}
+
 /// Step-up keys in the Secure Enclave. The chip itself refuses to sign without a face or finger
 /// enrolled when the key was made; the passcode does not open it.
 public struct EnclaveStepUpKeys: StepUpKeys {
@@ -61,13 +77,14 @@ public struct EnclaveStepUpKeys: StepUpKeys {
   public func signature(of data: Data, by stored: Data, reason: String) async throws -> Data {
     guard let access = Self.access() else { throw StepUpError.unusable }
     let context = LAContext()
-    guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else {
-      throw StepUpError.unusable
+    var refusal: NSError?
+    guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &refusal) else {
+      throw StepUpError(refusal)
     }
     do {
       try await context.evaluateAccessControl(access, operation: .useKeySign, localizedReason: reason)
     } catch {
-      throw StepUpError.declined
+      throw StepUpError(error)
     }
     // The context carries the check just made, so signing asks for nothing more.
     guard let key = try? SecureEnclave.P256.Signing.PrivateKey(
@@ -98,8 +115,13 @@ public protocol DeviceAttester: Sendable {
   func attest(_ digest: Data) async -> DeviceAttestation?
 }
 
-/// App Attest where the system has it: iPhone, iPad, and Mac from macOS 27.
+/// App Attest where the system has it: iPhone, iPad, and Mac from macOS 27. It needs no entitlement:
+/// `appattest-environment` only picks Apple's servers for a development build, macOS does not have
+/// it, and the bot takes a proof from either environment (`step_up_attest_environments`).
 public struct AppleAttester: DeviceAttester {
+  /// Where Apple's refusal is recorded, as its `DCError` code (subsystem `ApiText.diagnosticsSubsystem`).
+  static let logCategory = "app-attest"
+
   public init() {}
 
   public var isSupported: Bool {
@@ -113,9 +135,16 @@ public struct AppleAttester: DeviceAttester {
   public func attest(_ digest: Data) async -> DeviceAttestation? {
     #if canImport(DeviceCheck)
     let service = DCAppAttestService.shared
-    guard service.isSupported, let key = try? await service.generateKey(),
-      let object = try? await service.attestKey(key, clientDataHash: digest) else { return nil }
-    return DeviceAttestation(keyID: key, object: object)
+    guard service.isSupported else { return nil }
+    do {
+      let key = try await service.generateKey()
+      return DeviceAttestation(keyID: key, object: try await service.attestKey(key, clientDataHash: digest))
+    } catch {
+      // The sign-in goes on without a proof, so only the log says why live trading stays closed here.
+      Logger(subsystem: ApiText.diagnosticsSubsystem, category: Self.logCategory)
+        .error("\((error as NSError).code, privacy: .public)")
+      return nil
+    }
     #else
     return nil
     #endif
@@ -126,6 +155,8 @@ public struct AppleAttester: DeviceAttester {
 public struct StepUpProof: Hashable, Sendable {
   /// First line of the text Apple's proof covers (src/tickr/api/attest.py in the bot's repository).
   static let purpose = "tickr-step-up-key/v1"
+  /// The longest a sign-in waits for Apple's proof: well under the minute its grant lives.
+  public static let longestWait = Duration.seconds(15)
 
   public let key: StepUpKey
   public let attestation: DeviceAttestation?
@@ -140,10 +171,25 @@ public struct StepUpProof: Hashable, Sendable {
   }
 
   /// A new key of this device for a sign-in with `grant`, proven by Apple where it can be; nil
-  /// where the device can keep none. The sign-in goes on without either.
-  static func make(grant: String, keys: any StepUpKeys, attester: any DeviceAttester) async -> StepUpProof? {
+  /// where the device can keep none. The sign-in goes on without either, and without a proof that
+  /// takes longer than `wait`.
+  static func make(
+    grant: String, keys: any StepUpKeys, attester: any DeviceAttester, wait: Duration
+  ) async -> StepUpProof? {
     guard let key = keys.make() else { return nil }
-    return StepUpProof(key: key, attestation: await attester.attest(digest(key: key, grant: grant)))
+    let digest = digest(key: key, grant: grant)
+    // Apple's call cannot be cancelled, so the first answer counts and a late one is dropped.
+    let (answers, told) = AsyncStream.makeStream(of: DeviceAttestation?.self)
+    let asking = Task { told.yield(await attester.attest(digest)) }
+    let limit = Task {
+      try? await Task.sleep(for: wait)
+      told.yield(nil)
+    }
+    defer {
+      asking.cancel()
+      limit.cancel()
+    }
+    return StepUpProof(key: key, attestation: await answers.first { _ in true } ?? nil)
   }
 }
 
