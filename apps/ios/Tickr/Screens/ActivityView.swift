@@ -669,6 +669,7 @@ private struct TradesList: View {
 /// many and what they would have made together (the bot's what-if replays, `WhatIfSummary`).
 /// Repeats on one symbol for one reason are one card, which opens in place for the what-if.
 private struct NotTaken: View {
+  @Environment(AppModel.self) private var model
   let groups: [SkippedGroup]?
   let failure: String?
   /// Rows a new read brought while the list was on screen: each flashes once.
@@ -700,8 +701,14 @@ private struct NotTaken: View {
       } else {
         NotTakenHeader(count: groups.count, summary: WhatIfSummary.make(groups))
           .rise(step: ActivityView.Order.list.rawValue)
-        RefusedTally(signals: groups.flatMap(\.signals))
-          .rise(step: ActivityView.Order.list.rawValue)
+        // A card of its own, as every row of the pane; none on a day without a refusal.
+        let signals = groups.flatMap(\.signals)
+        if signals.contains(where: { $0.admission == .refused }) {
+          RefusedTally(signals) { model.showRefusals() }
+            .padding(.horizontal, Tokens.Space.m)
+            .tickrCard()
+            .rise(step: ActivityView.Order.list.rawValue)
+        }
       }
       VStack(spacing: Tokens.Space.s) {
         ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
@@ -718,35 +725,6 @@ private struct NotTaken: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     } else {
       Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.rows, badge: true) }
-    }
-  }
-}
-
-/// "22 blocked by 5 rules ›": opens the Lab at the count of the same day's refusals by rule. Nothing
-/// on a day without one.
-private struct RefusedTally: View {
-  @Environment(AppModel.self) private var model
-  let signals: [SkippedSignalV1]
-
-  var body: some View {
-    if let tally = RefusalCount.tally(signals) {
-      Button { model.showRefusals() } label: {
-        HStack(spacing: Tokens.Space.s) {
-          Text(tally)
-            .font(Tokens.Typography.callout.weight(.semibold))
-            .foregroundStyle(Palette.textPrimary)
-            .multilineTextAlignment(.leading)
-            .contentTransition(.numericText())
-          Spacer(minLength: Tokens.Space.s)
-          Chevron()
-            .foregroundStyle(Palette.textTertiary)
-        }
-        .padding(.horizontal, Tokens.Space.m)
-        .frame(minHeight: Tokens.Size.touchTarget)
-        .contentShape(.rect)
-      }
-      .buttonStyle(.plain)
-      .tickrCard()
     }
   }
 }

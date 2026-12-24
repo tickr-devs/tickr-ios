@@ -78,3 +78,36 @@ public struct RefusedSymbolsList: View {
       .foregroundStyle(Palette.textPrimary)
   }
 }
+
+/// "22 blocked by 5 rules ›" over a day's list of signals not taken: the way to their count by
+/// rule. Nothing on a day without a refusal.
+public struct RefusedTally: View {
+  let signals: [SkippedSignalV1]
+  let action: () -> Void
+
+  public init(_ signals: [SkippedSignalV1], action: @escaping () -> Void) {
+    self.signals = signals
+    self.action = action
+  }
+
+  public var body: some View {
+    if let tally = RefusalCount.tally(signals) {
+      Button(action: action) {
+        HStack(spacing: Tokens.Space.s) {
+          Text(tally)
+            .font(Tokens.Typography.callout.weight(.semibold))
+            .foregroundStyle(Palette.textPrimary)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .contentTransition(.numericText())
+          Spacer(minLength: Tokens.Space.s)
+          Chevron()
+            .foregroundStyle(Palette.textTertiary)
+        }
+        .touchTarget()
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+    }
+  }
+}
