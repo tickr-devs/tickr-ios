@@ -57,6 +57,32 @@ struct ChartViewportTests {
     #expect(viewport.visible == 16)
   }
 
+  @Test("Zooming out at the end of the day or going back in it never leaves the window past the range drawn")
+  func windowStaysInRange() {
+    var viewport = ChartViewport()
+    let day = series(200)
+    viewport.openReplay(day, slots: 200)
+    // Pinched out around the left edge, the end of the day on screen: the whole day, from its start.
+    viewport.zoom(to: 1_000, keeping: 0, day)
+    #expect(viewport.isFitted && viewport.scroll == Self.origin)
+    viewport.openReplay(day, slots: 200)
+    viewport.zoom(to: 100, keeping: 0, day)
+    #expect(viewport.showsEnd(day))
+    let end = Self.origin.addingTimeInterval(200 * Self.minute)
+    let free = viewport.scroll.addingTimeInterval(viewport.window(day)).timeIntervalSince(end)
+    #expect(abs(free - viewport.window(day) * ChartViewport.replayRoom) < 1)
+    // Read further back by hand, then the day is taken back into that window.
+    viewport.openReplay(day, slots: 200)
+    viewport.scroll = Self.origin.addingTimeInterval(100 * Self.minute)
+    viewport.take(series(110), slots: 200, previous: day)
+    #expect(viewport.scroll < Self.origin.addingTimeInterval(75 * Self.minute))
+    // The usual chart, with today's empty slots after its candles.
+    viewport.fit(day, slots: 300)
+    viewport.zoom(to: 40, keeping: 1, day)
+    viewport.zoom(to: 1_000, keeping: 0, day)
+    #expect(viewport.isFitted && viewport.scroll == Self.origin)
+  }
+
   @Test("A zoomed window at the live edge follows the new candle to the right edge")
   func liveEdgeFollows() {
     var viewport = ChartViewport()

@@ -44,6 +44,7 @@ public struct ChartViewport: Equatable, Sendable {
     let end = scroll.addingTimeInterval(window(series))
     visible = min(max(visible * factor, min(Self.fewestVisible, most)), most)
     scroll = end.addingTimeInterval(-window(series))
+    stayInRange(series)
   }
 
   /// Show `count` candles (within the zoom's limits), keeping the time at `anchor` (0: the left
@@ -52,9 +53,20 @@ public struct ChartViewport: Equatable, Sendable {
     let share = min(max(anchor, 0), 1)
     let held = scroll.addingTimeInterval(window(series) * share)
     visible = min(max(count, min(Self.fewestVisible, most)), most)
-    var start = held.addingTimeInterval(-window(series) * share)
-    if let first = series.candles.first { start = max(start, first.start) }
-    scroll = start
+    scroll = held.addingTimeInterval(-window(series) * share)
+    stayInRange(series)
+  }
+
+  /// Keeps the window inside the range drawn. The chart itself would show such a window moved
+  /// back, while its price scale is fitted to the candles `scroll` names.
+  private mutating func stayInRange(_ series: ChartSeries) {
+    guard let first = series.candles.first, let last = series.candles.last else { return }
+    let window = window(series)
+    // In a replay the slots not played yet are not drawn, so they are no place to scroll to.
+    let end = room > 0
+      ? last.end.addingTimeInterval(window * room)
+      : max(last.end, first.start.addingTimeInterval(most * series.timeframe.seconds))
+    scroll = max(first.start, min(scroll, end.addingTimeInterval(-window)))
   }
 
   /// Every candle on screen, first to last, and the `slots` reserved after them on today's Day
@@ -134,6 +146,9 @@ public struct ChartViewport: Equatable, Sendable {
       refit(series, slots: slots)
     } else if let previous, showsEnd(previous) || isPast(series) {
       followEnd(series)
+    } else if room > 0 {
+      // A replay taken back leaves fewer candles than the window was scrolled to.
+      stayInRange(series)
     }
   }
 }
