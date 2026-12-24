@@ -60,9 +60,15 @@ public struct DevicesList: View {
           }
           signOutAll
         }
+      } else if list.notServed {
+        SettingsCard(DeviceText.title) {
+          Text(DeviceText.notServed)
+            .font(Tokens.Typography.body)
+            .foregroundStyle(Palette.textTertiary)
+        }
       } else if list.error == nil {
         SettingsCard(DeviceText.title) {
-          Skeleton(DeviceText.title) { SkeletonLines(Tokens.Loading.fewLines) }
+          Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
         }
       }
     }

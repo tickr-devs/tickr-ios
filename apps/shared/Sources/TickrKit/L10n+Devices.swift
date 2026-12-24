@@ -45,8 +45,9 @@ public enum DeviceText {
   public static var noDetails: LocalizedStringResource {
     LocalizedStringResource("kit.devices.noDetails", defaultValue: "No details", bundle: L10n.bundle)
   }
+  /// Signs out the device whose row is open.
   public static var signOut: LocalizedStringResource {
-    LocalizedStringResource("kit.devices.signOut", defaultValue: "Sign out this device", bundle: L10n.bundle)
+    LocalizedStringResource("kit.devices.signOut", defaultValue: "Sign out", bundle: L10n.bundle)
   }
   public static var signedOut: LocalizedStringResource {
     LocalizedStringResource("kit.devices.signedOut", defaultValue: "Signed out", bundle: L10n.bundle)
@@ -74,6 +75,10 @@ public enum DeviceText {
   public static var readFailed: LocalizedStringResource {
     LocalizedStringResource("kit.devices.readFailed",
       defaultValue: "Couldn't read your devices", bundle: L10n.bundle)
+  }
+  /// The bot has no such list: an older one, or one with the list off.
+  public static var notServed: LocalizedStringResource {
+    LocalizedStringResource("kit.devices.notServed", defaultValue: "The bot has no device list.", bundle: L10n.bundle)
   }
   /// When a device was last active; argument: how long ago ("4 min ago") or its day and time.
   public static func active(_ when: String) -> LocalizedStringResource {

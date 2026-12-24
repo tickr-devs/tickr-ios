@@ -8515,6 +8515,23 @@
         }
       }
     },
+    "kit.devices.notServed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot has no device list."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot no tiene lista de dispositivos."
+          }
+        }
+      }
+    },
     "kit.devices.others" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8606,13 +8623,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign out this device"
+            "value" : "Sign out"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar sesión en este dispositivo"
+            "value" : "Cerrar sesión"
           }
         }
       }

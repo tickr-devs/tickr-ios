@@ -28,6 +28,9 @@ public final class SignedInDevices {
   private(set) var signingOut: Target?
   private(set) var failed: Target?
 
+  /// The bot answered that it has no such list: an older one, one with the list off, the demo day.
+  private(set) var notServed = false
+
   /// Whose list is held: the address it was read at and the sign-in it was read with.
   private struct Source: Equatable {
     let address: URL
@@ -41,7 +44,7 @@ public final class SignedInDevices {
   /// Whether there is a list to open: it was read, or it exists and could not be read.
   public var exists: Bool { others != nil || error != nil }
 
-  /// Every sign-in; nil while unknown, or where the bot has no such list (an older one, the demo day).
+  /// Every sign-in; nil while unknown, or where the bot has no such list.
   public var count: Int? { others.map { $0.count + (this == nil ? 0 : 1) } }
 
   /// Reads the list until cancelled. A screen shown again reads over the list it had, so the row
@@ -51,10 +54,7 @@ public final class SignedInDevices {
     let source = Source(address: client.baseURL, account: signIn.account)
     if source != self.source {
       self.source = source
-      this = nil
-      others = nil
-      readAt = nil
-      error = nil
+      forget()
     }
     failed = nil
     while !Task.isCancelled {
@@ -70,11 +70,27 @@ public final class SignedInDevices {
       others = devices.filter { !$0.thisDevice }.map(DeviceCard.init)
       readAt = now()
       error = nil
+      notServed = false
     } catch {
-      // Cancelled: what was shown stays. No such route: no list, rather than a failure.
-      guard !BrokerAccountCard.notServed(error) else { return }
-      self.error = ErrorText.describe(error) ?? self.error
+      // No such route: no list, rather than a failure, also where one was read before.
+      if BrokerAccountCard.notServed(error) {
+        forget()
+        notServed = true
+        return
+      }
+      // Cancelled: what was shown stays.
+      guard let words = ErrorText.describe(error) else { return }
+      self.error = words
+      notServed = false
     }
+  }
+
+  private func forget() {
+    this = nil
+    others = nil
+    readAt = nil
+    error = nil
+    notServed = false
   }
 
   func signOut(_ target: Target, _ client: APIClient) async {
