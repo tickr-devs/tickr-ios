@@ -18,8 +18,9 @@ public struct DaySummary: Codable, Hashable, Sendable, Identifiable {
   public var sessionCode: String?
   /// Whether the bot sent `session`, so it round-trips.
   var sessionSent = false
-  /// What the bot has of the day, as sent (`DayPart`); nil from an older bot. Added after version 1
-  /// shipped.
+  /// What the bot has of the day, as sent (`DayPart`); nil when it named none: an older bot sends
+  /// no key, and the contract gives an explicit null the same meaning (a day of which nothing is
+  /// kept is an empty list). Added after version 1 shipped.
   public var partCodes: [String]?
   /// Whether the bot sent `parts`, so it round-trips.
   var partsSent = false
@@ -27,8 +28,8 @@ public struct DaySummary: Codable, Hashable, Sendable, Identifiable {
   /// The day's session; nil when unknown, or a value this app does not know (never guessed).
   public var session: DaySession? { sessionCode.flatMap(DaySession.init(rawValue:)) }
 
-  /// Whether the bot has `part` of the day, so its cards have something to show. An older bot does
-  /// not say: then every part may be there, as before.
+  /// Whether the bot has `part` of the day, so its cards have something to show. With no parts named
+  /// (no key, or null) every part may be there, so nothing is hidden.
   public func has(_ part: DayPart) -> Bool { partCodes?.contains(part.rawValue) ?? true }
 
   /// The result as shown: after fees once known, else the gross from the order rows.

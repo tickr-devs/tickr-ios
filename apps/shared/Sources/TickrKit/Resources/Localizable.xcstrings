@@ -23708,23 +23708,6 @@
         }
       }
     },
-    "kit.riskRoom.limitOfDay" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "of %1$@, the limit on %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "de %1$@, el límite del %2$@"
-          }
-        }
-      }
-    },
     "kit.riskRoom.limits" : {
       "extractionState" : "manual",
       "localizations" : {

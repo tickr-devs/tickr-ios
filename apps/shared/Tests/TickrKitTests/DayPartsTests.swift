@@ -14,12 +14,13 @@ struct DayPartsTests {
     return try Wire.decoder().decode(DaySummary.self, from: Data(json.utf8))
   }
 
-  @Test("A day has the parts the bot names; an older bot names none, so nothing is hidden")
+  @Test("A day has the parts the bot names; no key and null name none, so nothing is hidden")
   func parts() throws {
     let some = try summary(parts: #"["events", "a-newer-part"]"#)
     #expect(some.has(.events) && !some.has(.symbols))
     #expect(try !summary(parts: "[]").has(.events))
     #expect(try summary(parts: nil).has(.symbols))
+    #expect(try summary(parts: "null").has(.symbols))
   }
 
   @Test("The parts are written back as they came", arguments: [nil, "null", #"["events","bars"]"#])
