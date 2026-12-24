@@ -42,7 +42,7 @@ extension StatusV1 {
   /// Whether the broker still has to confirm the stop of `position`, as after every purchase. Only
   /// while the bot runs (in any other state, one unknown here too, nobody may follow the stop) and
   /// has seen neither a stop refused nor the wait pass its limit.
-  func awaitsItsStop(_ position: Position) -> Bool {
+  public func awaitsItsStop(_ position: Position) -> Bool {
     let failed: Set<FenceKind> = [.stopsRefused, .stopRejected, .unprotectedTimeout]
     return position.stop.state == .pending && botState == .running
       && !fences.contains { $0.kindCase.map(failed.contains) == true }
