@@ -12,24 +12,26 @@ public extension View {
 
 struct GroundUnderBar: ViewModifier {
   /// How far below the bar the content is back in full, in points.
-  static let fade: CGFloat = 32
+  nonisolated static let fade: CGFloat = 32
 
   let on: Bool
-  @State private var scrolled = false
+  /// How much of the ground shows (`coverage`). It changes only while the page passes its first
+  /// points, so a longer scroll draws nothing here again.
+  @State private var shown: CGFloat = 0
 
-  /// Whether any of the page is under the bar: at rest, and while it is pulled down to refresh,
-  /// nothing covers its first line.
-  nonisolated static func scrolled(offset: CGFloat, insetTop: CGFloat) -> Bool {
-    offset + insetTop > Tokens.Scroll.edgeTolerance
+  /// The ground's opacity: none at rest and while the page is pulled down to refresh, so nothing
+  /// covers its first line, then growing with the scroll to the whole at `fade` points.
+  nonisolated static func coverage(offset: CGFloat, insetTop: CGFloat) -> CGFloat {
+    min(max((offset + insetTop) / fade, 0), 1)
   }
 
   func body(content: Content) -> some View {
     content
-      .onScrollGeometryChange(for: Bool.self) {
-        Self.scrolled(offset: $0.contentOffset.y, insetTop: $0.contentInsets.top)
-      } action: { scrolled = $1 }
+      .onScrollGeometryChange(for: CGFloat.self) {
+        Self.coverage(offset: $0.contentOffset.y, insetTop: $0.contentInsets.top)
+      } action: { shown = $1 }
       .overlay {
-        if on && scrolled {
+        if on && shown > 0 {
           // The very ground the screen stands on, so its glows go on without a seam.
           TickrBackground()
             .mask {
@@ -43,6 +45,7 @@ struct GroundUnderBar: ViewModifier {
                 .ignoresSafeArea(.container, edges: .all)
               }
             }
+            .opacity(shown)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }

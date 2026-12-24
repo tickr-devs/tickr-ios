@@ -1,12 +1,30 @@
+import CoreGraphics
 import Testing
 @testable import TickrDesign
 
-@Suite("The ground behind a bar without a background")
-struct GroundUnderBarTests {
-  @Test("At rest and pulled down the first line is not covered; scrolled, the ground stands behind the bar", arguments: [
-    (-116.0, false), (-180.0, false), (-115.0, false), (-90.0, true), (400.0, true),
-  ])
-  func shows(offset: Double, shown: Bool) {
-    #expect(GroundUnderBar.scrolled(offset: offset, insetTop: 116) == shown)
+@Suite struct GroundUnderBarTests {
+  /// A bar's inset, as an iPhone's Home has it.
+  private static let bar: CGFloat = 116
+
+  private func coverage(scrolled: CGFloat) -> CGFloat {
+    GroundUnderBar.coverage(offset: scrolled - Self.bar, insetTop: Self.bar)
+  }
+
+  @Test("At rest and pulled down to refresh, nothing covers the page")
+  func nothingAtRest() {
+    #expect(coverage(scrolled: 0) == 0)
+    #expect(coverage(scrolled: -80) == 0)
+  }
+
+  @Test("The ground comes in with the scroll, never at once")
+  func growsWithTheScroll() {
+    #expect(coverage(scrolled: GroundUnderBar.fade / 4) == 0.25)
+    #expect(coverage(scrolled: GroundUnderBar.fade / 2) == 0.5)
+  }
+
+  @Test("From the fade's length on the ground is whole")
+  func wholeOnceScrolled() {
+    #expect(coverage(scrolled: GroundUnderBar.fade) == 1)
+    #expect(coverage(scrolled: 900) == 1)
   }
 }

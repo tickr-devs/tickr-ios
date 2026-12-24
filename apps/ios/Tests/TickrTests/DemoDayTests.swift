@@ -184,6 +184,28 @@ import TickrScreens
     #expect(obv.first?.format(-200_000) == "\u{2212}200K")
   }
 
+  /// A study pane says why it is empty only when none of its lines has a value on any candle.
+  @Test func onlyAPaneWithoutALineIsEmpty() throws {
+    // The recorded day over again, for more candles than the longest study needs (MACD).
+    let day = try series(on: "2026-11-16").candles
+    let needed = Studies.macdSlow + Studies.macdSignal
+    let candles = (0..<needed).flatMap { _ in day }
+    let last = try #require(candles.indices.last)
+    let panes = [CandleChart.Pane.macd, .stochastic, .rsi, .atr, .obv]
+    let none = CandleStudies(candles: [])
+    let full = CandleStudies(candles: candles)
+    let atr = [Double?](repeating: 1, count: candles.count)
+    for pane in panes {
+      #expect(CandleChart.nothingDrawn(CandleChart.paneLegend(pane, studies: none, atr: [], at: last)))
+      #expect(!CandleChart.nothingDrawn(CandleChart.paneLegend(pane, studies: full, atr: atr, at: last)))
+    }
+    // One line of two is enough; a pane without lines is not waiting for one.
+    let macd = try #require(CandleChart.paneLegend(.macd, studies: none, atr: [], at: last).first)
+    let obv = try #require(CandleChart.paneLegend(.obv, studies: full, atr: atr, at: last).first)
+    #expect(!CandleChart.nothingDrawn([macd, obv]))
+    #expect(!CandleChart.nothingDrawn([]))
+  }
+
   /// A study pane's scale holds its line: one value or equal values get a range around them,
   /// only an empty pane the unit range.
   @Test func flatPaneScaleHoldsItsValue() {
