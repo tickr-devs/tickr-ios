@@ -140,7 +140,7 @@ final class Ends: Sendable {
 
   func session(_ transport: ScriptedTransport) -> BotSession {
     let clock = clock
-    return BotSession(keychain: Keychain(items: items), transport: transport, now: { clock.now })
+    return BotSession(keychain: Keychain(items: items), transport: transport, keys: MemoryKeys(), now: { clock.now })
   }
 
   @Test func noSignInMeansSignInAgain() async {
@@ -259,7 +259,8 @@ final class Ends: Sendable {
     let transport = ScriptedTransport([.http(APIClient.ok, sessionJSON("a2", "r2"))])
     let ends = Ends()
     let clock = clock
-    let bot = BotSession(keychain: Keychain(items: items), transport: transport, now: { clock.now }, ended: { ends.add($0) })
+    let bot = BotSession(keychain: Keychain(items: items), transport: transport,
+      keys: MemoryKeys(), now: { clock.now }, ended: { ends.add($0) })
     await bot.signedIn(try signedInAnswer("a1", "r1"))
     clock.advance(900)
     transport.whileSending { await bot.forget() }
@@ -346,7 +347,8 @@ final class Ends: Sendable {
     let transport = ScriptedTransport([.http(401, unauthorized), .http(401, refusal)])
     let ends = Ends()
     let clock = clock
-    let bot = BotSession(keychain: Keychain(items: items), transport: transport, now: { clock.now }, ended: { ends.add($0) })
+    let bot = BotSession(keychain: Keychain(items: items), transport: transport,
+      keys: MemoryKeys(), now: { clock.now }, ended: { ends.add($0) })
     await bot.signedIn(try signedInAnswer("a1", "r1"))
     await #expect(throws: APIError.self) {
       try await APIClient(baseURL: BotAddress.url, session: bot, transport: transport).status()

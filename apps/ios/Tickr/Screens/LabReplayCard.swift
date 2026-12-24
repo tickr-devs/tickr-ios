@@ -128,6 +128,7 @@ struct LabReplayCard: View {
       ChipFlow {
         Text(L10n.Lab.replayAvailableAfter(Format.time(until)))
         HStack(spacing: Tokens.Space.xs) {
+          Text(verbatim: Format.separator)
           Text(L10n.Lab.replayAvailableIn)
           Text(timerInterval: Date.now...Date.now.addingTimeInterval(until.timeIntervalSince(model.botNow)))
             .monospacedDigit()

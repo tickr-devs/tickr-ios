@@ -141,8 +141,7 @@ enum L10n {
 
   /// Headline before the first answer of the bot's API.
   static var headlineConnecting: LocalizedStringResource {
-    LocalizedStringResource("kit.headline.connecting", defaultValue: "Connecting to the bot's API…",
-      bundle: bundle)
+    LocalizedStringResource("kit.headline.connecting", defaultValue: "Connecting…", bundle: bundle)
   }
   /// Headline: the bot holds one open position with a verified broker stop, and nothing needs the
   /// operator (mockup v111: "Holding 2 positions · stops verified"). Its own key: the catalog's

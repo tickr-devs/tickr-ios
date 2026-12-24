@@ -289,6 +289,11 @@ enum L10n {
         defaultValue: "Bot · \(state) · entries paused",
         bundle: L10n.bundle)
     }
+    static func stateBlocked(_ state: String) -> LocalizedStringResource {
+      LocalizedStringResource("control.stateBlocked",
+        defaultValue: "Bot · \(state) · entries blocked",
+        bundle: L10n.bundle)
+    }
     static func reason(_ command: String) -> LocalizedStringResource {
       LocalizedStringResource("control.reason", defaultValue: "\(command) on the trading bot", bundle: L10n.bundle)
     }
@@ -672,7 +677,7 @@ enum L10n {
       LocalizedStringResource("risk.lastEntry", defaultValue: "Last entry", bundle: L10n.bundle)
     }
     static var flatten: LocalizedStringResource {
-      LocalizedStringResource("risk.flatten", defaultValue: "Close all", bundle: L10n.bundle)
+      LocalizedStringResource("risk.flatten", defaultValue: "Bot sells everything", bundle: L10n.bundle)
     }
     static func beforeClose(_ minutes: Int) -> LocalizedStringResource {
       LocalizedStringResource("risk.beforeClose", defaultValue: "\(minutes)\u{00A0}min before close", bundle: L10n.bundle)
@@ -1563,11 +1568,6 @@ enum L10n {
     static func backupFailed(_ time: String) -> LocalizedStringResource {
       LocalizedStringResource("settings.backupFailed", defaultValue: "Failed \(time)", bundle: L10n.bundle)
     }
-    static var environmentFooter: LocalizedStringResource {
-      LocalizedStringResource("settings.environmentFooter",
-        defaultValue: "The app shows the environment the bot trades in.",
-        bundle: L10n.bundle)
-    }
     static var session: LocalizedStringResource {
       LocalizedStringResource("settings.session", defaultValue: "Session · New York", bundle: L10n.bundle)
     }
@@ -1647,9 +1647,6 @@ enum L10n {
     }
     static var state: LocalizedStringResource {
       LocalizedStringResource("settings.state", defaultValue: "State", bundle: L10n.bundle)
-    }
-    static var environment: LocalizedStringResource {
-      LocalizedStringResource("settings.environment", defaultValue: "Environment", bundle: L10n.bundle)
     }
     static var gate: LocalizedStringResource {
       LocalizedStringResource("settings.gate", defaultValue: "Trading gate", bundle: L10n.bundle)
