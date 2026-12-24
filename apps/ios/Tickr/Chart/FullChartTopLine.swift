@@ -126,10 +126,11 @@ struct ChartQuote: View {
   let figure: Font
   /// The words after the change; the whole-screen chart's one line has the period row under it.
   var saysPeriod = false
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     if let (price, change) = chart.quoted {
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      figures {
         Text(verbatim: Money.price(price))
           .font(figure)
           .contentTransition(.numericText(value: price))
@@ -138,14 +139,13 @@ struct ChartQuote: View {
             .font(Tokens.Typography.captionMono)
         }
       }
-      .fixedSize()
       .foregroundStyle(Palette.result(change?.fraction ?? 0))
       .accessibilityElement(children: .combine)
       // At the largest text sizes the words take their own line (`RowStack`).
       if saysPeriod { ChartQuotePeriod(chart: chart) }
     } else {
       // The price and change in their own fonts, as skeleton: the same height and place.
-      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      figures {
         Text(verbatim: Money.price(SkeletonSample.price))
           .font(figure)
           .skeleton(true, .value)
@@ -153,7 +153,6 @@ struct ChartQuote: View {
           .font(Tokens.Typography.captionMono)
           .skeleton(true)
       }
-      .fixedSize()
       .opacity(chart.nothingToReplay ? 0 : 1)
       if saysPeriod {
         Text(ChartChange.todayWords)
@@ -162,6 +161,20 @@ struct ChartQuote: View {
           .skeleton(true)
           .opacity(chart.nothingToReplay ? 0 : 1)
       }
+    }
+  }
+
+  /// The price and its change in one row; at the accessibility text sizes the change goes under
+  /// the price where both are wider than the page ("123.45 −12.34%").
+  @ViewBuilder private func figures(@ViewBuilder _ figures: () -> some View) -> some View {
+    let row = HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s, content: figures).fixedSize()
+    if typeSize.isAccessibilitySize {
+      ViewThatFits(in: .horizontal) {
+        row
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs, content: figures).fixedSize()
+      }
+    } else {
+      row
     }
   }
 }
