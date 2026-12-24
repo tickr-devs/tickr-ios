@@ -6,15 +6,26 @@ import Testing
 @Suite("Funnel counts")
 struct FunnelCountsTests {
   /// Symbols that got as far as `furthest` and stand at `stage` (the same where it is nil).
-  private typealias Group = (furthest: String, stage: String?, state: String, count: Int)
+  private struct Group {
+    let furthest: String
+    var stage: String?
+    let state: String
+    let count: Int
+  }
 
   /// Four symbols end at the quote, one of them unchecked; three at the bars, two unchecked; twenty
   /// reach the model, seven dropped and five waiting; one is refused by risk; of seven bought one
   /// waits for its stop.
   private static let day: [Group] = [
-    ("quote", nil, "dropped", 3), ("quote", nil, "not_reached", 1), ("bars", nil, "dropped", 1),
-    ("bars", nil, "not_reached", 2), ("strategy", nil, "dropped", 7), ("strategy", nil, "waiting", 5),
-    ("risk", nil, "dropped", 1), ("order", nil, "waiting", 1), ("stop", nil, "passed", 6),
+    .init(furthest: "quote", state: "dropped", count: 3),
+    .init(furthest: "quote", state: "not_reached", count: 1),
+    .init(furthest: "bars", state: "dropped", count: 1),
+    .init(furthest: "bars", state: "not_reached", count: 2),
+    .init(furthest: "strategy", state: "dropped", count: 7),
+    .init(furthest: "strategy", state: "waiting", count: 5),
+    .init(furthest: "risk", state: "dropped", count: 1),
+    .init(furthest: "order", state: "waiting", count: 1),
+    .init(furthest: "stop", state: "passed", count: 6),
   ]
 
   /// The document of `groups`, its stages counted as the bot counts them: `furthest` at or beyond.
@@ -59,7 +70,11 @@ struct FunnelCountsTests {
 
   @Test("A symbol dropped at an earlier stage than it once reached: the funnel and the stage's list agree")
   func droppedAgainEarlier() throws {
-    let read = try symbols([("quote", nil, "dropped", 2), ("risk", "quote", "dropped", 1), ("order", nil, "waiting", 1)])
+    let read = try symbols([
+      .init(furthest: "quote", state: "dropped", count: 2),
+      .init(furthest: "risk", stage: "quote", state: "dropped", count: 1),
+      .init(furthest: "order", state: "waiting", count: 1),
+    ])
     let counts = FunnelCounts(flow: nil, symbols: read)
     #expect(counts.dropped(.quote) == 2)
     #expect(SymbolsBoard.rows(read.rows, stage: .quote, filter: .droppedHere, sort: .symbol).count == 2)
