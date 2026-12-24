@@ -100,17 +100,33 @@ struct FunnelStopHeadline: View {
 /// The stop line in one line for a card's title row (board PFlowStopTitle, variant C): the
 /// headline, then a chip per kind of stop, a problem's first, then `trailing` (the card's time).
 /// In a narrow card the whole line wraps under the title (`CardHeaderLayout`) and its parts wrap
-/// across rows; no text is cut.
+/// across rows; no text is cut. While `live`, the line of one open position decides where the line
+/// stands (`KeptLinePlace`), so buying or selling the only position never moves what is under it.
 public struct FunnelStopTitleLine<Trailing: View>: View {
   let stops: FunnelStops
+  let live: Bool
   let trailing: Trailing
 
-  public init(_ stops: FunnelStops, @ViewBuilder trailing: () -> Trailing) {
+  public init(_ stops: FunnelStops, live: Bool, @ViewBuilder trailing: () -> Trailing) {
     self.stops = stops
+    self.live = live
     self.trailing = trailing()
   }
 
   public var body: some View {
+    KeptLinePlace {
+      line(stops)
+        .accessibilityElement(children: .combine)
+      if live, let sample = stops.withOneProtected {
+        line(sample)
+          .hidden()
+      }
+    }
+    // In a card's title row it goes under the title rather than squeeze it into two lines.
+    .cardControlYields()
+  }
+
+  private func line(_ stops: FunnelStops) -> some View {
     ChipFlow(spacing: Tokens.Space.s) {
       FunnelStopHeadline(stops)
       ForEach(stops.chips) { chip in
@@ -118,9 +134,29 @@ public struct FunnelStopTitleLine<Trailing: View>: View {
       }
       trailing
     }
-    .accessibilityElement(children: .combine)
-    // In a card's title row it goes under the title rather than squeeze it into two lines.
-    .cardControlYields()
+  }
+}
+
+/// A line of facts (first subview) that asks for the room its sample (second, never seen) needs, so
+/// a card's title row (`CardHeaderLayout`) puts the two in the same place. In the title row the line
+/// ends where the row does; under the title it starts where the title does. It keeps the height of a
+/// sample of one row, but no empty row where the sample would wrap.
+struct KeptLinePlace: Layout {
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let line = subviews.first?.sizeThatFits(proposal) else { return .zero }
+    guard subviews.count > 1, let sample = subviews.last?.sizeThatFits(.unspecified) else { return line }
+    if let offered = proposal.width, offered < sample.width { return CGSize(width: offered, height: line.height) }
+    return CGSize(width: max(line.width, sample.width), height: max(line.height, sample.height))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    // The title row offers the line exactly the width it asks for; the row under the title is the card's.
+    let ends = proposal.width == subviews.map { $0.sizeThatFits(.unspecified).width }.max()
+    for subview in subviews {
+      let size = subview.sizeThatFits(proposal)
+      subview.place(at: CGPoint(x: ends ? bounds.maxX - size.width : bounds.minX, y: bounds.midY - size.height / 2),
+        proposal: proposal)
+    }
   }
 }
 
