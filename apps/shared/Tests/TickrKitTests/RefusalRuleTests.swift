@@ -119,6 +119,17 @@ struct RefusalRuleTests {
     #expect(String(localized: count.symbols[0].repeats) == "×2")
   }
 
+  @Test("The day's tally counts every refused entry and the rules behind them; none without one")
+  func tally() throws {
+    let tally = try #require(RefusalCount.tally([
+      try refused(20, "WXYZ", "QUOTE_MISSING"), try refused(21, "QRST", "QUOTE_MISSING"),
+      try refused(22, "WXYZ", "SPREAD_TOO_WIDE"),
+    ]))
+    #expect(tally.key == "kit.refusedRule.tally")
+    #expect(String(localized: tally).contains("3") && String(localized: tally).contains("2"))
+    #expect(RefusalCount.tally([]) == nil)
+  }
+
   @Test("An amount in a sentence is grouped, with its cents only where it has any")
   func amounts() {
     #expect(RefusalReason.notionalOverCap.text(["notional": "1240.5", "cap": "1000.00"]) == "Value $1,240.50, cap $1,000")
