@@ -35,11 +35,11 @@ struct SettingsStatesTests {
 
   @Test("The bot's line says reconnecting while the app is at it by itself, as the status line does")
   func linkWords() {
-    #expect(GeneralSettings.words(.connected).tone == .profit)
-    #expect(GeneralSettings.words(.connecting).tone == .neutral)
-    let reconnecting = GeneralSettings.words(.reconnecting)
+    #expect(StatusSettings.words(.connected).tone == .profit)
+    #expect(StatusSettings.words(.connecting).tone == .neutral)
+    let reconnecting = StatusSettings.words(.reconnecting)
     #expect(reconnecting.text.key == "kit.connection.status.reconnecting" && reconnecting.tone == .warning)
-    let lost = GeneralSettings.words(.unreachable)
+    let lost = StatusSettings.words(.unreachable)
     #expect(lost.text.key == L10n.Settings.notReachable.key && lost.tone == .loss)
   }
 
@@ -135,6 +135,14 @@ struct SettingsStatesTests {
   private func json(_ name: String) throws -> [String: Any] {
     try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: fixturesDir.appendingPathComponent(name)))
       as? [String: Any])
+  }
+
+  @Test("Every Settings page has a row in the list, or opens from one that has")
+  func everyPageIsReachable() {
+    #expect(Set(SettingsTab.rows).count == SettingsTab.rows.count)
+    for tab in SettingsTab.allCases {
+      #expect(SettingsTab.rows.contains(tab.parent ?? tab), "\(tab)")
+    }
   }
 }
 

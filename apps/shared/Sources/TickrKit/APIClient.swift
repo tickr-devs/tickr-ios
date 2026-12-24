@@ -275,7 +275,7 @@ public struct APIClient: Sendable {
     return try await perform(request(path: Self.startBotPath, body: body), expect: Self.accepted)
   }
 
-  /// A request: GET without a body, else `method` (POST unless given) with the JSON body.
+  /// A request with `method`; unless given, POST with a JSON body and GET without one.
   func request(path: String, query: [(String, String)] = [], method: String? = nil, body: Data?) -> URLRequest {
     var url = baseURL.appendingPathComponent(String(path.dropFirst()))
     if !query.isEmpty, var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) {
@@ -294,7 +294,7 @@ public struct APIClient: Sendable {
       request.setValue(Self.json, forHTTPHeaderField: Self.contentTypeHeader)
       request.httpBody = body
     } else {
-      request.httpMethod = Self.get
+      request.httpMethod = method ?? Self.get
     }
     return request
   }

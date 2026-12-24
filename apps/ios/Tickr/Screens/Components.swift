@@ -174,11 +174,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
       ScrollViewReader { reader in
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
           if titleWraps {
-            Text(title)
-              .font(Tokens.Typography.heading)
-              .foregroundStyle(Palette.textPrimary)
-              .fixedSize(horizontal: false, vertical: true)
-              .accessibilityAddTraits(.isHeader)
+            ContentTitle(title)
           }
           // The link to the bot while it is not fine, the same on every screen (board PSockConn,
           // variant D): on Home in the wordmark's place (`ScreenBar`), elsewhere at the top.
@@ -449,9 +445,41 @@ extension View {
       .modifier(PushedTourRoom())
   }
 
-  /// A pushed form's bar (Settings, Configuration): its large title and the app's "‹ `back`".
-  func formBar(back: LocalizedStringResource) -> some View {
-    modifier(ScreenBar(brand: false, back: back, leading: EmptyView(), actions: EmptyView()))
+  /// A pushed form's bar (Settings, Configuration): its large title and the app's "‹ `back`". With
+  /// `titleInContent` the form shows the title itself (`FormTitle`).
+  func formBar(back: LocalizedStringResource, titleInContent: Bool) -> some View {
+    modifier(ScreenBar(brand: false, titleInContent: titleInContent, back: back, leading: EmptyView(),
+      actions: EmptyView()))
+  }
+}
+
+/// A screen's title over its content, where it wraps (`ScreenBarMetrics.titleWraps`).
+struct ContentTitle: View {
+  let title: LocalizedStringResource
+
+  init(_ title: LocalizedStringResource) { self.title = title }
+
+  var body: some View {
+    Text(title)
+      .font(Tokens.Typography.heading)
+      .foregroundStyle(Palette.textPrimary)
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityAddTraits(.isHeader)
+  }
+}
+
+/// The same as a pushed form's first row, on the screen's own ground.
+struct FormTitle: View {
+  let title: LocalizedStringResource
+
+  init(_ title: LocalizedStringResource) { self.title = title }
+
+  var body: some View {
+    Section {
+      ContentTitle(title)
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+    }
   }
 }
 
@@ -947,14 +975,14 @@ struct SettingsIcon: View {
 /// `cardRise` step the whole card (rows and background) rises in as the screen's `step`-th block.
 struct SettingsCard<Accessory: View, Content: View>: View {
   @Environment(\.cardRiseStep) private var step
-  @Environment(\.cardTourTarget) private var tourTarget
-  let title: LocalizedStringResource
+  let title: LocalizedStringResource?
   var note: LocalizedStringResource?
   let accessory: Accessory
   let content: Content
 
+  /// - Parameter title: nil where the card is alone on a screen that already says it.
   init(
-    _ title: LocalizedStringResource, note: LocalizedStringResource? = nil,
+    _ title: LocalizedStringResource?, note: LocalizedStringResource? = nil,
     @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content
   ) {
     self.title = title
@@ -965,11 +993,10 @@ struct SettingsCard<Accessory: View, Content: View>: View {
 
   var body: some View {
     Section {
-      SectionHeader(title) { accessory }
-        .modifier(RiseStep(step: step))
-        // The tour scrolls a form to a row's own id, outermost on the row: a mark inside a row
-        // the form has not built yet is unknown to it.
-        .modifier(CardTourID(target: tourTarget))
+      if let title {
+        SectionHeader(title) { accessory }
+          .modifier(RiseStep(step: step))
+      }
       Group {
         content
         if let note {
@@ -977,49 +1004,20 @@ struct SettingsCard<Accessory: View, Content: View>: View {
         }
       }
       .modifier(RiseStep(step: step))
-      // Kept for the card's layout: on the rows' group the mark makes them one form row, as the
-      // card is drawn. The light's area comes from the rows' backgrounds below, which hold it.
-      .modifier(CardTourMark(target: tourTarget))
     }
-    // Each row's background marks the card: a form insets a row's content from the cell's edges,
-    // so the content's frames together fall short of the card on every side. The backgrounds fill
-    // the cells edge to edge, and together they are the card.
-    .listRowBackground(Palette.surface.modifier(RiseStep(step: step)).modifier(CardTourMark(target: tourTarget)))
+    .listRowBackground(Palette.surface.modifier(RiseStep(step: step)))
   }
 }
 
 extension EnvironmentValues {
   /// Which block of its screen a `SettingsCard` rises in as (`rise(step:)`); nil stays still.
   @Entry var cardRiseStep: Int?
-  /// What the tour's tips point at in the `SettingsCard` inside (`cardTour(_:)`); nil for none.
-  @Entry var cardTourTarget: TourTarget?
 }
 
 extension View {
   /// Makes the `SettingsCard` inside rise in as the screen's `step`-th block, rows and background
   /// together (a form's rows are separate views, so each row and its background rise alike).
   func cardRise(step: Int) -> some View { environment(\.cardRiseStep, step) }
-
-  /// Marks the `SettingsCard` inside as what the tour's tips with `target` point at, every row.
-  func cardTour(_ target: TourTarget) -> some View { environment(\.cardTourTarget, target) }
-}
-
-/// `tourTarget(_:)` when there is a target.
-private struct CardTourMark: ViewModifier {
-  let target: TourTarget?
-
-  func body(content: Content) -> some View {
-    if let target { content.tourTarget(target, part: true) } else { content }
-  }
-}
-
-/// The target's scroll id on the row when there is a target (the tour scrolls the form to it).
-private struct CardTourID: ViewModifier {
-  let target: TourTarget?
-
-  func body(content: Content) -> some View {
-    if let target { content.tourScrollID(target) } else { content }
-  }
 }
 
 /// `rise(step:)` when there is a step; still otherwise.
@@ -1031,8 +1029,30 @@ private struct RiseStep: ViewModifier {
   }
 }
 
+/// A row inside a `SettingsCard` that a tip of the tour points at on its own: its content, its
+/// background to the card's edges, and its scroll id.
+private struct RowTour: ViewModifier {
+  @Environment(\.cardRiseStep) private var step
+  let target: TourTarget
+
+  func body(content: Content) -> some View {
+    content
+      .tourTarget(target, part: true)
+      // The tour scrolls a form to a row's own id, outermost on the row: a mark inside a row the
+      // form has not built yet is unknown to it.
+      .tourScrollID(target)
+      // The background marks the row to the cell's edges: a form insets the content from them.
+      .listRowBackground(Palette.surface.modifier(RiseStep(step: step)).tourTarget(target, part: true))
+  }
+}
+
+extension View {
+  /// Marks one row of a `SettingsCard` as what the tour's tips with `target` point at.
+  func rowTour(_ target: TourTarget) -> some View { modifier(RowTour(target: target)) }
+}
+
 extension SettingsCard where Accessory == EmptyView {
-  init(_ title: LocalizedStringResource, note: LocalizedStringResource? = nil, @ViewBuilder content: () -> Content) {
+  init(_ title: LocalizedStringResource?, note: LocalizedStringResource? = nil, @ViewBuilder content: () -> Content) {
     self.init(title, note: note, accessory: { EmptyView() }, content: content)
   }
 }

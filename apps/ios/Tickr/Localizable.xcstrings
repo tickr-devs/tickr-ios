@@ -7471,6 +7471,23 @@
         }
       }
     },
+    "positions.count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld"
+          }
+        }
+      }
+    },
     "positions.entryConfirmedLater" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7994,6 +8011,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo leer el embudo del día"
+          }
+        }
+      }
+    },
+    "readFailed.history" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read the recorded days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer los días registrados"
           }
         }
       }
@@ -8593,6 +8627,23 @@
         }
       }
     },
+    "settings.account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta"
+          }
+        }
+      }
+    },
     "settings.accountFailed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8610,6 +8661,23 @@
         }
       }
     },
+    "settings.advanced" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanzado"
+          }
+        }
+      }
+    },
     "settings.afterHours" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8623,6 +8691,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "posmercado"
+          }
+        }
+      }
+    },
+    "settings.alertsOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld de %lld"
           }
         }
       }
@@ -8725,6 +8810,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Servicio del bot"
+          }
+        }
+      }
+    },
+    "settings.broker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Broker"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bróker"
           }
         }
       }
@@ -8861,6 +8963,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flujo de cotizaciones al día"
+          }
+        }
+      }
+    },
+    "settings.chooseBroker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the account to trade"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige la cuenta para operar"
           }
         }
       }
@@ -9086,6 +9205,23 @@
         }
       }
     },
+    "settings.daysWithBars" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days with prices"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Días con precios"
+          }
+        }
+      }
+    },
     "settings.demoDay" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9120,6 +9256,57 @@
         }
       }
     },
+    "settings.entriesBlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entradas bloqueadas"
+          }
+        }
+      }
+    },
+    "settings.entriesPaused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entries paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entradas en pausa"
+          }
+        }
+      }
+    },
+    "settings.environment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environment"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entorno"
+          }
+        }
+      }
+    },
     "settings.failing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9133,6 +9320,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld con fallas"
+          }
+        }
+      }
+    },
+    "settings.firstRecordedDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primer día"
           }
         }
       }
@@ -9171,6 +9375,23 @@
         }
       }
     },
+    "settings.gateIsClosed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gate closed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puerta cerrada"
+          }
+        }
+      }
+    },
     "settings.gateOpen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9184,6 +9405,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "abierta"
+          }
+        }
+      }
+    },
+    "settings.history" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historial"
+          }
+        }
+      }
+    },
+    "settings.historyBackups" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History and backups"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historial y respaldos"
           }
         }
       }
@@ -9380,6 +9635,23 @@
         }
       }
     },
+    "settings.mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trading mode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo de trading"
+          }
+        }
+      }
+    },
     "settings.nextIn" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9499,23 +9771,6 @@
         }
       }
     },
-    "settings.preflight" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preflight"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verificación previa"
-          }
-        }
-      }
-    },
     "settings.preMarket" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9550,6 +9805,23 @@
         }
       }
     },
+    "settings.recordedDays" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Días registrados"
+          }
+        }
+      }
+    },
     "settings.regularHours" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9563,6 +9835,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "horario regular"
+          }
+        }
+      }
+    },
+    "settings.rightNow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora mismo"
           }
         }
       }
@@ -9631,6 +9920,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Estado"
+          }
+        }
+      }
+    },
+    "settings.statusControl" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status and control"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estado y control"
           }
         }
       }
@@ -9708,6 +10014,23 @@
         }
       }
     },
+    "settings.thisApp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta app"
+          }
+        }
+      }
+    },
     "settings.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9742,36 +10065,36 @@
         }
       }
     },
-    "signin.signedInIPad" : {
+    "signin.outHintIPad" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Signed in as %@ on this iPad"
+            "value" : "Signs out this iPad only. Other devices stay signed in."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesión iniciada como %@ en este iPad"
+            "value" : "Cierra la sesión solo en este iPad. Los demás dispositivos siguen conectados."
           }
         }
       }
     },
-    "signin.signedInIPhone" : {
+    "signin.outHintIPhone" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Signed in as %@ on this iPhone"
+            "value" : "Signs out this iPhone only. Other devices stay signed in."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesión iniciada como %@ en este iPhone"
+            "value" : "Cierra la sesión solo en este iPhone. Los demás dispositivos siguen conectados."
           }
         }
       }
@@ -9793,6 +10116,23 @@
         }
       }
     },
+    "signin.signingOut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing out…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrando sesión…"
+          }
+        }
+      }
+    },
     "signin.signOut" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9806,57 +10146,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cerrar sesión"
-          }
-        }
-      }
-    },
-    "signin.signOutIPad" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign out of tickr.bot on this iPad?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Cerrar la sesión de tickr.bot en este iPad?"
-          }
-        }
-      }
-    },
-    "signin.signOutIPhone" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign out of tickr.bot on this iPhone?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Cerrar la sesión de tickr.bot en este iPhone?"
-          }
-        }
-      }
-    },
-    "signin.signOutMessage" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The bot revokes this device's key. Other devices stay signed in, and the bot keeps running."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El bot revoca la clave de este dispositivo. Los demás dispositivos siguen conectados y el bot sigue funcionando."
           }
         }
       }
