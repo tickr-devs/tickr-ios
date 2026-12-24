@@ -103,7 +103,7 @@ struct AdaptiveRoot: View {
               model.homeMarkCentre = centre
               model.homeMarkHeight = Tokens.Size.wordmark
             },
-            ownerCheck: { command, title in await Self.confirmOwner(command, title: title) },
+            ownerCheck: (name: Biometrics.name, ask: { title in await Self.confirmOwner(title) }),
             settings: { showsSettings = true })
           .sheet(isPresented: $showsSettings) {
             NavigationStack { SettingsView().pushedScreen() }
@@ -118,7 +118,14 @@ struct AdaptiveRoot: View {
         }
       }
     }
-    .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
+    // Without the keyboard: with it counted, an unfolded Duo's window fell to a Pro Max's height as
+    // a search field opened its keyboard, the iPhone screens took the place of the Mac screens, and
+    // the field and what was typed were gone.
+    .background {
+      Color.clear
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
+        .ignoresSafeArea(.keyboard)
+    }
     .modifier(NoticeOverlay(barTops: tabBarTops))
     .environment(\.tabBarTops, $tabBarTops)
     .environment(\.tabBarTopsShown, tabBarTops)
@@ -152,12 +159,10 @@ struct AdaptiveRoot: View {
     }
   }
 
-  /// Face ID or the passcode before a command from the Mac screens: every command but pausing
-  /// entries, and starting the bot (`nil`). The Mac screens still confirm with a tap (the power
-  /// button, alerts), so they keep Face ID behind it until they get the library's held cards.
-  static func confirmOwner(_ command: OperatorCommand?, title: String) async -> Bool {
-    if command == .entryStop(on: true) { return true }
-    return await Biometrics.confirm(String(localized: L10n.Control.reason(title))) == .confirmed
+  /// Face ID or the passcode for a command from the Mac screens, which ask only where the iPhone
+  /// and the Mac do (`protect`): resuming entries or starting the bot while it trades live.
+  static func confirmOwner(_ title: String) async -> Bool {
+    await Biometrics.confirm(String(localized: L10n.Control.reason(title))) == .confirmed
   }
 }
 

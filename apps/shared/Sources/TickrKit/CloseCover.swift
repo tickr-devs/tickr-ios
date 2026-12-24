@@ -35,9 +35,33 @@ extension StatusV1 {
     position.stop.state.isProtected || isClosing(position.symbol)
   }
 
+  /// The position to warn about first: of those not looked after, the first with no stop, then
+  /// one whose stop is unknown, then one whose stop waits for the broker.
+  public var leastCovered: Position? {
+    let open = positions.filter { !isCovered($0) }
+    return open.first { $0.stop.state == .missing } ?? open.first { $0.stop.state == .unknown } ?? open.first
+  }
+
+  /// The close whose steps stand where a position's stop does; nil while none is asked. Also nil when
+  /// the position has no stop, or an unknown one, and the bot is not selling it (`isClosing`): the
+  /// steps say that the stop is off on purpose or back on, and the missing stop has to be named
+  /// instead. Not once the broker holds none of the position: nothing is left to protect.
+  public func closeSteps(_ position: Position) -> PositionCloseV1? {
+    guard let close = close(of: position.symbol) else { return nil }
+    let bare = position.stop.state == .missing || position.stop.state == .unknown
+    let held = mismatch(of: position.symbol)?.brokerHoldsNone != true
+    return bare && held && !isClosing(position.symbol) ? nil : close
+  }
+
   /// The stop state each position counts with in a colour that sums them up: a position the bot is
   /// selling counts as pending (amber, under way), never as a missing stop.
   public func coverState(_ position: Position) -> StopState {
     isClosing(position.symbol) ? .pending : position.stop.state
+  }
+
+  /// `coverState` in a sentence: "closing" while the bot sells the position, else its stop's state.
+  public func coverTitle(_ position: Position) -> String {
+    isClosing(position.symbol) ? String(localized: L10n.stateClosing)
+      : Board.stopStateTitle(position.stop.state)
   }
 }

@@ -151,12 +151,11 @@ public final class AppModel {
   /// address carry the access token `BotSession` keeps (never in the demo day).
   public private(set) var signedIn: Bool
   /// Proves the owner is the one pressing before a command is sent, `nil` for starting the bot,
-  /// with the command's title as the reason; false refuses the command and sends nothing. The
-  /// iPad asks Face ID or the passcode for every command but pausing; the Mac asks Touch ID or
-  /// the password only where `needsOwner` says so (`MacOwner`).
+  /// with the command's title as the reason; false refuses the command and sends nothing. It asks
+  /// only where `needsOwner` says so (`protect`).
   @ObservationIgnored public var ownerCheck: (@MainActor (OperatorCommand?, String) async -> Bool)?
-  /// The check the Mac asks after a card's hold where `needsOwner` says so ("Touch ID"), named on
-  /// the card; nil where the cards name none (the iPad).
+  /// The check asked after a card's hold where `needsOwner` says so ("Touch ID"), named on the
+  /// card; nil until one is set.
   @ObservationIgnored public var ownerName: String?
   /// The bot's own endpoint while the tour shows the demo day (`TourWatch`); nil when the
   /// "Demo day" switch is on, and the app shows no bot.
@@ -375,10 +374,6 @@ public final class AppModel {
   /// Held here, not in the view that asked: SwiftUI drops a view's own state whenever it rebuilds
   /// the view (Overview's cards change columns at a width breakpoint), and the question went with it.
   private(set) var confirming: PendingConfirmation?
-  /// Opens again a question answered by a repeated hold (`accept`), once its alert has closed;
-  /// `place` is where it was asked.
-  @ObservationIgnored private var askingAgain: (place: CommandPlace, task: Task<Void, Never>)?
-  @ObservationIgnored @Injected(\.holdGuard) private var holds
   /// The close-and-stop the bot reports, followed across reads for its steps' times and its
   /// refusal (`StopWatch`, the Bot card's steps).
   private(set) var stopWatch = StopWatch()
@@ -417,6 +412,10 @@ public final class AppModel {
   // MARK: derived
 
   public var status: StatusV1? { response?.status }
+  /// The status while it still stands: the last read came through and the bot wrote it lately.
+  /// What says that something is allowed or in order now reads this one, never a silent bot's
+  /// last status.
+  var standingStatus: StatusV1? { response?.stale == false && fetchError == nil ? status : nil }
   public var headline: Headline {
     Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
@@ -427,7 +426,7 @@ public final class AppModel {
   /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {
     let staleSeconds = settings.map { NSDecimalNumber(decimal: $0.statusStaleSeconds.value).doubleValue }
-    return BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: botNow)
+    return BotRun.make(response: response, staleSeconds: staleSeconds, now: botNow)
   }
   /// The facts beside the live headline (mockup v108): the gate of the status, and the countdown
   /// to the next start or end of the bot's trading day from /jobs, on the bot's clock.
@@ -480,7 +479,7 @@ public final class AppModel {
   public var shownDay: WireDate { selectedDay ?? today }
 
   /// The live day, with a status the app can trust (read without error and not stale).
-  public var isCurrent: Bool { isLive && status != nil && response?.stale == false && fetchError == nil }
+  public var isCurrent: Bool { isLive && standingStatus != nil }
 
   /// Today's trading as the Trades calendar's today tile marks it: a change (a trade closed, a
   /// position opened or closed) is one pulse of the tile; nil without a status.
@@ -561,11 +560,21 @@ public final class AppModel {
     return dayDocument?.trades ?? []
   }
 
+  /// The shown day's document (its closed trades and its recorded symbols) was not read yet: an
+  /// empty list then says nothing about the day, so no card calls the day empty.
+  var dayUnread: Bool { isLive ? todayDocument == nil : dayDocument == nil }
+  /// Why it could not be read, in the person's language; nil while the read is under way.
+  var dayUnreadCause: String? { dayUnread ? (isLive ? historyError : dayError) : nil }
+
   /// A picked past day whose trades are still being read: its result and counts are not known
   /// yet, so the cards show a skeleton, never a zero.
   public var dayPending: Bool { shownDayState == .loading }
   /// The same for the picked day's flow.
   public var flowPending: Bool { !isLive && flow == nil && flowError == nil }
+
+  /// The shown day's trades and positions are known: on the live day only from a status. Without
+  /// one the counts, results and slots are unknown, never zero.
+  var dayKnown: Bool { !isLive || status != nil }
 
   public var shownResult: Decimal {
     if isLive { return status?.resultTodayUsd.value ?? 0 }
@@ -869,7 +878,6 @@ public final class AppModel {
   private func reconnect() {
     // A question asked of the other address (or the other side of the demo switch) is never
     // answered here: it names a command for where the app no longer points.
-    askingAgain?.task.cancel()
     confirming = nil
     link += 1
     // Keys of the server before mean nothing at this one.
@@ -1683,7 +1691,6 @@ public final class AppModel {
   /// asked or sent while commands are off.
   func press(_ action: BotAction, in place: CommandPlace, held: Bool = false) {
     guard commandsEnabled else { return }
-    askingAgain?.task.cancel()
     // A new command: an earlier close-and-stop's refusal is no longer the news.
     stopWatch.forget()
     let choosing = action == .stopBot && !(status?.positions ?? []).isEmpty
@@ -1702,9 +1709,8 @@ public final class AppModel {
   /// question sends at most once. Returns the send, or nil when nothing is sent.
   /// A Stop bot asked with positions open is answered with a mode (Close and stop, Leave open)
   /// and sends it; without one it sends nothing.
-  /// The alert opens over the card just held, so an answer by a finger that only repeats the hold
-  /// (`HoldGuard.repeatsHold`) sends nothing either: the same question is asked again. A short
-  /// tap on Leave open is always taken: it only stops the bot, which is what was held.
+  /// A press on an answer that only repeats the hold before it never gets here: its card refuses it
+  /// (`HoldPlace.allows`).
   @discardableResult
   func accept(_ question: PendingConfirmation, mode: StopMode? = nil) -> Task<Void, Never>? {
     guard confirming == question else { return nil }
@@ -1715,24 +1721,7 @@ public final class AppModel {
     case (.choose, nil): return nil
     }
     confirming = nil
-    let now = Date.now
-    guard mode == .leaveOpen && holds.answeredByShortTap(at: now) || !holds.repeatsHold(at: now) else {
-      askAgain(question)
-      return nil
-    }
     return Task { await send(command, title: question.action.title) }
-  }
-
-  /// Asks `question` anew once its alert closed (a system alert closes on any answer), by what is
-  /// open then. Not when commands went off, another question opened or its place closed meanwhile.
-  private func askAgain(_ question: PendingConfirmation) {
-    askingAgain?.task.cancel()
-    askingAgain = (question.place, Task {
-      try? await Task.sleep(for: .seconds(Tokens.Hold.settleSeconds))
-      guard !Task.isCancelled, commandsEnabled, confirming == nil else { return }
-      let stop = question.action == .stopBot ? StopQuestion.asked(positions: status?.positions ?? []) : .confirm
-      confirming = PendingConfirmation(action: question.action, place: question.place, stop: stop)
-    })
   }
 
   /// Where an action's card stands: loading from the press until the bot's own answer, done for a
@@ -1803,20 +1792,15 @@ public final class AppModel {
   }
 
   /// Closes the question asked in `place`, if one is open: its window or panel closed, so it can
-  /// no longer be answered there and must not come back when that place opens again. The same for a
-  /// question about to be asked there again (`askAgain`).
+  /// no longer be answered there and must not come back when that place opens again.
   func withdrawQuestion(in place: CommandPlace) {
-    if askingAgain?.place == place { askingAgain?.task.cancel() }
     if confirming?.place == place { confirming = nil }
   }
 
   /// Closes an open question once commands are off (a stale or failed status read, a recorded
   /// day, a command being sent): it was asked in a state that no longer holds.
   private func withdrawIfCommandsOff() {
-    if !commandsEnabled {
-      askingAgain?.task.cancel()
-      confirming = nil
-    }
+    if !commandsEnabled { confirming = nil }
   }
 
   /// Sends `command` once. Right before the send the status is read again (not the last poll),
