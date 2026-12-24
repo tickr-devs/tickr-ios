@@ -32,10 +32,10 @@ extension L10n {
       bundle: bundle)
     }
   }
-  /// The line when this device's sign-in ended.
+  /// The line when this device's sign-in ended: only what that means, as the device has no answer from the bot.
   static var connectionSignedOutBody: LocalizedStringResource {
     LocalizedStringResource("kit.connection.signedOutBody",
-      defaultValue: "Your sign-in ended. Positions keep their broker stops.", bundle: bundle)
+      defaultValue: "This doesn't stop the bot or change your positions.", bundle: bundle)
   }
   /// Title before this device is signed in.
   static var connectionNotConfiguredTitle: LocalizedStringResource {
@@ -344,6 +344,11 @@ extension L10n {
     LocalizedStringResource("kit.session.tooMany", defaultValue: "Too many sign-in checks from this network",
       bundle: bundle)
   }
+  /// Why a read failed: the key this device's sign-in is bound to cannot be used now.
+  static var sessionKeyUnusable: LocalizedStringResource {
+    LocalizedStringResource("kit.session.keyUnusable", defaultValue: "this device could not confirm its sign-in now",
+      bundle: bundle)
+  }
   /// Why a read failed: the bot could not check this device's sign-in now (a restart, a failure).
   static var sessionUnavailable: LocalizedStringResource {
     LocalizedStringResource("kit.session.unavailable", defaultValue: "the bot could not check this sign-in now",
@@ -383,4 +388,13 @@ extension L10n {
     LocalizedStringResource("kit.signIn.codeSpent",
       defaultValue: "This code can't be used any more; send a new one", bundle: bundle)
   }
+}
+
+/// What a device says once the bot ended its sign-in (board PKeysOut), for the sign-in screen: the
+/// same words as the connection card's.
+public enum SignedOutText {
+  public static func title(_ device: ConnectionDevice) -> LocalizedStringResource {
+    L10n.connectionSignedOutTitle(device)
+  }
+  public static var line: LocalizedStringResource { L10n.connectionSignedOutBody }
 }

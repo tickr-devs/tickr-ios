@@ -143,6 +143,20 @@ struct StageDetailsTests {
     #expect(open.text?.contains("11.90") == true)
   }
 
+  @Test("Broker stop: a position the bot is selling is closing, amber; a stuck close names its stop", arguments: [
+    ("status-response-v1.close-selling.json", true), ("status-response-v1.close-refused.json", false),
+  ])
+  func stopOfAClosingPosition(sample: String, closing: Bool) throws {
+    let status = try #require(try Wire.decoder().decode(StatusResponseV1.self, from: fixture(sample)).status)
+    let detail = StageDetail.make(.stop,
+      from: StageSources(flow: nil, skipped: nil, watching: nil, status: status, settings: nil))
+    let position = try #require(status.positions.first)
+    let row = try #require(group(detail, L10n.stageOpenPositions)?.rows.first)
+    let title = closing ? String(localized: L10n.stateClosing) : Board.stopStateTitle(position.stop.state)
+    #expect(row.text?.hasPrefix(title) == true)
+    #expect((row.tone == .amber) == closing)
+  }
+
   @Test("Reconcile: agreement, read time and fences, the live status's fences first")
   func reconcile() throws {
     let fixtures = try Fixtures()

@@ -55,6 +55,20 @@ struct ConnectionStateTests {
     #expect(ConnectionMessage.seconds(9.84) == String(localized: L10n.connectionAnswerSeconds("9.8")))
   }
 
+  @Test("Settings names the link: connecting at first, reconnecting while the app is at it, then lost")
+  func linkAnswer() throws {
+    #expect(LinkAnswer.of(answered: false, failed: false, message: nil) == .connecting)
+    #expect(LinkAnswer.of(answered: true, failed: false, message: nil) == .connected)
+    let failing = ConnectionState.make(configured: true, response: try response("status-response-v1.json"),
+      failure: unreachable, lastSuccess: now)
+    let first = message(failing, tries: 1)
+    #expect(LinkAnswer.of(answered: true, failed: true, message: first) == .reconnecting)
+    let quiet = message(failing, tries: 9, since: now.addingTimeInterval(-ReadFailures.quietAfterSeconds))
+    #expect(LinkAnswer.of(answered: true, failed: true, message: quiet) == .unreachable)
+    let slow = message(.connected, answered: ReadFailures.slowSeconds + 1)
+    #expect(LinkAnswer.of(answered: true, failed: false, message: slow) == .connected)
+  }
+
   @Test("A link failing for less than a minute reconnects, counting down to the app's next read")
   func reconnectingCountsDown() throws {
     let last = now.addingTimeInterval(-20)
@@ -135,7 +149,10 @@ struct ConnectionStateTests {
     #expect(offlineCard.chain(now: now).first?.health == .failing)
     let ended = try #require(ReadFailure(BotSessionError.signInAgain, at: now))
     #expect(ended.cause == .signedOut)
-    #expect(try #require(message(.neverConnected(failure: ended))).action == .signIn)
+    let endedCard = try #require(message(.neverConnected(failure: ended)))
+    #expect(endedCard.action == .signIn)
+    #expect(String(localized: endedCard.title) == "Signed out on this iPhone")
+    #expect(String(localized: endedCard.line(now: now)) == "This doesn't stop the bot or change your positions.")
     // A 401 alone is no ended sign-in: the session renews the token before the next read.
     let refused = ReadFailure(APIError.refused(status: 401, error: "unauthorized", cause: "x"), at: now)
     #expect(refused?.cause == .noAnswer)

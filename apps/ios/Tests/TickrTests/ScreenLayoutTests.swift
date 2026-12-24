@@ -1,7 +1,10 @@
+import Observation
 import SwiftUI
+import Synchronization
 import Testing
 @testable import Tickr
 import TickrDesign
+import TickrKit
 import TickrScreens
 
 /// Which screens the app shows: the Mac screens on an iPad in regular width and on the unfolded
@@ -101,6 +104,47 @@ import TickrScreens
     #expect(PullRefreshGap.fill(pull: Tokens.Loading.refreshTrigger * 2) == 1)
   }
 
+  @MainActor @Test func scrollingTheContentChangesNothingOnScreen() {
+    // What a screen's ring reads must stay the same on every frame of a scroll: a change there
+    // redraws it at the display's rate.
+    let rest: CGFloat = 168
+    let pull = PullState()
+    pull.moved(inset: rest, offset: -rest)
+    pull.phase(idle: false)
+    let changed = Mutex(false)
+    withObservationTracking {
+      _ = (pull.gap, pull.rest, pull.refreshing, pull.closing, pull.bandTop)
+    } onChange: {
+      changed.withLock { $0 = true }
+    }
+    // The large title folds on the way: the inset shrinks while the content moves up.
+    for step in 1...60 { pull.moved(inset: max(rest - CGFloat(step), 116), offset: CGFloat(step) * 10 - rest) }
+    #expect(!changed.withLock { $0 })
+  }
+
+  @MainActor @Test func aPullOpensTheGapAndItsRefreshClosesIt() {
+    let rest: CGFloat = 168
+    let pull = PullState()
+    pull.moved(inset: rest, offset: -rest)
+    pull.phase(idle: false)
+    pull.moved(inset: rest, offset: -rest - 40)
+    #expect(pull.gap == 40)
+    pull.began()
+    // UIKit's refresh inset never counts as the resting one, at rest too.
+    let held = rest + Tokens.Loading.refreshInset
+    pull.moved(inset: held, offset: -held)
+    pull.phase(idle: true)
+    #expect(pull.rest == rest)
+    #expect(pull.gap == Tokens.Loading.refreshInset)
+    pull.phase(idle: false)
+    pull.ended()
+    #expect(pull.closing)
+    pull.moved(inset: rest, offset: -rest)
+    pull.phase(idle: true)
+    #expect(pull.gap == 0)
+    #expect(!pull.closing)
+  }
+
   @Test func refreshingHoldsTheInsetAsTheGap() {
     // At rest under a 168 pt bar inset, then settled with UIKit's refresh inset above the content.
     let rest: CGFloat = 168
@@ -135,6 +179,13 @@ import TickrScreens
   @Test func gapUnderTheBarDoesNotShrink() {
     #expect(ScreenBarMetrics.systemMargin + ScreenBarMetrics.gapBelow >= ScreenBarMetrics.oldGap)
   }
+
+  /// Only a pushed screen at an accessibility text size takes its title out of the bar.
+  @Test func aPushedScreensLargestTitleWraps() {
+    #expect(ScreenBarMetrics.titleWraps(pushed: true, at: .accessibility1))
+    #expect(!ScreenBarMetrics.titleWraps(pushed: true, at: .xxxLarge))
+    #expect(!ScreenBarMetrics.titleWraps(pushed: false, at: .accessibility5))
+  }
 }
 
 @MainActor @Suite struct LaunchLandingTests {
@@ -150,13 +201,79 @@ import TickrScreens
     #expect(!LaunchLanding.isWhole(sliding, height: height))
   }
 
-  @Test("The iPhone screens' model reads the bot under the Settings sheet over the Mac screens, never in the background")
-  func settingsOverTheMacScreensReadsTheBot() {
-    #expect(ScreenLayout.compact.readsAppModel(active: true, settingsShown: false))
-    #expect(!ScreenLayout.regular.readsAppModel(active: true, settingsShown: false))
-    #expect(ScreenLayout.regular.readsAppModel(active: true, settingsShown: true))
-    #expect(!ScreenLayout.regular.readsAppModel(active: false, settingsShown: true))
-    #expect(!ScreenLayout.compact.readsAppModel(active: false, settingsShown: false))
+  @Test("The iPhone screens' model reads the bot only while its screens show, never in the background")
+  func onlyTheShownScreensReadTheBot() {
+    #expect(ScreenLayout.compact.readsAppModel(active: true))
+    #expect(!ScreenLayout.regular.readsAppModel(active: true))
+    #expect(!ScreenLayout.compact.readsAppModel(active: false))
+    #expect(!ScreenLayout.regular.readsAppModel(active: false))
+  }
+}
+
+/// Coming to the Mac screens on Chart.
+@Suite @MainActor struct OpensFullChartTests {
+  @Test func onlyTheUnfoldedDuoOnChartOpensIt() {
+    #expect(AdaptiveRoot.opensFullChart(idiom: .phone, section: .chart))
+    #expect(!AdaptiveRoot.opensFullChart(idiom: .phone, section: .overview))
+    #expect(!AdaptiveRoot.opensFullChart(idiom: .pad, section: .chart))
+  }
+}
+
+/// What goes along as a Duo folds or unfolds.
+@Suite struct CarriedPlacesTests {
+  /// Home and the Overview on today, nothing open, changed by `edit`.
+  private static func places(_ edit: (inout CarriedPlaces) -> Void) -> CarriedPlaces {
+    var places = CarriedPlaces(tab: .home, section: .overview, sectionSymbol: "", settingsShown: false)
+    edit(&places)
+    return places
+  }
+
+  private static let trade = OpenPlaces.TradeKey(symbol: "WXYZ", openedAt: Date(timeIntervalSince1970: 0))
+
+  @Test("The section follows the tab, but one the tab stands for as well is kept, both ways")
+  func sectionAndTab() {
+    #expect(Self.places { $0.tab = .lab }.carried(to: .regular).section == .lab)
+    #expect(Self.places { $0.section = .risk }.carried(to: .regular).section == .risk)
+    #expect(Self.places { $0.section = .chart }.carried(to: .compact).tab == .chart)
+    #expect(Self.places { $0.tab = .positions }.carried(to: .compact).tab == .positions)
+  }
+
+  @Test("The shown day and the symbol go along both ways, an unpicked symbol never")
+  func dayAndSymbol() throws {
+    let day = try WireDate("2026-12-17")
+    let wide = Self.places { ($0.tabDay, $0.tabSymbol) = (day, "WXYZ") }.carried(to: .regular)
+    #expect(wide.sectionDay == day && wide.sectionSymbol == "WXYZ")
+    let phone = Self.places { ($0.sectionDay, $0.sectionSymbol) = (day, "ABCD") }.carried(to: .compact)
+    #expect(phone.tabDay == day && phone.tabSymbol == "ABCD")
+    #expect(Self.places { $0.tabDay = day }.carried(to: .compact).tabDay == nil, "back on today there, today here")
+    #expect(Self.places { $0.sectionSymbol = "ABCD" }.carried(to: .regular).sectionSymbol == "ABCD")
+    #expect(Self.places { $0.tabSymbol = "WXYZ" }.carried(to: .compact).tabSymbol == "WXYZ")
+  }
+
+  @Test("Settings stays open unfolding from Home only, and folding shows it on Home, alone")
+  func settings() {
+    #expect(Self.places { $0.settingsShown = true }.carried(to: .regular).settingsShown)
+    #expect(!Self.places { ($0.settingsShown, $0.tab) = (true, .chart) }.carried(to: .regular).settingsShown)
+    let folded = Self.places {
+      ($0.settingsShown, $0.tab, $0.section, $0.symbolsTab) = (true, .chart, .chart, .fastMovers)
+    }.carried(to: .compact)
+    #expect(folded.settingsShown && folded.tab == .home && folded.symbolsTab == nil)
+  }
+
+  @Test("The Symbols screen goes along, and a trade while its own section shows")
+  func symbolsAndTrade() {
+    #expect(Self.places { $0.symbolsTab = .fastMovers }.carried(to: .compact).symbolsTab == .fastMovers)
+    #expect(Self.places { ($0.trade, $0.section) = (Self.trade, .trades) }.carried(to: .compact).trade == Self.trade)
+    #expect(Self.places { ($0.trade, $0.section) = (Self.trade, .chart) }.carried(to: .compact).trade == nil)
+    #expect(Self.places { ($0.trade, $0.tab) = (Self.trade, .activity) }.carried(to: .regular).trade == Self.trade)
+  }
+
+  @Test("A trade has one name in today's status and in the day's record, on both sets of screens")
+  func tradeKey() throws {
+    let today = try #require(try fixture(StatusV1.self, "status-v1.example.json").tradesToday.first)
+    let recorded = try #require(try fixture(DayV1.self, "day-v1.json").trades.first { $0.symbol == today.symbol })
+    #expect(TradeLine(today, recorded: []).key == recorded.key)
+    #expect(TradeLine(recorded).key == recorded.key)
   }
 }
 
@@ -186,10 +303,113 @@ import TickrScreens
     #expect(FullChartFit.heights(room: 0, panes: panes).price > 0)
   }
 
+  /// A study with too few candles says so inside its low pane, at the largest text size too.
+  @Test(arguments: [DynamicTypeSize.large, .accessibility5])
+  @MainActor func aWaitingPanesWordsStayInALowPane(size: DynamicTypeSize) throws {
+    let heights = FullChartFit.heights(room: 220, panes: 3)
+    #expect(heights.isSmall)
+    let words = CandleChart.waitingWords(
+      ChartText.macd(Studies.macdFast, Studies.macdSlow, Studies.macdSignal), oneLine: heights.isSmall)
+      .environment(\.dynamicTypeSize, size)
+    let needed = UIHostingController(rootView: words).sizeThatFits(in: CGSize(width: 480, height: 1_000))
+    #expect(needed.height > 0 && needed.height <= heights.pane)
+  }
+
   @Test func theSideColumnFollowsTheScreenAsADuoUnfoldsAndFolds() {
     #expect(FullChartFit.opensSide(screenLength: 951))
     #expect(!FullChartFit.opensSide(screenLength: ScreenLayout.foldedDuoLength))
     // An iPhone 17e less its bars.
     #expect(FullChartFit.opensSide(screenLength: 763))
+  }
+}
+
+/// The Chart tab builds a new `CandleChart` on every status read; `HeldChart` draws it again only
+/// when `==` says it draws something else.
+@MainActor @Suite struct HeldChartTests {
+  /// The inputs of a chart, each of which a test may change alone.
+  private struct Inputs {
+    var series: ChartSeries
+    var times = ChartTimes.day
+    var studies = CandleStudies(candles: [])
+    var atr: [Double?] = []
+    var trades: [DayTrade] = []
+    var position: Position?
+    var events: [ChartEvent] = []
+    var lines = CandleChart.Lines()
+    var livePrice: Double? = 12.3
+    var viewport = ChartViewport()
+    var closesAt: Date?
+    var botClockOffset: TimeInterval = 0
+    var heights = PaneHeights()
+    var framed = true
+    var expand: (@MainActor () -> Void)? = {}
+    var closePane: ((CandleChart.Pane) -> Void)? = { _ in }
+    var chartWidth: CGFloat = 0
+
+    @MainActor var chart: CandleChart {
+      CandleChart(
+        series: series, times: times, studies: studies, readoutShapes: ReadoutShapes(series.candles), atr: atr,
+        trades: trades, position: position, events: events, lines: lines, livePrice: livePrice,
+        viewport: .constant(viewport), closesAt: closesAt, botClockOffset: botClockOffset, heights: heights,
+        framed: framed, expand: expand, closePane: closePane, chartWidth: chartWidth)
+    }
+  }
+
+  private static func inputs() throws -> Inputs {
+    Inputs(series: ChartSeries(bars: try fixture(BarsV1.self, "bars-v1.json").bars, timeframe: .m1))
+  }
+
+  @Test func aChartWithOnlyNewClosuresIsTheSame() throws {
+    let inputs = try Self.inputs()
+    var again = inputs
+    again.expand = {}
+    again.closePane = { _ in }
+    #expect(inputs.chart == again.chart)
+  }
+
+  @Test func aChangeOfAnyDrawnInputIsAnotherChart() throws {
+    let inputs = try Self.inputs()
+    let series = inputs.series
+    let trades = try fixture(DayV1.self, "day-v1.json").trades
+    let position = try #require(try fixture(StatusV1.self, "status-v1.example.json").position)
+    let decisions = try fixture(DecisionsV1.self, "decisions-v1.json").decisions
+    let events = ChartEvent.make(decisions, candles: series.candles)
+    try #require(!trades.isEmpty && !events.isEmpty)
+    let changes: [(input: String, change: (inout Inputs) -> Void)] = [
+      ("series", { $0.series = ChartSeries(bars: [], timeframe: .m1) }),
+      ("times", { $0.times = ChartTimes(real: series, drawn: series, range: .oneDay) }),
+      ("studies", { $0.studies = CandleStudies(candles: series.candles) }),
+      ("atr", { $0.atr = [0.1] }),
+      ("trades", { $0.trades = trades }),
+      ("position", { $0.position = position }),
+      ("events", { $0.events = events }),
+      ("lines", { $0.lines.rsi = true }),
+      ("livePrice", { $0.livePrice = 12.4 }),
+      ("viewport", { $0.viewport.visible = ChartViewport.fewestVisible }),
+      ("closesAt", { $0.closesAt = .distantFuture }),
+      ("botClockOffset", { $0.botClockOffset = 1 }),
+      ("heights", { $0.heights.price = 200 }),
+      ("framed", { $0.framed = false }),
+      ("expand", { $0.expand = nil }),
+      ("closePane", { $0.closePane = nil }),
+      ("chartWidth", { $0.chartWidth = 100 }),
+    ]
+    for (input, change) in changes {
+      var changed = inputs
+      change(&changed)
+      #expect(changed.chart != inputs.chart, "\(input) is drawn, so it must be compared")
+    }
+  }
+
+  @Test func behindAnotherTabTheChartStaysAsItWasLeft() throws {
+    var inputs = try Self.inputs()
+    let left = inputs.chart
+    inputs.livePrice = 12.4
+    let newer = inputs.chart
+    let held = HeldChart.kept(left, shown: false)
+    #expect(HeldChart.drawn(newer, held: held, shown: false) == left)
+    // In front again: the newest at once, even before the held one is let go.
+    #expect(HeldChart.drawn(newer, held: held, shown: true) == newer)
+    #expect(HeldChart.kept(newer, shown: true) == nil)
   }
 }

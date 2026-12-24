@@ -168,6 +168,8 @@ struct CandleChart: View {
   var expand: (@MainActor () -> Void)?
   /// Closes a study pane, from the × in its top right corner; nil draws no ×.
   var closePane: ((Pane) -> Void)?
+  /// How much higher the panes are than `panesHeight`, in points: words that need more than a pane.
+  @State private var paneGrowth: CGFloat = 0
   /// The value scales' width, grown with Dynamic Type so a price such as 128.40 is never cut.
   @ScaledMetric(relativeTo: .caption2) private var axisWidth = CandleChart.axisLabelWidth
   /// A price tag's height on the scale, grown with Dynamic Type like the tag's text.
@@ -217,11 +219,14 @@ struct CandleChart: View {
         // Real figures read clearly; only the caption, while there are no candles, is faint.
         .foregroundStyle(legendIndex == nil ? Palette.textQuaternary : Palette.textSecondary)
       legend(priceLegend)
-      // The panes' width, and on the whole screen their heights, are read where they are laid out.
+      // The panes' width, and on the whole screen their heights, are read where they are laid out; in
+      // a card only a pane of words is higher at a large text size, by `paneGrowth`.
       GeometryReader { proxy in
         sized(proxy.size).panes
+          .onGeometryChange(for: CGFloat.self, of: { [panesHeight] in max($0.size.height - panesHeight, 0) },
+            action: { paneGrowth = $0 })
       }
-      .frame(height: framed ? heights.total(panes: lines.panes.count) : nil)
+      .frame(height: framed ? panesHeight + paneGrowth : nil)
       // Two fingers zoom every pane together, around the point between them; one finger still
       // scrolls and touch-and-hold still reads a candle.
       .simultaneousGesture(pinch)
@@ -252,6 +257,9 @@ struct CandleChart: View {
     .sensoryFeedback(.selection, trigger: selectedCandle)
   }
 
+  /// The height of the price pane and the study panes with their plots, in points.
+  private var panesHeight: CGFloat { heights.total(panes: lines.panes.count) }
+
   /// This chart with its panes laid out in `room`: as wide (`chartWidth`), and without a card also
   /// as tall. In the layout pass itself, so a turn of the phone draws the chart once.
   private func sized(_ room: CGSize) -> CandleChart {
@@ -268,16 +276,27 @@ struct CandleChart: View {
         .frame(height: heights.price)
         .overlay(alignment: .bottomTrailing) { expandButton }
       ForEach(lines.panes, id: \.self) { pane in
-        paneChart(pane)
-          .frame(height: heights.pane)
-          // Clear of the × and the scale, whatever the text size.
-          .overlay(alignment: .topLeading) {
-            // In a pane fitted smaller than its standard height the lines reach the names.
-            Group {
-              if heights.isSmall { Self.lowPaneLegend(paneLegend(pane)) } else { legend(paneLegend(pane)) }
-            }
-              .padding(.trailing, axisWidth + (closePane == nil ? 0 : Tokens.Size.iconButtonCompact))
+        // Too few candles for the study's period: its name and why, instead of an empty plot.
+        let items = paneLegend(pane)
+        Group {
+          if Self.nothingDrawn(items), let name = items.first?.name {
+            Self.waitingWords(name, oneLine: heights.isSmall)
+              .padding(.trailing, clearOfAxis)
+              .frame(maxWidth: .infinity, minHeight: heights.pane, alignment: .topLeading)
+              // On the whole screen every pane keeps the height fitted to it.
+              .frame(height: framed ? nil : heights.pane, alignment: .top)
+          } else {
+            paneChart(pane)
+              .frame(height: heights.pane)
+              .overlay(alignment: .topLeading) {
+                // In a pane fitted smaller than its standard height the lines reach the names.
+                Group {
+                  if heights.isSmall { Self.lowPaneLegend(items) } else { legend(items) }
+                }
+                .padding(.trailing, clearOfAxis)
+              }
           }
+        }
           .overlay(alignment: .topTrailing) { closeButton(pane) }
           .overlay(alignment: .top) {
             Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.hairline)
@@ -285,6 +304,30 @@ struct CandleChart: View {
           .transition(.opacity)
       }
     }
+  }
+
+  /// The room a pane's words leave at their trailing edge for the × and the scale, whatever the
+  /// text size.
+  private var clearOfAxis: CGFloat { axisWidth + (closePane == nil ? 0 : Tokens.Size.iconButtonCompact) }
+
+  /// A study without a line: its name over why, and the pane grows with them at a large text size.
+  /// A pane fitted smaller than its standard height has both on one line, with the type its names
+  /// have there (`lowPaneLegend`), so they never reach the next pane.
+  static func waitingWords(_ name: LocalizedStringResource, oneLine: Bool) -> some View {
+    let layout = oneLine
+      ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Tokens.Space.s))
+      : AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
+    return layout {
+      Text(name)
+        .font(Tokens.Typography.annotation)
+      Text(ChartText.studyWaiting)
+        .font(Tokens.Typography.caption)
+    }
+    .foregroundStyle(Palette.textTertiary)
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(.vertical, Tokens.Space.xxs)
+    .dynamicTypeSize(...(oneLine ? DynamicTypeSize.large : .accessibility5))
+    .accessibilityElement(children: .combine)
   }
 
   /// The pane's ×, left of its scale: the pane goes, its toggle under the chart turns off.
@@ -498,7 +541,7 @@ struct CandleChart: View {
     if lines.slowEMA { lineMarks(.slowEMA, series.slowEMA, Palette.seriesSlowEMA) }
   }
 
-  /// Closed trades' and the open position's levels and markers, and the strategy's event dots.
+  /// The open position's levels, its and the closed trades' markers, and the strategy's event dots.
   @ChartContentBuilder
   private func markerMarks(_ scale: PriceScale) -> some ChartContent {
     let lifts = markerLifts(scale)
@@ -942,6 +985,11 @@ struct CandleChart: View {
     return items
   }
 
+  /// Whether none of a study's lines has a value on any candle: too few candles for its period.
+  static func nothingDrawn(_ items: [LegendItem]) -> Bool {
+    !items.isEmpty && items.allSatisfy(\.shapes.isEmpty)
+  }
+
   private func paneLegend(_ pane: Pane) -> [LegendItem] {
     guard let index = legendIndex else { return [] }
     return Self.paneLegend(pane, studies: studies, atr: atr, at: index)
@@ -1077,7 +1125,8 @@ struct CandleChart: View {
       }
     }
   }
-  /// A trade's entry and stop lines, and its entry and exit markers where they are on screen.
+  /// A closed trade's entry and exit markers where they are on screen. It draws no lines across the
+  /// chart: nothing stands at its entry and stop any more, and the lines would not say whose they were.
   @ChartContentBuilder
   private func tradeMarks(
     _ trade: DayTrade, _ lifts: [MarkerID: Int]
@@ -1086,7 +1135,6 @@ struct CandleChart: View {
     let exit = ChartFormat.double(trade.exitPrice)
     let opened = times.drawn(trade.openedAt.date) ?? trade.openedAt.date
     let closed = times.drawn(trade.closedAt.date) ?? trade.closedAt.date
-    levelLines(entry: entry, stop: trade.stopPrice.map(ChartFormat.double))
     if let lift = lifts[.entry(trade.tradeId)] {
       PointMark(x: .value(Plot.time, opened), y: .value(Plot.entry, entry))
         .symbol { marker(Image(systemName: "arrowtriangle.up.fill"), Palette.info, lift: lift) }
@@ -1339,25 +1387,20 @@ struct CandleChart: View {
     var countdownAt: Double?
   }
 
-  /// The last close, then the open position's stop and entry, then each trade's stop and entry,
-  /// latest opened first: the order in which tags are kept when the price area is too short for
-  /// all of them. Placed inside the price area of `scale` and apart from each other; a tag that
+  /// The last close, then the open position's stop and entry: the order in which tags are kept when
+  /// the price area is too short for all of them. A closed trade has none, as it has no level lines
+  /// (`tradeMarks`). Placed inside the price area of `scale` and apart from each other; a tag that
   /// does not fit is left out.
   private func priceTags(_ scale: PriceScale) -> [PriceTag] {
     var tags: [(price: Double, fill: Color)] = []
     if let last = series.candles.last {
       tags.append((livePrice ?? last.close, last.isUp ? Palette.candleUp : Palette.candleDown))
     }
-    var levels = trades.sorted { $0.openedAt.date > $1.openedAt.date }.map {
-      (ChartFormat.double($0.entryPrice), $0.stopPrice.map(ChartFormat.double), true)
-    }
     if let position = shownPosition {
-      levels.insert((ChartFormat.double(position.entryPrice), position.stop.price.map(ChartFormat.double),
-        position.stop.state.isProtected), at: 0)
-    }
-    for (entry, stop, protected) in levels {
-      if let stop { tags.append((stop, Self.stopColour(protected: protected))) }
-      tags.append((entry, Palette.info))
+      if let stop = position.stop.price.map(ChartFormat.double) {
+        tags.append((stop, Self.stopColour(protected: position.stop.state.isProtected)))
+      }
+      tags.append((ChartFormat.double(position.entryPrice), Palette.info))
     }
     // The price area is above the volume bars; half a tag's room keeps the whole tag inside it
     // and a whole one keeps two tags apart.
@@ -1815,6 +1858,47 @@ private struct GrowingCandle: View {
       withAnimation(Tokens.Motion.standard) { grown = true } completion: { done() }
     }
   }
+}
+
+/// Two charts are the same when they draw the same thing. The Chart tab's body runs on every status
+/// read, and a chart holding closures always looks changed to SwiftUI: every candle, line and pane
+/// was built again with nothing changed. `readoutShapes` follow from the candles of `series`; of
+/// the buttons only whether they are there is drawn. `HeldChart` applies it.
+extension CandleChart: @MainActor Equatable {
+  static func == (lhs: CandleChart, rhs: CandleChart) -> Bool {
+    lhs.series == rhs.series && lhs.times == rhs.times && lhs.studies == rhs.studies && lhs.atr == rhs.atr
+      && lhs.trades == rhs.trades && lhs.position == rhs.position && lhs.events == rhs.events
+      && lhs.lines == rhs.lines && lhs.livePrice == rhs.livePrice && lhs.viewport == rhs.viewport
+      && lhs.closesAt == rhs.closesAt && lhs.botClockOffset == rhs.botClockOffset
+      && lhs.heights == rhs.heights && lhs.framed == rhs.framed && lhs.chartWidth == rhs.chartWidth
+      && (lhs.expand == nil) == (rhs.expand == nil) && (lhs.closePane == nil) == (rhs.closePane == nil)
+  }
+}
+
+/// The candle chart, redrawn only when what it draws changes, and not at all behind another tab.
+/// The tab view keeps the Chart tab built, and a new price, bar or trade drew the whole chart there
+/// too, a stall in the scroll of the tab in front. Hidden, it keeps the chart it was left with;
+/// shown again, it draws once what changed meanwhile.
+struct HeldChart: View {
+  let chart: CandleChart
+  /// The Chart tab is in front.
+  let shown: Bool
+  /// The chart as the tab was left; nil while it is in front.
+  @State private var held: CandleChart?
+
+  var body: some View {
+    Self.drawn(chart, held: held, shown: shown)
+      .equatable()
+      .onChange(of: shown, initial: true) { _, now in held = Self.kept(chart, shown: now) }
+  }
+
+  /// The chart on screen: the newest in front, behind another tab the one the tab was left with.
+  static func drawn(_ chart: CandleChart, held: CandleChart?, shown: Bool) -> CandleChart {
+    shown ? chart : held ?? chart
+  }
+
+  /// What is kept when the tab comes to the front (nothing) or leaves it (the chart of that moment).
+  static func kept(_ chart: CandleChart, shown: Bool) -> CandleChart? { shown ? nil : chart }
 }
 
 /// What tells a new bar from another chart: the interval, the first candle and the newest one.

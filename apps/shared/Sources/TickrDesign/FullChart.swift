@@ -58,6 +58,21 @@ public struct FullChartStats: Equatable, Sendable {
   private static func price(_ value: Double?) -> String { value.map { Money.price($0) } ?? Money.missing }
 }
 
+/// One view at its ideal width while the offered width holds it, else at the offered width, where
+/// its text wraps. Unlike `ViewThatFits` it keeps one view, so what that view presents stays.
+struct HugOrWrap: Layout {
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let view = subviews.first else { return .zero }
+    let ideal = view.sizeThatFits(.unspecified)
+    guard let width = proposal.width, width < ideal.width else { return ideal }
+    return view.sizeThatFits(ProposedViewSize(width: width, height: nil))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+  }
+}
+
 /// The top line of the chart on the whole screen: ×, the symbol over its price (a tap opens the
 /// day's symbols), the day's figures and what the caller ends it with (the live mark). In a narrow
 /// window the opening pair goes first, then the traded one; nothing is cut.
@@ -107,8 +122,12 @@ public struct FullChartBar<Quote: View, Panel: View, Status: View>: View {
         row([])
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      // Outside the row that drops figures, so a sheet it opened stays while they change.
-      status.fixedSize()
+      // Outside the row that drops figures, so a sheet it opened stays while they change. It takes
+      // its room before them: a long alarm wraps in what the line has and never widens it.
+      HugOrWrap { status }
+        // An alarm of several lines keeps off the screen's edge and the line under it.
+        .padding(.vertical, Tokens.Space.xs)
+        .layoutPriority(1)
     }
     .frame(maxWidth: .infinity)
     .fixedSize(horizontal: false, vertical: true)
@@ -156,6 +175,30 @@ public struct FullChartBar<Quote: View, Panel: View, Status: View>: View {
         .fixedSize()
       }
     }
+  }
+}
+
+/// "● Live · 10:42 ET": one pulse per new minute bar (`event`), then New York's time on the bot's
+/// clock.
+public struct FullChartLive: View {
+  let event: AnyHashable?
+  let botClockOffset: TimeInterval
+
+  public init(event: AnyHashable?, botClockOffset: TimeInterval) {
+    self.event = event
+    self.botClockOffset = botClockOffset
+  }
+
+  public var body: some View {
+    HStack(spacing: Tokens.Space.xs) {
+      PulseDot(Palette.accent, size: Tokens.Size.dotSmall, event: event)
+      TimelineView(.everyMinute) { tick in
+        Text(FullChartWords.liveAt(ClockText.minutes(tick.date.addingTimeInterval(botClockOffset))))
+      }
+    }
+    .font(Tokens.Typography.annotation)
+    .foregroundStyle(Palette.textTertiary)
+    .fixedSize()
   }
 }
 

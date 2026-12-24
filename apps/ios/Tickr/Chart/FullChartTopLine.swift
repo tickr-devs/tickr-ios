@@ -71,10 +71,13 @@ struct FullChartTopLine: View {
       HStack(spacing: Tokens.Space.s) {
         // The link's state stands here, never over the chart, which is fitted to the height.
         ConnectionPrompt()
+        BotDownPill(saysDetail: false)
         // Never "Live" while the link to the bot is down: the price then stands still.
-        // Nor while no candle is drawn: nothing on screen is live then.
-        if chart.isToday, chart.drawnCandles != nil, readContext?.connectionDown != true {
-          ChartLiveMark(chart: chart, clock: true)
+        // Nor while no candle is drawn or the bot is stopped or silent: nothing on screen is live then.
+        // An alarm takes its place.
+        if chart.isToday, chart.drawnCandles != nil, chart.followsLive, !app.pricesStand, !app.alarmsEverywhere,
+          readContext?.connectionDown != true {
+          FullChartLive(event: chart.series?.candles.last?.start, botClockOffset: app.botClockOffset)
         }
         if app.connection.showsDemo { EnvironmentBadge.demoDay }
       }
@@ -85,22 +88,14 @@ struct FullChartTopLine: View {
 }
 
 /// "● Live" while the shown day is today: one pulse per new minute bar of the shown symbol (a
-/// real read), still in between. With `clock`, New York's time after it, on the bot's clock.
+/// real read), still in between.
 struct ChartLiveMark: View {
-  @Environment(AppModel.self) private var app
   let chart: ChartModel
-  var clock = false
 
   var body: some View {
     HStack(spacing: Tokens.Space.xs) {
       PulseDot(Palette.accent, size: Tokens.Size.dotSmall, event: chart.series?.candles.last?.start)
-      if clock {
-        TimelineView(.everyMinute) { tick in
-          Text(FullChartWords.liveAt(ClockText.minutes(app.botTime(tick.date))))
-        }
-      } else {
-        Text(ChartText.live)
-      }
+      Text(ChartText.live)
     }
     .font(Tokens.Typography.annotation)
     .foregroundStyle(Palette.textTertiary)
@@ -108,31 +103,30 @@ struct ChartLiveMark: View {
   }
 }
 
-/// The last price and its change: on today's one-day chart from the previous close
-/// (`DayChange`, as Webull shows a day's change), else from the shown range's first open.
+/// The last price, its change and, with `saysPeriod`, the time that change covers (`ChartChange`).
 struct ChartQuote: View {
   let chart: ChartModel
   /// The price's font.
   let figure: Font
+  /// The words after the change; the whole-screen chart's one line has the period row under it.
+  var saysPeriod = false
 
   var body: some View {
-    if let candles = chart.drawnCandles, let first = candles.first, let last = candles.last {
-      // The live bid where the bot's quotes have one (today, one day shown), else the last close.
-      let price = (chart.range == .oneDay ? chart.livePrice : nil) ?? last.close
-      let day = chart.range == .oneDay
-        ? DayChange.fraction(price: Money.decimal(price), previousClose: chart.previousClose) : nil
-      let fromOpen = first.open == 0 ? 0 : Money.decimal((price - first.open) / first.open)
-      let change = day ?? fromOpen
+    if let (price, change) = chart.quoted {
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
         Text(verbatim: Money.price(price))
           .font(figure)
           .contentTransition(.numericText(value: price))
-        Text(verbatim: Percent.signed(fraction: change))
-          .font(Tokens.Typography.captionMono)
+        if let change {
+          Text(verbatim: Percent.signed(fraction: change.fraction))
+            .font(Tokens.Typography.captionMono)
+        }
       }
       .fixedSize()
-      .foregroundStyle(Palette.result(change))
+      .foregroundStyle(Palette.result(change?.fraction ?? 0))
       .accessibilityElement(children: .combine)
+      // At the largest text sizes the words take their own line (`RowStack`).
+      if saysPeriod { ChartQuotePeriod(chart: chart) }
     } else {
       // The price and change in their own fonts, as skeleton: the same height and place.
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
@@ -144,6 +138,37 @@ struct ChartQuote: View {
           .skeleton(true)
       }
       .fixedSize()
+      if saysPeriod {
+        Text(ChartChange.todayWords)
+          .font(Tokens.Typography.caption)
+          .fixedSize()
+          .skeleton(true)
+      }
     }
+  }
+}
+
+/// The time the change beside the price covers ("today", "since Jun 22").
+struct ChartQuotePeriod: View {
+  let chart: ChartModel
+
+  var body: some View {
+    if let change = chart.quoted?.change {
+      Text(change.words())
+        .font(Tokens.Typography.caption)
+        .foregroundStyle(Palette.textTertiary)
+        .fixedSize()
+    }
+  }
+}
+
+extension ChartModel {
+  /// The last price and its change; nil while no candle is drawn.
+  fileprivate var quoted: (price: Double, change: ChartChange?)? {
+    guard let candles = drawnCandles, let first = candles.first, let last = candles.last else { return nil }
+    let price = headerPrice(close: last.close)
+    let day = range == .oneDay
+      ? DayChange.fraction(price: Money.decimal(price), previousClose: previousClose) : nil
+    return (price, ChartChange(price: price, first: first, day: day, oneDay: range == .oneDay))
   }
 }

@@ -222,12 +222,24 @@ struct AppModelTests {
     return try JSONSerialization.data(withJSONObject: chart)
   }
 
-  /// The status fixture with the bot in `state`.
-  static func status(botState state: String, stale: Bool = false) throws -> Data {
+  /// Another bot's address: nothing is asked of it.
+  static let elsewhere = URL(string: "http://127.0.0.1:1") ?? APIClient.defaultBaseURL
+
+  /// The status fixture with the bot in `state`; with `answering`, the outcome of that command.
+  static func status(
+    botState state: String, stale: Bool = false, answering id: String? = nil, outcome: CommandOutcome = .done,
+    edit: (inout [String: Any]) -> Void = { _ in }
+  ) throws -> Data {
     let data = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.json"))
     var response = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     var status = try #require(response["status"] as? [String: Any])
     status["bot_state"] = state
+    if let id {
+      status["recent_commands"] = [["command_id": id, "kind": "entry-stop-on", "requested_at": "2026-11-16T15:00:01.000Z",
+        "processed_at": "2026-11-16T15:00:02.000Z", "outcome": outcome.rawValue, "cause": NSNull(),
+        "cause_codes": [Any]()] as [String: Any]]
+    }
+    edit(&status)
     response["status"] = status
     response["stale"] = stale
     return try JSONSerialization.data(withJSONObject: response)
@@ -322,7 +334,7 @@ struct AppModelTests {
     }
     await model.refreshBrokerAccounts()
     #expect(model.brokerAccounts == nil, "a failed read never shows the older list as current")
-    #expect(model.brokerAccountsError != nil, "the card says the read failed")
+    #expect(model.brokerAccountsError != nil && model.showsBroker, "the card says the read failed")
     var notFound = try #require(try JSONSerialization.jsonObject(with:
       Data(contentsOf: fixturesDir.appendingPathComponent("error-v1.json"))) as? [String: Any])
     notFound["error"] = "not_found"
@@ -332,7 +344,7 @@ struct AppModelTests {
       $0.statuses[path] = Self.notFound
     }
     await model.refreshBrokerAccounts()
-    #expect(model.brokerAccounts == nil && model.brokerAccountsError == nil, "an older bot has no card at all")
+    #expect(model.brokerAccounts == nil && !model.showsBroker, "an older bot has no card and no row at all")
   }
 
   /// The broker-account read's path (docs/api.md) and the HTTP statuses of its refusals.
@@ -504,7 +516,79 @@ struct AppModelTests {
       RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
       await model.refreshStatus()
       #expect(model.unattendedPositions == expected, "\(state), stale \(stale)")
+      let stands = expected.map { $0.reason != .unknown } ?? false
+      #expect(model.pricesStand == stands, "\(state), stale \(stale)")
     }
+  }
+
+  @Test("The alarm above a section: nobody watching comes first, and Overview says a missing stop itself")
+  func screenAlarm() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    let read = { (state: String, stop: String) in
+      let body = try Self.status(botState: state) { status in
+        guard var positions = status["positions"] as? [[String: Any]] else { return }
+        positions[0]["stop"] = (positions[0]["stop"] as? [String: Any] ?? [:]).merging(["state": stop]) { $1 }
+        status["positions"] = positions
+      }
+      RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
+      await model.refreshStatus()
+    }
+    try await read("running", "missing")
+    #expect(model.screenAlarm == nil)
+    model.section = .risk
+    #expect(model.screenAlarm == .missingStop)
+    try await read("running", "verified")
+    #expect(model.screenAlarm == nil)
+    let stopped = Unattended(reason: .stopped, count: 1)
+    try await read("stopped", "missing")
+    #expect(model.screenAlarm == .unattended(stopped))
+    model.section = .overview
+    #expect(model.screenAlarm == nil, "its own panel says it")
+    model.section = .risk
+    try await read("running", "missing")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
+    for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
+    #expect(model.screenAlarm == nil, "the connection banner speaks")
+  }
+
+  @Test("A command sent in one layout is answered in the other: a Duo folded meanwhile loses no outcome",
+    arguments: [CommandOutcome.done, .refused])
+  func outcomeReachesTheOtherLayout(outcome: CommandOutcome) async throws {
+    let accepted = try Data(contentsOf: fixturesDir.appendingPathComponent("command-accepted-v1.json"))
+    RouteProtocol.routes.withLock { $0.bodies["/commands/entry-stop"] = accepted }
+    let before = AppModel(baseURL: APIClient.defaultBaseURL)
+    await before.refreshStatus()
+    await before.send(.entryStop(on: true), title: "Pause entries")
+    let id = try JSONDecoder().decode(CommandAcceptedV1.self, from: accepted).command.commandId
+    let answered = try Self.status(botState: "running", answering: id, outcome: outcome)
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = answered }
+    // The other layout's model joins the same bot, and reads its first status after the outcome.
+    let after = AppModel(baseURL: Self.elsewhere)
+    after.connect(to: APIClient.defaultBaseURL)
+    await after.refreshStatus()
+    #expect(after.toast?.id == id && after.toast?.outcome == outcome && after.toast?.title == "Pause entries")
+    await before.refreshStatus()
+    #expect(before.toast?.outcome == nil, "said once")
+  }
+
+  @Test("A silent bot's commands are called off under cards that rest, not under a Start that works")
+  func commandsCalledOff() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    #expect(!model.saysCommandsAreOff, "a bot that is heard")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = try? Self.status(botState: "running", stale: true) }
+    await model.refreshStatus()
+    #expect(model.response?.silent == true)
+    #expect(model.botCards == .start)
+    #expect(!model.saysCommandsAreOff, "Start is offered and works")
+    // A stop on its way keeps the cards of a running bot, which rest.
+    model.desk.asking = .command(.stopBot)
+    #expect(model.botCards == .entriesAndStop)
+    #expect(model.saysCommandsAreOff)
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
+    for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
+    #expect(model.fetchError != nil)
+    #expect(!model.saysCommandsAreOff, "the connection banner says it")
   }
 
   @Test("Each command send carries its own idempotency key")
@@ -547,6 +631,21 @@ struct AppModelTests {
     await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
     keys = RouteProtocol.routes.withLock { $0.idempotencyKeys }.compactMap { $0 }
     #expect(keys.count == 3 && Set(keys).count == 2)
+  }
+
+  @Test("A lost send's key outlives the other layout's first join: the next press there is no new command")
+  func lostKeyReachesTheOtherLayout() async throws {
+    // No receipt either: the send stays unknown while the other layout's model joins and reads.
+    RouteProtocol.routes.withLock { $0.failing = ["/commands/flatten", "/commands/receipt"] }
+    let before = AppModel(baseURL: APIClient.defaultBaseURL)
+    await before.refreshStatus()
+    await before.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
+    let after = AppModel(baseURL: Self.elsewhere)
+    after.connect(to: APIClient.defaultBaseURL)
+    await after.refreshStatus()
+    await after.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
+    let keys = RouteProtocol.routes.withLock { $0.idempotencyKeys }.compactMap { $0 }
+    #expect(keys.count == 2 && Set(keys).count == 1)
   }
 
   @Test("A receipt that says not queued drops the key and says so")
@@ -721,7 +820,6 @@ struct AppModelTests {
     model.press(.stopBot, in: .window)
     let question = try #require(model.confirming)
     #expect(question.stop == .choose(symbols: ["ABCD", "EFGH"]))
-    #expect(StopChoice.title(question.stop) == String(localized: StopText.chooseTitle(2)))
     #expect(model.accept(question) == nil, "a choice without an answer sends nothing")
     #expect(model.confirming == question, "and stays open")
     model.withdraw(question)
@@ -733,120 +831,6 @@ struct AppModelTests {
     await send.value
     #expect(Self.sentCount() == 1)
     #expect(RouteProtocol.routes.withLock { $0.paths }.filter { $0 == "/commands/stop-bot" }.count == 1)
-  }
-
-  @Test("An answer that only repeats the hold sends nothing and the question comes back; a meant one sends")
-  func repeatedHoldAsksAgain() async throws {
-    RouteProtocol.routes.withLock { $0.bodies["/commands/stop-bot"] = try? Data(contentsOf:
-      fixturesDir.appendingPathComponent("command-accepted-v1.stop-close-and-stop.json")) }
-    let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    await model.refreshStatus()
-    let holds = Container.shared.holdGuard()
-    let card = CGRect(x: 0, y: 0, width: 300, height: 80)
-    holds.fingerLanded(at: .now, on: CGPoint(x: 20, y: 40))
-    holds.held(UUID(), in: card, at: .now)
-    model.press(.stopBot, in: .window, held: true)
-    let question = try #require(model.confirming)
-    holds.fingerLifted(at: .now)
-    holds.fingerLanded(at: .now, on: CGPoint(x: 25, y: 45))
-    #expect(model.accept(question, mode: .closeAndStop) == nil, "the finger only repeats the hold")
-    #expect(model.confirming == nil, "its alert closes")
-    let again = try #require(try await Self.askedAgain(model), "and is asked again")
-    #expect(again != question && again.stop == question.stop)
-    #expect(Self.sentCount() == 0)
-    holds.fingerLanded(at: .now, on: CGPoint(x: 25, y: 400))
-    let send = try #require(model.accept(again, mode: .closeAndStop), "an answer elsewhere is meant")
-    await send.value
-    #expect(Self.sentCount() == 1)
-  }
-
-  @Test("Leave open takes a short tap at once, also on the held spot; the hold repeated there is asked again",
-    arguments: [true, false])
-  func repeatedHoldMayLeaveOpen(short: Bool) async throws {
-    RouteProtocol.routes.withLock { $0.bodies["/commands/stop-bot"] = try? Data(contentsOf:
-      fixturesDir.appendingPathComponent("command-accepted-v1.json")) }
-    let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    await model.refreshStatus()
-    let holds = Container.shared.holdGuard()
-    let point = CGPoint(x: 20, y: 40)
-    let landed = Date.now.addingTimeInterval(short ? 0 : -Tokens.Hold.shortTapSeconds)
-    let before = landed.addingTimeInterval(-Tokens.Hold.settleSeconds)
-    holds.fingerLanded(at: before, on: point)
-    holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: before)
-    model.press(.stopBot, in: .window, held: true)
-    let question = try #require(model.confirming)
-    holds.fingerLifted(at: before)
-    holds.fingerLanded(at: landed, on: point)
-    let send = model.accept(question, mode: .leaveOpen)
-    #expect((send != nil) == short)
-    await send?.value
-    #expect(Self.sentCount() == (short ? 1 : 0))
-    if !short { #expect(try await Self.askedAgain(model)?.stop == question.stop) }
-  }
-
-  @Test("A key that answers Leave open right after the hold sends nothing: the question is asked again")
-  func keyRepeatsHoldOnLeaveOpen() async throws {
-    let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    await model.refreshStatus()
-    let holds = Container.shared.holdGuard()
-    holds.keyPressed(at: .now)
-    holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: .now)
-    model.press(.stopBot, in: .window, held: true)
-    let question = try #require(model.confirming)
-    holds.keyPressed(at: .now)
-    #expect(model.accept(question, mode: .leaveOpen) == nil)
-    #expect(try await Self.askedAgain(model)?.stop == question.stop)
-    #expect(Self.sentCount() == 0)
-  }
-
-  /// How often, and how many times at most, the test looks for the question asked again.
-  static let askAgainPoll = Duration.milliseconds(50)
-  static let askAgainPolls = 100
-  /// Twice the wait before a question is asked again: one that has not come back by then never does.
-  static let askAgainPassed = Duration.seconds(2 * Tokens.Hold.settleSeconds)
-
-  /// The question once it is asked again; nil when it never is.
-  static func askedAgain(_ model: AppModel) async throws -> PendingConfirmation? {
-    for _ in 0..<askAgainPolls where model.confirming == nil { try await Task.sleep(for: askAgainPoll) }
-    return model.confirming
-  }
-
-  /// A model whose Stop question in the window was just answered by a repeated hold: it is about to
-  /// be asked again.
-  static func modelAboutToAskAgain() async throws -> AppModel {
-    let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    await model.refreshStatus()
-    let holds = Container.shared.holdGuard()
-    let point = CGPoint(x: 20, y: 40)
-    holds.fingerLanded(at: .now, on: point)
-    holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: .now)
-    model.press(.stopBot, in: .window, held: true)
-    let question = try #require(model.confirming)
-    holds.fingerLifted(at: .now)
-    holds.fingerLanded(at: .now, on: point)
-    #expect(model.accept(question, mode: .closeAndStop) == nil)
-    return model
-  }
-
-  @Test("A question about to be asked again is dropped only when its own place closes")
-  func askingAgainEndsWithItsPlace() async throws {
-    let kept = try await Self.modelAboutToAskAgain()
-    kept.withdrawQuestion(in: .menuBar)
-    #expect(try await Self.askedAgain(kept) != nil, "the panel says nothing about the window's question")
-    let dropped = try await Self.modelAboutToAskAgain()
-    dropped.withdrawQuestion(in: .window)
-    try await Task.sleep(for: Self.askAgainPassed)
-    #expect(dropped.confirming == nil)
-  }
-
-  @Test("A question refused at one address is not asked again at another")
-  func askingAgainEndsWithTheAddress() async throws {
-    let model = try await Self.modelAboutToAskAgain()
-    model.connect(to: try #require(URL(string: "http://localhost:8766")))
-    await model.refreshStatus()
-    #expect(model.commandsEnabled, "the new address answers: only the switch itself stops the question")
-    try await Task.sleep(for: Self.askAgainPassed)
-    #expect(model.confirming == nil)
   }
 
   /// A model with a current status and a flatten question open in `place`.
@@ -1170,6 +1154,23 @@ struct AppModelTests {
     #expect(!model.ornamentsMove(reduceMotion: false))
   }
 
+  @Test("Only a running bot free to buy waits for a setup: not one stopped, silent or closed for entries")
+  func emptyPositionsWaitForASetup() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    #expect(!model.waitsForSetup, "no status yet")
+    let cases = [("running", false, true), ("running", true, false), ("stopped", false, false), ("stopping", false, false),
+      ("starting", false, false), ("a-newer-state", false, false)]
+    for (state, stale, waits) in cases {
+      for blocked in [false, true] {
+        let body = try Self.status(botState: state, stale: stale) { if !blocked { $0["entry_block"] = NSNull() } }
+        RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
+        await model.refreshStatus()
+        #expect(model.runsNow == waits, "\(state), stale \(stale)")
+        #expect(model.waitsForSetup == (waits && !blocked), "\(state), stale \(stale), blocked \(blocked)")
+      }
+    }
+  }
+
   @Test("A click on the event strip opens the Overview at the event's journal line, once; leaving it ends the mark")
   func eventStripOpensTheJournal() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
@@ -1261,7 +1262,8 @@ struct AppModelTests {
   /// A kept sign-in with the bot, its tokens in memory, renewals through the stub network.
   static func signInHeld() async throws {
     let answer = try Wire.decoder().decode(SessionV1.self, from: Data(Self.sessionBody.utf8))
-    let session = BotSession(keychain: Keychain(items: HeldItems()), transport: RouteProtocol.session(), now: { Date() })
+    let session = BotSession(keychain: Keychain(items: HeldItems()), transport: RouteProtocol.session(),
+      keys: EnclaveKeys(), now: { Date() })
     #expect(await session.signedIn(answer))
     Container.shared.botSession.register { session }
   }

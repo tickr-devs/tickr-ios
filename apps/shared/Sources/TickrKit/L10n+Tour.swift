@@ -38,7 +38,7 @@ extension L10n {
       defaultValue: "Pause new entries or review the options for stopping the bot.", bundle: bundle)
   }
   static var tourDays: LocalizedStringResource {
-    LocalizedStringResource("kit.tour.days", defaultValue: "Swipe to past days", bundle: bundle)
+    LocalizedStringResource("kit.tour.days", defaultValue: "Tap to open a past day", bundle: bundle)
   }
   static var tourClose: LocalizedStringResource {
     LocalizedStringResource("kit.tour.close", defaultValue: "Close one position or all", bundle: bundle)
@@ -54,7 +54,7 @@ extension L10n {
     LocalizedStringResource("kit.tour.chart", defaultValue: "Entries, exits and the stop on the price", bundle: bundle)
   }
   static var tourSettings: LocalizedStringResource {
-    LocalizedStringResource("kit.tour.settings", defaultValue: "Live, broker key and limits", bundle: bundle)
+    LocalizedStringResource("kit.tour.settings", defaultValue: "Paper or live trading", bundle: bundle)
   }
   static var tourProblems: LocalizedStringResource {
     LocalizedStringResource("kit.tour.problems", defaultValue: "Problems show here first", bundle: bundle)
@@ -65,7 +65,7 @@ extension L10n {
   }
   static var tourSettingsLine: LocalizedStringResource {
     LocalizedStringResource("kit.tour.settingsLine",
-      defaultValue: "Turn on live trading, check your broker key and see your limits.", bundle: bundle)
+      defaultValue: "Live unlocks when every safety check passes.", bundle: bundle)
   }
   static var tourSettingsMacLine: LocalizedStringResource {
     LocalizedStringResource("kit.tour.settingsMacLine",

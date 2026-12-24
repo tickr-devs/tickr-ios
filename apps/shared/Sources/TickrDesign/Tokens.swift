@@ -270,6 +270,10 @@ public enum Tokens {
     #endif
     /// A compact round icon button's side.
     public static let iconButtonCompact: CGFloat = 28
+    /// The least room a round icon button gives its symbol at the usual text size, regular and
+    /// compact, in points: it grows with the symbol, and the circle never gets smaller than it.
+    static let iconButtonSymbolRoom: CGFloat = 30
+    static let iconButtonCompactSymbolRoom: CGFloat = 24
     /// State glyph tiles (`StateGlyph`), regular and compact.
     public static let glyph: CGFloat = 30
     public static let glyphCompact: CGFloat = 22
@@ -279,8 +283,6 @@ public enum Tokens {
     public static let miniRing: CGFloat = 52
     /// Widest a hint bubble gets before its text wraps.
     public static let hintMaxWidth: CGFloat = 260
-    /// Blur of the accent glow under a primary button.
-    public static let glowRadius: CGFloat = 8
   }
 
   /// The loss-room ring (Risk on both apps), as shares of the daily loss limit.
