@@ -15443,6 +15443,23 @@
         }
       }
     },
+    "trades.openLineNoPrice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ @ %2$@ · %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ @ %2$@ · %3$@"
+          }
+        }
+      }
+    },
     "trades.openPosition" : {
       "extractionState" : "manual",
       "localizations" : {

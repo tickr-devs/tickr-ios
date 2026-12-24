@@ -2012,6 +2012,11 @@ enum L10n {
     static func openLine(_ quantity: String, _ entry: String, _ stop: String) -> LocalizedStringResource {
       LocalizedStringResource("trades.openLine", defaultValue: "\(quantity) @ \(entry) · stop \(stop)", bundle: L10n.bundle)
     }
+    /// The same while the position has no stop price; the state says what is with its stop:
+    /// "10 @ 12.34 · No stop".
+    static func openLineNoPrice(_ quantity: String, _ entry: String, _ state: String) -> LocalizedStringResource {
+      LocalizedStringResource("trades.openLineNoPrice", defaultValue: "\(quantity) @ \(entry) · \(state)", bundle: L10n.bundle)
+    }
     /// The selected trade's line that opens the rest of its figures.
     static var details: LocalizedStringResource {
       LocalizedStringResource("trades.details", defaultValue: "Details", bundle: L10n.bundle)
