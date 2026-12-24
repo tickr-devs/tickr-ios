@@ -67,7 +67,7 @@ import Testing
 
   /// `swift test` reads the English defaults only; the Spanish texts are read from the catalog
   /// and filled in as the app fills them.
-  @Test("Spanish: «Empieza en 9 h 25 m», «Termina en 42 m»")
+  @Test("Spanish: «El trading empieza en 9 h 25 m», «El trading termina en 42 m», and the badge's words")
   func spanish() throws {
     let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
       .deletingLastPathComponent().appending(path: "Sources/TickrKit/Resources/Localizable.xcstrings")
@@ -86,17 +86,19 @@ import Testing
       }
     }
     #expect(try spanish("kit.countdown.opensIn") + " " + filled(try spanish("kit.countdown.hoursMinutes"), 9, 25)
-      == "Empieza en 9\u{00A0}h 25\u{00A0}m")
+      == "El trading empieza en 9\u{00A0}h 25\u{00A0}m")
     #expect(try spanish("kit.countdown.closesIn") + " " + filled(try spanish("kit.countdown.minutes"), 42)
-      == "Termina en 42\u{00A0}m")
-    #expect(try spanish("kit.countdown.opensOn") == "Empieza")
+      == "El trading termina en 42\u{00A0}m")
+    #expect(try spanish("kit.countdown.opensOn") == "El trading empieza")
     // Beside a closed gate's badge, as the English "Holding 2 positions · stops verified".
     #expect(filled(try spanish("kit.headline.holding"), 2) + " · " + (try spanish("kit.headline.stopsVerified"))
       == "Posiciones: 2 · stops verificados")
     #expect(String(localized: L10n.headlineHolding(2)) + " · " + String(localized: L10n.headlineStopsVerified)
       == "Holding 2 positions · stops verified")
-    #expect(try spanish("kit.entryGate.open") == "Puerta abierta")
+    #expect(try spanish("kit.entryGate.open") == "Entradas abiertas")
     #expect(try spanish("kit.entryGate.paused") == "Entradas en pausa")
+    #expect(try spanish("kit.entryGate.waiting") == "Sin entradas nuevas")
+    #expect(try spanish("kit.entryGate.blocked") == "Entradas bloqueadas")
   }
 
   // MARK: gate
@@ -106,10 +108,26 @@ import Testing
     return try Wire.decoder().decode(StatusResponseV1.self, from: Data(edit(text).utf8))
   }
 
-  @Test("The gate badge follows the bot: open, entries paused, or the gate closed")
+  /// The fixture with its entry block replaced: `attention` true or false, or no block at all.
+  func blocked(attention: Bool?) throws -> StatusResponseV1 {
+    try status { text in
+      guard let attention else {
+        return text.replacing(/"entry_block": \{[^}]*\}\s*\}/, with: "\"entry_block\": null")
+      }
+      return text.replacingOccurrences(of: "\"attention\": false", with: "\"attention\": \(attention)")
+    }
+  }
+
+  @Test("The gate badge says whether the bot may enter now, never only that the gate is open")
   func gate() throws {
-    let open = try status()
+    let open = try blocked(attention: nil)
+    #expect(open.status?.entryBlock == nil)
     #expect(EntryGate.make(open.status, headline: Headline.make(response: open, readFailed: false)) == .open)
+    let waiting = try blocked(attention: false)
+    #expect(waiting.status?.tradingGate.open == true)
+    #expect(EntryGate.make(waiting.status, headline: Headline.make(response: waiting, readFailed: false)) == .waiting)
+    let refused = try blocked(attention: true)
+    #expect(EntryGate.make(refused.status, headline: Headline.make(response: refused, readFailed: false)) == .blocked)
     let paused = try status { $0.replacingOccurrences(of: "\"entry_stop\": false", with: "\"entry_stop\": true") }
     #expect(EntryGate.make(paused.status, headline: Headline.make(response: paused, readFailed: false)) == .paused)
     let closed = try status { $0.replacingOccurrences(of: "\"open\": true", with: "\"open\": false") }
