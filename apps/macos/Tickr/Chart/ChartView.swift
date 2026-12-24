@@ -17,6 +17,8 @@ struct ChartView: View {
   /// How many times the link came back over a failed chart read (`LoadKey.recoveries`).
   @State private var recoveries = 0
   @AppStorage(Keys.symbol) private var picked = ""
+  /// The symbol shown on a bot's day, kept while that day is shown.
+  @State private var kept: ChartSymbol?
   @AppStorage(Keys.timeframe) private var timeframe: Timeframe = ChartRange.oneDay.openingInterval
   @AppStorage(Keys.range) private var range: ChartRange = .oneDay
   /// The minutes chip's last choice, kept while a longer period is shown.
@@ -143,6 +145,9 @@ struct ChartView: View {
       }
     }
     .padding(Tokens.Space.l)
+    // The screen has no text field of its own: the iPad's keyboard comes from the search of the
+    // symbol menu (`SymbolMenu`, a `ChoiceSheet` over the chart).
+    .keepsSizeUnderKeyboard()
     .animation(Tokens.Motion.standard, value: showDecisions)
     // A range and interval kept from before the period row (five days, a year of weeks) show as
     // the minutes chip's choice instead.
@@ -171,6 +176,10 @@ struct ChartView: View {
     // Scrolled back to within a screen of the first candle while zoomed in: the page before it is
     // read and put in front, beyond one day.
     .onChange(of: viewport.position) { readOlderNearStart() }
+    // Kept once the day and its positions are read: before that the first symbol is a guess.
+    .onChange(of: settled, initial: true) { _, new in
+      if let new { kept = new }
+    }
   }
 
   /// Reads the page before the first candle when the zoomed window is within one screen of it,
@@ -211,17 +220,20 @@ struct ChartView: View {
     return all.filter { seen.insert($0).inserted }
   }
 
-  /// The picked symbol while it has something to show, else the first that does. Read many times
-  /// per update: it scans the sources once each instead of building `symbols` (well over a
-  /// thousand on a live day) on every read.
+  /// The picked symbol, the one already shown on this day, or the first of the day's
+  /// (`ChartSymbol.shown`), the sources in `symbols`' order.
   private var symbol: String? {
     let document = model.isLive ? model.todayDocument : model.dayDocument
-    // In `symbols`' order, each source read only when the ones before did not answer.
-    let sources: [() -> [String]] = [{ model.positionSymbols }, { document?.barSymbols ?? [] },
-      { model.shownTrades.map(\.symbol) }, { ChartRail.watched(model.watching) },
-      { ChartRail.candidates(model.flow).map(\.symbol) }]
-    if !picked.isEmpty, sources.contains(where: { $0().contains(picked) }) { return picked }
-    return sources.lazy.compactMap { $0().first }.first
+    return ChartSymbol.shown(picked: picked, kept: kept, endpoint: model.endpoint, day: model.shownDay, sources: [
+      { model.positionSymbols }, { document?.barSymbols ?? [] }, { model.shownTrades.map(\.symbol) },
+      { ChartRail.watched(model.watching) }, { ChartRail.candidates(model.flow).map(\.symbol) },
+    ])
+  }
+
+  /// The symbol shown, once the day's document, and on the live day the status, are read.
+  private var settled: ChartSymbol? {
+    ChartSymbol.settled(symbol, endpoint: model.endpoint, day: model.shownDay,
+      read: model.isLive ? model.todayDocument != nil && model.status != nil : model.dayDocument != nil)
   }
 
   /// The picked interval while the range offers it, else the one the range opens on.

@@ -1228,7 +1228,7 @@ enum L10n {
     }
     /// A study pane (MACD, RSI, stochastic) before its line has a value.
     static var studyWaiting: LocalizedStringResource {
-      LocalizedStringResource("chart.studyWaiting", defaultValue: "Not enough candles yet", bundle: L10n.bundle)
+      LocalizedStringResource("chart.studyWaiting", defaultValue: "Not enough bars for this period", bundle: L10n.bundle)
     }
     /// Zoom-in button.
     static var zoomIn: LocalizedStringResource {
@@ -1596,10 +1596,6 @@ enum L10n {
     static var decisionsUnavailable: LocalizedStringResource {
       LocalizedStringResource("chart.decisionsUnavailable", defaultValue: "The bot's API did not return decisions",
         bundle: L10n.bundle)
-    }
-    /// A strategy name with its version.
-    static func strategyVersion(_ name: String, _ version: String) -> LocalizedStringResource {
-      LocalizedStringResource("chart.strategyVersion", defaultValue: "\(name) v\(version)", bundle: L10n.bundle)
     }
     /// What-if entry and stop of an ENTER that was not taken (refused by the platform).
     static func entryStop(_ entry: String, _ stop: String) -> LocalizedStringResource {
@@ -2208,7 +2204,12 @@ enum L10n {
     static var realizedLoss: LocalizedStringResource {
       LocalizedStringResource("risk.realizedLoss", defaultValue: "Lost on losers", bundle: L10n.bundle)
     }
-    /// What open orders hold of the daily room, and how many positions are open.
+    /// What open orders hold of the daily room while the bot's status, and so how many positions
+    /// are open, is unknown.
+    static var reservationsUnknown: LocalizedStringResource {
+      LocalizedStringResource("risk.reservationsUnknown", defaultValue: "Held for open orders", bundle: L10n.bundle)
+    }
+    /// The same with how many positions are open.
     static func reservations(_ positions: Int) -> LocalizedStringResource {
       LocalizedStringResource("risk.reservations", defaultValue: "Held for open orders · \(positions) open",
         bundle: L10n.bundle)
@@ -2384,7 +2385,7 @@ enum L10n {
     }
     /// Loss card pill: entries wait for an ordinary reason that passes on its own.
     static var entriesWaiting: LocalizedStringResource {
-      LocalizedStringResource("risk.entriesWaiting", defaultValue: "Entries wait", bundle: L10n.bundle)
+      LocalizedStringResource("risk.entriesWaiting", defaultValue: "No new entries", bundle: L10n.bundle)
     }
     /// Loss card pill: entries are blocked for a reason to look at.
     static var entriesBlocked: LocalizedStringResource {
