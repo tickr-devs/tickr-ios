@@ -2227,13 +2227,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Decisions are recorded per day. Choose Day to see them."
+            "value" : "Decisions are shown on the minute chart. Choose a minutes period to see them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las decisiones se registran por día. Elige Día para verlas."
+            "value" : "Las decisiones se muestran en el gráfico de minutos. Elige un periodo de minutos para verlas."
           }
         }
       }

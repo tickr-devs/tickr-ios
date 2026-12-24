@@ -1584,7 +1584,8 @@ enum L10n {
     }
     /// Decisions inspector over a range beyond one day.
     static var decisionsDayOnly: LocalizedStringResource {
-      LocalizedStringResource("chart.decisionsDayOnly", defaultValue: "Decisions are recorded per day. Choose Day to see them.",
+      LocalizedStringResource("chart.decisionsDayOnly",
+        defaultValue: "Decisions are shown on the minute chart. Choose a minutes period to see them.",
         bundle: L10n.bundle)
     }
     /// Why the decisions read failed.
