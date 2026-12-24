@@ -84,17 +84,9 @@ public enum CommandCardText {
   public static func closeDone(_ symbol: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.card.closeDone", defaultValue: "\(symbol) closed", bundle: L10n.bundle)
   }
-  /// The stop is named only while one stands at the broker: outside the regular session the bot
-  /// watches it itself, and nothing is cancelled there.
-  public static func closeLine(_ quantity: String, stop: StopState?) -> LocalizedStringResource {
-    switch stop {
-    case .verified, .pending:
-      LocalizedStringResource("kit.card.closeLine",
-        defaultValue: "Sells \(quantity) shares at market · stop cancelled first", bundle: L10n.bundle)
-    case .missing, .unknown, .watched, nil:
-      LocalizedStringResource("kit.card.closeLineNoStop", defaultValue: "Sells \(quantity) shares at market",
-        bundle: L10n.bundle)
-    }
+  public static func closeLine(_ quantity: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.card.closeLine",
+      defaultValue: "Sells \(quantity) shares at market · stop cancelled first", bundle: L10n.bundle)
   }
   /// Under "ABCD closed".
   public static var closeDoneLine: LocalizedStringResource {

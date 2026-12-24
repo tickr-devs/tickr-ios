@@ -1015,7 +1015,7 @@ private struct PositionsCard: View {
           .id(WorkingEntryPanel.idPrefix + entry.symbol)
           .transition(.opacity.combined(with: .scale(scale: PositionsCard.switchScale)))
       } else if let row = shown {
-        PositionDetail(row: row)
+        PositionDetail(row: row, isTourClose: !closeAll)
           .id(row.id)
           .transition(.opacity.combined(with: .scale(scale: PositionsCard.switchScale)))
       } else {
@@ -1136,6 +1136,8 @@ private struct EntryTab: View {
 private struct PositionDetail: View {
   @Environment(AppModel.self) private var model
   let row: PositionRow
+  /// Without Close all in the header this position's Close is what the tour's Close tip lights.
+  let isTourClose: Bool
 
   /// Accessibility id prefix of the position's close button.
   static let closePrefix = "position-close-"
@@ -1186,6 +1188,7 @@ private struct PositionDetail: View {
             .transition(.identity)
         }
       }
+      .background { if isTourClose { Color.clear.tourTarget(.closePositions) } }
     }
     .animation(Tokens.Motion.standard, value: closing)
     .animation(Tokens.Motion.standard, value: closeAsked)

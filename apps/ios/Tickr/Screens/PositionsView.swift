@@ -13,25 +13,30 @@ struct PositionsView: View {
   @Environment(AppModel.self) private var model
   @State private var prices = Container.shared.positionsModel()
   @State private var watching = Container.shared.watchingModel()
+  /// The screen's width, and how much of it the title row needs with Close all in it (`PositionsBarRoom`).
+  @State private var width: CGFloat?
+  @State private var barNeeds: CGFloat?
 
   var body: some View {
     Screen(L10n.App.positions, tab: .positions) {
       // The slots in use, mono and dim at the end of the title row, as on the design.
       if model.isLive, let status = model.status, let limit = model.settings?.risk.maxOpenPositions {
-        let used = Slots.used(status)
-        let slots = Slots.withPending(String(localized: L10n.Positions.slots(used, limit)), status)
+        let slots = Slots.withPending(String(localized: L10n.Positions.slots(Slots.used(status), limit)), status)
         // Beside Close all the count alone, so the row keeps room for the title once it scrolls up.
-        Text(verbatim: barCloseAll ? String(localized: L10n.Positions.count(used, limit)) : slots)
+        Text(verbatim: barCloseAll ? barCount : slots)
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
           .contentTransition(.numericText())
       }
-      if barCloseAll { closeAll.padding(.leading, Tokens.Space.xs) }
+      if barCloseAll {
+        // A bar item is offered almost no width: its own size, so its words never wrap there.
+        closeAll(compact: true).fixedSize().padding(.leading, Tokens.Space.xs)
+      }
     } content: {
       if closeAllShown {
-        // The largest text needs more room than the bar has: Close all opens the page instead.
-        if !barCloseAll { closeAll.frame(maxWidth: .infinity, alignment: .trailing) }
-        CommandNoteLine(.command(PositionsCloseAll.command))
+        // Where the title row has no room for it (large text, a longer language) the full card opens
+        // the page; that one says itself why a press was not carried out.
+        if barCloseAll { CommandNoteLine(.command(PositionsCloseAll.command)) } else { closeAll(compact: false) }
       }
       if !model.isLive {
         // A recorded day has no open positions: they are today's, live. What it watched follows.
@@ -102,6 +107,13 @@ struct PositionsView: View {
         }
       }
     }
+    .background(alignment: .top) {
+      PositionsBarRoom(title: String(localized: L10n.App.positions), count: barCount,
+        closeAll: String(localized: CommandCardText.closeAllShort), demo: model.connection.showsDemo)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barNeeds = $0 }
+        .frame(width: 0, height: 0)
+    }
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     // The first status takes the skeleton's place without rising (design-system "Loading").
     .loadsInPlace(!model.isLive || model.firstReadDone)
     .animation(Tokens.Motion.standard, value: model.selectedSymbol)
@@ -126,14 +138,19 @@ struct PositionsView: View {
   private var closeAllShown: Bool {
     model.isLive && model.status?.positions.isEmpty == false && model.closeAllStands
   }
-  /// It fits the title row.
-  private var barCloseAll: Bool { closeAllShown && !typeSize.isAccessibilitySize }
+  private var barCloseAll: Bool {
+    closeAllShown && PositionsBarRoom.fits(barNeeds, in: width, at: typeSize)
+  }
 
-  private var closeAll: some View {
+  /// "3 of 20"; empty while the limit is not known.
+  private var barCount: String {
+    guard let status = model.status, let limit = model.settings?.risk.maxOpenPositions else { return "" }
+    return String(localized: L10n.Positions.count(Slots.used(status), limit))
+  }
+
+  private func closeAll(compact: Bool) -> some View {
     PositionsCloseAll(positions: model.status.map { Board.positions($0) } ?? [],
-      marks: prices.marks.filter { model.isCurrent($0.value) })
-      // A bar item is offered almost no width: its own size, so its words never wrap there.
-      .fixedSize()
+      marks: prices.marks.filter { model.isCurrent($0.value) }, compact: compact)
       .tourTarget(.closePositions)
   }
 
@@ -143,7 +160,40 @@ struct PositionsView: View {
   }
 }
 
-/// Close all in the title row (button library: a small destructive card held 2 s): POST
+/// The title row with Close all in it, laid out and not drawn: its width says whether the row fits the
+/// screen with its title whole.
+struct PositionsBarRoom: View {
+  let title: String
+  /// The slots in use, "3 of 20".
+  let count: String
+  let closeAll: String
+  /// The demo day's badge stands in the row too.
+  let demo: Bool
+
+  /// Whether a row that needs `needs` points has them on a screen `width` wide; nil: not measured yet. At
+  /// the accessibility sizes the small card stacks its words and is taller than a bar.
+  static func fits(_ needs: CGFloat?, in width: CGFloat?, at size: DynamicTypeSize) -> Bool {
+    guard !size.isAccessibilitySize else { return false }
+    guard let needs, let width else { return true }
+    return needs <= width
+  }
+
+  var body: some View {
+    HStack(spacing: Tokens.Space.xs) {
+      // The system keeps a bar's title at its default size.
+      Text(verbatim: title).font(Tokens.Typography.headline).dynamicTypeSize(.large)
+        .padding(.trailing, Tokens.Space.s)
+      if demo { EnvironmentBadge.demoDay }
+      Text(verbatim: count).font(Tokens.Typography.annotation)
+      CompactCardRoom(Text(verbatim: closeAll)).padding(.leading, Tokens.Space.xs)
+    }
+    .padding(.horizontal, Tokens.Space.l)
+    .fixedSize()
+    .hidden()
+  }
+}
+
+/// Close all (button library: a destructive card held 2 s), small in the title row or full on the page: POST
 /// /commands/emergency, which cancels the bot's working entry orders and closes every position it
 /// holds at market. The hold is the confirmation; VoiceOver's question also says how many they are
 /// and about what they are worth.
@@ -152,6 +202,8 @@ struct PositionsCloseAll: View {
   let positions: [Position]
   /// Current marks by symbol; a position without one counts at its entry price.
   let marks: [String: PositionMarks]
+  /// The small card of the title row.
+  let compact: Bool
 
   /// The command Close all sends: the existing emergency (docs/api.md), never a new one.
   static let command = OperatorCommand.emergency
@@ -172,7 +224,7 @@ struct PositionsCloseAll: View {
         consequence: Text(CommandCardText.closeAllLine(Money.usd(Self.worth(positions, marks: marks)))),
         symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
         phase: phase, busy: Text(sent.busyTitle), busyLine: Text(model.desk.line(sent)),
-        compact: Text(CommandCardText.closeAllShort)) {
+        compact: compact ? Text(CommandCardText.closeAllShort) : nil) {
         Task { await BotControl.send(Self.command, model: model) }
       }
       // It stays where it is while the bot already sells every position, and rests: a second close

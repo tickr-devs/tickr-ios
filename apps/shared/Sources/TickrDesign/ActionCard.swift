@@ -274,6 +274,22 @@ private struct CompactReach: ViewModifier {
   }
 }
 
+/// As much room as a small held card with `title` takes, nothing drawn: a bar asks with it whether the
+/// card fits before showing it there.
+public struct CompactCardRoom: View {
+  let title: Text
+
+  public init(_ title: Text) { self.title = title }
+
+  public var body: some View {
+    ActionCardFace(content: ActionCardContent(title: title, compact: title, done: title, consequence: title,
+      symbol: Symbols.failure, tone: .loss, held: true, doneLine: title, busy: title, busyLine: title),
+      phase: .ready, pressed: false, progress: 0)
+      .fixedSize()
+      .hidden()
+  }
+}
+
 #Preview {
   // Every tone, press and phase; the library's own words stand in for a command's.
   let title = Text(ButtonText.hold)

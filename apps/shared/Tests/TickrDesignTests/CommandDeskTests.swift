@@ -129,14 +129,6 @@ import TickrKit
     #expect(try desk.closeAllStands(sending: nil, open(1), soldElsewhere: false), "nothing moves while SOLD shows done")
   }
 
-  @Test("The close line names the stop only while one stands at the broker")
-  func closeLineNamesTheBrokersStop() {
-    #expect(CommandCardText.closeLine("40", stop: .verified).key == "kit.card.closeLine")
-    for stop in [StopState.watched, .missing, .unknown] {
-      #expect(CommandCardText.closeLine("40", stop: stop).key == "kit.card.closeLineNoStop")
-    }
-  }
-
   @Test("What went wrong stays under its card until the next press")
   func notes() {
     let desk = CommandDesk()
