@@ -332,7 +332,9 @@ private struct Header: View {
         title: title, detail: String(localized: L10n.Overview.recordedDetail),
         tone: .highlight, alarm: false, pulse: .text(title))
     }
-    let headline = model.headline
+    // A silent bot with positions is explained once, by the banner above (`UnattendedBanner`).
+    let headline = model.unattendedPositions?.reason == .silent
+      ? model.headline.belowSilentBanner(ageSeconds: model.response?.ageSeconds) : model.headline
     return Content(title: headline.text, detail: headline.detail, tone: headline.tone,
       alarm: headline.severity == .alarm, choosesAccount: headline.choosesAccount, pulse: headline.pulse)
   }
