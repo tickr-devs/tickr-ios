@@ -149,7 +149,7 @@ private struct RefusalsCard: View {
           }
           let most = Double(counts.first?.count ?? 1)
           // The most frequent causes (more in a tall window), then "Show all N ›".
-          CappedList(counts, id: \.id, title: L10n.Lab.refusals) { index, count in
+          CappedList(counts, id: \.id, title: L10n.Lab.refusals, order: .mostFirst) { index, count in
             RowExpander {
               RefusedSymbolsList(count.symbols)
             } label: {
