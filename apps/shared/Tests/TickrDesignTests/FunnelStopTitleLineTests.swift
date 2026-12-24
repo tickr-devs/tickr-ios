@@ -7,8 +7,8 @@ import Testing
 /// The stop line in a card's title row keeps its place when the only open position is sold.
 @MainActor
 @Suite struct FunnelStopTitleLineTests {
-  /// Widths of a card's title row, from one the line wraps in to one that holds it beside the title.
-  nonisolated static let widths: [CGFloat] = [440, 480, 520, 560, 600, 640, 700, 900]
+  /// Widths of a card's title row: in the first four the longer line goes under this title, in the rest both stand beside it.
+  nonisolated static let widths: [CGFloat] = [340, 360, 380, 400, 420, 480, 600, 900]
 
   @Test("Selling the last position leaves the row as tall as it was", arguments: widths)
   func rowKeepsItsHeight(width: CGFloat) throws {
