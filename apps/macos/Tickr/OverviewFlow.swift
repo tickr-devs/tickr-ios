@@ -73,6 +73,27 @@ struct FlowChips: View {
   }
 }
 
+/// Stands in for the chips until the first read of the day's flow, as tall as they are.
+struct FlowChipsOutline: View {
+  /// Chips drawn side by side; they share the card's width.
+  static let count = 6
+
+  var body: some View {
+    HStack(spacing: Tokens.Space.s) {
+      ForEach(0..<Self.count, id: \.self) { _ in
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          SymbolText(SkeletonSample.symbol).font(Tokens.Typography.chip)
+          Text(verbatim: Percent.signed(points: SkeletonSample.change, fractionDigits: FlowChip.changeDigits))
+            .font(Tokens.Typography.annotation)
+        }
+        .padding(.vertical, Tokens.Space.s)
+        .frame(maxWidth: .infinity)
+        .skeleton(true, .fill)
+      }
+    }
+  }
+}
+
 private struct FlowChip: View {
   let chip: FlowChipV1
 
