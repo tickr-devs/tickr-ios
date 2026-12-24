@@ -420,7 +420,7 @@ enum Format {
   }
 
   /// A share count, exact, with thousands grouped ("1,250"), as the phone shows it.
-  static func quantity(_ value: Decimal) -> String { CheckValue.text(value) }
+  static func quantity(_ value: Decimal) -> String { ShareCount.text(value) }
 }
 
 extension StreamHealth {
