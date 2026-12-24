@@ -9,21 +9,24 @@ import UIKit
 
 /// The account: who is signed in, the way to the broker's accounts, and Sign Out.
 struct AccountScreen: View {
-  /// Symbols of the broker's row and of Sign Out.
+  /// Symbols of the broker's and the devices' rows and of Sign Out.
   static let brokerSymbol = "building.columns.fill"
+  static let devicesSymbol = "laptopcomputer.and.iphone"
   static let signOutSymbol = "rectangle.portrait.and.arrow.right"
   /// Side of the avatar, in points.
   static let avatar: CGFloat = 52
   /// Accessibility ids of the broker's row and of Sign Out, for the UI tests.
   static let brokerID = "settings.broker"
+  static let devicesID = "settings.devices"
   static let signOutID = "settings.signOut"
 
   /// Order in which the cards rise in.
-  private enum Order: Int { case identity = 1, broker }
+  private enum Order: Int { case identity = 1, broker, devices }
 
   @Environment(AppModel.self) private var model
   @State private var signIn = Container.shared.signInState()
   @State private var signingOut = false
+  @State private var signedInDevices = Container.shared.signedInDevices()
 
   var body: some View {
     SettingsForm(L10n.Settings.account, back: L10n.Settings.title) {
@@ -33,10 +36,13 @@ struct AccountScreen: View {
         SettingsCard(nil) { broker }.cardRise(step: Order.broker.rawValue)
       }
       if model.connection.signedIn {
+        // As the broker's row: a bot without the list, or the demo day, has no row.
+        if signedInDevices.exists { SettingsCard(nil) { devices }.cardRise(step: Order.devices.rawValue) }
         // In the section's footer: a row's rounded shape would cut the button's corners and shadow.
         Section {} footer: { signOut.listRowInsets(EdgeInsets()) }
       }
     }
+    .task(id: model.connection.url) { await signedInDevices.follow(model.devicesClient) }
   }
 
   private var identity: some View {
@@ -72,6 +78,15 @@ struct AccountScreen: View {
     .accessibilityIdentifier(Self.brokerID)
   }
 
+  private var devices: some View {
+    NavigationLink { DevicesScreen().pushedScreen() } label: {
+      SettingsRow(DeviceText.title, systemImage: Self.devicesSymbol, tone: .info) {
+        if let count = signedInDevices.count { Text(verbatim: String(count)).foregroundStyle(Palette.textTertiary) }
+      }
+    }
+    .accessibilityIdentifier(Self.devicesID)
+  }
+
   /// Held, not asked about twice: the hold is the confirmation, and the line under it says what it
   /// does.
   private var signOut: some View {
@@ -90,6 +105,17 @@ struct AccountScreen: View {
   /// Which device Sign Out signs out.
   private static var outHint: LocalizedStringResource {
     UIDevice.current.userInterfaceIdiom == .pad ? L10n.SignIn.outHintIPad : L10n.SignIn.outHintIPhone
+  }
+}
+
+/// The devices signed in to the account: the shared list in this app's screen.
+private struct DevicesScreen: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    Screen(DeviceText.title, back: L10n.Settings.account) {
+      DevicesList(client: model.devicesClient, wide: false)
+    }
   }
 }
 
