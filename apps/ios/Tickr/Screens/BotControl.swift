@@ -58,8 +58,8 @@ struct BotControl: ViewModifier {
     .background(Palette.background)
   }
 
-  /// The bot's state, one line on broker stops while no card may sell the positions, Pause (or
-  /// Resume) and Stop the bot, then Cancel.
+  /// The bot's state, one line on broker stops where no card says it, Pause (or Resume) and Stop
+  /// the bot, then Cancel.
   @ViewBuilder private var controls: some View {
     HStack(spacing: Tokens.Space.s) {
       StateGlyph(stateSymbol, tone: stateTone, label: title, live: model.status?.botState == .running,
@@ -68,7 +68,7 @@ struct BotControl: ViewModifier {
         .font(Tokens.Typography.headline)
         .foregroundStyle(Palette.textPrimary)
     }
-    if model.botCards.keepsStops(open: model.status?.positions.count ?? 0) {
+    if model.botCards.keepsStops {
       Label { Text(L10n.Control.stopsStay) } icon: { Image(systemName: StopState.levelSymbol) }
         .font(Tokens.Typography.footnote)
         .foregroundStyle(Palette.textTertiary)
@@ -88,8 +88,18 @@ struct BotControl: ViewModifier {
       case .start: StartBotCard()
       case .stop: StopBotCard(press: pressStop)
       case .entriesAndStop:
-        if model.status != nil { EntriesCard() }
-        StopBotCard(press: pressStop)
+        if model.entriesCommand == .entryStop(on: true), model.status?.positions.isEmpty == true {
+          // With none open both leave the stops at the broker: one line says it for both.
+          SharedLineCards(CommandCardText.stopLine) {
+            VStack(spacing: Tokens.Space.s) {
+              EntriesCard()
+              StopBotCard(press: pressStop)
+            }
+          }
+        } else {
+          if model.status != nil { EntriesCard() }
+          StopBotCard(press: pressStop)
+        }
       case .none: EmptyView()
       }
       LeftNotes(besides: model.shownPresses)
@@ -196,9 +206,9 @@ struct BotControl: ViewModifier {
 }
 
 extension CommandDesk.Cards {
-  /// Whether broker stops stay in place whatever these cards do: with positions open, Stop the bot
-  /// also offers to sell them.
-  func keepsStops(open positions: Int) -> Bool { positions == 0 || self == .start || self == .none }
+  /// Whether broker stops stay in place whatever these cards do. Stop the bot says itself what
+  /// becomes of the positions, and with some open it also offers to sell them.
+  var keepsStops: Bool { self == .start || self == .none }
 }
 
 extension AppModel {
@@ -208,6 +218,14 @@ extension AppModel {
     for on in [true, false] where phase(.entryStop(on: on)) != .ready { return .entryStop(on: on) }
     return Self.entriesCommand(status)
   }
+
+  /// Why no command can be sent now; nil while one can, or for the moment another is being sent.
+  var linkRest: CommandRest? {
+    CommandRest.link(response, failed: fetchError != nil, offBySchedule: restsBySchedule)
+  }
+
+  /// The same for the commands a stopping bot no longer takes.
+  var commandRest: CommandRest? { linkRest ?? (stopCard.phase == .loading ? .stopping : nil) }
 
   static func entriesCommand(_ status: StatusV1?) -> OperatorCommand { .entryStop(on: status?.entriesHold == nil) }
 
@@ -246,7 +264,7 @@ struct EntriesCard: View {
         Task { await BotControl.send(command, model: model) }
       }
       // A bot told to stop takes no other command.
-      .disabled(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready))
+      .commandOff(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready), model.commandRest)
       .accessibilityIdentifier(AccessibilityID.entriesCard)
     }
     // Pause turns into Resume (and back) at once: a crossfade laid the two cards over each other
@@ -271,7 +289,7 @@ struct StopBotCard: View {
         symbol: BotControl.stopSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.stopSeconds), phase: card.phase, doneLine: Text(CommandCardText.stopDoneLine),
         busy: Text(card.press.busyTitle), busyLine: Text(card.line), action: press)
-        .disabled(card.phase == .ready && !model.canCommand)
+        .commandOff(card.phase == .ready && !model.canCommand, model.linkRest)
         .accessibilityIdentifier(AccessibilityID.botControlStop)
     }
   }

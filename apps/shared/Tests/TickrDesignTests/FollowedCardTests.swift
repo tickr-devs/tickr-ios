@@ -1,5 +1,6 @@
 import CoreGraphics
 import FactoryTesting
+import SwiftUI
 import Testing
 @testable import TickrDesign
 import TickrKit
@@ -39,5 +40,19 @@ import TickrKit
     #expect(desk.shows(pause) && !desk.shows(resume))
     card.show(nil, on: desk)
     #expect(!desk.shows(pause))
+  }
+
+  /// How tall `view` draws, in pixels; 0 when it draws nothing.
+  private func height(_ view: some View) -> Int {
+    ImageRenderer(content: view.frame(width: 300)).cgImage?.height ?? 0
+  }
+
+  @Test("A place whose buttons do not say why a press failed says it on its own, and only then",
+    arguments: [CommandPress.start, .command(.stopBot)])
+  func noteOnItsOwn(_ press: CommandPress) {
+    let desk = Container.shared.commandDesk()
+    #expect(height(FollowedNote(press)) == 0)
+    desk.failed(press, String(localized: ButtonText.waiting))
+    #expect(height(FollowedNote(press)) > 0)
   }
 }
