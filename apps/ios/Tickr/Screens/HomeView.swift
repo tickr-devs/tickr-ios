@@ -636,11 +636,25 @@ struct Summary: View {
     }
   }
 
-  /// The day's result without its ring: the label and the figure on one line.
+  /// The day's result without its ring: the label and the figure on one line where both fit.
   private func resultLine(stats: Board.DayStats?, parts: Board.DayParts?) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
+    let label = CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
+    // The final figure, hidden, holds the width: the drawn one counts up to it.
+    let whole = ZStack(alignment: .leading) {
+      Text(verbatim: parts.map { Money.signedUSD($0.total) } ?? Format.missing).font(Tokens.Typography.metric).hidden()
       figure(parts: parts)
+    }
+    .fixedSize()
+    return ViewThatFits(in: .horizontal) {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        label
+        whole
+      }
+      // Too long beside the label (the largest text sizes): under it, whole.
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        label
+        SizedToFit { whole }
+      }
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(HomeView.dayResultLabel(stats: stats, result: parts?.total)))
@@ -781,13 +795,15 @@ private struct PositionRow: View {
         VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
           if let marks {
             if current {
-              DeltaTag(marks.unrealized, text: Money.signedUSD(marks.unrealized))
+              SizedToFit { DeltaTag(marks.unrealized, text: Money.signedUSD(marks.unrealized)) }
                 .transition(.opacity)
             } else {
-              Text(verbatim: Money.signedUSD(marks.unrealized))
-                .font(Tokens.Typography.calloutMono.weight(.semibold))
-                .foregroundStyle(Palette.textQuaternary)
-                .contentTransition(.numericText())
+              SizedToFit {
+                Text(verbatim: Money.unbroken(Money.signedUSD(marks.unrealized)))
+                  .font(Tokens.Typography.calloutMono.weight(.semibold))
+                  .foregroundStyle(Palette.textQuaternary)
+                  .contentTransition(.numericText())
+              }
               Text(L10n.Positions.asOf(Format.clock(marks.lastAt.addingTimeInterval(PositionMarks.barSeconds))))
                 .font(Tokens.Typography.annotation)
                 .foregroundStyle(Palette.warningText)
