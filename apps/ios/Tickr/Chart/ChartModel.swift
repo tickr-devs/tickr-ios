@@ -31,10 +31,11 @@ final class ChartModel {
   /// Today's session of the chosen symbol from market data (GET /chart, 1d): pre-market, regular
   /// session and after-hours; nil on a recorded day (its bars are the bot's capture).
   private(set) var dayChart: ChartV1?
-  /// The chosen day. Another one takes the last one's longer range off at once: it ends on its day.
+  /// The chosen day. A longer range ends on `pastDay`: another one takes the last one's off at once.
+  /// From no day yet to today the end stays the same, and so does the range already read.
   var selectedDay: WireDate? {
     didSet {
-      guard selectedDay != oldValue, rangeChart != nil || rangeFailure != nil else { return }
+      guard pastDay != recorded(oldValue), rangeChart != nil || rangeFailure != nil else { return }
       rangeChart = nil
       rangeWarmup = nil
       rangeFailure = nil
@@ -42,7 +43,11 @@ final class ChartModel {
     }
   }
   /// The recorded day a longer range ends on; nil while today is chosen.
-  var pastDay: WireDate? { isToday ? nil : selectedDay }
+  var pastDay: WireDate? { recorded(selectedDay) }
+  /// `day` when it is a recorded one; nil for today or no day.
+  private func recorded(_ day: WireDate?) -> WireDate? {
+    day == Container.shared.appModel().today ? nil : day
+  }
   /// The chosen symbol. Another one takes the last one's candles off at once: they never stand
   /// under its name while its own are read, however long the bot takes to answer.
   var symbol: String? {

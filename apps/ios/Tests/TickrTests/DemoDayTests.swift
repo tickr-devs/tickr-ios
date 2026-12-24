@@ -558,6 +558,16 @@ struct LiveBidStub: APITransport {
     #expect(chart.series != nil)
   }
 
+  @Test("A range read before the days are known stays when the chosen day turns out to be today")
+  func rangeStaysWhenTheDayIsToday() async {
+    let chart = await weekly()
+    let read = chart.rangeChart
+    #expect(chart.selectedDay == nil && read != nil)
+    chart.selectedDay = Container.shared.appModel().today
+    #expect(chart.selectedDay != nil && chart.rangeChart == read, "nothing reads it again: the chart stayed empty")
+    #expect(chart.series != nil)
+  }
+
   @Test("Choosing the minutes of one day drops the paging")
   func minutesDropThePaging() async {
     let chart = await weekly()
