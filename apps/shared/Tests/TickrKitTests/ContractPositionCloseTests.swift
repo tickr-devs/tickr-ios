@@ -51,8 +51,10 @@ struct PositionCloseSizeTests {
     let status = try #require(try Wire.decoder().decode(StatusResponseV1.self,
       from: fixture("status-response-v1.close-selling.json")).status)
     let close = try #require(status.closes.first)
+    let position = try #require(status.positions.first { $0.symbol == close.symbol })
+    #expect(position.quantity.value == 6)
     #expect(close.soldQuantity.value == 4)
-    #expect(close.shares(held: 6) == 10)
+    #expect(close.shares(held: position.quantity.value) == 10)
   }
 }
 
