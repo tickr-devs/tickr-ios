@@ -567,7 +567,7 @@ rejects indicators set by hand and any of these scrolls without its modifier.
 
 Every vertical scroll view, form and list has `scrollEdgeHints()`: content passing under a bar
 dissolves in the system's soft scroll edge, as in the system's own apps. Only a bar gets it: the
-navigation bar or a sheet's head on top, the tab bar at the bottom, where the content runs on to the screen's edge. An
+navigation bar on top, the tab bar at the bottom, where the content runs on to the screen's edge. An
 edge without a bar (the bottom of a sheet, of a pushed screen, of a screen beside the sidebar) shows
 the content plainly up to the edge, and the first and the last row at rest stand clear of the bars.
 Nothing else says that there is more: no arrow, and no strip, which took 44 pt from every screen. No
@@ -585,6 +585,8 @@ content runs past its visible height, and the sheet takes its own height plus th
 detent. Only content taller than the screen stops at full height and scrolls, with the edge hints.
 A title, close button or search above the rows is the scroll view's `sheetHead`, a bar the rows
 dissolve under, never a view stacked above the scroll view, which cuts them off on a straight line.
+On the iPhone and iPad it stands on the sheet's surface, which fades out just above the first row: the
+system draws no scroll edge in a sheet opened from inside a scroll view.
 A list in such a sheet lays its rows out with `FittedRows`, never a bare `LazyVStack`: a lazy stack
 guesses the height of rows it has not made, and the sheet stood short of its last row.
 Its background is the surface through `presentationSurface()`, never a `presentationBackground` of

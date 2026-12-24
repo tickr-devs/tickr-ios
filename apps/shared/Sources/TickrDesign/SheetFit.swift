@@ -21,20 +21,41 @@ public extension View {
   }
 
   /// The head of a sheet or popover (its title, close button and search) as a bar over this scroll
-  /// view: the rows dissolve under it in the system's scroll edge, as under a navigation bar.
-  /// Stacked above the scroll view it cut the rows off on a straight line. The scroll view takes the
-  /// whole sheet, so its content brings the side inset itself. In a fitted sheet the head counts as
-  /// the scroll view's top inset, like a navigation bar.
+  /// view: the rows dissolve under it. Stacked above the scroll view it cut the rows off on a straight
+  /// line. The scroll view takes the whole sheet, so its content brings the side inset itself. In a
+  /// fitted sheet the head counts as the scroll view's top inset, like a navigation bar.
+  ///
+  /// On the iPhone and iPad the head has a ground of its own (`SheetHeadGround`), not the system's
+  /// scroll edge: a sheet opened from inside a scroll view that already has such bars gets none, and the
+  /// rows ran sharp behind the title.
   func sheetHead(@ViewBuilder _ head: () -> some View) -> some View {
-    sheetFitArea()
-      .safeAreaBar(edge: .top, spacing: .zero) {
-        head()
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding([.horizontal, .top], Tokens.Space.l)
-          .padding(.bottom, Tokens.Space.m)
-      }
+    let bar = head()
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding([.horizontal, .top], Tokens.Space.l)
+      .padding(.bottom, Tokens.Space.m)
+    #if os(iOS)
+    return sheetFitArea()
+      .safeAreaInset(edge: .top, spacing: .zero) { bar.background { SheetHeadGround() } }
+    #else
+    return sheetFitArea()
+      .safeAreaBar(edge: .top, spacing: .zero) { bar }
+    #endif
   }
 }
+
+#if os(iOS)
+/// The ground under a sheet's head: the sheet's own surface behind the words, fading out over the gap
+/// under them, which ends where the first row stands at rest.
+private struct SheetHeadGround: View {
+  var body: some View {
+    VStack(spacing: .zero) {
+      Palette.surface
+      LinearGradient(colors: [Palette.surface, Palette.surface.opacity(0)], startPoint: .top, endPoint: .bottom)
+        .frame(height: Tokens.Space.m)
+    }
+  }
+}
+#endif
 
 /// The rows of a list that a fitted sheet may show, `count` of them. A lazy stack only guesses the
 /// height of the rows it has not made, so the sheet took a height short of its last row and
