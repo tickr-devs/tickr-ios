@@ -213,6 +213,8 @@ public final class AppModel {
   public private(set) var readiness: ReadinessV1?
   /// Why the checks could not be read, if they could not.
   public private(set) var readinessError: String?
+  /// The broker keys (GET /broker), read while Settings shows them.
+  public let broker = BrokerDesk()
   /// The Settings tab a press elsewhere asked the Settings window to show (the headline's "Choose
   /// one in Settings ›" asks for General, where the broker account card is); nil once shown.
   var settingsTabRequest: SettingsTab?
@@ -929,6 +931,7 @@ public final class AppModel {
     brokerAccountsError = nil
     readiness = nil
     readinessError = nil
+    broker.reset()
     jobs = nil
     jobsError = nil
     jobsReadDay = nil
@@ -1312,6 +1315,9 @@ public final class AppModel {
       readinessError = ReadinessCard.notServed(error) ? nil : Self.describe(error) ?? readinessError
     }
   }
+
+  /// Reads the broker keys until cancelled, while Settings shows them.
+  func followBroker() async { await broker.follow(client: client) }
 
   /// Reads the checks before live trading until cancelled, while Settings shows them: an answer is
   /// about today, so one read when Settings opened would soon be an old one.

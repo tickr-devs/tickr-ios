@@ -160,6 +160,35 @@ import Testing
     #expect(!Headline.make(response: try status(), readFailed: false).choosesAccount)
   }
 
+  /// The fixture with the gate closed by `code`, its bot silent or not.
+  func keyGone(_ code: String, change: String? = nil, stale: Bool = false) throws -> StatusResponseV1 {
+    let text = try #require(String(data: try fixture("status-response-v1.json"), encoding: .utf8))
+    var document = try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+    var status = try #require(document["status"] as? [String: Any])
+    status["trading_gate"] = ["open": false, "cause": code, "code": code, "params": change.map { ["change": $0] } ?? [:]]
+      as [String: Any]
+    document["status"] = status
+    document["stale"] = stale
+    return try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: document))
+  }
+
+  @Test("A broker key being taken out warns, a missing one alarms, also once the bot has ended")
+  func brokerKeyRemoved() throws {
+    for change in ["remove_when_flat", "remove_now"] {
+      let headline = Headline.make(response: try keyGone("credentials_changing", change: change), readFailed: false)
+      #expect(headline.text == "Removing the key · no new trades" && headline.severity == .attention)
+    }
+    for stale in [false, true] {
+      let headline = Headline.make(response: try keyGone("no_broker_key", stale: stale), readFailed: false,
+        run: stale ? .silent(start: nil) : .running)
+      #expect(headline.text == "No broker key · no new trades" && headline.severity == .alarm)
+    }
+    let replaced = Headline.make(response: try keyGone("credentials_changing", change: "replace"), readFailed: false)
+    #expect(replaced.text != "Removing the key · no new trades")
+    #expect(Headline.make(response: try keyGone("no_broker_key", stale: true), readFailed: true).text
+      == String(localized: L10n.headlineNoConnection))
+  }
+
   /// The fixture with the trading gate closed in config: the bot's block and gate say so.
   func gateClosed(flat: Bool) throws -> StatusResponseV1 {
     try status {

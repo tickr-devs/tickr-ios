@@ -78,6 +78,8 @@ final class AppModel {
   private(set) var readiness: ReadinessV1?
   /// Why the checks could not be read, if they could not.
   private(set) var readinessError: String?
+  /// The broker keys (GET /broker), read while a screen shows them.
+  let broker = BrokerDesk()
   /// What runs on its own on the Mac (GET /jobs), read while Settings is on screen.
   private(set) var jobs: JobsV1?
   /// Why the jobs could not be read, if they could not.
@@ -378,6 +380,7 @@ final class AppModel {
     brokerAccountsError = nil
     readiness = nil
     readinessError = nil
+    broker.reset()
     jobs = nil
     jobsError = nil
     jobsReadDay = nil
@@ -621,6 +624,12 @@ final class AppModel {
         readinessError = ReadinessCard.notServed(error) ? nil : Self.describe(error) ?? readinessError
       }
     }
+  }
+
+  /// Reads the broker keys until cancelled, while a screen shows them.
+  func followBroker() async {
+    guard connection.url != nil else { return }
+    await broker.follow(client: client)
   }
 
   /// Reads the checks before live trading until cancelled, while Settings shows them: an answer is

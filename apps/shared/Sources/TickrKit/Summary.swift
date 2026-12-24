@@ -69,6 +69,11 @@ public struct Headline: Equatable, Sendable {
     guard let response else {
       return Headline(text: String(localized: L10n.headlineConnecting), severity: .attention)
     }
+    // Without a broker key the bot ends, and its schedule or silence would hide the reason: its last
+    // status names it. A running bot's own alarms come first (below).
+    if response.stale, let status = response.status, KeyRemoval.make(status.tradingGate) == .done {
+      return keyRemoved(status)
+    }
     if let run, let headline = run.headline(lastAnswer: response.status?.writtenAt.date, now: now) {
       return headline
     }
@@ -97,6 +102,13 @@ public struct Headline: Equatable, Sendable {
       return Headline(text: String(localized: L10n.headlineNoBrokerAccount), severity: .alarm,
         detail: String(localized: L10n.headlineChooseAccount), saysEntryBlock: true, choosesAccount: true)
     }
+    switch KeyRemoval.make(status.tradingGate) {
+    case .done: return keyRemoved(status)
+    case .waiting:
+      return Headline(text: String(localized: L10n.headlineRemovingKey), severity: .attention, detail: detail(status),
+        saysEntryBlock: true)
+    case nil: break
+    }
     // Below an alarm (mockup v109): a block that needs the operator, then held positions, then a
     // trading gate closed in config, then the calm rest. The closed gate is a setting, not a fault:
     // it never warns, and its grey badge beside the headline says it even while positions are held.
@@ -123,6 +135,11 @@ public struct Headline: Equatable, Sendable {
     // An ordinary refusal (outside the entry window) is calm.
     return Headline(text: summary(response), severity: .ok, detail: detail(status),
       saysEntryBlock: status.entryBlock != nil)
+  }
+
+  private static func keyRemoved(_ status: StatusV1) -> Headline {
+    Headline(text: String(localized: L10n.headlineNoBrokerKey), severity: .alarm, detail: detail(status),
+      saysEntryBlock: true)
   }
 
   /// The line after the headline about a trusted status: how many positions are open and how

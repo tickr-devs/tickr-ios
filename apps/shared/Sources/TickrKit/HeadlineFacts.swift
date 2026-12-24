@@ -104,3 +104,28 @@ public enum EntryGate: Equatable, Sendable {
     }
   }
 }
+
+/// How far the removal of the broker key the bot trades with is, by the trading gate's cause.
+enum KeyRemoval: Equatable, Sendable {
+  /// The key goes once every trade has closed, or now.
+  case waiting
+  /// No key is connected.
+  case done
+
+  /// The value of `credentials_changing` that names the change (`BrokerChangeKind`); no sentence shows it.
+  private static let changeParam = "change"
+
+  /// Nil when no key is being taken out: a new key being entered closes the gate too.
+  static func make(_ gate: Gate) -> KeyRemoval? {
+    guard !gate.open else { return nil }
+    switch GateReason(rawValue: gate.code) {
+    case .noBrokerKey: return .done
+    case .credentialsChanging:
+      switch gate.params[changeParam].flatMap(BrokerChangeKind.init(rawValue:)) {
+      case .removeWhenFlat, .removeNow: return .waiting
+      default: return nil
+      }
+    default: return nil
+    }
+  }
+}
