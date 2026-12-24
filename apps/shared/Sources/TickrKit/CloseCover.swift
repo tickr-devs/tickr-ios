@@ -67,6 +67,9 @@ extension StatusV1 {
     let held = mismatch(of: position.symbol)?.brokerHoldsNone != true
     return bare && held && !isClosing(position.symbol) ? nil : close
   }
+  /// The positions an alarm has to name: not looked after, and not only waiting for the broker to
+  /// confirm a new stop.
+  public var withoutStop: [Position] { positions.filter { !isCovered($0) && !stopIsOnItsWay($0) } }
 
   /// The stop state each position counts with in a colour that sums them up: a position the bot is
   /// selling counts as pending (amber, under way), never as a missing stop.

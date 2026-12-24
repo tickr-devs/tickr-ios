@@ -18,6 +18,17 @@ public struct Headline: Equatable, Sendable {
   /// state. Not `text`: a stale status's text counts its age, which grows with every read of the
   /// same stale status.
   public let pulse: Pulse
+  /// The start of the headline that names what has no stop: one position with its stop's state, two
+  /// by their symbols, three or more as a count. `position` is the first to warn about.
+  private static func withoutStop(_ status: StatusV1, least position: Position) -> LocalizedStringResource {
+    let all = status.withoutStop
+    guard let first = all.first, let last = all.last, first.symbol != last.symbol else {
+      return L10n.headlineNoVerifiedStop(position.symbol, Board.stopStateTitle(position.stop.state))
+    }
+    return all.dropFirst().count == 1 ? L10n.headlineTwoWithoutStop(first.symbol, last.symbol)
+      : L10n.headlineManyWithoutStop(all.count)
+  }
+
   /// Whether the bot's entry block is the unprotected-position fence itself, which the headline's
   /// "has no verified stop" already says.
   static func blocksForThisFence(_ status: StatusV1) -> Bool {
@@ -84,7 +95,7 @@ public struct Headline: Equatable, Sendable {
       // The bot's block is usually this same fence ("A position has no verified stop"): said once.
       // Without a block nothing follows: "Entries allowed" in an alarm would read as an all-clear.
       let saysMore = status.entryBlock != nil && !blocksForThisFence(status)
-      let start = String(localized: L10n.headlineNoVerifiedStop(position.symbol, Board.stopStateTitle(position.stop.state)))
+      let start = String(localized: withoutStop(status, least: position))
       return Headline(
         text: saysMore ? start + summary(response) : start.trimmingCharacters(in: .whitespaces),
         severity: status.stopIsOnItsWay(position) ? .attention : .alarm,
