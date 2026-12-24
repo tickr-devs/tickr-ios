@@ -30,7 +30,15 @@ enum L10n {
   }
   /// Event tag: the bot raised a fence (a block on new entries).
   static var tagFence: LocalizedStringResource {
-    LocalizedStringResource("kit.event.fence", defaultValue: "FENCE", bundle: bundle)
+    LocalizedStringResource("kit.event.fence", defaultValue: "ENTRIES BLOCKED", bundle: bundle)
+  }
+  /// Event tag: the operator paused new entries, which is no block of the bot's.
+  static var tagPaused: LocalizedStringResource {
+    LocalizedStringResource("kit.event.paused", defaultValue: "PAUSED", bundle: bundle)
+  }
+  /// Event tag: the operator's pause ended.
+  static var tagResumed: LocalizedStringResource {
+    LocalizedStringResource("kit.event.resumed", defaultValue: "RESUMED", bundle: bundle)
   }
   /// Event tag: an operator command was carried out.
   static var tagDone: LocalizedStringResource {
@@ -141,8 +149,7 @@ enum L10n {
 
   /// Headline before the first answer of the bot's API.
   static var headlineConnecting: LocalizedStringResource {
-    LocalizedStringResource("kit.headline.connecting", defaultValue: "Connecting to the bot's API…",
-      bundle: bundle)
+    LocalizedStringResource("kit.headline.connecting", defaultValue: "Connecting…", bundle: bundle)
   }
   /// Headline: the bot holds one open position with a verified broker stop, and nothing needs the
   /// operator (mockup v111: "Holding 2 positions · stops verified"). Its own key: the catalog's
@@ -164,6 +171,10 @@ enum L10n {
     LocalizedStringResource("kit.headline.stale",
       defaultValue: "Bot status is \(age) old: the bot may be down. Do not trust the rest of this page.",
       bundle: bundle)
+  }
+  /// A silent bot under the banner that already explains it; argument: the last status's age.
+  static func headlineLastStatus(_ age: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.headline.lastStatus", defaultValue: "Last status \(age) ago", bundle: bundle)
   }
   /// Headline: the bot has no status; argument: the API's cause.
   static func headlineUnavailable(_ cause: String) -> LocalizedStringResource {

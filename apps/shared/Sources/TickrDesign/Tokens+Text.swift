@@ -4,10 +4,16 @@ import SwiftUI
 // (whose file is at its length limit).
 
 extension Tokens.Typography {
+  /// The letter's share of an account avatar's side.
+  static let avatarShare: CGFloat = 0.44
+  /// The letter in an account's round avatar, sized with the avatar's `side` in points.
+  public static func avatar(side: CGFloat) -> Font { .system(size: side * avatarShare, weight: .bold) }
   /// Row and card titles (a stop choice, a bot control, a section's lead line).
   public static let headline = Font.headline
   /// A title beside a figure in mono (a symbol's price line).
   public static let headlineMono = Font.headline.monospaced()
+  /// A day result of five digits and more inside its ring.
+  public static let headlineMonoBold = Font.headline.monospaced().bold()
   /// Secondary lines under a title, explanations in a card.
   public static let subheadline = Font.subheadline
   /// A notice's title, an emphasised secondary line.

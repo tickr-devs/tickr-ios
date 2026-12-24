@@ -24,6 +24,22 @@ struct CloseCoverTests {
     #expect(stop.tag == String(localized: CloseStepText.closing))
   }
 
+  /// The Risk screen's row counts what is under a stop; a sale under way is neither that nor a fault.
+  @Test("The count of stops never takes a position being sold for one under a stop", arguments: [
+    (["closing:t1"], StatusV1.StopsCheck.Mark.underWay), (["closing:t1", "stop-rejected:t1"], .failed),
+  ])
+  func aSaleIsNoStop(fences: [String], mark: StatusV1.StopsCheck.Mark) throws {
+    let check = try #require(try served(fences: fences).status?.stopsCheck)
+    #expect(check == StatusV1.StopsCheck(covered: 0, total: 1, mark: mark))
+  }
+
+  @Test func theCountPassesOnlyWithEveryPositionUnderAStop() throws {
+    let status = try Wire.decoder().decode(StatusV1.self, from: fixture("status-v1.example.json"))
+    let check = try #require(status.stopsCheck)
+    #expect(status.positions.allSatisfy { $0.stop.state.isProtected })
+    #expect(check == StatusV1.StopsCheck(covered: status.positions.count, total: status.positions.count, mark: .passed))
+  }
+
   @Test("A close goes on under the fences it sets itself and those that only end buying", arguments: [
     ["closing:t1"], ["unprotected:t1"], ["entry-stop", "closing:t1"], ["stops-refused", "closing:t1"],
     ["foreign-position:EFGH", "closing:t1"], ["disk-low", "closing:t1"],
@@ -36,6 +52,58 @@ struct CloseCoverTests {
     #expect(status.entryBlock?.attention == true)
     #expect(status.isClosing("ABCD"))
     #expect(Headline.make(response: response, readFailed: false).severity == .attention)
+  }
+
+  @Test("A pause and the fences a sale sets itself are no alarm; any other fence is", arguments: [
+    (["closing:t1"], true), (["closing:t1", "unprotected:t1"], true), (["entry-stop"], true),
+    (["closing:t1", "stops-refused"], true), ([], false), (["closing:t1", "foreign-position:EFGH"], false),
+    (["entry-stop", "exit-refused:t2"], false), (["unprotected:t1", "a-newer-fence"], false),
+  ])
+  func calmFences(fences: [String], calm: Bool) throws {
+    let status = try #require(try served(fences: fences).status)
+    #expect(status.fencesRaiseNoAlarm == calm)
+    // Another position without a stop is an alarm of its own.
+    let bare = try served(fences: fences) { status in
+      guard let sold = (status["positions"] as? [[String: Any]])?.first else { return }
+      status["positions"] = [sold, sold.merging(["symbol": "EFGH"]) { _, new in new }]
+    }
+    #expect(bare.status?.fencesRaiseNoAlarm == false)
+  }
+
+  @Test("A new purchase waits for its stop without an alarm, until the wait fails", arguments: [
+    ("pending", ["unprotected:t1"], "running", true), ("pending", ["unprotected:t1", "entry-stop"], "running", true),
+    ("pending", ["unprotected:t1"], "stopped", false), ("pending", ["unprotected:t1"], "starting", false),
+    ("pending", ["unprotected:t1"], "stopping", false), ("pending", ["unprotected:t1"], "a-newer-state", false),
+    ("pending", ["unprotected:t1", "stops-refused"], "running", false),
+    ("pending", ["unprotected:t1", "unprotected-timeout:t1"], "running", false),
+    ("pending", ["unprotected:t1", "stop-rejected:t1"], "running", false),
+    ("missing", ["unprotected:t1"], "running", false), ("unknown", ["unprotected:t1"], "running", false),
+  ])
+  func aNewStopOnItsWay(stop: String, fences: [String], bot: String, calm: Bool) throws {
+    let response = try served(fences: fences) { status in
+      guard let held = (status["positions"] as? [[String: Any]])?.first, let old = held["stop"] as? [String: Any]
+      else { return }
+      status["positions"] = [held.merging(["stop": old.merging(["state": stop]) { _, new in new }]) { _, new in new }]
+      status["closes"] = [[String: Any]]()
+      status["bot_state"] = bot
+    }
+    let status = try #require(response.status)
+    #expect(status.positions.first?.stop.state.rawValue == stop)
+    #expect(status.fencesRaiseNoAlarm == calm)
+  }
+
+  @Test("The check takes live fences first, then the latest agreement; without one it knows nothing")
+  func brokerCheck() {
+    let agreements: [Agreement?] = [.match, .mismatch, nil]
+    let checks = { (fencesOn: Bool, calm: Bool) in
+      agreements.map { BrokerCheck(fencesOn: fencesOn, calm: calm, agreement: $0) }
+    }
+    #expect(checks(true, true) == [.calmFences, .calmFences, .calmFences])
+    #expect(checks(true, false) == [.fails, .fails, .fails])
+    // Calm says nothing without fences: a mismatch stays one.
+    #expect(checks(false, true) == [.agrees, .fails, .unknown])
+    #expect(checks(false, false) == [.agrees, .fails, .unknown])
+    #expect([BrokerCheck.agrees, .calmFences, .fails, .unknown].map(\.agrees) == [true, false, false, nil])
   }
 
   @Test("A fence that may hold the close keeps the alarm", arguments: [
@@ -73,6 +141,41 @@ struct CloseCoverTests {
     let status = try #require(response.status)
     #expect((status.close(of: "ABCD") != nil) == shown)
     #expect(!status.isClosing("ABCD"))
+  }
+
+  @Test("Every screen says a missing or unreadable stop, not one on its way, nor while the bot is down", arguments: [
+    ("missing", "running", true), ("unknown", "running", true), ("pending", "running", false),
+    ("pending", "stopping", true), ("verified", "running", false), ("watched", "running", false), ("missing", "stopped", false),
+  ])
+  func aMissingStopIsSaidOnEveryScreen(stop: String, state: String, said: Bool) throws {
+    let response = try served(fences: ["unprotected:t1"]) { status in
+      status["bot_state"] = state
+      status["closes"] = [[String: Any]]()
+      var positions = status["positions"] as? [[String: Any]] ?? []
+      var held = positions.first?["stop"] as? [String: Any] ?? [:]
+      held["state"] = stop
+      positions[0]["stop"] = held
+      status["positions"] = positions
+    }
+    #expect(response.stopAlarmEverywhere == said)
+    guard said else { return }
+    #expect(Headline.make(response: response, readFailed: false).severity == .alarm)
+  }
+
+  @Test("A stop the broker refused, or one waited for past the bot's limit, is said on every screen",
+    arguments: ["stops-refused", "stop-rejected:t1", "unprotected-timeout:t1"])
+  func aFailedWaitIsSaidOnEveryScreen(fence: String) throws {
+    let response = try served(fences: ["unprotected:t1", fence]) { status in
+      status["closes"] = [[String: Any]]()
+      var positions = status["positions"] as? [[String: Any]] ?? []
+      positions[0]["stop"] = (positions[0]["stop"] as? [String: Any] ?? [:]).merging(["state": "pending"]) { $1 }
+      status["positions"] = positions
+    }
+    #expect(response.stopAlarmEverywhere)
+  }
+
+  @Test func aPositionTheBotSellsIsNotSaidOnEveryScreen() throws {
+    #expect(try !served(fences: ["closing:t1"]).stopAlarmEverywhere)
   }
 
   @Test("A missing stop is named in place of the close's steps, unless the bot is selling the position", arguments: [
@@ -136,5 +239,43 @@ struct CloseCoverTests {
     let position = try #require(status.positions.first)
     #expect(status.coverState(position) == position.stop.state)
     #expect(status.coverTitle(position) == Board.stopStateTitle(position.stop.state))
+  }
+
+  @Test("The notice of a finished sale says Today only while a past day is on screen")
+  func soldNotice() {
+    let live = String(localized: CloseStepText.soldNotice("NVRA", "4.12", "+$8.00", pastDay: false))
+    let past = String(localized: CloseStepText.soldNotice("NVRA", "4.12", "+$8.00", pastDay: true))
+    #expect(live == "NVRA sold at 4.12 · +$8.00")
+    #expect(past == "Today: " + live)
+  }
+
+  /// The bot's own stop after the broker refused the stops of several trades: buying waits for
+  /// Resume, a close goes on. The entry block names one cause, here the close's or the stop's own.
+  @Test(arguments: ["closing", "stops_refused"])
+  func refusedStopsHoldEntriesNotCloses(cause: String) throws {
+    let values = ["broker": "Some Broker", "trades": "3"]
+    let params = values.merging(["fence": "stops_refused"]) { _, new in new }
+    let response = try served(fences: ["closing:t1", "stops-refused"]) { status in
+      status["fences"] = (status["fences"] as? [[String: Any]])?.map { fence in
+        fence["kind"] as? String == "stops-refused"
+          ? fence.merging(["code": "stops_refused", "params": values]) { _, new in new } : fence
+      }
+      status["entry_block"] = ["cause": cause, "text": "bot words", "attention": true, "params": params] as [String: Any]
+    }
+    let read = try #require(response.status)
+    #expect(read.isClosing("ABCD"))
+    #expect(read.entriesHold == .stopsRefused)
+    let line = try #require(FenceReason.stopsRefused.text(values))
+    #expect(line.contains("Some Broker") && line.contains("3"))
+    #expect(read.resumeLine == line)
+  }
+
+  /// A block with its values says the fence's sentence; without them the fence's name.
+  @Test func refusedStopsBlockInWords() {
+    let params = ["fence": "stops_refused", "broker": "Some Broker", "trades": "3"]
+    #expect(ApiText.entryBlock(EntryBlock(cause: "stops_refused", text: "bot words", attention: true, params: params))
+      == FenceReason.stopsRefused.text(params))
+    #expect(ApiText.entryBlock(EntryBlock(cause: "stops_refused", text: "bot words", attention: true))
+      == String(localized: L10n.fenceStopsRefused))
   }
 }

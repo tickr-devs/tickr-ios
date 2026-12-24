@@ -7,6 +7,10 @@ extension StopState {
   /// maps it to a symbol and a tone, `Meanings.swift`).
   public var isProtected: Bool { self == .verified || self == .watched }
 
+  /// True for a stop that stands, or is on its way, at the broker: a close cancels it first. Outside
+  /// the regular session the bot watches the stop itself, and nothing is cancelled there.
+  public var isAtBroker: Bool { self == .verified || self == .pending }
+
   /// True when every stop protects its position (also for none).
   public static func allProtected(_ states: [StopState]) -> Bool {
     states.allSatisfy(\.isProtected)

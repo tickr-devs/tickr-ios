@@ -122,7 +122,8 @@ struct NeverHeld: Error {}
   /// A device signed in with access token "a1"; each renewal answers the next pair, "a2" and on.
   func session(renewals: Int = 3) async throws -> BotSession {
     let answers = (0..<renewals).map { ScriptedTransport.Answer.http(APIClient.ok, sessionJSON("a\($0 + 2)", "r\($0 + 2)")) }
-    let bot = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: ScriptedTransport(answers), now: { Date() })
+    let bot = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: ScriptedTransport(answers),
+      keys: MemoryKeys(), now: { Date() })
     await bot.signedIn(try signedInAnswer("a1", "r1"))
     return bot
   }
@@ -246,7 +247,8 @@ struct NeverHeld: Error {}
 
   @Test func noUpgradeGoesOutWithoutAToken() async throws {
     let dialer = FakeDialer()
-    let signedOut = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: FakeHTTP(), now: { Date() })
+    let signedOut = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: FakeHTTP(),
+      keys: MemoryKeys(), now: { Date() })
     let socket = makeSocket(dialer, session: signedOut)
     await socket.start()
     try await ended(socket)

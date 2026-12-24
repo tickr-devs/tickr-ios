@@ -2,27 +2,42 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Open positions (IOS2Position board): one picker chip per position where there are
-/// several, then the selected one with its result big, its price against entry and stop, its
-/// protection (the broker stop, three figures, the steps behind "How it was protected ›") and its
-/// Close card, then Close all.
+/// Open positions (IOS2Position board): one picker chip per position where there are several, then
+/// the selected one with its result big, its price against entry and stop, its protection (the
+/// broker stop, three figures, the steps behind "How it was protected ›") and its Close card. Close
+/// all, which is about no single position, stands in the title row beside the count.
 /// Prices come from the captured bars (`PositionsModel`), for display only.
 struct PositionsView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(AppModel.self) private var model
   @State private var prices = Container.shared.positionsModel()
   @State private var watching = Container.shared.watchingModel()
+  /// The screen's width, and how much of it the title row needs with Close all in it (`PositionsBarRoom`).
+  @State private var width: CGFloat?
+  @State private var barNeeds: CGFloat?
 
   var body: some View {
     Screen(L10n.App.positions, tab: .positions) {
       // The slots in use, mono and dim at the end of the title row, as on the design.
       if model.isLive, let status = model.status, let limit = model.settings?.risk.maxOpenPositions {
-        Text(L10n.Positions.slots(status.positions.count, limit))
+        let slots = Slots.withPending(String(localized: L10n.Positions.slots(Slots.used(status), limit)), status)
+        // Beside Close all the count alone, so the row keeps room for the title once it scrolls up.
+        Text(verbatim: barCloseAll ? barCount : slots)
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
           .contentTransition(.numericText())
       }
+      if barCloseAll {
+        // A bar item is offered almost no width: its own size, so its words never wrap there.
+        closeAll(compact: true).fixedSize().padding(.leading, Tokens.Space.xs)
+      }
     } content: {
+      if closeAllShown {
+        // Where the title row has no room for it (large text, a longer language) the full card opens
+        // the page; that one says itself why a press was not carried out.
+        if barCloseAll { CommandNoteLine(.command(PositionsCloseAll.command)) } else { closeAll(compact: false) }
+      }
       if !model.isLive {
         // A recorded day has no open positions: they are today's, live. What it watched follows.
         Text(L10n.Home.pastDayNote(DayText.day(model.shownDay.noonInNewYork)))
@@ -68,11 +83,18 @@ struct PositionsView: View {
               .id(position.symbol)
               .transition(.asymmetric(insertion: .moving(from: .trailing, reduceMotion: reduceMotion), removal: .opacity))
             PositionCloseCard(position: position)
+              // With one position open this card is what the tour's Close tip lights.
+              .background { if !closeAllShown { Color.clear.tourTarget(.closePositions) } }
               .rise(step: PositionDetail.Order.close.rawValue)
           }
-          PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
-            .tourTarget(.closePositions)
-            .rise(step: PositionDetail.Order.closeAll.rawValue)
+          // Why the close cards rest. While the link is down the connection line at the top says it.
+          if model.response?.silent == true, model.fetchError == nil {
+            Text(CommandCardText.offWhileUntrusted)
+              .font(Tokens.Typography.footnote)
+              .foregroundStyle(Palette.lossText)
+              .fixedSize(horizontal: false, vertical: true)
+              .frame(maxWidth: .infinity, alignment: .leading)
+          }
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)
@@ -85,6 +107,14 @@ struct PositionsView: View {
         }
       }
     }
+    .background(alignment: .top) {
+      PositionsBarRoom(title: String(localized: L10n.App.positions), count: barCount,
+        closeAll: String(localized: CommandCardText.closeAllShort),
+        done: String(localized: CommandCardText.closeAllDone), demo: model.connection.showsDemo)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barNeeds = $0 }
+        .frame(width: 0, height: 0)
+    }
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     // The first status takes the skeleton's place without rising (design-system "Loading").
     .loadsInPlace(!model.isLive || model.firstReadDone)
     .animation(Tokens.Motion.standard, value: model.selectedSymbol)
@@ -99,41 +129,84 @@ struct PositionsView: View {
       guard let url = model.connection.url else { return }
       await watching.follow(url, day: model.shownDay)
     }
-    .task(id: followKey) {
+    .task(id: PriceFollowKey(model)) {
       guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
       await prices.follow(url)
     }
   }
 
-  /// Changes when the address, the session or the open positions change, restarting the reads.
-  private var followKey: FollowKey {
-    FollowKey(url: model.connection.url, day: model.status.map { WireDate(newYorkDateOf: $0.writtenAt.date) },
-      positions: model.status?.positions.map(\.symbol) ?? [])
+  /// Close all has its place: positions are open now, and it sells more than the one shown.
+  private var closeAllShown: Bool {
+    model.isLive && model.status?.positions.isEmpty == false && model.closeAllStands
+  }
+  private var barCloseAll: Bool {
+    closeAllShown && PositionsBarRoom.fits(barNeeds, in: width, at: typeSize)
+  }
+
+  /// "3 of 20"; empty while the limit is not known.
+  private var barCount: String {
+    guard let status = model.status, let limit = model.settings?.risk.maxOpenPositions else { return "" }
+    return String(localized: L10n.Positions.count(Slots.used(status), limit))
+  }
+
+  private func closeAll(compact: Bool) -> some View {
+    PositionsCloseAll(positions: model.status.map { Board.positions($0) } ?? [],
+      marks: prices.marks.filter { model.isCurrent($0.value) }, compact: compact)
+      .tourTarget(.closePositions)
   }
 
   private struct WatchKey: Hashable {
     let url: URL?
     let day: WireDate
   }
+}
 
-  private struct FollowKey: Hashable {
-    let url: URL?
-    let day: WireDate?
-    /// The open positions' symbols: a position opening or closing restarts the reads, a status
-    /// that only updates a position (its stop, its entry) does not, or a slow read never finished.
-    let positions: [String]
+/// The title row with Close all in it, laid out and not drawn: its width says whether the row fits the
+/// screen with its title whole.
+struct PositionsBarRoom: View {
+  let title: String
+  /// The slots in use, "3 of 20".
+  let count: String
+  let closeAll: String
+  /// Close all's title once every position is sold.
+  let done: String
+  /// The demo day's badge stands in the row too.
+  let demo: Bool
+
+  /// Whether a row that needs `needs` points has them on a screen `width` wide; nil: not measured yet. At
+  /// the accessibility sizes the small card stacks its words and is taller than a bar.
+  static func fits(_ needs: CGFloat?, in width: CGFloat?, at size: DynamicTypeSize) -> Bool {
+    guard !size.isAccessibilitySize else { return false }
+    guard let needs, let width else { return true }
+    return needs <= width
+  }
+
+  var body: some View {
+    HStack(spacing: Tokens.Space.xs) {
+      // The system keeps a bar's title at its default size.
+      Text(verbatim: title).font(Tokens.Typography.headline).dynamicTypeSize(.large)
+        .padding(.trailing, Tokens.Space.s)
+      if demo { EnvironmentBadge.demoDay }
+      Text(verbatim: count).font(Tokens.Typography.annotation)
+      CompactCardRoom(Text(verbatim: closeAll), done: Text(verbatim: done)).padding(.leading, Tokens.Space.xs)
+    }
+    .padding(.horizontal, Tokens.Space.l)
+    .fixedSize()
+    .hidden()
   }
 }
 
-/// Close all under the positions (button library: a destructive card held 2 s), with their
-/// count and about what they are worth: POST /commands/emergency, which cancels
-/// the bot's working entry orders and closes every position it holds at market. The hold is the
-/// confirmation.
+/// Close all (button library: a destructive card held 2 s), small in the title row or full on the page: POST
+/// /commands/emergency, which cancels the bot's working entry orders and closes every position it
+/// holds at market. The hold is the confirmation; VoiceOver's question also says how many they are
+/// and about what they are worth.
 struct PositionsCloseAll: View {
   @Environment(AppModel.self) private var model
   let positions: [Position]
   /// Current marks by symbol; a position without one counts at its entry price.
   let marks: [String: PositionMarks]
+  /// The small card of the title row.
+  let compact: Bool
 
   /// The command Close all sends: the existing emergency (docs/api.md), never a new one.
   static let command = OperatorCommand.emergency
@@ -153,12 +226,14 @@ struct PositionsCloseAll: View {
       ActionCard(Text(CommandCardText.closeAllTitle(count)), done: Text(CommandCardText.closeAllDone),
         consequence: Text(CommandCardText.closeAllLine(Money.usd(Self.worth(positions, marks: marks)))),
         symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
-        phase: phase, busy: Text(sent.busyTitle), busyLine: Text(model.desk.line(sent))) {
+        phase: phase, busy: Text(sent.busyTitle), busyLine: Text(model.desk.line(sent)),
+        compact: compact ? Text(CommandCardText.closeAllShort) : nil) {
         Task { await BotControl.send(Self.command, model: model) }
       }
       // It stays where it is while the bot already sells every position, and rests: a second close
       // of them all would only be refused.
-      .disabled(phase == .ready && (!model.canCommand || model.closeAllRests))
+      .commandOff(phase == .ready && (!model.canCommand || model.closeAllRests),
+        model.linkRest ?? (model.closeAllRests ? model.closeAllRest : nil))
     }
   }
 }
@@ -170,8 +245,8 @@ private struct PositionChips: View {
 
   /// Slots the bot may still fill, from max_open_positions in its settings; none while unknown.
   private var freeSlots: Int {
-    guard let limit = model.settings?.risk.maxOpenPositions else { return 0 }
-    return max(0, limit - positions.count)
+    guard let limit = model.settings?.risk.maxOpenPositions, let status = model.status else { return 0 }
+    return Slots.free(status, limit: limit)
   }
 
   /// Least columns of the chip row. Positions and free slots share the row equally and empty
@@ -259,7 +334,7 @@ private struct PositionChips: View {
 
 private struct PositionDetail: View {
   /// Order in which the blocks rise in (`rise(step:)`).
-  enum Order: Int { case chips = 1, title, levels, protection, close, closeAll, watching }
+  enum Order: Int { case chips = 1, title, levels, protection, close, watching }
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -297,8 +372,7 @@ private struct PositionDetail: View {
           // dated, never as a live result.
           let current = model.isCurrent(marks)
           VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
-            Text(verbatim: Money.signedUSD(marks.unrealized))
-              .font(Tokens.Typography.metric)
+            result(marks.unrealized)
               .foregroundStyle(current ? Palette.result(marks.unrealized) : Palette.textQuaternary)
               .contentTransition(.numericText())
             Text(marks.resultR.map { (marks.isLive ? L10n.Positions.bidAndR : L10n.Positions.lastAndR)(
@@ -339,6 +413,22 @@ private struct PositionDetail: View {
         .rise(step: Order.protection.rawValue)
     }
   }
+
+  /// The open result, always whole on one line: beside the entry facts they wrap for it; under them,
+  /// at the largest text sizes, a long one ("+$233,331.84") takes the first size that fits.
+  @ViewBuilder
+  private func result(_ unrealized: Decimal) -> some View {
+    let figure = Text(verbatim: Money.signedUSD(unrealized))
+    if typeSize.stacksRows {
+      ViewThatFits(in: .horizontal) {
+        figure.font(Tokens.Typography.metric)
+        figure.font(Tokens.Typography.calloutMono.bold())
+        figure.font(Tokens.Typography.captionMono.bold())
+      }
+    } else {
+      figure.font(Tokens.Typography.metric).fixedSize()
+    }
+  }
 }
 
 /// The design's risk band: entry and stop as two dashed levels, with the price since the
@@ -348,14 +438,6 @@ private struct PositionDetail: View {
 private struct LevelsCard: View {
   /// Height of the band drawing, in points.
   static let height: CGFloat = 112
-  /// Room shown above the entry and below the stop, in R, as the design spaces them.
-  static let roomAbove: Decimal = 1.15
-  static let roomBelow: Decimal = 0.55
-  /// Space kept above the highest and below the lowest price when the scale has no R, as a
-  /// fraction of the height.
-  static let inset: CGFloat = 0.12
-  /// Where everything sits when the scale has no range (one price only), as a fraction from the top.
-  static let middle: CGFloat = 0.5
   /// Width of the price line, in points.
   static let priceLine: CGFloat = 2.4
   /// Largest text size of the level labels: they sit on their lines in a drawing of fixed height,
@@ -371,29 +453,8 @@ private struct LevelsCard: View {
   /// Whether the marks are current; an old last close does not pulse.
   let current: Bool
 
-  /// Entry minus stop, when the stop is below the entry.
-  private var risk: Decimal? {
-    guard let stop, stop < entry else { return nil }
-    return entry - stop
-  }
-
-  /// Highest and lowest price the drawing must show.
-  private var top: Decimal {
-    let room = risk.map { entry + $0 * Self.roomAbove } ?? entry
-    return max(room, marks?.high ?? entry)
-  }
-  private var bottom: Decimal {
-    let room = risk.map { entry - $0 - $0 * Self.roomBelow } ?? min(stop ?? entry, entry)
-    return min(room, marks?.low ?? entry)
-  }
-
-  /// Where `price` sits, as a fraction of the height from the top.
-  private func level(of price: Decimal) -> CGFloat {
-    let range = top - bottom
-    guard range > 0 else { return Self.middle }
-    let share = CGFloat(NSDecimalNumber(decimal: (top - price) / range).doubleValue)
-    let inset = risk == nil ? Self.inset : 0
-    return inset + share * (1 - inset - inset)
+  private var scale: RiskBandScale {
+    RiskBandScale(entry: entry, stop: stop, high: marks?.high, low: marks?.low)
   }
 
   var body: some View {
@@ -416,12 +477,14 @@ private struct LevelsCard: View {
             price(marks, width: width, height: height)
           }
           line(L10n.Positions.entryLevel(Money.price(entry)), color: Palette.textQuaternary,
-            textColor: Palette.textTertiary, y: height * level(of: entry), width: width)
+            textColor: Palette.textTertiary, y: scale.y(of: entry, height: height), width: width,
+            below: !scale.entryIsUpper)
           if let stop {
-            // The lower level's label hangs under its line, so the two labels never meet.
+            // The upper level's label stands on its line and the lower one's hangs under its own, so
+            // the two labels never meet, however close the levels are.
             let label = watched ? L10n.Home.stopWatched(Money.price(stop)) : L10n.Positions.stopLevel(Money.price(stop))
             line(label, color: Palette.loss, textColor: Palette.lossText,
-              y: height * level(of: stop), width: width, below: stop < entry)
+              y: scale.y(of: stop, height: height), width: width, below: scale.entryIsUpper)
           }
         }
       }
@@ -444,7 +507,7 @@ private struct LevelsCard: View {
   private func price(_ marks: PositionMarks, width: CGFloat, height: CGFloat) -> some View {
     let points = marks.closes.enumerated().map { index, close in
       CGPoint(x: marks.closes.count > 1 ? width * CGFloat(index) / CGFloat(marks.closes.count - 1) : width,
-        y: height * level(of: close))
+        y: scale.y(of: close, height: height))
     }
     let color = current ? Palette.accent : Palette.textQuaternary
     return ZStack(alignment: .topLeading) {
@@ -469,14 +532,15 @@ private struct LevelsCard: View {
   private func line(
     _ text: LocalizedStringResource, color: Color, textColor: Color, y: CGFloat, width: CGFloat, below: Bool = false
   ) -> some View {
-    ZStack(alignment: .leading) {
-      Path { path in
-        path.move(to: .zero)
-        path.addLine(to: CGPoint(x: width, y: 0))
-      }
-      .stroke(color, style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
-      .frame(height: Tokens.Stroke.thin)
-      .clipped()
+    Path { path in
+      path.move(to: .zero)
+      path.addLine(to: CGPoint(x: width, y: 0))
+    }
+    .stroke(color, style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
+    .frame(height: Tokens.Stroke.thin)
+    .clipped()
+    // Over the line, not stacked with it: a label takes no room, so the line stays at its price.
+    .overlay(alignment: .leading) {
       Text(text)
         .font(Tokens.Typography.annotation)
         .foregroundStyle(textColor)
@@ -496,6 +560,7 @@ private struct ProtectionCard: View {
   /// Digits after the point of the distance to the stop, in percent.
   static let percentDigits = 1
 
+  @Environment(\.dynamicTypeSize) private var typeSize
   let position: Position
   let marks: PositionMarks?
   /// When the bot last read the broker, and whether that read is current (`ProtectionSteps`).
@@ -585,7 +650,9 @@ private struct ProtectionCard: View {
     return position.stop.state.isProtected ? nil : Palette.loss
   }
 
-  /// One of the three figures: its name over a bold mono value, as on the board.
+  /// One of the three figures: its name over a bold mono value, as on the board. In a row the value
+  /// stays on one line; stacked at large text sizes it wraps, since a long one ("−0.6 / +1.2 R") is
+  /// wider than the screen there and pushed the whole tab off its left edge.
   private func figure(_ label: LocalizedStringResource, _ value: String) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       Text(label)
@@ -595,7 +662,7 @@ private struct ProtectionCard: View {
         .font(Tokens.Typography.subheadlineMonoBold)
         .foregroundStyle(Palette.textPrimary)
         .contentTransition(.numericText())
-        .fixedSize()
+        .fixedSize(horizontal: !typeSize.stacksRows, vertical: true)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .combine)

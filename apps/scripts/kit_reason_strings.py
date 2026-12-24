@@ -103,8 +103,8 @@ GROUPS = [
             ),
             (
                 "credentials_changing",
-                "The broker key is changing ({change})",
-                "La clave del bróker está cambiando ({change})",
+                "The broker key is changing",
+                "La clave del bróker está cambiando",
             ),
             (
                 "no_broker_key",
@@ -373,8 +373,8 @@ GROUPS = [
             ),
             (
                 "operator_command",
-                "Stopped by an operator command",
-                "Detenido por un comando del operador",
+                "Entries paused by you",
+                "Entradas pausadas por ti",
             ),
             (
                 "operator_emergency",
@@ -547,8 +547,8 @@ GROUPS = [
             ),
             (
                 "ENTRY_STOP_SET",
-                "Entries paused by the operator",
-                "Entradas pausadas por el operador",
+                "Entries paused by you",
+                "Entradas pausadas por ti",
             ),
             (
                 "OWN_POSITION_OPEN",
@@ -1345,12 +1345,12 @@ GROUPS = [
             (
                 "no_preflight_record",
                 "No morning check recorded yet",
-                "Aún no hay verificación matinal registrada",
+                "Aún no hay verificación matutina registrada",
             ),
             (
                 "preflight_record_unreadable",
                 "The morning check's record cannot be read ({error})",
-                "El registro de la verificación matinal no se puede leer ({error})",
+                "El registro de la verificación matutina no se puede leer ({error})",
             ),
             (
                 "no_training_job",
