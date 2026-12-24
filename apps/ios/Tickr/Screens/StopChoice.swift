@@ -13,8 +13,11 @@ extension AppModel {
   /// Why the followed close-and-stop was refused, once the bot recorded it so.
   var stopRefusal: String? { stopWatch.refusal(status) }
 
-  /// The bot stopped with positions open: Home's card in place of the position rows.
-  var stoppedPositions: StoppedPositions? { StoppedPositions.make(status) }
+  /// Nobody watches the open positions: Home's card in place of the position rows. While the link is
+  /// down only a stop the bot itself reported counts.
+  var stoppedPositions: StoppedPositions? {
+    readFailure == nil ? StoppedPositions.make(unattended: response) : StoppedPositions.make(status)
+  }
 }
 
 /// The sheet's question once Stop the bot was held with positions open: what happens to them,

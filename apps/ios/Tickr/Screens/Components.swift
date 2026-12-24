@@ -183,6 +183,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
           // The link to the bot while it is not fine, the same on every screen (board PSockConn,
           // variant D): on Home in the wordmark's place (`ScreenBar`), elsewhere at the top.
           if titleShown { ConnectionPrompt() }
+          if let tab, tab != .home { BotDownPill() }
           content
             .linkDownDimmed(enabled: dimsContent)
         }
@@ -762,6 +763,33 @@ struct ConnectionPrompt: View {
   static func openSettings(_ openURL: OpenURLAction) {
     guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
     openURL(url)
+  }
+}
+
+/// Home's headline on every other tab while open positions have no bot watching them (board
+/// PUnattended): the same pill with a chevron, and a press opens Home, where they and Start bot
+/// are. Nothing otherwise. In landscape, where height is short, it is one line.
+struct BotDownPill: View {
+  @Environment(AppModel.self) private var model
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
+  /// The full-screen chart's one line has no room for the second half.
+  var saysDetail = true
+
+  var body: some View {
+    if model.unattended != nil {
+      let headline = model.headline
+      Button {
+        model.selectedTab = .home
+      } label: {
+        HeadlineBanner(headline.text, detail: saysDetail ? headline.detail : nil, tone: headline.tone,
+          alarm: headline.severity == .alarm, pulse: AnyHashable(headline.pulse),
+          arrangement: verticalSizeClass == .compact ? .inline : .stacked)
+          .leading()
+      }
+      .buttonStyle(.glyph)
+      .accessibilityIdentifier(AccessibilityID.botDown)
+      .rise()
+    }
   }
 }
 
