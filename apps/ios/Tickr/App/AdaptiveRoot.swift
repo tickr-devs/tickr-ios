@@ -123,6 +123,9 @@ struct AdaptiveRoot: View {
   /// The Mac screens' section, kept while the iPhone screens show so that a round trip (fold and
   /// unfold) returns to it, unless a tab was picked meanwhile.
   @State private var section: AppSection = .overview
+  /// The Mac screens' Chart fills the whole screen (an iPad's by its button, the unfolded Duo's
+  /// also by turning it to landscape on Chart).
+  @State private var fullChart = false
   /// The Mac screens' shown day (nil: today), carried between the layouts like the section.
   @State private var day: WireDate?
   /// The Mac screens' chart symbol; the iPhone screens keep theirs in the model.
@@ -143,7 +146,8 @@ struct AdaptiveRoot: View {
       case .regular:
         if let url = model.connection.url {
           RegularScreens(
-            endpoint: model.connection.endpoint(for: url), section: $section, day: $day, active: active,
+            endpoint: model.connection.endpoint(for: url), section: $section, day: $day, fullChart: $fullChart,
+            active: active,
             opening: (flying: !risesHeld, landed: !markHeld),
             markMoved: { centre in
               model.homeMarkCentre = centre
@@ -189,6 +193,12 @@ struct AdaptiveRoot: View {
     .onChange(of: layout, initial: true) { _, new in
       places.layout = new == .regular ? .wide : .phone
       carry(to: new)
+      fullChart = new == .regular
+        && Self.opensFullChart(idiom: UIDevice.current.userInterfaceIdiom, section: section)
+    }
+    // The tour's tips stand on the screens with their bars.
+    .onChange(of: tour.screen) { _, screen in
+      if screen != nil { fullChart = false }
     }
     // The iPhone screens' model reads the bot only while its screens are shown and the app is in
     // front (`RegularScreens` does the same for its own): the iPhone screens, or the Settings
@@ -196,6 +206,12 @@ struct AdaptiveRoot: View {
     .onChange(of: layout.readsAppModel(active: active, settingsShown: model.settingsShown), initial: true) { _, on in
       if on { model.start() } else { model.stop() }
     }
+  }
+
+  /// Whether coming to the Mac screens opens the Chart on the whole screen: on the unfolded Duo,
+  /// turned to landscape on Chart, as every iPhone does. An iPad's window that grows does not.
+  static func opensFullChart(idiom: UIUserInterfaceIdiom, section: AppSection) -> Bool {
+    idiom == .phone && section == .chart
   }
 
   /// Hands what is open to the screens of `layout` (`CarriedPlaces`).
