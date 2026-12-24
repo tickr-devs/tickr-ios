@@ -5,24 +5,31 @@ name: ci-alert
 # assigned to CI_ALERT_ASSIGNEE (a comment is added while it is still open); the next run of that workflow
 # on main that passes closes it. Pull request runs are never reported here: their checks show on
 # the pull request.
+#
+# A run that GitHub gave no macOS machine tested nothing, so it is no failure: mac-machine.yml starts it
+# again. Only when it has asked for the last time is an issue opened, under a title of its own.
 on:
   workflow_run:
-    workflows: [swift-rules, macos-app, ios-app, ui-tests, layout-sweep, release, nightly-gives-way]
+    workflows: [swift-rules, macos-app, ios-app, ui-tests, layout-sweep, release, nightly-gives-way, mac-machine]
     types: [completed]
-# One report at a time per workflow, so two runs finishing together cannot open two issues.
-concurrency:
-  group: ci-alert-${{ github.event.workflow_run.name }}
-  cancel-in-progress: false
-# Issues only: this workflow checks out no code and can change nothing in the repository.
+# It can write issues and change nothing else in the repository; the script it runs is main's.
 permissions:
+  actions: read
+  checks: read
+  contents: read
   issues: write
 jobs:
   ci-alert-issue:
     if: >-
       ${{ github.event.workflow_run.head_branch == 'main'
       && github.event.workflow_run.event != 'pull_request'
-      && contains(fromJSON('["failure", "timed_out", "startup_failure", "success"]'),
+      && contains(fromJSON('["failure", "timed_out", "startup_failure", "cancelled", "success"]'),
       github.event.workflow_run.conclusion) }}
+    # One report at a time per workflow, so two runs finishing together cannot open two issues. On the
+    # job, not the workflow: a run that reports nothing must not take the place of a waiting report.
+    concurrency:
+      group: ci-alert-${{ github.event.workflow_run.name }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -39,19 +46,59 @@ jobs:
       COMMIT: ${{ github.event.workflow_run.head_sha }}
       RUN_URL: ${{ github.event.workflow_run.html_url }}
     steps:
+      - uses: actions/checkout@v7
+        if: github.event.workflow_run.conclusion != 'success'
+        with:
+          ref: main
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Did GitHub give the macOS job no machine
+        id: look
+        if: github.event.workflow_run.conclusion != 'success'
+        # Without an answer the run is reported as failed.
+        continue-on-error: true
+        shell: bash
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          EVENT: ${{ github.event.workflow_run.event }}
+        run: python3 .github/scripts/no_machine.py look | tee -a "$GITHUB_OUTPUT"
       - name: Open, update or close the workflow's issue
+        env:
+          NO_MACHINE: ${{ steps.look.outputs.no-machine }}
+          LAST: ${{ steps.look.outputs.last }}
         run: |
-          export TITLE="CI failed on main: $WORKFLOW"
+          failed="CI failed on main: $WORKFLOW"
+          no_machine="No macOS machine for main: $WORKFLOW"
           # The open issue with exactly this title, if any (listed, not searched: the search index lags).
-          number=$(gh issue list --state open --limit 200 --json number,title \
-            --jq 'map(select(.title == env.TITLE)) | first | .number // empty')
+          issue() {
+            TITLE="$1" gh issue list --state open --limit 200 --json number,title \
+              --jq 'map(select(.title == env.TITLE)) | first | .number // empty'
+          }
           if [ "$CONCLUSION" = "success" ]; then
-            if [ -n "$number" ]; then
-              gh issue close "$number" --comment "Passing again on main: $RUN_URL (commit $COMMIT)."
-            fi
+            for title in "$failed" "$no_machine"; do
+              number=$(issue "$title")
+              if [ -n "$number" ]; then
+                gh issue close "$number" --comment "Passing again on main: $RUN_URL (commit $COMMIT)."
+              fi
+            done
             exit 0
           fi
-          body="\`$WORKFLOW\` ended with \`$CONCLUSION\` on main (trigger: \`$TRIGGER\`, commit $COMMIT).
+          title=$failed
+          what="ended with \`$CONCLUSION\`"
+          if [ "$NO_MACHINE" = true ]; then
+            if [ "$LAST" != true ]; then
+              echo "no machine, nothing was tested; mac-machine.yml asks again"
+              exit 0
+            fi
+            title=$no_machine
+            what="got no macOS machine from GitHub and is not started again; nothing was tested"
+          elif [ "$CONCLUSION" = "cancelled" ]; then
+            echo "stopped, not failed"
+            exit 0
+          fi
+          number=$(issue "$title")
+          body="\`$WORKFLOW\` $what on main (trigger: \`$TRIGGER\`, commit $COMMIT).
 
           Run: $RUN_URL
 
@@ -60,8 +107,8 @@ jobs:
             gh issue comment "$number" --body "$body"
           else
             if [ -n "$ASSIGNEE" ]; then
-              gh issue create --title "$TITLE" --body "$body" --assignee "$ASSIGNEE"
+              gh issue create --title "$title" --body "$body" --assignee "$ASSIGNEE"
             else
-              gh issue create --title "$TITLE" --body "$body"
+              gh issue create --title "$title" --body "$body"
             fi
           fi
