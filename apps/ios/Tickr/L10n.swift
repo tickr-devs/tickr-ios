@@ -17,10 +17,6 @@ enum L10n {
     static var home: LocalizedStringResource {
       LocalizedStringResource("app.home", defaultValue: "Home", bundle: L10n.bundle)
     }
-    /// The iPad's first section, which Settings returns to there.
-    static var overview: LocalizedStringResource {
-      LocalizedStringResource("app.overview", defaultValue: "Overview", bundle: L10n.bundle)
-    }
     static var positions: LocalizedStringResource {
       LocalizedStringResource("app.positions", defaultValue: "Positions", bundle: L10n.bundle)
     }

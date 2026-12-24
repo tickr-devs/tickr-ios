@@ -12,7 +12,7 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
 
   public var id: String { rawValue }
 
-  var title: LocalizedStringResource {
+  public var title: LocalizedStringResource {
     switch self {
     case .overview: return L10n.Section.overview
     case .chart: return L10n.Section.chart
