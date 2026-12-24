@@ -29,6 +29,23 @@ extension StatusV1 {
     return !closesUnder.contains(kind) && !(kind == .shuttingDown && step == .selling)
   }
 
+  /// Whether the fences on are no alarm: only the operator's pause, the bot's own stop of buying after
+  /// refused stops, and shares without a stop for a moment (a sale took it off, or the broker still
+  /// has to confirm the one of a new purchase), while every position is looked after or waits so.
+  /// Past the bot's limit, or once a stop was refused, the wait is an alarm.
+  public var fencesRaiseNoAlarm: Bool {
+    let calm: Set<FenceKind> = [.entryStop, .stopsRefused, .closing, .unprotected]
+    return !fences.isEmpty && fences.allSatisfy { $0.kindCase.map(calm.contains) == true }
+      && positions.allSatisfy { isCovered($0) || awaitsItsStop($0) }
+  }
+
+  /// Whether the broker still has to confirm the stop of `position`, as after every purchase. Only
+  /// while the bot runs (in any other state, one unknown here too, nobody may follow the stop) and
+  /// has not seen stops refused in a row.
+  private func awaitsItsStop(_ position: Position) -> Bool {
+    position.stop.state == .pending && botState == .running && !fences.contains { $0.kindCase == .stopsRefused }
+  }
+
   /// Whether a position is looked after: its stop protects it, or the bot is selling it.
   public func isCovered(_ position: Position) -> Bool {
     position.stop.state.isProtected || isClosing(position.symbol)
