@@ -105,7 +105,7 @@ def gh(*command: str) -> str:
     return subprocess.run(["gh", "api", *command], check=True, capture_output=True, text=True).stdout
 
 
-def read(path: str):
+def read(path: str) -> dict | list:
     return json.loads(gh(f"repos/{os.environ['GH_REPO']}/{path}"))
 
 
@@ -124,6 +124,12 @@ def marked_by_cloud() -> bool:
     return any(status["context"].startswith(CLOUD_MARK) for status in statuses)
 
 
+def commits_in_cloud() -> set[str]:
+    """The commits of all its branches: every page, since one left behind would push out newer ones."""
+    path = f"repos/{os.environ['GH_REPO']}/git/matching-refs/heads/{CLOUD_FOLDER}?per_page=100"
+    return set(gh("--paginate", path, "--jq", ".[].object.sha").split())
+
+
 def look_at_queue(queue: queue_group.Queue, due: bool) -> str:
     """`covered`: a later entry passed; `hold`: another build may make one in Xcode Cloud needless;
     `free` otherwise. `due`: Xcode Cloud would be asked now."""
@@ -135,8 +141,7 @@ def look_at_queue(queue: queue_group.Queue, due: bool) -> str:
             return "covered"
         if not due:
             return "free"
-        branches = read(f"git/matching-refs/heads/{CLOUD_FOLDER}")
-        return "free" if queue.turn(later, {branch["object"]["sha"] for branch in branches}) else "hold"
+        return "free" if queue.turn(later, commits_in_cloud()) else "hold"
     except Exception as error:  # A shortcut only: whatever stops it, this entry's own build goes on.
         reason = getattr(error, "stderr", None) or error
         print(f"::warning::the queue was not read: {type(error).__name__}: {reason}", file=sys.stderr)
@@ -176,7 +181,8 @@ def first_answer(apps: list[str]) -> dict[str, str]:
                 if times < MOST_ASKED and silent >= MARK_SECONDS and not marked_by_cloud():
                     print("::warning::Xcode Cloud missed the branch; asking once more", file=sys.stderr)
                     asked, times = time.monotonic(), times + 1
-                    ask_cloud(times)
+                    if not ask_cloud(times):
+                        cloud = NOTHING
                 elif silent >= CLOUD_SECONDS:
                     print("::warning::Xcode Cloud started nothing", file=sys.stderr)
                     cloud = NOTHING

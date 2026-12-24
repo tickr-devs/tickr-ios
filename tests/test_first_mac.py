@@ -101,7 +101,8 @@ class Machines:
         self.misses = 0
         # Whether this entry's turn has come, by time.
         self.turn = {0: True}
-        self.refuses = False
+        # The requests to Xcode Cloud that are refused, by number.
+        self.refuses = ()
         self.unread = 0
         # The build of the one entry behind, by time; None: this entry has left the queue.
         self.behind = {0: "building"}
@@ -121,9 +122,12 @@ class Machines:
         return script[max(t for t in script if t <= since)] if script else []
 
     def gh(self, *command):
+        if "--paginate" in command:
+            assert "repos/gh_repo/git/matching-refs/heads/xcode-cloud?per_page=100" in command
+            return "other\n"
         self.asked = self.now
         self.branches.append(next(part for part in command if part.startswith("ref=")))
-        if self.refuses:
+        if len(self.branches) in self.refuses:
             raise subprocess.CalledProcessError(1, "gh", stderr="refused")
         return ""
 
@@ -133,8 +137,6 @@ class Machines:
             raise subprocess.CalledProcessError(1, "gh", stderr="no answer")
         if "/jobs" in path:
             return {"jobs": self.at(self.github_at, self.now)}
-        if "matching-refs" in path:
-            return [{"object": {"sha": "other"}}]
         seen = len(self.branches) > self.misses
         if "/statuses" in path:
             return [{"context": "Tickr | Default"}] if seen else []
@@ -252,7 +254,13 @@ def test_silent_xcode_cloud_leaves_the_answer_to_github(play, misses):
     assert len(machines.branches) == min(misses + 1, first_mac.MOST_ASKED)
 
 
-@pytest.mark.parametrize("refuses", [False, True])
+def test_a_refused_second_request_ends_the_wait_for_xcode_cloud(play):
+    machines, results = play({0: github("queued"), 420: github("completed", "cancelled")}, {0: []},
+                             misses=5, refuses=(2,))
+    assert (machines.asked, machines.now, results) == (450, 450, {})
+
+
+@pytest.mark.parametrize("refuses", [(), (1,)])
 def test_no_machine_at_all_is_no_answer(play, refuses):
     _, results = play({0: github("queued"), 900: github("completed", "cancelled")}, {0: []},
                       refuses=refuses)
