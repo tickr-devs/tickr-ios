@@ -174,11 +174,14 @@ private struct ActiveCard: View {
       }
       RowStack(alignment: .bottom, spacing: Tokens.Space.s) {
         VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-          Text(verbatim: active.total.map(Money.signedUSD) ?? Format.missing)
-            .font(Tokens.Typography.metric)
-            .foregroundStyle(active.total.map(Palette.result) ?? Palette.textQuaternary)
-            .contentTransition(.numericText())
-            .fixedSize()
+          let total = active.total.map(Money.signedUSD) ?? Format.missing
+          // Whole, and never wider than the card: it would widen the page past the screen.
+          WholeFigure(total, font: Tokens.Typography.metric) {
+            Text(verbatim: total)
+              .font(Tokens.Typography.metric)
+              .foregroundStyle(active.total.map(Palette.result) ?? Palette.textQuaternary)
+              .contentTransition(.numericText())
+          }
           Text(LabView.daySummary(active))
             .font(Tokens.Typography.annotation)
             .foregroundStyle(Palette.textTertiary)
