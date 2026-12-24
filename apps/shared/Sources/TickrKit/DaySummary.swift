@@ -18,9 +18,18 @@ public struct DaySummary: Codable, Hashable, Sendable, Identifiable {
   public var sessionCode: String?
   /// Whether the bot sent `session`, so it round-trips.
   var sessionSent = false
+  /// What the bot has of the day, as sent (`DayPart`); nil from an older bot. Added after version 1
+  /// shipped.
+  public var partCodes: [String]?
+  /// Whether the bot sent `parts`, so it round-trips.
+  var partsSent = false
 
   /// The day's session; nil when unknown, or a value this app does not know (never guessed).
   public var session: DaySession? { sessionCode.flatMap(DaySession.init(rawValue:)) }
+
+  /// Whether the bot has `part` of the day, so its cards have something to show. An older bot does
+  /// not say: then every part may be there, as before.
+  public func has(_ part: DayPart) -> Bool { partCodes?.contains(part.rawValue) ?? true }
 
   /// The result as shown: after fees once known, else the gross from the order rows.
   public var resultUsd: DecimalString { resultNetUsd ?? resultGrossUsd }
@@ -32,7 +41,7 @@ public struct DaySummary: Codable, Hashable, Sendable, Identifiable {
     case resultGrossUsd = "result_gross_usd"
     case hasBars = "has_bars"
     case resultNetUsd = "result_net_usd"
-    case session
+    case session, parts
   }
 }
 
@@ -51,6 +60,8 @@ extension DaySummary {
     resultNetUsd = try c.decodeIfPresent(DecimalString.self, forKey: .resultNetUsd)
     sessionSent = c.contains(.session)
     sessionCode = try c.decodeIfPresent(String.self, forKey: .session)
+    partsSent = c.contains(.parts)
+    partCodes = try c.decodeIfPresent([String].self, forKey: .parts)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -64,6 +75,7 @@ extension DaySummary {
     try c.encode(clean, forKey: .clean)
     try c.encodeNullable(resultNetUsd, forKey: .resultNetUsd)
     if sessionSent { try c.encodeNullable(sessionCode, forKey: .session) }
+    if partsSent { try c.encodeNullable(partCodes, forKey: .parts) }
   }
 }
 
@@ -72,6 +84,11 @@ public enum DaySession: String, Sendable {
   case regular, half
   /// No session: a weekend or a market holiday.
   case closed = "none"
+}
+
+/// A part of a day the bot may have (`DaySummary.has`): what it recorded, and `live`, today alone.
+public enum DayPart: String, Sendable {
+  case live, events, bars, screeners, symbols, decisions
 }
 
 extension Array where Element == DaySummary {
