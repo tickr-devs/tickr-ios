@@ -7,7 +7,7 @@
 set -euo pipefail
 
 # The files that change how either app is built or checked.
-common='apps/shared/|apps/scripts/select-xcode\.sh$|Tickr\.xcworkspace/|\.github/workflows/apps-queue\.yml$|\.github/scripts/app_changes\.sh$'
+common='apps/shared/|ci_scripts/|apps/scripts/select-xcode\.sh$|Tickr\.xcworkspace/|\.github/workflows/apps-queue\.yml$|\.github/scripts/app_changes\.sh$'
 case "$1" in
   macos) paths="^($common|apps/macos/|tests/api/fixtures/|src/tickr/api/schema/|apps/scripts/find_truncated_text\.swift$|\.github/(workflows/macos-app\.yml$|actions/macos-app/))" ;;
   ios) paths="^($common|apps/ios/|apps/macos/Tickr/|apps/macos/Package\.(swift|resolved)$|\.github/(workflows/ios-app\.yml$|actions/ios-app/))" ;;
