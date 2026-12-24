@@ -223,7 +223,10 @@ private struct ActionCardHold: View {
       .onAppear { place.appeared() }
       .onDisappear { place.vanished() }
       .watchesFingers(for: place)
-      .onChange(of: enabled && phase == .ready) { place.settle() }
+      .onChange(of: enabled && phase == .ready) {
+        place.settle()
+        count.switched()
+      }
       .focusable(enabled && phase == .ready)
       .holdKeys([.space, .return], count)
       .accessibilityElement(children: .ignore)

@@ -47,6 +47,12 @@ struct HoldCount {
     withAnimation(.easeOut(duration: Tokens.Hold.rollbackSeconds)) { progress = 0 }
   }
 
+  /// The control went on or off: one that is off lets go of the hold going on, as another finger's
+  /// command can switch it off, and a fill that runs on would look like a press that counts.
+  func switched() {
+    if !enabled { release() }
+  }
+
   /// Held to the end: the action runs once.
   func finish() {
     guard enabled else { return }
