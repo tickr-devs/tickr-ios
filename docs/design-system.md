@@ -505,6 +505,20 @@ for one moment (one source of truth per value). Choosing Day opens the whole ses
 Statistics on the Lab and performance cards use `StatDigits` (`Formatting.swift`): mean R and
 profit factor with 2 decimals, win rate and confidence in whole percents.
 
+## Replay of a day (`Tokens.Replay`)
+
+`ReplayBar` (TickrDesign) takes the chart's period row while a finished day is played again: play and
+pause, the day as a bar with a `markWidth` × `markHeight` tick at each of the bot's purchases (`info`)
+and sales (`warning`), the minute shown, "To the next trade", the speed and Done. A wide screen also
+has one minute back and on. What it shows comes from `ChartReplay` (TickrKit): only what the bot
+recorded up to the minute shown, the stop where it stood then.
+
+| Token | pt | Use |
+|---|---|---|
+| `railLeast` / `railHeight` | 60 / 34 | Least width of the day's bar, and the height of its touch area |
+| `knob` | 18 | The knob |
+| `markWidth` / `markHeight` / `markRise` | 3 / 6 / 7 | A purchase's or sale's tick, and how far above the bar's middle it stands |
+
 ## Components
 
 | Component | Where | Rule |
