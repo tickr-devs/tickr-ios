@@ -171,9 +171,8 @@ struct RootView: View {
   private var screen: some View { ScreenColumn() }
 }
 
-/// The shown section's screen under the event strip and the connection banner, with the
-/// positions' alarm and the command toast over it: the Mac window's detail column, and the
-/// iPad's (`RegularScreens`).
+/// The shown section's screen under the event strip and the positions' alarm, with the command
+/// toast over it: the Mac window's detail column, and the iPad's (`RegularScreens`).
 struct ScreenColumn: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(AppModel.self) private var model
@@ -197,8 +196,9 @@ struct ScreenColumn: View {
       // comes and goes, which made the screen's safe area change during layout.
       VStack(spacing: 0) {
         if section != .overview && !full { EventStrip() }
-        // Over the whole-screen chart the banner would cover its top line and the ×.
-        if full { positionsAlarm.padding(.leading, windowButtonsWidth) }
+        // Stacked too: over the screen it covered a position's result and the bot's buttons, just
+        // when both are needed.
+        positionsAlarm.padding(.leading, full ? windowButtonsWidth : .zero)
         // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
         // section keeps its last known data, dimmed while the link is down (board PSockConn,
         // variant D).
@@ -222,10 +222,6 @@ struct ScreenColumn: View {
           // screen's own cards then rise in, on every visit. Sliding whole screens in and out kept
           // two of them (one maybe the chart) laid out and animating together, and stuttered.
           .id(section)
-      }
-      if !full {
-        positionsAlarm
-          .frame(maxHeight: .infinity, alignment: .top)
       }
       // A refused hold's notice over the command toast, at the bottom centre (the iPad's comes
       // with the phone's notices, over every layout).
@@ -281,7 +277,9 @@ struct ScreenColumn: View {
   @ViewBuilder private var positionsAlarm: some View {
     if let alarm = model.screenAlarm {
       PositionsAlarm(alarm, headline: model.headline)
-        .padding(Tokens.Space.l)
+        .padding([.top, .horizontal], Tokens.Space.l)
+        // Every screen begins with this room of its own; the chart on the whole screen does not.
+        .padding(.bottom, full ? Tokens.Space.l : .zero)
         .transition(.moving(from: .top, reduceMotion: reduceMotion))
     }
   }
@@ -857,7 +855,7 @@ struct ConnectionStatus: View {
   }
 }
 
-/// Open positions with no running bot behind them, or one without a stop: shown above every screen
+/// Open positions with no running bot behind them, or one without a stop: a row above every screen
 /// for as long as the status says so.
 struct PositionsAlarm: View {
   private let title: Text

@@ -1008,8 +1008,8 @@ SCENE = re.compile(
 APP_TYPE = re.compile(r":\s*App\s*\{")
 NO_INDICATORS = ".withoutScrollIndicators()"
 # In place of the indicators: a scroll view that may scroll vertically
-# shows TickrDesign's `scrollEdgeHints()` (edge fade and chevron); a form or a list, which a scroll
-# position cannot move, `scrollEdgeFades()` (the fade only).
+# has TickrDesign's `scrollEdgeHints()` (the system's soft edge); a form or a list,
+# `scrollEdgeFades()`.
 VERTICAL_SCROLL = re.compile(r"\bScrollView\s*(?:\((?!\s*\.horizontal\b)|\{)")
 EDGE_HINTS = ".scrollEdgeHints("
 FORM_SCROLL = re.compile(r"\b(?:Form|List)\s*[({]")
@@ -1038,13 +1038,10 @@ def scrollbar_violations(path: Path) -> list[tuple[int, str]]:
         found.extend(plain)
     return found
 
-# A sheet's height (the bot actions opened at half height, scrolled, and the
-# chevron sat on Cancel): every sheet is as tall as its content through TickrDesign's
+# A sheet's height (the bot actions opened at half height and scrolled): every sheet is as tall as its content through TickrDesign's
 # `sheetFitsContent()`; an app never picks a detent of its own.
 OWN_DETENT = re.compile(r"\.presentationDetents\s*\(")
-# A sheet's or popover's ground: `presentationSurface()` sets the background and the same fill
-# for the scroll chevron's strip of every scroll view in it (a popover on the surface with the
-# screens' ground in its strip showed a band across its bottom).
+# A sheet's or popover's ground: `presentationSurface()` sets the background.
 OWN_BACKGROUND = re.compile(r"\.presentationBackground\s*\(")
 
 
