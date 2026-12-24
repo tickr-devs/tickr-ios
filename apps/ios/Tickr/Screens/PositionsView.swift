@@ -358,7 +358,7 @@ private struct PositionDetail: View {
           SymbolText(position.symbol)
             .font(Tokens.Typography.hero)
             .fixedSize()
-          Text(L10n.Positions.shares(position.quantity.text, Money.price(position.entryPrice.value),
+          Text(L10n.Positions.shares(position.quantity.grouped, Money.price(position.entryPrice.value),
             Format.clock(position.openedAt.date)))
             .font(Tokens.Typography.annotation)
             .foregroundStyle(Palette.textTertiary)
@@ -784,7 +784,7 @@ private struct ProtectionSteps: View {
   private var steps: [Step] {
     [
       Step(label: L10n.Positions.entrySent, detail: entryDetail, ok: entryProven),
-      Step(label: L10n.Positions.filled(position.quantity.text, Money.price(position.entryPrice.value)),
+      Step(label: L10n.Positions.filled(position.quantity.grouped, Money.price(position.entryPrice.value)),
         detail: Format.clock((position.entry.filledAt ?? position.openedAt).date), ok: true),
       // No time: the status does not say when the stop was sent, and its order id means nothing here.
       Step(label: L10n.Positions.stopSent(position.stop.price.map { Money.price($0.value) } ?? Format.missing),

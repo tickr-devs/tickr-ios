@@ -1258,7 +1258,7 @@ struct CandleChart: View {
         glyphs.append(.init(time: opened, price: entry, lift: raised(lift)))
         if labelled(opened) {
           entries.append(.init(time: opened, price: entry,
-            label: ChartText.buyMark(trade.quantity.text, Money.price(trade.entryPrice.value)),
+            label: ChartText.buyMark(trade.quantity.grouped, Money.price(trade.entryPrice.value)),
             color: Palette.info, textColor: Palette.infoText, side: .below, lift: raised(lift)))
         }
       }
@@ -1277,7 +1277,7 @@ struct CandleChart: View {
       glyphs.append(.init(time: opened, price: entry, lift: raised(lift)))
       if labelled(opened) {
         entries.append(.init(time: opened, price: entry,
-          label: ChartText.buyMark(position.quantity.text, Money.price(position.entryPrice.value)),
+          label: ChartText.buyMark(position.quantity.grouped, Money.price(position.entryPrice.value)),
           color: Palette.info, textColor: Palette.infoText, side: .below, lift: raised(lift)))
       }
     }
@@ -1311,13 +1311,13 @@ struct CandleChart: View {
     guard let position = shownPosition else { return [] }
     var levels = [
       ChartMarkPlates.Level(price: ChartFormat.double(position.entryPrice),
-        label: ChartText.positionLine(position.quantity.text, Money.price(position.entryPrice.value)),
+        label: ChartText.positionLine(position.quantity.grouped, Money.price(position.entryPrice.value)),
         color: Palette.info, textColor: Palette.infoText)
     ]
     if let price = position.stop.price {
       let protected = position.stop.state.isProtected
       levels.append(.init(price: ChartFormat.double(price),
-        label: ChartText.stopLine(position.quantity.text, Money.price(price.value)),
+        label: ChartText.stopLine(position.quantity.grouped, Money.price(price.value)),
         color: Self.stopColour(protected: protected), textColor: protected ? Palette.lossText : Palette.warningText))
     }
     return levels

@@ -419,9 +419,8 @@ enum Format {
       CodeVersion.short(code)))
   }
 
-  static func quantity(_ value: Decimal) -> String {
-    NSDecimalNumber(decimal: value).stringValue
-  }
+  /// A share count, exact, with thousands grouped ("1,250"), as the phone shows it.
+  static func quantity(_ value: Decimal) -> String { CheckValue.text(value) }
 }
 
 extension StreamHealth {

@@ -30,3 +30,9 @@ public enum CheckValue {
   /// The bot's ASCII operators and their signs (protocol constants).
   static let signs = [">=": "≥", "<=": "≤", "!=": "≠"]
 }
+
+extension DecimalString {
+  /// A share count as the apps show it, exact and with thousands grouped ("1,250"); `text` is the
+  /// bot's own writing of it ("1250").
+  public var grouped: String { CheckValue.text(value) }
+}

@@ -116,7 +116,7 @@ public enum Board {
     for (index, trade) in status.tradesToday.enumerated() {
       events.append(Event(
         id: "\(tradeID)\(index)\(enterID)", time: trade.openedAt.date, tag: String(localized: L10n.tagEnter),
-        text: String(localized: L10n.eventQuantityAt(trade.symbol, trade.quantity.text, trade.entryPrice.text)),
+        text: String(localized: L10n.eventQuantityAt(trade.symbol, trade.quantity.grouped, trade.entryPrice.text)),
         tone: .teal))
       let result = trade.resultUsd.value
       events.append(Event(
@@ -130,7 +130,7 @@ public enum Board {
       events.append(Event(
         id: "\(positionID)\(position.symbol)\(openID)", time: position.openedAt.date,
         tag: String(localized: L10n.tagOpen),
-        text: String(localized: L10n.eventQuantityAt(position.symbol, position.quantity.text, position.entryPrice.text)),
+        text: String(localized: L10n.eventQuantityAt(position.symbol, position.quantity.grouped, position.entryPrice.text)),
         tone: .teal))
       events.append(Event(
         id: "\(positionID)\(position.symbol)\(stopID)", time: position.openedAt.date,
