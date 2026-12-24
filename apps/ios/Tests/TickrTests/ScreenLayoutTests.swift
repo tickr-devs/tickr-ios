@@ -323,6 +323,21 @@ import TickrScreens
   }
 }
 
+/// The Chart's symbol and day: a bar kept on top, or the first thing of the page.
+@MainActor @Suite struct ChartHeaderTests {
+  @Test(arguments: DynamicTypeSize.allCases)
+  func itScrollsOnlyAtTheAccessibilitySizes(size: DynamicTypeSize) {
+    let scrolls = ChartTab.headerScrolls(at: size, full: false, showsBoard: true, connected: true)
+    #expect(scrolls == (size >= .accessibility1))
+  }
+
+  @Test func itStaysOffThePageWithoutAChartOrOnTheWholeScreen() {
+    #expect(!ChartTab.headerScrolls(at: .accessibility5, full: true, showsBoard: true, connected: true))
+    #expect(!ChartTab.headerScrolls(at: .accessibility5, full: false, showsBoard: false, connected: true))
+    #expect(!ChartTab.headerScrolls(at: .accessibility5, full: false, showsBoard: true, connected: false))
+  }
+}
+
 /// The Chart tab builds a new `CandleChart` on every status read; `HeldChart` draws it again only
 /// when `==` says it draws something else.
 @MainActor @Suite struct HeldChartTests {

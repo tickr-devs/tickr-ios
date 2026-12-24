@@ -36,10 +36,8 @@ struct ChartTab: View {
   /// The chart fills the screen: an iPhone in landscape with a chart to show.
   private var full: Bool { compactHeight && showsBoard && app.connection.url != nil }
 
-  /// At an accessibility text size the symbol and the day stand five lines tall: kept on top they
-  /// took a third of the screen from the chart, so there they scroll away with the page.
   private var headerScrolls: Bool {
-    typeSize.isAccessibilitySize && !full && showsBoard && app.connection.url != nil
+    Self.headerScrolls(at: typeSize, full: full, showsBoard: showsBoard, connected: app.connection.url != nil)
   }
 
   /// The whole-screen chart's side column is open.
@@ -57,7 +55,10 @@ struct ChartTab: View {
             ConnectionPrompt()
             BotDownPill()
           }
-          if headerScrolls { dayBar }
+          if headerScrolls {
+            // Content of the page here, so on the cards' surface.
+            dayBar.tickrCard().containerCornerOffset(.leading, sizeToFit: true)
+          }
           if let url = app.connection.url {
             content(url)
           }
@@ -103,6 +104,9 @@ struct ChartTab: View {
           .dynamicTypeSize(...CandleChart.largestText)
       } else if app.connection.url != nil, showsBoard, !headerScrolls {
         dayBar
+          // On Liquid Glass, as the system's own bars: the chart scrolling under it never shows
+          // through the symbol and its price.
+          .glassEffect(.regular, in: .rect(cornerRadius: Tokens.Radius.large))
           // In an iPad window (Stage Manager, a narrow window shows this layout) the window
           // controls sit in the top leading corner: the bar moves past them and narrows to fit.
           // On iPhone there are no controls and nothing moves.
@@ -171,9 +175,6 @@ struct ChartTab: View {
     DayBar(chart: chart, url: app.connection.url)
       .padding(.horizontal, Tokens.Space.m)
       .padding(.vertical, Tokens.Space.s)
-      // On Liquid Glass, as the system's own bars: the chart scrolling under it never shows
-      // through the symbol and its price.
-      .glassEffect(.regular, in: .rect(cornerRadius: Tokens.Radius.large))
   }
 
   /// One layout from the first read on (no jerky loaders): the bar, the symbol
@@ -1113,5 +1114,13 @@ private struct LoadingChart: View {
           .overlay(alignment: .top) { SkeletonGridLine() }
       }
     }
+  }
+}
+
+extension ChartTab {
+  /// Whether the symbol and the day scroll away with the page. At an accessibility text size they
+  /// stand five lines tall: kept on top they took about 40 % of an iPhone's screen from the chart.
+  static func headerScrolls(at size: DynamicTypeSize, full: Bool, showsBoard: Bool, connected: Bool) -> Bool {
+    size.isAccessibilitySize && !full && showsBoard && connected
   }
 }
