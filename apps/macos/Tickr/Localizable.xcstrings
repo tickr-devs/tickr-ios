@@ -375,6 +375,23 @@
         }
       }
     },
+    "bot.flattenExplanationNoStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot reads the held quantity again and sells it through the normal exit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot vuelve a leer la cantidad en cartera y la vende mediante la salida normal."
+          }
+        }
+      }
+    },
     "bot.flattenQuestion" : {
       "extractionState" : "manual",
       "localizations" : {
