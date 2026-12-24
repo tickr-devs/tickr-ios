@@ -58,8 +58,6 @@ public struct ChartKindSheet: View {
       .scrollBounceBehavior(.basedOnSize)
       // Tells the fitted sheet its content's height (`sheetFitsContent`).
       .scrollEdgeHints()
-      // The chevron's strip on the panel's surface.
-      .scrollStripFill(Palette.surface)
     }
     .padding([.horizontal, .top], Tokens.Space.l)
     .frame(width: popover ? Tokens.Size.popover : nil)

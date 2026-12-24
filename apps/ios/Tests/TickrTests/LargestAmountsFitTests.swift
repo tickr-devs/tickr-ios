@@ -70,6 +70,20 @@ import UIKit
     }
   }
 
+  @Test("The day's result without its ring takes its size from the end value alone, not from an amount still counting",
+    arguments: [DynamicTypeSize.large, .accessibility5])
+  func dayResultWhileCounting(text: DynamicTypeSize) {
+    let end = Money.signedUSD(3536)
+    func line(drawn: String) -> CGSize {
+      size(DayResultLine(L10n.Home.today, text: end) {
+        Text(verbatim: drawn).font(Tokens.Typography.metric)
+      }, text: text)
+    }
+    for amount in [Decimal(1_234_567), 0] {
+      #expect(line(drawn: Money.signedUSD(amount)) == line(drawn: end), "\(Money.signedUSD(amount))")
+    }
+  }
+
   @Test("A legend line breaks after its word, never inside the amount", arguments: [
     DynamicTypeSize.large, .accessibility2, .accessibility5,
   ])
