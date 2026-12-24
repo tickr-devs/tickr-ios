@@ -200,7 +200,7 @@ enum L10n {
     /// The owner's check was closed or failed.
     static func ownerDeclined(_ command: String) -> LocalizedStringResource {
       LocalizedStringResource("notice.ownerDeclined",
-        defaultValue: "\(command) not sent: Face ID or the passcode did not confirm the owner.",
+        defaultValue: "\(command) not sent: the owner was not confirmed.",
         bundle: L10n.bundle)
     }
     static func becameLive(_ command: String) -> LocalizedStringResource {
