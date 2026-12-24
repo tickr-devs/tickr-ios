@@ -140,7 +140,7 @@ final class Ends: Sendable {
 
   func session(_ transport: ScriptedTransport) -> BotSession {
     let clock = clock
-    return BotSession(keychain: Keychain(items: items), transport: transport, now: { clock.now })
+    return BotSession(keychain: Keychain(items: items), transport: transport, keys: MemoryKeys(), now: { clock.now })
   }
 
   @Test func noSignInMeansSignInAgain() async {
@@ -220,6 +220,25 @@ final class Ends: Sendable {
     #expect(try await bot.accessToken() == "a2")
   }
 
+  @Test func aRenewalNeverWaitsLongerThanTheConnectionCard() async throws {
+    let limited = #"{"error":"auth_rate_limited","cause":"retry later","api_version":1}"#
+    let transport = ScriptedTransport([
+      .headed(Self.tooMany, limited, ["Retry-After": "86400"]), .http(APIClient.ok, sessionJSON("a2", "r2")),
+    ])
+    let bot = session(transport)
+    await bot.signedIn(try signedInAnswer("a1", "r1"))
+    clock.advance(900)
+    let longest = ReadFailure.longestWaitSeconds
+    await #expect(throws: BotSessionError.unavailable(status: Self.tooMany, retryAfter: longest)) {
+      try await bot.accessToken()
+    }
+    clock.advance(TimeInterval(longest - 1))
+    await #expect(throws: BotSessionError.self) { try await bot.accessToken() }
+    #expect(transport.sent.count == 1)
+    clock.advance(1)
+    #expect(try await bot.accessToken() == "a2")
+  }
+
   /// The statuses and wait of the renewal tests: the proxy while the bot restarts, the bot's limit.
   static let unavailable = 503
   static let tooMany = 429
@@ -240,7 +259,8 @@ final class Ends: Sendable {
     let transport = ScriptedTransport([.http(APIClient.ok, sessionJSON("a2", "r2"))])
     let ends = Ends()
     let clock = clock
-    let bot = BotSession(keychain: Keychain(items: items), transport: transport, now: { clock.now }, ended: { ends.add($0) })
+    let bot = BotSession(keychain: Keychain(items: items), transport: transport,
+      keys: MemoryKeys(), now: { clock.now }, ended: { ends.add($0) })
     await bot.signedIn(try signedInAnswer("a1", "r1"))
     clock.advance(900)
     transport.whileSending { await bot.forget() }
@@ -327,7 +347,8 @@ final class Ends: Sendable {
     let transport = ScriptedTransport([.http(401, unauthorized), .http(401, refusal)])
     let ends = Ends()
     let clock = clock
-    let bot = BotSession(keychain: Keychain(items: items), transport: transport, now: { clock.now }, ended: { ends.add($0) })
+    let bot = BotSession(keychain: Keychain(items: items), transport: transport,
+      keys: MemoryKeys(), now: { clock.now }, ended: { ends.add($0) })
     await bot.signedIn(try signedInAnswer("a1", "r1"))
     await #expect(throws: APIError.self) {
       try await APIClient(baseURL: BotAddress.url, session: bot, transport: transport).status()

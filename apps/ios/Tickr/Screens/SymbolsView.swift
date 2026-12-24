@@ -276,7 +276,7 @@ struct SymbolsView: View {
 
   // MARK: list
 
-  private var positions: Set<String> { Set(model.status?.positions.map(\.symbol) ?? []) }
+  private var positions: Set<String>? { SymbolsBoard.held(model.status, live: model.isLive) }
 
   private var lines: [SymbolsLine] {
     SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: positions,
@@ -287,7 +287,7 @@ struct SymbolsView: View {
   private func line(_ symbol: String) -> SymbolsLine {
     lines.first { $0.symbol == symbol }
       ?? SymbolsLine(symbol: symbol, row: model.symbols?.rows.first { $0.symbol == symbol },
-        mover: model.movers?.movers.first { $0.symbol == symbol }, position: positions.contains(symbol))
+        mover: model.movers?.movers.first { $0.symbol == symbol }, positions: positions)
   }
 
   private var list: some View {
@@ -325,12 +325,14 @@ struct SymbolsView: View {
       }
       // One list per tab: rows of one tab never stay on screen under another tab's layout.
       .id(tab)
-      Text(L10n.Symbols.showingAll(shown.count))
-        .font(Tokens.Typography.captionMono)
-        .foregroundStyle(Palette.textQuaternary)
-        .padding(Tokens.Space.l)
-        .frame(maxWidth: .infinity, alignment: .center)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
+      if !shown.isEmpty {
+        Text(L10n.Symbols.showingAll(shown.count))
+          .font(Tokens.Typography.captionMono)
+          .foregroundStyle(Palette.textQuaternary)
+          .padding(Tokens.Space.l)
+          .frame(maxWidth: .infinity, alignment: .center)
+          .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: Tokens.Stroke.thin) }
+      }
     }
     .tickrCard()
     .loadsInPlace(!loading)
@@ -434,7 +436,7 @@ private struct SymbolListRow: View {
   }
 
   private func track(_ row: SymbolRowV1) -> some View {
-    StageTrack(colors: row.trackColors, title: row.furthest.title, titleColor: SymbolsOutcome(row).color)
+    StageTrack(colors: row.trackColors, title: line.stageTitle ?? row.furthest.title, titleColor: SymbolsOutcome(row).color)
   }
 
   @ViewBuilder private func why(_ row: SymbolRowV1) -> some View {
@@ -746,7 +748,7 @@ private struct SymbolDetailScreen: View {
       if row != nil || line.mover != nil {
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
           if let row {
-            let headline = SymbolsBoard.headline(row, stops: model.flow?.stops ?? [])
+            let headline = SymbolsBoard.headline(row, stops: model.flow?.stops ?? [], sold: line.sold)
             SymbolHeadline(headline.title, caption: headline.caption, color: SymbolsOutcome(row).headlineColor)
           }
           if let mover = line.mover {

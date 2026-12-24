@@ -99,12 +99,14 @@ public struct SystemPanel: View {
   private var morningRow: some View {
     let health = SystemCard.morningCheck(system)
     let check = system.morningCheck
+    let notRunYet = SystemCard.notRunYet(system)
+    let cause = notRunYet ? nil : system.morningCheckCauseText.map { Text(verbatim: $0) }
     return SystemRow(SystemText.morningCheck, symbol: Self.checkSymbol, health: health,
-      note: Self.morningNote(check, health) ?? system.morningCheckCauseText.map { Text(verbatim: $0) }) {
+      note: Self.morningNote(check, health) ?? cause) {
       if let check {
         Text(Self.outcome(check)).foregroundStyle(health.tone.text)
       } else {
-        Text(SystemText.unknown).foregroundStyle(Palette.textQuaternary)
+        Text(notRunYet ? SystemText.notRunYet : SystemText.unknown).foregroundStyle(Palette.textQuaternary)
       }
     }
   }
@@ -202,7 +204,8 @@ struct SystemRow<Value: View>: View {
   }
 
   var body: some View {
-    HStack(alignment: .top, spacing: Tokens.Space.m) {
+    // A row of one line stands on its tile's middle; one with more under its title starts at its top.
+    HStack(alignment: note == nil && !typeSize.stacksRows ? .center : .top, spacing: Tokens.Space.m) {
       SymbolTile(symbol, ink: tone == .neutral ? Palette.textTertiary : tone.text,
         fill: tone.fill.opacity(Tokens.Opacity.wash))
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
