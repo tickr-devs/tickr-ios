@@ -85,6 +85,10 @@ enum L10n {
   static var stateWatched: LocalizedStringResource {
     LocalizedStringResource("kit.state.watched", defaultValue: "watched by the bot", bundle: bundle)
   }
+  /// In place of the stop's state while the bot sells the position (`StatusV1.coverTitle`).
+  static var stateClosing: LocalizedStringResource {
+    LocalizedStringResource("kit.state.closing", defaultValue: "closing", bundle: bundle)
+  }
 
   // MARK: Operator commands
 
@@ -160,6 +164,10 @@ enum L10n {
     LocalizedStringResource("kit.headline.stale",
       defaultValue: "Bot status is \(age) old: the bot may be down. Do not trust the rest of this page.",
       bundle: bundle)
+  }
+  /// A silent bot under the banner that already explains it; argument: the last status's age.
+  static func headlineLastStatus(_ age: String) -> LocalizedStringResource {
+    LocalizedStringResource("kit.headline.lastStatus", defaultValue: "Last status \(age) ago", bundle: bundle)
   }
   /// Headline: the bot has no status; argument: the API's cause.
   static func headlineUnavailable(_ cause: String) -> LocalizedStringResource {

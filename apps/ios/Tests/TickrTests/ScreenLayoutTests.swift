@@ -80,6 +80,11 @@ import TickrScreens
     #expect(AppTab(AppSection.risk) == .home)
     #expect(AppSection(AppTab.positions) == .overview)
   }
+
+  @Test("Settings' back button names the section its sheet covers", arguments: AppSection.allCases)
+  @MainActor func settingsGoBackToTheSection(section: AppSection) {
+    #expect(String(localized: SettingsView(over: section).back) == String(localized: section.title))
+  }
 }
 
 /// The design's pull-to-refresh ring (p-refresh v220): its arc fills with the pull and is full
