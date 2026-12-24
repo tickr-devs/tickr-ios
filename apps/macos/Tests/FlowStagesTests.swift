@@ -4,11 +4,19 @@ import TickrDesign
 @testable import TickrKit
 @testable import TickrScreens
 
-@Suite("The reconcile stage of the Overview pipeline")
+@Suite("The stages of the Overview pipeline")
 struct FlowStagesTests {
   /// The latest reconciliation of the full flow fixture (match) and of the empty one (unknown).
   private func latest(_ name: String) throws -> FlowReconcileV1 {
     try fixture(FlowV1.self, name).reconcile
+  }
+
+  @Test("While the day's flow is awaited a stage shows its count or a dash, never the status's words")
+  func wordsWaitForTheFlow() {
+    #expect(FlowStages.value(count: nil, words: "words", awaited: true) == nil)
+    #expect(FlowStages.value(count: nil, words: "words", awaited: false) == "words")
+    #expect(FlowStages.value(count: "20", words: "words", awaited: true) == "20")
+    #expect(FlowStages.value(count: "20", words: "words", awaited: false) == "20")
   }
 
   @Test("Live fences outrank a matching reconciliation")
