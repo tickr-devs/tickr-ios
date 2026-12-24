@@ -55,6 +55,7 @@ import TickrKit
     let next = desk.close(of: "NEXT", sending: nil, sold)
     #expect(next.symbol == symbol && next.phase == .done)
     #expect(try desk.closeAllRests(sending: nil, response("running")), "Close all may have just moved under the finger")
+    #expect(desk.closeAllRest(sending: nil, sold) == .waits(symbol))
     #expect(desk.close(of: "NEXT", sending: nil, open).symbol == "NEXT", "still open: not sold")
   }
 
@@ -82,6 +83,7 @@ import TickrKit
     let close = OperatorCommand.flattenSymbol(position.symbol)
     #expect(two.status?.positions.count == 2 && !desk.closeAllRests(sending: nil, two))
     #expect(desk.closeAllRests(sending: close, two))
+    #expect(desk.closeAllRest(sending: close, two) == .waits(position.symbol))
     let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
       .appendingPathComponent("../../../../tests/api/fixtures/command-accepted-v1.json").standardizedFileURL
     let accepted = try JSONDecoder().decode(CommandAcceptedV1.self, from: Data(contentsOf: url))

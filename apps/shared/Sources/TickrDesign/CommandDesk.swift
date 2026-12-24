@@ -3,7 +3,7 @@ import SwiftUI
 import TickrKit
 
 /// What the action cards show of the commands sent from this app: on its way (`CommandFollow`),
-/// done for a moment once the bot said so, or not carried out, with the cause under the card until
+/// done for a moment once the bot said so, or not carried out, with the cause in the card until
 /// the next press. One per app run (`Container.commandDesk`): on iPad both layouts' models feed and
 /// show the same one.
 @MainActor
@@ -16,7 +16,7 @@ public final class CommandDesk {
   public var asking: CommandPress?
   /// Why a press was not carried out, in the person's language, by press.
   private var notes: [CommandPress: String] = [:]
-  /// The note the last press took away: its room stays under the card until that press ended, so
+  /// The note the last press took away: its room stays in the card until that press ended, so
   /// the card below does not move up under the finger.
   private var room: (press: CommandPress, text: String)?
   /// A close ended without a sale: the screen settles, and Close all rests meanwhile.
@@ -113,6 +113,17 @@ public final class CommandDesk {
     }
   }
 
+  /// Why Close all rests; nil for the moment the screen settles after a close that sold nothing.
+  public func closeAllRest(sending: OperatorCommand?, _ response: StatusResponseV1?) -> CommandRest? {
+    if let justSold { return .waits(justSold) }
+    guard !closeEnded, let positions = response?.status?.positions else { return nil }
+    let closing = positions.first { position in
+      let close = OperatorCommand.flattenSymbol(position.symbol)
+      return sending == close || follow.step(.command(close)) != nil
+    }
+    return closing.map { .waits($0.symbol) } ?? .closing
+  }
+
   /// The position whose close shows done.
   private var justSold: String? {
     guard case .command(.flattenSymbol(let symbol)) = done else { return nil }
@@ -206,7 +217,7 @@ public final class CommandDesk {
     if room?.press == press { room = nil }
   }
 
-  /// The words whose room is kept under the card of `press` (`room`).
+  /// The words whose room is kept in the card of `press` (`room`).
   func keptNote(_ press: CommandPress) -> String? { room?.press == press ? room?.text : nil }
 
   /// The API queued `command`; `maxAge` is the bot's command age limit (`CommandFollow.queued`).

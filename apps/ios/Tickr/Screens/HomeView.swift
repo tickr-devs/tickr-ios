@@ -253,9 +253,12 @@ extension HomeView {
   @ViewBuilder
   fileprivate func positions(_ status: StatusV1) -> some View {
     if let stopped = model.stoppedPositions {
-      // Bot stopped with positions open (board IOSHome): the stopped bot's last knowledge
-      // of them in place of the live rows, with Start bot.
-      StoppedPositionsPanel(stopped) { StartBotCard() }
+      // Positions open and nobody watching them (boards IOSHome, PUnattended): the bot's last
+      // knowledge of them in place of the live rows, with Start bot. The headline above says why
+      // and since when. The panel keeps its own heading where the headline says something else:
+      // the link is down, or the stopped bot left a position without a verified stop.
+      let headlineSaysStopped = stopped.reason != .stopped || model.headline.botDown
+      StoppedPositionsPanel(stopped, showsHeading: model.fetchError != nil || !headlineSaysStopped) { StartBotCard() }
         .tourTarget(.position)
         .rise(step: Order.positions.rawValue)
     } else {
@@ -543,7 +546,8 @@ struct Summary: View {
             // bot's own block (red when it needs the operator, grey for a calm "not now"). Not
             // while the bot rests by its schedule: the headline says it is off, and the last
             // session's block ("The bot is stopped.") would contradict its calm.
-            if model.restsBySchedule {
+            // A stopped or silent bot's headline says it all too.
+            if model.restsBySchedule || (headline.botDown && headline.saysEntryBlock) {
               EmptyView()
             } else if !status.tradingGate.open {
               entryLine(L10n.Home.gateClosed(ApiText.gate(status.tradingGate)), tone: EntryGate.closed.tone)
@@ -558,7 +562,8 @@ struct Summary: View {
               StrategyName.version(status.strategy.name, status.strategy.version)))
               .font(Tokens.Typography.annotation)
               .foregroundStyle(Palette.highlightText)
-            AgeLine()
+            // A bot that is down: the headline says since when, so its status's age is no news.
+            if !headline.botDown { AgeLine() }
           }
         }
       }
