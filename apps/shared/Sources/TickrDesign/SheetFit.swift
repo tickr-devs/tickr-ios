@@ -19,6 +19,21 @@ public extension View {
   func sheetFitArea() -> some View {
     coordinateSpace(.named(SheetHeight.space))
   }
+
+  /// The head of a sheet or popover (its title, close button and search) as a bar over this scroll
+  /// view: the rows dissolve under it in the system's scroll edge, as under a navigation bar.
+  /// Stacked above the scroll view it cut the rows off on a straight line. The scroll view takes the
+  /// whole sheet, so its content brings the side inset itself. In a fitted sheet the head counts as
+  /// the scroll view's top inset, like a navigation bar.
+  func sheetHead(@ViewBuilder _ head: () -> some View) -> some View {
+    sheetFitArea()
+      .safeAreaBar(edge: .top, spacing: .zero) {
+        head()
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding([.horizontal, .top], Tokens.Space.l)
+          .padding(.bottom, Tokens.Space.m)
+      }
+  }
 }
 
 /// The rows of a list that a fitted sheet may show, `count` of them. A lazy stack only guesses the
