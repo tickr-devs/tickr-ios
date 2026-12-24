@@ -412,6 +412,10 @@ public final class AppModel {
   // MARK: derived
 
   public var status: StatusV1? { response?.status }
+  /// The status while it still stands: the last read came through and the bot wrote it lately.
+  /// What says that something is allowed or in order now reads this one, never a silent bot's
+  /// last status.
+  var standingStatus: StatusV1? { response?.stale == false && fetchError == nil ? status : nil }
   public var headline: Headline {
     Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
@@ -422,7 +426,7 @@ public final class AppModel {
   /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {
     let staleSeconds = settings.map { NSDecimalNumber(decimal: $0.statusStaleSeconds.value).doubleValue }
-    return BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: botNow)
+    return BotRun.make(response: response, staleSeconds: staleSeconds, now: botNow)
   }
   /// The facts beside the live headline (mockup v108): the gate of the status, and the countdown
   /// to the next start or end of the bot's trading day from /jobs, on the bot's clock.
@@ -475,7 +479,7 @@ public final class AppModel {
   public var shownDay: WireDate { selectedDay ?? today }
 
   /// The live day, with a status the app can trust (read without error and not stale).
-  public var isCurrent: Bool { isLive && status != nil && response?.stale == false && fetchError == nil }
+  public var isCurrent: Bool { isLive && standingStatus != nil }
 
   /// Today's trading as the Trades calendar's today tile marks it: a change (a trade closed, a
   /// position opened or closed) is one pulse of the tile; nil without a status.
@@ -567,6 +571,10 @@ public final class AppModel {
   public var dayPending: Bool { shownDayState == .loading }
   /// The same for the picked day's flow.
   public var flowPending: Bool { !isLive && flow == nil && flowError == nil }
+
+  /// The shown day's trades and positions are known: on the live day only from a status. Without
+  /// one the counts, results and slots are unknown, never zero.
+  var dayKnown: Bool { !isLive || status != nil }
 
   public var shownResult: Decimal {
     if isLive { return status?.resultTodayUsd.value ?? 0 }
