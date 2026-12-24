@@ -216,6 +216,15 @@ import TickrScreens
   }
 }
 
+/// Coming to the Mac screens on Chart.
+@Suite @MainActor struct OpensFullChartTests {
+  @Test func onlyTheUnfoldedDuoOnChartOpensIt() {
+    #expect(AdaptiveRoot.opensFullChart(idiom: .phone, section: .chart))
+    #expect(!AdaptiveRoot.opensFullChart(idiom: .phone, section: .overview))
+    #expect(!AdaptiveRoot.opensFullChart(idiom: .pad, section: .chart))
+  }
+}
+
 /// What goes along as a Duo folds or unfolds.
 @Suite struct CarriedPlacesTests {
   /// Home and the Overview on today, nothing open, changed by `edit`.

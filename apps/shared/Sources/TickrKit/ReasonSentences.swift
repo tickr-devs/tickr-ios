@@ -21,7 +21,7 @@ extension GateReason {
     case .credentialStateUnreadable: [ReasonSentence(L10n.gateReasonCredentialStateUnreadable, [])]
     case .credentialStateMalformed: [ReasonSentence(L10n.gateReasonCredentialStateMalformed, [])]
     case .credentialStateOtherEnvironment: [ReasonSentence(L10n.gateReasonCredentialStateOtherEnvironment, [])]
-    case .credentialsChanging: [ReasonSentence(L10n.gateReasonCredentialsChanging, [.change])]
+    case .credentialsChanging: [ReasonSentence(L10n.gateReasonCredentialsChanging, [])]
     case .noBrokerKey: [ReasonSentence(L10n.gateReasonNoBrokerKey, [])]
     case .generationVariableMissing: [ReasonSentence(L10n.gateReasonGenerationVariableMissing, [.variable])]
     case .restartPending: [ReasonSentence(L10n.gateReasonRestartPending, [.generation])]

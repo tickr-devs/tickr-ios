@@ -55,6 +55,17 @@ struct SettingsView: View {
           }
           .cardRise(step: Order.brokerAccount.rawValue)
         }
+        // The keys the bot trades those accounts with; a bot that holds none of its own shows no card.
+        if let document = model.broker.document {
+          SettingsCard(BrokerKeyText.title) {
+            BrokerKeyPanel(BrokerKeyCard(document, running: model.status?.environment))
+              .padding(.vertical, Tokens.Space.xs)
+          }
+          .cardRise(step: Order.brokerAccount.rawValue)
+        } else if let error = model.broker.error {
+          SettingsCard(BrokerKeyText.title) { ReadFailureNote(BrokerKeyText.readFailed, detail: error, standsAlone: true) }
+            .cardRise(step: Order.brokerAccount.rawValue)
+        }
         if let status = model.status { botCard(status).cardRise(step: Order.bot.rawValue) }
 
         // The demo day switch (#411), in the design's card style.
@@ -123,6 +134,7 @@ struct SettingsView: View {
     .task(id: model.connection.url) { if !prewarming { await model.refreshConfig() } }
     .task(id: model.connection.url) { if !prewarming { await model.refreshTradingRules() } }
     .task(id: model.connection.url) { if !prewarming { await model.followReadiness() } }
+    .task(id: model.connection.url) { if !prewarming { await model.followBroker() } }
     .botControl(isPresented: $showControl)
     .confirmationDialog(Text(Self.isPad ? L10n.SignIn.signOutIPad : L10n.SignIn.signOutIPhone),
       isPresented: $confirmSignOut, titleVisibility: .visible) {
