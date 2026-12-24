@@ -81,6 +81,12 @@ public struct Headline: Equatable, Sendable {
       let text = summary(response)
       return Headline(text: text, severity: .alarm, pulse: response.stale ? .stale : .text(text))
     }
+    return alarm(status, response) ?? rest(status, response)
+  }
+
+  /// What a trusted status says before anything else: a position without a verified stop, one the
+  /// bot is selling, a missing broker account, a broker key that is going or gone.
+  private static func alarm(_ status: StatusV1, _ response: StatusResponseV1) -> Headline? {
     if let position = status.leastCovered {
       // The bot's block is usually this same fence ("A position has no verified stop"): said once.
       // Without a block nothing follows: "Entries allowed" in an alarm would read as an all-clear.
@@ -107,8 +113,12 @@ public struct Headline: Equatable, Sendable {
     case .waiting:
       return Headline(text: String(localized: L10n.headlineRemovingKey), severity: .attention, detail: detail(status),
         saysEntryBlock: true)
-    case nil: break
+    case nil: return nil
     }
+  }
+
+  /// What a trusted status says when `alarm` has nothing.
+  private static func rest(_ status: StatusV1, _ response: StatusResponseV1) -> Headline {
     // Below an alarm (mockup v109): a block that needs the operator, then held positions, then a
     // trading gate closed in config, then the calm rest. The closed gate is a setting, not a fault:
     // it never warns, and its grey badge beside the headline says it even while positions are held.
