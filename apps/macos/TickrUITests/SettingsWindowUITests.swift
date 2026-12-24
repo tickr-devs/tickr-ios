@@ -84,8 +84,8 @@ final class SettingsWindowUITests: XCTestCase {
     XCTAssertEqual(first?.width ?? 0, Self.width, accuracy: 1, "window width \(String(describing: first))")
   }
 
-  /// The tabs whose panes may be taller than the window, how far a scroll moves them (points of
-  /// the wheel), and the label of the chevron a pane with more below it shows (kit.scroll.more).
+  /// The tabs whose panes may be taller than the window, and how far a scroll moves them (points of
+  /// the wheel).
   static let longTabs = tabs
   static let scrollDelta: CGFloat = -600
   /// Most wheel scrolls tried on one pane before giving up on its end.
