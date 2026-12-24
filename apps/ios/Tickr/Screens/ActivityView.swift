@@ -368,8 +368,12 @@ private struct DayCard: View {
         // the chips for most of a second.
         Group {
           if let result = figures.result {
-            CountingText(NSDecimalNumber(decimal: result).doubleValue, period: label) { Money.signedUSD(Decimal($0)) }
-              .foregroundStyle(Palette.result(result))
+            // At accessibility text sizes the figure has the card's width and stays on one line.
+            if typeSize.isAccessibilitySize {
+              WholeFigure(Money.signedUSD(result), font: Tokens.Typography.titleMonoBold) { counting(result) }
+            } else {
+              counting(result)
+            }
           } else {
             Text(verbatim: Format.missing)
               .foregroundStyle(Palette.textQuaternary)
@@ -406,6 +410,11 @@ private struct DayCard: View {
     .padding(.horizontal, Tokens.Space.l)
     .padding(.vertical, Tokens.Space.m)
     .tickrCard()
+  }
+
+  private func counting(_ result: Decimal) -> some View {
+    CountingText(NSDecimalNumber(decimal: result).doubleValue, period: label) { Money.signedUSD(Decimal($0)) }
+      .foregroundStyle(Palette.result(result))
   }
 }
 
