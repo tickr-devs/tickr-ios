@@ -3482,6 +3482,23 @@
         }
       }
     },
+    "chart.rangeChangeHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change from the first candle of this chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio desde la primera vela de este gráfico"
+          }
+        }
+      }
+    },
     "chart.rsi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3737,36 +3754,19 @@
         }
       }
     },
-    "chart.strategyVersion" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ v%2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ v%2$@"
-          }
-        }
-      }
-    },
     "chart.studyWaiting" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not enough candles yet"
+            "value" : "Not enough bars for this period"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faltan velas"
+            "value" : "No hay velas suficientes para este período"
           }
         }
       }
@@ -8732,13 +8732,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entries wait"
+            "value" : "No new entries"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entradas esperan"
+            "value" : "Sin entradas nuevas"
           }
         }
       }
@@ -9611,6 +9611,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "risk.reservationsUnknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Held for open orders"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reservado por órdenes"
           }
         }
       }
