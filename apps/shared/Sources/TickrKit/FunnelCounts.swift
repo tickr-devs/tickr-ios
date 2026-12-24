@@ -1,15 +1,18 @@
 import Foundation
 
 /// The funnel's figures that explain each other, shared by both apps: how many symbols reached a
-/// stage, how many of them it dropped and how many still wait there. From the quote on they add
-/// up: a stage's count less its dropped and its waiting is the next stage's count.
+/// stage, how many of them it dropped and how many still wait there. From the quote to the stop they
+/// add up: a stage's count less its dropped and its waiting is the next stage's count.
 public struct FunnelCounts: Sendable {
   private let flow: FlowV1?
   private let symbols: SymbolsV1?
+  private let marks: [FlowMark]
 
-  public init(flow: FlowV1?, symbols: SymbolsV1?) {
+  /// `marks`: the live flow's symbols, whose left-out ones stand in while the symbols are not read.
+  public init(flow: FlowV1?, symbols: SymbolsV1?, marks: [FlowMark] = []) {
     self.flow = flow
     self.symbols = symbols
+    self.marks = marks
   }
 
   /// How many symbols reached `stage`. The screeners and the universe count as GET /flow does, and
@@ -17,22 +20,37 @@ public struct FunnelCounts: Sendable {
   /// tabs. Nil until read.
   public func count(_ stage: SymbolStage) -> Int? {
     let ofFlow = FlowStage(rawValue: stage.rawValue).flatMap { here in flow?.stages.first { $0.stage == here } }
-    let distinct = stage == .order ? ofFlow?.symbols.count : ofFlow?.count
+    // These two count trades there, so a symbol bought twice counts twice.
+    let distinct = stage == .order || stage == .stop ? ofFlow?.symbols.count : ofFlow?.count
     if stage == .screeners || stage == .universe { return distinct }
     return symbols?.stages.first { $0.stage == stage }?.count ?? distinct
   }
 
   /// How many symbols got no further than `stage` because it dropped them; nil when none.
   public func dropped(_ stage: SymbolStage) -> Int? {
-    ended(at: stage) { $0.state == .dropped }
+    let count = leftOut(stage).count
+    return count > 0 ? count : nil
   }
 
-  /// How many symbols stand at the model or the risk check with nothing decided yet; nil when none
-  /// and at every other stage.
-  public func waiting(_ stage: SymbolStage) -> Int? {
-    guard stage == .strategy || stage == .risk else { return nil }
-    return ended(at: stage) { $0.state != .dropped }
+  /// The symbols `dropped` counts, each with why where it was recorded.
+  public func leftOut(_ stage: SymbolStage) -> [(symbol: String, why: String?)] {
+    guard let symbols else {
+      return marks.filter { $0.refused && $0.stage.rawValue == stage.rawValue }.map { ($0.id, $0.note) }
+    }
+    return symbols.rows.filter { SymbolsBoard.dropped($0, stage) }.map { ($0.symbol, SymbolsBoard.reason($0)) }
   }
+
+  /// How many symbols got no further than `stage` without being dropped by it: not checked or not
+  /// decided yet. Nil when none, and at the stages whose next count these figures do not explain.
+  public func waiting(_ stage: SymbolStage) -> Int? {
+    guard Self.explained.contains(stage) else { return nil }
+    let count = (symbols?.rows ?? []).filter { $0.furthest == stage && !SymbolsBoard.dropped($0, stage) }.count
+    return count > 0 ? count : nil
+  }
+
+  /// The stages whose figures lead to the next one's count. The first two count as GET /flow does,
+  /// and nothing follows the stop.
+  static let explained: Set<SymbolStage> = [.quote, .bars, .strategy, .risk, .order]
 
   /// The day's buys where one symbol was bought more than once, so they outnumber the symbols; nil
   /// otherwise.
@@ -56,9 +74,4 @@ public struct FunnelCounts: Sendable {
   public static var sampleNote: String { String(localized: L10n.funnelDropped(0)) }
 
   static let separator = " · "
-
-  private func ended(at stage: SymbolStage, where matches: (SymbolRowV1) -> Bool) -> Int? {
-    let count = (symbols?.rows ?? []).filter { $0.furthest == stage && matches($0) }.count
-    return count > 0 ? count : nil
-  }
 }

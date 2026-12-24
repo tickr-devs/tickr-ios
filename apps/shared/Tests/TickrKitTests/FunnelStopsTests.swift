@@ -62,6 +62,43 @@ import Testing
     #expect(headline(stops) == "3 bought · 1 open, protected")
   }
 
+  @Test("A position without a stop reads as refused only while the flow's refused stop is still open", arguments: [
+    (false, FunnelStops.Kind.refused), (true, .missing),
+  ])
+  func refused(closed: Bool, kind: FunnelStops.Kind) throws {
+    let status = try Self.status(stop: "missing", sample: "status-response-v1.json")
+    let symbol = try #require(status.positions.first?.symbol)
+    var json = try #require(JSONSerialization.jsonObject(with: fixture("flow-v1.refused.json")) as? [String: Any])
+    let stop = try #require((json["stops"] as? [[String: Any]])?.first { $0["state"] as? String == "refused" })
+    json["stops"] = [stop.merging(["symbol": symbol, "closed_at": closed ? "2026-11-16T14:01:00.123Z" : NSNull()]) { $1 }]
+    let flow = try Wire.decoder().decode(FlowV1.self, from: JSONSerialization.data(withJSONObject: json))
+    let stops = try #require(FunnelStops(status: status, flow: flow, bought: 3))
+    #expect(stops.chips == [.init(kind: kind, count: 1)])
+  }
+
+  @Test("A position the bot is selling has no stop on purpose: nothing is said of the open ones")
+  func selling() throws {
+    let read = try Wire.decoder().decode(StatusResponseV1.self, from: fixture("status-response-v1.close-selling.json"))
+    let status = try #require(read.status)
+    #expect(status.positions.count == 1 && status.isClosing(status.positions[0].symbol))
+    let stops = try #require(FunnelStops(status: status, flow: nil, bought: 3))
+    #expect(stops.open == nil && stops.chips.isEmpty)
+    #expect(headline(stops) == "3 bought")
+  }
+
+  /// The status of `sample` with its positions' stops in `stop`.
+  private static func status(stop: String, sample: String) throws -> StatusV1 {
+    var json = try #require(JSONSerialization.jsonObject(with: fixture(sample)) as? [String: Any])
+    var status = try #require(json["status"] as? [String: Any])
+    status["positions"] = try #require(status["positions"] as? [[String: Any]]).map { position in
+      let held = position["stop"] as? [String: Any] ?? [:]
+      return position.merging(["stop": held.merging(["state": stop]) { $1 }]) { $1 }
+    }
+    json["status"] = status
+    let read = try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: json))
+    return try #require(read.status)
+  }
+
   @Test("A chip's words carry the count in bold")
   func chipWords() {
     #expect(String(localized: FunnelStopText.chip(.broker, count: 8)) == "**8** at broker")
