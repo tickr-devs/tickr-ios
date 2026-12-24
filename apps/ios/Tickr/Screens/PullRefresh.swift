@@ -19,8 +19,25 @@ struct PullRefresh: ViewModifier {
   @State private var lift = FingerLift()
 
   func body(content: Content) -> some View {
-    if let refresh {
+    if PullProbe.variant == "B" {
+      content.background { PullProbe() }
+    } else if let refresh, PullProbe.variant == "E" {
       content
+        .refreshable { await refresh() }
+        .background { PullBand(pull: pull, lift: lift) }
+        .background { PullProbe() }
+    } else if let refresh, PullProbe.variant == "F" {
+      content
+        .refreshable { await refresh() }
+        .onScrollGeometryChange(for: [CGFloat].self) { [$0.contentInsets.top, $0.contentOffset.y] } action: { _, new in
+          pull.moved(inset: new[0], offset: new[1])
+        }
+        .onScrollPhaseChange { _, phase in pull.phase(idle: phase == .idle) }
+        .overlay(alignment: .top) { PullRing(pull: pull) }
+        .background { PullProbe() }
+    } else if let refresh {
+      content
+        .background { PullProbe() }
         .onScrollGeometryChange(for: [CGFloat].self) { geometry in
           [geometry.contentInsets.top, geometry.contentOffset.y]
         } action: { _, new in
@@ -329,5 +346,77 @@ extension View {
 enum SystemRefreshIndicator {
   @MainActor static func hide() {
     UIRefreshControl.appearance().tintColor = .clear
+  }
+}
+
+/// Debug only, never merged: logs the scroll view under it on every frame and picks a variant by the
+/// launch argument `-pullVariant`.
+struct PullProbe: UIViewRepresentable {
+  static let variant = UserDefaults.standard.string(forKey: "pullVariant") ?? "A"
+
+  func makeUIView(context: Context) -> PullProbeView { PullProbeView(frame: .zero) }
+  func updateUIView(_ view: PullProbeView, context: Context) {}
+}
+
+final class PullProbeView: UIView {
+  private var link: CADisplayLink?
+  private weak var scroll: UIScrollView?
+  private var last = ""
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    link?.invalidate()
+    link = nil
+    guard window != nil else { return }
+    let link = CADisplayLink(target: self, selector: #selector(tick))
+    link.add(to: .main, forMode: .common)
+    self.link = link
+  }
+
+  @objc private func tick(_ link: CADisplayLink) {
+    if scroll?.window == nil { scroll = found() }
+    guard let scroll else { return }
+    let bar = navigationBar(scroll)
+    let line = String(
+      format: "off=%.1f adj=%.1f set=%.1f content=%.0f view=%.0f bar=%.1f touch=%d drag=%d decel=%d refresh=%d keys=%@",
+      scroll.contentOffset.y, scroll.adjustedContentInset.top, scroll.contentInset.top, scroll.contentSize.height,
+      scroll.bounds.height, bar, scroll.isTracking ? 1 : 0, scroll.isDragging ? 1 : 0, scroll.isDecelerating ? 1 : 0,
+      scroll.refreshControl?.isRefreshing == true ? 1 : 0, (scroll.layer.animationKeys() ?? []).joined(separator: "+"))
+    guard line != last else { return }
+    last = line
+    NSLog("PULL %@ %.3f %@", PullProbe.variant, link.timestamp, line)
+  }
+
+  private func navigationBar(_ scroll: UIView) -> CGFloat {
+    var next: UIResponder? = scroll
+    while let responder = next {
+      if let controller = responder as? UIViewController, let bar = controller.navigationController?.navigationBar {
+        return bar.frame.height
+      }
+      next = responder.next
+    }
+    return -1
+  }
+
+  /// The nearest vertical scroll view on screen where this view is.
+  private func found() -> UIScrollView? {
+    let centre = convert(CGPoint(x: bounds.midX, y: bounds.midY), to: nil)
+    var ancestor = superview
+    while let current = ancestor {
+      if let found = search(current, centre) { return found }
+      ancestor = current.superview
+    }
+    return nil
+  }
+
+  private func search(_ view: UIView, _ centre: CGPoint) -> UIScrollView? {
+    if let scroll = view as? UIScrollView, scroll.convert(scroll.bounds, to: nil).contains(centre),
+      scroll.bounds.height > scroll.window?.bounds.midY ?? .infinity {
+      return scroll
+    }
+    for child in view.subviews {
+      if let found = search(child, centre) { return found }
+    }
+    return nil
   }
 }
