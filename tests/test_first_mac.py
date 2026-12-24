@@ -98,14 +98,15 @@ class Machines:
         self.asked = None
         self.refuses = False
         self.unread = 0
-        self.passed_behind_at = None
-        self.queue_unread = False
+        # The build of the one entry behind, by time; None: this entry has left the queue.
+        self.behind = {0: "building"}
+        self.queue_error = None
 
     def later(self):
-        if self.queue_unread:
-            raise subprocess.CalledProcessError(1, "gh", stderr="no answer")
-        passed = self.passed_behind_at is not None and self.now >= self.passed_behind_at
-        return [first_mac.queue_group.Entry("behind", "passed" if passed else "building")]
+        if self.queue_error:
+            raise self.queue_error
+        build = self.at(self.behind, self.now)
+        return build and [first_mac.queue_group.Entry("behind", build)]
 
     def at(self, script, since):
         return script[max(t for t in script if t <= since)] if script else []
@@ -162,13 +163,24 @@ def test_xcode_cloud_answers_when_no_mac_comes(play):
 
 
 def test_a_later_entry_that_passed_first_answers(play):
-    machines, results = play({0: github("in_progress"), 1000: GITHUB_PASSED}, passed_behind_at=300)
+    machines, results = play({0: github("in_progress"), 1000: GITHUB_PASSED},
+                             behind={0: "building", 300: "passed"})
     assert (machines.now, results) == (330, PASSED)
 
 
-def test_an_unread_queue_changes_nothing(play):
-    _, results = play({0: github("in_progress"), 300: GITHUB_PASSED}, queue_unread=True)
-    assert results == PASSED
+@pytest.mark.parametrize("error", [
+    subprocess.CalledProcessError(1, "gh", stderr="no answer"),
+    RuntimeError("git cannot compare"), KeyError("app="), ValueError("no JSON"),
+])
+def test_an_unread_queue_changes_nothing(play, error):
+    machines, results = play({0: github("in_progress"), 300: GITHUB_PASSED}, queue_error=error)
+    assert (machines.now, results) == (300, PASSED)
+
+
+@pytest.mark.parametrize("behind", [None, "failed", "nothing"])
+def test_without_a_pass_behind_it_the_entry_takes_its_own_answer(play, behind):
+    machines, results = play({0: github("in_progress"), 300: GITHUB_PASSED}, behind={0: behind})
+    assert (machines.now, results) == (300, PASSED)
 
 
 def test_a_failure_in_xcode_cloud_is_final(play):

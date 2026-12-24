@@ -110,8 +110,9 @@ def ask_cloud() -> bool:
 def later_entry_passed(queue: queue_group.Queue) -> bool:
     try:
         later = queue.later()
-    except subprocess.CalledProcessError as error:
-        print(f"::warning::the queue was not read: {(error.stderr or '').strip()}", file=sys.stderr)
+    except Exception as error:  # A shortcut only: whatever stops it, this entry's own build goes on.
+        reason = getattr(error, "stderr", None) or error
+        print(f"::warning::the queue was not read: {type(error).__name__}: {reason}", file=sys.stderr)
         return False
     return queue_group.choose(later or []) == "covered"
 
