@@ -40,6 +40,13 @@ struct ApiTextTests {
     #expect(ApiText.environment("") == String(localized: L10n.environmentUnknown))
   }
 
+  @Test("The demo day is on the paper side of the trading mode; only production is live", arguments: [
+    (BotEnvironment.sandbox, BotEnvironment.sandbox), (.demo, .sandbox), (.production, .production),
+  ])
+  func tradingModes(environment: BotEnvironment, mode: BotEnvironment) {
+    #expect(environment.tradingMode == mode)
+  }
+
   @Test("The environment badge reads its name after the word Environment, the same on every screen")
   func environmentLabels() {
     #expect(ApiText.environmentLabel("sandbox") == String(localized: L10n.environmentLabel(ApiText.environment("sandbox"))))
@@ -63,6 +70,15 @@ struct ApiTextTests {
   func fenceDetail() throws {
     #expect(ApiText.fenceWithDetail(try fence("entry-stop"))
       == String(localized: L10n.fenceEntryStop) + ApiText.detailSeparator + "detail")
+  }
+
+  @Test("A detail that only repeats the block's name is said once", arguments: [nil, "ABCD"])
+  func fenceNamedOnce(symbol: String?) throws {
+    let name = String(localized: L10n.fenceEntryStop)
+    let paused = #"{"kind":"entry-stop","text":"\#(name)","since":"2026-10-19T14:00:00.000Z","code":"","params":{}}"#
+    let fence = try Wire.decoder().decode(Fence.self, from: Data(paused.utf8))
+    #expect(ApiText.fenceWithDetail(fence, symbol: symbol)
+      == (symbol.map { $0 + ApiText.keySeparator } ?? "") + name)
   }
 
   @Test("A fence's or gate's cause reads as its sentence with the bot's values, else as the bot wrote it")

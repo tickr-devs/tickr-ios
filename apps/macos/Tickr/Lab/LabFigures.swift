@@ -13,6 +13,13 @@ enum LabFigures {
     case same
   }
 
+  /// "Price action · v3.2" as one text, so a name on two lines keeps its version right after its
+  /// last word; the name alone without a version.
+  static func versionTitle(_ name: String, _ version: String?) -> String {
+    let suffix = version.map { String(localized: L10n.Lab.versionSuffix(StrategyName.version(name, $0))) }
+    return StrategyName.title(name) + (suffix ?? "")
+  }
+
   /// The active version's latest test on past days ("Which version trades"): the summary of a
   /// finished replay of the folder the bot lists as active over the last sessions; nil for a run
   /// of another version, of one day, or one not finished.

@@ -8,11 +8,13 @@ import TickrKit
 
 /// A card's footer link (`CardFooterLink`, with a count or a short summary) that opens what the
 /// card keeps out of sight: a popover on the Mac, a sheet on iOS, each with the title, a close
-/// button and `content`. `endsCard`: false for a link with more of the card under it (the board's
+/// button and `content`. `sheetTitle` heads what opens when the link's own words are an action
+/// ("Show all"). `endsCard`: false for a link with more of the card under it (the board's
 /// `.crow`): it reaches the card's sides but not its bottom edge. `id` names the link for the UI
 /// tests.
 public struct FooterDetail<Content: View>: View {
   let title: LocalizedStringResource
+  let sheetTitle: LocalizedStringResource
   let count: Int?
   let summary: String?
   let summaryColor: Color
@@ -22,11 +24,12 @@ public struct FooterDetail<Content: View>: View {
   @State private var open = false
 
   public init(
-    _ title: LocalizedStringResource, count: Int? = nil, summary: String? = nil,
+    _ title: LocalizedStringResource, sheetTitle: LocalizedStringResource? = nil, count: Int? = nil, summary: String? = nil,
     summaryColor: Color = Palette.textQuaternary, endsCard: Bool = true, id: String? = nil,
     @ViewBuilder content: @escaping () -> Content
   ) {
     self.title = title
+    self.sheetTitle = sheetTitle ?? title
     self.count = count
     self.summary = summary
     self.summaryColor = summaryColor
@@ -50,7 +53,7 @@ public struct FooterDetail<Content: View>: View {
   /// Built only when it opens.
   private func sheet() -> CardSheet<Content> {
     let shown = $open
-    return CardSheet(title: title, subtitle: nil, close: { shown.wrappedValue = false }, rows: content)
+    return CardSheet(title: sheetTitle, subtitle: nil, close: { shown.wrappedValue = false }, rows: content)
   }
 }
 
@@ -61,7 +64,7 @@ public struct FooterDetail<Content: View>: View {
 /// `FooterDetail`, a popover of `Size.popover`. Esc closes it. Any other sheet of a card (the
 /// iPhone's day picker, Home's funnel) is one too.
 public struct CardSheet<Rows: View>: View {
-  let title: LocalizedStringResource
+  let title: Text
   let subtitle: LocalizedStringResource?
   let close: @MainActor @Sendable () -> Void
   let rows: Rows
@@ -69,6 +72,14 @@ public struct CardSheet<Rows: View>: View {
 
   public init(
     title: LocalizedStringResource, subtitle: LocalizedStringResource?, close: @escaping @MainActor @Sendable () -> Void,
+    @ViewBuilder rows: () -> Rows
+  ) {
+    self.init(title: Text(title), subtitle: subtitle, close: close, rows: rows)
+  }
+
+  /// A sheet whose title is a value, not words ("MVLD · 13:58–14:29").
+  public init(
+    title: Text, subtitle: LocalizedStringResource?, close: @escaping @MainActor @Sendable () -> Void,
     @ViewBuilder rows: () -> Rows
   ) {
     self.title = title
@@ -104,16 +115,18 @@ public struct CardSheet<Rows: View>: View {
   }
 
   private var content: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.m) {
+    VStack(alignment: .leading, spacing: 0) {
       header
         .padding(.horizontal, Tokens.Space.l)
       // The side inset is the rows' own, inside the scroll view: a footer link among them reaches
       // the sheet's sides as it reaches a card's. A scroll view narrower than the sheet cut the
-      // link's tint and hairline off at the text.
+      // link's tint and hairline off at the text. The gap under the header is inside it too, for a
+      // button's shadow.
       ScrollView {
         VStack(alignment: .leading, spacing: Tokens.Space.s) { rows }
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, Tokens.Space.l)
+          .padding(.top, Tokens.Space.m)
           .padding(.bottom, Tokens.Space.xl)
       }
       .scrollBounceBehavior(.basedOnSize)
@@ -129,7 +142,7 @@ public struct CardSheet<Rows: View>: View {
   private var header: some View {
     HStack(alignment: .top, spacing: Tokens.Space.s) {
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-        Text(title)
+        title
           .font(Tokens.Typography.heading)
           .foregroundStyle(Palette.textPrimary)
           .accessibilityAddTraits(.isHeader)

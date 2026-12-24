@@ -35,6 +35,74 @@
         }
       }
     },
+    "account.broker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Broker"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bróker"
+          }
+        }
+      }
+    },
+    "account.chooseBroker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the account to trade"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige la cuenta para operar"
+          }
+        }
+      }
+    },
+    "account.signingOut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing out…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrando sesión…"
+          }
+        }
+      }
+    },
+    "account.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta"
+          }
+        }
+      }
+    },
     "app.about" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -371,6 +439,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El bot cancela el stop, vuelve a leer la cantidad en cartera y la vende mediante la salida normal."
+          }
+        }
+      }
+    },
+    "bot.flattenExplanationNoStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bot reads the held quantity again and sells it through the normal exit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot vuelve a leer la cantidad en cartera y la vende mediante la salida normal."
           }
         }
       }
@@ -2227,13 +2312,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Decisions are recorded per day. Choose Day to see them."
+            "value" : "Decisions are shown on the minute chart. Choose a minutes period to see them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las decisiones se registran por día. Elige Día para verlas."
+            "value" : "Las decisiones se muestran en el gráfico de minutos. Elige un periodo de minutos para verlas."
           }
         }
       }
@@ -3482,6 +3567,23 @@
         }
       }
     },
+    "chart.rangeChangeHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change from the first candle of this chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio desde la primera vela de este gráfico"
+          }
+        }
+      }
+    },
     "chart.rsi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4230,6 +4332,23 @@
         }
       }
     },
+    "common.entriesBlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "entradas bloqueadas"
+          }
+        }
+      }
+    },
     "common.entriesPaused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4256,13 +4375,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld fence"
+                  "value" : "%lld block"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld fences"
+                  "value" : "%lld blocks"
                 }
               }
             }
@@ -4978,23 +5097,6 @@
         }
       }
     },
-    "flow.bars" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bars"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Velas"
-          }
-        }
-      }
-    },
     "flow.blocked" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5008,23 +5110,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bloqueado"
-          }
-        }
-      }
-    },
-    "flow.brokerStop" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Broker stop"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop en el bróker"
           }
         }
       }
@@ -5136,23 +5221,6 @@
         }
       }
     },
-    "flow.dropped" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%lld out"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%lld fuera"
-          }
-        }
-      }
-    },
     "flow.entriesAllowed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5238,23 +5306,6 @@
         }
       }
     },
-    "flow.order" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Order"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orden"
-          }
-        }
-      }
-    },
     "flow.quietTag" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5272,40 +5323,6 @@
         }
       }
     },
-    "flow.quote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quote"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cotización"
-          }
-        }
-      }
-    },
-    "flow.reconcile" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconcile"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conciliar"
-          }
-        }
-      }
-    },
     "flow.recorded" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5319,23 +5336,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "registrado"
-          }
-        }
-      }
-    },
-    "flow.screeners" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Screeners"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtros"
           }
         }
       }
@@ -5363,13 +5363,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Live flow · screeners → strategy → risk → order → broker stop"
+            "value" : "Live flow · found → model → risk → bought → protected"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flujo en vivo · filtros → estrategia → riesgo → orden → stop del bróker"
+            "value" : "Flujo en vivo · halladas → modelo → riesgo → compradas → protegidas"
           }
         }
       }
@@ -5380,30 +5380,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flow · screeners → strategy → risk → order → broker stop"
+            "value" : "Flow · found → model → risk → bought → protected"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flujo · filtros → estrategia → riesgo → orden → stop del bróker"
-          }
-        }
-      }
-    },
-    "flow.universe" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Universe"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Universo"
+            "value" : "Flujo · halladas → modelo → riesgo → compradas → protegidas"
           }
         }
       }
@@ -6077,7 +6060,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "en"
+            "value" : "faltan"
           }
         }
       }
@@ -6740,7 +6723,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Candidato"
+            "value" : "Candidata"
           }
         }
       }
@@ -6999,13 +6982,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · v%1$@"
+            "value" : " · v%1$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · v%1$@"
+            "value" : " · v%1$@"
           }
         }
       }
@@ -7259,6 +7242,24 @@
         }
       }
     },
+    "No heartbeat from the bot server: the bot can neither act nor report until it answers again." : {
+      "comment" : "Body of the off-server alarm push, sent as its loc-key ([offsite_alarm] push_body).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No heartbeat from the bot server: the bot can neither act nor report until it answers again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin latido del servidor del bot: el bot no puede actuar ni informar hasta que vuelva a responder."
+          }
+        }
+      }
+    },
     "notifications.alarms" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7316,13 +7317,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can turn them on later in Settings › Connection."
+            "value" : "You can turn them on later in Settings › Notifications."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puedes activarlas más tarde en Ajustes › Conexión."
+            "value" : "Puedes activarlas más tarde en Ajustes › Notificaciones."
           }
         }
       }
@@ -7678,40 +7679,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vista de solo lectura de los registros del bot. Los comandos están desactivados."
-          }
-        }
-      }
-    },
-    "planned.backlog" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BACKLOG"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PENDIENTE"
-          }
-        }
-      }
-    },
-    "planned.backlogHelp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planned, not built yet (docs/backlog.md)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planeado, aún sin construir (docs/backlog.md)."
           }
         }
       }
@@ -8505,40 +8472,6 @@
         }
       }
     },
-    "risk.budget" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Request budget · per route"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cupo de solicitudes · por ruta"
-          }
-        }
-      }
-    },
-    "risk.budgetNote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calls per broker route in the last minute, and the entry and stop budget kept before every order. Hitting the budget will be shown, never a silent cut."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Llamadas por ruta del bróker en el último minuto, y el cupo de entrada y stop reservado antes de cada orden. Alcanzar el cupo se mostrará, nunca un recorte silencioso."
-          }
-        }
-      }
-    },
     "risk.buyingPower" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8579,13 +8512,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Positions, orders and stops"
+            "value" : "Positions and orders"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posiciones, órdenes y stops"
+            "value" : "Posiciones y órdenes"
           }
         }
       }
@@ -8688,6 +8621,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entradas abiertas"
+          }
+        }
+      }
+    },
+    "risk.entriesPaused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entries paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entradas en pausa"
           }
         }
       }
@@ -8834,13 +8784,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Operator entry stop"
+            "value" : "Your pause"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pausa de entradas del operador"
+            "value" : "Tu pausa"
           }
         }
       }
@@ -8902,13 +8852,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Session and operator stop"
+            "value" : "Session and shutdown"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesión y parada del operador"
+            "value" : "Sesión y apagado"
           }
         }
       }
@@ -8926,6 +8876,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "desde %@"
+          }
+        }
+      }
+    },
+    "risk.fenceWatchdog" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watchdog start"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arranque por el vigilante"
           }
         }
       }
@@ -8953,13 +8920,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close all"
+            "value" : "Bot sells everything"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar todo"
+            "value" : "El bot vende todo"
           }
         }
       }
@@ -9385,23 +9352,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AJENO"
-          }
-        }
-      }
-    },
-    "risk.notServed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not in /status yet"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no está en /status"
           }
         }
       }
@@ -9863,40 +9813,6 @@
         }
       }
     },
-    "risk.stream" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quote stream · per symbol"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flujo de cotizaciones · por símbolo"
-          }
-        }
-      }
-    },
-    "risk.streamNote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fresh, quiet or lost quotes for every watched symbol, and the quote latency from the provider. Today the app shows one stream state and the quote age."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cotizaciones al día, en calma o perdidas para cada símbolo vigilado, y la latencia de cotización del proveedor. Hoy la app muestra un estado del flujo y la antigüedad de la cotización."
-          }
-        }
-      }
-    },
     "risk.timeZone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9971,13 +9887,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "net day result"
+            "value" : "day result"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "resultado neto del día"
+            "value" : "resultado del día"
           }
         }
       }
@@ -10135,6 +10051,23 @@
         }
       }
     },
+    "root.stateBlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · entradas bloqueadas"
+          }
+        }
+      }
+    },
     "root.statePaused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10226,7 +10159,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "no fences"
+            "value" : "no blocks"
           }
         },
         "es" : {
@@ -10250,23 +10183,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los comandos están desactivados mientras se muestra un día registrado."
-          }
-        }
-      }
-    },
-    "safety.offWhileUntrusted" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commands are off while the status cannot be trusted."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los comandos están desactivados mientras no se pueda confiar en el estado."
           }
         }
       }
@@ -10435,13 +10351,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Risk & account"
+            "value" : "Risk & balance"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Riesgo y cuenta"
+            "value" : "Riesgo y saldo"
           }
         }
       }
@@ -10459,6 +10375,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Operaciones y días"
+          }
+        }
+      }
+    },
+    "settings.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acerca de"
           }
         }
       }
@@ -10747,7 +10680,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No válido"
+            "value" : "No válida"
           }
         }
       }
@@ -10815,7 +10748,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Válido"
+            "value" : "Válida"
           }
         }
       }
@@ -10939,6 +10872,23 @@
         }
       }
     },
+    "settings.entriesBlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bloqueadas"
+          }
+        }
+      }
+    },
     "settings.entriesOff" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11047,13 +10997,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close all positions"
+            "value" : "Bot sells everything"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar todas las posiciones"
+            "value" : "El bot vende todo"
           }
         }
       }
@@ -11092,23 +11042,6 @@
         }
       }
     },
-    "settings.general" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "General"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "General"
-          }
-        }
-      }
-    },
     "settings.halfDays" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11139,6 +11072,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Historial"
+          }
+        }
+      }
+    },
+    "settings.historyBackups" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History and backups"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historial y respaldos"
           }
         }
       }
@@ -11347,6 +11297,23 @@
         }
       }
     },
+    "settings.look" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look and menu bar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apariencia y barra de menús"
+          }
+        }
+      }
+    },
     "settings.markClose" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11462,6 +11429,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Barra de menús"
+          }
+        }
+      }
+    },
+    "settings.mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trading mode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo de trading"
           }
         }
       }
@@ -11782,6 +11766,40 @@
         }
       }
     },
+    "settings.rightNow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora mismo"
+          }
+        }
+      }
+    },
+    "settings.rules" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trading rules"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reglas de trading"
+          }
+        }
+      }
+    },
     "settings.serviceFlat" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12042,19 +12060,19 @@
         }
       }
     },
-    "settings.startBotHint" : {
+    "settings.status" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runs the morning check, then starts the bot"
+            "value" : "Status and control"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ejecuta la verificación matutina y luego inicia el bot"
+            "value" : "Estado y control"
           }
         }
       }
@@ -12072,40 +12090,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Actualización del estado"
-          }
-        }
-      }
-    },
-    "settings.stopBotAction" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop bot"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detener bot"
-          }
-        }
-      }
-    },
-    "settings.storage" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Storage"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Almacén"
           }
         }
       }
@@ -12178,6 +12162,23 @@
         }
       }
     },
+    "settings.thisApp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta app"
+          }
+        }
+      }
+    },
     "settings.timesET" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12208,23 +12209,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "se opera"
-          }
-        }
-      }
-    },
-    "settings.trading" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trading"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trading"
           }
         }
       }
@@ -12402,40 +12386,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dos pasos"
-          }
-        }
-      }
-    },
-    "signIn.bot" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bot"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bot"
-          }
-        }
-      }
-    },
-    "signIn.cancel" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancel"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancelar"
           }
         }
       }
@@ -13052,23 +13002,6 @@
         }
       }
     },
-    "signIn.outBody" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The bot revokes this device's key. Other devices stay signed in, and the bot keeps running."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El bot revoca la clave de este dispositivo. Los demás dispositivos siguen conectados y el bot sigue funcionando."
-          }
-        }
-      }
-    },
     "signIn.outHintIPad" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13150,23 +13083,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Cerrar la sesión de tickr.bot en este iPhone?"
-          }
-        }
-      }
-    },
-    "signIn.outQuestionMac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign out of tickr.bot on this Mac?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Cerrar la sesión de tickr.bot en este Mac?"
           }
         }
       }
@@ -13269,23 +13185,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reenviar código"
-          }
-        }
-      }
-    },
-    "signIn.revokedTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This device was signed out."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se cerró la sesión en este dispositivo."
           }
         }
       }
@@ -13422,23 +13321,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sesión iniciada como %@ en este iPhone"
-          }
-        }
-      }
-    },
-    "signIn.signedInMac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signed in as %@ on this Mac"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sesión iniciada como %@ en este Mac"
           }
         }
       }
@@ -14329,6 +14211,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Operaciones y días"
+          }
+        }
+      }
+    },
+    "Tickr.bot server silent" : {
+      "comment" : "Title of the off-server alarm push, sent as its title-loc-key ([offsite_alarm] push_title).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tickr.bot server silent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor de Tickr.bot sin respuesta"
           }
         }
       }
@@ -15630,6 +15530,23 @@
         }
       }
     },
+    "trades.openLineNoPrice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ @ %2$@ · %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ @ %2$@ · %3$@"
+          }
+        }
+      }
+    },
     "trades.openPosition" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16010,13 +15927,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Result"
+            "value" : "Closed trades"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resultado"
+            "value" : "Operaciones cerradas"
           }
         }
       }

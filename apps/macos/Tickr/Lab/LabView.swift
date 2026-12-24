@@ -32,20 +32,31 @@ struct LabView: View {
   }
 
   var body: some View {
-    ScrollView {
-      CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
-        active
-        versions
-        replay
-        refusals
-        explain
+    ScrollViewReader { page in
+      ScrollView {
+        CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
+          active
+          versions
+          replay
+          refusals
+          explain
+        }
+        .filling()
+        .padding(Tokens.Space.l)
       }
-      .filling()
-      .padding(Tokens.Space.l)
+      .scrollEdgeHints()
+      // The replay's lists of versions have a search; only the explained symbol is typed here.
+      .keepsSizeUnderKeyboard(typing: typingSymbol)
+      #if os(iOS)
+      // The page makes room for the keyboard only once the field has it, after the system moved
+      // the field clear of it: on a short screen the field stayed under the keyboard. So it is
+      // brought into view when the page's visible height changes.
+      .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height - $0.contentInsets.bottom } action: { _, _ in
+        guard typingSymbol else { return }
+        withAnimation(Tokens.Motion.standard) { page.scrollTo(ExplainCard.fieldID, anchor: .center) }
+      }
+      #endif
     }
-    .scrollEdgeHints()
-    // The replay's lists of versions have a search; only the explained symbol is typed here.
-    .keepsSizeUnderKeyboard(typing: typingSymbol)
     // Session times for the chart's axis, and the reconcile clock other screens read.
     .task(id: model.endpoint) { await model.followJobs() }
   }
@@ -94,15 +105,10 @@ private struct VersionsCard: View {
   /// One version's row under a hairline, its role's `Badge` at the end.
   private func row(name: String, version: String?, tag: Badge) -> some View {
     HStack(spacing: Tokens.Space.s) {
-      HStack(spacing: 0) {
-        Text(verbatim: StrategyName.title(name))
-        if let version {
-          Text(L10n.Lab.versionSuffix(StrategyName.version(name, version)))
-        }
-      }
-      .font(Tokens.Typography.calloutMono.bold())
-      .foregroundStyle(Palette.textPrimary)
-      .fixedSize(horizontal: false, vertical: true)
+      Text(verbatim: LabFigures.versionTitle(name, version))
+        .font(Tokens.Typography.calloutMono.bold())
+        .foregroundStyle(Palette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: Tokens.Space.s)
       tag
     }
@@ -141,7 +147,7 @@ private struct RefusalsCard: View {
             row(count, share: Double(count.count) / most, color: Self.colors[index % Self.colors.count], step: index)
           }
         } else if let error = model.skippedError {
-          ReadFailureNote(L10n.Trades.notTakenUnavailable, detail: error)
+          ReadFailureNote(L10n.Trades.notTakenUnavailable, detail: error, standsAlone: true)
         } else {
           Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.rows) }
         }
@@ -305,17 +311,20 @@ private struct ReplayCard: View {
   /// document (never found out by a refused start).
   private var waitsUntil: Date? { replay?.waitsUntil(now: model.botNow) }
 
-  /// Why the button rests: "Available after 16:00 ET · in 1:12:03", counting down; the parts
-  /// wrap whole in a narrow card.
+  /// Why the button rests: "Available after 16:00 ET · in 1:12:03", counting down; in a narrow card
+  /// the countdown stands on its own line, without the dot.
   private func availability(_ until: Date) -> some View {
     Label {
-      ChipFlow {
-        Text(L10n.Lab.replayAvailableAfter(Format.marketMinute(until)))
+      ViewThatFits(in: .horizontal) {
         HStack(spacing: Tokens.Space.xs) {
+          Text(L10n.Lab.replayAvailableAfter(Format.marketMinute(until)))
           Text(verbatim: Format.itemSeparator)
-          Text(L10n.Lab.replayAvailableIn)
-          Text(timerInterval: Date.now...Date.now.addingTimeInterval(until.timeIntervalSince(model.botNow)))
-            .monospacedDigit()
+          countdown(until)
+        }
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          Text(L10n.Lab.replayAvailableAfter(Format.marketMinute(until)))
+            .fixedSize(horizontal: false, vertical: true)
+          countdown(until)
         }
       }
     } icon: {
@@ -324,6 +333,14 @@ private struct ReplayCard: View {
     .font(Tokens.Typography.caption)
     .foregroundStyle(Palette.textSecondary)
     .accessibilityElement(children: .combine)
+  }
+
+  private func countdown(_ until: Date) -> some View {
+    HStack(spacing: Tokens.Space.xs) {
+      Text(L10n.Lab.replayAvailableIn)
+      Text(timerInterval: Date.now...Date.now.addingTimeInterval(until.timeIntervalSince(model.botNow)))
+        .monospacedDigit()
+    }
   }
 
   /// "Run again" once a replay has a result, else what the next run does.
@@ -424,7 +441,7 @@ private struct ReplayCard: View {
   private func calendar(_ pool: [WireDate]) -> some View {
     ScrollsWhenTall {
       TradingDayPicker(days: model.days, today: model.today, shown: chosenDay ?? pool[0], next: nil,
-        swipeFirst: TradingDaysPopover.swipeFirst, only: Set(pool)) { picked in
+        only: Set(pool)) { picked in
         choosing = nil
         if let picked, pool.contains(picked) { day = picked }
       }
@@ -486,7 +503,7 @@ private struct ReplayCard: View {
         EmptyState(L10n.Lab.replayIdle)
       }
     } else if let error = model.labReplayError {
-      ReadFailureNote(L10n.ReadFailed.replay, detail: error)
+      ReadFailureNote(L10n.ReadFailed.replay, detail: error, standsAlone: true)
     }
   }
 
@@ -639,6 +656,8 @@ private struct ExplainCard: View {
 
   /// Width of the symbol field, in points.
   static let fieldWidth: CGFloat = 110
+  /// The symbol field, for the page to scroll to.
+  static let fieldID = "lab-explain-symbol"
   /// Size of a check's mark, in points.
   static let markSize: CGFloat = 14
   /// Symbols of a passed, a failed and a not-reached check.
@@ -674,6 +693,7 @@ private struct ExplainCard: View {
           .font(Tokens.Typography.calloutMono.bold())
           .frame(width: Self.fieldWidth)
           .focused(typing)
+          .id(Self.fieldID)
           .onSubmit { load() }
           Button {
             load()
@@ -704,7 +724,7 @@ private struct ExplainCard: View {
 
   @ViewBuilder private var content: some View {
     if let error {
-      ReadFailureNote(L10n.ReadFailed.explain, detail: error)
+      ReadFailureNote(L10n.ReadFailed.explain, detail: error, standsAlone: true)
     } else if let decision {
       headline(decision)
       // Every check, at the card's own height (the strategy's fixed set of checks, not a list

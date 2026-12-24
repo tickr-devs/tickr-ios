@@ -1,6 +1,7 @@
 import SwiftUI
 import TickrDesign
 import TickrKit
+import TickrScreens
 
 /// The Chart tab: one symbol's candles on one recorded day, with the bot's indicator lines, its
 /// entry, exit and stop, and the day's trades: the day picked on Home (board PHomeHeader). Pick the
@@ -17,6 +18,7 @@ struct ChartTab: View {
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.dynamicTypeSize) private var typeSize
   @State private var chart = Container.shared.chartModel()
+  @State private var places = Container.shared.openPlaces()
   @State private var lines = CandleChart.Lines(kept: .standard)
   @State private var viewport = ChartViewport()
   /// The screen starts at the display's edge: no status bar above it (the folded Duo's clock
@@ -24,12 +26,9 @@ struct ChartTab: View {
   @State private var startsAtEdge = false
   /// The side column of the whole-screen chart is open; nil until the person chooses, and then
   /// the screen's length decides (`FullChartFit.opensSide`).
-  @AppStorage(ChartTab.sideKey) private var sideChoice: Bool?
+  @AppStorage(ChartKeys.fullSide) private var sideChoice: Bool?
   /// The screen now is long enough for the side column to open by itself (`FullChartFit.opensSide`).
   @State private var sideFits = false
-
-  /// Settings key of the side column's choice.
-  static let sideKey = "chart.full.side"
 
   /// An iPhone in landscape.
   private var compactHeight: Bool { verticalSizeClass == .compact }
@@ -48,7 +47,10 @@ struct ChartTab: View {
       ScrollView {
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
           // On the whole screen the top line says it (`FullChartTopLine`).
-          if !full { ConnectionPrompt() }
+          if !full {
+            ConnectionPrompt()
+            BotDownPill()
+          }
           if let url = app.connection.url {
             content(url)
           }
@@ -129,6 +131,11 @@ struct ChartTab: View {
     .onChange(of: chart.symbol) { _, symbol in
       if let symbol, app.selectedSymbol != symbol { app.selectedSymbol = symbol }
     }
+    // So does the period, both ways (`OpenPlaces`).
+    .onAppear {
+      if let period = places.chartOpens(with: chart.period) { chart.choose(period: period) }
+    }
+    .onChange(of: chart.period) { _, period in places.chartShows(period) }
     // The app's one shown day: another tab's pick shows here.
     .task(id: app.shownDay) {
       guard let url = app.connection.url else { return }
@@ -164,7 +171,7 @@ struct ChartTab: View {
       // Plain words, the cause behind Details; while the link is down the card waits calmly and
       // the connection banner above speaks (and retries) for every screen.
       VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        ReadFailureNote(ChartText.failedTitle, detail: cause)
+        ReadFailureNote(ChartText.failedTitle, detail: cause, standsAlone: true)
         if app.connectionState.failure == nil {
           Button { Task { await chart.load(url, preferring: chart.symbol) } } label: { Text(ChartText.retry) }
             .buttonStyle(.action(.secondary, size: .compact))
@@ -224,17 +231,18 @@ struct ChartTab: View {
     // would meet the candles this screen last passed, another day's when the tour swaps the bot's
     // day for the demo day, and the chart would draw one day's candles on another day's axis.
     // The bot's trades, position and strategy marks belong to the chosen day: on a longer range
-    // they stay off it.
+    // they stay off it. The live bid belongs to today whatever the period, as in the line above.
     let oneDay = chart.range == .oneDay
     let times = chart.times, studies = chart.studies, readoutShapes = chart.readoutShapes, atr = chart.atr
     let trades = oneDay ? chart.trades : [], position = oneDay ? chart.openPosition : nil
-    let events = oneDay ? chart.events : [], livePrice = oneDay ? chart.livePrice : nil
-    let closesAt = chart.formingClosesAt, botClockOffset = app.botClockOffset
+    let events = oneDay ? chart.events : [], livePrice = chart.livePrice
+    let closesAt = app.pricesStand ? nil : chart.formingClosesAt, botClockOffset = app.botClockOffset
+    let shown = app.selectedTab == .chart
     return LoadingSlot(drawn) { series in
-      CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
+      HeldChart(chart: CandleChart(series: series, times: times, studies: studies, readoutShapes: readoutShapes,
         atr: atr, trades: trades, position: position, events: events, lines: lines,
         livePrice: livePrice, viewport: $viewport, closesAt: closesAt, botClockOffset: botClockOffset,
-        framed: !full, expand: expand, closePane: { lines.remove($0) })
+        framed: !full, expand: expand, closePane: { lines.remove($0) }), shown: shown)
         // Its panes have a fixed height: past this size the scale's tags and legends would
         // cover each other and the candles.
         .dynamicTypeSize(...CandleChart.largestText)
@@ -366,9 +374,11 @@ struct ChartTab: View {
     let takes: Bool
   }
 
-  /// Changes whenever another symbol, range or interval beyond one day is chosen.
+  /// Changes whenever another symbol, range or interval beyond one day, or another recorded day the
+  /// range ends on, is chosen.
   private var rangeKey: RangeKey {
-    RangeKey(url: app.connection.url, symbol: chart.symbol, range: chart.range, timeframe: chart.timeframe)
+    RangeKey(
+      url: app.connection.url, symbol: chart.symbol, range: chart.range, timeframe: chart.timeframe, pastDay: chart.pastDay)
   }
 
   private struct RangeKey: Hashable {
@@ -376,6 +386,7 @@ struct ChartTab: View {
     let symbol: String?
     let range: ChartRange
     let timeframe: Timeframe
+    let pastDay: WireDate?
   }
 
   /// Read the candles of a range beyond one day; while they are intraday (five sessions), read
@@ -384,7 +395,7 @@ struct ChartTab: View {
     guard chart.range != .oneDay, let url = app.connection.url else { return }
     repeat {
       await chart.loadRange(url)
-      guard chart.timeframe.isIntraday else { return }
+      guard chart.pastDay == nil, chart.timeframe.isIntraday else { return }
       try? await Task.sleep(for: .seconds(ChartModel.rangeReloadSeconds))
     } while !Task.isCancelled
   }
@@ -421,18 +432,25 @@ private struct DayBar: View {
 
   var body: some View {
     // One row while it fits; at the largest text sizes the badge takes a line of its own
-    // under the symbol and its quote, so the price never breaks inside its number.
+    // under the symbol and its quote, so the price never breaks inside its number. Where only the
+    // change's period is too long for the row ("desde el 1 dic 2025"), it moves beside "● Live" and
+    // the day's figures stay.
     ViewThatFits(in: .horizontal) {
-      HStack(alignment: .center, spacing: Tokens.Space.s) {
-        heading
-        Spacer(minLength: 0)
-        if !typeSize.stacksRows, !symbolless { dayStats }
-        badge
-      }
+      row(periodUnder: false)
+      row(periodUnder: true)
       VStack(alignment: .leading, spacing: Tokens.Space.s) {
-        heading
+        heading(periodUnder: false)
         badge
       }
+    }
+  }
+
+  private func row(periodUnder: Bool) -> some View {
+    HStack(alignment: .center, spacing: Tokens.Space.s) {
+      heading(periodUnder: periodUnder)
+      Spacer(minLength: 0)
+      if !typeSize.stacksRows, !symbolless { dayStats }
+      badge
     }
   }
 
@@ -443,18 +461,18 @@ private struct DayBar: View {
   /// The symbol over its quote, and "● Live" on today while the link is up; the day alone on a
   /// day without symbols.
   @ViewBuilder
-  private var heading: some View {
+  private func heading(periodUnder: Bool) -> some View {
     if symbolless, let day = chart.selectedDay {
       Text(verbatim: DayText.day(day.noonInNewYork))
         .font(Tokens.Typography.metric)
         .foregroundStyle(Palette.textPrimary)
         .fixedSize(horizontal: false, vertical: true)
     } else {
-      symbolHeading
+      symbolHeading(periodUnder: periodUnder)
     }
   }
 
-  private var symbolHeading: some View {
+  private func symbolHeading(periodUnder: Bool) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       RowStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
         // While the day loads every piece stands as skeleton in its own size (sample values
@@ -464,13 +482,25 @@ private struct DayBar: View {
           .foregroundStyle(Palette.textPrimary)
           .fixedSize()
           .skeleton(chart.symbol == nil, .value)
-        ChartQuote(chart: chart, figure: Tokens.Typography.figure)
+        ChartQuote(chart: chart, figure: Tokens.Typography.figure, saysPeriod: !periodUnder)
       }
       // Never "Live" while the link to the bot is down: the price then stands still, and the
-      // header's connection state says why.
-      if chart.isToday, readContext?.connectionDown != true {
-        // It keeps its place while no candle is drawn: nothing on screen is live then.
-        if chart.drawnCandles == nil { ChartLiveMark(chart: chart).hidden() } else { ChartLiveMark(chart: chart) }
+      // header's connection state says why; nor while the bot is stopped, silent or has no status,
+      // with or without a position open.
+      let saysLive = chart.isToday && readContext?.connectionDown != true && !app.pricesStand
+      if saysLive || periodUnder {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+          // It keeps its place while no candle is drawn or the price stands still, so the chart under
+          // the bar never moves: nothing on screen is live then.
+          if saysLive {
+            if chart.drawnCandles == nil || !chart.followsLive {
+              ChartLiveMark(chart: chart).hidden()
+            } else {
+              ChartLiveMark(chart: chart)
+            }
+          }
+          if periodUnder { ChartQuotePeriod(chart: chart) }
+        }
       }
     }
   }
@@ -829,12 +859,13 @@ private struct DayTrades: View {
 
   /// The open position: when it filled, what was bought and its stop in the stop's state colour.
   private func openRow(_ position: Position) -> some View {
-    let state = position.stop.state
+    let state = app.status?.coverState(position) ?? position.stop.state
     var line = AttributedString(String(localized: ChartText.bought(position.quantity.text,
       Money.price(position.entryPrice.value))))
     line.swiftUI.foregroundColor = Palette.textSecondary
     var stop = AttributedString(Format.separator + String(localized: L10n.Activity.stopDetail(
-      position.stop.price.map { Money.price($0.value) } ?? Format.missing, Board.stopStateTitle(state))))
+      position.stop.price.map { Money.price($0.value) } ?? Format.missing,
+      app.status?.coverTitle(position) ?? Board.stopStateTitle(state))))
     stop.swiftUI.foregroundColor = state.tone.text
     return row(time: (position.entry.filledAt ?? position.openedAt).date, what: line + stop) {
       Text(ChartText.openResult)

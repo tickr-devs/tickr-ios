@@ -55,6 +55,7 @@ import TickrKit
     let next = desk.close(of: "NEXT", sending: nil, sold)
     #expect(next.symbol == symbol && next.phase == .done)
     #expect(try desk.closeAllRests(sending: nil, response("running")), "Close all may have just moved under the finger")
+    #expect(desk.closeAllRest(sending: nil, sold) == .waits(symbol))
     #expect(desk.close(of: "NEXT", sending: nil, open).symbol == "NEXT", "still open: not sold")
   }
 
@@ -82,6 +83,7 @@ import TickrKit
     let close = OperatorCommand.flattenSymbol(position.symbol)
     #expect(two.status?.positions.count == 2 && !desk.closeAllRests(sending: nil, two))
     #expect(desk.closeAllRests(sending: close, two))
+    #expect(desk.closeAllRest(sending: close, two) == .waits(position.symbol))
     let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
       .appendingPathComponent("../../../../tests/api/fixtures/command-accepted-v1.json").standardizedFileURL
     let accepted = try JSONDecoder().decode(CommandAcceptedV1.self, from: Data(contentsOf: url))
@@ -103,6 +105,28 @@ import TickrKit
     })
     #expect(desk.note(.command(close)) != nil)
     #expect(desk.closeAllRests(sending: nil, two), "the screen settles first")
+  }
+
+  @Test("With one position Close all stands only where the position's own close card cannot sell it")
+  func closeAllStandsWithTwo() throws {
+    let desk = CommandDesk()
+    func open(_ count: Int, step: String? = nil) throws -> StatusResponseV1 {
+      try response("running") { status in
+        let first = (status["positions"] as? [[String: Any]])?.first ?? [:]
+        status["positions"] = [first, first.merging(["symbol": "NEXT"]) { $1 }].prefix(count).map { $0 }
+        if let step {
+          status["closes"] = [["symbol": first["symbol"] ?? "", "step": step, "sold_quantity": "0", "since": NSNull()]]
+        }
+      }
+    }
+    #expect(try desk.closeAllStands(sending: nil, open(2), soldElsewhere: false))
+    #expect(try !desk.closeAllStands(sending: nil, open(1), soldElsewhere: false))
+    #expect(try !desk.closeAllStands(sending: nil, open(1, step: "selling"), soldElsewhere: false))
+    #expect(try desk.closeAllStands(sending: nil, open(1, step: "refused"), soldElsewhere: false), "a stuck close")
+    #expect(try desk.closeAllStands(sending: nil, open(1), soldElsewhere: true), "the hand-sale answer stands there")
+    #expect(try desk.closeAllStands(sending: .emergency, open(1), soldElsewhere: false), "its own press keeps it")
+    desk.finish(.command(.flattenSymbol("SOLD")))
+    #expect(try desk.closeAllStands(sending: nil, open(1), soldElsewhere: false), "nothing moves while SOLD shows done")
   }
 
   @Test("What went wrong stays under its card until the next press")
@@ -151,6 +175,20 @@ import TickrKit
     #expect(desk.note(pause) == nil && desk.note(stop) == "stop")
     desk.read(try response("stopped"))
     #expect(desk.note(stop) == nil)
+  }
+
+  @Test("A Resume that failed keeps its note while the bot's own stop after refused stops is on")
+  func resumeNoteWhileStopsAreRefused() throws {
+    let desk = CommandDesk()
+    let resume = CommandPress.command(.entryStop(on: false))
+    desk.failed(resume, "resume")
+    desk.read(try response("running") { status in
+      status["entry_stop"] = false
+      status["fences"] = [["kind": "stops-refused", "since": "2026-11-16T15:00:00.123Z", "text": "held"]]
+    })
+    #expect(desk.note(resume) == "resume")
+    desk.read(try response("running") { $0["fences"] = [Any]() })
+    #expect(desk.note(resume) == nil)
   }
 
   @Test("While the owner is asked the card says so, not that it waits for the bot")
@@ -203,5 +241,33 @@ import TickrKit
     let away = CommandDesk()
     #expect(away.queued(close, record, maxAge: nil, shown: sold))
     #expect(!away.tells(record.commandId), "no close card on screen: a notice says it")
+  }
+
+  @Test("An outcome no card tells is said once, by whichever model reads it; another bot's is never said")
+  func outcomesAreSaidOnce() throws {
+    let (id, bot) = ("c-1", URL(filePath: "/bot"))
+    func status(_ kind: String, _ outcome: String) throws -> StatusV1? {
+      try response("running") {
+        $0["recent_commands"] = [["command_id": id, "kind": kind, "requested_at": "2026-11-16T15:00:01.000Z",
+          "processed_at": "2026-11-16T15:00:02.000Z", "outcome": outcome, "cause": NSNull(),
+          "cause_codes": [Any]()] as [String: Any]]
+      }.status
+    }
+    let desk = CommandDesk()
+    desk.use(bot)
+    let paused = try status("entry-stop-on", "done")
+    #expect(desk.outcomes(in: paused).isEmpty, "sent elsewhere")
+    desk.awaits(id, .entryStop(on: true), title: "Pause")
+    #expect(desk.outcomes(in: nil).isEmpty)
+    desk.use(bot)
+    #expect(desk.outcomes(in: paused).map(\.title) == ["Pause"], "the other layout joined the same bot")
+    #expect(desk.outcomes(in: paused).isEmpty)
+    desk.awaits(id, .stopBot, title: "Stop")
+    #expect(try desk.outcomes(in: status("stop-bot", "done")).isEmpty, "the bot only took it")
+    desk.awaits(id, .stopBot, title: "Stop")
+    #expect(try desk.outcomes(in: status("stop-bot", "refused")).map(\.title) == ["Stop"])
+    desk.awaits(id, .entryStop(on: true), title: "Pause")
+    desk.use(URL(filePath: "/other"))
+    #expect(desk.outcomes(in: paused).isEmpty)
   }
 }

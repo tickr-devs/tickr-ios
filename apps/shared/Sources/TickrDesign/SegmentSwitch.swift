@@ -17,10 +17,10 @@ import SwiftUI
 /// at once. On iOS each segment answers taps over `Size.touchTarget`. The chosen segment carries
 /// VoiceOver's selected trait; name the group with `.accessibilityLabel` on the switch.
 ///
-/// `init(options:shown:)` draws a choice made elsewhere and only shown here (the iPhone Settings'
-/// Sandbox | Production, which only the Mac's config and the owner's authorization change): the
-/// same look, nothing to tap. A `locked` option carries a lock before its title and a dashed edge
-/// in `textQuaternary`, as the board draws "Production · locked".
+/// `init(options:shown:)` draws a choice made elsewhere and only shown here (the trading mode card's
+/// paper | live in both apps' Settings): the same look, and no segment picks anything. A `locked`
+/// option carries a lock before its title and a dashed edge in `textQuaternary`; with `onLocked` it
+/// is a button that says why it is locked.
 public struct SegmentSwitch<Value: Hashable>: View {
   /// One segment: its value, its title and an optional glyph before the title.
   public struct Option {
@@ -29,11 +29,16 @@ public struct SegmentSwitch<Value: Hashable>: View {
     let glyph: DesignGlyph?
     /// Cannot be picked here: a lock before the title and a dashed edge.
     let locked: Bool
+    /// A dot in this tone before the title (the trading modes); none while locked.
+    let dot: Tone?
 
-    public init(_ value: Value, title: Text, glyph: DesignGlyph? = nil, locked: Bool = false) {
+    public init(
+      _ value: Value, title: Text, glyph: DesignGlyph? = nil, locked: Bool = false, dot: Tone? = nil
+    ) {
       self.value = value
       self.title = title
       self.glyph = glyph
+      self.dot = dot
       self.locked = locked
     }
   }
@@ -45,8 +50,11 @@ public struct SegmentSwitch<Value: Hashable>: View {
   let wraps: Bool
   /// Accessibility identifier of each segment (UI tests find them by it).
   let identifier: String?
-  /// Shows a choice made elsewhere: no segment can be tapped.
+  /// Shows a choice made elsewhere: no segment picks a value, and only a locked one with `onLocked`
+  /// answers a press.
   var readOnly = false
+  /// What a press on a locked segment opens (why it is locked); nil leaves it without a press.
+  var onLocked: (() -> Void)?
   /// The one thumb, moved from segment to segment.
   @Namespace private var thumb
   @Environment(\.colorScheme) private var scheme
@@ -63,9 +71,11 @@ public struct SegmentSwitch<Value: Hashable>: View {
   }
 
   /// A choice made elsewhere, only shown: `shown` raised (a value of no option raises none).
-  public init(options: [Option], shown: Value) {
+  /// `onLocked`: what a press on a locked segment opens.
+  public init(options: [Option], shown: Value, onLocked: (() -> Void)? = nil) {
     self.init(options: options, selection: .constant(shown))
     readOnly = true
+    self.onLocked = onLocked
   }
 
   public init(
@@ -122,24 +132,29 @@ public struct SegmentSwitch<Value: Hashable>: View {
   @ViewBuilder
   private func segment(_ option: Option, rows: Bool) -> some View {
     let chosen = option.value == selection
-    if readOnly {
+    if readOnly, option.locked, !chosen, let onLocked {
+      press(option, chosen: chosen, rows: rows, action: onLocked)
+    } else if readOnly {
       face(option, chosen: chosen, rows: rows)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(chosen ? [.isSelected] : [])
     } else {
-      Button {
-        selection = option.value
-      } label: {
-        face(option, chosen: chosen, rows: rows)
-          // The tap area reaches over and under the drawn segment, up to a full touch target.
-          .padding(.vertical, SegmentSwitchLook.reach)
-          .contentShape(Rectangle())
-          .padding(.vertical, -SegmentSwitchLook.reach)
-      }
-      .buttonStyle(.plain)
-      .accessibilityAddTraits(chosen ? [.isSelected] : [])
-      .accessibilityIdentifier(identifier ?? "")
+      press(option, chosen: chosen, rows: rows) { selection = option.value }
+        .accessibilityIdentifier(identifier ?? "")
     }
+  }
+
+  /// A segment that answers a press.
+  private func press(_ option: Option, chosen: Bool, rows: Bool, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      face(option, chosen: chosen, rows: rows)
+        // The tap area reaches over and under the drawn segment, up to a full touch target.
+        .padding(.vertical, SegmentSwitchLook.reach)
+        .contentShape(Rectangle())
+        .padding(.vertical, -SegmentSwitchLook.reach)
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(chosen ? [.isSelected] : [])
   }
 
   /// A segment: side by side its title stays on one line; in rows it may wrap between words when
@@ -150,6 +165,9 @@ public struct SegmentSwitch<Value: Hashable>: View {
     return HStack(spacing: SegmentSwitchLook.glyphGap) {
       if locked {
         Image(systemName: SegmentSwitchLook.lockSymbol)
+      } else if let dot = option.dot {
+        Circle().fill(dot.fill).frame(width: Tokens.Size.dotSmall, height: Tokens.Size.dotSmall)
+          .accessibilityHidden(true)
       }
       if let glyph = option.glyph {
         DesignGlyphView(glyph, side: SegmentSwitchLook.glyph)

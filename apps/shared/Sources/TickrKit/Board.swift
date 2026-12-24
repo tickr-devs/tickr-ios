@@ -95,34 +95,6 @@ public enum Board {
     status.positions
   }
 
-  /// One thing that happened, for the event ticker and the journal.
-  public struct Event: Identifiable, Equatable, Sendable {
-    public enum Tone: Equatable, Sendable { case teal, green, blue, amber, violet, red, muted }
-
-    public let id: String
-    public let time: Date
-    public let tag: String
-    public let text: String
-    public let tone: Tone
-
-    /// Public for an event made outside `Board` (a recorded day's trade as the Mac's ticker shows
-    /// it), so a tap on it finds its journal line (`Board.focus`).
-    public init(id: String, time: Date, tag: String, text: String, tone: Tone) {
-      self.id = id
-      self.time = time
-      self.tag = tag
-      self.text = text
-      self.tone = tone
-    }
-
-    /// The tag in plain words for a line of the journal: "Stop set", not the ticker's "STOP SET".
-    public var plainTag: String {
-      let lower = tag.lowercased(with: .current)
-      guard let first = lower.first else { return lower }
-      return String(first).uppercased(with: .current) + lower.dropFirst()
-    }
-  }
-
   /// Event id parts: `trade-<index>-enter`, `trade-<index>-exit`, `position-<symbol>-open`,
   /// `position-<symbol>-stop`, `fence-<kind>` and `command-<id>`. Ids only sort and identify rows.
   static let tradeID = "trade-"
@@ -149,7 +121,8 @@ public enum Board {
       let result = trade.resultUsd.value
       events.append(Event(
         id: "\(tradeID)\(index)\(exitID)", time: trade.closedAt.date,
-        tag: journalReason(trade.exitReason)?.uppercased() ?? String(localized: L10n.journalClosed),
+        tag: ExitReason(rawValue: trade.exitReason).map { String(localized: $0.title).uppercased() }
+          ?? String(localized: L10n.journalClosed),
         text: String(localized: L10n.eventExitAt(trade.symbol, trade.exitPrice.text, signed(trade.resultUsd))),
         tone: exitTone(trade.exitReason, result: result)))
     }
@@ -164,11 +137,12 @@ public enum Board {
         // While the bot sells the position its stop is off on purpose: the event says the close, amber.
         tag: status.isClosing(position.symbol) ? String(localized: CloseStepText.closing) : stopTag(position.stop.state),
         text: "\(position.symbol) \(position.stop.price?.text ?? String(localized: L10n.noPrice))",
-        tone: position.stop.state.isProtected ? .green : status.isClosing(position.symbol) ? .amber : .red))
+        tone: stopTone(position, status)))
     }
     for fence in status.fences {
       events.append(Event(
-        id: "\(fenceID)\(fence.kind)", time: fence.since.date, tag: String(localized: L10n.tagFence),
+        id: "\(fenceID)\(fence.kind)", time: fence.since.date,
+        tag: String(localized: fence.isPause ? L10n.tagPaused : L10n.tagFence),
         text: fenceText(fence, status: status), tone: .amber))
     }
     // The bot keeps its latest commands across days: only today's belong in today's events.
@@ -240,6 +214,12 @@ public enum Board {
     return refusal.time > event.time ? refusal : event
   }
 
+  /// Amber while the bot sells the position or the broker still has to confirm its stop.
+  private static func stopTone(_ position: Position, _ status: StatusV1) -> Event.Tone {
+    if position.stop.state.isProtected { return .green }
+    return status.isClosing(position.symbol) || status.awaitsItsStop(position) ? .amber : .red
+  }
+
   public static func stopTag(_ state: StopState) -> String {
     switch state {
     case .verified: return String(localized: L10n.stopVerified)
@@ -262,9 +242,9 @@ public enum Board {
   }
 
   /// Why a trade closed (`exit_reason`, a protocol value), in the person's language. A reason this
-  /// app does not know is shown as it arrived, never guessed.
+  /// app does not know reads "Other reason", never the bot's code.
   public static func exitReasonTitle(_ raw: String) -> String {
-    guard let reason = ExitReason(rawValue: raw) else { return raw }
+    guard let reason = ExitReason(rawValue: raw) else { return ApiText.otherReason(raw) }
     return String(localized: reason.title)
   }
 
@@ -283,9 +263,11 @@ public enum Board {
     guard let reason = ExitReason(rawValue: raw) else { return .forced }
     switch reason {
     case .stopRejected, .unprotectedTooLong: return .protectionFailure
-    case .streamLost, .sessionFlatten, .operatorFlatten, .operatorInterrupt, .replayFlatten, .orderResolvedByOperator:
+    case .streamLost, .watchedStopBlind, .sessionFlatten, .operatorFlatten, .operatorEmergency, .operatorInterrupt,
+      .shutdown, .replayFlatten, .orderResolvedByOperator, .goneAtBroker:
       return .forced
-    case .stoppedOut, .strategyExit, .operatorExit, .entryNotFilled, .entryNotFilledInTime, .holdElapsed, .closed,
+    case .stoppedOut, .watchedStopBreach, .stopFilledDuringScaleOut, .soldByHand, .strategyExit,
+      .operatorExit, .entryNotFilled, .entryNotFilledInTime, .holdElapsed, .closed,
       .replayStop, .replayStrategyExit, .replayEndOfData:
       return .ordinary
     }
@@ -305,7 +287,7 @@ public enum Board {
   public static func exitLook(_ raw: String) -> ExitLook {
     switch ExitReason(rawValue: raw) {
     case .strategyExit, .replayStrategyExit: .strategy
-    case .stoppedOut, .replayStop: .stoppedOut
+    case .stoppedOut, .watchedStopBreach, .stopFilledDuringScaleOut, .replayStop: .stoppedOut
     case .stopRejected, .unprotectedTooLong: .protectionFailure
     default: .other
     }
@@ -353,9 +335,19 @@ public enum Board {
 /// one map for both, so neither is ever shown as its raw protocol value ("STRATEGY_EXIT").
 enum ExitReason: String {
   case stoppedOut = "stopped-out"
+  /// The price crossed a stop the bot watches itself (outside the regular session).
+  case watchedStopBreach = "watched-stop-breach"
+  /// The bot had no usable quote to watch its own stop with, and sold.
+  case watchedStopBlind = "watched-stop-blind"
+  /// The stop filled while part of the position was being sold; the rest was sold too.
+  case stopFilledDuringScaleOut = "stop-filled-during-scale-out"
   case strategyExit = "strategy-exit"
   case operatorExit = "operator-exit"
   case operatorFlatten = "operator-flatten"
+  /// Close all: the bot's emergency command.
+  case operatorEmergency = "operator-emergency"
+  /// The bot was stopping, and no broker stop would have protected the position after it.
+  case shutdown
   case operatorInterrupt = "operator-interrupt"
   case sessionFlatten = "session-flatten"
   case streamLost = "stream-lost"
@@ -367,6 +359,10 @@ enum ExitReason: String {
   case closed
   /// The operator ended an order no broker read could settle (`tickr resolve-order`).
   case orderResolvedByOperator = "order-resolved-by-operator"
+  /// The operator sold the shares in the broker's app.
+  case soldByHand = "sold-by-hand"
+  /// The operator closed a trade whose shares the broker no longer holds (`tickr close-gone`).
+  case goneAtBroker = "gone-at-broker-closed-by-operator"
   /// A replay's trade (a what-if): its stop was hit.
   case replayStop = "stop"
   /// A replay's trade: the strategy's own exit.
@@ -378,19 +374,21 @@ enum ExitReason: String {
 
   var title: LocalizedStringResource {
     switch self {
-    case .stoppedOut, .replayStop: return L10n.exitStoppedOut
+    case .stoppedOut, .watchedStopBreach, .stopFilledDuringScaleOut, .replayStop: return L10n.exitStoppedOut
     case .strategyExit, .replayStrategyExit: return L10n.exitStrategy
     case .operatorExit: return L10n.exitOperator
-    case .operatorFlatten: return L10n.exitOperatorFlatten
+    case .operatorFlatten, .operatorEmergency: return L10n.exitOperatorFlatten
+    case .shutdown: return L10n.exitShutdown
     case .operatorInterrupt: return L10n.exitInterrupted
     case .sessionFlatten, .replayFlatten: return L10n.exitSessionEnd
-    case .streamLost: return L10n.exitStreamLost
+    case .streamLost, .watchedStopBlind: return L10n.exitStreamLost
     case .stopRejected: return L10n.exitStopRejected
     case .unprotectedTooLong: return L10n.exitUnprotected
     case .entryNotFilled, .entryNotFilledInTime: return L10n.exitEntryNotFilled
     case .holdElapsed: return L10n.exitHoldElapsed
     case .closed: return L10n.exitClosed
-    case .orderResolvedByOperator: return L10n.exitOrderResolved
+    case .orderResolvedByOperator, .goneAtBroker: return L10n.exitOrderResolved
+    case .soldByHand: return L10n.exitSoldByHand
     case .replayEndOfData: return L10n.exitEndOfData
     }
   }

@@ -92,18 +92,21 @@ final class ChartModel {
   /// Why the read for a range beyond one day brought no candles, when the bot said.
   var rangeCause: String? { rangeChart?.causeText }
 
-  /// Reads the candles of `symbol` in `interval` over `range` (GET /chart). A cancelled read
-  /// changes nothing; a refusal (503 while market data is off) shows its cause.
-  func loadRange(endpoint: APIClient.Endpoint, symbol: String, interval: Timeframe, range: ChartRange) async {
+  /// Reads the candles of `symbol` in `interval` over `range` (GET /chart), ending on the recorded
+  /// day `through` (nil: today). A cancelled read changes nothing; a refusal (503 while market data
+  /// is off) shows its cause.
+  func loadRange(
+    endpoint: APIClient.Endpoint, symbol: String, interval: Timeframe, range: ChartRange, through day: WireDate? = nil
+  ) async {
     let client = Container.shared.apiClient(endpoint)
     loading = true
     defer { loading = false }
     do {
-      let fresh = try await client.chart(symbol: symbol, interval: interval, range: range)
+      let fresh = try await client.chart(symbol: symbol, interval: interval, range: range, through: day)
       // The warm-up only shapes the lines' first values: without it the chart still shows.
       var warmup: ChartV1?
       if let longer = range.warmup(for: interval) {
-        warmup = try? await client.chart(symbol: symbol, interval: interval, range: longer)
+        warmup = try? await client.chart(symbol: symbol, interval: interval, range: longer, through: day)
       }
       guard !Task.isCancelled else { return }
       // Older pages read while scrolling back stay under the fresh newest page.

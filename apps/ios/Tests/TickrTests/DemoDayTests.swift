@@ -289,12 +289,32 @@ struct ChartReadStub: APITransport {
   }
 }
 
+/// Answers the status, the settings and the quotes with the contract's fixtures, all of one moment.
+struct LiveBidStub: APITransport {
+  /// The bid of `ABCD` in the quotes fixture, in dollars.
+  static let bid = 12.5
+  static let fixtures = ["status": "status-response-v1.json", "settings": "settings-v1.json",
+    "quotes": "quotes-response-v1.json"]
+
+  func response(to request: URLRequest) async throws -> (Data, URLResponse) {
+    let url = try #require(request.url)
+    let fixture = Self.fixtures[url.lastPathComponent]
+    let body = try fixture.map { try Data(contentsOf: fixturesDir.appending(path: $0)) } ?? Data()
+    let status = fixture == nil ? ChartAnswers.unavailable : ChartAnswers.okStatus
+    let response = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1",
+      headerFields: ["Content-Type": "application/json"]))
+    return (body, response)
+  }
+}
+
 /// The Chart tab's period row: a period reads its own range and interval, a change drops what
 /// was read for the period before, and the minutes chosen last stay for the minutes chip.
 @MainActor
 @Suite(.container, .serialized) struct ChartPeriodChoiceTests {
   static let address = URL(string: "http://chart.test")!
   static let symbol = "ABCD"
+  /// A last close, in dollars.
+  static let close = 10.5
   let answers = ChartAnswers()
 
   init() {
@@ -355,6 +375,45 @@ struct ChartReadStub: APITransport {
     try answer(ChartAnswers.okStatus, "bars-v1.json")
     await chart.show(symbol: Self.symbol, from: Self.address)
     #expect(chart.series != nil && chart.barsFailure == nil)
+  }
+
+  @Test("A price follows the market on today's day chart only, while the bot has no live bid")
+  func liveOnlyWithAMovingPrice() {
+    let chart = ChartModel()
+    chart.symbol = Self.symbol
+    chart.selectedDay = Container.shared.appModel().today
+    #expect(chart.followsLive)
+    chart.choose(period: .week)
+    #expect(!chart.followsLive, "a standing price was called live")
+    #expect(chart.headerPrice(close: Self.close) == Self.close)
+    chart.choose(period: .minutes(.m1))
+    #expect(chart.followsLive)
+    chart.selectedDay = nil
+    #expect(!chart.followsLive)
+  }
+
+  @Test("With a live bid the price stands at it and follows the market on every period of today")
+  func liveBidOnEveryPeriod() async throws {
+    let noted = try WireTime("2026-11-16T15:00:02.123Z").date
+    Container.shared.now.register { { noted } }
+    Container.shared.apiClient.register { endpoint in
+      APIClient(baseURL: endpoint.baseURL, token: endpoint.token, transport: LiveBidStub())
+    }
+    let app = AppModel()
+    app.connection = Connection(address: Self.address)
+    Container.shared.appModel.register { app }
+    await app.refresh()
+    await app.refreshQuotes()
+    let chart = ChartModel()
+    chart.symbol = Self.symbol
+    chart.selectedDay = app.today
+    for period in [ChartPeriod.day, .week, .month] {
+      chart.choose(period: period)
+      #expect(chart.livePrice == LiveBidStub.bid && chart.headerPrice(close: Self.close) == LiveBidStub.bid)
+      #expect(chart.followsLive)
+    }
+    chart.selectedDay = nil
+    #expect(chart.livePrice == nil && chart.headerPrice(close: Self.close) == Self.close)
   }
 
   @Test("The minutes chosen last stay through the longer periods")
@@ -486,6 +545,27 @@ struct ChartReadStub: APITransport {
     let shown = try #require(chart.rangeChart)
     #expect(shown.bars.count == Self.newestStarts.count, "an outdated older page joined")
     #expect(shown.nextBefore == (try WireDate(Self.movedNext)))
+  }
+
+  @Test("A recorded day's range is the page that ends on it, and the latest one goes with today")
+  func rangeOfARecordedDay() async throws {
+    let chart = await weekly()
+    chart.selectedDay = try WireDate("2025-01-05")
+    #expect(chart.rangeChart == nil && chart.series == nil, "today's range stood under a recorded day")
+    answerOlder()
+    await chart.loadRange(Self.address)
+    #expect(chart.rangeChart?.bars.count == Self.olderStarts.count)
+    #expect(chart.series != nil)
+  }
+
+  @Test("A range read before the days are known stays when the chosen day turns out to be today")
+  func rangeStaysWhenTheDayIsToday() async {
+    let chart = await weekly()
+    let read = chart.rangeChart
+    #expect(chart.selectedDay == nil && read != nil)
+    chart.selectedDay = Container.shared.appModel().today
+    #expect(chart.selectedDay != nil && chart.rangeChart == read, "nothing reads it again: the chart stayed empty")
+    #expect(chart.series != nil)
   }
 
   @Test("Choosing the minutes of one day drops the paging")
