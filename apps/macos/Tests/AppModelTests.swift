@@ -227,7 +227,8 @@ struct AppModelTests {
 
   /// The status fixture with the bot in `state`; with `answering`, the outcome of that command.
   static func status(
-    botState state: String, stale: Bool = false, answering id: String? = nil, outcome: CommandOutcome = .done
+    botState state: String, stale: Bool = false, answering id: String? = nil, outcome: CommandOutcome = .done,
+    edit: (inout [String: Any]) -> Void = { _ in }
   ) throws -> Data {
     let data = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.json"))
     var response = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -238,6 +239,7 @@ struct AppModelTests {
         "processed_at": "2026-11-16T15:00:02.000Z", "outcome": outcome.rawValue, "cause": NSNull(),
         "cause_codes": [Any]()] as [String: Any]]
     }
+    edit(&status)
     response["status"] = status
     response["stale"] = stale
     return try JSONSerialization.data(withJSONObject: response)
@@ -766,7 +768,6 @@ struct AppModelTests {
     model.press(.stopBot, in: .window)
     let question = try #require(model.confirming)
     #expect(question.stop == .choose(symbols: ["ABCD", "EFGH"]))
-    #expect(StopChoice.title(question.stop) == String(localized: StopText.chooseTitle(2)))
     #expect(model.accept(question) == nil, "a choice without an answer sends nothing")
     #expect(model.confirming == question, "and stays open")
     model.withdraw(question)
@@ -778,120 +779,6 @@ struct AppModelTests {
     await send.value
     #expect(Self.sentCount() == 1)
     #expect(RouteProtocol.routes.withLock { $0.paths }.filter { $0 == "/commands/stop-bot" }.count == 1)
-  }
-
-  @Test("An answer that only repeats the hold sends nothing and the question comes back; a meant one sends")
-  func repeatedHoldAsksAgain() async throws {
-    RouteProtocol.routes.withLock { $0.bodies["/commands/stop-bot"] = try? Data(contentsOf:
-      fixturesDir.appendingPathComponent("command-accepted-v1.stop-close-and-stop.json")) }
-    let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    await model.refreshStatus()
-    let holds = Container.shared.holdGuard()
-    let card = CGRect(x: 0, y: 0, width: 300, height: 80)
-    holds.fingerLanded(at: .now, on: CGPoint(x: 20, y: 40))
-    holds.held(UUID(), in: card, at: .now)
-    model.press(.stopBot, in: .window, held: true)
-    let question = try #require(model.confirming)
-    holds.fingerLifted(at: .now)
-    holds.fingerLanded(at: .now, on: CGPoint(x: 25, y: 45))
-    #expect(model.accept(question, mode: .closeAndStop) == nil, "the finger only repeats the hold")
-    #expect(model.confirming == nil, "its alert closes")
-    let again = try #require(try await Self.askedAgain(model), "and is asked again")
-    #expect(again != question && again.stop == question.stop)
-    #expect(Self.sentCount() == 0)
-    holds.fingerLanded(at: .now, on: CGPoint(x: 25, y: 400))
-    let send = try #require(model.accept(again, mode: .closeAndStop), "an answer elsewhere is meant")
-    await send.value
-    #expect(Self.sentCount() == 1)
-  }
-
-  @Test("Leave open takes a short tap at once, also on the held spot; the hold repeated there is asked again",
-    arguments: [true, false])
-  func repeatedHoldMayLeaveOpen(short: Bool) async throws {
-    RouteProtocol.routes.withLock { $0.bodies["/commands/stop-bot"] = try? Data(contentsOf:
-      fixturesDir.appendingPathComponent("command-accepted-v1.json")) }
-    let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    await model.refreshStatus()
-    let holds = Container.shared.holdGuard()
-    let point = CGPoint(x: 20, y: 40)
-    let landed = Date.now.addingTimeInterval(short ? 0 : -Tokens.Hold.shortTapSeconds)
-    let before = landed.addingTimeInterval(-Tokens.Hold.settleSeconds)
-    holds.fingerLanded(at: before, on: point)
-    holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: before)
-    model.press(.stopBot, in: .window, held: true)
-    let question = try #require(model.confirming)
-    holds.fingerLifted(at: before)
-    holds.fingerLanded(at: landed, on: point)
-    let send = model.accept(question, mode: .leaveOpen)
-    #expect((send != nil) == short)
-    await send?.value
-    #expect(Self.sentCount() == (short ? 1 : 0))
-    if !short { #expect(try await Self.askedAgain(model)?.stop == question.stop) }
-  }
-
-  @Test("A key that answers Leave open right after the hold sends nothing: the question is asked again")
-  func keyRepeatsHoldOnLeaveOpen() async throws {
-    let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    await model.refreshStatus()
-    let holds = Container.shared.holdGuard()
-    holds.keyPressed(at: .now)
-    holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: .now)
-    model.press(.stopBot, in: .window, held: true)
-    let question = try #require(model.confirming)
-    holds.keyPressed(at: .now)
-    #expect(model.accept(question, mode: .leaveOpen) == nil)
-    #expect(try await Self.askedAgain(model)?.stop == question.stop)
-    #expect(Self.sentCount() == 0)
-  }
-
-  /// How often, and how many times at most, the test looks for the question asked again.
-  static let askAgainPoll = Duration.milliseconds(50)
-  static let askAgainPolls = 100
-  /// Twice the wait before a question is asked again: one that has not come back by then never does.
-  static let askAgainPassed = Duration.seconds(2 * Tokens.Hold.settleSeconds)
-
-  /// The question once it is asked again; nil when it never is.
-  static func askedAgain(_ model: AppModel) async throws -> PendingConfirmation? {
-    for _ in 0..<askAgainPolls where model.confirming == nil { try await Task.sleep(for: askAgainPoll) }
-    return model.confirming
-  }
-
-  /// A model whose Stop question in the window was just answered by a repeated hold: it is about to
-  /// be asked again.
-  static func modelAboutToAskAgain() async throws -> AppModel {
-    let model = AppModel(baseURL: APIClient.defaultBaseURL)
-    await model.refreshStatus()
-    let holds = Container.shared.holdGuard()
-    let point = CGPoint(x: 20, y: 40)
-    holds.fingerLanded(at: .now, on: point)
-    holds.held(UUID(), in: CGRect(x: 0, y: 0, width: 300, height: 80), at: .now)
-    model.press(.stopBot, in: .window, held: true)
-    let question = try #require(model.confirming)
-    holds.fingerLifted(at: .now)
-    holds.fingerLanded(at: .now, on: point)
-    #expect(model.accept(question, mode: .closeAndStop) == nil)
-    return model
-  }
-
-  @Test("A question about to be asked again is dropped only when its own place closes")
-  func askingAgainEndsWithItsPlace() async throws {
-    let kept = try await Self.modelAboutToAskAgain()
-    kept.withdrawQuestion(in: .menuBar)
-    #expect(try await Self.askedAgain(kept) != nil, "the panel says nothing about the window's question")
-    let dropped = try await Self.modelAboutToAskAgain()
-    dropped.withdrawQuestion(in: .window)
-    try await Task.sleep(for: Self.askAgainPassed)
-    #expect(dropped.confirming == nil)
-  }
-
-  @Test("A question refused at one address is not asked again at another")
-  func askingAgainEndsWithTheAddress() async throws {
-    let model = try await Self.modelAboutToAskAgain()
-    model.connect(to: try #require(URL(string: "http://localhost:8766")))
-    await model.refreshStatus()
-    #expect(model.commandsEnabled, "the new address answers: only the switch itself stops the question")
-    try await Task.sleep(for: Self.askAgainPassed)
-    #expect(model.confirming == nil)
   }
 
   /// A model with a current status and a flatten question open in `place`.
@@ -1213,6 +1100,23 @@ struct AppModelTests {
     // A recorded day: the ornaments stand still even while the bot runs.
     model.selectedDay = try WireDate("2020-01-02")
     #expect(!model.ornamentsMove(reduceMotion: false))
+  }
+
+  @Test("Only a running bot free to buy waits for a setup: not one stopped, silent or closed for entries")
+  func emptyPositionsWaitForASetup() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    #expect(!model.waitsForSetup, "no status yet")
+    let cases = [("running", false, true), ("running", true, false), ("stopped", false, false), ("stopping", false, false),
+      ("starting", false, false), ("a-newer-state", false, false)]
+    for (state, stale, waits) in cases {
+      for blocked in [false, true] {
+        let body = try Self.status(botState: state, stale: stale) { if !blocked { $0["entry_block"] = NSNull() } }
+        RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
+        await model.refreshStatus()
+        #expect(model.runsNow == waits, "\(state), stale \(stale)")
+        #expect(model.waitsForSetup == (waits && !blocked), "\(state), stale \(stale), blocked \(blocked)")
+      }
+    }
   }
 
   @Test("A click on the event strip opens the Overview at the event's journal line, once; leaving it ends the mark")

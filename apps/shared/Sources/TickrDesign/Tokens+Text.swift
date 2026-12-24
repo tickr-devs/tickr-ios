@@ -8,6 +8,8 @@ extension Tokens.Typography {
   public static let headline = Font.headline
   /// A title beside a figure in mono (a symbol's price line).
   public static let headlineMono = Font.headline.monospaced()
+  /// A day result of five digits and more inside its ring.
+  public static let headlineMonoBold = Font.headline.monospaced().bold()
   /// Secondary lines under a title, explanations in a card.
   public static let subheadline = Font.subheadline
   /// A notice's title, an emphasised secondary line.

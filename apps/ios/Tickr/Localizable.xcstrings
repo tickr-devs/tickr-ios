@@ -654,13 +654,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activity"
+            "value" : "Events"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actividad"
+            "value" : "Eventos"
           }
         }
       }
@@ -2868,6 +2868,23 @@
         }
       }
     },
+    "chart.decisions.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decisions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decisiones"
+          }
+        }
+      }
+    },
     "chart.decisions.entryStop" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3464,6 +3481,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VWAP"
+          }
+        }
+      }
+    },
+    "chart.indicator.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough bars for this period"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay velas suficientes para este período"
           }
         }
       }
@@ -4777,6 +4811,23 @@
         }
       }
     },
+    "control.stateBlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot · %@ · entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot · %@ · entradas bloqueadas"
+          }
+        }
+      }
+    },
     "control.statePaused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5600,67 +5651,6 @@
         }
       }
     },
-    "home.slotsFree" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %#@a2@"
-          },
-          "substitutions" : {
-            "a2" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg slot free"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg slots free"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld de %#@a2@"
-          },
-          "substitutions" : {
-            "a2" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg espacio libre"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg espacios libres"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "home.stopPending" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5792,7 +5782,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activo"
+            "value" : "Activa"
           }
         }
       }
@@ -6174,7 +6164,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "en"
+            "value" : "faltan"
           }
         }
       }
@@ -6627,23 +6617,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Factor de beneficio"
-          }
-        }
-      }
-    },
-    "lab.replayR" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ R"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ R"
           }
         }
       }
@@ -7811,13 +7784,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg slot"
+                      "value" : "%arg slot used"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg slots"
+                      "value" : "%arg slots used"
                     }
                   }
                 }
@@ -7839,13 +7812,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg cupo"
+                      "value" : "%arg cupo ocupado"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg cupos"
+                      "value" : "%arg cupos ocupados"
                     }
                   }
                 }
@@ -8320,13 +8293,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close all"
+            "value" : "Bot sells everything"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar todo"
+            "value" : "El bot vende todo"
           }
         }
       }
@@ -8989,7 +8962,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No válido"
+            "value" : "No válida"
           }
         }
       }
@@ -9040,7 +9013,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Válido"
+            "value" : "Válida"
           }
         }
       }
@@ -9590,23 +9563,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "premercado"
-          }
-        }
-      }
-    },
-    "settings.productionGateBacklog" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live trading gate · backlog"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puerta de trading real · pendiente"
           }
         }
       }
