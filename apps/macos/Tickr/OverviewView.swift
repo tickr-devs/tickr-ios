@@ -543,12 +543,13 @@ private struct LiveFlowCard: View {
       }
     } content: {
       // The screeners' chips scrolling across the top, then the stages (mockup Main: no separate
-      // latest-event line, the journal has every event). A picked day still being read shows a
-      // skeleton in their place, never "nothing recorded yet".
+      // latest-event line, the journal has every event). A day still being read, today's too, shows
+      // a skeleton in their place, never "nothing recorded yet".
       let stale = model.flowStale
       Group {
-        if model.dayPending || model.flowPending {
-          Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
+        if model.dayPending || model.flowAwaited {
+          // As tall as the chips: they come in without moving the buttons below the card.
+          Skeleton(L10n.Common.loading) { FlowChipsOutline() }
         } else {
           if let chips = model.flow?.chips, !chips.isEmpty {
             FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
