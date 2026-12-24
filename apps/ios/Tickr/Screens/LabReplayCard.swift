@@ -273,7 +273,7 @@ struct LabReplayCard: View {
         }
       }
     } else if let failure = lab.replayFailure {
-      ReadFailureNote(L10n.Lab.replayFailed, detail: failure)
+      ReadFailureNote(L10n.Lab.replayFailed, detail: failure, standsAlone: true)
     } else if url != nil {
       Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.lines) }
     }

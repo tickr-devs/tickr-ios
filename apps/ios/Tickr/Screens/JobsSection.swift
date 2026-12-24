@@ -32,7 +32,7 @@ struct JobsSection: View {
           }
         }
       } else if let error = model.jobsError {
-        ReadFailureNote(L10n.ReadFailed.jobs, detail: error)
+        ReadFailureNote(L10n.ReadFailed.jobs, detail: error, standsAlone: true)
       } else {
         Text(verbatim: Format.missing).foregroundStyle(Palette.textTertiary)
       }
