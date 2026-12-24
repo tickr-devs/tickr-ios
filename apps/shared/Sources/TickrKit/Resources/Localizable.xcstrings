@@ -14932,6 +14932,23 @@
         }
       }
     },
+    "kit.list.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in all"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en total"
+          }
+        }
+      }
+    },
     "kit.list.allLatestFirst" : {
       "extractionState" : "manual",
       "localizations" : {

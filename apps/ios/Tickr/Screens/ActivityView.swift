@@ -217,7 +217,7 @@ struct ActivityView: View {
               L10n.Activity.noTradesThatDayBody))
         }
       case .skipped:
-        NotTaken(groups: activity.skipped, failure: activity.skippedFailure)
+        NotTaken(groups: activity.skipped, failure: activity.skippedFailure, resting: restingDay)
       case .journal:
         if let read = activity.journalDay == skippedKey.day ? activity.journal : nil {
           let lines = Board.withResults(read, Board.sales(today: status?.tradesToday, recorded: activity.day?.trades))
@@ -681,6 +681,8 @@ private struct NotTaken: View {
   @Environment(AppModel.self) private var model
   let groups: [SkippedGroup]?
   let failure: String?
+  /// The last session listed in place of a closed day's status; nil for the status's or a picked day.
+  let resting: WireDate?
   /// Rows a new read brought while the list was on screen: each flashes once.
   @State private var arrived: Set<String> = []
   /// Cards open on their what-if.
@@ -713,7 +715,7 @@ private struct NotTaken: View {
         // A card of its own, as every row of the pane; none on a day without a refusal.
         let signals = groups.flatMap(\.signals)
         if signals.contains(where: { $0.admission == .refused }) {
-          RefusedTally(signals) { model.showRefusals() }
+          RefusedTally(signals) { model.showRefusals(resting: resting) }
             .padding(.horizontal, Tokens.Space.m)
             .tickrCard()
             .rise(step: ActivityView.Order.list.rawValue)
@@ -990,10 +992,22 @@ struct AfterLine: View {
 
 /// A refusal in words: the rule's title, then whose rule it is and its value beside its limit.
 /// A cause this app has no words for reads "Other reason", never the bot's code or its text.
-private struct CauseText: View {
+struct CauseText: View {
+  /// The refusal's own value that names its end: a sentence with it says the end already.
+  static let endParam = "until"
+
   let cause: RefusalCause
 
-  private var value: String? {
+  /// The rule's value, then when entries may resume where the bot sent an end the value does not say.
+  static func value(_ cause: RefusalCause) -> String? {
+    var parts = [detail(cause)].compactMap { $0 }
+    if cause.cooldown == nil, cause.params[endParam] == nil, let until = cause.until {
+      parts.append(String(localized: L10n.Cause.until(Format.time(until))))
+    }
+    return parts.isEmpty ? nil : parts.joined(separator: Format.separator)
+  }
+
+  private static func detail(_ cause: RefusalCause) -> String? {
     guard !cause.titleSaysAll else { return nil }
     if let cooldown = cause.cooldown {
       return String(localized: L10n.Cause.cooldownDetail(Format.time(cooldown.loss), Format.time(cooldown.until)))
@@ -1007,7 +1021,7 @@ private struct CauseText: View {
         .font(Tokens.Typography.callout.weight(.semibold))
         .foregroundStyle(Palette.textPrimary)
         .fixedSize(horizontal: false, vertical: true)
-      RefusedRuleLine(owner: cause.owner, value: value)
+      RefusedRuleLine(owner: cause.owner, value: Self.value(cause))
     }
   }
 }
