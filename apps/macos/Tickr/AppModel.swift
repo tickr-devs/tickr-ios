@@ -497,7 +497,10 @@ public final class AppModel {
   }
 
   /// Commands make sense only for the live day with a status the app can trust.
-  public var commandsEnabled: Bool { isCurrent && !sending }
+  public var commandsEnabled: Bool { isCurrent && !sending && !linkLost }
+
+  /// The bot cannot be reached, by the reads or by a command and a read that both got no answer.
+  var linkLost: Bool { fetchError != nil || reads.restsCommands(keys) }
 
   public var positions: [PositionRow] {
     guard isLive, let status else { return [] }
