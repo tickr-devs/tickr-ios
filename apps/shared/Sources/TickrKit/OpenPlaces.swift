@@ -4,7 +4,8 @@ import Observation
 /// What is open over a screen: the day calendar, the Symbols screen with its search, a closed
 /// trade. The iPhone screens and the Mac screens are two sets of views, and folding or unfolding a
 /// Duo (or resizing an iPad window) puts one in the other's place; both read this one, so what was
-/// open stays open.
+/// open stays open. It also keeps the period of the chart shown last, so the other layout's chart
+/// opens on it.
 @MainActor
 @Observable
 public final class OpenPlaces {
