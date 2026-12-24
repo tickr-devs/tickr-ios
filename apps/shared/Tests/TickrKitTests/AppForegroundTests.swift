@@ -43,7 +43,7 @@ import Testing
     let foreground = Container.shared.appForeground()
     let clock = TestClock()
     let renewals = ScriptedTransport([.http(APIClient.ok, sessionJSON("a2", "r2"))])
-    let bot = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: renewals, now: { clock.now })
+    let bot = BotSession(keychain: Keychain(items: MemoryKeychain()), transport: renewals, keys: MemoryKeys(), now: { clock.now })
     await bot.signedIn(try signedInAnswer("a1", "r1"))
     let reads = ScriptedTransport([.failure(.networkConnectionLost), .http(APIClient.ok, "{}")])
     reads.whileSending {

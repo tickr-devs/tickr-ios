@@ -15,6 +15,17 @@ import TickrKit
     #expect(Self.states.map(\.tone) == [.profit, .warning, .loss, .loss])
   }
 
+  @Test("The check is amber under calm fences, red on a failure, quiet while unknown, else its own colour")
+  func checkTones() {
+    #expect([BrokerCheck.calmFences, .fails, .unknown, .agrees].map(\.tone) == [.warning, .loss, .neutral, nil])
+  }
+
+  @Test("A quote stream that is off is calm; a quiet or lost one is amber")
+  func streamTones() {
+    let streams: [StreamHealth] = [.fresh, .off, .quiet, .lost]
+    #expect(streams.map(\.tone) == [.profit, .neutral, .warning, .warning])
+  }
+
   @Test("One symbol per stop state, none shared with the stop's level")
   func stopSymbols() {
     #expect(Self.states.map(\.symbol) == ["checkmark.shield", "hourglass", "xmark.shield", "exclamationmark.shield"])

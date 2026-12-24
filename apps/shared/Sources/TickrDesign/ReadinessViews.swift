@@ -1,0 +1,202 @@
+import SwiftUI
+import TickrKit
+
+// The checks before live trading as both apps' Settings draw them (GET /readiness): the content of the
+// trading mode card. Everything they say comes from `ReadinessCard`. They show, and turn nothing on.
+
+extension ReadinessCard {
+  /// Amber while a check is left, green once every one passed.
+  var tone: Tone { ready ? .profit : .warning }
+}
+
+extension ReadinessCard.Row {
+  /// Green passed, red failed, neutral when the bot could not tell; a count on its way is amber.
+  var tone: Tone {
+    switch check.state {
+    case .pass: .profit
+    case .fail: progress == nil ? .loss : .warning
+    case .unknown: .neutral
+    }
+  }
+
+  var symbol: String {
+    switch check.state {
+    case .pass: Symbols.passed
+    case .fail: progress == nil ? Symbols.failed : Self.countingSymbol
+    case .unknown: Self.unknownSymbol
+    }
+  }
+
+  /// Symbol of a count on its way ("3 / 5" clean days).
+  static let countingSymbol = "clock.fill"
+  /// Symbol of a check the bot could prove neither way.
+  static let unknownSymbol = "questionmark.circle.fill"
+}
+
+/// The trading mode card's content: paper | live with the bot's environment raised, how many of the
+/// checks passed, the next one, and "Show all" which unfolds every check in place. The other mode
+/// is locked, as nothing in the apps changes it; a press on locked live says which checks are left.
+/// A bot that serves no checks leaves the switch alone.
+public struct TradingModePanel: View {
+  /// Accessibility id of "Show all", for the UI tests.
+  public static let showAllID = "settings-readiness-show-all"
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  let current: BotEnvironment?
+  let card: ReadinessCard?
+  let error: String?
+  @State private var showsAll = false
+  @State private var explains = false
+
+  /// `current`: nil for an environment the app does not know, which raises neither mode.
+  /// `error`: why the checks could not be read, if they could not.
+  public init(_ current: BotEnvironment?, card: ReadinessCard?, error: String?) {
+    self.current = current
+    self.card = card
+    self.error = error
+  }
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.m) {
+      SegmentSwitch<BotEnvironment?>(options: [
+        .init(BotEnvironment.sandbox, title: Text(BotEnvironment.sandbox.title), locked: current == .production),
+        .init(BotEnvironment.production, title: Text(BotEnvironment.production.title), locked: current != .production),
+      ], shown: current?.tradingMode, onLocked: explain)
+      .accessibilityLabel(Text(ReadinessText.tradingMode))
+      // A later read can leave nothing to explain (it failed, or every check passed): never an empty list.
+      .onChange(of: explain == nil) { _, nothing in if nothing { explains = false } }
+      #if os(macOS)
+      .popover(isPresented: $explains, arrowEdge: .bottom) { lockedSheet.inPopover() }
+      #else
+      .sheet(isPresented: $explains) { lockedSheet }
+      #endif
+      if let card {
+        ReadinessSummary(card, namesNext: !showsAll)
+        if showsAll { ReadinessRows(card.rows) }
+        toggle(card.rows.count)
+      } else if let error {
+        ReadFailureNote(ReadinessText.readFailed, detail: error)
+      }
+    }
+  }
+
+  /// Why live is locked: the open checks. A popover on the Mac, a sheet on iOS, as `FooterDetail`.
+  private var lockedSheet: CardSheet<ReadinessRows> {
+    CardSheet(title: ReadinessText.lockedTitle, subtitle: ReadinessText.lockedBody, close: { explains = false },
+      rows: { ReadinessRows(card?.open ?? []) })
+  }
+
+  /// Only locked live, with a check left, has something to explain.
+  private var explain: (() -> Void)? {
+    guard current != .production, let card, !card.open.isEmpty else { return nil }
+    return { explains = true }
+  }
+
+  private func toggle(_ count: Int) -> some View {
+    Button {
+      withAnimation(reduceMotion ? nil : Tokens.Motion.quick) { showsAll.toggle() }
+    } label: {
+      HStack(spacing: Tokens.Space.s) {
+        if showsAll {
+          Text(ReadinessText.showFewer)
+        } else {
+          Text(ListWords.showAll)
+          Text(count, format: .number)
+        }
+        ExpandChevron(open: showsAll)
+      }
+      .font(Tokens.Typography.footerLink)
+      .foregroundStyle(Palette.infoText)
+      .frame(maxWidth: .infinity, minHeight: Tokens.Size.footerLink, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier(Self.showAllID)
+  }
+}
+
+/// "Ready for live trading", "1 of 6", how far that is as a bar and the first check that has not
+/// passed.
+struct ReadinessSummary: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
+  let card: ReadinessCard
+
+  /// False while every check is unfolded under it, the next one among them.
+  let namesNext: Bool
+
+  init(_ card: ReadinessCard, namesNext: Bool) {
+    self.card = card
+    self.namesNext = namesNext
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        Text(ReadinessText.title)
+          .font(Tokens.Typography.caption)
+          .foregroundStyle(Palette.textTertiary)
+        Text(ReadinessText.count(card.passed, card.rows.count))
+          .font(Tokens.Typography.heading)
+          .monospacedDigit()
+          .foregroundStyle(card.tone.text)
+          .contentTransition(.numericText())
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityElement(children: .combine)
+      MeterBar(fraction: card.fraction, tone: card.tone)
+      if namesNext, let next = card.next {
+        let layout = typeSize.stacksRows
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: Tokens.Space.xxs))
+          : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: Tokens.Space.s))
+        layout {
+          VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+            Text(ReadinessText.next)
+              .font(Tokens.Typography.caption)
+              .foregroundStyle(Palette.textTertiary)
+            Text(next.title)
+              .font(Tokens.Typography.body.weight(.semibold))
+              .foregroundStyle(Palette.textPrimary)
+          }
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          Text(verbatim: next.value())
+            .font(Tokens.Typography.calloutMono)
+            .foregroundStyle(next.tone.text)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+      }
+    }
+  }
+}
+
+/// Checks in the bot's order: each one's state as a tile, its name and what the bot found.
+struct ReadinessRows: View {
+  /// Width of a counted check's own bar, in points; it stands only where the row is not stacked.
+  static let barWidth: CGFloat = 56
+
+  @Environment(\.dynamicTypeSize) private var typeSize
+  let rows: [ReadinessCard.Row]
+
+  init(_ rows: [ReadinessCard.Row]) { self.rows = rows }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Tokens.Space.s) {
+      ForEach(rows) { row in
+        if row.id != rows.first?.id { Divider().overlay(Palette.separator) }
+        SystemRow(row.title, symbol: row.symbol, health: .unknown, tone: row.tone, note: nil) {
+          HStack(spacing: Tokens.Space.s) {
+            if let progress = row.progress, !typeSize.stacksRows {
+              MeterBar(fraction: progress, tone: row.tone)
+                .frame(width: Self.barWidth)
+                .accessibilityHidden(true)
+            }
+            Text(verbatim: row.value()).foregroundStyle(row.tone.text)
+          }
+          // Beside its name the value keeps one line; the name wraps in what is left.
+          .fixedSize(horizontal: !typeSize.stacksRows, vertical: true)
+        }
+      }
+    }
+  }
+}

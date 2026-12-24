@@ -127,9 +127,9 @@ public enum RiskRoomText {
   public static func left(_ limit: String) -> LocalizedStringResource {
     LocalizedStringResource("kit.riskRoom.left", defaultValue: "of \(limit) left", bundle: L10n.bundle)
   }
-  /// Today's net result, fees included.
+  /// Today's result: the closed trades and the open positions at their current price.
   public static var netResult: LocalizedStringResource {
-    LocalizedStringResource("kit.riskRoom.netResult", defaultValue: "Net day result", bundle: L10n.bundle)
+    LocalizedStringResource("kit.riskRoom.netResult", defaultValue: "Day result", bundle: L10n.bundle)
   }
   /// What open orders reserve of the daily room.
   public static var reservations: LocalizedStringResource {
@@ -171,9 +171,9 @@ extension RiskRoomText {
     guard let status, status.dailyRoomUsd == nil else { return nil }
     return unknownRoom
   }
-  /// Fences are up now: "fences: 2".
+  /// Something keeps entries out now: "blocks: 2".
   static func fences(_ count: Int) -> LocalizedStringResource {
-    LocalizedStringResource("kit.riskRoom.fences", defaultValue: "fences: \(count)", bundle: L10n.bundle)
+    LocalizedStringResource("kit.riskRoom.fences", defaultValue: "blocks: \(count)", bundle: L10n.bundle)
   }
 }
 
@@ -181,7 +181,7 @@ extension RiskRoomText {
 /// than any reconciliation), then the latest reconciliation's match or mismatch; without one, no
 /// value (never read as fine), with the bot's cause.
 public struct RecordsAgreement: Equatable, Sendable {
-  /// "match", "mismatch", "fences: 2"; nil when nothing says.
+  /// "match", "mismatch", "blocks: 2"; nil when nothing says.
   public let value: String?
   /// True only on a match without fences; nil when nothing says.
   public let agrees: Bool?
@@ -189,8 +189,9 @@ public struct RecordsAgreement: Equatable, Sendable {
   public let note: String?
 
   public init(fences: [Fence], latest: FlowReconcileV1?) {
-    if !fences.isEmpty {
-      value = String(localized: RiskRoomText.fences(fences.count))
+    let blocks = fences.blocks
+    if !blocks.isEmpty {
+      value = String(localized: RiskRoomText.fences(blocks.count))
       agrees = false
       note = nil
       return

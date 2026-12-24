@@ -13,6 +13,8 @@
 *SignIn*
 *Passkey*
 apps/shared/Sources/TickrKit/BotSession.swift
+apps/shared/Sources/TickrKit/DeviceKey.swift
+*StepUp*
 apps/shared/Sources/TickrKit/PushRegistrar.swift
 apps/ios/Tickr/App/Connection.swift
 *Keychain*
@@ -25,6 +27,7 @@ apps/shared/Sources/TickrKit/OperatorCommand.swift
 apps/shared/Sources/TickrKit/APITransport.swift
 apps/shared/Sources/TickrKit/AppForeground.swift
 apps/shared/Sources/TickrKit/CommandSend.swift
+apps/shared/Sources/TickrKit/LiveIntent.swift
 # The bot's risk limits and hours: which change asks for the owner check, and its send.
 apps/shared/Sources/TickrKit/TradingRule*
 # The owner check in front of commands.

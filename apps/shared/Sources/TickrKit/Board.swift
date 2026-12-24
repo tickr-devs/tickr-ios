@@ -95,34 +95,6 @@ public enum Board {
     status.positions
   }
 
-  /// One thing that happened, for the event ticker and the journal.
-  public struct Event: Identifiable, Equatable, Sendable {
-    public enum Tone: Equatable, Sendable { case teal, green, blue, amber, violet, red, muted }
-
-    public let id: String
-    public let time: Date
-    public let tag: String
-    public let text: String
-    public let tone: Tone
-
-    /// Public for an event made outside `Board` (a recorded day's trade as the Mac's ticker shows
-    /// it), so a tap on it finds its journal line (`Board.focus`).
-    public init(id: String, time: Date, tag: String, text: String, tone: Tone) {
-      self.id = id
-      self.time = time
-      self.tag = tag
-      self.text = text
-      self.tone = tone
-    }
-
-    /// The tag in plain words for a line of the journal: "Stop set", not the ticker's "STOP SET".
-    public var plainTag: String {
-      let lower = tag.lowercased(with: .current)
-      guard let first = lower.first else { return lower }
-      return String(first).uppercased(with: .current) + lower.dropFirst()
-    }
-  }
-
   /// Event id parts: `trade-<index>-enter`, `trade-<index>-exit`, `position-<symbol>-open`,
   /// `position-<symbol>-stop`, `fence-<kind>` and `command-<id>`. Ids only sort and identify rows.
   static let tradeID = "trade-"
@@ -149,7 +121,8 @@ public enum Board {
       let result = trade.resultUsd.value
       events.append(Event(
         id: "\(tradeID)\(index)\(exitID)", time: trade.closedAt.date,
-        tag: journalReason(trade.exitReason)?.uppercased() ?? String(localized: L10n.journalClosed),
+        tag: ExitReason(rawValue: trade.exitReason).map { String(localized: $0.title).uppercased() }
+          ?? String(localized: L10n.journalClosed),
         text: String(localized: L10n.eventExitAt(trade.symbol, trade.exitPrice.text, signed(trade.resultUsd))),
         tone: exitTone(trade.exitReason, result: result)))
     }
@@ -168,7 +141,8 @@ public enum Board {
     }
     for fence in status.fences {
       events.append(Event(
-        id: "\(fenceID)\(fence.kind)", time: fence.since.date, tag: String(localized: L10n.tagFence),
+        id: "\(fenceID)\(fence.kind)", time: fence.since.date,
+        tag: String(localized: fence.isPause ? L10n.tagPaused : L10n.tagFence),
         text: fenceText(fence, status: status), tone: .amber))
     }
     // The bot keeps its latest commands across days: only today's belong in today's events.

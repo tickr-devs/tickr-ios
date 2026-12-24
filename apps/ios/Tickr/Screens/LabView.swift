@@ -22,7 +22,7 @@ struct LabView: View {
       if !model.isLive, lab.pastDay?.day != model.shownDay {
         // A recorded day whose record is not read yet, or could not be.
         if let failure = lab.pastDayFailure {
-          ReadFailureNote(L10n.Lab.dayFailed, detail: failure)
+          ReadFailureNote(L10n.Lab.dayFailed, detail: failure, standsAlone: true)
         } else {
           Skeleton(L10n.Common.loading) {
             VStack(alignment: .leading, spacing: Tokens.Space.m) {
@@ -41,10 +41,14 @@ struct LabView: View {
         RefusalsCard(counts: lab.refusals, failure: lab.refusalsFailure,
           day: model.isLive ? nil : model.shownDay)
           .rise(step: Order.refusals.rawValue)
+      } else {
+        NoStatusCard(title: L10n.Lab.title) { SkeletonLines(Tokens.Loading.lines, leadingValue: true) }
       }
     }
-    // A recorded day's cards take its skeleton's place without rising (design-system "Loading").
-    .loadsInPlace(model.isLive || lab.pastDay?.day == model.shownDay || lab.pastDayFailure != nil)
+    // The first status and a recorded day's cards take their skeleton's place without rising
+    // (design-system "Loading").
+    .loadsInPlace(model.firstReadDone
+      && (model.isLive || lab.pastDay?.day == model.shownDay || lab.pastDayFailure != nil))
     .task(id: sessionKey) { await load() }
     .task(id: followKey) {
       guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
@@ -263,7 +267,8 @@ private struct RefusalsCard: View {
           .transition(.opacity)
       }
       if let failure {
-        ReadFailureNote(counts == nil ? L10n.Lab.refusalsFailed : L10n.Watching.stale, detail: failure)
+        ReadFailureNote(counts == nil ? L10n.Lab.refusalsFailed : L10n.Watching.stale, detail: failure,
+          standsAlone: counts == nil)
       }
       if let counts {
         // The day's total, big, with its day ("today", or the recorded day).

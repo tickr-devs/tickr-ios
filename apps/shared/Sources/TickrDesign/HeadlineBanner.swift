@@ -39,7 +39,7 @@ public struct HeadlineBanner: View {
   static let clockSymbol = "clock"
   /// The full stop a title's sentence may end with, dropped when a detail follows it.
   static let fullStop: Character = "."
-  /// Between the title and the detail of the inline pill; an alarm's two sentences take a space.
+  /// Between the title and the detail of the inline pill (`joint`).
   static let separator = " · "
   static let space = " "
 
@@ -56,6 +56,8 @@ public struct HeadlineBanner: View {
   /// What ends the pill's row at the trailing edge (iOS Home's environment badge, board
   /// PHomeHeader); with it the facts always take the row below.
   private var badge: AnyView?
+  /// The pill ends in the disclosure chevron: a press on it leads somewhere (`leading()`).
+  private var leads = false
   /// The narrowest a wrapped pill gets beside the badge before the badge moves under it.
   @ScaledMetric(relativeTo: .subheadline) private var besideBadge = Tokens.Headline.besideBadge
 
@@ -101,6 +103,11 @@ public struct HeadlineBanner: View {
   public static func shownTitle(_ title: String, alarm: Bool, hasDetail: Bool) -> String {
     guard !alarm, hasDetail, title.last == fullStop else { return title }
     return String(title.dropLast())
+  }
+
+  /// Between the title as shown and the detail on its line: a space after a whole sentence, else "·".
+  public static func joint(after title: String) -> String {
+    title.last == fullStop ? space : separator
   }
 
   @ViewBuilder
@@ -186,17 +193,27 @@ public struct HeadlineBanner: View {
     return banner
   }
 
+  /// This banner as a link's face: the pill ends in the chevron.
+  public func leading() -> HeadlineBanner {
+    var banner = self
+    banner.leads = true
+    return banner
+  }
+
   // MARK: pill
 
   /// The pill: on one line it hugs its text in a capsule; `wrapped`, it takes the whole row and
   /// its text wraps under smaller corners.
   @ViewBuilder private func pill(wrapped: Bool) -> some View {
     let shape = RoundedRectangle(cornerRadius: radius(wrapped: wrapped), style: .continuous)
-    let face = HStack(alignment: wrapped ? .top : .center, spacing: Tokens.Headline.dotGap) {
-      PulseDot(tone.fill, pulsing: pulse != nil, event: pulse)
-        .padding(.top, wrapped ? Tokens.Headline.wrappedDotTop : 0)
-      words
-        .fixedSize(horizontal: !wrapped, vertical: true)
+    let face = HStack(spacing: Tokens.Headline.dotGap) {
+      HStack(alignment: wrapped ? .top : .center, spacing: Tokens.Headline.dotGap) {
+        PulseDot(tone.fill, pulsing: pulse != nil, event: pulse)
+          .padding(.top, wrapped ? Tokens.Headline.wrappedDotTop : 0)
+        words
+          .fixedSize(horizontal: !wrapped, vertical: true)
+      }
+      if leads { Chevron().foregroundStyle(tone.text) }
     }
     .padding(.vertical, vertical(wrapped: wrapped))
     .padding(.leading, leading(wrapped: wrapped))
@@ -225,7 +242,7 @@ public struct HeadlineBanner: View {
     switch arrangement {
     case .inline:
       if let detail {
-        let separator = Text(verbatim: alarm ? Self.space : Self.separator).foregroundStyle(Palette.textQuaternary)
+        let separator = Text(verbatim: Self.joint(after: shown)).foregroundStyle(Palette.textQuaternary)
         Text("\(titleText)\(separator)\(detailText(detail))").font(Tokens.Headline.detail)
       } else {
         titleText
