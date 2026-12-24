@@ -151,6 +151,9 @@ struct ChartView: View {
     }
     // The replay's clock runs while the chart is on screen.
     .task(id: chart.replay.pace) { await chart.replay.run() }
+    .onChange(of: DrawnKey(symbol: symbol, interval: interval), initial: true) { _, shown in
+      chart.drawings.show(shown.symbol, shown.interval)
+    }
     // Another day or another bot chosen, here or while another screen was open: the replay was of
     // the one before. A replay that goes on after another screen takes its own window again.
     .onChange(of: replayGround, initial: true) { old, new in
@@ -337,6 +340,12 @@ struct ChartView: View {
     }
   }
 
+  /// The candles drawings belong to.
+  private struct DrawnKey: Equatable {
+    let symbol: String?
+    let interval: Timeframe
+  }
+
   private struct LiveMinutesKey: Hashable {
     let endpoint: APIClient.Endpoint
     let symbol: String?
@@ -459,7 +468,19 @@ struct ChartView: View {
     }
   }
 
+  /// Opens the drawing tool; nil while there are no candles to draw on.
+  private var openDrawing: (@MainActor () -> Void)? {
+    guard plot != nil else { return nil }
+    return {
+      showsTools = false
+      pointer.unpin()
+      chart.drawings.open()
+    }
+  }
+
   private func play(_ symbol: String, day: WireDate) {
+    // One tool at a time.
+    chart.drawings.close()
     reopen(Viewport.replay)
     let ground = replayGround
     Task { await chart.openReplay(symbol, day: day, over: ground) }
@@ -644,13 +665,19 @@ struct ChartView: View {
   /// the chart type and everything after it wrap onto a second row.
   private var controls: some View {
     ZStack {
-      // Kept under the replay's controls: the row keeps its height, the zoom its keys, and the
-      // tools' popover that opened the replay closes from where it stands.
+      // Kept under a tool's controls: the row keeps its height, the zoom its keys, and the
+      // tools' popover that opened the tool closes from where it stands.
+      let tool = replayed || chart.drawings.isOpen
       chartControls
-        .opacity(replayed ? 0 : 1)
-        .allowsHitTesting(!replayed)
-        .accessibilityHidden(replayed)
-      if replayed { replayBar }
+        .opacity(tool ? 0 : 1)
+        .allowsHitTesting(!tool)
+        .accessibilityHidden(tool)
+      if replayed {
+        replayBar
+      } else if chart.drawings.isOpen {
+        @Bindable var drawings = chart.drawings
+        DrawingBar(board: $drawings.board, wide: true) { drawings.close() }
+      }
     }
   }
 
@@ -794,7 +821,8 @@ struct ChartView: View {
     chip(Self.toolsSymbol, title: L10n.Chart.tools, selected: showsTools) { showsTools = true }
       .tip(Text(L10n.Chart.tools))
       .choicePanel(isPresented: $showsTools) { popover in
-        ChartToolsPanel(popover: popover, showsDay: showsDay, replay: openReplay, backToLive: backToLive) { showsTools = false }
+        ChartToolsPanel(popover: popover, showsDay: showsDay, draw: openDrawing, replay: openReplay,
+          backToLive: backToLive) { showsTools = false }
       }
   }
 
@@ -944,7 +972,7 @@ struct ChartView: View {
         livePrice: livePrice,
         currentPrice: { [model, symbol, replayed] in replayed ? nil : Self.livePrice(of: symbol, in: model) },
         closesAt: chart.formingClosesAt(plot), botClockOffset: model.botClockOffset,
-        viewport: $viewport, pointer: pointer, closePane: { close($0) })
+        viewport: $viewport, pointer: pointer, drawings: chart.drawings, closePane: { close($0) })
         // The bot's status arrives every few seconds and redraws this screen; the chart itself
         // only when what it draws changed.
         .equatable()

@@ -40,6 +40,8 @@ final class ChartModel {
     let day: WireDate
   }
   @ObservationIgnored private var replayGround: ReplayGround?
+  /// The person's drawings on the shown symbol.
+  let drawings = DrawingSession()
   /// Counts the minutes the replay showed; its plots carry it as their revision.
   @ObservationIgnored private var replayRevision = 0
   /// The replay's last plot, reused while its minute and the timeframe stay the same.
