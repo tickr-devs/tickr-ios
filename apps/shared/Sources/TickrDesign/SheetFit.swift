@@ -25,37 +25,47 @@ public extension View {
   /// line. The scroll view takes the whole sheet, so its content brings the side inset itself. In a
   /// fitted sheet the head counts as the scroll view's top inset, like a navigation bar.
   ///
-  /// On the iPhone and iPad the head has a ground of its own (`SheetHeadGround`), not the system's
+  /// On the iPhone and iPad the head has a ground of its own, not the system's
   /// scroll edge: a sheet opened from inside a scroll view that already has such bars gets none, and the
   /// rows ran sharp behind the title.
   func sheetHead(@ViewBuilder _ head: () -> some View) -> some View {
-    let bar = head()
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding([.horizontal, .top], Tokens.Space.l)
-      .padding(.bottom, Tokens.Space.m)
+    let bar = SheetHead(head: head())
     #if os(iOS)
-    return sheetFitArea()
-      .safeAreaInset(edge: .top, spacing: .zero) { bar.background { SheetHeadGround() } }
+    return sheetFitArea().safeAreaInset(edge: .top, spacing: .zero) { bar }
     #else
-    return sheetFitArea()
-      .safeAreaBar(edge: .top, spacing: .zero) { bar }
+    return sheetFitArea().safeAreaBar(edge: .top, spacing: .zero) { bar }
     #endif
   }
 }
 
-#if os(iOS)
-/// The ground under a sheet's head: the sheet's own surface behind the words, fading out over the gap
-/// under them, which ends where the first row stands at rest.
-private struct SheetHeadGround: View {
+/// A sheet's head over a gap that ends where the first row stands at rest.
+private struct SheetHead<Head: View>: View {
+  let head: Head
+  /// The gap grows with the text: a row dissolves over it, and a row of large letters in the usual gap
+  /// looked cut off.
+  @ScaledMetric(relativeTo: .body) private var gap = Tokens.Space.m
+
   var body: some View {
+    head
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding([.horizontal, .top], Tokens.Space.l)
+      .padding(.bottom, gap)
+      #if os(iOS)
+      .background { ground }
+      #endif
+  }
+
+  #if os(iOS)
+  /// The sheet's own surface behind the words, fading out over the gap under them.
+  private var ground: some View {
     VStack(spacing: .zero) {
       Palette.surface
       LinearGradient(colors: [Palette.surface, Palette.surface.opacity(0)], startPoint: .top, endPoint: .bottom)
-        .frame(height: Tokens.Space.m)
+        .frame(height: gap)
     }
   }
+  #endif
 }
-#endif
 
 /// The rows of a list that a fitted sheet may show, `count` of them. A lazy stack only guesses the
 /// height of the rows it has not made, so the sheet took a height short of its last row and
