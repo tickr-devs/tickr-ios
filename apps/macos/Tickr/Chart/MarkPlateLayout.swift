@@ -2,6 +2,7 @@
 import CoreGraphics
 #endif
 import Foundation
+import TickrKit
 
 /// Where the price pane's plates ("EXIT +$93.38", "BUY 50 @ 15.74", a decision's "WATCH") sit
 /// on screen. Each plate in turn, in priority order, looks at places around its mark, nearest
@@ -35,6 +36,38 @@ public enum MarkPlateLayout {
   struct Obstacles {
     var candles: [CGRect] = []
     var glyphs: [CGRect] = []
+  }
+
+  /// A price line's label, on screen: the height of its line (nil: off the scale), where the line
+  /// begins (nil: the label is centred on the line at the plot's left edge), and its size.
+  struct LineLabel {
+    let line: CGFloat?
+    let start: CGFloat?
+    let size: CGSize
+  }
+
+  /// Where the lines' labels are drawn, in the same order: on top of the line where it begins,
+  /// or centred on it at the left edge of `frame`; inside `frame` and clear of each other (an
+  /// entry and its stop a few cents apart). Nil for a line off the scale or one that begins past
+  /// the right end of `frame` (the chart is scrolled back to before it), and for the last ones
+  /// where `frame` is too short for all (`PriceTagPlacement`).
+  static func lineLabels(_ labels: [LineLabel], in frame: CGRect) -> [CGRect?] {
+    let middles = labels.map { label -> CGFloat? in
+      guard let start = label.start else { return label.line }
+      return start < frame.maxX ? label.line.map { $0 - label.size.height / 2 } : nil
+    }
+    let drawn = labels.indices.filter { middles[$0] != nil }
+    let half = Double(drawn.map { labels[$0].size.height }.max() ?? 0) / 2
+    let placed = PriceTagPlacement.positions(of: drawn.map { Double(middles[$0] ?? 0) },
+      in: Double(frame.minY)...Double(frame.maxY), halfHeight: half)
+    var rects = [CGRect?](repeating: nil, count: labels.count)
+    for (index, middle) in zip(drawn, placed) {
+      guard let middle else { continue }
+      let size = labels[index].size
+      let left = max(min(labels[index].start ?? frame.minX, frame.maxX - size.width), frame.minX)
+      rects[index] = CGRect(x: left, y: CGFloat(middle) - size.height / 2, width: size.width, height: size.height)
+    }
+    return rects
   }
 
   /// Farthest a plate's nearest edge is from its mark's centre, in the plate's own heights:
