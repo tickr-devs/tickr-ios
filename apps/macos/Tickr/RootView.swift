@@ -286,6 +286,8 @@ struct ScreenColumn: View {
     if let alarm = model.screenAlarm {
       PositionsAlarm(alarm, headline: model.headline)
         .padding([.top, .horizontal], Tokens.Space.l)
+        // Every screen begins with this room of its own; the chart on the whole screen does not.
+        .padding(.bottom, full ? Tokens.Space.l : .zero)
         .transition(.moving(from: .top, reduceMotion: reduceMotion))
     }
   }
