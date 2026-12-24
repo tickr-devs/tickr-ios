@@ -14,13 +14,10 @@ struct HomeView: View {
   private enum Order: Int { case day = 1, summary, ticker, positions, flow = 6, movers }
 
   @Environment(AppModel.self) private var model
-  /// Settings is pushed: from the gear, or by the tour for its Settings tips.
-  @State private var showSettings = false
-  @State private var tour = Container.shared.tour()
   @State private var prices = Container.shared.positionsModel()
   @State private var dayModel = Container.shared.homeDayModel()
-  /// The Symbols tab the funnel sheet picked, pushed on Home.
-  @State private var symbolsTab: SymbolsTab?
+  /// What is open over Home and stays open across a fold: the calendar, the Symbols screen.
+  @State private var places = Container.shared.openPlaces()
   /// The Risk screen is pushed (from the funnel sheet's Risk row).
   @State private var riskShown = false
   /// The day was stepped since Home appeared: later days land in place instead of rising.
@@ -37,6 +34,7 @@ struct HomeView: View {
   }
 
   var body: some View {
+    @Bindable var model = model
     Screen(L10n.App.name, tab: .home) {
       // The wordmark the opening flies into (LaunchHandoff), in place of the title (mockup v189,
       // board IOSHome). Its level is muted while the link is down: it says nothing about a bot it
@@ -59,13 +57,14 @@ struct HomeView: View {
     } actions: {
       daySwitch
       Button {
-        showSettings = true
+        model.settingsShown = true
       } label: {
         HeaderIcon(.settings)
           .foregroundStyle(Palette.textPrimary)
       }
       .accessibilityLabel(Text(L10n.Home.settings))
       .accessibilityIdentifier(AccessibilityID.settings)
+      .tourTarget(.settingsButton)
     } content: {
       // A newer App Store version (board IOSUpdates): nothing shows without one.
       UpdateAvailableCard()
@@ -78,13 +77,10 @@ struct HomeView: View {
         .daySwipe(dayModel.arrows, back: { step { dayModel.back() } }, forward: { step { dayModel.forward() } })
     }
     .brandTitle()
-    .navigationDestination(item: $symbolsTab) { SymbolsView(tab: $0).pushedScreen() }
+    .navigationDestination(isPresented: symbolsShown) { SymbolsView().pushedScreen() }
     .navigationDestination(isPresented: $riskShown) { RiskView().pushedScreen() }
-    .navigationDestination(isPresented: $showSettings) { SettingsView().pushedScreen() }
-    // The tour's Settings tips open Settings, and the tips after them come back to Home.
-    .onChange(of: tour.screen == .settings) { _, inSettings in
-      showSettings = inSettings
-    }
+    // Pushed from the gear, or by the tour for its Settings tips.
+    .navigationDestination(isPresented: $model.settingsShown) { SettingsView().pushedScreen() }
     // Another day lands at once: no crossfade of one day's figures over the other's.
     .jumps(on: model.shownDay)
     .refreshable {
@@ -103,7 +99,7 @@ struct HomeView: View {
       guard let url = model.connection.url else { return }
       await dayModel.load(url)
     }
-    .task(id: followKey) {
+    .task(id: PriceFollowKey(model)) {
       guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
       await prices.follow(url)
     }
@@ -120,7 +116,7 @@ extension HomeView {
   fileprivate var dayContent: some View {
     BoardColumns(twoColumns: compactHeight, spacing: Tokens.Space.m) {
       Summary(past: dayModel.shown, open: prices.openResults, showsRing: !compactHeight,
-        openSettings: { showSettings = true })
+        openSettings: { model.settingsShown = true })
         .rise(step: Order.summary.rawValue)
       switch phase {
       case .unread: EmptyView()
@@ -163,7 +159,7 @@ extension HomeView {
     let day = past ?? String(localized: isToday ? L10n.Common.today(DayText.day(written))
       : L10n.Activity.lastSession(DayText.day(written)))
     return DaySwitch(day: day, away: past != nil, steps: dayModel.arrows, days: dayModel.days,
-      today: model.today, shown: dayModel.day, next: model.response?.nextSessionDay) { opens in
+      today: model.today, shown: dayModel.day, next: model.response?.nextSessionDay, open: calendarShown) { opens in
         HeaderIcon(.calendar, tint: past != nil ? Palette.highlight : nil)
           .foregroundStyle(!opens ? Palette.textQuaternary : past != nil ? Palette.highlightText : Palette.textPrimary)
       } pick: { picked in
@@ -171,6 +167,17 @@ extension HomeView {
       }
       .accessibilityIdentifier(AccessibilityID.daySwitch)
       .tourTarget(.daySwitch)
+  }
+
+  /// The day calendar's sheet. Leaving the iPhone screens takes it away without closing it: the Mac
+  /// screens then show theirs (`OpenPlaces`).
+  private var calendarShown: Binding<Bool> {
+    Binding(get: { places.showsCalendar(.phone) }, set: { places.setCalendar($0, from: .phone) })
+  }
+
+  /// The Symbols screen pushed on Home, kept across the layouts the same way.
+  private var symbolsShown: Binding<Bool> {
+    Binding(get: { places.symbolsTab != nil }, set: { if !$0, places.isShown(.phone) { places.symbolsTab = nil } })
   }
 
   /// An iPhone in landscape: Home lays out in two columns.
@@ -221,7 +228,7 @@ extension HomeView {
       sources: StageSources(flow: dayFlow, skipped: model.skipped?.day == model.shownDay ? model.skipped : nil,
         watching: nil, status: nil, settings: model.settings),
       symbols: model.symbols?.day == model.shownDay ? model.symbols : nil, moving: false,
-      openRisk: { riskShown = true }, openSymbols: { symbolsTab = $0 })
+      openRisk: { riskShown = true }, openSymbols: { places.symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
@@ -282,7 +289,7 @@ extension HomeView {
       sources: StageSources(flow: todayFlow, skipped: todaySkipped, watching: nil,
         status: current ? status : nil, settings: model.settings),
       symbols: model.symbols?.day == model.today ? model.symbols : nil, moving: ornamentMoves,
-      openRisk: { riskShown = true }, openSymbols: { symbolsTab = $0 })
+      openRisk: { riskShown = true }, openSymbols: { places.symbolsTab = $0 })
       .tourTarget(.funnel)
       .rise(step: Order.flow.rawValue)
   }
@@ -294,31 +301,17 @@ extension HomeView {
     return L10n.Home.dayResult(Money.signedUSD(result), stats.wins, stats.losses)
   }
 
-  /// Changes when the address, the session or the open positions change, restarting the reads.
-  fileprivate var followKey: FollowKey {
-    FollowKey(url: model.connection.url, day: model.status.map { WireDate(newYorkDateOf: $0.writtenAt.date) },
-      positions: model.status?.positions.map(\.symbol) ?? [])
-  }
-
   /// The recorded days are listed again for another bot and when a new day begins.
   fileprivate struct DaysKey: Hashable {
     let url: URL?
     let today: WireDate
   }
-
-  fileprivate struct FollowKey: Hashable {
-    let url: URL?
-    let day: WireDate?
-    /// The open positions' symbols: a position opening or closing restarts the reads, a status
-    /// that only updates a position (its stop, its entry) does not, or a slow read never finished.
-    let positions: [String]
-  }
 }
 
 /// The quote stream under Home's summary ("quotes fresh"), with the status's age only when it is
 /// old ("updated 41 s ago · stale · quotes off"),
-/// after the connection's own health dot: green while fresh statuses arrive, amber when the status
-/// is stale, red with no status or a failed read. Only a fresh status of today pulses, and only when the health changes.
+/// after the dot of `ConnectionFreshness`: the stream's state while fresh statuses of today arrive,
+/// else the connection's health. Only a fresh status of today pulses, and only when the colour changes.
 private struct AgeLine: View {
   /// Seconds between two counts of the age.
   static let tickSeconds: TimeInterval = 1
@@ -341,7 +334,8 @@ private struct AgeLine: View {
     let lastAnswer = Self.lastKnown(model.connectionState)
     let freshness = lastAnswer == nil
       ? ConnectionFreshness.color(response: model.response, fetchError: model.fetchError,
-        rests: model.restsBySchedule || model.response?.restsStopped == true)
+        rests: model.restsBySchedule || model.response?.restsStopped == true,
+        stream: isToday ? model.status?.freshness.stream : nil)
       : Palette.textQuaternary
     return HStack(spacing: Tokens.Space.xs) {
       PulseDot(freshness, size: Tokens.Size.dotSmall, pulsing: isToday && fresh, event: freshness)
@@ -396,15 +390,18 @@ private struct OfflineCard: View {
   }
 }
 
-/// The colour of Home's connection dot.
+/// The colour of the dot under Home's summary: what the line beside it names.
 enum ConnectionFreshness {
   /// Grey after a failed read (no connection is not danger; the banner says why) and while the bot
   /// `rests`, by its schedule or stopped (an old status is expected then), red with no status, amber while the
-  /// status is stale, green while it is current.
-  static func color(response: StatusResponseV1?, fetchError: String?, rests: Bool = false) -> Color {
+  /// status is stale. While it is current the dot is the quote `stream`'s, and green without one (a
+  /// status of another day says nothing about the stream now).
+  static func color(
+    response: StatusResponseV1?, fetchError: String?, rests: Bool = false, stream: StreamHealth? = nil
+  ) -> Color {
     guard fetchError == nil, !rests else { return Palette.textQuaternary }
     guard let response else { return Palette.loss }
-    return response.stale ? Palette.warning : Palette.profit
+    return response.stale ? Palette.warning : (stream?.tone ?? .profit).fill
   }
 }
 
@@ -439,14 +436,12 @@ enum EntriesGlyph {
 
 /// The headline on its own row, and under it the ring with the day's result; in landscape, where
 /// the board has no room for the ring, the result as a figure over the facts.
-private struct Summary: View {
+struct Summary: View {
   /// Side of the result ring and the width of its track and arc, in points (board PTodayRing).
   static let ringSide: CGFloat = 170
   static let ringLine: CGFloat = 10
   /// Clear share of the circumference between the ring's closed and open parts (board PTodayRing).
   static let partGap = 0.012
-  /// Width of the ring's figures as a share of its side: the square inside the circle.
-  static let innerShare: CGFloat = 0.7
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -537,7 +532,7 @@ private struct Summary: View {
           } else if let status = model.status {
             if let limit = model.settings?.risk.maxOpenPositions {
               // A working entry holds a slot as the engine counts it (mockup v162: "· 1 pending").
-              Text(verbatim: Slots.withPending(String(localized: L10n.Home.slotsFree(Slots.free(status, limit: limit), limit)),
+              Text(verbatim: Slots.withPending(String(localized: L10n.Positions.slots(Slots.used(status), limit)),
                 status))
                 .font(Tokens.Typography.subheadline)
                 .foregroundStyle(Palette.textTertiary)
@@ -613,7 +608,7 @@ private struct Summary: View {
       }
       .font(font)
       .foregroundStyle(Palette.result(parts.total))
-      // One line at its full size; the ring (or the column) grows around it.
+      // One line, whole; the ring picks a font it fits at (`RingFigure`).
       .fixedSize()
     } else {
       Text(verbatim: Format.missing)
@@ -622,10 +617,10 @@ private struct Summary: View {
     }
   }
 
-  /// The day's result without its ring: the label and the figure on one line.
+  /// The day's result without its ring (`DayResultLine`).
   private func resultLine(stats: Board.DayStats?, parts: Board.DayParts?) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-      CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
+    DayResultLine(past == nil ? L10n.Home.today : L10n.Home.day,
+      text: parts.map { Money.signedUSD($0.total) } ?? Format.missing) {
       figure(parts: parts)
     }
     .accessibilityElement(children: .ignore)
@@ -643,10 +638,10 @@ private struct Summary: View {
       halo: Tone.result(parts?.total ?? 0).fill, lineWidth: Self.ringLine, gap: Self.partGap) {
       VStack(spacing: Tokens.Space.xxs) {
         CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
-        figure(parts: parts, font: Tokens.Typography.ringFigure)
+        RingFigure(parts.map { Money.signedUSD($0.total) } ?? Format.missing) { figure(parts: parts, font: $0) }
       }
       // Inside the ring's opening at every text size.
-      .frame(minWidth: 0, maxWidth: ringSide * Self.innerShare)
+      .frame(minWidth: 0, maxWidth: RingFigureLimit.width(side: ringSide, line: Self.ringLine))
       .padding(Tokens.Space.l)
     }
     // Beside the facts the ring keeps its scaled side, growing only when its figures need more;
@@ -756,13 +751,15 @@ private struct PositionRow: View {
         VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
           if let marks {
             if current {
-              DeltaTag(marks.unrealized, text: Money.signedUSD(marks.unrealized))
+              SizedToFit { DeltaTag(marks.unrealized, text: Money.signedUSD(marks.unrealized)) }
                 .transition(.opacity)
             } else {
-              Text(verbatim: Money.signedUSD(marks.unrealized))
-                .font(Tokens.Typography.calloutMono.weight(.semibold))
-                .foregroundStyle(Palette.textQuaternary)
-                .contentTransition(.numericText())
+              SizedToFit {
+                Text(verbatim: Money.unbroken(Money.signedUSD(marks.unrealized)))
+                  .font(Tokens.Typography.calloutMono.weight(.semibold))
+                  .foregroundStyle(Palette.textQuaternary)
+                  .contentTransition(.numericText())
+              }
               Text(L10n.Positions.asOf(Format.clock(marks.lastAt.addingTimeInterval(PositionMarks.barSeconds))))
                 .font(Tokens.Typography.annotation)
                 .foregroundStyle(Palette.warningText)

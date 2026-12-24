@@ -45,11 +45,13 @@ extension SymbolsBoard {
 
   /// The detail's headline: what happened in one word (Entered, Waiting, Skipped, Not entered,
   /// Dropped, Not reached) and one caption, where it stands and why in short. A passed row whose
-  /// trade's stop the bot watched itself (`stops`, the day's flow) says so instead of the broker.
-  public static func headline(_ row: SymbolRowV1, stops: [FlowStopV1] = [])
+  /// trade's stop the bot watched itself (`stops`, the day's flow) says so instead of the broker;
+  /// once the trade is `sold`, no stop stands and the caption says that.
+  public static func headline(_ row: SymbolRowV1, stops: [FlowStopV1] = [], sold: Bool = false)
     -> (title: LocalizedStringResource, caption: String) {
     let outcome = SymbolsOutcome(row)
     if outcome == .passed {
+      if sold { return (outcome.title, String(localized: L10n.symbolSold)) }
       let watched = stops.contains { $0.symbol == row.symbol && $0.state == .watched }
       return (outcome.title, String(localized: watched ? L10n.symbolsPassedWatched : L10n.symbolsPassedDetail))
     }
@@ -98,7 +100,8 @@ extension SymbolsBoard {
   /// "$250K": the least dollar volume of a fast bar.
   static func barFloor(_ rules: FastMoverRulesV1) -> String {
     rules.minBarDollarVolumeUsd.value.formatted(
-      .currency(code: dollarCode).notation(.compactName).precision(.fractionLength(0...ratioDigits)))
+      .currency(code: dollarCode).notation(.compactName).precision(.fractionLength(0...ratioDigits))
+        .locale(Wire.numberLocale))
   }
 }
 
@@ -111,7 +114,7 @@ extension SymbolStage {
     case .universe: L10n.symbolsCaptionUniverse
     case .quote: L10n.symbolsCaptionQuote
     case .bars: L10n.symbolsCaptionBars
-    case .strategy: L10n.symbolStageStrategy
+    case .strategy: title
     case .risk: L10n.symbolsCaptionRisk
     case .order: L10n.symbolsCaptionOrder
     case .stop: L10n.symbolsCaptionStop

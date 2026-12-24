@@ -244,7 +244,8 @@ public actor LiveSocket {
 
   /// The step after `end`, as docs/api.md "Live socket" says: a refused or expired token renews
   /// once (a second refusal in a row holds), a revoked device, an app the bot will not serve, a
-  /// newer socket or a flood hold, 429 waits its `Retry-After`, anything else backs off.
+  /// newer socket or a flood hold, 429 waits its `Retry-After`, at most
+  /// `ReadFailure.longestWaitSeconds`, anything else backs off.
   private func next(after end: LiveEnd, token: String, steady: Bool, refusedTokens: inout Int) async -> Next {
     switch end {
     case .refused(Self.unauthorized, _):
@@ -266,7 +267,7 @@ public actor LiveSocket {
     case .refused(Self.forbidden, _), .closed(Self.replaced), .closed(Self.tooManyFrames):
       return .hold
     case .refused(Self.tooMany, let retryAfter?):
-      try? await sleep(Double(retryAfter))
+      try? await sleep(Double(ReadFailure.capped(retryAfter)))
       return .again
     default:
       return .backOff

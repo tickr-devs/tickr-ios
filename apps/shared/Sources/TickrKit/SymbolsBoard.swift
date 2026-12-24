@@ -5,19 +5,9 @@ import Foundation
 // model both apps render, so the Mac and the iPhone never disagree.
 
 extension SymbolStage {
-  /// The stage's name, as the funnel names it.
+  /// The stage's name, the funnel's own (`PipelineStage.title`): one name on every screen.
   public var title: LocalizedStringResource {
-    switch self {
-    case .screeners: L10n.symbolStageScreeners
-    case .universe: L10n.symbolStageUniverse
-    case .quote: L10n.symbolStageQuote
-    case .bars: L10n.symbolStageBars
-    case .strategy: L10n.symbolStageStrategy
-    case .risk: L10n.symbolStageRisk
-    case .order: L10n.symbolStageOrder
-    case .stop: L10n.symbolStageStop
-    case .other: L10n.symbolStageOther
-    }
+    PipelineStage(rawValue: rawValue)?.title ?? L10n.symbolStageOther
   }
 
   /// Position in the pipeline: 0 for screeners, and for `other`, which has none.
@@ -360,7 +350,7 @@ public enum SymbolsBoard {
   static let plus = "+"
 
   static func fixed(_ value: Decimal, digits: Int) -> String {
-    value.formatted(.number.precision(.fractionLength(digits)))
+    value.formatted(.number.precision(.fractionLength(digits)).locale(Wire.numberLocale))
   }
 
   static func signed(_ value: Decimal, digits: Int) -> String {
