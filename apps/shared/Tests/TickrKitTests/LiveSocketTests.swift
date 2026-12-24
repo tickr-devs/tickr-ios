@@ -269,6 +269,21 @@ struct NeverHeld: Error {}
     #expect(dialer.wires.count == LiveSocket.authFailureLimit)
   }
 
+  @Test func aRefusedUpgradeNeverWaitsLongerThanTheConnectionCard() async throws {
+    let slept = Mutex<[Double]>([])
+    let dialer = FakeDialer([
+      { $0.push(.failure(.refused(status: LiveSocket.tooMany, retryAfter: 86_400))) },
+      { $0.push(.failure(.closed(code: LiveSocket.replaced))) },
+    ])
+    let socket = LiveSocket(baseURL: Self.base, session: try await session(), dialer: dialer, http: FakeHTTP(),
+      sleep: { seconds in slept.withLock { $0.append(seconds) } }, random: { 0 })
+    await socket.start()
+    try await ended(socket)
+    #expect(slept.withLock { $0.contains(Double(ReadFailure.longestWaitSeconds)) })
+    #expect(slept.withLock { $0.allSatisfy { $0 <= Double(ReadFailure.longestWaitSeconds) } })
+    #expect(dialer.wires.count == 2)
+  }
+
   @Test func anAccessThatExpiresAtOnceAndALostLinkReconnectAfterABackoff() async throws {
     let hello = try text("live-hello-v1.json")
     let dialer = FakeDialer([
