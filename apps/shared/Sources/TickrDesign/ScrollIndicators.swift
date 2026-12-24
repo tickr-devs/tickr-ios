@@ -99,9 +99,9 @@ struct ScrollEdges: Equatable {
   /// not only while more is below. A strip that left at the end would give the content its
   /// height back, move the end and bring the strip back.
   ///
-  /// In a sheet as tall as its content (`fits`), not at all: the strip takes height from the scroll
-  /// view, so there `above` and `below` answer to the strip itself, and one shown for a moment while
-  /// the sheet moves would keep itself there.
+  /// Where the whole content would fit without it (`fits`), not at all: the strip takes height from
+  /// the scroll view, so there `above` and `below` answer to the strip itself, and one shown for a
+  /// moment, while a sheet moves or a card is still taller, would keep itself there.
   func showsStrip(pages: Bool, strip: Bool, fits: Bool = false) -> Bool {
     strip && pages && !fits && (above || below)
   }
@@ -133,19 +133,38 @@ enum ScrollStep: Equatable {
   var content: CGFloat = 0
   var room: CGFloat = 0
 
-  /// Whether the whole content fits the scroll view when no strip stands under it.
-  var fits: Bool { content <= room + Tokens.Scroll.edgeTolerance }
+  /// The bottom inset, and the part of it that the bars around the scroll view take: the rest is the
+  /// chevron's strip while there is one.
+  var insetBottom: CGFloat = 0
+  var outer: CGFloat = 0
+
+  /// Whether the whole content fits the scroll view when no strip stands under it: in a sheet, whose
+  /// height follows its content, by the sheet's own measure.
+  func fits(inSheet: Bool, stripHeight: CGFloat = ScrollPage.stripHeight) -> Bool {
+    if inSheet { return content <= room + Tokens.Scroll.edgeTolerance }
+    let strip = min(stripHeight, max(0, insetBottom - outer))
+    return end <= strip + Tokens.Scroll.edgeTolerance
+  }
+
+  /// The strip's height; the Mac has none.
+  #if os(iOS)
+  static let stripHeight = Tokens.Scroll.stripHeight
+  #else
+  static let stripHeight: CGFloat = 0
+  #endif
 
   func follow(_ geometry: ScrollGeometry) {
     follow(offset: geometry.contentOffset.y, insetTop: geometry.contentInsets.top,
-      content: geometry.contentSize.height, container: geometry.containerSize.height)
+      content: geometry.contentSize.height, container: geometry.containerSize.height,
+      insetBottom: geometry.contentInsets.bottom)
   }
 
-  func follow(offset: CGFloat, insetTop: CGFloat, content: CGFloat, container: CGFloat) {
+  func follow(offset: CGFloat, insetTop: CGFloat, content: CGFloat, container: CGFloat, insetBottom: CGFloat = 0) {
     shown = offset + insetTop
     visible = container
     end = content - container
     self.content = content + insetTop
+    self.insetBottom = insetBottom
   }
 
   /// One page further down; when no more than a page is left (or a page would leave less than
@@ -197,7 +216,7 @@ struct ScrollEdgeHints: ViewModifier {
       }
       .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { _, new in
         page.follow(new)
-        fits = page.fits
+        fits = page.fits(inSheet: sheet != nil)
       }
       // The content with the top inset a sheet's own navigation bar puts over it (70 pt on a
       // 6.3-inch iPhone): the bar is not part of the sheet area the chrome is read from. The
@@ -215,7 +234,7 @@ struct ScrollEdgeHints: ViewModifier {
         }
       }
       .modifier(EdgeFade(edges: edges, motion: motion))
-      .modifier(ChevronPlace(strip: edges.showsStrip(pages: pages, strip: strip, fits: sheet != nil && fits)) {
+      .modifier(ChevronPlace(strip: edges.showsStrip(pages: pages, strip: strip, fits: fits)) {
         if pages { chevronSlot }
       })
       // In a sheet as tall as its content: the sheet around this scroll view, read with the
@@ -224,10 +243,12 @@ struct ScrollEdgeHints: ViewModifier {
       // left, the sheet shrank, the content ran over for a moment and the strip came back, so an
       // open sheet jumped between two heights without end.
       .onGeometryChange(for: SheetRoom.self) { proxy in
-        SheetRoom(scroll: proxy.size.height, sheet: proxy.bounds(of: .named(SheetHeight.space))?.height)
+        SheetRoom(scroll: proxy.size.height, sheet: proxy.bounds(of: .named(SheetHeight.space))?.height,
+          bottom: proxy.safeAreaInsets.bottom)
       } action: { room in
         page.room = room.scroll
-        fits = page.fits
+        page.outer = room.bottom
+        fits = page.fits(inSheet: sheet != nil)
         guard let sheet, let height = room.sheet,
           let chrome = SheetHeight.chrome(sheet: height, scroll: room.scroll)
         else { return }

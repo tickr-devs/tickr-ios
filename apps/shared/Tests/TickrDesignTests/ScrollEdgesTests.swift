@@ -73,10 +73,10 @@ import Testing
     // The same content with the strip (a shorter visible height) and without it.
     for visible: CGFloat in [456, 500] {
       page.follow(offset: 0, insetTop: 0, content: 500, container: visible)
-      #expect(page.fits)
+      #expect(page.fits(inSheet: true))
     }
     page.follow(offset: 0, insetTop: 0, content: 560, container: 500)
-    #expect(!page.fits)
+    #expect(!page.fits(inSheet: true))
   }
 
   @Test("A content that runs under the end by less than the bar over its top does not fit")
@@ -84,9 +84,24 @@ import Testing
     let page = ScrollPage()
     page.room = 500
     page.follow(offset: -70, insetTop: 70, content: 430, container: 430)
-    #expect(page.fits)
+    #expect(page.fits(inSheet: true))
     page.follow(offset: -70, insetTop: 70, content: 470, container: 430)
-    #expect(!page.fits)
+    #expect(!page.fits(inSheet: true))
+  }
+
+  @Test("A strip never keeps itself: content that fits without it gets its height back")
+  @MainActor func stripLetsGo() {
+    let page = ScrollPage()
+    let strip: CGFloat = 44
+    // A bar of 20 pt under the scroll view, 700 pt left for the content.
+    page.outer = 20
+    for (content, fits) in [(CGFloat(698), true), (720, false), (900, false)] {
+      // The same answer with the strip standing (it takes its height into the inset) and without it.
+      page.follow(offset: 0, insetTop: 0, content: content, container: 700, insetBottom: 20)
+      #expect(page.fits(inSheet: false, stripHeight: strip) == fits, "\(content) without the strip")
+      page.follow(offset: 0, insetTop: 0, content: content, container: 700 - strip, insetBottom: 20 + strip)
+      #expect(page.fits(inSheet: false, stripHeight: strip) == fits, "\(content) with the strip")
+    }
   }
 
   @Test("A fitted list is built whole up to its limit")
