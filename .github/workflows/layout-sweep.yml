@@ -65,10 +65,15 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     # One iPhone per runner: three simulators on one 3-core runner starved its disk and left the
-    # test runner waiting to load or launch (spindumps of run 43708324907).
+    # test runner waiting to load or launch (spindumps of run 43708324907). One language per run:
+    # a language's three text sizes take about half an hour, and both did not fit the time limit.
+    # One at a time: with the Mac job a sweep holds two macOS runners at most, and the required
+    # checks and the merge queue keep the rest.
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
+        language: [en, es]
         iphone:
           - { name: smallest, pattern: "iPhone (SE|1\\de)" }
           - { name: standard, pattern: "^iPhone \\d+$" }
@@ -128,18 +133,27 @@ jobs:
               seen = {r: [d["name"] for d in data["devices"][r]] for r in runtimes}
               sys.exit(f"no simulator fits {pattern!r}; available: {seen}")
           runtime, device = chosen
-          print(f"SWEEP_DEVICES={device['udid']}")
+          print(f"SWEEP_DEVICE={device['udid']}")
           print("picked:", runtime, device["name"], file=sys.stderr)
           PY
+      # Built and booted before the test starts: a first boot beside the build left the app's launch
+      # waiting past Xcode's limit ("Timed out while launching application").
+      - name: Build the app and the sweep
+        working-directory: apps/ios
+        run: |
+          xcodebuild build-for-testing -project Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" \
+            -destination "id=$SWEEP_DEVICE" CODE_SIGNING_ALLOWED=NO \
+            > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:|failed" "$RUNNER_TEMP/build.log" | tail -n 60; exit 1; }
+      - name: Boot the iPhone
+        run: xcrun simctl bootstatus "$SWEEP_DEVICE" -b
       - name: Layout sweep
         working-directory: apps/ios
         env:
           TEST_RUNNER_SWEEP_API: http://127.0.0.1:8776
+          TEST_RUNNER_SWEEP_LANGUAGE: ${{ matrix.language }}
         run: |
-          args=()
-          for id in $SWEEP_DEVICES; do args+=("-destination" "id=$id"); done
-          xcodebuild test -project Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" \
-            "${args[@]}" -only-testing:TickrUITests/LayoutSweepUITests \
+          xcodebuild test-without-building -project Tickr.xcodeproj -scheme "Tickr iOS Screen Tour" \
+            -destination "id=$SWEEP_DEVICE" -only-testing:TickrUITests/LayoutSweepUITests \
             -resultBundlePath "$RUNNER_TEMP/sweep.xcresult" CODE_SIGNING_ALLOWED=NO \
             > "$RUNNER_TEMP/sweep.log" 2>&1 || { grep -E "error:|failed|Fail" "$RUNNER_TEMP/sweep.log" | tail -n 60; exit 1; }
           tail -n 5 "$RUNNER_TEMP/sweep.log"
@@ -165,10 +179,18 @@ jobs:
                                   os.path.join(pictures, name.split("_0_")[0] + ".png"))
           PY
           swift apps/scripts/find_truncated_text.swift "$RUNNER_TEMP/ios-sweep-pictures"
+      # A run stopped by the time limit leaves no result bundle: its log says how far it came.
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-layout-sweep-log-${{ matrix.iphone.name }}-${{ matrix.language }}
+          path: ${{ runner.temp }}/sweep.log
+          if-no-files-found: ignore
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ios-layout-sweep-${{ matrix.iphone.name }}
+          name: ios-layout-sweep-${{ matrix.iphone.name }}-${{ matrix.language }}
           path: ${{ runner.temp }}/ios-layout-sweep
           if-no-files-found: ignore

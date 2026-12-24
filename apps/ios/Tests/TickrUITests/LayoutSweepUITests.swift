@@ -10,7 +10,8 @@ import XCTest
 ///     -destination 'platform=iOS Simulator,name=iPhone 17' \
 ///     -only-testing:TickrUITests/LayoutSweepUITests -resultBundlePath sweep.xcresult
 ///   xcrun xcresulttool export attachments --path sweep.xcresult --output-path sweep
-/// Skipped unless SWEEP_API is set (the demo's API, http://127.0.0.1:8776). Sends no command.
+/// Skipped unless SWEEP_API is set (the demo's API, http://127.0.0.1:8776). SWEEP_LANGUAGE keeps the
+/// sweep to one language ("en" or "es"). Sends no command.
 @MainActor
 final class LayoutSweepUITests: XCTestCase {
   /// Languages of the sweep: English, and Spanish, whose texts are the longest.
@@ -45,7 +46,8 @@ final class LayoutSweepUITests: XCTestCase {
   /// Home's sheets: the funnel row and the day capsule (a button only where the day can change),
   /// in the order the sweep opens them; and the X that closes every card sheet
   /// (TickrDesign's `ListCap.closeID`).
-  private static let homeSheets = ["home.funnel", "home.daySwitch"]
+  private static let homeSheets = ["home.funnel", daySwitch]
+  private static let daySwitch = "home.daySwitch"
   private static let sheetClose = "card-sheet.close"
   /// The whole-screen chart's symbol, which opens the day's symbols (`FullChartID`).
   private static let chartSymbol = "chart.full.symbol"
@@ -57,6 +59,13 @@ final class LayoutSweepUITests: XCTestCase {
   private static let lowEdge = CGVector(dx: 0.5, dy: 0.95)
   /// Most extra pictures taken while scrolling one tab down.
   private static let maxScrolls = 6
+  /// Cells across and down a picture is reduced to before two are compared.
+  private static let gridWidth = 64
+  private static let gridHeight = 128
+  /// How far a cell's grey level (0 to 255) must differ to count as changed, and the share of changed
+  /// cells that means the screen scrolled: ticking prices and clocks change a few cells only.
+  private static let cellChange = 12
+  private static let scrolledShare = 0.02
 
   override func setUp() async throws {
     continueAfterFailure = true
@@ -68,7 +77,8 @@ final class LayoutSweepUITests: XCTestCase {
 
   func testSweep() {
     let api = ProcessInfo.processInfo.environment["SWEEP_API"] ?? ""
-    for language in Self.languages {
+    let only = ProcessInfo.processInfo.environment["SWEEP_LANGUAGE"]
+    for language in Self.languages where only == nil || only == language {
       for size in Self.textSizes {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -105,7 +115,11 @@ final class LayoutSweepUITests: XCTestCase {
   private func home(_ app: XCUIApplication, _ prefix: String) {
     for (index, id) in Self.homeSheets.enumerated() {
       let button = app.buttons[id].firstMatch
-      guard reach(button, in: app) else { continue }
+      guard reach(button, in: app) else {
+        // There is no day switch where the day cannot change.
+        if button.exists || id != Self.daySwitch { XCTFail("\(id) cannot be tapped (\(prefix))") }
+        continue
+      }
       button.tap()
       sleep(Self.settle)
       capture(app, "\(prefix)-tab0-sheet\(index)")
@@ -114,19 +128,29 @@ final class LayoutSweepUITests: XCTestCase {
     for (index, id) in Self.homeScreens.enumerated() {
       if let sheet = Self.screenSheets[id] {
         let opener = app.buttons[sheet].firstMatch
-        guard reach(opener, in: app) else { continue }
+        guard reach(opener, in: app) else {
+          XCTFail("\(sheet) cannot be tapped (\(prefix))")
+          continue
+        }
         opener.tap()
         sleep(Self.settle)
       }
       let button = app.buttons[id].firstMatch
-      guard reach(button, in: app) else { continue }
+      // A sheet opens at its top, and at the largest text its row is further down.
+      let inSheet = Self.screenSheets[id] != nil
+      guard reach(button, in: app, below: inSheet) else {
+        XCTFail("\(id) cannot be tapped (\(prefix))")
+        // An open sheet would cover every screen after it.
+        if let sheet = Self.screenSheets[id] { closeSheet(app, sheet) }
+        continue
+      }
       button.tap()
       sleep(Self.settle)
       capture(app, "\(prefix)-tab0-screen\(index)")
       if id == Self.settings { settingsPages(app, "\(prefix)-tab0-screen\(index)") }
       // The screen's own back button scrolls with it: back to the top first.
       let back = app.buttons[Self.back].firstMatch
-      if reach(back, in: app) { back.tap() }
+      if reach(back, in: app) { back.tap() } else { XCTFail("no way back from \(id) (\(prefix))") }
       sleep(Self.settle)
     }
   }
@@ -204,19 +228,22 @@ final class LayoutSweepUITests: XCTestCase {
     sleep(Self.settle)
   }
 
-  /// Scrolls back up until `element` is on the screen; false when it never is.
-  private func reach(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+  /// Scrolls back up, or on down for one `below`, until `element` is on the screen; false when it
+  /// never is.
+  private func reach(_ element: XCUIElement, in app: XCUIApplication, below: Bool = false) -> Bool {
     for _ in 0...Self.maxScrolls where !onScreen(element, in: app) {
-      app.swipeDown()
+      if below { app.swipeUp() } else { app.swipeDown() }
     }
     return onScreen(element, in: app)
   }
 
-  /// Whether `element` exists inside the window (a scrolled-away one has no point to tap).
+  /// Whether `element` can be tapped inside the window: a scrolled-away one has no point to tap, and
+  /// one that stopped under the status bar is in the window but gets no touch.
   private func onScreen(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
     guard element.exists else { return false }
     let frame = element.frame
-    return !frame.isEmpty && app.windows.firstMatch.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+    let inWindow = !frame.isEmpty && app.windows.firstMatch.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+    return inWindow && element.isHittable
   }
 
   /// Each of Activity's panes, scrolled through.
@@ -224,32 +251,53 @@ final class LayoutSweepUITests: XCTestCase {
     let panes = app.buttons.matching(identifier: Self.activitySection)
     for index in 0..<panes.count {
       let pane = panes.element(boundBy: index)
-      guard reach(pane, in: app) else { continue }
+      guard reach(pane, in: app) else {
+        XCTFail("Activity's pane \(index) cannot be tapped (\(prefix))")
+        continue
+      }
       pane.tap()
       sleep(Self.settle)
       capture(app, "\(prefix)-tab3-section\(index)")
     }
   }
 
-  /// A picture of the screen, then more while it scrolls, until the picture stops changing.
+  /// A picture of the screen, then more while it scrolls, until a swipe moves nothing any more.
   private func capture(_ app: XCUIApplication, _ name: String) {
     var last = shot(name)
     for page in 1...Self.maxScrolls {
       app.swipeUp()
       sleep(1)
-      let next = XCUIScreen.main.screenshot().pngRepresentation
-      if next == last { break }
+      let next = grid(XCUIScreen.main.screenshot())
+      let changed = zip(last, next).count { abs(Int($0) - Int($1)) > Self.cellChange }
+      if Double(changed) < Self.scrolledShare * Double(next.count) { break }
       last = shot("\(name)-scroll\(page)")
     }
   }
 
-  @discardableResult
-  private func shot(_ name: String) -> Data {
+  private func shot(_ name: String) -> [UInt8] {
     let screenshot = XCUIScreen.main.screenshot()
     let attachment = XCTAttachment(screenshot: screenshot)
     attachment.name = name
     attachment.lifetime = .keepAlways
     add(attachment)
-    return screenshot.pngRepresentation
+    return grid(screenshot)
+  }
+
+  /// The picture in grey, reduced to `gridWidth` by `gridHeight` cells.
+  private func grid(_ screenshot: XCUIScreenshot) -> [UInt8] {
+    let size = CGSize(width: Self.gridWidth, height: Self.gridHeight)
+    var cells = [UInt8](repeating: 0, count: Self.gridWidth * Self.gridHeight)
+    guard let image = screenshot.image.cgImage else {
+      XCTFail("a picture of the screen cannot be read")
+      return cells
+    }
+    cells.withUnsafeMutableBytes { bytes in
+      let context = CGContext(
+        data: bytes.baseAddress, width: Self.gridWidth, height: Self.gridHeight, bitsPerComponent: 8,
+        bytesPerRow: Self.gridWidth, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+      context?.interpolationQuality = .medium
+      context?.draw(image, in: CGRect(origin: .zero, size: size))
+    }
+    return cells
   }
 }
