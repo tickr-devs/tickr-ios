@@ -263,7 +263,7 @@ extension HomeView {
         .rise(step: Order.positions.rawValue)
     } else {
       ForEach(Array(Board.positions(status).enumerated()), id: \.element.symbol) { index, position in
-        PositionRow(position: position, marks: prices.marks[position.symbol])
+        PositionRow(position: position, status: status, marks: prices.marks[position.symbol])
           // The first row is the one the tour's tip points at; a mark behind it keeps the
           // rows' own identity when the order changes.
           .background { if index == 0 { Color.clear.tourTarget(.position) } }
@@ -680,12 +680,16 @@ private struct PositionRow: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
   let position: Position
+  /// The status `position` was read from, never the model's latest: a sold position's row fades out
+  /// with its old position, whose stop is off, and the next status no longer has its close, so the
+  /// two together would flash a missing stop.
+  let status: StatusV1
   let marks: PositionMarks?
 
   /// The bot is selling this position: its stop is off on purpose, so the row is amber, not red.
-  private var closing: Bool { model.status?.isClosing(position.symbol) ?? false }
+  private var closing: Bool { status.isClosing(position.symbol) }
   /// The broker still has to confirm the stop, as after every entry: amber too.
-  private var waiting: Bool { model.status?.awaitsItsStop(position) ?? false }
+  private var waiting: Bool { status.awaitsItsStop(position) }
   /// The colour of the stop's price: quiet while it needs no look.
   private var stopText: Color {
     if position.stop.state.isProtected || closing { return Palette.textQuaternary }
@@ -706,8 +710,7 @@ private struct PositionRow: View {
       RowStack(spacing: Tokens.Space.m) {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
           HStack(spacing: Tokens.Space.s) {
-            StopGlyph(state: model.status?.coverState(position) ?? position.stop.state, symbol: position.symbol,
-              price: position.stop.price)
+            StopGlyph(state: status.coverState(position), symbol: position.symbol, price: position.stop.price)
             SymbolText(position.symbol)
               .font(Tokens.Typography.headlineMono)
               .foregroundStyle(Palette.textPrimary)
