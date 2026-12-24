@@ -1077,7 +1077,7 @@ final class AppModel {
       desk.asking = nil
       switch answer {
       case .confirmed: break
-      case .declined: return desk.dropped(press)
+      case .declined: return failed(press, L10n.Notice.ownerDeclined(title))
       case .unavailable(let cause):
         failed(press, L10n.Notice.notConfirmed(title, cause))
         return
@@ -1193,7 +1193,7 @@ final class AppModel {
       desk.asking = nil
       switch answer {
       case .confirmed: break
-      case .declined: return desk.dropped(.start)
+      case .declined: return failed(.start, L10n.Notice.ownerDeclined(title))
       case .unavailable(let cause):
         failed(.start, L10n.Notice.notConfirmed(title, cause))
         return
