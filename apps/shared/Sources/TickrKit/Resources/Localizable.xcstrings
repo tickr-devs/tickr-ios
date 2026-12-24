@@ -18560,6 +18560,24 @@
         }
       }
     },
+    "kit.prose.fast_mover_rules_not_recorded" : {
+      "comment" : "A cause the API writes itself (`<field>_codes`). fast_mover_rules_not_recorded",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The fast mover thresholds of that day were not recorded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se registraron los umbrales de movimientos rápidos de ese día"
+          }
+        }
+      }
+    },
     "kit.prose.fence_still_set" : {
       "comment" : "A cause the API writes itself (`<field>_codes`). fence_still_set",
       "extractionState" : "manual",
