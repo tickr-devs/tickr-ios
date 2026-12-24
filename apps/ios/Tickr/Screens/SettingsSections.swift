@@ -180,7 +180,7 @@ struct PreflightSection: View {
           .animation(Tokens.Motion.standard, value: result.outcome)
           .accessibilityElement(children: .combine)
       }
-      if let mismatch = model.account?.account.mismatch {
+      if let mismatch = model.account?.account.mismatch.flatMap(ApiText.mismatch) {
         Text(verbatim: mismatch)
           .font(Tokens.Typography.footnote)
           .foregroundStyle(Palette.lossText)

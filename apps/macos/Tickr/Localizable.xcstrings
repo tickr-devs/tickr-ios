@@ -2227,13 +2227,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Decisions are recorded per day. Choose Day to see them."
+            "value" : "Decisions are shown on the minute chart. Choose a minutes period to see them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las decisiones se registran por día. Elige Día para verlas."
+            "value" : "Las decisiones se muestran en el gráfico de minutos. Elige un periodo de minutos para verlas."
           }
         }
       }
@@ -3482,6 +3482,23 @@
         }
       }
     },
+    "chart.rangeChangeHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change from the first candle of this chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio desde la primera vela de este gráfico"
+          }
+        }
+      }
+    },
     "chart.rsi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3737,36 +3754,19 @@
         }
       }
     },
-    "chart.strategyVersion" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ v%2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ v%2$@"
-          }
-        }
-      }
-    },
     "chart.studyWaiting" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not enough candles yet"
+            "value" : "Not enough bars for this period"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faltan velas"
+            "value" : "No hay velas suficientes para este período"
           }
         }
       }
@@ -6757,7 +6757,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Candidato"
+            "value" : "Candidata"
           }
         }
       }
@@ -7016,13 +7016,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · v%1$@"
+            "value" : " · v%1$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · v%1$@"
+            "value" : " · v%1$@"
           }
         }
       }
@@ -7695,40 +7695,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vista de solo lectura de los registros del bot. Los comandos están desactivados."
-          }
-        }
-      }
-    },
-    "planned.backlog" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BACKLOG"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PENDIENTE"
-          }
-        }
-      }
-    },
-    "planned.backlogHelp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planned, not built yet (docs/backlog.md)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planeado, aún sin construir (docs/backlog.md)."
           }
         }
       }
@@ -8522,40 +8488,6 @@
         }
       }
     },
-    "risk.budget" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Request budget · per route"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cupo de solicitudes · por ruta"
-          }
-        }
-      }
-    },
-    "risk.budgetNote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calls per broker route in the last minute, and the entry and stop budget kept before every order. Hitting the budget will be shown, never a silent cut."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Llamadas por ruta del bróker en el último minuto, y el cupo de entrada y stop reservado antes de cada orden. Alcanzar el cupo se mostrará, nunca un recorte silencioso."
-          }
-        }
-      }
-    },
     "risk.buyingPower" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8596,13 +8528,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Positions, orders and stops"
+            "value" : "Positions and orders"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posiciones, órdenes y stops"
+            "value" : "Posiciones y órdenes"
           }
         }
       }
@@ -9406,23 +9338,6 @@
         }
       }
     },
-    "risk.notServed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not in /status yet"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no está en /status"
-          }
-        }
-      }
-    },
     "risk.ofLimit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9880,40 +9795,6 @@
         }
       }
     },
-    "risk.stream" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quote stream · per symbol"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flujo de cotizaciones · por símbolo"
-          }
-        }
-      }
-    },
-    "risk.streamNote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fresh, quiet or lost quotes for every watched symbol, and the quote latency from the provider. Today the app shows one stream state and the quote age."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cotizaciones al día, en calma o perdidas para cada símbolo vigilado, y la latencia de cotización del proveedor. Hoy la app muestra un estado del flujo y la antigüedad de la cotización."
-          }
-        }
-      }
-    },
     "risk.timeZone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10267,23 +10148,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los comandos están desactivados mientras se muestra un día registrado."
-          }
-        }
-      }
-    },
-    "safety.offWhileUntrusted" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commands are off while the status cannot be trusted."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los comandos están desactivados mientras no se pueda confiar en el estado."
           }
         }
       }

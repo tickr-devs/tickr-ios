@@ -24,6 +24,14 @@ import TickrKit
     return try decode(StatusV1.self, object)
   }
 
+  @Test("A tab without a status waits for the first read, says why, or leaves it to the connection")
+  func tabWithoutAStatus() {
+    #expect(NoStatusContent.of(answered: false, failed: false) == .skeleton)
+    #expect(NoStatusContent.of(answered: true, failed: false) == .cause)
+    #expect(NoStatusContent.of(answered: false, failed: true) == .outline)
+    #expect(NoStatusContent.of(answered: true, failed: true) == .outline)
+  }
+
   @Test func noBlockMeansAllowed() throws {
     let glyph = EntriesGlyph.make(try status(block: nil))
     #expect(glyph.symbol == EntriesGlyph.entriesAllowedSymbol)
@@ -60,6 +68,15 @@ import TickrKit
   @Test func causeInsideTheSentenceHasOneFullStop() {
     #expect(EntriesGlyph.clause("The bot is stopped.") == "The bot is stopped")
     #expect(EntriesGlyph.clause("Pause after a loss") == "Pause after a loss")
+  }
+
+  /// The bot sheet says that broker stops stay only while no card in it may sell the positions.
+  @Test func stopsStayUnlessACardMaySell() {
+    for cards in [CommandDesk.Cards.stop, .entriesAndStop] {
+      #expect(cards.keepsStops(open: 0))
+      #expect(!cards.keepsStops(open: 1))
+    }
+    for cards in [CommandDesk.Cards.start, .none] { #expect(cards.keepsStops(open: 1)) }
   }
 
   @Test func connectionDot() throws {
@@ -178,7 +195,7 @@ import TickrKit
   static let tallHeight: CGFloat = 4000
 
   private func size(offered height: CGFloat, text: DynamicTypeSize) -> CGSize {
-    let bar = TickrTabBar().environment(AppModel()).environment(\.dynamicTypeSize, text)
+    let bar = TickrTabBar(fromEdge: true).environment(AppModel()).environment(\.dynamicTypeSize, text)
     return UIHostingController(rootView: bar).sizeThatFits(in: CGSize(width: Self.screenWidth, height: height))
   }
 

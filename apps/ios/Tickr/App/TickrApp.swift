@@ -31,6 +31,7 @@ struct TickrApp: App {
     WindowGroup {
       PhoneSignInGate(opening: opening)
         .withoutScrollIndicators()
+        .background { TypesettingLanguage() }
         // Long-press hints (`hint`) draw their bubble over the whole window.
         .hintHost()
         .environment(\.risesHeld, !flying && !landed)

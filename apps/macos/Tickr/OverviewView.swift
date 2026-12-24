@@ -178,8 +178,6 @@ struct OverviewView: View {
     }
     // The cards wait under the launch's opening and rise as its mark flies to the header.
     .environment(\.risesHeld, !model.openingPlayed && !model.openingFlying)
-    // "Show all" of Watching closely opens its full list over the cards.
-    .watchingAllPanel()
     // Another day lands at once: no crossfade of one day's figures over the other's.
     .jumps(on: model.shownDay)
   }
@@ -539,12 +537,15 @@ private struct LiveFlowCard: View {
     .accessibilityIdentifier(Self.id)
   }
 
-  /// Live: a green dot and the New York time of the bot's last status write, as in the design; a
-  /// recorded day says so.
+  /// Live: a dot and the New York time of the bot's last status write, green while that status is
+  /// current and the bot runs, as in the design, and grey otherwise; a recorded day says so.
   @ViewBuilder private var time: some View {
     if model.isLive, let written = model.status?.writtenAt.date {
+      // A stopped bot's last status stays current for a while, so the state counts as well.
+      let live = model.runsNow
       HStack(spacing: Tokens.Space.xs) {
-        PulseDot(Palette.profit, size: Tokens.Size.dotSmall, event: model.status?.botState)
+        PulseDot(live ? Palette.profit : Palette.textQuaternary, size: Tokens.Size.dotSmall, pulsing: live,
+          event: model.status?.botState)
         Text(L10n.Risk.clock(Format.marketTime(written)))
       }
       .font(Tokens.Typography.captionMono)
@@ -573,7 +574,7 @@ private struct LiveFlowCard: View {
     let positions = status.map(Board.positions) ?? []
     // An open position whose stop is not verified outranks the day's count of verified stops.
     // A position the bot is selling is no alarm: its stop is off on purpose.
-    let unprotected = positions.first { position in !(status?.isCovered(position) ?? position.stop.state.isProtected) }
+    let unprotected = status?.leastCovered
     // The one stage rule of both apps (`StopState.stageTone`): green with no position, else the
     // worst of the open and the day's stops.
     let stopTone = StopState.stageTone(open: positions.map { status?.coverState($0) ?? $0.stop.state },
@@ -654,8 +655,10 @@ extension LiveFlowCard {
 
   /// The stop line's figures: an open position whose stop does not protect it first (the status
   /// is newer than the flow), else the day's stops, one per trade, against the trades bought; nil
-  /// before any buy.
+  /// before any buy and while today's status is not current.
   fileprivate var stopLine: FunnelStops? {
+    // Nothing of the positions and stops of a bot that is silent, as on the iPhone.
+    guard model.isCurrent || !model.isLive else { return nil }
     // A position the bot is selling is left out: its stop is off on purpose.
     let status = model.isLive ? model.status : nil
     let open = (status.map { status in Board.positions(status).filter { !status.isClosing($0.symbol) } } ?? [])
@@ -1049,6 +1052,7 @@ private struct PositionsCard: View {
 
 /// A position's tab on the Positions card: its symbol and open result, outlined when shown.
 private struct PositionTab: View {
+  @Environment(AppModel.self) private var model
   let row: PositionRow
   let selected: Bool
   /// Whether the open result is written beside the symbol; without it the symbol takes its colour.
@@ -1058,7 +1062,7 @@ private struct PositionTab: View {
   var body: some View {
     Button(action: action) {
       HStack(spacing: Tokens.Space.xs) {
-        StopDot(row.position.stop.state)
+        StopDot(model.status?.coverState(row.position) ?? row.position.stop.state)
         if showsResult || row.unrealized == nil {
           SymbolText(row.position.symbol).foregroundStyle(Palette.textPrimary)
         } else if let value = row.unrealized {
@@ -1073,7 +1077,7 @@ private struct PositionTab: View {
     .buttonStyle(.chip(selected: selected))
     // The dot's state in words, as the iPhone's position tab says it; the result too, which the
     // narrow tab may not write.
-    .accessibilityValue(Text(verbatim: [Board.stopStateTitle(row.position.stop.state),
+    .accessibilityValue(Text(verbatim: [model.status?.coverTitle(row.position) ?? Board.stopStateTitle(row.position.stop.state),
       row.unrealized.map(Money.signedUSD)].compactMap { $0 }.joined(separator: Format.itemSeparator)))
     .tip(Text(verbatim: row.unrealized.map(Money.signedUSD) ?? row.position.symbol))
   }
@@ -1192,6 +1196,8 @@ private struct PositionDetail: View {
         }
         .font(Tokens.PositionChart.resultFont)
         .contentTransition(.numericText())
+        // Whole beside the close's steps, whose words wrap: a cut amount is a wrong one.
+        .fixedSize()
         .hint(L10n.Position.unrealized)
       }
       Spacer(minLength: Tokens.Space.s)
@@ -1304,6 +1310,15 @@ private struct PositionDetail: View {
   }
 }
 
+extension AppModel {
+  /// `StopState.title` of a position's stop, or "Closing" while the bot sells the position.
+  func stopTitle(_ position: Position) -> String { Self.stopTitle(position, in: status) }
+
+  static func stopTitle(_ position: Position, in status: StatusV1?) -> String {
+    status?.isClosing(position.symbol) == true ? String(localized: CloseStepText.closing) : position.stop.state.title
+  }
+}
+
 extension StopState {
   /// "Stop ✓", "No stop": the protection of a position, in the person's language.
   var title: String {
@@ -1342,11 +1357,11 @@ private struct EmptyPositions: View {
           if model.isCurrent, let block = model.status?.entryBlock {
             // Paused, stopped or closed for entries: the bot's reason, as on the iPhone.
             Text(verbatim: ApiText.entryBlock(block))
-          } else if model.isCurrent {
+          } else if model.waitsForSetup {
             Text(L10n.Position.waitingForSetup)
           } else if model.isLive {
-            // Without a status of now nobody waits for a setup: what the bot's state is, as the
-            // headline says it.
+            // Without a status of now, or with a bot that does not run, nobody waits for a setup:
+            // what the bot's state is, as the headline says it.
             if model.dayKnown { Text(verbatim: model.headline.text) }
           } else {
             Text(L10n.Position.closedThisDay(model.shownTradeCount))
@@ -1501,7 +1516,7 @@ private struct BotSection: View {
       if !model.isLive {
         Footnote(L10n.Safety.offWhileRecorded)
       } else if model.response?.silent == true && !linkDown {
-        Footnote(L10n.Safety.offWhileUntrusted, color: Palette.lossText)
+        Footnote(CommandCardText.offWhileUntrusted, color: Palette.lossText)
       }
     }
   }
@@ -1539,7 +1554,7 @@ private struct RiskRoomCard: View {
         }, summary: true, roomNote: RiskRoomText.roomNote(model.status))
         Spacer(minLength: 0)
       } else if let error = model.settingsError {
-        ReadFailureNote(L10n.ReadFailed.settings, detail: error)
+        ReadFailureNote(L10n.ReadFailed.settings, detail: error, standsAlone: true)
       } else {
         Footnote(L10n.RiskRoom.reading)
       }

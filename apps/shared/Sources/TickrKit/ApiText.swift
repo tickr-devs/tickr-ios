@@ -50,6 +50,25 @@ public enum ApiText {
     return parts.count > 1 && symbolKeyed.contains(kind) ? title + keySeparator + parts[1] : title
   }
 
+  /// Between two causes of a broker mismatch (`AccountV1.mismatch`), as the bot joins them.
+  static let causeSeparator = "; "
+
+  /// Why the broker differs from the bot's records, in the person's language: the title of each
+  /// fence the bot names ("quantity-mismatch:t1: broker holds 0, …"), each once, never its code or
+  /// its trade's id. A kind from a newer bot reads as "Other block". Nil when the bot names no
+  /// fence, only its general sentence: that they differ is said beside it.
+  public static func mismatch(_ causes: String) -> String? {
+    var titles: [String] = []
+    for cause in causes.split(separator: causeSeparator) {
+      // A fence by its shape, "kind: …" or "kind:key: …", whether this app knows the kind or not.
+      guard let named = cause.prefixMatch(of: #/([a-z]+(?:-[a-z]+)*(?::[^\s:]+)?): /#) else { continue }
+      let kind = String(named.output.1)
+      let title = fenceTitle(kind)
+      if !titles.contains(title) { titles.append(title) }
+    }
+    return titles.isEmpty ? nil : titles.joined(separator: causeSeparator)
+  }
+
   /// Fences keyed by a symbol rather than by the bot's trade or client order id
   /// (src/tickr/engine/core.py `_set_fence`).
   static let symbolKeyed: Set<FenceKind> = [.foreignPosition]
