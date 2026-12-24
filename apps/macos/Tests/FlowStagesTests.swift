@@ -1,6 +1,7 @@
 import Foundation
 import Testing
-@testable import TickrKit
+@testable import TickrDesign
+import TickrKit
 @testable import TickrScreens
 
 @Suite("The reconcile stage of the Overview pipeline")
