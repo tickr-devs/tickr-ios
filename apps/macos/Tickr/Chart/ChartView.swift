@@ -17,6 +17,7 @@ struct ChartView: View {
   /// How many times the link came back over a failed chart read (`LoadKey.recoveries`).
   @State private var recoveries = 0
   @AppStorage(Keys.symbol) private var picked = ""
+  @State private var places = Container.shared.openPlaces()
   /// The symbol shown on a bot's day, kept while that day is shown.
   @State private var kept: ChartSymbol?
   @AppStorage(Keys.timeframe) private var timeframe: Timeframe = ChartRange.oneDay.openingInterval
@@ -130,7 +131,10 @@ struct ChartView: View {
     // the minutes chip's choice instead.
     .onAppear {
       if period == nil { choose(.minutes(shownMinutes)) }
+      // Folding or unfolding a Duo keeps the period (`OpenPlaces`).
+      if let kept = places.chartOpens(with: period), kept != period { choose(kept) }
     }
+    .onChange(of: period) { _, shown in places.chartShows(shown) }
     // Back from a cut: a chart whose read failed while the link was down is read again at once
     // (a recorded day or a daily range has no next reload of its own).
     .onChange(of: model.connectionState.failure == nil) { _, up in
@@ -362,11 +366,12 @@ struct ChartView: View {
     guard showsDay else {
       let shownRange = range
       let shownInterval = interval
-      // Market data over several sessions or months: it reaches today whatever day is shown, and
-      // only intraday candles (five sessions) still change during the day.
+      // Market data over several sessions or months, ending on the shown day: only today's intraday
+      // candles (five sessions) still change.
       repeat {
-        await chart.loadRange(endpoint: endpoint, symbol: symbol, interval: shownInterval, range: shownRange)
-        guard shownInterval.isIntraday else { return }
+        await chart.loadRange(
+          endpoint: endpoint, symbol: symbol, interval: shownInterval, range: shownRange, through: live ? nil : day)
+        guard live, shownInterval.isIntraday else { return }
         try? await Task.sleep(for: .seconds(Pace.chartSeconds))
       } while !Task.isCancelled
       return

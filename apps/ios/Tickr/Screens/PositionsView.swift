@@ -2,27 +2,42 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Open positions (IOS2Position board): one picker chip per position where there are
-/// several, then the selected one with its result big, its price against entry and stop, its
-/// protection (the broker stop, three figures, the steps behind "How it was protected ›") and its
-/// Close card, then Close all.
+/// Open positions (IOS2Position board): one picker chip per position where there are several, then
+/// the selected one with its result big, its price against entry and stop, its protection (the
+/// broker stop, three figures, the steps behind "How it was protected ›") and its Close card. Close
+/// all, which is about no single position, stands in the title row beside the count.
 /// Prices come from the captured bars (`PositionsModel`), for display only.
 struct PositionsView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(AppModel.self) private var model
   @State private var prices = Container.shared.positionsModel()
   @State private var watching = Container.shared.watchingModel()
+  /// The screen's width, and how much of it the title row needs with Close all in it (`PositionsBarRoom`).
+  @State private var width: CGFloat?
+  @State private var barNeeds: CGFloat?
 
   var body: some View {
     Screen(L10n.App.positions, tab: .positions) {
       // The slots in use, mono and dim at the end of the title row, as on the design.
       if model.isLive, let status = model.status, let limit = model.settings?.risk.maxOpenPositions {
-        Text(verbatim: Slots.withPending(String(localized: L10n.Positions.slots(Slots.used(status), limit)), status))
+        let slots = Slots.withPending(String(localized: L10n.Positions.slots(Slots.used(status), limit)), status)
+        // Beside Close all the count alone, so the row keeps room for the title once it scrolls up.
+        Text(verbatim: barCloseAll ? barCount : slots)
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
           .contentTransition(.numericText())
       }
+      if barCloseAll {
+        // A bar item is offered almost no width: its own size, so its words never wrap there.
+        closeAll(compact: true).fixedSize().padding(.leading, Tokens.Space.xs)
+      }
     } content: {
+      if closeAllShown {
+        // Where the title row has no room for it (large text, a longer language) the full card opens
+        // the page; that one says itself why a press was not carried out.
+        if barCloseAll { CommandNoteLine(.command(PositionsCloseAll.command)) } else { closeAll(compact: false) }
+      }
       if !model.isLive {
         // A recorded day has no open positions: they are today's, live. What it watched follows.
         Text(L10n.Home.pastDayNote(DayText.day(model.shownDay.noonInNewYork)))
@@ -68,11 +83,10 @@ struct PositionsView: View {
               .id(position.symbol)
               .transition(.asymmetric(insertion: .moving(from: .trailing, reduceMotion: reduceMotion), removal: .opacity))
             PositionCloseCard(position: position)
+              // With one position open this card is what the tour's Close tip lights.
+              .background { if !closeAllShown { Color.clear.tourTarget(.closePositions) } }
               .rise(step: PositionDetail.Order.close.rawValue)
           }
-          PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
-            .tourTarget(.closePositions)
-            .rise(step: PositionDetail.Order.closeAll.rawValue)
           // Why the close cards rest. While the link is down the connection line at the top says it.
           if model.response?.silent == true, model.fetchError == nil {
             Text(CommandCardText.offWhileUntrusted)
@@ -93,6 +107,14 @@ struct PositionsView: View {
         }
       }
     }
+    .background(alignment: .top) {
+      PositionsBarRoom(title: String(localized: L10n.App.positions), count: barCount,
+        closeAll: String(localized: CommandCardText.closeAllShort),
+        done: String(localized: CommandCardText.closeAllDone), demo: model.connection.showsDemo)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barNeeds = $0 }
+        .frame(width: 0, height: 0)
+    }
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     // The first status takes the skeleton's place without rising (design-system "Loading").
     .loadsInPlace(!model.isLive || model.firstReadDone)
     .animation(Tokens.Motion.standard, value: model.selectedSymbol)
@@ -113,21 +135,78 @@ struct PositionsView: View {
     }
   }
 
+  /// Close all has its place: positions are open now, and it sells more than the one shown.
+  private var closeAllShown: Bool {
+    model.isLive && model.status?.positions.isEmpty == false && model.closeAllStands
+  }
+  private var barCloseAll: Bool {
+    closeAllShown && PositionsBarRoom.fits(barNeeds, in: width, at: typeSize)
+  }
+
+  /// "3 of 20"; empty while the limit is not known.
+  private var barCount: String {
+    guard let status = model.status, let limit = model.settings?.risk.maxOpenPositions else { return "" }
+    return String(localized: L10n.Positions.count(Slots.used(status), limit))
+  }
+
+  private func closeAll(compact: Bool) -> some View {
+    PositionsCloseAll(positions: model.status.map { Board.positions($0) } ?? [],
+      marks: prices.marks.filter { model.isCurrent($0.value) }, compact: compact)
+      .tourTarget(.closePositions)
+  }
+
   private struct WatchKey: Hashable {
     let url: URL?
     let day: WireDate
   }
 }
 
-/// Close all under the positions (button library: a destructive card held 2 s), with their
-/// count and about what they are worth: POST /commands/emergency, which cancels
-/// the bot's working entry orders and closes every position it holds at market. The hold is the
-/// confirmation.
+/// The title row with Close all in it, laid out and not drawn: its width says whether the row fits the
+/// screen with its title whole.
+struct PositionsBarRoom: View {
+  let title: String
+  /// The slots in use, "3 of 20".
+  let count: String
+  let closeAll: String
+  /// Close all's title once every position is sold.
+  let done: String
+  /// The demo day's badge stands in the row too.
+  let demo: Bool
+
+  /// Whether a row that needs `needs` points has them on a screen `width` wide; nil: not measured yet. At
+  /// the accessibility sizes the small card stacks its words and is taller than a bar.
+  static func fits(_ needs: CGFloat?, in width: CGFloat?, at size: DynamicTypeSize) -> Bool {
+    guard !size.isAccessibilitySize else { return false }
+    guard let needs, let width else { return true }
+    return needs <= width
+  }
+
+  var body: some View {
+    HStack(spacing: Tokens.Space.xs) {
+      // The system keeps a bar's title at its default size.
+      Text(verbatim: title).font(Tokens.Typography.headline).dynamicTypeSize(.large)
+        .padding(.trailing, Tokens.Space.s)
+      if demo { EnvironmentBadge.demoDay }
+      Text(verbatim: count).font(Tokens.Typography.annotation)
+      CompactCardRoom(Text(verbatim: closeAll), done: Text(verbatim: done)).padding(.leading, Tokens.Space.xs)
+    }
+    .padding(.horizontal, Tokens.Space.l)
+    .fixedSize()
+    .hidden()
+  }
+}
+
+/// Close all (button library: a destructive card held 2 s), small in the title row or full on the page: POST
+/// /commands/emergency, which cancels the bot's working entry orders and closes every position it
+/// holds at market. The hold is the confirmation; VoiceOver's question also says how many they are
+/// and about what they are worth.
 struct PositionsCloseAll: View {
   @Environment(AppModel.self) private var model
   let positions: [Position]
   /// Current marks by symbol; a position without one counts at its entry price.
   let marks: [String: PositionMarks]
+  /// The small card of the title row.
+  let compact: Bool
 
   /// The command Close all sends: the existing emergency (docs/api.md), never a new one.
   static let command = OperatorCommand.emergency
@@ -147,7 +226,8 @@ struct PositionsCloseAll: View {
       ActionCard(Text(CommandCardText.closeAllTitle(count)), done: Text(CommandCardText.closeAllDone),
         consequence: Text(CommandCardText.closeAllLine(Money.usd(Self.worth(positions, marks: marks)))),
         symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeAllSeconds),
-        phase: phase, busy: Text(sent.busyTitle), busyLine: Text(model.desk.line(sent))) {
+        phase: phase, busy: Text(sent.busyTitle), busyLine: Text(model.desk.line(sent)),
+        compact: compact ? Text(CommandCardText.closeAllShort) : nil) {
         Task { await BotControl.send(Self.command, model: model) }
       }
       // It stays where it is while the bot already sells every position, and rests: a second close
@@ -254,7 +334,7 @@ private struct PositionChips: View {
 
 private struct PositionDetail: View {
   /// Order in which the blocks rise in (`rise(step:)`).
-  enum Order: Int { case chips = 1, title, levels, protection, close, closeAll, watching }
+  enum Order: Int { case chips = 1, title, levels, protection, close, watching }
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -329,7 +409,8 @@ private struct PositionDetail: View {
       let answering = model.phase(.soldByHand(position.symbol)) != .ready
       ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,
         reconciled: model.isFresh && model.account?.stale == false, closing: closing,
-        cover: cover, soldElsewhere: soldElsewhere, kept: keptOpen, answering: answering)
+        waiting: model.status?.awaitsItsStop(position) ?? false, cover: cover, soldElsewhere: soldElsewhere,
+        kept: keptOpen, answering: answering)
         .rise(step: Order.protection.rawValue)
     }
   }
@@ -488,6 +569,8 @@ private struct ProtectionCard: View {
   let reconciled: Bool
   /// The close of this position under way or stuck; its steps stand in place of the stop's line.
   let closing: PositionCloseV1?
+  /// The broker still has to confirm the stop, as after every entry (`awaitsItsStop`).
+  let waiting: Bool
   /// Its stop's state and name for the steps of "How it was protected": pending and "closing" while
   /// the bot sells the position.
   let cover: (state: StopState, title: String)
@@ -562,11 +645,11 @@ private struct ProtectionCard: View {
     .animation(Tokens.Motion.standard, value: soldElsewhere)
   }
 
-  /// The card's tint: amber while a close works or the broker holds none of the position, red once
-  /// a close is stuck or the stop is not working.
+  /// The card's tint: amber while a close or a new stop is on its way or the broker holds none of the
+  /// position, red once a close is stuck or the stop is not working.
   private var tint: Color? {
     if let closing { return closing.step == .refused || closing.step == .notFilled ? Palette.loss : Palette.warning }
-    if soldElsewhere != nil { return Palette.warning }
+    if soldElsewhere != nil || waiting { return Palette.warning }
     return position.stop.state.isProtected ? nil : Palette.loss
   }
 

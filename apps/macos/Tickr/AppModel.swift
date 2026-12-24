@@ -113,10 +113,10 @@ public struct PositionRow: Identifiable, Equatable, Sendable {
 @Observable
 public final class AppModel {
   // Connection.
-  /// The bot's own API address (Settings › General). The demo day never replaces it: switched
+  /// The bot's own API address (Settings › Status and control). The demo day never replaces it: switched
   /// off, the app is back on this very address.
   public private(set) var address: URL
-  /// The "Demo day" switch (Settings › General): the app shows the demo day it carries (TickrKit
+  /// The "Demo day" switch (Settings › Look and menu bar): the app shows the demo day it carries (TickrKit
   /// `DemoDay`, played from its recording, never the network), and no other day.
   public private(set) var demoSwitch: Bool
   /// The first-run tour runs: the app shows the same demo day until it ends, whatever the switch
@@ -152,6 +152,8 @@ public final class AppModel {
     APIClient.Endpoint(baseURL: baseURL, token: token, signedIn: signedIn && !demoDay && address == BotAddress.url)
   }
   @ObservationIgnored private var client: APIClient
+  /// What the account's devices are read and signed out with.
+  var devicesClient: APIClient { client }
   /// The current moment (Container.now; tests pin it).
   @ObservationIgnored @Injected(\.now) private var now
   /// The bot's live quotes (GET /quotes), read every `settings.quotes_poll_seconds`: every live
@@ -197,7 +199,7 @@ public final class AppModel {
   public private(set) var readiness: ReadinessV1?
   /// Why the checks could not be read, if they could not.
   public private(set) var readinessError: String?
-  /// The broker keys (GET /broker), read while Settings shows them.
+  /// The broker keys and live trading (GET /broker), read while Settings shows them.
   public let broker = BrokerDesk()
   /// The Settings tab a press elsewhere asked the Settings window to show (the headline's "Choose
   /// one in Settings ›" asks for General, where the broker account card is); nil once shown.
@@ -525,6 +527,24 @@ public final class AppModel {
   /// Open positions with no running bot behind them (TickrKit `Unattended`).
   public var unattendedPositions: Unattended? { Unattended.make(response) }
 
+  /// What an alarm above every screen is about.
+  enum ScreenAlarm: Equatable {
+    /// Open positions no bot watches.
+    case unattended(Unattended)
+    /// A running bot holds a position without a stop.
+    case missingStop
+  }
+
+  /// The alarm above the shown section. On Overview a stopped bot's positions have their own panel
+  /// (`StoppedPositionsPanel`), and its headline says a missing stop.
+  var screenAlarm: ScreenAlarm? {
+    if let unattended = unattendedPositions {
+      return unattended.reason == .stopped && section == .overview ? nil : .unattended(unattended)
+    }
+    let missing = fetchError == nil && response?.stopAlarmEverywhere == true && section != .overview
+    return missing ? .missingStop : nil
+  }
+
   /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
   public var pricesStand: Bool { isLive && response?.pricesStand == true }
 
@@ -821,7 +841,7 @@ public final class AppModel {
     tasks = []
   }
 
-  /// Point the app at another API address (Settings › General). With the demo day on, the
+  /// Point the app at another API address (Settings › Status and control). With the demo day on, the
   /// demo day behind the new address is shown.
   public func connect(to url: URL) {
     guard url != address else { return }
@@ -859,7 +879,7 @@ public final class AppModel {
     if needsSignIn { cancelReads() } else { start() }
   }
 
-  /// Turn the demo day on or off (Settings › General). On: the demo day, and the day picker
+  /// Turn the demo day on or off (Settings › Look and menu bar). On: the demo day, and the day picker
   /// stays on it. Off: back to the bot at `address`, on today.
   public func setDemoDay(_ on: Bool) {
     guard on != demoSwitch else { return }
@@ -1304,7 +1324,22 @@ public final class AppModel {
     }
   }
 
-  /// Reads the broker keys until cancelled, while Settings shows them.
+  /// What Settings' trading mode card shows and does about live trading; nil from a bot that cannot
+  /// switch it.
+  var liveControl: LiveControl? {
+    guard let card = broker.card else { return nil }
+    return LiveControl(card, live: broker.live, limit: settings?.risk.maxDailyLossUsd.value,
+      open: status?.positions.count, now: botNow, device: SignInDevice.current.connectionDevice,
+      confirm: { [weak self] in
+        guard let self else { return false }
+        return await broker.confirm(client: client, reason: LiveText.reason(broker.live.offer))
+      }, turnOff: { [weak self] in
+        guard let self else { return false }
+        return await broker.turnOff(client: client)
+      }, signInAgain: { await DeviceSignOut.run() })
+  }
+
+  /// Reads the broker keys and live trading until cancelled, while Settings shows them.
   func followBroker() async { await broker.follow(client: client) }
 
   /// Reads the checks before live trading until cancelled, while Settings shows them: an answer is
@@ -1788,6 +1823,14 @@ public final class AppModel {
 
   /// The close card of the position `symbol` on screen.
   func closeCard(_ symbol: String) -> CommandDesk.CloseCard { desk.close(of: symbol, sending: inFlight, response) }
+  /// Close all has something of its own to sell (`CommandDesk.closeAllStands`).
+  var closeAllStands: Bool {
+    let status = response?.status
+    let sold = status?.positions.first.map(\.symbol).map { symbol in
+      status?.close(of: symbol) == nil && status?.mismatch(of: symbol)?.brokerHoldsNone == true
+    }
+    return desk.closeAllStands(sending: inFlight, response, soldElsewhere: sold == true)
+  }
   /// Every open position is already being closed (`CommandDesk.closeAllRests`).
   var closeAllRests: Bool { desk.closeAllRests(sending: inFlight, response) }
   var closeAllRest: CommandRest? { desk.closeAllRest(sending: inFlight, response) }
@@ -2075,9 +2118,4 @@ struct DayParts: Sendable {
   var skipped: SkippedV1?
   var events: DayEventsV1?
   var performance: PerformanceV1?
-}
-
-extension String {
-  /// A cause written to follow a title ("not sent: …"), as a line of its own ("Not sent: …").
-  var sentence: String { prefix(1).localizedUppercase + dropFirst() }
 }

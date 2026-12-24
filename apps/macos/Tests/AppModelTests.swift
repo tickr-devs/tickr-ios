@@ -334,7 +334,7 @@ struct AppModelTests {
     }
     await model.refreshBrokerAccounts()
     #expect(model.brokerAccounts == nil, "a failed read never shows the older list as current")
-    #expect(model.brokerAccountsError != nil, "the card says the read failed")
+    #expect(model.brokerAccountsError != nil && model.showsBroker, "the card says the read failed")
     var notFound = try #require(try JSONSerialization.jsonObject(with:
       Data(contentsOf: fixturesDir.appendingPathComponent("error-v1.json"))) as? [String: Any])
     notFound["error"] = "not_found"
@@ -344,7 +344,7 @@ struct AppModelTests {
       $0.statuses[path] = Self.notFound
     }
     await model.refreshBrokerAccounts()
-    #expect(model.brokerAccounts == nil && model.brokerAccountsError == nil, "an older bot has no card at all")
+    #expect(model.brokerAccounts == nil && !model.showsBroker, "an older bot has no card and no row at all")
   }
 
   /// The broker-account read's path (docs/api.md) and the HTTP statuses of its refusals.
@@ -519,6 +519,36 @@ struct AppModelTests {
       let stands = expected.map { $0.reason != .unknown } ?? false
       #expect(model.pricesStand == stands, "\(state), stale \(stale)")
     }
+  }
+
+  @Test("The alarm above a section: nobody watching comes first, and Overview says a missing stop itself")
+  func screenAlarm() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    let read = { (state: String, stop: String) in
+      let body = try Self.status(botState: state) { status in
+        guard var positions = status["positions"] as? [[String: Any]] else { return }
+        positions[0]["stop"] = (positions[0]["stop"] as? [String: Any] ?? [:]).merging(["state": stop]) { $1 }
+        status["positions"] = positions
+      }
+      RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
+      await model.refreshStatus()
+    }
+    try await read("running", "missing")
+    #expect(model.screenAlarm == nil)
+    model.section = .risk
+    #expect(model.screenAlarm == .missingStop)
+    try await read("running", "verified")
+    #expect(model.screenAlarm == nil)
+    let stopped = Unattended(reason: .stopped, count: 1)
+    try await read("stopped", "missing")
+    #expect(model.screenAlarm == .unattended(stopped))
+    model.section = .overview
+    #expect(model.screenAlarm == nil, "its own panel says it")
+    model.section = .risk
+    try await read("running", "missing")
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = nil }
+    for _ in 0..<ReadFailures.shownAfter { await model.refreshStatus() }
+    #expect(model.screenAlarm == nil, "the connection banner speaks")
   }
 
   @Test("A command sent in one layout is answered in the other: a Duo folded meanwhile loses no outcome",
@@ -1045,6 +1075,18 @@ struct AppModelTests {
     #expect(RouteProtocol.routes.withLock { $0.befores } == [Self.newestBefore])
     await chart.loadRange(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays)
     #expect(chart.rangeChart == joined, "a fresh newest page dropped the pages read before it")
+  }
+
+  @Test("On a recorded day a range is the page that ends on that day, never the latest one")
+  func rangeOfARecordedDay() async throws {
+    let past = try Self.rangePage([Self.olderStart], before: Self.newestBefore, nextBefore: Self.olderBefore)
+    RouteProtocol.routes.withLock { $0.olderCharts[Self.newestBefore] = past }
+    let chart = ChartModel()
+    let day = try WireDate("2026-11-15")
+    await chart.loadRange(endpoint: Self.endpoint, symbol: "ABCD", interval: .h1, range: .fiveDays, through: day)
+    #expect(RouteProtocol.routes.withLock { $0.befores } == [Self.newestBefore])
+    let start = try WireTime(Self.olderStart).date
+    #expect(chart.rangeChart?.bars.map(\.start.date) == [start])
   }
 
   @Test("A read for another symbol, interval or range than the one shown asks nothing and changes nothing")
