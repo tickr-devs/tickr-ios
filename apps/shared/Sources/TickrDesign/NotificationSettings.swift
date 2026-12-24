@@ -209,6 +209,7 @@ struct AlertGroupCard: View {
         HStack(spacing: Tokens.Space.s) { groupChips }
         VStack(spacing: Tokens.Space.s) { groupChips }
       }
+      .fixedSize(horizontal: false, vertical: true)
       Disclosure(title: Text(AlertText.chooseEach), open: $open) {
         VStack(spacing: 0) {
           ForEach(Array(kinds.enumerated()), id: \.element.kind) { index, kind in

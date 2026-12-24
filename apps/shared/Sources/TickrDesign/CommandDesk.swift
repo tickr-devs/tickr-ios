@@ -260,7 +260,8 @@ public final class CommandDesk {
   private static func holds(_ press: CommandPress, _ status: StatusV1) -> Bool {
     switch press {
     case .start: status.botState == .running
-    case .command(.entryStop(let on)): status.entryStop == on
+    case .command(.entryStop(on: true)): status.entryStop
+    case .command(.entryStop(on: false)): status.entriesHold == nil
     case .command(.stopBot), .command(.stopBotMode): status.botState == .stopped
     default: false
     }

@@ -61,6 +61,13 @@ import Testing
     #expect(Board.DayParts(closed: 0, open: 0).legend(amount).isEmpty)
   }
 
+  @Test("In words the closed part comes first, and a part of nothing is still said")
+  func partsInWords() {
+    let amount: (Decimal) -> String = { "$\($0)" }
+    #expect(Board.DayParts(closed: -25, open: 75).words(amount) == ["Closed $-25", "Open $75"])
+    #expect(Board.DayParts(closed: 0, open: 3).words(amount) == ["Closed $0", "Open $3"])
+  }
+
   @Test func positionsIsAList() throws {
     #expect(Board.positions(try status("status-response-v1.json")).map(\.symbol) == ["ABCD"])
     #expect(Board.positions(try status("status-response-v1.minimal.json")).isEmpty)
@@ -176,6 +183,41 @@ import Testing
     #expect(headline.severity == .alarm)
     #expect(!headline.text.contains(String(localized: L10n.fenceUnprotected)))
     #expect(!headline.text.hasSuffix(" "))
+  }
+
+  /// The sample status with one position per stop state and no entry block.
+  private static func response(stops: [(symbol: String, state: String)]) throws -> StatusResponseV1 {
+    var response = try #require(try JSONSerialization.jsonObject(with: fixture("status-response-v1.json")) as? [String: Any])
+    var status = try #require(response["status"] as? [String: Any])
+    let first = try #require((status["positions"] as? [[String: Any]])?.first)
+    let stop = try #require(first["stop"] as? [String: Any])
+    status["positions"] = stops.map { symbol, state in
+      first.merging(["symbol": symbol, "stop": stop.merging(["state": state]) { $1 }]) { $1 }
+    }
+    status["entry_block"] = NSNull()
+    response["status"] = status
+    return try Wire.decoder().decode(StatusResponseV1.self, from: JSONSerialization.data(withJSONObject: response))
+  }
+
+  @Test("Of several positions without a verified stop the one with none is named, not one waiting for the broker")
+  func missingStopNamedFirst() throws {
+    let decoded = try Self.response(stops: [("ABCD", "verified"), ("EFGH", "pending"), ("WXYZ", "missing")])
+    #expect(decoded.status?.leastCovered?.symbol == "WXYZ")
+    let headline = Headline.make(response: decoded, readFailed: false)
+    #expect(headline.severity == .alarm)
+    #expect(headline.text.contains("WXYZ") && !headline.text.contains("EFGH"))
+    // Entries are open meanwhile: the alarm does not say so.
+    #expect(decoded.status?.entryBlock == nil)
+    #expect(!headline.text.contains(String(localized: L10n.headlineAllowed)))
+  }
+
+  @Test("A stop nobody knows the state of is named before one waiting for the broker, a newer bot's state too",
+    arguments: ["unknown", "brand-new"])
+  func unknownStopBeforePending(state: String) throws {
+    let status = try #require(try Self.response(stops: [("ABCD", "pending"), ("EFGH", state)]).status)
+    #expect(status.leastCovered?.symbol == "EFGH")
+    let missing = try #require(try Self.response(stops: [("EFGH", state), ("WXYZ", "missing")]).status)
+    #expect(missing.leastCovered?.symbol == "WXYZ")
   }
 
   @Test func eventsCoverEverythingNewestFirst() throws {

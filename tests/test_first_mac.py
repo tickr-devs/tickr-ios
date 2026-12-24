@@ -3,6 +3,7 @@
 import importlib.util
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("first_mac", ROOT / ".github/scripts/first_mac.py")
 first_mac = importlib.util.module_from_spec(SPEC)
+sys.path.insert(0, str(ROOT / ".github/scripts"))  # it imports queue_group from its own folder
 SPEC.loader.exec_module(first_mac)
 
 BOTH = ["macos", "ios"]
@@ -96,6 +98,15 @@ class Machines:
         self.asked = None
         self.refuses = False
         self.unread = 0
+        # The build of the one entry behind, by time; None: this entry has left the queue.
+        self.behind = {0: "building"}
+        self.queue_error = None
+
+    def later(self):
+        if self.queue_error:
+            raise self.queue_error
+        build = self.at(self.behind, self.now)
+        return build and [first_mac.queue_group.Entry("behind", build)]
 
     def at(self, script, since):
         return script[max(t for t in script if t <= since)] if script else []
@@ -125,6 +136,7 @@ def play(monkeypatch):
             monkeypatch.setenv(name, name.lower())
         monkeypatch.setattr(first_mac, "gh", machines.gh)
         monkeypatch.setattr(first_mac, "read", machines.read)
+        monkeypatch.setattr(first_mac.queue_group.Queue, "later", lambda queue: machines.later())
         monkeypatch.setattr(first_mac.time, "monotonic", lambda: machines.now)
 
         def wait(seconds):
@@ -148,6 +160,27 @@ def test_xcode_cloud_answers_when_no_mac_comes(play):
     machines, results = play({0: github("queued")},
                              {0: [], 60: cloud(None, None), 240: cloud("success", "success")})
     assert (machines.asked, machines.now, results) == (120, 360, PASSED)
+
+
+def test_a_later_entry_that_passed_first_answers(play):
+    machines, results = play({0: github("in_progress"), 1000: GITHUB_PASSED},
+                             behind={0: "building", 300: "passed"})
+    assert (machines.now, results) == (330, PASSED)
+
+
+@pytest.mark.parametrize("error", [
+    subprocess.CalledProcessError(1, "gh", stderr="no answer"),
+    RuntimeError("git cannot compare"), KeyError("app="), ValueError("no JSON"),
+])
+def test_an_unread_queue_changes_nothing(play, error):
+    machines, results = play({0: github("in_progress"), 300: GITHUB_PASSED}, queue_error=error)
+    assert (machines.now, results) == (300, PASSED)
+
+
+@pytest.mark.parametrize("behind", [None, "failed", "nothing"])
+def test_without_a_pass_behind_it_the_entry_takes_its_own_answer(play, behind):
+    machines, results = play({0: github("in_progress"), 300: GITHUB_PASSED}, behind={0: behind})
+    assert (machines.now, results) == (300, PASSED)
 
 
 def test_a_failure_in_xcode_cloud_is_final(play):
