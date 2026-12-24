@@ -2,36 +2,25 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Where the bot trades, as the iOS Settings board draws it: Sandbox | Production with the bot's
-/// environment raised and Production locked. The phone only shows it: Sandbox or Production is set
-/// in config on the Mac, and Production also needs the owner's authorization file there, so
-/// nothing here can be tapped. Another environment (the demo day, a name set in config) raises
-/// no segment and is named by its badge above them. A section of its own, as is
-/// `NotificationsSection`, so the Safety screen (IOSGateAlerts, still a backlog board with no screen
-/// in the app) shows the same one.
+/// Where the bot trades and what still stands before live trading: the environment's badge, paper |
+/// live and the bot's checks (`TradingModePanel`). The phone only shows it: the environment is set in
+/// the bot's config and live trading also needs the owner's authorization file, so nothing here
+/// changes it. Another environment (the demo day, a name set in config) raises no segment and is
+/// named by its badge.
 struct EnvironmentSection: View {
-  /// Symbol of the environment row.
-  static let symbol = "server.rack"
-
   let status: StatusV1
+  /// The bot's checks before live trading; nil before they are read and from a bot without them.
+  let readiness: ReadinessCard?
+  /// Why the checks could not be read, if they could not.
+  let error: String?
 
   var body: some View {
-    let current = BotEnvironment(rawValue: status.environment)
-    SettingsCard(L10n.Settings.environment, note: L10n.Settings.environmentFooter) {
-      if current != .sandbox && current != .production {
-        SettingsRow(L10n.Settings.environment, systemImage: Self.symbol,
-          tone: EnvironmentBadge.Kind(raw: status.environment).tone) {
-          EnvironmentBadge(ApiText.environment(status.environment), raw: status.environment,
-            accessibilityLabel: ApiText.environmentLabel(status.environment))
-        }
-      }
-      SegmentSwitch<BotEnvironment?>(options: [
-        .init(BotEnvironment.sandbox, title: Text(BotEnvironment.sandbox.title)),
-        .init(BotEnvironment.production, title: Text(BotEnvironment.production.title), locked: true),
-      ], shown: current)
-      .accessibilityLabel(Text(L10n.Settings.environment))
-      .accessibilityHint(Text(L10n.Settings.environmentFooter))
-      .padding(.vertical, Tokens.Space.xs)
+    SettingsCard(ReadinessText.tradingMode) {
+      EnvironmentBadge(ApiText.environment(status.environment), raw: status.environment,
+        accessibilityLabel: ApiText.environmentLabel(status.environment))
+    } content: {
+      TradingModePanel(BotEnvironment(rawValue: status.environment), card: readiness, error: error)
+        .padding(.vertical, Tokens.Space.xs)
     }
   }
 }
@@ -74,7 +63,7 @@ struct SessionSection: View {
         SettingsRow(L10n.Risk.lastEntry, systemImage: Self.lastEntrySymbol, tone: .info) {
           Text(L10n.Risk.beforeClose(session.lastEntryMinutesBeforeClose))
         }
-        SettingsRow(L10n.Risk.flatten, systemImage: Self.flattenSymbol, tone: .loss) {
+        SettingsRow(L10n.Risk.flatten, systemImage: Self.flattenSymbol, tone: .neutral) {
           Text(L10n.Risk.beforeClose(session.flattenMinutesBeforeClose))
         }
       }

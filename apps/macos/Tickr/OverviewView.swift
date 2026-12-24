@@ -470,7 +470,7 @@ private struct DayResult: View {
   private var facts: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       DayPartsLegend(model.shownDayParts,
-        waiting: model.isLive ? model.status.map { Board.todayPartsWaiting($0, sample: Decimal(SkeletonSample.price)) } : nil,
+        waiting: model.isLive ? model.todayWaitingParts : nil,
         font: Tokens.Typography.calloutMono.weight(.semibold), amount: Money.signedUSD)
       if model.dayKnown {
         dayCounts
@@ -1528,7 +1528,7 @@ private struct BotSection: View {
       }
       if !model.isLive {
         Footnote(L10n.Safety.offWhileRecorded)
-      } else if model.response?.silent == true && !linkDown {
+      } else if model.saysCommandsAreOff {
         Footnote(CommandCardText.offWhileUntrusted, color: Palette.lossText)
       }
     }
@@ -1555,8 +1555,9 @@ private struct RiskRoomCard: View {
         let reservations = model.status?.openReservationsUsd?.value
         RiskRoomPanel(room: model.dailyRoom, limit: risk.maxDailyLossUsd.value, reserved: reservations, facts: [
           RiskFact(.netResult, RiskRoomText.netResult,
-            value: model.dayKnown ? Money.signedUSD(model.shownResult) : Format.missing,
-            color: model.dayKnown ? Palette.result(model.shownResult) : Palette.textQuaternary),
+            value: model.todayTotal.map(Money.signedUSD) ?? Format.missing,
+            color: model.todayTotal.map(Palette.result) ?? Palette.textQuaternary,
+            parts: DayPartsLine(model.todayResultParts, waiting: model.todayWaitingParts)),
           RiskFact(.reservations, RiskRoomText.reservations, value: reservations.map(Money.usd) ?? Format.missing,
             color: reservations.map { Tone.amount($0, .warning).text } ?? Palette.textQuaternary),
           RiskFact(.positions, RiskRoomText.positions, value: model.slotsText(risk.maxOpenPositions)),

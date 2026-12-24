@@ -47,6 +47,9 @@ struct SettingsStatesTests {
   func newEntries() throws {
     #expect(NewEntries.of(try status { _ in }, stands: true) == .allowed)
     #expect(NewEntries.of(try status { $0["entry_stop"] = true }, stands: true) == .paused)
+    let refused = try status { $0["fences"] = [Self.stopsRefused] }
+    #expect(NewEntries.of(refused, stands: true) == .blocked)
+    #expect(BotPill.title(refused) == String(localized: L10n.Common.entriesBlocked))
     let closed = try status { object in
       var gate = object["trading_gate"] as? [String: Any] ?? [:]
       gate["open"] = false
@@ -83,6 +86,18 @@ struct SettingsStatesTests {
     #expect(BrokerVerdict(matches: false, stands: true) == .mismatch)
     #expect(BrokerVerdict(matches: false, stands: false) == .mismatch)
   }
+
+  @Test("Resume entries is offered while they are paused or stopped after refused stops, else Pause")
+  func pauseOrResume() throws {
+    #expect(AppModel.pauseAction(try status { $0["fences"] = [Self.stopsRefused] }) == .resumeEntries)
+    #expect(AppModel.pauseAction(try status { $0["entry_stop"] = true }) == .resumeEntries)
+    #expect(AppModel.pauseAction(try status { _ in }) == .pauseEntries)
+    #expect(AppModel.pauseAction(nil) == .pauseEntries)
+  }
+
+  /// The bot's own stop after the broker refused the stops of three trades in a row.
+  private static let stopsRefused: [String: Any] = ["kind": "stops-refused", "since": "2026-11-16T15:00:00.123Z",
+    "text": "3 in a row", "code": "stops_refused", "params": ["broker": "Some Broker", "trades": "3"]]
 
   /// The passing morning check of `system-v1.json`, changed by `edit`.
   private func morningCheck(_ edit: (inout [String: Any]) -> Void) throws -> MorningCheckV1 {
