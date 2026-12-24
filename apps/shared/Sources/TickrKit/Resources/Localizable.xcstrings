@@ -9921,6 +9921,40 @@
         }
       }
     },
+    "kit.exit.shutdown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bot stopped"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bot detenido"
+          }
+        }
+      }
+    },
+    "kit.exit.soldByHand" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sold by hand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vendida a mano"
+          }
+        }
+      }
+    },
     "kit.exit.stoppedOut" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14911,6 +14945,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld en total · más recientes primero"
+          }
+        }
+      }
+    },
+    "kit.list.allMostFirst" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in all · most frequent first"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en total · más frecuentes primero"
           }
         }
       }

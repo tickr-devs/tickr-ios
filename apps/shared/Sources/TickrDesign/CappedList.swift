@@ -2,8 +2,8 @@ import SwiftUI
 import TickrKit
 
 /// A list inside a card that grows with the day or the history (fills, signals not taken, journal
-/// lines, versions, refusals): the card shows the first rows, which the caller orders latest
-/// first, then "Show all N ›" (`CardFooterLink`) on the card's bottom edge, which opens every row
+/// lines, versions, refusals): the card shows the first rows in the caller's order (`order`,
+/// latest first unless it says otherwise), then "Show all N ›" (`CardFooterLink`) on the card's bottom edge, which opens every row
 /// in a sheet that scrolls. A card therefore never grows with the list and never scrolls inside.
 ///
 /// How many rows: at least `limit` (the card's own number); where the card's
@@ -18,6 +18,7 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
   let items: [Item]
   let id: KeyPath<Item, ID>
   let title: LocalizedStringResource
+  let order: ListOrder
   let limit: Int
   let spacing: CGFloat
   let endsCard: Bool
@@ -34,18 +35,20 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
   /// height reaches the card with the rows' motion (`RowMotion`).
   @State private var settled = false
 
-  /// `title`: the sheet's heading (the card's or the section's title). `spacing`: between rows.
+  /// `title`: the sheet's heading (the card's or the section's title). `order`: what the sheet says comes
+  /// first. `spacing`: between rows.
   /// `endsCard`: false for a list with another section under it (the broker's positions above
   /// its orders): the link then stops at the section's end instead of the card's bottom edge.
   /// `fills`: false keeps the card at `limit` rows however tall it is (a board that caps the list).
   public init(
-    _ items: [Item], id: KeyPath<Item, ID>, title: LocalizedStringResource, limit: Int = Tokens.Lists.cappedRows,
-    spacing: CGFloat = Tokens.Space.s, endsCard: Bool = true, fills: Bool = true, focus: ID? = nil, reveal: Bool = false,
+    _ items: [Item], id: KeyPath<Item, ID>, title: LocalizedStringResource, order: ListOrder = .latestFirst,
+    limit: Int = Tokens.Lists.cappedRows, spacing: CGFloat = Tokens.Space.s, endsCard: Bool = true, fills: Bool = true, focus: ID? = nil, reveal: Bool = false,
     @ViewBuilder row: @escaping (Int, Item) -> Row
   ) {
     self.items = items
     self.id = id
     self.title = title
+    self.order = order
     self.limit = limit
     self.spacing = spacing
     self.endsCard = endsCard
@@ -99,7 +102,7 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
           .sheet(isPresented: $showsAll) {
             let open = $showsAll
             let all = Array(zip(ids, items).enumerated())
-            CardSheet(title: title, subtitle: ListWords.allLatestFirst(items.count),
+            CardSheet(title: title, subtitle: ListWords.all(items.count, order: order),
               close: { open.wrappedValue = false }, rows: {
                 // The sheet's own scroll reader: a row asked for brings itself into view in it.
                 ScrollViewReader { proxy in

@@ -28,18 +28,24 @@ public struct FunnelCounts: Sendable {
 
   /// How many symbols got no further than `stage` because it dropped them; nil when none.
   public func dropped(_ stage: SymbolStage) -> Int? {
-    let count = leftOut(stage).count
+    guard Self.noted.contains(stage) else { return nil }
+    // Counted without their reasons (`leftOut`): a card asks on every draw, and putting why into
+    // words for every left-out symbol only to count them kept the main thread busy.
+    let count = symbols.map { $0.rows.count { SymbolsBoard.dropped($0, stage) } } ?? leftOutMarks(stage).count
     return count > 0 ? count : nil
   }
 
   /// The symbols `dropped` counts, each with why where it was recorded; none at a stage without a
-  /// note.
+  /// note. Every reason is put into words here: ask only to show them.
   public func leftOut(_ stage: SymbolStage) -> [(symbol: String, why: String?)] {
     guard Self.noted.contains(stage) else { return [] }
-    guard let symbols else {
-      return marks.filter { $0.refused && $0.stage.rawValue == stage.rawValue }.map { ($0.id, $0.note) }
-    }
+    guard let symbols else { return leftOutMarks(stage).map { ($0.id, $0.note) } }
     return symbols.rows.filter { SymbolsBoard.dropped($0, stage) }.map { ($0.symbol, SymbolsBoard.reason($0)) }
+  }
+
+  /// The live flow's left-out symbols of `stage`, which stand in while the symbols are not read.
+  private func leftOutMarks(_ stage: SymbolStage) -> [FlowMark] {
+    marks.filter { $0.refused && $0.stage.rawValue == stage.rawValue }
   }
 
   /// How many symbols got no further than `stage` without being dropped by it: not checked or not

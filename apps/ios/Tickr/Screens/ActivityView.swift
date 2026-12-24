@@ -699,7 +699,7 @@ private struct NotTaken: View {
           Text(L10n.Activity.notTakenNone)
         }
       } else {
-        NotTakenHeader(count: groups.count, summary: WhatIfSummary.make(groups))
+        NotTakenHeader(signals: groups.reduce(0) { $0 + $1.count }, setups: groups.count, summary: WhatIfSummary.make(groups))
           .rise(step: ActivityView.Order.list.rawValue)
         // A card of its own, as every row of the pane; none on a day without a refusal.
         let signals = groups.flatMap(\.signals)
@@ -732,12 +732,15 @@ private struct NotTaken: View {
 /// "4 not taken" and, when any replay ran, "If taken: +$6.00": dollars only,
 /// since R weighs each setup by its own stop and may differ in sign; each row says its R.
 private struct NotTakenHeader: View {
-  let count: Int
+  /// Every signal not taken, repeats too, as the blocked ones under it are counted.
+  let signals: Int
+  /// The rows below, one a setup, as the what-if replays them.
+  let setups: Int
   let summary: WhatIfSummary?
 
   /// The summary, only when at least one setup was replayed: a sum of nothing is no result.
   private var replayed: WhatIfSummary? {
-    guard let summary, summary.notReplayed < count else { return nil }
+    guard let summary, summary.notReplayed < setups else { return nil }
     return summary
   }
 
@@ -758,7 +761,7 @@ private struct NotTakenHeader: View {
   }
 
   private var countText: some View {
-    Text(L10n.Activity.notTakenCount(count))
+    Text(L10n.Activity.notTakenCount(signals))
       .font(Tokens.Typography.annotationBold)
       .foregroundStyle(Palette.textTertiary)
   }

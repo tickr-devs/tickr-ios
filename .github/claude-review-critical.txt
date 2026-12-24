@@ -54,3 +54,4 @@ apps/macos/Tickr/MacOwner.swift
 .github/workflows/claude-review.yml
 # Puts approved pull requests back in the merge queue with the merge App's key.
 .github/workflows/mac-machine.yml
+.github/scripts/no_machine.py
