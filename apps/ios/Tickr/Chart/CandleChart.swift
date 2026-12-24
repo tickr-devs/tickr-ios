@@ -1444,13 +1444,7 @@ struct CandleChart: View {
 
   /// An entry or exit marker, moved `lift` steps (up when positive) clear of the markers before it.
   private func marker(_ image: Image, _ colour: Color, lift: Int) -> some View {
-    image
-      .font(Tokens.Typography.chevron)
-      // The circle keeps its side at every text size, as the candles do: so does what is in it.
-      .dynamicTypeSize(.large)
-      .foregroundStyle(Palette.onAccent)
-      .frame(width: Self.markerSide, height: Self.markerSide)
-      .background(colour, in: Circle())
+    TradeMarkerFace(image: image, colour: colour)
       .offset(y: -CGFloat(lift) * Self.markerStep)
   }
 
@@ -2072,5 +2066,25 @@ enum ChartFormat {
     case .mo1: ChartText.mo1
     case .q1: ChartText.q1
     }
+  }
+}
+
+/// An entry or exit mark: its arrow on a circle of its colour.
+struct TradeMarkerFace: View {
+  let image: Image
+  let colour: Color
+
+  var body: some View {
+    arrow
+      .foregroundStyle(Palette.onAccent)
+      .frame(width: CandleChart.markerSide, height: CandleChart.markerSide)
+      .background(colour, in: Circle())
+  }
+
+  /// The circle keeps its side at every text size, as the candles do: so does the arrow in it.
+  var arrow: some View {
+    image
+      .font(Tokens.Typography.chevron)
+      .dynamicTypeSize(.large)
   }
 }
