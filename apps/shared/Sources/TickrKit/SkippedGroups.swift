@@ -238,29 +238,3 @@ public struct SkippedGroup: Hashable, Sendable, Identifiable {
     signal.refusal?.code ?? signal.refusalCause.map { RefusalCause($0).code }
   }
 }
-
-/// How many signals each refusal cause refused, most first; for "why signals were refused".
-public struct RefusalCount: Hashable, Sendable, Identifiable {
-  /// Nil for refusals the bot recorded without a cause.
-  public let cause: RefusalCause?
-  public let count: Int
-
-  public var id: String { cause?.code ?? String() }
-
-  /// Refused `signals` counted by cause code (each signal once, not merged into runs), the most
-  /// frequent first and ties by code; a refusal without a recorded cause is counted under nil,
-  /// never dropped; signals that were not refused are left out.
-  public static func make(_ signals: [SkippedSignalV1]) -> [RefusalCount] {
-    var counts: [String?: Int] = [:]
-    var first: [String: RefusalCause] = [:]
-    for signal in signals where signal.admission == .refused {
-      // The structured refusal when the record has one, as the grouped rows do.
-      let text = signal.refusal.map { $0.code + RefusalCause.separator + $0.message } ?? signal.refusalCause
-      let code = SkippedGroup.code(signal)
-      counts[code, default: 0] += 1
-      if let code, let text, first[code] == nil { first[code] = RefusalCause(text, refusal: signal.refusal) }
-    }
-    return counts.map { code, count in RefusalCount(cause: code.flatMap { first[$0] }, count: count) }
-      .sorted { $0.count != $1.count ? $0.count > $1.count : $0.id < $1.id }
-  }
-}
