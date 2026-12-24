@@ -41,10 +41,10 @@ extension StatusV1 {
   private static let calmFences: Set<FenceKind> = [.entryStop, .stopsRefused, .closing, .unprotected]
 
   /// Whether buying is held up by such fences alone, as in every close: amber, never a red block.
-  /// Another cause (a bot that does not run, a closed gate, a reached limit) stays an alarm even
-  /// while those fences are on.
+  /// A closed gate and any other cause (a bot that does not run, a reached limit) stay an alarm
+  /// even while those fences are on.
   public var entryBlockRaisesNoAlarm: Bool {
-    guard let entryBlock, let kind = FenceKind(rawValue: entryBlock.cause) else { return false }
+    guard tradingGate.open, let entryBlock, let kind = FenceKind(rawValue: entryBlock.cause) else { return false }
     return Self.calmFences.contains(kind) && fencesRaiseNoAlarm
   }
 

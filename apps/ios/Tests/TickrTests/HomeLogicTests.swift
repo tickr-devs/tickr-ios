@@ -74,6 +74,7 @@ import TickrKit
     #expect(try status(block: "closing", fence: "closing:t1").riskTone == .warning)
     #expect(try status(block: "entry_stop", entryStop: true, fence: "entry-stop").riskTone == .warning)
     #expect(try status(block: "daily_ceiling", fence: "closing:t1").riskTone == .loss)
+    #expect(try status(block: "closing", gateOpen: false, fence: "closing:t1").riskTone == .loss)
   }
 
   /// The bot's own stop after refused broker stops offers Resume, whatever cause the entry block
