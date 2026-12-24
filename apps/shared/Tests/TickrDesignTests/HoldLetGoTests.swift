@@ -92,10 +92,20 @@ import TickrKit
     #expect(startTakes(lift + Tokens.Hold.repeatSeconds))
   }
 
-  @Test("A card that a tap takes away, or that leaves long after, gives its place without a wait")
+  @Test("A card that a tap takes away gives its place without a wait")
   func leavesOnPurpose() {
     press()
     holds.fingerLanded(at: Self.at(Self.gone - 0.2), on: CGPoint(x: Self.finger.x, y: 0))
+    holds.fingerLifted(at: Self.at(Self.gone - 0.1))
+    stop.vanished(at: Self.at(Self.gone))
+    #expect(startTakes(Tokens.Hold.aimSeconds))
+  }
+
+  @Test("A finger that scrolls after a hold let go repeats nothing")
+  func scrollAfterwards() {
+    press()
+    holds.fingerLanded(at: Self.at(Self.gone - 0.4), on: Self.finger)
+    holds.fingerMoved(to: CGPoint(x: Self.finger.x, y: Self.finger.y + Tokens.Hold.slop + 1), at: Self.at(Self.gone - 0.3))
     holds.fingerLifted(at: Self.at(Self.gone - 0.1))
     stop.vanished(at: Self.at(Self.gone))
     #expect(startTakes(Tokens.Hold.aimSeconds))
