@@ -47,7 +47,7 @@ ROUNDS_PER_LOOK_BEHIND = 2
 STEPS = {"macos": "Build and test macOS", "ios": "Build and test iOS"}
 ACTIONS = {"macos": "Build - macOS", "ios": "Test - iOS"}
 CLOUD_APP = "xcode-cloud"
-CLOUD_FOLDER = "xcode-cloud/"
+CLOUD_FOLDER = "xcode-cloud"
 # The mark on a commit is a status "Tickr | <name of the workflow at Apple>".
 CLOUD_MARK = "Tickr | "
 # The scripts in ci_scripts end with 40 to 49 when Xcode Cloud itself is not set up as they need (another
