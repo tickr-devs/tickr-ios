@@ -1,0 +1,30 @@
+import SwiftUI
+import Testing
+import TickrDesign
+import TickrKit
+import UIKit
+
+/// A state's symbol grows with the text: on a tile that does not, it covers the tile and touches the
+/// ticker beside it.
+@MainActor
+@Suite struct StateGlyphFitTests {
+  private func size(_ view: some View, text: DynamicTypeSize) -> CGSize {
+    UIHostingController(rootView: view.environment(\.dynamicTypeSize, text))
+      .sizeThatFits(in: CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
+  }
+
+  @Test("The symbol stays on its tile", arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility5])
+  func onTile(text: DynamicTypeSize) {
+    let symbol = "checkmark.shield"
+    let label = Text(verbatim: symbol)
+    let tiles: [(StateGlyph.Style, Font)] = [
+      (.compact, Tokens.Typography.caption.weight(.semibold)), (.tile, Tokens.Typography.symbol),
+      (.round, Tokens.Typography.symbol),
+    ]
+    for (style, font) in tiles {
+      let tile = size(StateGlyph(symbol, tone: .neutral, label: label, style: style), text: text)
+      let drawn = size(Image(systemName: symbol).font(font), text: text)
+      #expect(drawn.width < tile.width && drawn.height < tile.height, "\(style)")
+    }
+  }
+}
