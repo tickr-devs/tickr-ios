@@ -1,6 +1,6 @@
 import SwiftUI
 import Testing
-import TickrDesign
+@testable import TickrDesign
 import TickrKit
 import UIKit
 
@@ -32,10 +32,10 @@ import UIKit
   func inCircle(text: DynamicTypeSize) {
     let symbol = "arrow.clockwise"
     for (compact, font) in [(false, Tokens.Typography.symbol), (true, Tokens.Typography.symbolCompact)] {
-      let button = size(
-        Button {} label: { Image(systemName: symbol) }.buttonStyle(.icon(compact: compact)), text: text)
+      // The circle itself: around the button stands its touch target, which is larger.
+      let circle = size(Image(systemName: symbol).modifier(IconCircle(compact: compact)), text: text)
       let drawn = size(Image(systemName: symbol).font(font), text: text)
-      #expect(drawn.width < button.width && drawn.height < button.height, "compact \(compact)")
+      #expect(drawn.width < circle.width && drawn.height < circle.height, "compact \(compact)")
     }
   }
 }
