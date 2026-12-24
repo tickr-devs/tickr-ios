@@ -555,7 +555,8 @@ private struct LiveFlowCard: View {
           }
         }
         let marks = self.marks
-        Pipeline(stages: stages(marks), marks: marks, moving: model.isLive,
+        let counts = FunnelCounts(flow: model.flow, symbols: model.symbols, marks: marks)
+        Pipeline(stages: stages(counts), marks: marks, counts: counts, moving: model.isLive,
           sources: StageSources(flow: model.flow, skipped: model.skipped, watching: model.watching,
             status: model.isLive ? model.status : nil, settings: model.settings))
       }
@@ -593,7 +594,7 @@ private struct LiveFlowCard: View {
       closing: Set((status?.positions ?? []).map(\.symbol).filter { status?.isClosing($0) ?? false }))
   }
 
-  private func stages(_ marks: [FlowMark]) -> [Pipeline.Stage] {
+  private func stages(_ counts: FunnelCounts) -> [Pipeline.Stage] {
     let status = model.isLive ? model.status : nil
     let positions = status.map(Board.positions) ?? []
     // An open position whose stop is not verified outranks the day's count of verified stops.
@@ -616,35 +617,35 @@ private struct LiveFlowCard: View {
     case nil: Palette.textQuaternary
     }
     return [
-      .init(id: .screeners, name: PipelineStage.screeners.title, value: count(.screeners),
+      .init(id: .screeners, name: PipelineStage.screeners.title, value: counts.number(.screeners),
         glyph: .screeners, color: PipelineStage.screeners.fill, text: PipelineStage.screeners.text),
-      .init(id: .universe, name: PipelineStage.universe.title, value: count(.universe), drop: counts.note(.universe),
+      .init(id: .universe, name: PipelineStage.universe.title, value: counts.number(.universe), drop: counts.note(.universe),
         glyph: .universe, color: PipelineStage.universe.fill, text: PipelineStage.universe.text),
       // Quote and bars come from GET /symbols only (the flow keeps its six stages for older apps).
-      .init(id: .quote, name: PipelineStage.quote.title, value: count(.quote), note: model.symbolsError,
+      .init(id: .quote, name: PipelineStage.quote.title, value: counts.number(.quote), note: model.symbolsError,
         drop: counts.note(.quote),
         glyph: .quote, color: PipelineStage.quote.fill, text: PipelineStage.quote.text),
-      .init(id: .bars, name: PipelineStage.bars.title, value: count(.bars), note: model.symbolsError,
+      .init(id: .bars, name: PipelineStage.bars.title, value: counts.number(.bars), note: model.symbolsError,
         drop: counts.note(.bars),
         glyph: .bars, color: PipelineStage.bars.fill, text: PipelineStage.bars.text),
       .init(id: .strategy, name: PipelineStage.strategy.title,
-        value: count(.strategy) ?? status.map { Format.strategy($0.strategy) }, drop: counts.note(.strategy),
+        value: counts.number(.strategy) ?? status.map { Format.strategy($0.strategy) }, drop: counts.note(.strategy),
         glyph: .strategy, color: PipelineStage.strategy.fill, text: PipelineStage.strategy.text),
       // The day's count, as in the design; only an entry block that needs the operator outranks
       // it. A calm pause ("not now") shows only when there is no count yet.
       .init(id: .risk, name: PipelineStage.risk.title,
         value: (status?.entryBlock?.attention == true ? String(localized: L10n.Flow.blocked) : nil)
-          ?? count(.risk)
+          ?? counts.number(.risk)
           ?? status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
           ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil),
         drop: counts.note(.risk),
         glyph: .risk, color: PipelineStage.risk.fill, text: PipelineStage.risk.text),
       .init(id: .order, name: PipelineStage.order.title,
-        value: count(.order) ?? status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) },
+        value: counts.number(.order) ?? status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) },
         drop: counts.note(.order),
         glyph: .order, color: PipelineStage.order.fill, text: PipelineStage.order.text),
       .init(id: .stop, name: PipelineStage.stop.title,
-        value: unprotected.map { $0.stop.state.title } ?? count(.stop)
+        value: unprotected.map { $0.stop.state.title } ?? counts.number(.stop)
           ?? positions.first.map { $0.stop.state.title }
           ?? status.map { _ in String(localized: L10n.Common.noPosition) },
         glyph: .brokerStop, color: stopTone.fill, text: stopTone.text),
@@ -654,21 +655,17 @@ private struct LiveFlowCard: View {
   }
 }
 
-extension LiveFlowCard {
-  fileprivate var counts: FunnelCounts { FunnelCounts(flow: model.flow, symbols: model.symbols) }
-
-  /// "412": how many symbols reached `stage` on the shown day; nil until read.
-  fileprivate func count(_ stage: SymbolStage) -> String? {
-    counts.count(stage).map(Self.number)
+extension FunnelCounts {
+  /// "1,412": how many symbols reached `stage` on the shown day, grouped as every number of the
+  /// apps; nil until read.
+  fileprivate func number(_ stage: SymbolStage) -> String? {
+    count(stage).map { Money.number(Decimal($0), fractionDigits: 0) }
   }
+}
 
+extension LiveFlowCard {
   fileprivate func flowCount(_ stage: FlowStage) -> Int? {
     model.flow?.stages.first { $0.stage == stage }?.count
-  }
-
-  /// A count of symbols, grouped as every number of the apps.
-  fileprivate static func number(_ count: Int) -> String {
-    Money.number(Decimal(count), fractionDigits: 0)
   }
 
   fileprivate var reconcile: FlowStages.Reconcile { model.shownReconcile }
@@ -760,6 +757,7 @@ private struct Pipeline: View {
   let stages: [Stage]
   /// Today's symbols, each at its furthest stage (FlowBoard).
   let marks: [FlowMark]
+  let counts: FunnelCounts
   /// The shown day is today: a stage whose value changes pulses once. On a past day nothing moves.
   let moving: Bool
   /// What the stages' details are built from (`StageDetail`).
@@ -923,7 +921,8 @@ private struct Pipeline: View {
   /// an empty row when none.
   @ViewBuilder
   private func outLine(_ stage: Stage) -> some View {
-    let out = stage.id.flowStage.map { flowStage in marks.filter { $0.stage == flowStage && $0.refused } } ?? []
+    // The same symbols the line counts.
+    let out = SymbolStage(rawValue: stage.id.pipeline.rawValue).map(counts.leftOut) ?? []
     let line = Text(verbatim: stage.drop ?? FunnelCounts.sampleNote)
       .font(Tokens.Typography.annotation)
       .foregroundStyle(stage.id == .risk ? Palette.seriesATRText : Palette.textQuaternary)
@@ -933,7 +932,7 @@ private struct Pipeline: View {
     if out.isEmpty {
       line
     } else {
-      line.hint(verbatim: out.map { [$0.id, $0.note].compactMap { $0 }.joined(separator: Format.itemSeparator) }
+      line.hint(verbatim: out.map { [$0.symbol, $0.why].compactMap { $0 }.joined(separator: Format.itemSeparator) }
         .joined(separator: Format.lineSeparator))
     }
   }
