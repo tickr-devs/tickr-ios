@@ -106,6 +106,8 @@ public struct CardSheet<Rows: View>: View {
       content
         .frame(width: Tokens.Size.popover)
         .frame(maxHeight: Tokens.Size.allRowsHeight)
+        // The ground of the head, as in a choice panel.
+        .background(Palette.surface)
     } else {
       content
         .frame(minWidth: Tokens.Size.allRowsWidth, minHeight: Tokens.Size.allRowsHeight)

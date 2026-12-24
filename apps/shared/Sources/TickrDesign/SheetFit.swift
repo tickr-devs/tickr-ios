@@ -25,16 +25,11 @@ public extension View {
   /// line. The scroll view takes the whole sheet, so its content brings the side inset itself. In a
   /// fitted sheet the head counts as the scroll view's top inset, like a navigation bar.
   ///
-  /// On the iPhone and iPad the head has a ground of its own, not the system's
-  /// scroll edge: a sheet opened from inside a scroll view that already has such bars gets none, and the
-  /// rows ran sharp behind the title.
+  /// The head has a ground of its own, not the system's scroll edge: a sheet opened from inside a
+  /// scroll view that already has such bars gets none, and the rows ran sharp behind the title.
   func sheetHead(@ViewBuilder _ head: () -> some View) -> some View {
     let bar = SheetHead(head: head())
-    #if os(iOS)
     return sheetFitArea().safeAreaInset(edge: .top, spacing: .zero) { bar }
-    #else
-    return sheetFitArea().safeAreaBar(edge: .top, spacing: .zero) { bar }
-    #endif
   }
 }
 
@@ -50,12 +45,9 @@ private struct SheetHead<Head: View>: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding([.horizontal, .top], Tokens.Space.l)
       .padding(.bottom, gap)
-      #if os(iOS)
       .background { ground }
-      #endif
   }
 
-  #if os(iOS)
   /// The sheet's own surface behind the words, fading out over the gap under them.
   private var ground: some View {
     VStack(spacing: .zero) {
@@ -64,7 +56,6 @@ private struct SheetHead<Head: View>: View {
         .frame(height: gap)
     }
   }
-  #endif
 }
 
 /// The rows of a list that a fitted sheet may show, `count` of them. A lazy stack only guesses the
