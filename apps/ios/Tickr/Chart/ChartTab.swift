@@ -74,8 +74,6 @@ struct ChartTab: View {
       // A strip's height would come out of the whole-screen chart, which never needs it: it fits.
       .scrollEdgeHints(strip: !full)
       .scrollContentBackground(.hidden)
-      // With the header scrolled away nothing else stands behind the status bar.
-      .groundUnderBar(headerScrolls)
     }
     .safeAreaInset(edge: .trailing, spacing: .zero) {
       if full {
