@@ -183,27 +183,41 @@ public struct SystemPanelLoading: View {
 /// A row of the card: a tile with the row's symbol in its tone, the title with a note under it,
 /// and the value on the trailing edge; from `stacksRows` the value goes under the title, leading,
 /// so the large title and value never squeeze each other into a few letters a line. Text wraps,
-/// never cut.
+/// never cut. A row that opens something ends with a chevron at every size.
 struct SystemRow<Value: View>: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   let title: LocalizedStringResource
   let symbol: String
   let tone: Tone
   let note: Text?
+  let opens: Bool
   let value: Value
 
+  /// `opens`: a press on the row opens something, so it ends with a chevron.
   init(
     _ title: LocalizedStringResource, symbol: String, health: SystemCard.Health, tone: Tone? = nil, note: Text?,
-    @ViewBuilder value: () -> Value
+    opens: Bool = false, @ViewBuilder value: () -> Value
   ) {
     self.title = title
     self.symbol = symbol
     self.tone = tone ?? health.tone
     self.note = note
+    self.opens = opens
     self.value = value()
   }
 
   var body: some View {
+    // Beside the whole row where the value stands under the title, or the chevron would go there too.
+    HStack(spacing: Tokens.Space.s) {
+      row
+      if opens, typeSize.stacksRows { chevron }
+    }
+    .accessibilityElement(children: .combine)
+  }
+
+  private var chevron: some View { Chevron().foregroundStyle(Palette.textQuaternary) }
+
+  private var row: some View {
     // A row of one line stands on its tile's middle; one with more under its title starts at its top.
     HStack(alignment: note == nil && !typeSize.stacksRows ? .center : .top, spacing: Tokens.Space.m) {
       SymbolTile(symbol, ink: tone == .neutral ? Palette.textTertiary : tone.text,
@@ -217,9 +231,17 @@ struct SystemRow<Value: View>: View {
         if typeSize.stacksRows { styled(value, alignment: .leading) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      if !typeSize.stacksRows { styled(value, alignment: .trailing) }
+      if !typeSize.stacksRows {
+        if opens {
+          HStack(spacing: Tokens.Space.s) {
+            styled(value, alignment: .trailing)
+            chevron
+          }
+        } else {
+          styled(value, alignment: .trailing)
+        }
+      }
     }
-    .accessibilityElement(children: .combine)
   }
 
   private func styled(_ value: Value, alignment: TextAlignment) -> some View {
