@@ -8972,7 +8972,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo lectura, tal como está el archivo en disco ahora. Cada clave con su comentario. Las credenciales aparecen solo como nombres de variables."
+            "value" : "Solo lectura, tal como está el archivo en disco ahora. Cada clave con su comentario, en inglés como en el archivo del bot. Las credenciales aparecen solo como nombres de variables."
           }
         }
       }
