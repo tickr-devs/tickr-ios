@@ -222,14 +222,23 @@ struct AppModelTests {
     return try JSONSerialization.data(withJSONObject: chart)
   }
 
-  /// The status fixture with the bot in `state`.
+  /// Another bot's address: nothing is asked of it.
+  static let elsewhere = URL(string: "http://127.0.0.1:1") ?? APIClient.defaultBaseURL
+
+  /// The status fixture with the bot in `state`; with `answering`, the outcome of that command.
   static func status(
-    botState state: String, stale: Bool = false, edit: (inout [String: Any]) -> Void = { _ in }
+    botState state: String, stale: Bool = false, answering id: String? = nil, outcome: CommandOutcome = .done,
+    edit: (inout [String: Any]) -> Void = { _ in }
   ) throws -> Data {
     let data = try Data(contentsOf: fixturesDir.appendingPathComponent("status-response-v1.json"))
     var response = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     var status = try #require(response["status"] as? [String: Any])
     status["bot_state"] = state
+    if let id {
+      status["recent_commands"] = [["command_id": id, "kind": "entry-stop-on", "requested_at": "2026-11-16T15:00:01.000Z",
+        "processed_at": "2026-11-16T15:00:02.000Z", "outcome": outcome.rawValue, "cause": NSNull(),
+        "cause_codes": [Any]()] as [String: Any]]
+    }
     edit(&status)
     response["status"] = status
     response["stale"] = stale
@@ -510,6 +519,26 @@ struct AppModelTests {
     }
   }
 
+  @Test("A command sent in one layout is answered in the other: a Duo folded meanwhile loses no outcome",
+    arguments: [CommandOutcome.done, .refused])
+  func outcomeReachesTheOtherLayout(outcome: CommandOutcome) async throws {
+    let accepted = try Data(contentsOf: fixturesDir.appendingPathComponent("command-accepted-v1.json"))
+    RouteProtocol.routes.withLock { $0.bodies["/commands/entry-stop"] = accepted }
+    let before = AppModel(baseURL: APIClient.defaultBaseURL)
+    await before.refreshStatus()
+    await before.send(.entryStop(on: true), title: "Pause entries")
+    let id = try JSONDecoder().decode(CommandAcceptedV1.self, from: accepted).command.commandId
+    let answered = try Self.status(botState: "running", answering: id, outcome: outcome)
+    RouteProtocol.routes.withLock { $0.bodies["/status"] = answered }
+    // The other layout's model joins the same bot, and reads its first status after the outcome.
+    let after = AppModel(baseURL: Self.elsewhere)
+    after.connect(to: APIClient.defaultBaseURL)
+    await after.refreshStatus()
+    #expect(after.toast?.id == id && after.toast?.outcome == outcome && after.toast?.title == "Pause entries")
+    await before.refreshStatus()
+    #expect(before.toast?.outcome == nil, "said once")
+  }
+
   @Test("A silent bot's commands are called off under cards that rest, not under a Start that works")
   func commandsCalledOff() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
@@ -570,6 +599,21 @@ struct AppModelTests {
     await model.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
     keys = RouteProtocol.routes.withLock { $0.idempotencyKeys }.compactMap { $0 }
     #expect(keys.count == 3 && Set(keys).count == 2)
+  }
+
+  @Test("A lost send's key outlives the other layout's first join: the next press there is no new command")
+  func lostKeyReachesTheOtherLayout() async throws {
+    // No receipt either: the send stays unknown while the other layout's model joins and reads.
+    RouteProtocol.routes.withLock { $0.failing = ["/commands/flatten", "/commands/receipt"] }
+    let before = AppModel(baseURL: APIClient.defaultBaseURL)
+    await before.refreshStatus()
+    await before.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
+    let after = AppModel(baseURL: Self.elsewhere)
+    after.connect(to: APIClient.defaultBaseURL)
+    await after.refreshStatus()
+    await after.send(.flattenSymbol("ABCD"), title: "Close ABCD position")
+    let keys = RouteProtocol.routes.withLock { $0.idempotencyKeys }.compactMap { $0 }
+    #expect(keys.count == 2 && Set(keys).count == 1)
   }
 
   @Test("A receipt that says not queued drops the key and says so")

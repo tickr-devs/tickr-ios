@@ -21,6 +21,10 @@ public struct RingFigure<Figure: View>: View {
       sized(Tokens.Typography.subheadlineMonoBold)
       sized(Tokens.Typography.footnoteMonoBold)
       sized(Tokens.Typography.annotationBold)
+      // One text size down at a time, so a long amount at the largest text is no smaller than it must be.
+      sized(Tokens.Typography.annotationBold).dynamicTypeSize(...DynamicTypeSize.accessibility4)
+      sized(Tokens.Typography.annotationBold).dynamicTypeSize(...DynamicTypeSize.accessibility3)
+      sized(Tokens.Typography.annotationBold).dynamicTypeSize(...DynamicTypeSize.accessibility2)
       sized(Tokens.Typography.annotationBold).dynamicTypeSize(...RingFigureLimit.smallest)
     }
   }
