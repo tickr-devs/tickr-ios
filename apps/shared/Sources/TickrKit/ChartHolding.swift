@@ -11,16 +11,23 @@ public struct ChartHolding: Equatable, Sendable {
   public let stop: Decimal?
   /// How the stop stands at the broker; nil in a replay, which knows only its price.
   public let stopState: StopState?
+  /// The stop's state and its name where it is said in words, "closing" while the bot sells the
+  /// position (`StatusV1.coverState`); nil in a replay.
+  public let coverState: StopState?
+  public let coverTitle: String?
   /// The open result at the minute shown, in USD; nil outside a replay, where the live bid gives it.
   public let result: Decimal?
 
-  public init(_ position: Position) {
+  /// `status`: the bot's status the position is from.
+  public init(_ position: Position, in status: StatusV1?) {
     quantity = position.quantity
     entryPrice = position.entryPrice
     openedAt = position.openedAt.date
     boughtAt = (position.entry.filledAt ?? position.openedAt).date
     stop = position.stop.price?.value
     stopState = position.stop.state
+    coverState = status?.coverState(position) ?? position.stop.state
+    coverTitle = status?.coverTitle(position) ?? Board.stopStateTitle(position.stop.state)
     result = nil
   }
 
@@ -31,6 +38,8 @@ public struct ChartHolding: Equatable, Sendable {
     boughtAt = position.trade.openedAt.date
     stop = position.stop
     stopState = nil
+    coverState = nil
+    coverTitle = nil
     result = position.result
   }
 

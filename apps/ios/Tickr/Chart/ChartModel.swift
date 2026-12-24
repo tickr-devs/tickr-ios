@@ -139,7 +139,8 @@ final class ChartModel {
   }
   /// What the chart draws as held: the open position, or in a replay what the bot held then.
   var holding: ChartHolding? {
-    replay.isOpen ? replay.frame?.position.map { ChartHolding($0) } : openPosition.map { ChartHolding($0) }
+    if replay.isOpen { return replay.frame?.position.map { ChartHolding($0) } }
+    return openPosition.map { ChartHolding($0, in: Container.shared.appModel().status) }
   }
   /// Where the trading strategy began watching and said enter on the chosen symbol's candles,
   /// found in their real candles and drawn on the same candles back to back.
@@ -233,6 +234,13 @@ final class ChartModel {
     guard let candles = series?.candles, !candles.isEmpty else { return nil }
     return candles
   }
+  /// Whether the shown price follows the market: today's one-day chart, whose bars are read again
+  /// all the time, or a longer period with the bot's live bid or newest minutes. A longer period
+  /// without them stands still.
+  var followsLive: Bool { isToday && (range == .oneDay || livePrice != nil || liveMinutes != nil) }
+  /// The header's price: the live bid where the bot's quotes have one, whatever the period, else
+  /// `close`, the last drawn candle's.
+  func headerPrice(close: Double) -> Double { livePrice ?? close }
   /// The chosen symbol's previous close while today is shown (`DayChange`); nil otherwise or when
   /// no screener listed it today.
   var previousClose: Decimal? {

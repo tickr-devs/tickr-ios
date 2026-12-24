@@ -145,7 +145,7 @@ public struct FullChartSide: View {
       row(FullChartWords.now, Money.signedUSD(result), Palette.result(result))
     }
     row(FullChartWords.stop, holding.stop.map { Money.price($0) } ?? Money.missing,
-      holding.stopState?.tone.text ?? Palette.textPrimary)
+      holding.coverState?.tone.text ?? Palette.textPrimary)
   }
 
   /// A line said when there is nothing to list.

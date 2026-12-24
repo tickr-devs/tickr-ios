@@ -2227,13 +2227,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Decisions are recorded per day. Choose Day to see them."
+            "value" : "Decisions are shown on the minute chart. Choose a minutes period to see them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las decisiones se registran por día. Elige Día para verlas."
+            "value" : "Las decisiones se muestran en el gráfico de minutos. Elige un periodo de minutos para verlas."
           }
         }
       }
@@ -3482,6 +3482,23 @@
         }
       }
     },
+    "chart.rangeChangeHelp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change from the first candle of this chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio desde la primera vela de este gráfico"
+          }
+        }
+      }
+    },
     "chart.rsi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3737,36 +3754,19 @@
         }
       }
     },
-    "chart.strategyVersion" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ v%2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ v%2$@"
-          }
-        }
-      }
-    },
     "chart.studyWaiting" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not enough candles yet"
+            "value" : "Not enough bars for this period"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faltan velas"
+            "value" : "No hay velas suficientes para este período"
           }
         }
       }
@@ -6757,7 +6757,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Candidato"
+            "value" : "Candidata"
           }
         }
       }
@@ -7016,13 +7016,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · v%1$@"
+            "value" : " · v%1$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · v%1$@"
+            "value" : " · v%1$@"
           }
         }
       }
@@ -8596,13 +8596,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Positions, orders and stops"
+            "value" : "Positions and orders"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posiciones, órdenes y stops"
+            "value" : "Posiciones y órdenes"
           }
         }
       }
@@ -10267,23 +10267,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los comandos están desactivados mientras se muestra un día registrado."
-          }
-        }
-      }
-    },
-    "safety.offWhileUntrusted" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commands are off while the status cannot be trusted."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los comandos están desactivados mientras no se pueda confiar en el estado."
           }
         }
       }

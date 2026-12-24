@@ -32,6 +32,19 @@ struct PositionRowTests {
     #expect(!fresh.isStale)
     #expect(fresh.resultRColor == Palette.result(try #require(fresh.resultR)))
   }
+
+  @Test("A position the bot is selling reads Closing in place of its missing stop; a stuck close names the stop", arguments: [
+    ("status-response-v1.close-selling.json", true), ("status-response-v1.close-refused.json", false),
+    ("status-response-v1.json", false),
+  ])
+  @MainActor
+  func stopTitle(sample: String, closing: Bool) throws {
+    let status = try #require(try fixture(StatusResponseV1.self, sample).status)
+    let position = try #require(status.positions.first)
+    #expect(AppModel.stopTitle(position, in: status)
+      == (closing ? String(localized: CloseStepText.closing) : position.stop.state.title))
+    #expect(AppModel.stopTitle(position, in: nil) == position.stop.state.title)
+  }
 }
 
 @Suite("When the newest captured bar is still the current price")
