@@ -36,6 +36,10 @@ struct ChartTab: View {
   /// The chart fills the screen: an iPhone in landscape with a chart to show.
   private var full: Bool { compactHeight && showsBoard && app.connection.url != nil }
 
+  private var headerScrolls: Bool {
+    Self.headerScrolls(at: typeSize, full: full, showsBoard: showsBoard, connected: app.connection.url != nil)
+  }
+
   /// The whole-screen chart's side column is open.
   private var sideOpen: Bool { sideChoice ?? sideFits }
 
@@ -50,6 +54,10 @@ struct ChartTab: View {
           if !full {
             ConnectionPrompt()
             BotDownPill()
+          }
+          if headerScrolls {
+            // Content of the page here, so on the cards' surface.
+            dayBar.tickrCard().containerCornerOffset(.leading, sizeToFit: true)
           }
           if let url = app.connection.url {
             content(url)
@@ -89,15 +97,14 @@ struct ChartTab: View {
     .tabRoot(.chart, barHidden: full)
     .onChange(of: lines) { _, chosen in chosen.keep(in: .standard) }
     .toolbarVisibility(.hidden, for: .navigationBar)
-    // The symbol and the day stay on top as the screen's own bar, right under the status bar.
+    // The symbol and the day stay on top as the screen's own bar, right under the status bar
+    // (at an accessibility text size they scroll with the page: `headerScrolls`).
     .safeAreaBar(edge: .top) {
       if full {
         FullChartTopLine(chart: chart, url: app.connection.url) { Self.turn(to: .portrait) }
           .dynamicTypeSize(...CandleChart.largestText)
-      } else if app.connection.url != nil, showsBoard {
-        DayBar(chart: chart, url: app.connection.url)
-          .padding(.horizontal, Tokens.Space.m)
-          .padding(.vertical, Tokens.Space.s)
+      } else if app.connection.url != nil, showsBoard, !headerScrolls {
+        dayBar
           // On Liquid Glass, as the system's own bars: the chart scrolling under it never shows
           // through the symbol and its price.
           .glassEffect(.regular, in: .rect(cornerRadius: Tokens.Radius.large))
@@ -162,6 +169,13 @@ struct ChartTab: View {
       else { return }
       Task { await chart.loadOlder(url) }
     }
+  }
+
+  /// The symbol, its price and the day.
+  private var dayBar: some View {
+    DayBar(chart: chart, url: app.connection.url)
+      .padding(.horizontal, Tokens.Space.m)
+      .padding(.vertical, Tokens.Space.s)
   }
 
   /// One layout from the first read on (no jerky loaders): the bar, the symbol
@@ -952,7 +966,7 @@ private struct DayTrades: View {
 
   /// The open position: when it filled, what was bought and its stop in the stop's state colour.
   private func openRow(_ holding: ChartHolding) -> some View {
-    var line = AttributedString(String(localized: ChartText.bought(holding.quantity.text,
+    var line = AttributedString(String(localized: ChartText.bought(holding.quantity.grouped,
       Money.price(holding.entryPrice.value))))
     line.swiftUI.foregroundColor = Palette.textSecondary
     let price = holding.stop.map { Money.price($0) } ?? Format.missing
@@ -973,7 +987,7 @@ private struct DayTrades: View {
 
   /// A closed trade: when it opened, what was bought and sold, its result in dollars.
   private func closedRow(_ trade: DayTrade) -> some View {
-    var line = AttributedString(String(localized: ChartText.boughtSold(trade.quantity.text,
+    var line = AttributedString(String(localized: ChartText.boughtSold(trade.quantity.grouped,
       Money.price(trade.entryPrice.value), Money.price(trade.exitPrice.value))))
     line.swiftUI.foregroundColor = Palette.textSecondary
     return row(time: trade.openedAt.date, what: line) {
@@ -1101,5 +1115,13 @@ private struct LoadingChart: View {
           .overlay(alignment: .top) { SkeletonGridLine() }
       }
     }
+  }
+}
+
+extension ChartTab {
+  /// Whether the symbol and the day scroll away with the page. At an accessibility text size they
+  /// stand five lines tall: kept on top they took about 40 % of an iPhone's screen from the chart.
+  static func headerScrolls(at size: DynamicTypeSize, full: Bool, showsBoard: Bool, connected: Bool) -> Bool {
+    size.isAccessibilitySize && !full && showsBoard && connected
   }
 }

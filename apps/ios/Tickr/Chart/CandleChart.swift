@@ -1274,7 +1274,7 @@ struct CandleChart: View {
         glyphs.append(.init(time: opened, price: entry, lift: raised(lift)))
         if labelled(opened) {
           entries.append(.init(time: opened, price: entry,
-            label: ChartText.buyMark(trade.quantity.text, Money.price(trade.entryPrice.value)),
+            label: ChartText.buyMark(trade.quantity.grouped, Money.price(trade.entryPrice.value)),
             color: Palette.info, textColor: Palette.infoText, side: .below, lift: raised(lift)))
         }
       }
@@ -1293,7 +1293,7 @@ struct CandleChart: View {
       glyphs.append(.init(time: opened, price: entry, lift: raised(lift)))
       if labelled(opened) {
         entries.append(.init(time: opened, price: entry,
-          label: ChartText.buyMark(position.quantity.text, Money.price(position.entryPrice.value)),
+          label: ChartText.buyMark(position.quantity.grouped, Money.price(position.entryPrice.value)),
           color: Palette.info, textColor: Palette.infoText, side: .below, lift: raised(lift)))
       }
     }
@@ -1327,13 +1327,13 @@ struct CandleChart: View {
     guard let position = shownPosition else { return [] }
     var levels = [
       ChartMarkPlates.Level(price: ChartFormat.double(position.entryPrice),
-        label: ChartText.positionLine(position.quantity.text, Money.price(position.entryPrice.value)),
+        label: ChartText.positionLine(position.quantity.grouped, Money.price(position.entryPrice.value)),
         color: Palette.info, textColor: Palette.infoText)
     ]
     if let price = position.stop {
       let protected = position.isProtected
       levels.append(.init(price: ChartFormat.double(price),
-        label: ChartText.stopLine(position.quantity.text, Money.price(price)),
+        label: ChartText.stopLine(position.quantity.grouped, Money.price(price)),
         color: Self.stopColour(protected: protected), textColor: protected ? Palette.lossText : Palette.warningText))
     }
     return levels
@@ -1444,11 +1444,7 @@ struct CandleChart: View {
 
   /// An entry or exit marker, moved `lift` steps (up when positive) clear of the markers before it.
   private func marker(_ image: Image, _ colour: Color, lift: Int) -> some View {
-    image
-      .font(Tokens.Typography.chevron)
-      .foregroundStyle(Palette.onAccent)
-      .frame(width: Self.markerSide, height: Self.markerSide)
-      .background(colour, in: Circle())
+    TradeMarkerFace(image: image, colour: colour)
       .offset(y: -CGFloat(lift) * Self.markerStep)
   }
 
@@ -2070,5 +2066,25 @@ enum ChartFormat {
     case .mo1: ChartText.mo1
     case .q1: ChartText.q1
     }
+  }
+}
+
+/// An entry or exit mark: its arrow on a circle of its colour.
+struct TradeMarkerFace: View {
+  let image: Image
+  let colour: Color
+
+  var body: some View {
+    arrow
+      .foregroundStyle(Palette.onAccent)
+      .frame(width: CandleChart.markerSide, height: CandleChart.markerSide)
+      .background(colour, in: Circle())
+  }
+
+  /// The circle keeps its side at every text size, as the candles do: so does the arrow in it.
+  var arrow: some View {
+    image
+      .font(Tokens.Typography.chevron)
+      .dynamicTypeSize(.large)
   }
 }
