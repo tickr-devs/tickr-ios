@@ -193,6 +193,9 @@ public enum BotEnvironment: String, Sendable {
     case .demo: L10n.environmentDemo
     }
   }
+
+  /// The side of paper | live this environment is on: the demo day trades no real money, so it is paper.
+  public var tradingMode: BotEnvironment { self == .production ? .production : .sandbox }
 }
 
 extension Fence {
