@@ -269,3 +269,94 @@ import TickrScreens
     #expect(FullChartFit.opensSide(screenLength: 763))
   }
 }
+
+/// The Chart tab builds a new `CandleChart` on every status read; `HeldChart` draws it again only
+/// when `==` says it draws something else.
+@MainActor @Suite struct HeldChartTests {
+  /// The inputs of a chart, each of which a test may change alone.
+  private struct Inputs {
+    var series: ChartSeries
+    var times = ChartTimes.day
+    var studies = CandleStudies(candles: [])
+    var atr: [Double?] = []
+    var trades: [DayTrade] = []
+    var position: Position?
+    var events: [ChartEvent] = []
+    var lines = CandleChart.Lines()
+    var livePrice: Double? = 12.3
+    var viewport = ChartViewport()
+    var closesAt: Date?
+    var botClockOffset: TimeInterval = 0
+    var heights = PaneHeights()
+    var framed = true
+    var expand: (@MainActor () -> Void)? = {}
+    var closePane: ((CandleChart.Pane) -> Void)? = { _ in }
+    var chartWidth: CGFloat = 0
+
+    @MainActor var chart: CandleChart {
+      CandleChart(
+        series: series, times: times, studies: studies, readoutShapes: ReadoutShapes(series.candles), atr: atr,
+        trades: trades, position: position, events: events, lines: lines, livePrice: livePrice,
+        viewport: .constant(viewport), closesAt: closesAt, botClockOffset: botClockOffset, heights: heights,
+        framed: framed, expand: expand, closePane: closePane, chartWidth: chartWidth)
+    }
+  }
+
+  private static func inputs() throws -> Inputs {
+    Inputs(series: ChartSeries(bars: try fixture(BarsV1.self, "bars-v1.json").bars, timeframe: .m1))
+  }
+
+  @Test func aChartWithOnlyNewClosuresIsTheSame() throws {
+    let inputs = try Self.inputs()
+    var again = inputs
+    again.expand = {}
+    again.closePane = { _ in }
+    #expect(inputs.chart == again.chart)
+  }
+
+  @Test func aChangeOfAnyDrawnInputIsAnotherChart() throws {
+    let inputs = try Self.inputs()
+    let series = inputs.series
+    let trades = try fixture(DayV1.self, "day-v1.json").trades
+    let position = try #require(try fixture(StatusV1.self, "status-v1.example.json").position)
+    let decisions = try fixture(DecisionsV1.self, "decisions-v1.json").decisions
+    let events = ChartEvent.make(decisions, candles: series.candles)
+    try #require(!trades.isEmpty && !events.isEmpty)
+    let changes: [(input: String, change: (inout Inputs) -> Void)] = [
+      ("series", { $0.series = ChartSeries(bars: [], timeframe: .m1) }),
+      ("times", { $0.times = ChartTimes(real: series, drawn: series, range: .oneDay) }),
+      ("studies", { $0.studies = CandleStudies(candles: series.candles) }),
+      ("atr", { $0.atr = [0.1] }),
+      ("trades", { $0.trades = trades }),
+      ("position", { $0.position = position }),
+      ("events", { $0.events = events }),
+      ("lines", { $0.lines.rsi = true }),
+      ("livePrice", { $0.livePrice = 12.4 }),
+      ("viewport", { $0.viewport.visible = ChartViewport.fewestVisible }),
+      ("closesAt", { $0.closesAt = .distantFuture }),
+      ("botClockOffset", { $0.botClockOffset = 1 }),
+      ("heights", { $0.heights.price = 200 }),
+      ("framed", { $0.framed = false }),
+      ("expand", { $0.expand = nil }),
+      ("closePane", { $0.closePane = nil }),
+      ("chartWidth", { $0.chartWidth = 100 }),
+    ]
+    for (input, change) in changes {
+      var changed = inputs
+      change(&changed)
+      #expect(changed.chart != inputs.chart, "\(input) is drawn, so it must be compared")
+    }
+  }
+
+  @Test func behindAnotherTabTheChartStaysAsItWasLeft() throws {
+    var inputs = try Self.inputs()
+    let left = inputs.chart
+    inputs.livePrice = 12.4
+    let newer = inputs.chart
+    let held = HeldChart.kept(left, shown: false)
+    #expect(HeldChart.drawn(newer, held: held, shown: false) == left)
+    // In front again: the newest at once, even before the held one is let go.
+    #expect(HeldChart.drawn(newer, held: held, shown: true) == newer)
+    #expect(HeldChart.kept(newer, shown: true) == nil)
+  }
+}
