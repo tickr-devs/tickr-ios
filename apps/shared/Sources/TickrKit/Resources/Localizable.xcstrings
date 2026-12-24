@@ -3026,6 +3026,23 @@
         }
       }
     },
+    "kit.button.missedClick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not counted: the buttons had just moved. Click again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No contó: los botones acababan de moverse. Haz clic de nuevo."
+          }
+        }
+      }
+    },
     "kit.button.missedHold" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3056,6 +3073,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No contó: toca brevemente."
+          }
+        }
+      }
+    },
+    "kit.button.missedLongClick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not counted: click it briefly."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No contó: haz un clic breve."
           }
         }
       }

@@ -4,10 +4,11 @@ import TickrKit
 // MARK: - the action card
 
 /// A bot command as the button library's action (mockup board ButtonLib): a glass button with its
-/// symbol on a tile in its tone, and under it a line on what it does. The button's second line says
-/// how it stands: "Hold" where a hold is needed ("Keep holding" while it runs), what it waits for,
-/// why the last press was not carried out, or why it is off (`commandOff`). Tones carry one meaning
-/// each: `loss` (red) cannot be undone, `accent` (teal) starts or resumes, `warning` (amber) pauses,
+/// symbol on a tile in its tone, and under it a line on what it does, or for `Tokens.Hold.missedSeconds`
+/// why the press just before did not count (`MissedPress`). The button's second line says how it
+/// stands: "Hold" where a hold is needed ("Keep holding" while it runs), what it waits for, why the
+/// last press was not carried out, or why it is off (`commandOff`). Tones carry one meaning each:
+/// `loss` (red) cannot be undone, `accent` (teal) starts or resumes, `warning` (amber) pauses,
 /// `highlight` (violet) turns live trading on.
 ///
 /// A `.tap` card acts on a click or tap. A `.hold` card acts only once held for its seconds: a
@@ -184,6 +185,8 @@ private struct ActionCardHold: View {
   @State private var place = HoldPlace()
   /// The refused hold's amber fill is draining.
   @State private var refused = false
+  /// The place refuses the hold going on (`HoldCount.refused`).
+  @State private var misplaced = false
   @State private var refusalNotice = Container.shared.holdRefusals()
   let content: ActionCardContent
   let phase: ActionCard.Phase
@@ -240,10 +243,10 @@ private struct ActionCardHold: View {
   /// fill; held to its end the card shakes, so the person knows that nothing was sent.
   private var count: HoldCount {
     HoldCount(seconds: seconds, enabled: enabled && phase == .ready, progress: $progress, holding: $holding,
-      accepts: { place.allows(afterHold) }, touched: { place.touched(down: $0) }, keyed: { place.keyed() },
-      ignored: {
+      refused: $misplaced, accepts: { place.allows(afterHold) }, touched: { place.touched(down: $0) }, keyed: { place.keyed() },
+      ignored: { byPlace in
         refuse()
-        miss(MissedPress(place, held: true))
+        if byPlace { miss(MissedPress(place, held: true)) }
       }, began: {
         began += 1
         holdOnDemo = onDemo
