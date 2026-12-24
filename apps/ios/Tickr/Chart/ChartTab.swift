@@ -547,8 +547,8 @@ private struct DayBar: View {
   }
 
   /// "● Live", or in a replay its day, in the same room, so the chart under the bar stays when a replay
-  /// opens. At the largest text sizes, where the bar scrolls with the page and the replay's words may
-  /// wrap, they take the height they need: kept free for them, it stood empty under "● Live".
+  /// opens. At large text sizes, where the replay's words may wrap, they take the height they need and
+  /// "● Live" its own: a row kept free for them stood empty under it.
   private var mark: some View {
     ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
       // It keeps its place while no candle is drawn or the price stands still: nothing on screen is
