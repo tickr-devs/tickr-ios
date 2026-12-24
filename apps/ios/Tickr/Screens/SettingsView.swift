@@ -79,7 +79,8 @@ struct SettingsView: View {
         NotificationsSection().cardTour(.alerts).cardRise(step: Order.notifications.rawValue)
 
         if let status = model.status {
-          EnvironmentSection(status: status, readiness: model.readiness.map(ReadinessCard.init), error: model.readinessError)
+          EnvironmentSection(status: status, readiness: model.readiness.map(ReadinessCard.init), error: model.readinessError,
+            live: model.liveControl)
             .cardTour(.settings).cardRise(step: Order.environment.rawValue)
         }
         if model.isConfigured {

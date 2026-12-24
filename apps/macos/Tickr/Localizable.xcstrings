@@ -13120,23 +13120,6 @@
         }
       }
     },
-    "signIn.revokedTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This device was signed out."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se cerró la sesión en este dispositivo."
-          }
-        }
-      }
-    },
     "signIn.sendReset" : {
       "extractionState" : "manual",
       "localizations" : {

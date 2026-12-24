@@ -8,8 +8,8 @@ import TickrKit
 /// why the press just before did not count (`MissedPress`). The button's second line says how it
 /// stands: "Hold" where a hold is needed ("Keep holding" while it runs), what it waits for, why the
 /// last press was not carried out, or why it is off (`commandOff`). Tones carry one meaning each:
-/// `loss` (red) cannot be undone, `accent` (teal) starts or resumes, `warning` (amber) pauses,
-/// `highlight` (violet) turns live trading on.
+/// `loss` (red) cannot be undone or puts real money at risk (Turn on live trading), `accent` (teal)
+/// starts or resumes, `warning` (amber) pauses or ends live trading.
 ///
 /// A `.tap` card acts on a click or tap. A `.hold` card acts only once held for its seconds: a
 /// fill runs across the button from the leading edge, a light haptic marks the
