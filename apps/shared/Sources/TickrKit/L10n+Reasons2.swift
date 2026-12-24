@@ -197,13 +197,13 @@ extension L10n {
   static var refusalReasonDailyCeilingTotal: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.DAILY_CEILING.total",
       // swiftlint:disable:next line_length
-      defaultValue: "Realized {realized} + reserved {reserved} + this trade {new} = {total} USD, over the daily limit of {ceiling} USD", bundle: bundle)
+      defaultValue: "Realized ${realized} + reserved ${reserved} + this trade ${new} = ${total}, over the daily limit of ${ceiling}", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. WEEKLY_CEILING (values: realized, reserved, new, total, ceiling)
   static var refusalReasonWeeklyCeiling: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.WEEKLY_CEILING",
       // swiftlint:disable:next line_length
-      defaultValue: "This week {realized} + reserved {reserved} + this trade {new} = {total} USD, over the weekly limit of {ceiling} USD", bundle: bundle)
+      defaultValue: "This week ${realized} + reserved ${reserved} + this trade ${new} = ${total}, over the weekly limit of ${ceiling}", bundle: bundle)
   }
   /// A refused entry's detail (`refusal.params`), after the rule's title. EQUITY_UNKNOWN
   static var refusalReasonEquityUnknown: LocalizedStringResource {
@@ -234,6 +234,6 @@ extension L10n {
   static var refusalReasonBuyingPowerShort: LocalizedStringResource {
     LocalizedStringResource("kit.refusal.BUYING_POWER_SHORT",
       // swiftlint:disable:next line_length
-      defaultValue: "Order value {value} USD over the free buying power {free} USD (buying power {buying_power}, open trades {committed})", bundle: bundle)
+      defaultValue: "Order value ${value} over the free buying power ${free} (buying power ${buying_power}, open trades ${committed})", bundle: bundle)
   }
 }
