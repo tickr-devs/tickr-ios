@@ -6256,7 +6256,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Termina en"
+            "value" : "El trading termina en"
           }
         }
       }
@@ -6307,7 +6307,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Empieza en"
+            "value" : "El trading empieza en"
           }
         }
       }
@@ -6324,7 +6324,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Empieza"
+            "value" : "El trading empieza"
           }
         }
       }
@@ -8093,6 +8093,23 @@
         }
       }
     },
+    "kit.entryGate.blocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entradas bloqueadas"
+          }
+        }
+      }
+    },
     "kit.entryGate.closed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8116,13 +8133,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gate open"
+            "value" : "Entries open"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puerta abierta"
+            "value" : "Entradas abiertas"
           }
         }
       }
@@ -8140,6 +8157,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entradas en pausa"
+          }
+        }
+      }
+    },
+    "kit.entryGate.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new entries"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin entradas nuevas"
           }
         }
       }
