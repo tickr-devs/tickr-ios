@@ -30,10 +30,8 @@ struct DayResultLine<Figure: View>: View {
   }
 
   private var whole: some View {
-    ZStack(alignment: .leading) {
-      Text(verbatim: text).font(Tokens.Typography.metric).hidden()
-      figure
-    }
-    .fixedSize()
+    Text(verbatim: text).font(Tokens.Typography.metric).hidden()
+      .overlay(alignment: .leading) { figure.fixedSize() }
+      .fixedSize()
   }
 }
