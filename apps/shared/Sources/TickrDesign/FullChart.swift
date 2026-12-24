@@ -125,6 +125,8 @@ public struct FullChartBar<Quote: View, Panel: View, Status: View>: View {
       // Outside the row that drops figures, so a sheet it opened stays while they change. It takes
       // its room before them: a long alarm wraps in what the line has and never widens it.
       HugOrWrap { status }
+        // An alarm of several lines keeps off the screen's edge and the line under it.
+        .padding(.vertical, Tokens.Space.xs)
         .layoutPriority(1)
     }
     .frame(maxWidth: .infinity)

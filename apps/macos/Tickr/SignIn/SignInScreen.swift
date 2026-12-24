@@ -211,7 +211,7 @@ struct SignInForm: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.l) {
       if let problem = model.problem {
-        WarningBanner(problem.title, detail: problem.detail(on: model.device), systemImage: problem.symbol,
+        WarningBanner(problem.title(on: model.device), detail: problem.detail(on: model.device), systemImage: problem.symbol,
           tone: problem.tone)
           .transition(.opacity)
       }

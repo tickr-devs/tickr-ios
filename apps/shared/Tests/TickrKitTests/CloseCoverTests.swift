@@ -143,6 +143,41 @@ struct CloseCoverTests {
     #expect(!status.isClosing("ABCD"))
   }
 
+  @Test("Every screen says a missing or unreadable stop, not one on its way, nor while the bot is down", arguments: [
+    ("missing", "running", true), ("unknown", "running", true), ("pending", "running", false),
+    ("pending", "stopping", true), ("verified", "running", false), ("watched", "running", false), ("missing", "stopped", false),
+  ])
+  func aMissingStopIsSaidOnEveryScreen(stop: String, state: String, said: Bool) throws {
+    let response = try served(fences: ["unprotected:t1"]) { status in
+      status["bot_state"] = state
+      status["closes"] = [[String: Any]]()
+      var positions = status["positions"] as? [[String: Any]] ?? []
+      var held = positions.first?["stop"] as? [String: Any] ?? [:]
+      held["state"] = stop
+      positions[0]["stop"] = held
+      status["positions"] = positions
+    }
+    #expect(response.stopAlarmEverywhere == said)
+    guard said else { return }
+    #expect(Headline.make(response: response, readFailed: false).severity == .alarm)
+  }
+
+  @Test("A stop the broker refused, or one waited for past the bot's limit, is said on every screen",
+    arguments: ["stops-refused", "stop-rejected:t1", "unprotected-timeout:t1"])
+  func aFailedWaitIsSaidOnEveryScreen(fence: String) throws {
+    let response = try served(fences: ["unprotected:t1", fence]) { status in
+      status["closes"] = [[String: Any]]()
+      var positions = status["positions"] as? [[String: Any]] ?? []
+      positions[0]["stop"] = (positions[0]["stop"] as? [String: Any] ?? [:]).merging(["state": "pending"]) { $1 }
+      status["positions"] = positions
+    }
+    #expect(response.stopAlarmEverywhere)
+  }
+
+  @Test func aPositionTheBotSellsIsNotSaidOnEveryScreen() throws {
+    #expect(try !served(fences: ["closing:t1"]).stopAlarmEverywhere)
+  }
+
   @Test("A missing stop is named in place of the close's steps, unless the bot is selling the position", arguments: [
     ("selling", "missing", "closing:t1", true), ("cancelling_stop", "missing", "stop-rejected:t1", false),
     ("cancelling_stop", "unknown", "stop-rejected:t1", false), ("cancelling_stop", "verified", "cancel-unknown:s1", true),

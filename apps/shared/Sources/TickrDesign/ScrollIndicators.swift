@@ -33,6 +33,12 @@ public extension View {
   func presentationSurface() -> some View {
     presentationBackground(Palette.surface)
   }
+
+  /// A sheet that holds cards of its own (the iPad's Settings): the screens' ground, as under the
+  /// cards of a screen.
+  func presentationGround() -> some View {
+    presentationBackground(Palette.background)
+  }
 }
 
 struct ScrollEdgeHints: ViewModifier {
