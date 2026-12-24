@@ -117,7 +117,7 @@ struct OverviewStartButton: View {
         consequence: Text(model.cardLine(String(localized: CommandCardText.startLine), for: nil)), symbol: BotAction.resumeSymbol,
         tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds), phase: card.phase,
         doneLine: Text(CommandCardText.startDoneLine), busy: Text(CommandPress.start.busyTitle),
-        busyLine: Text(card.line)) {
+        busyLine: Text(card.line), afterHold: .waitsForAPause) {
         Task { await model.startBot() }
       }
       .commandOff(card.phase == .ready && !model.canStartBot, model.fetchError == nil ? nil : .noLink)

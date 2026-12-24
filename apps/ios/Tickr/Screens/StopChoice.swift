@@ -131,7 +131,7 @@ struct StartBotCard: View {
           : CommandCardText.startLine),
         symbol: BotControl.resumeSymbol, tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds),
         phase: card.phase, doneLine: Text(CommandCardText.startDoneLine), busy: Text(CommandPress.start.busyTitle),
-        busyLine: Text(card.line)) {
+        busyLine: Text(card.line), afterHold: .waitsForAPause) {
         Task {
           if live {
             let reason = String(localized: L10n.Control.reason(String(localized: L10n.Control.startBot)))
