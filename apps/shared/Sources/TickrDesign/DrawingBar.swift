@@ -90,6 +90,7 @@ public struct DrawingBar: View {
     HStack(spacing: Tokens.Space.xs) {
       if board.selected != nil {
         icon(DrawingSymbols.delete, DrawingWords.delete) { board.deleteSelected() }
+          .keyboardShortcut(.delete, modifiers: [])
       } else {
         icon(board.hidden ? DrawingSymbols.hidden : DrawingSymbols.shown,
           board.hidden ? DrawingWords.show : DrawingWords.hide) { board.toggleHidden() }
@@ -98,6 +99,7 @@ public struct DrawingBar: View {
           .disabled(board.isEmpty)
       }
       icon(DrawingSymbols.undo, DrawingWords.undo) { board.undo() }
+        .keyboardShortcut(Self.undoKey, modifiers: .command)
         .disabled(!board.canUndo)
       Button(action: done) { Text(ReplayWords.done) }
         .buttonStyle(.action(.primary, size: .compact))
@@ -129,6 +131,8 @@ public struct DrawingBar: View {
       .help(Text(name))
   }
 
+  /// Key equivalent of Undo (with ⌘).
+  static let undoKey: KeyEquivalent = "z"
   /// Accessibility id of Done, for the UI tests.
   static let doneID = "chart.drawing.done"
   /// Accessibility id of the tool that opens it.
