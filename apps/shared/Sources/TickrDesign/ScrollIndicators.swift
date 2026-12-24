@@ -44,7 +44,7 @@ public extension View {
   /// under its content and cannot give up a strip's height (the landscape chart). `sideInLandscape`:
   /// for a whole screen, which on an iPhone in landscape, where height is short, takes all of it and
   /// fades under the tab bar; the chevron then stands in the empty margin on the right.
-  func scrollEdgeHints(strip: Bool, sideInLandscape: Bool) -> some View {
+  func scrollEdgeHints(strip: Bool, sideInLandscape: Bool = false) -> some View {
     modifier(ScrollEdgeHints(external: nil, pages: true, strip: strip, sideInLandscape: sideInLandscape))
   }
 
