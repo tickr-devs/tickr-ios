@@ -105,6 +105,15 @@ struct FunnelCountsTests {
     #expect(FunnelCounts(flow: nil, symbols: try symbols(), marks: marks).leftOut(.universe).isEmpty)
   }
 
+  @Test("As many are counted as are named, at every stage")
+  func countsWhatItNames() throws {
+    let marks = [FlowMark(id: "AAAA", stage: .universe, refused: true), FlowMark(id: "BBBB", stage: .risk, refused: true)]
+    for counts in [FunnelCounts(flow: nil, symbols: try symbols()), FunnelCounts(flow: nil, symbols: nil, marks: marks)] {
+      #expect(SymbolStage.allCases.contains { counts.dropped($0) != nil })
+      for stage in SymbolStage.allCases { #expect((counts.dropped(stage) ?? 0) == counts.leftOut(stage).count) }
+    }
+  }
+
   @Test("Bought counts symbols; the buys stand beside it only when one was bought twice")
   func buys() throws {
     let flow = try Wire.decoder().decode(FlowV1.self, from: fixture("flow-v1.refused.json"))
