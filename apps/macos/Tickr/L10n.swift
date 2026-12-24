@@ -2522,7 +2522,7 @@ enum L10n {
     }
     /// What the broker check covers, under its verdict.
     static var checkCovers: LocalizedStringResource {
-      LocalizedStringResource("risk.checkCovers", defaultValue: "Positions and orders", bundle: L10n.bundle)
+      LocalizedStringResource("risk.checkCovers", defaultValue: "Positions, orders and stops", bundle: L10n.bundle)
     }
     /// The line that opens every kind of safety stop (fence).
     static var safetyStops: LocalizedStringResource {

@@ -8596,13 +8596,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Positions and orders"
+            "value" : "Positions, orders and stops"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posiciones y órdenes"
+            "value" : "Posiciones, órdenes y stops"
           }
         }
       }
