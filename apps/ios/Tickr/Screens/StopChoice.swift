@@ -37,26 +37,19 @@ struct StopChoicePane: View {
     let list = symbols.formatted(.list(type: .and))
     VStack(spacing: Tokens.Space.m) {
       // Once an answer is on its way nothing is left to choose: its name stands there instead.
-      Text(sent.map { $0 == .stopBotMode(.leaveOpen) ? StopText.leaveOpen : StopText.closeAndStop }
+      Text(sent.map { $0 == .stopBotMode(.leaveOpen) ? StopText.leaveOpen(symbols.count) : StopText.closeAndStop }
         ?? StopText.chooseTitle(symbols.count))
         .font(Tokens.Typography.headline)
         .foregroundStyle(Palette.textPrimary)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-      if sent == nil {
-        Text(StopText.chooseBody(list))
-          .font(Tokens.Typography.subheadline)
-          .foregroundStyle(Palette.textTertiary)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
-      }
       // Close and stop stands first: the sheet's Stop was held where the second answer stands.
       answer(.stopBotMode(.closeAndStop), title: StopText.closeAndStop, done: CommandCardText.stopDone,
         detail: StopText.closeAndStopDetail(list), symbol: Self.closeSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.closeAllSeconds))
         .accessibilityIdentifier(AccessibilityID.stopCloseAndStop)
-      answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen, done: CommandCardText.stopDone,
-        detail: StopText.leaveOpenDetail, symbol: Self.leaveSymbol, tone: .warning, press: .tap)
+      answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen(symbols.count), done: CommandCardText.stopDone,
+        detail: StopText.leaveOpenDetail(symbols.count), symbol: Self.leaveSymbol, tone: .warning, press: .tap)
         .accessibilityIdentifier(AccessibilityID.stopLeaveOpen)
       Button(role: .cancel, action: cancel) {
         // The answer goes on whatever the sheet does: "Cancel" would promise otherwise.
@@ -66,6 +59,7 @@ struct StopChoicePane: View {
       .buttonStyle(.action(.secondary, size: .large))
       .accessibilityIdentifier(AccessibilityID.botControlCancel)
     }
+    .staysWhileItComes()
   }
 
   /// The answer on its way or just done; nil while the question stands.
@@ -86,7 +80,7 @@ struct StopChoicePane: View {
         busyLine: Text(model.desk.line(sent)),
         afterHold: command == .stopBotMode(.leaveOpen) ? .takesShortTap : .waitsAtTheFinger) { send(command) }
         // The other answer rests once one is on its way.
-        .disabled(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready))
+        .commandOff(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready), model.commandRest)
     }
   }
 }
@@ -145,7 +139,7 @@ struct StartBotCard: View {
           }
         }
       }
-      .disabled(card.phase == .ready && !model.canStartBot)
+      .commandOff(card.phase == .ready && !model.canStartBot, model.fetchError == nil ? nil : .noLink)
     }
   }
 }

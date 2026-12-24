@@ -24,6 +24,9 @@ struct SettingsView: View {
     case connection = 1, brokerAccount, bot, demo, notifications, environment, session, preflight, jobs, system, help, about
   }
 
+  /// Where its back button goes, by name: Home on the iPhone, the section under the iPad's sheet.
+  var back = L10n.App.home
+
   @Environment(AppModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var confirmSignOut = false
@@ -46,7 +49,7 @@ struct SettingsView: View {
           BrokerAccountSection(accounts: accounts).cardRise(step: Order.brokerAccount.rawValue)
         } else if let error = model.brokerAccountsError {
           SettingsCard(BrokerAccountText.title) {
-            ReadFailureNote(BrokerAccountText.readFailed, detail: error)
+            ReadFailureNote(BrokerAccountText.readFailed, detail: error, standsAlone: true)
           }
           .cardRise(step: Order.brokerAccount.rawValue)
         }
@@ -65,7 +68,8 @@ struct SettingsView: View {
         NotificationsSection().cardTour(.alerts).cardRise(step: Order.notifications.rawValue)
 
         if let status = model.status {
-          EnvironmentSection(status: status).cardTour(.settings).cardRise(step: Order.environment.rawValue)
+          EnvironmentSection(status: status, readiness: model.readiness.map(ReadinessCard.init), error: model.readinessError)
+            .cardTour(.settings).cardRise(step: Order.environment.rawValue)
         }
         if model.isConfigured {
           SessionSection(session: model.settings?.session, times: model.jobs?.session,
@@ -109,12 +113,13 @@ struct SettingsView: View {
     .background(TickrBackground())
     .listSectionSpacing(Tokens.Space.m)
     .pushedScreen(L10n.Settings.title)
-    .formBar(back: L10n.App.home)
+    .formBar(back: back)
     // A copy built ahead of time (`SettingsPrewarm`) reads nothing.
     .task(id: model.connection.url) { if !prewarming { await model.followAccount() } }
     .task(id: model.connection.url) { if !prewarming { await model.followJobs() } }
     .task(id: model.connection.url) { if !prewarming { await model.followBrokerAccounts() } }
     .task(id: model.connection.url) { if !prewarming { await model.refreshConfig() } }
+    .task(id: model.connection.url) { if !prewarming { await model.followReadiness() } }
     .botControl(isPresented: $showControl)
     .confirmationDialog(Text(Self.isPad ? L10n.SignIn.signOutIPad : L10n.SignIn.signOutIPhone),
       isPresented: $confirmSignOut, titleVisibility: .visible) {
@@ -133,7 +138,7 @@ struct SettingsView: View {
   private func botCard(_ status: StatusV1) -> some View {
     SettingsCard(L10n.Settings.bot) {
       let running = status.botState == .running
-      let paused = running && status.entryStop
+      let hold = running ? status.entriesHold : nil
       let said = BotStateSaid.of(status, run: model.botRun, fresh: model.isFresh)
       // The state as a row's title, in sentence case ("Running"); amber with entries paused, which
       // its line says ("1 open · new entries paused", board PCalSettings): a longer title stacked
@@ -143,7 +148,7 @@ struct SettingsView: View {
           live: running && model.isFresh, event: status.botState)
       } subtitle: {
         let holds = status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count)
-        Text(paused ? CommandCardText.pausedLine(String(localized: holds)) : holds)
+        Text(CommandCardText.heldLine(holds, hold))
       }
       // The design's commands under the state (board PCalSettings): Pause new entries (or Resume)
       // and Stop bot, which opens bot control (its Stop card is held there), while it runs; Start
@@ -247,10 +252,21 @@ struct SettingsView: View {
     return Self.isPad ? L10n.SignIn.signedInIPad(email) : L10n.SignIn.signedInIPhone(email)
   }
 
+  /// The status row's words while the last read has no answer; nil once it has one.
+  static func words(_ link: LinkAnswer) -> (text: LocalizedStringResource, tone: Tone)? {
+    switch link {
+    case .connected: nil
+    case .connecting: (L10n.Settings.connecting, .neutral)
+    case .reconnecting: (L10n.Settings.connecting, .warning)
+    case .unreachable: (L10n.Settings.notReachable, .loss)
+    }
+  }
+
   private var connectionState: (text: LocalizedStringResource, tone: Tone) {
     if !model.isConfigured { return (L10n.Settings.notReachable, .warning) }
-    if model.fetchError != nil { return (L10n.Settings.notReachable, .loss) }
-    if model.response == nil { return (L10n.Settings.connecting, .neutral) }
+    let link = LinkAnswer.of(answered: model.response != nil, failed: model.fetchError != nil,
+      message: model.connectionMessage)
+    if let words = Self.words(link) { return words }
     // Off by the schedule (mockup v190, page p-off): the API answers and the bot's silence is expected.
     if model.botRun?.calm == true { return (L10n.Settings.connected, .profit) }
     if model.status == nil || model.response?.silent == true { return (L10n.Settings.notCurrent, .warning) }
@@ -272,6 +288,6 @@ struct BotStateSaid: Equatable {
     if let calm = run?.shortText { return BotStateSaid(title: calm, tone: .neutral) }
     guard fresh else { return BotStateSaid(title: String(localized: L10n.Settings.notReported), tone: .warning) }
     guard status.botState == .running else { return BotStateSaid(title: title, tone: .neutral) }
-    return BotStateSaid(title: title, tone: status.entryStop ? .warning : .profit)
+    return BotStateSaid(title: title, tone: status.entriesHold != nil ? .warning : .profit)
   }
 }
