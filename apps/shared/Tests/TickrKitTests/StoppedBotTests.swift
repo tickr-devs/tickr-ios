@@ -37,7 +37,7 @@ struct StoppedBotTests {
 
   static func headline(_ response: StatusResponseV1) -> Headline {
     Headline.make(response: response, readFailed: false,
-      run: BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: later), now: later)
+      run: BotRun.make(response: response, staleSeconds: staleSeconds, now: later), now: later)
   }
 
   @Test("The operator's stop, with positions left open or none: its own words, never the alarm",
@@ -51,6 +51,19 @@ struct StoppedBotTests {
     #expect(headline.severity == .attention)
     #expect(headline.text == response.status?.entryBlock.map(ApiText.entryBlock))
     #expect(headline.pulse != .stale)
+  }
+
+  @Test("A resting button names what holds the command: the link, the silence or the stop")
+  func commandRest() throws {
+    let stopped = try Self.response(Self.operatorStopped)
+    let silent = try Self.response(Self.operatorStopped, state: "running")
+    let fresh = try Wire.decoder().decode(StatusResponseV1.self, from: fixture("status-response-v1.json"))
+    #expect(CommandRest.link(nil, failed: false, offBySchedule: false) == .noLink)
+    #expect(CommandRest.link(silent, failed: true, offBySchedule: false) == .noLink)
+    #expect(CommandRest.link(silent, failed: false, offBySchedule: false) == .silent)
+    #expect(CommandRest.link(silent, failed: false, offBySchedule: true) == .stopped)
+    #expect(CommandRest.link(stopped, failed: false, offBySchedule: false) == .stopped)
+    #expect(!fresh.stale && CommandRest.link(fresh, failed: false, offBySchedule: false) == nil)
   }
 
   @Test("A bot that went quiet while running keeps the alarm", arguments: [operatorStopped, leftOpen], [false, true])

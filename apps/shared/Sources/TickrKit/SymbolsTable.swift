@@ -99,13 +99,21 @@ public struct SymbolsLine: Identifiable, Hashable, Sendable {
   public let row: SymbolRowV1?
   public let mover: FastMoverV1?
   public let position: Bool
+  /// The bot bought it and holds it no longer; false while the open positions are not known.
+  public let sold: Bool
 
-  public init(symbol: String, row: SymbolRowV1?, mover: FastMoverV1?, position: Bool) {
+  /// `positions`: the symbols held now, so a bought one that is not among them was sold; nil while
+  /// they are not known.
+  public init(symbol: String, row: SymbolRowV1?, mover: FastMoverV1?, positions: Set<String>?) {
     self.symbol = symbol
     self.row = row
     self.mover = mover
-    self.position = position
+    position = positions?.contains(symbol) == true
+    sold = positions != nil && !position && row.map(SymbolsOutcome.init) == .passed
   }
+
+  /// The stage its row has reached, by name, or "Sold" once the trade is over.
+  public var stageTitle: LocalizedStringResource? { sold ? L10n.symbolSold : row?.furthest.title }
 
   public var id: String { symbol }
 }
@@ -136,12 +144,19 @@ public enum SymbolsOutcome: Hashable, Sendable, CaseIterable {
 }
 
 extension SymbolsBoard {
+  /// The symbols held now by `status`; nil while it is not read, and on a recorded day (not `live`),
+  /// which does not say what is held today or what stayed open at its close.
+  public static func held(_ status: StatusV1?, live: Bool) -> Set<String>? {
+    live ? status.map { Set($0.positions.map(\.symbol)) } : nil
+  }
+
   /// The lines of `tab`: on a stage tab every symbol that reached it (`rows`' filter and search),
   /// on the Fast movers tab every flagged symbol plus the positions and watches without a bar,
   /// pinned on top. In the query's order, missing values last, then furthest stage and symbol.
   /// Never capped.
   public static func lines(
-    _ tab: SymbolsTab, symbols: SymbolsV1?, movers: MoversV1?, positions: Set<String>, query: SymbolsQuery
+    _ tab: SymbolsTab, symbols: SymbolsV1?, movers: MoversV1?, positions: Set<String>?,
+    query: SymbolsQuery
   ) -> [SymbolsLine] {
     let (filter, search, order) = (query.filter, query.search, query.order)
     let rows = symbols?.rows ?? []
@@ -151,17 +166,17 @@ extension SymbolsBoard {
     switch tab {
     case .stage(let stage):
       lines = self.rows(rows, stage: stage, filter: filter, sort: .symbol, search: search).map {
-        SymbolsLine(symbol: $0.symbol, row: $0, mover: moverOf[$0.symbol], position: positions.contains($0.symbol))
+        SymbolsLine(symbol: $0.symbol, row: $0, mover: moverOf[$0.symbol], positions: positions)
       }
     case .fastMovers:
       let flagged = self.movers(movers?.movers ?? [], search: search).map {
-        SymbolsLine(symbol: $0.symbol, row: rowOf[$0.symbol], mover: $0, position: positions.contains($0.symbol))
+        SymbolsLine(symbol: $0.symbol, row: rowOf[$0.symbol], mover: $0, positions: positions)
       }
       let query = search.trimmingCharacters(in: .whitespaces).uppercased()
       let pinned = rows.filter { row in
-        moverOf[row.symbol] == nil && (positions.contains(row.symbol) || row.verdict == .watch)
+        moverOf[row.symbol] == nil && (positions?.contains(row.symbol) == true || row.verdict == .watch)
           && (query.isEmpty || row.symbol.uppercased().contains(query))
-      }.map { SymbolsLine(symbol: $0.symbol, row: $0, mover: nil, position: positions.contains($0.symbol)) }
+      }.map { SymbolsLine(symbol: $0.symbol, row: $0, mover: nil, positions: positions) }
       return sorted(pinned, order, fastMovers: true) + sorted(flagged, order, fastMovers: true)
     }
     return sorted(lines, order, fastMovers: false)

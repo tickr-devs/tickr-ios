@@ -9,18 +9,22 @@ struct ActionCardTap: View {
   /// Cleared just after the press ends, once its action ran: a quick
   /// tap acts before it is reported as down, and what is noted then must not refuse the next.
   @State private var stray = false
-  /// The refusal's amber wash: how much of it is left, and whether it is draining.
+  /// The refusal's amber fill: how much of it is left, and whether it is draining.
   @State private var progress: CGFloat = 0
   @State private var refused = false
   @State private var refusals = 0
   let content: ActionCardContent
   let phase: ActionCard.Phase
+  /// What VoiceOver reads after the title.
+  let spoken: Text
   /// See `ActionCard`.
   let afterHold: ActionCard.AfterHold
   let action: () -> Void
 
   var body: some View {
-    Button(action: tapped) { content.title }
+    Button(action: tapped) { content.title(in: phase) }
+      .accessibilityLabel(content.title(in: phase))
+      .accessibilityValue(spoken)
       .buttonStyle(ActionCardTapStyle(content: content, phase: phase, progress: progress, refused: refused) { down in
         if down { stray = !allows() } else { Task { stray = false } }
         place.touched(down: down)
@@ -97,7 +101,7 @@ struct RefusedShake: ViewModifier {
     }
   }
 
-  /// The refused card's amber wash: full at once, then empty by the end of the shake.
+  /// The refused card's amber fill: full at once, then empty by the end of the shake.
   @MainActor
   static func drain(_ progress: Binding<CGFloat>, _ refused: Binding<Bool>) {
     var still = Transaction()

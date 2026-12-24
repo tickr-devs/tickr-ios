@@ -44,6 +44,9 @@ public struct Headline: Equatable, Sendable {
   /// The chosen broker account is missing and entries are stopped: a press on the headline opens
   /// Settings at the broker account card (board PBrokerAccount).
   public let choosesAccount: Bool
+  /// The bot is stopped or silent and the headline says since when (`botDown`):
+  /// its last status's age and gate are not said beside it.
+  public let botDown: Bool
 
   /// The event key of `Headline.pulse`.
   public enum Pulse: Hashable, Sendable {
@@ -56,8 +59,9 @@ public struct Headline: Equatable, Sendable {
   /// `pulse` defaults to the text.
   public init(
     text: String, severity: Severity, calm: Bool = false, pulse: Pulse? = nil, detail: String? = nil,
-    saysEntryBlock: Bool = false, choosesAccount: Bool = false
+    saysEntryBlock: Bool = false, choosesAccount: Bool = false, botDown: Bool = false
   ) {
+    self.botDown = botDown
     self.saysEntryBlock = saysEntryBlock
     self.choosesAccount = choosesAccount
     self.text = text
@@ -174,5 +178,16 @@ public struct Headline: Equatable, Sendable {
     }
     if let block = status.entryBlock { return ApiText.entryBlock(block) }
     return String(localized: L10n.headlineAllowed)
+  }
+}
+
+extension Headline {
+  /// The headline under the banner of a silent bot's positions (Mac and iPad Overview). The banner
+  /// says that the bot is silent and what protects the positions, so the headline says only when
+  /// the last status came, `ageSeconds` ago; any headline but the stale one stays as it is.
+  public func belowSilentBanner(ageSeconds: DecimalString?) -> Headline {
+    guard pulse == .stale, let ageSeconds else { return self }
+    let age = Elapsed.text(seconds: NSDecimalNumber(decimal: ageSeconds.value).intValue)
+    return Headline(text: String(localized: L10n.headlineLastStatus(age)), severity: severity, pulse: pulse)
   }
 }

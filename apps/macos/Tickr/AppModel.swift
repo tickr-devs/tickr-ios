@@ -28,14 +28,6 @@ enum Pace {
   static let labReplayRunningSeconds: Double = 3
 }
 
-/// What the API answered to Start.
-public enum BotStartOutcome: Equatable, Sendable {
-  /// The bot's host took the start; `stopCleared` says an earlier Stop was removed first.
-  case accepted(stopCleared: Bool)
-  /// Not started, with the API's cause.
-  case refused(String)
-}
-
 /// A command the operator sent, followed until the bot reports its outcome.
 public struct SentCommand: Identifiable, Equatable, Sendable {
   public let id: String
@@ -116,22 +108,6 @@ public struct PositionRow: Identifiable, Equatable, Sendable {
   }
 }
 
-/// Open positions the bot is not watching, and why.
-public struct Unattended: Equatable, Sendable {
-  public enum Reason: Equatable, Sendable {
-    /// The bot reported itself stopped.
-    case stopped
-    /// The bot's status went stale: it may have crashed.
-    case silent
-    /// The bot reports a state this app does not know (a newer bot): it may not be trading, so
-    /// the positions count as unattended until the app is updated.
-    case unknown
-  }
-
-  public let reason: Reason
-  public let count: Int
-}
-
 /// Everything the windows and the menu bar show. Polls the local API; never talks to the broker.
 @MainActor
 @Observable
@@ -159,12 +135,11 @@ public final class AppModel {
   /// address carry the access token `BotSession` keeps (never in the demo day).
   public private(set) var signedIn: Bool
   /// Proves the owner is the one pressing before a command is sent, `nil` for starting the bot,
-  /// with the command's title as the reason; false refuses the command and sends nothing. The
-  /// iPad asks Face ID or the passcode for every command but pausing; the Mac asks Touch ID or
-  /// the password only where `needsOwner` says so (`MacOwner`).
+  /// with the command's title as the reason; false refuses the command and sends nothing. It asks
+  /// only where `needsOwner` says so (`protect`).
   @ObservationIgnored public var ownerCheck: (@MainActor (OperatorCommand?, String) async -> Bool)?
-  /// The check the Mac asks after a card's hold where `needsOwner` says so ("Touch ID"), named on
-  /// the card; nil where the cards name none (the iPad).
+  /// The check asked after a card's hold where `needsOwner` says so ("Touch ID"), named on the
+  /// card; nil until one is set.
   @ObservationIgnored public var ownerName: String?
   /// The bot's own endpoint while the tour shows the demo day (`TourWatch`); nil when the
   /// "Demo day" switch is on, and the app shows no bot.
@@ -218,6 +193,10 @@ public final class AppModel {
   /// Settings is open.
   public private(set) var brokerAccounts: BrokerAccountsV1?
   public private(set) var brokerAccountsError: String?
+  /// The checks before live trading (GET /readiness), read while Settings is on screen.
+  public private(set) var readiness: ReadinessV1?
+  /// Why the checks could not be read, if they could not.
+  public private(set) var readinessError: String?
   /// The Settings tab a press elsewhere asked the Settings window to show (the headline's "Choose
   /// one in Settings ›" asks for General, where the broker account card is); nil once shown.
   var settingsTabRequest: SettingsTab?
@@ -253,8 +232,6 @@ public final class AppModel {
   public private(set) var configError: String?
   /// A start of the bot job is on its way to the API.
   public private(set) var botStarting = false
-  /// The answer to the last Start, until the next one.
-  public private(set) var botStart: BotStartOutcome?
 
   // Navigation (the sidebar selection lives here so any card can jump to a section).
   var section: AppSection = .overview {
@@ -280,9 +257,14 @@ public final class AppModel {
   }
   /// The Symbols screen's tab while it is open over the Overview (a funnel stage or "Show all"
   /// of the fast movers opened it); nil shows the Overview itself.
+  /// Kept by `OpenPlaces`, so a fold of the Duo keeps it open.
   var symbolsTab: SymbolsTab? {
-    // The Symbols screen over the Overview ends the mark of a clicked journal line.
-    didSet { if symbolsTab != nil { clearJournalFocus() } }
+    get { places.symbolsTab }
+    set {
+      places.symbolsTab = newValue
+      // The Symbols screen over the Overview ends the mark of a clicked journal line.
+      if newValue != nil { clearJournalFocus() }
+    }
   }
   /// Whether this launch's opening animation (BrandOpening) has played: once per launch, not on
   /// reopening the window.
@@ -372,12 +354,10 @@ public final class AppModel {
   public private(set) var sending = false
   /// The command being sent, while it is: its button shows the spinner (`.inFlight`).
   public private(set) var inFlight: OperatorCommand?
-  /// The command the bot last accepted from this app, for `Tokens.Hold.doneSeconds`: its action
-  /// card shows done meanwhile. `startedBot` is the same for Start the bot.
-  private(set) var doneCommand: OperatorCommand?
-  private(set) var startedBot = false
-  /// Clears `doneCommand` and `startedBot` once their moment is over; a newer one replaces it.
-  @ObservationIgnored private var doneClear: Task<Void, Never>?
+  /// The sent commands followed to the bot's own answer, for their cards (`CommandDesk`).
+  @ObservationIgnored @Injected(\.commandDesk) var desk
+  /// Reads the System card while a start is followed (`followStart`).
+  @ObservationIgnored private var startWatch: Task<Void, Never>?
   public private(set) var sent: [SentCommand] = []
   public private(set) var toast: SentCommand?
   /// What a close that sold everything sold at and made ("ABCD sold at 12.55 · +$2.10"), shown
@@ -387,10 +367,6 @@ public final class AppModel {
   /// Held here, not in the view that asked: SwiftUI drops a view's own state whenever it rebuilds
   /// the view (Overview's cards change columns at a width breakpoint), and the question went with it.
   private(set) var confirming: PendingConfirmation?
-  /// Opens again a question answered by a repeated hold (`accept`), once its alert has closed;
-  /// `place` is where it was asked.
-  @ObservationIgnored private var askingAgain: (place: CommandPlace, task: Task<Void, Never>)?
-  @ObservationIgnored @Injected(\.holdGuard) private var holds
   /// The close-and-stop the bot reports, followed across reads for its steps' times and its
   /// refusal (`StopWatch`, the Bot card's steps).
   private(set) var stopWatch = StopWatch()
@@ -409,6 +385,7 @@ public final class AppModel {
   /// the app's one store (`CommandKeyStore`): on iPad the iPhone screens' model sends from the
   /// same keys, so a press after a lost send is never a second send under a new key.
   @ObservationIgnored @Injected(\.commandKeys) private var keyStore
+  @ObservationIgnored @Injected(\.openPlaces) private var places
   private var keys: CommandKeys {
     get { keyStore.keys }
     set { keyStore.keys = newValue }
@@ -429,6 +406,10 @@ public final class AppModel {
   // MARK: derived
 
   public var status: StatusV1? { response?.status }
+  /// The status while it still stands: the last read came through and the bot wrote it lately.
+  /// What says that something is allowed or in order now reads this one, never a silent bot's
+  /// last status.
+  var standingStatus: StatusV1? { response?.stale == false && fetchError == nil ? status : nil }
   public var headline: Headline {
     Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
@@ -439,7 +420,7 @@ public final class AppModel {
   /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {
     let staleSeconds = settings.map { NSDecimalNumber(decimal: $0.statusStaleSeconds.value).doubleValue }
-    return BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: botNow)
+    return BotRun.make(response: response, staleSeconds: staleSeconds, now: botNow)
   }
   /// The facts beside the live headline (mockup v108): the gate of the status, and the countdown
   /// to the next start or end of the bot's trading day from /jobs, on the bot's clock.
@@ -492,7 +473,11 @@ public final class AppModel {
   public var shownDay: WireDate { selectedDay ?? today }
 
   /// The live day, with a status the app can trust (read without error and not stale).
-  public var isCurrent: Bool { isLive && status != nil && response?.stale == false && fetchError == nil }
+  public var isCurrent: Bool { isLive && standingStatus != nil }
+  /// The status is of now and says the bot runs: a state this app does not know is not one.
+  var runsNow: Bool { isCurrent && status?.botState == .running }
+  /// The bot runs and may buy: only then an empty list of positions waits for a setup.
+  public var waitsForSetup: Bool { runsNow && status?.entryBlock == nil }
 
   /// Today's trading as the Trades calendar's today tile marks it: a change (a trade closed, a
   /// position opened or closed) is one pulse of the tile; nil without a status.
@@ -532,17 +517,11 @@ public final class AppModel {
     }
   }
 
-  /// Open positions with no running bot behind them: the bot reported itself stopped (stop-bot
-  /// from any device, a graceful shutdown), or its status went stale (a crash leaves the last
-  /// status saying "running"). nil while a fresh status shows it running, or it holds nothing.
-  /// Nothing closes such positions at the session's end, so the app keeps saying so.
-  public var unattendedPositions: Unattended? {
-    guard let response, let status = response.status, !status.positions.isEmpty else { return nil }
-    if status.botState == .stopped { return Unattended(reason: .stopped, count: status.positions.count) }
-    if response.stale { return Unattended(reason: .silent, count: status.positions.count) }
-    if status.botState == .other { return Unattended(reason: .unknown, count: status.positions.count) }
-    return nil
-  }
+  /// Open positions with no running bot behind them (TickrKit `Unattended`).
+  public var unattendedPositions: Unattended? { Unattended.make(response) }
+
+  /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
+  public var pricesStand: Bool { isLive && response?.pricesStand == true }
 
   /// What is left of today's daily loss limit after realized losses and open reservations, as
   /// the bot computes it; nil while the status is unknown or the bot cannot compute it.
@@ -573,11 +552,26 @@ public final class AppModel {
     return dayDocument?.trades ?? []
   }
 
+  /// What each closed trade of the shown day made, for the journal's sales.
+  public var shownSales: [Board.SaleResult] {
+    isLive ? Board.sales(today: status?.tradesToday, recorded: nil) : Board.sales(today: nil, recorded: shownTrades)
+  }
+
+  /// The shown day's document (its closed trades and its recorded symbols) was not read yet: an
+  /// empty list then says nothing about the day, so no card calls the day empty.
+  var dayUnread: Bool { isLive ? todayDocument == nil : dayDocument == nil }
+  /// Why it could not be read, in the person's language; nil while the read is under way.
+  var dayUnreadCause: String? { dayUnread ? (isLive ? historyError : dayError) : nil }
+
   /// A picked past day whose trades are still being read: its result and counts are not known
   /// yet, so the cards show a skeleton, never a zero.
   public var dayPending: Bool { shownDayState == .loading }
   /// The same for the picked day's flow.
   public var flowPending: Bool { !isLive && flow == nil && flowError == nil }
+
+  /// The shown day's trades and positions are known: on the live day only from a status. Without
+  /// one the counts, results and slots are unknown, never zero.
+  var dayKnown: Bool { !isLive || status != nil }
 
   public var shownResult: Decimal {
     if isLive { return status?.resultTodayUsd.value ?? 0 }
@@ -588,9 +582,19 @@ public final class AppModel {
   /// live bid, else a fresh bar's close) on top of the closed trades (`Board.todayResult`). Nil
   /// before a status and while any row has no current price ("—", never the closed trades alone).
   public var todayTotal: Decimal? {
+    todayResultParts?.total
+  }
+
+  /// Today's result in its two parts, whatever day is picked; nil as `todayTotal`.
+  var todayResultParts: Board.DayParts? {
     guard let status else { return nil }
     let open = rows(status).reduce(into: [String: Decimal]()) { found, row in found[row.id] = row.unrealized }
-    return Board.todayResult(status, open: open)
+    return Board.todayParts(status, open: open)
+  }
+
+  /// What stands in for `todayResultParts` while it waits for prices (`Board.todayPartsWaiting`).
+  var todayWaitingParts: Board.DayParts? {
+    status.map { Board.todayPartsWaiting($0, sample: Decimal(SkeletonSample.price)) }
   }
 
   /// The shown day's result as Today shows it: `todayTotal` live (nil until every open position
@@ -602,10 +606,7 @@ public final class AppModel {
   /// Today's result in its two parts for the Today ring (board PTodayRing): nil before a status
   /// and while any open position has no current price; a recorded day's closed trades only.
   public var shownDayParts: Board.DayParts? {
-    guard isLive else { return Board.DayParts(closed: shownResult, open: 0) }
-    guard let status else { return nil }
-    let open = rows(status).reduce(into: [String: Decimal]()) { found, row in found[row.id] = row.unrealized }
-    return Board.todayParts(status, open: open)
+    isLive ? todayResultParts : Board.DayParts(closed: shownResult, open: 0)
   }
 
   /// The shown result does not count the broker's fees yet: today before the bot has read every
@@ -741,6 +742,8 @@ public final class AppModel {
     static let quotes = "mac.quotes"
     /// The jobs and the System card while Settings is open.
     static let settings = "mac.settings"
+    /// The System card while a start is followed.
+    static let start = "mac.start"
     /// The broker key's accounts while Settings is open.
     static let brokerAccounts = "mac.brokerAccounts"
     /// The Lab's replay while the Lab is open.
@@ -875,17 +878,22 @@ public final class AppModel {
     followSignIn()
   }
 
+  /// The commands and keys kept for both layouts' models belong to the address read now.
+  private func useServer() {
+    keyStore.use(baseURL)
+    desk.use(baseURL)
+  }
+
   /// Start again from nothing on `baseURL`: nothing read from the other address stays on screen.
   private func reconnect() {
     // A question asked of the other address (or the other side of the demo switch) is never
     // answered here: it names a command for where the app no longer points.
-    askingAgain?.task.cancel()
     confirming = nil
     link += 1
     // Keys of the server before mean nothing at this one.
     entryWatch.forget()
-    let url = baseURL
-    keyStore.use(url)
+    startWatch?.cancel()
+    useServer()
     lostTitles = [:]
     client = Container.shared.apiClient(endpoint)
     response = nil
@@ -901,6 +909,8 @@ public final class AppModel {
     account = nil
     brokerAccounts = nil
     brokerAccountsError = nil
+    readiness = nil
+    readinessError = nil
     jobs = nil
     jobsError = nil
     jobsReadDay = nil
@@ -909,7 +919,6 @@ public final class AppModel {
     alertRouting.clear()
     config = nil
     configError = nil
-    botStart = nil
     labReplay = nil
     labReplayError = nil
     labReplayRefusal = nil
@@ -973,6 +982,7 @@ public final class AppModel {
   /// read is false even while `ReadFailures` still hides it as a passing blip.
   @discardableResult
   public func refreshStatus() async -> Bool {
+    useServer()
     let asked = link
     var current = false
     let started = now()
@@ -985,6 +995,7 @@ public final class AppModel {
       RowMotion.show(fresh, over: response) { response = fresh }
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
+      desk.read(fresh)
       reads.answered(seconds: now().timeIntervalSince(started))
       lastReadAt = now()
       followBotClock(servedAt: fresh.servedAt.date)
@@ -1012,8 +1023,6 @@ public final class AppModel {
       if let symbols = status?.positions.map(\.symbol), symbols != barsReadFor || barsDay != today {
         await refreshPositionBars()
       }
-      // A start answer stays until the bot is seen alive; then its status says the rest.
-      if !fresh.stale, let state = status?.botState, state != .stopped { botStart = nil }
       // Counts come from status, the trade list from /days/<today>: when status shows a
       // trade the list lacks, read the list now instead of waiting for the history poll.
       if let count = status?.tradesToday.count, let document = todayDocument, count != document.trades.count {
@@ -1173,6 +1182,7 @@ public final class AppModel {
       let read = try await client.system()
       guard asked == link else { return }
       system = read
+      desk.read(read)
       systemError = nil
     } catch is CancellationError {
       return
@@ -1264,6 +1274,34 @@ public final class AppModel {
       // failure is said on the card.
       brokerAccounts = nil
       brokerAccountsError = BrokerAccountCard.notServed(error) ? nil : Self.describe(error) ?? brokerAccountsError
+    }
+  }
+
+  /// Reads the checks before live trading; a failed read clears them, so an old "ready" never
+  /// reads as current.
+  public func refreshReadiness() async {
+    let asked = link
+    do {
+      let read = try await client.readiness()
+      guard asked == link else { return }
+      readiness = read
+      readinessError = nil
+    } catch is CancellationError {
+      return
+    } catch {
+      guard asked == link else { return }
+      // A bot without the route (an older bot, the demo day) has no checks to show.
+      readiness = nil
+      readinessError = ReadinessCard.notServed(error) ? nil : Self.describe(error) ?? readinessError
+    }
+  }
+
+  /// Reads the checks before live trading until cancelled, while Settings shows them: an answer is
+  /// about today, so one read when Settings opened would soon be an old one.
+  public func followReadiness() async {
+    while !Task.isCancelled {
+      await refreshReadiness()
+      try? await Task.sleep(for: .seconds(ReadinessCard.readSeconds))
     }
   }
 
@@ -1609,30 +1647,63 @@ public final class AppModel {
 
   // MARK: commands
 
+  /// Reads the System card until the followed start ends: it alone says that the checks before the
+  /// start failed, as a bot that did not start writes no status.
+  private func followStart() {
+    startWatch?.cancel()
+    startWatch = Task { [weak self] in
+      if let socket = self?.client.liveSocket {
+        await socket.follow(LiveOwner.start, { [weak self] in await self?.startWatches() ?? [] },
+          read: { [weak self] in await self?.readStart() })
+        return
+      }
+      while !Task.isCancelled, let self {
+        await readStart()
+        let seconds = response.map { NSDecimalNumber(decimal: $0.pollSeconds.value).doubleValue }
+          ?? Pace.initialPollSeconds
+        try? await Task.sleep(for: .seconds(max(seconds, 1)))
+      }
+    }
+  }
+
+  private func startWatches() -> [LiveSocket.Watch] { [client.systemWatch] }
+
+  /// One read for `followStart`, which ends once the start is no longer followed.
+  private func readStart() async {
+    if desk.followsStart { await refreshSystem() }
+    if !desk.followsStart { startWatch?.cancel() }
+  }
+
   /// Start makes sense when the API answers and no current status says the bot is alive (a stale
   /// or missing status proves nothing; the API checks again and launchd never restarts a running job).
   public var canStartBot: Bool {
     guard fetchError == nil, response != nil, !botStarting, !sending else { return false }
+    guard desk.phase(.start, sending: false) == .ready else { return false }
     guard let status, response?.stale == false else { return true }
     return status.botState == .stopped
   }
 
   /// Stop is the stop-bot command: the bot drains itself and refuses while a trade is open.
-  public var canStopBot: Bool { commandsEnabled && status?.botState == .running }
+  public var canStopBot: Bool { commandsEnabled && status?.botState == .running && stopCard.phase == .ready }
 
   /// Asks the API to start the bot job on its host (POST /commands/start-bot), once.
   public func startBot() async {
     guard canStartBot else { return }
+    desk.pressed(.start)
     if let ownerCheck {
       let liveBefore = tradesLive
-      guard await ownerCheck(nil, String(localized: L10n.Settings.startBotAction)) else {
-        botStart = .refused(String(localized: L10n.Bot.ownerNotConfirmed))
+      // The card says that it waits for the owner, not for the bot.
+      desk.asking = .start
+      let owner = await ownerCheck(nil, String(localized: L10n.Settings.startBotAction))
+      desk.asking = nil
+      guard owner else {
+        desk.failed(.start, String(localized: L10n.Bot.ownerNotConfirmed).sentence)
         return
       }
       guard canStartBot else { return }
       // A status read during the check can turn paper into live: the check was decided without it.
       guard !Self.becameLive(nil, before: liveBefore, now: tradesLive) else {
-        botStart = .refused(String(localized: L10n.Bot.becameLive))
+        desk.failed(.start, String(localized: L10n.Bot.becameLive).sentence)
         return
       }
     }
@@ -1643,11 +1714,11 @@ public final class AppModel {
     do {
       let answer = try await client.startBot()
       guard asked == link else { return }
-      botStart = .accepted(stopCleared: answer.stopMarkerCleared)
-      showDone { $0.startedBot = true }
+      desk.started(answer, maxAge: keepSeconds)
+      followStart()
     } catch {
       guard asked == link else { return }
-      botStart = .refused(ErrorText.text(error))
+      desk.failed(.start, String(localized: CommandPress.start.note(ErrorText.text(error))))
     }
     await refreshStatus()
   }
@@ -1659,7 +1730,6 @@ public final class AppModel {
   /// asked or sent while commands are off.
   func press(_ action: BotAction, in place: CommandPlace, held: Bool = false) {
     guard commandsEnabled else { return }
-    askingAgain?.task.cancel()
     // A new command: an earlier close-and-stop's refusal is no longer the news.
     stopWatch.forget()
     let choosing = action == .stopBot && !(status?.positions ?? []).isEmpty
@@ -1678,9 +1748,8 @@ public final class AppModel {
   /// question sends at most once. Returns the send, or nil when nothing is sent.
   /// A Stop bot asked with positions open is answered with a mode (Close and stop, Leave open)
   /// and sends it; without one it sends nothing.
-  /// The alert opens over the card just held, so an answer by a finger that only repeats the hold
-  /// (`HoldGuard.repeatsHold`) sends nothing either: the same question is asked again. A short
-  /// tap on Leave open is always taken: it only stops the bot, which is what was held.
+  /// A press on an answer that only repeats the hold before it never gets here: its card refuses it
+  /// (`HoldPlace.allows`).
   @discardableResult
   func accept(_ question: PendingConfirmation, mode: StopMode? = nil) -> Task<Void, Never>? {
     guard confirming == question else { return nil }
@@ -1691,39 +1760,42 @@ public final class AppModel {
     case (.choose, nil): return nil
     }
     confirming = nil
-    let now = Date.now
-    guard mode == .leaveOpen && holds.answeredByShortTap(at: now) || !holds.repeatsHold(at: now) else {
-      askAgain(question)
-      return nil
-    }
     return Task { await send(command, title: question.action.title) }
   }
 
-  /// Asks `question` anew once its alert closed (a system alert closes on any answer), by what is
-  /// open then. Not when commands went off, another question opened or its place closed meanwhile.
-  private func askAgain(_ question: PendingConfirmation) {
-    askingAgain?.task.cancel()
-    askingAgain = (question.place, Task {
-      try? await Task.sleep(for: .seconds(Tokens.Hold.settleSeconds))
-      guard !Task.isCancelled, commandsEnabled, confirming == nil else { return }
-      let stop = question.action == .stopBot ? StopQuestion.asked(positions: status?.positions ?? []) : .confirm
-      confirming = PendingConfirmation(action: question.action, place: question.place, stop: stop)
-    })
+  /// Where an action's card stands: loading from the press until the bot's own answer, done for a
+  /// moment once the bot carried it out, ready otherwise. Stop the bot counts its modes too.
+  func phase(_ action: BotAction) -> ActionCard.Phase {
+    action == .stopBot ? stopCard.phase : phase(of: action.command)
   }
 
-  /// Where an action's card stands: loading from the press until the send has an answer, done
-  /// for a moment once the bot accepted it, ready otherwise. Stop the bot counts its modes too.
-  func phase(_ action: BotAction) -> ActionCard.Phase {
-    if let inFlight, action.sends(inFlight) { return .loading }
-    if let doneCommand, action.sends(doneCommand) { return .done }
-    return .ready
+  /// Start the bot's card and Stop's, as `phase(_:)`, with what each says while on its way.
+  var startCard: (phase: ActionCard.Phase, line: LocalizedStringResource) { desk.start(sending: botStarting, response) }
+  var stopCard: (press: CommandPress, phase: ActionCard.Phase, line: LocalizedStringResource) {
+    desk.stop(sending: inFlight, response)
+  }
+
+  /// The close card of the position `symbol` on screen.
+  func closeCard(_ symbol: String) -> CommandDesk.CloseCard { desk.close(of: symbol, sending: inFlight, response) }
+  /// Every open position is already being closed (`CommandDesk.closeAllRests`).
+  var closeAllRests: Bool { desk.closeAllRests(sending: inFlight, response) }
+  var closeAllRest: CommandRest? { desk.closeAllRest(sending: inFlight, response) }
+
+  /// Which of the bot's cards Overview's Bot card and Settings show.
+  var botCards: CommandDesk.Cards {
+    desk.cards(response, sending: inFlight, starting: botStarting, canStart: isLive && canStartBot)
+  }
+
+  /// Whether Overview's Bot card says that commands are off while the bot is silent. Only under
+  /// cards that rest: Start works then. Not while the link is down: the connection banner says it.
+  var saysCommandsAreOff: Bool {
+    isLive && response?.silent == true && fetchError == nil && botCards != .start
   }
 
   /// Where a command's card stands that is no `BotAction` (the broker account's hold card), as
   /// `phase(_:)`.
   func phase(of command: OperatorCommand) -> ActionCard.Phase {
-    if inFlight == command { return .loading }
-    return doneCommand == command ? .done : .ready
+    desk.phase(.command(command), sending: inFlight == command)
   }
 
   /// The bot trades real money: its status names Production, or an environment the app does not
@@ -1733,7 +1805,7 @@ public final class AppModel {
     return environment == .production
   }
 
-  /// Whether `command` (nil: starting the bot) needs the owner's check after its hold on the Mac:
+  /// Whether `command` (nil: starting the bot) needs the owner's check after its hold:
   /// only what lets the bot trade real money again, resuming entries or starting it, while it
   /// trades live. Stopping, closing (also closing a trade sold by hand) and cancelling lower the risk,
   /// and their hold confirms them.
@@ -1755,29 +1827,9 @@ public final class AppModel {
 
   /// A card's consequence line, followed by the owner's check where this device asks one after
   /// the hold ("… · then Touch ID").
-  func cardLine(_ line: LocalizedStringResource, for command: OperatorCommand?) -> LocalizedStringResource {
+  func cardLine(_ line: String, for command: OperatorCommand?) -> String {
     guard let ownerName, Self.needsOwner(command, live: tradesLive) else { return line }
-    return CommandCardText.thenBiometry(String(localized: line), ownerName)
-  }
-
-  /// Start the bot's card, as `phase(_:)`.
-  var startPhase: ActionCard.Phase {
-    if botStarting { return .loading }
-    return startedBot ? .done : .ready
-  }
-
-  /// Marks a card done (`mark`) and clears every done mark after `Tokens.Hold.doneSeconds`.
-  private func showDone(_ mark: (AppModel) -> Void) {
-    doneClear?.cancel()
-    doneCommand = nil
-    startedBot = false
-    mark(self)
-    doneClear = Task { [weak self] in
-      try? await Task.sleep(for: .seconds(Tokens.Hold.doneSeconds))
-      guard !Task.isCancelled, let self else { return }
-      doneCommand = nil
-      startedBot = false
-    }
+    return String(localized: CommandCardText.thenBiometry(line, ownerName))
   }
 
   /// Closes `question` unanswered (Cancel or Escape); a newer question stays.
@@ -1786,20 +1838,15 @@ public final class AppModel {
   }
 
   /// Closes the question asked in `place`, if one is open: its window or panel closed, so it can
-  /// no longer be answered there and must not come back when that place opens again. The same for a
-  /// question about to be asked there again (`askAgain`).
+  /// no longer be answered there and must not come back when that place opens again.
   func withdrawQuestion(in place: CommandPlace) {
-    if askingAgain?.place == place { askingAgain?.task.cancel() }
     if confirming?.place == place { confirming = nil }
   }
 
   /// Closes an open question once commands are off (a stale or failed status read, a recorded
   /// day, a command being sent): it was asked in a state that no longer holds.
   private func withdrawIfCommandsOff() {
-    if !commandsEnabled {
-      askingAgain?.task.cancel()
-      confirming = nil
-    }
+    if !commandsEnabled { confirming = nil }
   }
 
   /// Sends `command` once. Right before the send the status is read again (not the last poll),
@@ -1808,17 +1855,18 @@ public final class AppModel {
   /// it, says the outcome is unknown and is settled by the API's receipt, never by a send under a
   /// new key (backlog A3).
   public func send(_ command: OperatorCommand, title: String) async {
+    desk.pressed(.command(command))
     // A confirmation alert can stay open while the status goes stale or the day changes:
     // check again at the moment of sending, never trust the state the alert was opened in.
     guard commandsEnabled else {
       show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
-        cause: String(localized: L10n.Bot.notSentUntrusted), warning: nil))
+        cause: String(localized: L10n.Bot.notSentUntrusted), warning: nil), of: command)
       return
     }
     // One send of a command at a time across both iPad layouts' models (`CommandKeyStore`).
     guard keyStore.begin(command) else {
       show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
-        cause: String(localized: L10n.Bot.alreadySending), warning: nil))
+        cause: String(localized: L10n.Bot.alreadySending), warning: nil), of: command)
       return
     }
     let asked = link
@@ -1834,25 +1882,28 @@ public final class AppModel {
     // connection the command was pressed on.
     let liveBefore = tradesLive
     if let ownerCheck {
-      guard await ownerCheck(command, title) else {
+      desk.asking = .command(command)
+      let owner = await ownerCheck(command, title)
+      desk.asking = nil
+      guard owner else {
         show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
-          cause: String(localized: L10n.Bot.ownerNotConfirmed), warning: nil))
+          cause: String(localized: L10n.Bot.ownerNotConfirmed), warning: nil), of: command)
         return
       }
     }
     guard await refreshStatus(), asked == link else {
       show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
-        cause: String(localized: L10n.Bot.notSentUntrusted), warning: nil))
+        cause: String(localized: L10n.Bot.notSentUntrusted), warning: nil), of: command)
       return
     }
     // The check was decided by the status shown at the press; when the read just made says the
     // bot now trades live and this command needs the owner there, it was never asked for it.
     guard ownerCheck == nil || !Self.becameLive(command, before: liveBefore, now: tradesLive) else {
       show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
-        cause: String(localized: L10n.Bot.becameLive), warning: nil))
+        cause: String(localized: L10n.Bot.becameLive), warning: nil), of: command)
       return
     }
-    let key = keys.key(for: command, now: now(), keepSeconds: keepSeconds)
+    let key = keys.key(for: command, now: now(), settings: settings)
     // A kept key too old to reuse is left behind: this press is a new decision.
     if let old = keys.unknown[command]?.key, old != key { lostTitles[old] = nil }
     let sentAt = now()
@@ -1867,24 +1918,29 @@ public final class AppModel {
       keys.settled(command)
       lostTitles[key] = nil
       show(SentCommand(id: UUID().uuidString, kind: command.kind, title: title, outcome: .refused,
-        cause: String(localized: L10n.Bot.notSent(cause)), warning: nil))
+        cause: String(localized: L10n.Bot.notSent(cause)), warning: nil), of: command)
     case .unknown(let cause):
       keys.lost(command, key: key, at: sentAt)
       lostTitles[key] = title
       show(SentCommand(id: key, kind: command.kind, title: title, outcome: nil, cause: cause, warning: nil,
-        unknown: true))
+        unknown: true), of: command)
     }
     await refreshStatus()
   }
 
   /// A queued command: kept until its outcome appears in the status, and shown.
-  private func queued(_ accepted: CommandAcceptedV1, command: OperatorCommand, title: String) {
-    showDone { $0.doneCommand = command }
+  /// `shown` as in `CommandDesk.queued`.
+  private func queued(
+    _ accepted: CommandAcceptedV1, command: OperatorCommand, title: String, shown: StatusResponseV1? = nil
+  ) {
+    let answered = desk.queued(command, accepted.command, maxAge: keepSeconds, shown: shown)
     let record = SentCommand(id: accepted.command.commandId, kind: accepted.command.kind, title: title,
       outcome: nil, cause: nil, warning: accepted.warning)
     sent.insert(record, at: 0)
+    desk.awaits(record.id, title: title)
     entryWatch.queued(accepted.command)
-    show(record)
+    if answered { return resolveSentCommands() }
+    show(record, of: command)
   }
 
   /// How long a lost send's key is kept: the bot's command age limit, nil while it is not known.
@@ -1898,7 +1954,7 @@ public final class AppModel {
   private func settleLost() async {
     guard !sending, keyStore.sending.isEmpty else { return }
     let before = keys.unknown
-    for command in keys.expire(now: now(), keepSeconds: keepSeconds) {
+    for command in keys.expire(now: now(), settings: settings) {
       if let key = before[command]?.key { notKnown(command, key: key) }
     }
     let asked = link
@@ -1906,17 +1962,17 @@ public final class AppModel {
       let key = kept.key
       let outcome = await CommandSend.receipt(key: key, client: client)
       guard asked == link, keys.unknown[command] == kept else { return }
-      let title = lostTitles[key] ?? Board.commandTitle(command.kind)
+      let title = lostTitles[key] ?? Board.commandTitle(for: command)
       switch outcome {
       case .queued(let accepted):
         keys.settled(command)
         lostTitles[key] = nil
-        queued(accepted, command: command, title: title)
+        queued(accepted, command: command, title: title, shown: response)
       case .notQueued:
         keys.settled(command)
         lostTitles[key] = nil
         show(SentCommand(id: key, kind: command.kind, title: title, outcome: .refused,
-          cause: String(localized: L10n.Bot.notQueued), warning: nil))
+          cause: String(localized: L10n.Bot.notQueued), warning: nil), of: command)
       case .unserved:
         keys.settled(command)
         notKnown(command, key: key)
@@ -1928,9 +1984,9 @@ public final class AppModel {
 
   /// A lost send whose outcome can no longer be read: shown so, its key already dropped.
   private func notKnown(_ command: OperatorCommand, key: String) {
-    let title = lostTitles.removeValue(forKey: key) ?? Board.commandTitle(command.kind)
+    let title = lostTitles.removeValue(forKey: key) ?? Board.commandTitle(for: command)
     show(SentCommand(id: key, kind: command.kind, title: title, outcome: .refused,
-      cause: String(localized: L10n.Bot.outcomeNotKnown), warning: nil))
+      cause: String(localized: L10n.Bot.outcomeNotKnown), warning: nil), of: command)
   }
 
   private func resolveSentCommands() {
@@ -1939,21 +1995,37 @@ public final class AppModel {
       if let record = records.first(where: { $0.commandId == sent[index].id }) {
         sent[index].outcome = record.outcome
         sent[index].cause = record.causeText
-        show(sent[index])
       }
+    }
+    // Also those the iPhone screens sent before the Duo was unfolded.
+    for (title, record) in desk.outcomes(in: status) {
+      show(sent.first { $0.id == record.commandId } ?? SentCommand(id: record.commandId, kind: record.kind,
+        title: title, outcome: record.outcome, cause: record.causeText, warning: nil))
     }
   }
 
   private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) {
     for trade in PositionCloseV1.finished(previous: previous, fresh: fresh) {
       let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
-        Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value))))
+        Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive)))
       soldNotice = notice
       Task {
         try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
         if soldNotice?.id == notice.id { soldNotice = nil }
       }
     }
+  }
+
+  /// Shows what became of `sent`: under its card when it was not carried out or that is not known,
+  /// and in a toast when no window shows that card, or with a warning to read.
+  private func show(_ sent: SentCommand, of command: OperatorCommand) {
+    let press = CommandPress.command(command)
+    if sent.unknown {
+      desk.failed(press, String(localized: L10n.Toast.unknown(sent.title)))
+    } else if sent.outcome == .refused {
+      desk.failed(press, (sent.cause ?? sent.title).sentence)
+    }
+    if !desk.shows(press) || sent.warning != nil { show(sent) }
   }
 
   private func show(_ command: SentCommand) {
@@ -1989,4 +2061,9 @@ struct DayParts: Sendable {
   var skipped: SkippedV1?
   var events: DayEventsV1?
   var performance: PerformanceV1?
+}
+
+extension String {
+  /// A cause written to follow a title ("not sent: …"), as a line of its own ("Not sent: …").
+  var sentence: String { prefix(1).localizedUppercase + dropFirst() }
 }

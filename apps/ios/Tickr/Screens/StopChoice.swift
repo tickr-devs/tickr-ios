@@ -13,8 +13,11 @@ extension AppModel {
   /// Why the followed close-and-stop was refused, once the bot recorded it so.
   var stopRefusal: String? { stopWatch.refusal(status) }
 
-  /// The bot stopped with positions open: Home's card in place of the position rows.
-  var stoppedPositions: StoppedPositions? { StoppedPositions.make(status) }
+  /// Nobody watches the open positions: Home's card in place of the position rows. While the link is
+  /// down only a stop the bot itself reported counts.
+  var stoppedPositions: StoppedPositions? {
+    readFailure == nil ? StoppedPositions.make(unattended: response) : StoppedPositions.make(status)
+  }
 }
 
 /// The sheet's question once Stop the bot was held with positions open: what happens to them,
@@ -33,31 +36,36 @@ struct StopChoicePane: View {
   var body: some View {
     let list = symbols.formatted(.list(type: .and))
     VStack(spacing: Tokens.Space.m) {
-      Text(StopText.chooseTitle(symbols.count))
+      // Once an answer is on its way nothing is left to choose: its name stands there instead.
+      Text(sent.map { $0 == .stopBotMode(.leaveOpen) ? StopText.leaveOpen(symbols.count) : StopText.closeAndStop }
+        ?? StopText.chooseTitle(symbols.count))
         .font(Tokens.Typography.headline)
         .foregroundStyle(Palette.textPrimary)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-      Text(StopText.chooseBody(list))
-        .font(Tokens.Typography.subheadline)
-        .foregroundStyle(Palette.textTertiary)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
       // Close and stop stands first: the sheet's Stop was held where the second answer stands.
-      answer(.stopBotMode(.closeAndStop), title: StopText.closeAndStop, done: CommandCardText.closeAllDone(symbols.count),
+      answer(.stopBotMode(.closeAndStop), title: StopText.closeAndStop, done: CommandCardText.stopDone,
         detail: StopText.closeAndStopDetail(list), symbol: Self.closeSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.closeAllSeconds))
         .accessibilityIdentifier(AccessibilityID.stopCloseAndStop)
-      answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen, done: CommandCardText.stopDone,
-        detail: StopText.leaveOpenDetail, symbol: Self.leaveSymbol, tone: .warning, press: .tap)
+      answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen(symbols.count), done: CommandCardText.stopDone,
+        detail: StopText.leaveOpenDetail(symbols.count), symbol: Self.leaveSymbol, tone: .warning, press: .tap)
         .accessibilityIdentifier(AccessibilityID.stopLeaveOpen)
       Button(role: .cancel, action: cancel) {
-        Text(L10n.Common.cancel)
+        // The answer goes on whatever the sheet does: "Cancel" would promise otherwise.
+        Text(model.stopCard.phase == .ready ? L10n.Common.cancel : L10n.Control.done)
           .frame(maxWidth: .infinity)
       }
       .buttonStyle(.action(.secondary, size: .large))
       .accessibilityIdentifier(AccessibilityID.botControlCancel)
     }
+    .staysWhileItComes()
+  }
+
+  /// The answer on its way or just done; nil while the question stands.
+  private var sent: OperatorCommand? {
+    let answers: [OperatorCommand] = [.stopBotMode(.leaveOpen), .stopBotMode(.closeAndStop)]
+    return answers.first { model.phase($0) != .ready }
   }
 
   private func answer(
@@ -65,10 +73,15 @@ struct StopChoicePane: View {
     detail: LocalizedStringResource, symbol: String, tone: Tone, press: ActionCard.Press
   ) -> some View {
     let phase = model.phase(command)
-    return ActionCard(Text(title), done: Text(done), consequence: Text(detail), symbol: symbol, tone: tone,
-      press: press, phase: phase,
-      afterHold: command == .stopBotMode(.leaveOpen) ? .takesShortTap : .waitsAtTheFinger) { send(command) }
-      .disabled(phase == .ready && !model.canCommand)
+    let sent = CommandPress.command(command)
+    return FollowedCard(sent) {
+      ActionCard(Text(title), done: Text(done), consequence: Text(detail), symbol: symbol, tone: tone,
+        press: press, phase: phase, doneLine: Text(CommandCardText.stopDoneLine), busy: Text(sent.busyTitle),
+        busyLine: Text(model.desk.line(sent)),
+        afterHold: command == .stopBotMode(.leaveOpen) ? .takesShortTap : .waitsAtTheFinger) { send(command) }
+        // The other answer rests once one is on its way.
+        .commandOff(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready), model.commandRest)
+    }
   }
 }
 
@@ -85,7 +98,9 @@ struct StopStepsPane: View {
         .font(Tokens.Typography.headline)
         .foregroundStyle(Palette.textPrimary)
       StopStepsList(rows, event: model.status?.writtenAt)
-      if rows.last?.phase == .done {
+      // Start waits until the stop has shown that it is done: it lands where the stop was held, and a
+      // repeated hold must not start the bot again.
+      if rows.last?.phase == .done, model.stopCard.phase == .ready {
         StartBotCard()
       }
       Button(action: done) {
@@ -106,21 +121,25 @@ struct StartBotCard: View {
 
   var body: some View {
     let live = BotControl.needsOwnerToStart(live: model.tradesLive)
-    let phase = model.startPhase
-    ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
-      consequence: Text(live
-        ? CommandCardText.thenBiometry(String(localized: CommandCardText.startLine), Biometrics.name)
-        : CommandCardText.startLine),
-      symbol: BotControl.resumeSymbol, tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds), phase: phase) {
-      Task {
-        if live {
-          let reason = String(localized: L10n.Control.reason(String(localized: L10n.Control.startBot)))
-          await model.startBot(confirmOwner: { await Biometrics.confirm(reason) })
-        } else {
-          await model.startBot()
+    let card = model.startCard
+    FollowedCard(.start) {
+      ActionCard(Text(CommandCardText.startTitle), done: Text(CommandCardText.startDone),
+        consequence: Text(live
+          ? CommandCardText.thenBiometry(String(localized: CommandCardText.startLine), Biometrics.name)
+          : CommandCardText.startLine),
+        symbol: BotControl.resumeSymbol, tone: .accent, press: .hold(seconds: Tokens.Hold.startSeconds),
+        phase: card.phase, doneLine: Text(CommandCardText.startDoneLine), busy: Text(CommandPress.start.busyTitle),
+        busyLine: Text(card.line)) {
+        Task {
+          if live {
+            let reason = String(localized: L10n.Control.reason(String(localized: L10n.Control.startBot)))
+            await model.startBot(confirmOwner: { await Biometrics.confirm(reason) })
+          } else {
+            await model.startBot()
+          }
         }
       }
+      .commandOff(card.phase == .ready && !model.canStartBot, model.fetchError == nil ? nil : .noLink)
     }
-    .disabled(phase == .ready && !model.canStartBot)
   }
 }

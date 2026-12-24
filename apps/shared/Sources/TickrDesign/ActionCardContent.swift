@@ -1,0 +1,32 @@
+import SwiftUI
+import TickrKit
+
+/// What an action card shows.
+struct ActionCardContent {
+  let title: Text
+  let done: Text
+  let consequence: Text
+  let symbol: String
+  let tone: Tone
+  let held: Bool
+  let doneLine: Text
+  let busy: Text
+  let busyLine: Text
+
+  func title(in phase: ActionCard.Phase) -> Text {
+    switch phase {
+    case .ready: title
+    case .loading: busy
+    case .done: done
+    }
+  }
+
+  /// The button's second line: how to press it, then what it waits for; nothing once done.
+  func line(in phase: ActionCard.Phase, holding: Bool) -> ButtonLine? {
+    switch phase {
+    case .ready: held ? .plain(Text(holding ? ButtonText.keepHolding : ButtonText.hold)) : nil
+    case .loading: .plain(busyLine)
+    case .done: nil
+    }
+  }
+}

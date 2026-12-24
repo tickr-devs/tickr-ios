@@ -222,15 +222,23 @@ public enum Risk {
     return (price - entry) / (entry - stop)
   }
 
+  /// How far the last price is from the stop, as a fraction of that price: below zero while the
+  /// stop is under it. Nil while either is unknown, and for a last price that is not above zero: no
+  /// distance can be measured from it.
+  public static func toStop(last: Decimal?, stop: Decimal?) -> Decimal? {
+    guard let last, let stop, last > 0 else { return nil }
+    return (stop - last) / last
+  }
+
   /// The unit of a result in R (risk multiples); the same in every language.
   static let unit = "R"
 
-  /// "+1.6 R", "−1.0 R".
-  public static func text(_ r: Decimal) -> String { "\(Money.signed(r, fractionDigits: 1)) \(unit)" }
+  /// "+1.6 R", "−1.0 R"; the unit never stands on a line without its number.
+  public static func text(_ r: Decimal) -> String { text(r, fractionDigits: 1) }
 
   /// "+0.18 R": a mean or a bound, where one decimal would hide the difference.
   public static func text(_ r: Decimal, fractionDigits: Int) -> String {
-    "\(Money.signed(r, fractionDigits: fractionDigits)) \(unit)"
+    "\(Money.signed(r, fractionDigits: fractionDigits))\u{00A0}\(unit)"
   }
 }
 

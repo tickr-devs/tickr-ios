@@ -32,10 +32,8 @@ public enum BotRun: Equatable, Sendable {
   static let secondsPerMinute: TimeInterval = 60
 
   /// The run state at `now` (the bot's clock), the status counting as silent `staleSeconds` after
-  /// a run's start (the bot's `status_stale_seconds`); `runStartedAt` the run's start when the API
-  /// sends it.
-  public static func make(response: StatusResponseV1?, staleSeconds: TimeInterval?, runStartedAt: Date?, now: Date)
-    -> BotRun? {
+  /// a run's start (the bot's `status_stale_seconds`).
+  public static func make(response: StatusResponseV1?, staleSeconds: TimeInterval?, now: Date) -> BotRun? {
     // No status (missing or unreadable file): what the bot holds is unknown, so no calm.
     guard let response, let schedule = response.schedule, let status = response.status else { return nil }
     if !status.positions.isEmpty || !status.workingEntries.isEmpty { return nil }
@@ -50,6 +48,7 @@ public enum BotRun: Equatable, Sendable {
     }
     // Stopped after its run started: the status itself says so, and nothing more was due.
     if response.restsStopped { return nil }
+    let runStartedAt = schedule.runStartedAt?.date
     if let runStartedAt, let staleSeconds, now.timeIntervalSince(runStartedAt) < staleSeconds {
       return .starting(start: runStartedAt)
     }
@@ -86,7 +85,7 @@ extension BotRun {
       let last = lastAnswer.map(ClockText.minutes) ?? ApiText.missing
       let detail = start.map { L10n.botShouldRunSince(ClockText.minutes($0), last) } ?? L10n.botShouldRun(last)
       return Headline(text: String(localized: L10n.botNotAnswering), severity: .alarm, pulse: .stale,
-        detail: String(localized: detail))
+        detail: String(localized: detail), botDown: true)
     case .running:
       return nil
     }
