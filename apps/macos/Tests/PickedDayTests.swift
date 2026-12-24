@@ -76,6 +76,20 @@ extension AppModelTests {
     #expect(model.shownTrades.map(\.symbol) == ["WXYZ", "ABCD"])
   }
 
+  @Test("The journal's sales take their results from the shown day's trades, never from today's")
+  func salesOfTheShownDay() async throws {
+    let model = try await Self.modelWithDays()
+    model.selectedDay = try WireDate("2026-11-15")
+    try await Self.waitForPick(model)
+    let trade = try #require(model.shownTrades.first { $0.symbol == "ABCD" })
+    let sale = Board.Event(id: "sale", time: trade.closedAt.date, tag: "", text: "", tone: .blue, sold: trade.symbol)
+    #expect(Board.withResults([sale], model.shownSales).first?.result == trade.resultUsd.value)
+    // Today's status holds no trade of that symbol.
+    model.selectedDay = nil
+    #expect(!model.shownSales.isEmpty)
+    #expect(Board.withResults([sale], model.shownSales).first?.result == nil)
+  }
+
   @Test("A past day picked again shows what was read of it at once, then is read again")
   func pastDayPickedAgainShowsAtOnce() async throws {
     let model = try await Self.modelWithDays()

@@ -27,6 +27,9 @@ import Testing
     let system = try system("system-v1.server.json")
     #expect(system.hostCauseCodes.map(\.code) == ["no_host_services"])
     #expect(SystemCard.all(system) == [.unknown, .idle, .idle])
+    // No morning check recorded: it has not run yet, unlike one that cannot be read.
+    #expect(SystemCard.notRunYet(system))
+    #expect(SystemCard.notRunYet(try self.system("system-v1.json")) == false)
     #expect(SystemCard.needingALook(system) == 1)
   }
 

@@ -32,32 +32,36 @@ public extension EnvironmentValues {
 }
 
 /// A card's own failed read, said the same everywhere: while the link to the bot is down, nothing
-/// at all (the one connection banner says why; no card repeats it); while it
-/// is up, a short plain message, with the technical cause (the API client's words) only behind
+/// at all beside what the card still shows, and the outline of content where the note is all the
+/// card has (the one connection banner says why; no card repeats it); while it is up, a short plain message, with the technical cause (the API client's words) only behind
 /// "Details".
 public struct ReadFailureNote: View {
   let message: LocalizedStringResource
   let detail: String?
   let tone: Tone
   let defers: Bool
+  let standsAlone: Bool
   @Environment(\.readFailureContext) private var context
   @State private var showsDetails = false
 
   /// `message`: what could not be read, in plain words; `detail`: the technical cause.
   /// `defersToConnection`: false for the failure of something the owner did (a decision, a
-  /// command), which is said even while the link is down.
+  /// command), which is said even while the link is down. `standsAlone`: the note is all the card
+  /// shows, so while the link is down the outline (`OfflineOutline`) stands there, not an empty card.
   public init(
-    _ message: LocalizedStringResource, detail: String?, tone: Tone = .warning, defersToConnection: Bool = true
+    _ message: LocalizedStringResource, detail: String?, tone: Tone = .warning, defersToConnection: Bool = true,
+    standsAlone: Bool = false
   ) {
     self.message = message
     self.detail = detail
     self.tone = tone
     self.defers = defersToConnection
+    self.standsAlone = standsAlone
   }
 
   public var body: some View {
     if defers, let context, context.connectionDown {
-      EmptyView()
+      if standsAlone { OfflineOutline() }
     } else {
       VStack(alignment: .leading, spacing: Tokens.Space.xs) {
         InfoCaption(message, systemImage: Symbols.failure, tone: tone)

@@ -25,8 +25,7 @@ extension StatusV1 {
   /// here too. A bot that shuts down lets a closing order work to its end, but starts none: it puts
   /// the stop back instead, so a missing stop then is an alarm until the order works.
   static func holdsClose(_ fence: Fence, at step: CloseStep) -> Bool {
-    let name = fence.kind.split(separator: Fence.keySeparator, maxSplits: 1).first.map(String.init) ?? fence.kind
-    guard let kind = ApiText.fenceKindCase(name) else { return true }
+    guard let kind = fence.kindCase else { return true }
     return !closesUnder.contains(kind) && !(kind == .shuttingDown && step == .selling)
   }
 
@@ -35,9 +34,60 @@ extension StatusV1 {
     position.stop.state.isProtected || isClosing(position.symbol)
   }
 
+  /// The position to warn about first: of those not looked after, the first with no stop, then
+  /// one whose stop is unknown, then one whose stop waits for the broker.
+  public var leastCovered: Position? {
+    let open = positions.filter { !isCovered($0) }
+    return open.first { $0.stop.state == .missing } ?? open.first { $0.stop.state == .unknown } ?? open.first
+  }
+
+  /// The close whose steps stand where a position's stop does; nil while none is asked. Also nil when
+  /// the position has no stop, or an unknown one, and the bot is not selling it (`isClosing`): the
+  /// steps say that the stop is off on purpose or back on, and the missing stop has to be named
+  /// instead. Not once the broker holds none of the position: nothing is left to protect.
+  public func closeSteps(_ position: Position) -> PositionCloseV1? {
+    guard let close = close(of: position.symbol) else { return nil }
+    let bare = position.stop.state == .missing || position.stop.state == .unknown
+    let held = mismatch(of: position.symbol)?.brokerHoldsNone != true
+    return bare && held && !isClosing(position.symbol) ? nil : close
+  }
+
   /// The stop state each position counts with in a colour that sums them up: a position the bot is
   /// selling counts as pending (amber, under way), never as a missing stop.
   public func coverState(_ position: Position) -> StopState {
     isClosing(position.symbol) ? .pending : position.stop.state
+  }
+
+  /// How the open positions stand with their stops, for a row that counts those under one.
+  public struct StopsCheck: Equatable, Sendable {
+    /// What the row's mark says.
+    public enum Mark: Sendable {
+      /// Every position is under a stop.
+      case passed
+      /// The only positions without one are those the bot is selling.
+      case underWay
+      /// A position has neither a stop nor a sale under way.
+      case failed
+    }
+
+    /// Positions under a stop; one being sold has none, so it is not counted.
+    public let covered: Int
+    public let total: Int
+    public let mark: Mark
+  }
+
+  /// The stops of the open positions; nil without one.
+  public var stopsCheck: StopsCheck? {
+    guard !positions.isEmpty else { return nil }
+    let covered = positions.count { $0.stop.state.isProtected }
+    let mark: StopsCheck.Mark = covered == positions.count ? .passed
+      : positions.allSatisfy(isCovered) ? .underWay : .failed
+    return StopsCheck(covered: covered, total: positions.count, mark: mark)
+  }
+
+  /// `coverState` in a sentence: "closing" while the bot sells the position, else its stop's state.
+  public func coverTitle(_ position: Position) -> String {
+    isClosing(position.symbol) ? String(localized: L10n.stateClosing)
+      : Board.stopStateTitle(position.stop.state)
   }
 }
