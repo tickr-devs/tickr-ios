@@ -227,6 +227,9 @@ private struct PositionCard: View {
         Text(verbatim: Format.price(price)).foregroundStyle(Palette.lossText)
         Badge(verbatim: model.status?.coverTitle(row.position) ?? Board.stopStateTitle(state), color: state.tone.text)
       }
+    } else if let status = model.status, status.isClosing(row.position.symbol) {
+      // The bot took the stop off for the sale.
+      Text(verbatim: status.coverTitle(row.position)).foregroundStyle(Palette.warningText)
     } else {
       Text(L10n.Chart.positionNoStop).foregroundStyle(Palette.lossText)
     }

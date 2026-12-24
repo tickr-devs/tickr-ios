@@ -3,272 +3,274 @@ import TickrDesign
 import TickrKit
 import TickrScreens
 
-/// Settings, behind the gear on Home: what the bot reports about itself, what this phone does, and
-/// where the bot is. A grouped form whose sections are the design's cards, with no tab bar.
+/// Settings, behind the gear on Home (board PSetMenu): a menu of screens, the account on top, then
+/// what belongs to the bot, then what belongs to this app. A row says how its screen stands where
+/// that is one word. The names and their order are the Mac's and the iPad's (`SettingsPages`).
 struct SettingsView: View {
   /// Symbols of the rows' icons.
-  static let statusSymbol = "antenna.radiowaves.left.and.right"
-  static let signOutSymbol = "rectangle.portrait.and.arrow.right"
-  static let stateSymbol = "power"
-  static let configSymbol = "doc.plaintext.fill"
-  static let appSymbol = "app.fill"
-  static let contractSymbol = "doc.text.fill"
-  static let demoSymbol = "theatermasks.fill"
+  static let statusSymbol = "power"
+  static let modeSymbol = "shield.fill" // symbol: the environment (Sandbox, Production), not a stop
   static let notificationsSymbol = "bell.fill"
+  static let historySymbol = "cylinder.split.1x2.fill"
+  static let advancedSymbol = "slider.horizontal.3"
+  static let demoSymbol = "theatermasks.fill"
   static let helpSymbol = "questionmark.circle.fill"
+  static let aboutSymbol = "info.circle.fill"
+  /// Side of the account's avatar, in points.
+  static let avatar: CGFloat = 44
   /// Accessibility id of the demo day switch, for the UI tests.
   static let demoDayID = "settings-demo-day"
+  /// Accessibility ids of the rows, for the UI tests.
+  static let accountID = "settings.account"
+  static let statusID = "settings.status"
+  static let modeID = "settings.mode"
+  static let notificationsID = "settings.notifications"
+  static let historyID = "settings.history"
+  static let advancedID = "settings.advanced"
+  static let aboutID = "settings.about"
 
   /// Order in which the cards rise in (`cardRise(step:)`), as on the design.
-  private enum Order: Int {
-    case connection = 1, brokerAccount, bot, demo, notifications, environment, session, preflight, jobs, system, help, about
-  }
-
-  /// Where its back button goes, by name: Home on the iPhone, the section under the iPad's sheet.
-  var back = L10n.App.home
+  private enum Order: Int { case account = 1, bot, app }
 
   @Environment(AppModel.self) private var model
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var confirmSignOut = false
   @State private var signIn = Container.shared.signInState()
   @State private var notifications = Container.shared.notificationPermission()
-  @State private var showControl = false
   @State private var tour = Container.shared.tour()
+  @State private var updates = Container.shared.appUpdates()
   @Environment(\.dismiss) private var dismiss
   @Environment(\.prewarming) private var prewarming
 
   var body: some View {
-    // The reader lets the tour's Settings tips scroll their section into view.
+    // The reader lets the tour's Settings tips scroll their row into view.
     ScrollViewReader { reader in
-      Form {
-        // As on the design: where the bot is, then the bot itself.
-        connectionCard.cardRise(step: Order.connection.rawValue)
-        // The broker account under the connection (board PBrokerAccount); a bot without the list
-        // (an older one) shows none, a failed read says so on the card.
-        if let accounts = model.brokerAccounts {
-          BrokerAccountSection(accounts: accounts).cardRise(step: Order.brokerAccount.rawValue)
-        } else if let error = model.brokerAccountsError {
-          SettingsCard(BrokerAccountText.title) {
-            ReadFailureNote(BrokerAccountText.readFailed, detail: error, standsAlone: true)
-          }
-          .cardRise(step: Order.brokerAccount.rawValue)
-        }
-        if let status = model.status { botCard(status).cardRise(step: Order.bot.rawValue) }
-
-        // The demo day switch (#411), in the design's card style.
-        SettingsCard(L10n.Settings.demoDay, note: L10n.Settings.demoDayFooter) {
-          Toggle(isOn: Binding(get: { model.connection.demo }, set: { model.connection = model.connection.demo($0) })) {
-            Label { Text(L10n.Settings.demoDay) } icon: { SettingsIcon(Self.demoSymbol, tone: .warning) }
-          }
-          .tint(Palette.warning)
-          .accessibilityIdentifier(Self.demoDayID)
-        }
-        .cardRise(step: Order.demo.rawValue)
-
-        NotificationsSection().cardTour(.alerts).cardRise(step: Order.notifications.rawValue)
-
-        if let status = model.status {
-          EnvironmentSection(status: status).cardTour(.settings).cardRise(step: Order.environment.rawValue)
-        }
-        if model.isConfigured {
-          SessionSection(session: model.settings?.session, times: model.jobs?.session,
-            cause: model.jobs?.sessionCauseText, moving: SessionSection.stripesMove(reduceMotion: reduceMotion, model: model))
-            .cardRise(step: Order.session.rawValue)
-          PreflightSection().cardRise(step: Order.preflight.rawValue)
-          JobsSection().cardRise(step: Order.jobs.rawValue)
-          SystemSection().cardRise(step: Order.system.rawValue)
-        }
-
-        // Help (board IOSSystem): the first-run tour again, from the first screen.
-        SettingsCard(TourWords.help) {
-          Button {
-            dismiss()
-            tour.replay()
-          } label: {
-            SettingsRow(TourWords.replay, systemImage: Self.helpSymbol, tone: .highlight) {
-              Image(systemName: Symbols.next)
-                .font(Tokens.Typography.chevron)
-                .foregroundStyle(Palette.textQuaternary)
-            }
-          }
-          .foregroundStyle(Palette.textPrimary)
-        }
-        .cardRise(step: Order.help.rawValue)
-
-        SettingsCard(L10n.Settings.about) {
-          SettingsRow(L10n.Settings.app, systemImage: Self.appSymbol, tone: .accent) {
-            AppVersionValue()
-          }
-          SettingsRow(L10n.Settings.contract, systemImage: Self.contractSymbol, tone: .info) {
-            Text(L10n.Settings.contractVersion(Wire.apiVersion))
-          }
-        }
-        .cardRise(step: Order.about.rawValue)
+      SettingsForm(L10n.Settings.title, back: L10n.App.home) {
+        SettingsCard(nil) { accountRow }.cardRise(step: Order.account.rawValue)
+        botCard.cardRise(step: Order.bot.rawValue)
+        appCard.cardRise(step: Order.app.rawValue)
       }
       .tourScroll(reader, scrollView: true)
+    }
+    .task(id: model.connection.url) { if !prewarming { await model.refreshAlerts() } }
+    .task { if !prewarming { await notifications.refresh() } }
+  }
+
+  private var accountRow: some View {
+    NavigationLink { AccountScreen() } label: {
+      HStack(spacing: Tokens.Space.m) {
+        AccountAvatar(email: signedInEmail, side: Self.avatar, needsYou: model.headline.choosesAccount)
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+          Text(L10n.Settings.account).font(Tokens.Typography.headline)
+          if let email = signedInEmail {
+            Text(verbatim: email)
+              .font(Tokens.Typography.subheadline)
+              .foregroundStyle(Palette.textTertiary)
+          }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+      }
+      .padding(.vertical, Tokens.Space.xs)
+    }
+    .accessibilityIdentifier(Self.accountID)
+  }
+
+  private var botCard: some View {
+    SettingsCard(L10n.Settings.bot) {
+      row(L10n.Settings.statusControl, Self.statusSymbol, status.tone, id: Self.statusID, value: Text(verbatim: status.word),
+        color: status.tone == .neutral ? Palette.textTertiary : status.tone.text) { StatusScreen() }
+      let mode = self.mode
+      row(L10n.Settings.mode, Self.modeSymbol, .info, id: Self.modeID, value: mode?.text,
+        color: mode?.color ?? Palette.textTertiary) { TradingModeScreen() }
+        .rowTour(.settings)
+      let alerts = self.alerts
+      row(L10n.Notifications.row, Self.notificationsSymbol, .warning, id: Self.notificationsID,
+        value: alerts?.text, color: alerts?.color ?? Palette.textTertiary) { NotificationsView().pushedScreen() }
+        .rowTour(.alerts)
+      row(L10n.Settings.historyBackups, Self.historySymbol, .highlight, id: Self.historyID) { HistoryScreen() }
+      let advanced = self.advanced
+      row(L10n.Settings.advanced, Self.advancedSymbol, .neutral, id: Self.advancedID, value: advanced?.text,
+        color: advanced?.color ?? Palette.textTertiary) { AdvancedScreen() }
+    }
+  }
+
+  private var appCard: some View {
+    SettingsCard(L10n.Settings.thisApp) {
+      Toggle(isOn: Binding(get: { model.connection.demo }, set: { model.connection = model.connection.demo($0) })) {
+        Label { Text(L10n.Settings.demoDay) } icon: { SettingsIcon(Self.demoSymbol, tone: .warning) }
+      }
+      .tint(Palette.warning)
+      .accessibilityHint(Text(L10n.Settings.demoDayFooter))
+      .accessibilityIdentifier(Self.demoDayID)
+      // The first-run tour again, from the first screen.
+      Button {
+        dismiss()
+        tour.replay()
+      } label: {
+        SettingsRow(TourWords.replay, systemImage: Self.helpSymbol, tone: .highlight) {
+          Image(systemName: Symbols.next)
+            .font(Tokens.Typography.chevron)
+            .foregroundStyle(Palette.textQuaternary)
+        }
+      }
+      .foregroundStyle(Palette.textPrimary)
+      row(L10n.Settings.about, Self.aboutSymbol, .accent, id: Self.aboutID,
+        value: updates.shownBuild.map { Text(verbatim: $0) }) {
+        AboutScreen()
+      }
+    }
+  }
+
+  /// One row: its screen's name, and at its end how that screen stands.
+  private func row<Destination: View>(
+    _ title: LocalizedStringResource, _ symbol: String, _ tone: Tone, id: String, value: Text? = nil,
+    color: Color = Palette.textTertiary, @ViewBuilder destination: @escaping () -> Destination
+  ) -> some View {
+    NavigationLink(destination: destination) {
+      SettingsRow(title, systemImage: symbol, tone: tone) {
+        value?.foregroundStyle(color)
+      }
+    }
+    .accessibilityIdentifier(id)
+  }
+
+  /// Who is signed in, on the demo day too; nil at a development address.
+  private var signedInEmail: String? { model.connection.signedIn ? signIn.email : nil }
+
+  private var status: SettingsStatus {
+    SettingsStatus.of(model.status, link: BotLink.make(model), run: model.botRun, fresh: model.isFresh)
+  }
+
+  /// Where the bot trades; a closed gate stops every entry, so it is said instead.
+  private var mode: (text: Text, color: Color)? {
+    guard let status = model.status else { return nil }
+    guard status.tradingGate.open else { return (Text(L10n.Settings.gateIsClosed), Palette.warningText) }
+    return (Text(verbatim: ApiText.environment(status.environment)), Palette.textTertiary)
+  }
+
+  /// How many alerts reach this phone, or that its notifications are off.
+  private var alerts: (text: Text, color: Color)? {
+    if model.connection.signedIn, notifications.isOff { return (Text(L10n.Notifications.off), Palette.warningText) }
+    guard let kinds = model.alertRouting.alerts?.kinds else { return nil }
+    return (Text(L10n.Settings.alertsOn(model.alertRouting.onCount(kinds, .push), kinds.count)), Palette.textTertiary)
+  }
+
+  /// A configuration the bot cannot load comes first, then what the System screen would show.
+  private var advanced: (text: Text, color: Color)? {
+    if model.config?.valid == false { return (Text(L10n.Settings.configInvalid), Palette.lossText) }
+    return SystemRowValue.make(model.system)
+  }
+}
+
+/// The System screen in a word, for the rows that lead to it.
+enum SystemRowValue {
+  static func make(_ system: SystemV1?) -> (text: Text, color: Color)? {
+    guard let system else { return nil }
+    let count = SystemCard.needingALook(system)
+    guard count > 0 else { return (Text(SystemText.allGood), Palette.textTertiary) }
+    let danger = SystemCard.all(system).contains(.danger)
+    return (Text(SystemText.needALook(count)), danger ? Palette.lossText : Palette.warningText)
+  }
+}
+
+/// The bot in a word, for the menu's "Status and control" row: its state, or what stands between the
+/// phone and it.
+struct SettingsStatus: Equatable {
+  let word: String
+  let tone: Tone
+
+  /// `run`: the bot's run by its schedule; `fresh`: the last read succeeded and the status is current.
+  static func of(_ status: StatusV1?, link: BotLink, run: BotRun?, fresh: Bool) -> SettingsStatus {
+    guard link == .connected, let status else { return SettingsStatus(link.text, link.tone) }
+    let title = status.botState.title
+    // Off by its schedule is calm; stopped otherwise trades nothing until it is started.
+    guard status.botState != .stopped else { return SettingsStatus(title, run?.calm == true ? .neutral : .warning) }
+    if let calm = run?.shortText { return SettingsStatus(word: calm, tone: .neutral) }
+    guard fresh else { return SettingsStatus(L10n.Settings.notReported, .warning) }
+    switch status.botState {
+    case .running:
+      return switch status.entriesHold {
+      case .paused: SettingsStatus(L10n.Settings.entriesPaused, .warning)
+      case .stopsRefused: SettingsStatus(L10n.Settings.entriesBlocked, .warning)
+      case nil: SettingsStatus(title, .profit)
+      }
+    case .starting: return SettingsStatus(title, .info)
+    case .stopping, .stopped, .other: return SettingsStatus(title, .warning)
+    }
+  }
+}
+
+private extension SettingsStatus {
+  init(_ word: LocalizedStringResource, _ tone: Tone) { self.init(word: String(localized: word), tone: tone) }
+}
+
+/// The phone's link to the bot as Settings names it.
+struct BotLink: Equatable {
+  static let connected = BotLink(text: L10n.Settings.connected, tone: .profit)
+  static let notCurrent = BotLink(text: L10n.Settings.notCurrent, tone: .warning)
+
+  let text: LocalizedStringResource
+  let tone: Tone
+
+  /// The words while the last read has no answer; nil once it has one.
+  static func words(_ link: LinkAnswer) -> BotLink? {
+    switch link {
+    case .connected: nil
+    case .connecting: BotLink(text: L10n.Settings.connecting, tone: .neutral)
+    case .reconnecting: BotLink(text: L10n.Settings.connecting, tone: .warning)
+    case .unreachable: BotLink(text: L10n.Settings.notReachable, tone: .loss)
+    }
+  }
+
+  @MainActor static func make(_ model: AppModel) -> BotLink {
+    if !model.isConfigured { return BotLink(text: L10n.Settings.notReachable, tone: .warning) }
+    let link = LinkAnswer.of(answered: model.response != nil, failed: model.fetchError != nil,
+      message: model.connectionMessage)
+    if let words = Self.words(link) { return words }
+    // Off by the schedule (mockup v190, page p-off): the API answers and the bot's silence is expected.
+    if model.botRun?.calm == true { return .connected }
+    return model.status == nil || model.response?.silent == true ? .notCurrent : .connected
+  }
+}
+
+/// A screen of Settings: a grouped form whose sections are the design's cards, its large title and
+/// the way back, with no tab bar. While one shows, the bot's jobs, system, accounts and
+/// configuration are read (`AppModel.readsSettings`).
+struct SettingsForm<Content: View>: View {
+  @Environment(AppModel.self) private var model
+  @Environment(\.prewarming) private var prewarming
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @State private var counted = false
+  let title: LocalizedStringResource
+  let back: LocalizedStringResource
+  let content: Content
+
+  init(_ title: LocalizedStringResource, back: LocalizedStringResource, @ViewBuilder content: () -> Content) {
+    self.title = title
+    self.back = back
+    self.content = content()
+  }
+
+  var body: some View {
+    let titleWraps = ScreenBarMetrics.titleWraps(pushed: true, at: typeSize)
+    Form {
+      if titleWraps { FormTitle(title) }
+      content
     }
     .scrollEdgeFades()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
     .listSectionSpacing(Tokens.Space.m)
-    .pushedScreen(L10n.Settings.title)
-    .formBar(back: back)
+    .pushedScreen(title)
+    .pushedScreen()
+    .formBar(back: back, titleInContent: titleWraps)
     // A copy built ahead of time (`SettingsPrewarm`) reads nothing.
-    .task(id: model.connection.url) { if !prewarming { await model.followAccount() } }
-    .task(id: model.connection.url) { if !prewarming { await model.followJobs() } }
-    .task(id: model.connection.url) { if !prewarming { await model.followBrokerAccounts() } }
-    .task(id: model.connection.url) { if !prewarming { await model.refreshConfig() } }
-    .botControl(isPresented: $showControl)
-    .confirmationDialog(Text(Self.isPad ? L10n.SignIn.signOutIPad : L10n.SignIn.signOutIPhone),
-      isPresented: $confirmSignOut, titleVisibility: .visible) {
-      Button(role: .destructive) {
-        Task { await model.signOut() }
-      } label: {
-        Text(L10n.SignIn.signOut)
-      }
-    } message: {
-      Text(L10n.SignIn.signOutMessage)
-    }
+    .onAppear { count(!prewarming) }
+    .onDisappear { count(false) }
   }
 
-  /// The bot as on the design: its state with what it holds and a Stop that opens bot control
-  /// (where the stop is confirmed), the configuration file, then the trading gate and strategy.
-  private func botCard(_ status: StatusV1) -> some View {
-    SettingsCard(L10n.Settings.bot) {
-      let running = status.botState == .running
-      let hold = running ? status.entriesHold : nil
-      let said = BotStateSaid.of(status, run: model.botRun, fresh: model.isFresh)
-      // The state as a row's title, in sentence case ("Running"); amber with entries paused, which
-      // its line says ("1 open · new entries paused", board PCalSettings): a longer title stacked
-      // the row.
-      SettingsRow(Text(verbatim: said.title), systemImage: Self.stateSymbol, tone: said.tone) {
-        StatusPill(verbatim: said.title, tone: said.tone == .profit ? .accent : said.tone,
-          live: running && model.isFresh, event: status.botState)
-      } subtitle: {
-        let holds = status.positions.isEmpty ? L10n.Settings.holdsNothing : L10n.Settings.holds(status.positions.count)
-        Text(CommandCardText.heldLine(holds, hold))
-      }
-      // The design's commands under the state (board PCalSettings): Pause new entries (or Resume)
-      // and Stop bot, which opens bot control (its Stop card is held there), while it runs; Start
-      // the bot's held card (preflight first) when stopped. A command on its way stands here until
-      // the bot answers, as in bot control.
-      let runs = model.isFresh || model.desk.busy
-      switch model.botCards {
-      case .start: StartBotCard()
-      case .stop: stopCard
-      case .entriesAndStop:
-        if runs {
-          EntriesCard()
-          stopCard
-        }
-      case .none: EmptyView()
-      }
-      LeftNotes(besides: model.botCards == .entriesAndStop && !runs ? [] : model.shownPresses)
-      NavigationLink {
-        ConfigView().pushedScreen()
-      } label: {
-        SettingsRow(L10n.Settings.configuration, systemImage: Self.configSymbol, tone: .neutral) {
-          // Valid or not: a state with its word, as on both apps' Settings boards ("✓ VALID").
-          if let config = model.config {
-            if config.valid {
-              StatusPill(L10n.Settings.configValid, systemImage: Symbols.passed, tone: .profit)
-            } else {
-              StatusPill(L10n.Settings.configInvalid, systemImage: Symbols.failed, tone: .loss)
-            }
-          }
-        }
-      }
-      // As on the design the card holds the bot and its file; a closed trading gate is the one
-      // exception, as it stops every entry (the open gate and the strategy are on Home and Lab).
-      if !status.tradingGate.open {
-        SettingsRow(L10n.Settings.gate, systemImage: Symbols.gateClosed, tone: EntryGate.closed.tone) {
-          // The gate as a fact, the same badge as the Mac Overview's header (GATE CLOSED).
-          Badge(L10n.Settings.gateClosed, tone: .warning)
-        }
-        InfoCaption(verbatim: ApiText.gate(status.tradingGate), tone: .warning)
-      }
-    }
-  }
-
-  /// Stop bot opens bot control; once the stop is sent, its progress stands in the button's place.
-  @ViewBuilder private var stopCard: some View {
-    let card = model.stopCard
-    if card.phase == .ready {
-      FollowedCard(card.press) {
-        Button { showControl = true } label: {
-          Label { Text(L10n.Control.stopBot) } icon: { Image(systemName: BotControl.stopSymbol) }
-        }
-        .buttonStyle(.command(.destructive))
-        .disabled(!model.canCommand)
-        .accessibilityIdentifier(AccessibilityID.botControl)
-        .tourTarget(.botControl)
-        .fixedSize(horizontal: false, vertical: true)
-      }
-    } else {
-      StopBotCard { showControl = true }
-    }
-  }
-
-  /// The design's "Connection" (mockup v174, IOSSystem): who this phone is signed in as, the
-  /// link's state, "Notifications · Off" while they are (board PushAsk: it opens the screen that
-  /// asks, or the system's settings once the system was told no), and Sign Out (confirmed). A
-  /// development address shows only the state.
-  private var connectionCard: some View {
-    SettingsCard(L10n.SignIn.connection) {
-      if model.connection.signedIn {
-        Text(signedInLine)
-          .font(Tokens.Typography.subheadline)
-          .foregroundStyle(Palette.textSecondary)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      SettingsRow(L10n.Settings.status, systemImage: Self.statusSymbol, tone: connectionState.tone) {
-        StatusPill(connectionState.text, tone: connectionState.tone)
-      }
-      if model.connection.signedIn, notifications.state == .notAsked || notifications.state == .denied {
-        Button { notifications.turnOn() } label: {
-          SettingsRow(L10n.Notifications.row, systemImage: Self.notificationsSymbol, tone: .warning) {
-            StatusPill(L10n.Notifications.off, tone: .warning)
-          } subtitle: {
-            Text(L10n.Notifications.rowLine)
-          }
-        }
-      }
-      if model.connection.signedIn {
-        Button(role: .destructive) { confirmSignOut = true } label: {
-          Label { Text(L10n.SignIn.signOut) } icon: { SettingsIcon(Self.signOutSymbol, tone: .loss) }
-        }
-      }
-    }
-    .task { if !prewarming { await notifications.refresh() } }
-  }
-
-  /// Whether this is an iPad (the texts name the device).
-  private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
-
-  private var signedInLine: LocalizedStringResource {
-    guard let email = signIn.email else { return L10n.SignIn.signedInNoEmail }
-    return Self.isPad ? L10n.SignIn.signedInIPad(email) : L10n.SignIn.signedInIPhone(email)
-  }
-
-  /// The status row's words while the last read has no answer; nil once it has one.
-  static func words(_ link: LinkAnswer) -> (text: LocalizedStringResource, tone: Tone)? {
-    switch link {
-    case .connected: nil
-    case .connecting: (L10n.Settings.connecting, .neutral)
-    case .reconnecting: (L10n.Settings.connecting, .warning)
-    case .unreachable: (L10n.Settings.notReachable, .loss)
-    }
-  }
-
-  private var connectionState: (text: LocalizedStringResource, tone: Tone) {
-    if !model.isConfigured { return (L10n.Settings.notReachable, .warning) }
-    let link = LinkAnswer.of(answered: model.response != nil, failed: model.fetchError != nil,
-      message: model.connectionMessage)
-    if let words = Self.words(link) { return words }
-    // Off by the schedule (mockup v190, page p-off): the API answers and the bot's silence is expected.
-    if model.botRun?.calm == true { return (L10n.Settings.connected, .profit) }
-    if model.status == nil || model.response?.silent == true { return (L10n.Settings.notCurrent, .warning) }
-    return (L10n.Settings.connected, .profit)
+  private func count(_ on: Bool) {
+    guard on != counted else { return }
+    counted = on
+    model.settingsScreen(shown: on)
   }
 }
 
@@ -281,7 +283,7 @@ struct BotStateSaid: Equatable {
 
   /// `run`: the bot's run by its schedule; `fresh`: the last read succeeded and the status is current.
   static func of(_ status: StatusV1, run: BotRun?, fresh: Bool) -> BotStateSaid {
-    let title = String(localized: status.botState.title).localizedCapitalized
+    let title = String(localized: status.botState.title).sentence
     guard status.botState != .stopped else { return BotStateSaid(title: title, tone: .neutral) }
     if let calm = run?.shortText { return BotStateSaid(title: calm, tone: .neutral) }
     guard fresh else { return BotStateSaid(title: String(localized: L10n.Settings.notReported), tone: .warning) }

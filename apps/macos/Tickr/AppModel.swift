@@ -108,31 +108,15 @@ public struct PositionRow: Identifiable, Equatable, Sendable {
   }
 }
 
-/// Open positions the bot is not watching, and why.
-public struct Unattended: Equatable, Sendable {
-  public enum Reason: Equatable, Sendable {
-    /// The bot reported itself stopped.
-    case stopped
-    /// The bot's status went stale: it may have crashed.
-    case silent
-    /// The bot reports a state this app does not know (a newer bot): it may not be trading, so
-    /// the positions count as unattended until the app is updated.
-    case unknown
-  }
-
-  public let reason: Reason
-  public let count: Int
-}
-
 /// Everything the windows and the menu bar show. Polls the local API; never talks to the broker.
 @MainActor
 @Observable
 public final class AppModel {
   // Connection.
-  /// The bot's own API address (Settings › General). The demo day never replaces it: switched
+  /// The bot's own API address (Settings › Status and control). The demo day never replaces it: switched
   /// off, the app is back on this very address.
   public private(set) var address: URL
-  /// The "Demo day" switch (Settings › General): the app shows the demo day it carries (TickrKit
+  /// The "Demo day" switch (Settings › Look and menu bar): the app shows the demo day it carries (TickrKit
   /// `DemoDay`, played from its recording, never the network), and no other day.
   public private(set) var demoSwitch: Bool
   /// The first-run tour runs: the app shows the same demo day until it ends, whatever the switch
@@ -168,6 +152,8 @@ public final class AppModel {
     APIClient.Endpoint(baseURL: baseURL, token: token, signedIn: signedIn && !demoDay && address == BotAddress.url)
   }
   @ObservationIgnored private var client: APIClient
+  /// What the account's devices are read and signed out with.
+  var devicesClient: APIClient { client }
   /// The current moment (Container.now; tests pin it).
   @ObservationIgnored @Injected(\.now) private var now
   /// The bot's live quotes (GET /quotes), read every `settings.quotes_poll_seconds`: every live
@@ -209,6 +195,12 @@ public final class AppModel {
   /// Settings is open.
   public private(set) var brokerAccounts: BrokerAccountsV1?
   public private(set) var brokerAccountsError: String?
+  /// The checks before live trading (GET /readiness), read while Settings is on screen.
+  public private(set) var readiness: ReadinessV1?
+  /// Why the checks could not be read, if they could not.
+  public private(set) var readinessError: String?
+  /// The broker keys and live trading (GET /broker), read while Settings shows them.
+  public let broker = BrokerDesk()
   /// The Settings tab a press elsewhere asked the Settings window to show (the headline's "Choose
   /// one in Settings ›" asks for General, where the broker account card is); nil once shown.
   var settingsTabRequest: SettingsTab?
@@ -269,9 +261,14 @@ public final class AppModel {
   }
   /// The Symbols screen's tab while it is open over the Overview (a funnel stage or "Show all"
   /// of the fast movers opened it); nil shows the Overview itself.
+  /// Kept by `OpenPlaces`, so a fold of the Duo keeps it open.
   var symbolsTab: SymbolsTab? {
-    // The Symbols screen over the Overview ends the mark of a clicked journal line.
-    didSet { if symbolsTab != nil { clearJournalFocus() } }
+    get { places.symbolsTab }
+    set {
+      places.symbolsTab = newValue
+      // The Symbols screen over the Overview ends the mark of a clicked journal line.
+      if newValue != nil { clearJournalFocus() }
+    }
   }
   /// Whether this launch's opening animation (BrandOpening) has played: once per launch, not on
   /// reopening the window.
@@ -392,6 +389,7 @@ public final class AppModel {
   /// the app's one store (`CommandKeyStore`): on iPad the iPhone screens' model sends from the
   /// same keys, so a press after a lost send is never a second send under a new key.
   @ObservationIgnored @Injected(\.commandKeys) private var keyStore
+  @ObservationIgnored @Injected(\.openPlaces) private var places
   private var keys: CommandKeys {
     get { keyStore.keys }
     set { keyStore.keys = newValue }
@@ -523,17 +521,29 @@ public final class AppModel {
     }
   }
 
-  /// Open positions with no running bot behind them: the bot reported itself stopped (stop-bot
-  /// from any device, a graceful shutdown), or its status went stale (a crash leaves the last
-  /// status saying "running"). nil while a fresh status shows it running, or it holds nothing.
-  /// Nothing closes such positions at the session's end, so the app keeps saying so.
-  public var unattendedPositions: Unattended? {
-    guard let response, let status = response.status, !status.positions.isEmpty else { return nil }
-    if status.botState == .stopped { return Unattended(reason: .stopped, count: status.positions.count) }
-    if response.stale { return Unattended(reason: .silent, count: status.positions.count) }
-    if status.botState == .other { return Unattended(reason: .unknown, count: status.positions.count) }
-    return nil
+  /// Open positions with no running bot behind them (TickrKit `Unattended`).
+  public var unattendedPositions: Unattended? { Unattended.make(response) }
+
+  /// What an alarm above every screen is about.
+  enum ScreenAlarm: Equatable {
+    /// Open positions no bot watches.
+    case unattended(Unattended)
+    /// A running bot holds a position without a stop.
+    case missingStop
   }
+
+  /// The alarm above the shown section. On Overview a stopped bot's positions have their own panel
+  /// (`StoppedPositionsPanel`), and its headline says a missing stop.
+  var screenAlarm: ScreenAlarm? {
+    if let unattended = unattendedPositions {
+      return unattended.reason == .stopped && section == .overview ? nil : .unattended(unattended)
+    }
+    let missing = fetchError == nil && response?.stopAlarmEverywhere == true && section != .overview
+    return missing ? .missingStop : nil
+  }
+
+  /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
+  public var pricesStand: Bool { isLive && response?.pricesStand == true }
 
   /// What is left of today's daily loss limit after realized losses and open reservations, as
   /// the bot computes it; nil while the status is unknown or the bot cannot compute it.
@@ -828,7 +838,7 @@ public final class AppModel {
     tasks = []
   }
 
-  /// Point the app at another API address (Settings › General). With the demo day on, the
+  /// Point the app at another API address (Settings › Status and control). With the demo day on, the
   /// demo day behind the new address is shown.
   public func connect(to url: URL) {
     guard url != address else { return }
@@ -866,7 +876,7 @@ public final class AppModel {
     if needsSignIn { cancelReads() } else { start() }
   }
 
-  /// Turn the demo day on or off (Settings › General). On: the demo day, and the day picker
+  /// Turn the demo day on or off (Settings › Look and menu bar). On: the demo day, and the day picker
   /// stays on it. Off: back to the bot at `address`, on today.
   public func setDemoDay(_ on: Bool) {
     guard on != demoSwitch else { return }
@@ -890,6 +900,12 @@ public final class AppModel {
     followSignIn()
   }
 
+  /// The commands and keys kept for both layouts' models belong to the address read now.
+  private func useServer() {
+    keyStore.use(baseURL)
+    desk.use(baseURL)
+  }
+
   /// Start again from nothing on `baseURL`: nothing read from the other address stays on screen.
   private func reconnect() {
     // A question asked of the other address (or the other side of the demo switch) is never
@@ -898,10 +914,8 @@ public final class AppModel {
     link += 1
     // Keys of the server before mean nothing at this one.
     entryWatch.forget()
-    desk.forget()
     startWatch?.cancel()
-    let url = baseURL
-    keyStore.use(url)
+    useServer()
     lostTitles = [:]
     client = Container.shared.apiClient(endpoint)
     response = nil
@@ -917,6 +931,9 @@ public final class AppModel {
     account = nil
     brokerAccounts = nil
     brokerAccountsError = nil
+    readiness = nil
+    readinessError = nil
+    broker.reset()
     jobs = nil
     jobsError = nil
     jobsReadDay = nil
@@ -988,6 +1005,7 @@ public final class AppModel {
   /// read is false even while `ReadFailures` still hides it as a passing blip.
   @discardableResult
   public func refreshStatus() async -> Bool {
+    useServer()
     let asked = link
     var current = false
     let started = now()
@@ -996,7 +1014,7 @@ public final class AppModel {
       guard asked == link else { return false }
       current = !fresh.stale && fresh.status != nil
       let dayBefore = today
-      sayFinishedCloses(previous: status, fresh: fresh.status)
+      let sold = sayFinishedCloses(previous: status, fresh: fresh.status)
       RowMotion.show(fresh, over: response) { response = fresh }
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
@@ -1011,7 +1029,7 @@ public final class AppModel {
         barsBySymbol = [:]
         await refreshHistory()
       }
-      resolveSentCommands()
+      resolveSentCommands(sold: sold)
       pushRegistrar.reached(endpoint)
       await settleLost()
       // The jobs for the headline's countdown: read once per bot day, and again once the bot's
@@ -1279,6 +1297,52 @@ public final class AppModel {
       // failure is said on the card.
       brokerAccounts = nil
       brokerAccountsError = BrokerAccountCard.notServed(error) ? nil : Self.describe(error) ?? brokerAccountsError
+    }
+  }
+
+  /// Reads the checks before live trading; a failed read clears them, so an old "ready" never
+  /// reads as current.
+  public func refreshReadiness() async {
+    let asked = link
+    do {
+      let read = try await client.readiness()
+      guard asked == link else { return }
+      readiness = read
+      readinessError = nil
+    } catch is CancellationError {
+      return
+    } catch {
+      guard asked == link else { return }
+      // A bot without the route (an older bot, the demo day) has no checks to show.
+      readiness = nil
+      readinessError = ReadinessCard.notServed(error) ? nil : Self.describe(error) ?? readinessError
+    }
+  }
+
+  /// What Settings' trading mode card shows and does about live trading; nil from a bot that cannot
+  /// switch it.
+  var liveControl: LiveControl? {
+    guard let card = broker.card else { return nil }
+    return LiveControl(card, live: broker.live, limit: settings?.risk.maxDailyLossUsd.value,
+      open: status?.positions.count, now: botNow, device: SignInDevice.current.connectionDevice,
+      confirm: { [weak self] in
+        guard let self else { return false }
+        return await broker.confirm(client: client, reason: LiveText.reason(broker.live.offer))
+      }, turnOff: { [weak self] in
+        guard let self else { return false }
+        return await broker.turnOff(client: client)
+      }, signInAgain: { await DeviceSignOut.run() })
+  }
+
+  /// Reads the broker keys and live trading until cancelled, while Settings shows them.
+  func followBroker() async { await broker.follow(client: client) }
+
+  /// Reads the checks before live trading until cancelled, while Settings shows them: an answer is
+  /// about today, so one read when Settings opened would soon be an old one.
+  public func followReadiness() async {
+    while !Task.isCancelled {
+      await refreshReadiness()
+      try? await Task.sleep(for: .seconds(ReadinessCard.readSeconds))
     }
   }
 
@@ -1754,12 +1818,27 @@ public final class AppModel {
 
   /// The close card of the position `symbol` on screen.
   func closeCard(_ symbol: String) -> CommandDesk.CloseCard { desk.close(of: symbol, sending: inFlight, response) }
+  /// Close all has something of its own to sell (`CommandDesk.closeAllStands`).
+  var closeAllStands: Bool {
+    let status = response?.status
+    let sold = status?.positions.first.map(\.symbol).map { symbol in
+      status?.close(of: symbol) == nil && status?.mismatch(of: symbol)?.brokerHoldsNone == true
+    }
+    return desk.closeAllStands(sending: inFlight, response, soldElsewhere: sold == true)
+  }
   /// Every open position is already being closed (`CommandDesk.closeAllRests`).
   var closeAllRests: Bool { desk.closeAllRests(sending: inFlight, response) }
+  var closeAllRest: CommandRest? { desk.closeAllRest(sending: inFlight, response) }
 
   /// Which of the bot's cards Overview's Bot card and Settings show.
   var botCards: CommandDesk.Cards {
     desk.cards(response, sending: inFlight, starting: botStarting, canStart: isLive && canStartBot)
+  }
+
+  /// Whether Overview's Bot card says that commands are off while the bot is silent. Only under
+  /// cards that rest: Start works then. Not while the link is down: the connection banner says it.
+  var saysCommandsAreOff: Bool {
+    isLive && response?.silent == true && fetchError == nil && botCards != .start
   }
 
   /// Where a command's card stands that is no `BotAction` (the broker account's hold card), as
@@ -1873,7 +1952,7 @@ public final class AppModel {
         cause: String(localized: L10n.Bot.becameLive), warning: nil), of: command)
       return
     }
-    let key = keys.key(for: command, now: now(), keepSeconds: keepSeconds)
+    let key = keys.key(for: command, now: now(), settings: settings)
     // A kept key too old to reuse is left behind: this press is a new decision.
     if let old = keys.unknown[command]?.key, old != key { lostTitles[old] = nil }
     let sentAt = now()
@@ -1907,6 +1986,7 @@ public final class AppModel {
     let record = SentCommand(id: accepted.command.commandId, kind: accepted.command.kind, title: title,
       outcome: nil, cause: nil, warning: accepted.warning)
     sent.insert(record, at: 0)
+    desk.awaits(record.id, command, title: title)
     entryWatch.queued(accepted.command)
     if answered { return resolveSentCommands() }
     show(record, of: command)
@@ -1923,7 +2003,7 @@ public final class AppModel {
   private func settleLost() async {
     guard !sending, keyStore.sending.isEmpty else { return }
     let before = keys.unknown
-    for command in keys.expire(now: now(), keepSeconds: keepSeconds) {
+    for command in keys.expire(now: now(), settings: settings) {
       if let key = before[command]?.key { notKnown(command, key: key) }
     }
     let asked = link
@@ -1958,20 +2038,25 @@ public final class AppModel {
       cause: String(localized: L10n.Bot.outcomeNotKnown), warning: nil), of: command)
   }
 
-  private func resolveSentCommands() {
+  private func resolveSentCommands(sold: Set<String> = []) {
     guard let records = status?.recentCommands else { return }
     for index in sent.indices where sent[index].outcome == nil {
       if let record = records.first(where: { $0.commandId == sent[index].id }) {
         sent[index].outcome = record.outcome
         sent[index].cause = record.causeText
-        // A card on screen says it itself, and a stop's record only says that the bot took it.
-        if !desk.tells(record.commandId), record.kind != .stopBot || record.outcome == .refused { show(sent[index]) }
       }
+    }
+    // Also those the iPhone screens sent before the Duo was unfolded.
+    for (title, record) in desk.outcomes(in: status, sold: sold) {
+      show(sent.first { $0.id == record.commandId } ?? SentCommand(id: record.commandId, kind: record.kind,
+        title: title, outcome: record.outcome, cause: record.causeText, warning: nil))
     }
   }
 
-  private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) {
-    for trade in PositionCloseV1.finished(previous: previous, fresh: fresh) {
+  /// Says each sale a close finished with this read, once. Returns their symbols.
+  private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Set<String> {
+    let trades = PositionCloseV1.finished(previous: previous, fresh: fresh)
+    for trade in trades {
       let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
         Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive)))
       soldNotice = notice
@@ -1980,6 +2065,7 @@ public final class AppModel {
         if soldNotice?.id == notice.id { soldNotice = nil }
       }
     }
+    return Set(trades.map(\.symbol))
   }
 
   /// Shows what became of `sent`: under its card when it was not carried out or that is not known,
@@ -2027,9 +2113,4 @@ struct DayParts: Sendable {
   var skipped: SkippedV1?
   var events: DayEventsV1?
   var performance: PerformanceV1?
-}
-
-extension String {
-  /// A cause written to follow a title ("not sent: …"), as a line of its own ("Not sent: …").
-  var sentence: String { prefix(1).localizedUppercase + dropFirst() }
 }

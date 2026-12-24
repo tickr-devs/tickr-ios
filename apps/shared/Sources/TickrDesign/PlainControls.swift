@@ -71,6 +71,36 @@ public extension ButtonStyle where Self == GlyphButtonStyle {
   static var glyph: GlyphButtonStyle { GlyphButtonStyle() }
 }
 
+/// A row or a part of a card that answers a press as a whole: the selection's tint under the pointer
+/// and while pressed. `chosen` keeps the tint and adds the hairline of a list's chosen row (the Mac's
+/// Settings list). Its label lays itself out; the style only draws behind it.
+public struct SelectionRowStyle: ButtonStyle {
+  @State private var hovered = false
+  let chosen: Bool
+  let radius: CGFloat
+
+  public init(chosen: Bool = false, radius: CGFloat = 0) {
+    self.chosen = chosen
+    self.radius = radius
+  }
+
+  public func makeBody(configuration: Configuration) -> some View {
+    let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+    configuration.label
+      .background(chosen || hovered || configuration.isPressed ? Palette.selection : .clear, in: shape)
+      .overlay(shape.strokeBorder(chosen ? Palette.separatorStrong : .clear, lineWidth: Tokens.Stroke.thin))
+      .contentShape(shape)
+      .onHover { hovered = $0 }
+  }
+}
+
+public extension ButtonStyle where Self == SelectionRowStyle {
+  /// `.buttonStyle(.selectionRow(chosen: true, radius: Tokens.Radius.medium))`.
+  static func selectionRow(chosen: Bool = false, radius: CGFloat = 0) -> SelectionRowStyle {
+    SelectionRowStyle(chosen: chosen, radius: radius)
+  }
+}
+
 /// A tile that opens its details while a finger or the pointer holds it: its own colour as a
 /// wash behind it and the press scale, so a tap reads before the details open (the live flow's
 /// stages). Under Reduce Motion it does not scale.
