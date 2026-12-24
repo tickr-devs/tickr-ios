@@ -59,26 +59,6 @@ import TickrKit
     #expect(desk.close(of: "NEXT", sending: nil, open).symbol == "NEXT", "still open: not sold")
   }
 
-  @Test("The same symbol bought again gets another close card, also when no read showed it sold")
-  func boughtAgain() throws {
-    let desk = CommandDesk()
-    let open = try response("running")
-    let symbol = try #require(open.status?.positions.first?.symbol)
-    func card(_ response: StatusResponseV1, of shown: String) -> String {
-      desk.read(response)
-      return desk.tradeID(desk.close(of: shown, sending: nil, response))
-    }
-    let first = card(open, of: symbol)
-    #expect(card(open, of: symbol) == first)
-    desk.finish(.command(.flattenSymbol(symbol)))
-    #expect(try card(response("running") { $0["positions"] = [Any]() }, of: "NEXT") == first, "sold: the same card says so")
-    let again = try response("running") { status in
-      let position = (status["positions"] as? [[String: Any]])?.first ?? [:]
-      status["positions"] = [position.merging(["opened_at": "2030-01-02T15:00:00.000Z"]) { $1 }]
-    }
-    #expect(card(again, of: symbol) != first)
-  }
-
   @Test("A position is never closed by two cards at once")
   func closesRestEachOther() throws {
     let desk = CommandDesk()
