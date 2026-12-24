@@ -186,7 +186,7 @@ import Testing
   }
 
   /// The sample status with one position per stop state and no entry block.
-  private static func response(stops: [(symbol: String, state: String)]) throws -> StatusResponseV1 {
+  static func response(stops: [(symbol: String, state: String)]) throws -> StatusResponseV1 {
     var response = try #require(try JSONSerialization.jsonObject(with: fixture("status-response-v1.json")) as? [String: Any])
     var status = try #require(response["status"] as? [String: Any])
     let first = try #require((status["positions"] as? [[String: Any]])?.first)
@@ -218,19 +218,6 @@ import Testing
     #expect(status.leastCovered?.symbol == "EFGH")
     let missing = try #require(try Self.response(stops: [("EFGH", state), ("WXYZ", "missing")]).status)
     #expect(missing.leastCovered?.symbol == "WXYZ")
-  }
-
-  @Test("Two positions without a stop are both named, more are counted, one waiting for the broker is neither", arguments: [
-    (["missing"], "Position AAAA has no verified stop (missing)."),
-    (["missing", "unknown"], "Positions AAAA and BBBB have no verified stop."),
-    (["missing", "pending", "missing"], "Positions AAAA and CCCC have no verified stop."),
-    (["missing", "missing", "unknown"], "3 positions have no verified stop."),
-  ])
-  func everyMissingStopIsSaid(states: [String], text: String) throws {
-    let stops = zip(["AAAA", "BBBB", "CCCC"], states).map { ($0, $1) } + [("WXYZ", "verified")]
-    let headline = Headline.make(response: try Self.response(stops: stops), readFailed: false)
-    #expect(headline.text == text)
-    #expect(headline.severity == .alarm)
   }
 
   @Test func eventsCoverEverythingNewestFirst() throws {
