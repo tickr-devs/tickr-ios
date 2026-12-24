@@ -33,6 +33,29 @@ import Testing
     #expect(SystemCard.needingALook(system) == 1)
   }
 
+  /// The healthy fixture with an old status of a bot in `state`.
+  private func old(_ state: String) throws -> SystemV1 {
+    let text = try #require(String(data: fixture("system-v1.json"), encoding: .utf8))
+    var document = try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+    document["status_stale"] = true
+    document["bot_state"] = state
+    return try Wire.decoder().decode(SystemV1.self, from: JSONSerialization.data(withJSONObject: document))
+  }
+
+  @Test("The link of a bot that fell silent is unknown, so not all is good", arguments: ["running", "starting", "stopping"])
+  func silentBot(state: String) throws {
+    let system = try old(state)
+    #expect(SystemCard.link(system) == .unknown)
+    #expect(SystemCard.needingALook(system) == 1)
+  }
+
+  @Test("A bot that said it stopped writes no more: its old read is expected")
+  func stoppedBot() throws {
+    let system = try old("stopped")
+    #expect(SystemCard.link(system) == .idle)
+    #expect(SystemCard.needingALook(system) == 0)
+  }
+
   @Test(arguments: [(59, SystemCard.Age.seconds(59)), (60, .minutes(1)), (3599, .minutes(59)), (7200, .hours(2))])
   func agesInWholeUnits(seconds: Int, age: SystemCard.Age) {
     let now = Date(timeIntervalSince1970: 0)

@@ -63,7 +63,8 @@ public struct SystemPanel: View {
   private var linkRow: some View {
     let link = system.brokerLink
     let health = SystemCard.link(system)
-    return SystemRow(SystemText.link, symbol: Self.linkSymbol, health: health, note: Self.linkNote(link, health)) {
+    let note = Self.linkNote(link, health, silent: system.botSilent)
+    return SystemRow(SystemText.link, symbol: Self.linkSymbol, health: health, note: note) {
       VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
         if let read = link.lastReadAt {
           Text(SystemText.ago(SystemCard.Age(since: read.date, now: now)))
@@ -80,8 +81,9 @@ public struct SystemPanel: View {
 
   /// Under the link only when it needs a look: why it is unknown, or the read age new entries need
   /// (blocked once the read is past it).
-  static func linkNote(_ link: BrokerLinkV1, _ health: SystemCard.Health) -> Text? {
+  static func linkNote(_ link: BrokerLinkV1, _ health: SystemCard.Health, silent: Bool) -> Text? {
     if let cause = link.causeText { return Text(verbatim: cause) }
+    if silent { return Text(SystemText.linkSilent) }
     guard health == .attention else { return nil }
     let seconds = Money.plain(link.maxAgeSeconds.value, fractionDigits: 0)
     return Text(link.state == .stale ? SystemText.linkBlocked(seconds) : SystemText.linkNote(seconds))

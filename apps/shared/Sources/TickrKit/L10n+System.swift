@@ -62,6 +62,8 @@ public enum SystemText {
     LocalizedStringResource("kit.system.linkBlocked",
       defaultValue: "New entries blocked: needs a broker read under \(seconds)\u{00A0}s", bundle: bundle)
   }
+  /// Under the link of a bot that fell silent, in the words of the buttons that rest then.
+  public static var linkSilent: LocalizedStringResource { L10n.buttonSilent }
   public static var streamFresh: LocalizedStringResource {
     LocalizedStringResource("kit.system.streamFresh", defaultValue: "Quotes live", bundle: bundle)
   }
