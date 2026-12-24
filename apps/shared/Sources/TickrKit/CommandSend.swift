@@ -90,6 +90,13 @@ public struct CommandKeys: Sendable, Equatable {
     return kept.key
   }
 
+  /// The same by the bot's `settings`. While they are unread the limit is unknown, not absent, so
+  /// the key of a lost send is used again whatever its age: a second command is the worse mistake.
+  public func key(for command: OperatorCommand, now: Date, settings: SettingsV1?) -> String {
+    guard let settings else { return unknown[command]?.key ?? UUID().uuidString }
+    return key(for: command, now: now, keepSeconds: settings.commandMaxAgeSeconds?.value)
+  }
+
   /// `command`'s send under `key`, made at `at`, lost its answer: the key stays until the outcome
   /// is known or it grows too old.
   public mutating func lost(_ command: OperatorCommand, key: String, at: Date) {
@@ -107,6 +114,12 @@ public struct CommandKeys: Sendable, Equatable {
     let old = unknown.filter { !Self.young($0.value, now: now, keepSeconds: keepSeconds) }.map { $0.key }
     for command in old { unknown[command] = nil }
     return old
+  }
+
+  /// The same by the bot's `settings`: nothing is too old while they are unread, as in a model that
+  /// has just joined the bot.
+  public mutating func expire(now: Date, settings: SettingsV1?) -> [OperatorCommand] {
+    settings.map { expire(now: now, keepSeconds: $0.commandMaxAgeSeconds?.value) } ?? []
   }
 
   /// Another server: keys of the one before mean nothing there.

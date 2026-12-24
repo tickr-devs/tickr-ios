@@ -188,8 +188,6 @@ final class AppModel {
   @ObservationIgnored @Injected(\.pushRegistrar) private var pushRegistrar
   /// The current moment (Container.now; tests pin it).
   @ObservationIgnored @Injected(\.now) private var now
-  /// Commands this phone queued whose outcome has not appeared in recent_commands yet: id → name.
-  @ObservationIgnored private var awaited: [String: String] = [:]
   /// The idempotency key of each command whose send lost its answer (backlog A3), kept until the
   /// API's receipt says whether it was queued and used again if the owner presses it again. In
   /// the app's one store (`CommandKeyStore`): on iPad the Mac screens' model sends from the
@@ -240,8 +238,25 @@ final class AppModel {
     guard isConfigured else {
       return Headline(text: String(localized: L10n.Connect.notConnected), severity: .attention)
     }
-    return Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
+    return botDown ?? Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
+
+  /// The headline of a stopped, silent or unknown-state bot (board PUnattended); nil otherwise, and
+  /// while the link is down, when the header speaks.
+  private var botDown: Headline? {
+    guard readFailure == nil else { return nil }
+    return Headline.botDown(response: response, run: botRun, now: botNow)
+  }
+
+  /// Open positions nobody watches, on the live day over a live link: every tab but Home then says
+  /// so in Home's own pill.
+  var unattended: Unattended? {
+    guard isLive, readFailure == nil else { return nil }
+    return Unattended.make(response)
+  }
+
+  /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
+  var pricesStand: Bool { isLive && response?.pricesStand == true }
 
   /// The bot's run by its schedule (TickrKit `BotRun`): off, starting or silent; nil while the
   /// schedule is unknown or the last status holds a position or an entry order.
@@ -355,14 +370,18 @@ final class AppModel {
     quotes.price(symbol, now: pricesAt, settings: settings)
   }
 
+  /// The commands and keys kept for both layouts' models belong to the address read now.
+  private func useServer() {
+    if let url = connection.url { keyStore.use(url) }
+    desk.use(connection.url)
+  }
+
   private func restart() {
     stop()
     link += 1
     // Keys and queued commands of the address before mean nothing at this one.
-    if let url = connection.url { keyStore.use(url) }
-    awaited = [:]
+    useServer()
     entryWatch.forget()
-    desk.forget()
     startWatch?.cancel()
     response = nil
     reads = ReadFailures()
@@ -443,6 +462,7 @@ final class AppModel {
       reads = ReadFailures()
       return false
     }
+    useServer()
     let asked = link
     let fresh: StatusResponseV1
     let started = now()
@@ -988,7 +1008,7 @@ final class AppModel {
     guard !BotControl.unasked(command, asked: confirmOwner != nil, live: tradesLive) else {
       return failed(press, L10n.Notice.becameLive(title))
     }
-    let key = keys.key(for: command, now: now(), keepSeconds: keepSeconds)
+    let key = keys.key(for: command, now: now(), settings: settings)
     let sentAt = now()
     let outcome = await CommandSend.send(command, key: key,
       client: Container.shared.apiClient(connection.endpoint(for: url)))
@@ -1019,7 +1039,7 @@ final class AppModel {
   private func queued(
     _ accepted: CommandAcceptedV1, command: OperatorCommand, title: String, shown: StatusResponseV1? = nil
   ) {
-    awaited[accepted.command.commandId] = title
+    desk.awaits(accepted.command.commandId, title: title)
     let answered = desk.queued(command, accepted.command, maxAge: keepSeconds, shown: shown)
     entryWatch.queued(accepted.command)
     if answered, let shown { return resolveAwaited(shown) }
@@ -1040,7 +1060,7 @@ final class AppModel {
   /// before sending again. Not while a send is under way, which settles its own command.
   private func settleLost(_ url: URL) async {
     guard !sending, keyStore.sending.isEmpty else { return }
-    for command in keys.expire(now: now(), keepSeconds: keepSeconds) {
+    for command in keys.expire(now: now(), settings: settings) {
       failed(.command(command), L10n.Notice.outcomeNotKnown(Board.commandTitle(for: command)))
     }
     let asked = link
@@ -1137,6 +1157,7 @@ final class AppModel {
   func closeCard(_ symbol: String) -> CommandDesk.CloseCard { desk.close(of: symbol, sending: inFlight, response) }
   /// Every open position is already being closed (`CommandDesk.closeAllRests`).
   var closeAllRests: Bool { desk.closeAllRests(sending: inFlight, response) }
+  var closeAllRest: CommandRest? { desk.closeAllRest(sending: inFlight, response) }
 
   /// The bot trades real money: its status names Production, or an environment the app does not
   /// know, or there is no status to say (never taken for paper).
@@ -1160,10 +1181,7 @@ final class AppModel {
   }
 
   private func resolveAwaited(_ fresh: StatusResponseV1) {
-    for record in fresh.status?.recentCommands ?? [] {
-      // A card on screen says it itself, and a stop's record only says that the bot took it.
-      guard let title = awaited.removeValue(forKey: record.commandId), !desk.tells(record.commandId),
-        record.kind != .stopBot || record.outcome == .refused else { continue }
+    for (title, record) in desk.outcomes(in: fresh.status) {
       switch record.outcome {
       case .done: notice = Notice(L10n.Notice.done(title), tone: .success)
       case .refused:

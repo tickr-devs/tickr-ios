@@ -3,23 +3,25 @@ import TickrKit
 
 // MARK: - the action card
 
-/// A bot command as the button library's action card (mockup page "common", board ButtonLib): a
-/// card tinted in its tone with a filled tile holding the command's symbol, the title, a line on
-/// what it does, and a HOLD tag at the trailing end where a hold is needed. Tones carry one meaning each: `loss`
-/// (red) cannot be undone, `accent` (teal) starts or resumes, `warning` (amber) pauses,
+/// A bot command as the button library's action (mockup board ButtonLib): a glass button with its
+/// symbol on a tile in its tone, and under it a line on what it does. The button's second line says
+/// how it stands: "Hold" where a hold is needed ("Keep holding" while it runs), what it waits for,
+/// why the last press was not carried out, or why it is off (`commandOff`). Tones carry one meaning
+/// each: `loss` (red) cannot be undone, `accent` (teal) starts or resumes, `warning` (amber) pauses,
 /// `highlight` (violet) turns live trading on.
 ///
 /// A `.tap` card acts on a click or tap. A `.hold` card acts only once held for its seconds: a
-/// wash fills the card from the leading edge with a bar along the bottom, a light haptic marks the
+/// fill runs across the button from the leading edge, a light haptic marks the
 /// start and a success haptic the end (iPhone, iPad), and letting go early empties it in
 /// `Tokens.Hold.rollbackSeconds` with nothing sent. Space or Return held does the same from the
 /// keyboard. VoiceOver and Switch Control get no hold: activating the card asks first, with the
-/// same consequence line, and acts on the answer. With Reduce Motion the card fills without
+/// same consequence line, and acts on the answer. With Reduce Motion the button fills without
 /// shrinking.
 ///
-/// The card never sends twice: once it acted, the screen shows it `loading` (a spinner on the tile,
+/// The card never sends twice: once it acted, the screen shows it `loading` (a spinner for the symbol,
 /// what is under way and what it waits for: "Stopping the bot", "Waiting for the bot") until the
-/// bot answers, then `done` (a checkmark and the result title). Neither state answers a press.
+/// bot answers, then `done` (a checkmark and the result title). Neither state answers a press. It is
+/// as tall as its tallest state from the start, so nothing below it moves under the finger.
 public struct ActionCard: View {
   /// How the card is pressed: a tap, or a press held for a number of seconds
   /// (`Tokens.Hold`).
@@ -51,24 +53,29 @@ public struct ActionCard: View {
   let phase: Phase
   let afterHold: AfterHold
   let action: () -> Void
+  /// The line is written once under the whole group (`SharedLineCards`).
+  @Environment(\.commandLineShared) private var lineShared
+  @Environment(\.isEnabled) private var enabled
+  @Environment(\.commandNote) private var note
+  @Environment(\.commandRest) private var rest
 
   /// - Parameters:
   ///   - title: the command, as "Stop the bot".
   ///   - done: the title once the bot carried it out, as "Bot stopped".
-  ///   - consequence: one line on what it does, as "Positions stay at the broker with their stops".
+  ///   - consequence: one line under the button on what it does, as "Positions stay at the broker with their stops".
   ///   - symbol: the SF Symbol on the tile.
-  ///   - tone: the card's colour, by meaning (see the type's description).
+  ///   - tone: the tile's colour, by meaning (see the type's description).
   ///   - doneLine: the line under `done`; nil keeps `consequence`.
   ///   - busy: the title while loading, as "Stopping the bot"; nil keeps `title`.
-  ///   - busyLine: the line while loading; nil says it waits for the bot.
+  ///   - busyLine: the button's second line while loading; nil says it waits for the bot.
   ///   - afterHold: whether a finger that repeats the hold just before it may press this card.
   public init(
     _ title: Text, done: Text, consequence: Text, symbol: String, tone: Tone, press: Press = .tap,
     phase: Phase = .ready, doneLine: Text? = nil, busy: Text? = nil, busyLine: Text? = nil,
     afterHold: AfterHold = .waits, action: @escaping () -> Void
   ) {
-    content = ActionCardContent(title: title, done: done, consequence: consequence, symbol: symbol, tone: tone,
-      held: press != .tap, doneLine: doneLine ?? consequence, busy: busy ?? title,
+    content = ActionCardContent(title: title, done: done, consequence: consequence, symbol: symbol,
+      tone: tone, held: press != .tap, doneLine: doneLine ?? consequence, busy: busy ?? title,
       busyLine: busyLine ?? Text(ButtonText.waiting))
     self.press = press
     self.phase = phase
@@ -77,18 +84,41 @@ public struct ActionCard: View {
   }
 
   public var body: some View {
-    Group {
-      switch press {
-      case .tap:
-        ActionCardTap(content: content, phase: phase, afterHold: afterHold, action: action)
-      case .hold(let seconds):
-        ActionCardHold(content: content, phase: phase, seconds: seconds, afterHold: afterHold, action: action)
+    VStack(spacing: Tokens.Buttons.lineGap) {
+      Group {
+        switch press {
+        case .tap:
+          ActionCardTap(content: content, phase: phase, spoken: spoken, afterHold: afterHold, action: action)
+        case .hold(let seconds):
+          ActionCardHold(content: content, phase: phase, seconds: seconds, spoken: spoken, afterHold: afterHold,
+            action: action)
+        }
+      }
+      // Sent, done or dimmed, the button still takes the touch and does nothing with it: one that
+      // let it through gave a finger near its edge to the live button beside it.
+      .background {
+        Color.clear.contentShape(Rectangle()).onTapGesture {}.environment(\.isEnabled, true)
+      }
+      if !lineShared {
+        ZStack(alignment: .top) {
+          content.consequence.commandLine().hidden()
+          content.doneLine.commandLine().hidden()
+          (phase == .done ? content.doneLine : content.consequence).commandLine()
+        }
+        // The button's value already says it.
+        .accessibilityHidden(true)
       }
     }
-    // Sent, done or dimmed, the card still takes the touch and does nothing with it: a card that
-    // let it through gave a finger near its edge to the live card beside it.
-    .background {
-      Color.clear.contentShape(Rectangle()).onTapGesture {}.environment(\.isEnabled, true)
+    .animation(Tokens.Motion.quick, value: phase)
+  }
+
+  /// What VoiceOver reads after the title: how the command stands, else what it does.
+  private var spoken: Text {
+    switch phase {
+    case .loading: content.busyLine
+    case .done: content.doneLine
+    case .ready:
+      if let note { Text(verbatim: note) } else if !enabled, let rest { Text(rest.text) } else { content.consequence }
     }
   }
 
@@ -140,12 +170,13 @@ private struct ActionCardHold: View {
   @State private var refusals = 0
   /// Where the card stands, for a hold meant for another card (`HoldGuard`).
   @State private var place = HoldPlace()
-  /// The refused hold's amber wash is draining.
+  /// The refused hold's amber fill is draining.
   @State private var refused = false
   @State private var refusalNotice = Container.shared.holdRefusals()
   let content: ActionCardContent
   let phase: ActionCard.Phase
   let seconds: Double
+  let spoken: Text
   let afterHold: ActionCard.AfterHold
   let action: () -> Void
 
@@ -165,7 +196,7 @@ private struct ActionCardHold: View {
       .holdKeys([.space, .return], count)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(content.title(in: phase))
-      .accessibilityValue(content.line(in: phase))
+      .accessibilityValue(spoken)
       .accessibilityHint(Text(ButtonText.confirmHint))
       .accessibilityAddTraits(.isButton)
       // VoiceOver and Switch Control skip the hold: the card asks once, then acts.
@@ -190,9 +221,9 @@ private struct ActionCardHold: View {
       .onChange(of: onDemo) { count.release() }
   }
 
-  /// The shared hold: the wash runs while held, and the action runs once at its end (the card
+  /// The shared hold: the fill runs while held, and the action runs once at its end (the card
   /// then waits for the screen's new phase). A hold meant for another card (`HoldGuard`) runs no
-  /// wash; held to its end the card shakes, so the person knows that nothing was sent.
+  /// fill; held to its end the card shakes, so the person knows that nothing was sent.
   private var count: HoldCount {
     HoldCount(seconds: seconds, enabled: enabled && phase == .ready, progress: $progress, holding: $holding,
       accepts: { place.allows(afterHold) }, touched: { place.touched(down: $0) }, keyed: { place.keyed() },
@@ -218,7 +249,7 @@ private struct ActionCardHold: View {
   private static let fakeRefusalAsked = false
   #endif
 
-  /// Held to the end and nothing sent: the wash turns amber and drains back as the card shakes,
+  /// Held to the end and nothing sent: the fill turns amber and drains back as the card shakes,
   /// the window's notice says why where there is a `cause`, and the card is ready to hold again.
   private func refuse(_ cause: HoldRefusal.Cause? = nil) {
     refusals += 1

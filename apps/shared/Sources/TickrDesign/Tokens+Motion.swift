@@ -98,8 +98,7 @@ public extension Tokens {
     public static let openingSpark = Animation.easeOut(duration: openingSparkSeconds)
     /// Delay between the tiles of a grid (the Trades calendar) as it fills in, in seconds.
     public static let cellStagger = 0.025
-    /// How far a button rises under the pointer, and a calendar tile, in points.
-    public static let hoverLift: CGFloat = 1
+    /// How far a calendar tile rises under the pointer, in points.
     public static let cellLift: CGFloat = 2
     /// Seconds a new row's tint takes to fade out (`arrivalFlash`).
     public static let flashSeconds = 1.6

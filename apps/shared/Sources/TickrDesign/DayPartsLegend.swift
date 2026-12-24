@@ -25,14 +25,17 @@ public struct DayPartsLegend: View {
     if let lines = (parts ?? waiting)?.legend(amount), !lines.isEmpty {
       VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
         ForEach(lines.indices, id: \.self) { index in
-          HStack(spacing: Tokens.Space.xs) {
-            Circle()
-              .fill(Tone.result(lines[index].result).fill)
-              .frame(width: Tokens.Size.dot, height: Tokens.Size.dot)
-            Text(verbatim: lines[index].text)
-              .font(font)
-              .foregroundStyle(Palette.textSecondary)
-              .fixedSize(horizontal: false, vertical: true)
+          // A line too long for the width breaks after its word; an amount wider than that takes a
+          // smaller text size.
+          SizedToFit {
+            HStack(spacing: Tokens.Space.xs) {
+              Circle()
+                .fill(Tone.result(lines[index].result).fill)
+                .frame(width: Tokens.Size.dot, height: Tokens.Size.dot)
+              WholeWords(lines[index].text)
+                .font(font)
+                .foregroundStyle(Palette.textSecondary)
+            }
           }
           .skeleton(parts == nil)
         }

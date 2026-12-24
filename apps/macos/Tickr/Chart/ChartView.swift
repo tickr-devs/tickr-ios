@@ -224,10 +224,12 @@ struct ChartView: View {
     .foregroundStyle(change.map { Palette.result($0) } ?? Palette.textPrimary)
   }
 
-  /// "Live" claims fresh bars, on the usual screen and the whole one: never while a read failed or
-  /// the link to the bot is down.
+  /// "Live" claims fresh bars, on the usual screen and the whole one: never while a read failed,
+  /// the link to the bot is down, or the bot is stopped, silent or has no status, with or without
+  /// a position open.
   private var barsAreLive: Bool {
     model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
+      && !model.pricesStand
   }
 
   /// The shown symbol's live bid and ask while the live day is shown.
