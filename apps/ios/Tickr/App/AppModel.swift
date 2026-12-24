@@ -469,7 +469,7 @@ final class AppModel {
     do {
       fresh = try await Container.shared.apiClient(connection.endpoint(for: url)).status().shown
       guard asked == link else { return false }
-      let saleSaid = sayFinishedCloses(previous: status, fresh: fresh.status)
+      let sold = sayFinishedCloses(previous: status, fresh: fresh.status)
       RowMotion.show(fresh, over: response) { response = fresh }
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
@@ -477,7 +477,7 @@ final class AppModel {
       reads.answered(seconds: now().timeIntervalSince(started))
       lastReadAt = now()
       followBotClock(servedAt: fresh.servedAt.date)
-      resolveAwaited(fresh, saleSaid: saleSaid)
+      resolveAwaited(fresh, sold: sold)
       pushRegistrar.reached(connection.endpoint(for: url))
     } catch {
       if asked == link { reads.failed(error, hadAnswer: lastReadAt != nil, at: now()) }
@@ -1172,18 +1172,18 @@ final class AppModel {
   }
 
   /// A close that sold everything takes its position off the list; the notice says what it sold
-  /// at and made, once. True when it said so.
-  private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Bool {
-    let sold = PositionCloseV1.finished(previous: previous, fresh: fresh)
-    for trade in sold {
+  /// at and made, once. Returns the symbols it named.
+  private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Set<String> {
+    let trades = PositionCloseV1.finished(previous: previous, fresh: fresh)
+    for trade in trades {
       notice = Notice(CloseStepText.soldNotice(trade.symbol, Money.price(trade.exitPrice.value),
         Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive), tone: .success)
     }
-    return !sold.isEmpty
+    return Set(trades.map(\.symbol))
   }
 
-  private func resolveAwaited(_ fresh: StatusResponseV1, saleSaid: Bool = false) {
-    for (title, record) in desk.outcomes(in: fresh.status, saleSaid: saleSaid) {
+  private func resolveAwaited(_ fresh: StatusResponseV1, sold: Set<String> = []) {
+    for (title, record) in desk.outcomes(in: fresh.status, sold: sold) {
       switch record.outcome {
       case .done: notice = Notice(L10n.Notice.done(title), tone: .success)
       case .refused:

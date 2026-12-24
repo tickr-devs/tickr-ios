@@ -274,39 +274,25 @@ public final class CommandDesk {
 
   public func read(_ system: SystemV1) { take(follow.read(system)) }
 
-  /// `command`, queued as `id` and sent as `title`, waits for its outcome (`outcomes(in:saleSaid:)`).
+  /// `command`, queued as `id` and sent as `title`, waits for its outcome (`outcomes(in:sold:)`).
   public func awaits(_ id: String, _ command: OperatorCommand, title: String) { awaited[id] = (command, title) }
 
   /// The outcomes in `status` that a notice has to say, each once, whichever model reads them first.
   /// A card on screen says its own, and a stop's record only says that the bot took it. A close's
-  /// record says no more: it is done once its position is gone, unless the sale's own notice said so
-  /// with this status (`saleSaid`).
-  public func outcomes(in status: StatusV1?, saleSaid: Bool = false) -> [(title: String, record: CommandRecord)] {
+  /// record says no more: it is done once its position is gone, unless a sale's own notice said so
+  /// with this status (`sold`: the symbols of those notices).
+  public func outcomes(in status: StatusV1?, sold: Set<String> = []) -> [(title: String, record: CommandRecord)] {
     guard let status else { return [] }
     return status.recentCommands.compactMap { record in
       let id = record.commandId
       guard let sent = awaited[id] else { return nil }
       let refused = record.outcome == .refused
-      if !refused, Self.sells(sent.command), follow.press(id) != nil { return nil }
+      if !refused, sent.command.sells, follow.press(id) != nil { return nil }
       awaited[id] = nil
       guard !tells(id), refused || record.kind != .stopBot else { return nil }
-      if !refused, Self.sells(sent.command), saleSaid || Self.isOpen(sent.command, status) { return nil }
+      if !refused, sent.command.sells, sent.command.isSaid(bySalesOf: sold) || sent.command.leavesOpen(status) { return nil }
       return (sent.title, record)
     }
-  }
-
-  /// Whether `command` closes positions.
-  private static func sells(_ command: OperatorCommand) -> Bool {
-    switch command {
-    case .flattenSymbol, .flatten, .emergency: true
-    default: false
-    }
-  }
-
-  /// Whether anything the close `command` was to sell is still open.
-  private static func isOpen(_ command: OperatorCommand, _ status: StatusV1) -> Bool {
-    guard case .flattenSymbol(let symbol) = command else { return !status.positions.isEmpty }
-    return status.positions.contains { $0.symbol == symbol }
   }
 
   /// A model reads the bot at `server`. Another one forgets what was sent to the bot before; the

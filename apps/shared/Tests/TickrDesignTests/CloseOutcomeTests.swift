@@ -19,10 +19,11 @@ import TickrKit
     record = try JSONDecoder().decode(CommandAcceptedV1.self, from: data).command
   }
 
-  /// The running bot's status: ABCD open or gone, its close at `step`, and the command's `outcome`.
+  /// The running bot's status: ABCD open or gone, its close at `step`, the command's `outcome`, and
+  /// another position open or not (`other`).
   /// `second` is when it was written: a close ends only with a later status than the one that took it.
   private func status(
-    open: Bool, step: String? = nil, outcome: String? = nil, second: Int = 0
+    open: Bool, step: String? = nil, outcome: String? = nil, other: Bool = false, second: Int = 0
   ) throws -> StatusResponseV1 {
     let data = try Data(contentsOf: Self.fixtures.appendingPathComponent("status-response-v1.json"))
     var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -30,7 +31,9 @@ import TickrKit
     let first = try #require((status["positions"] as? [[String: Any]])?.first)
     status["bot_state"] = "running"
     status["written_at"] = "2026-11-16T15:00:1\(second).000Z"
-    status["positions"] = open ? [first.merging(["symbol": "ABCD"]) { $1 }] : []
+    status["positions"] = ((open ? ["ABCD"] : []) + (other ? ["EFGH"] : [])).map { symbol in
+      first.merging(["symbol": symbol]) { $1 }
+    }
     status["closes"] = step.map {
       [["symbol": "ABCD", "step": $0, "sold_quantity": "0", "since": NSNull()] as [String: Any]]
     } ?? []
@@ -52,9 +55,9 @@ import TickrKit
   }
 
   /// What a notice says with `response`, read as a model does.
-  private func said(_ desk: CommandDesk, _ response: StatusResponseV1, saleSaid: Bool = false) -> [String] {
+  private func said(_ desk: CommandDesk, _ response: StatusResponseV1, sold: Set<String> = []) -> [String] {
     desk.read(response)
-    return desk.outcomes(in: response.status, saleSaid: saleSaid).map(\.title)
+    return desk.outcomes(in: response.status, sold: sold).map(\.title)
   }
 
   @Test("A close is said to be done once its position is gone, never while it sells", arguments: everyClose)
@@ -75,8 +78,25 @@ import TickrKit
   func saleSaysIt(command: OperatorCommand) throws {
     let desk = desk(command)
     #expect(try said(desk, status(open: true, step: "selling", outcome: "done")).isEmpty)
-    #expect(try said(desk, status(open: false, outcome: "done", second: 1), saleSaid: true).isEmpty)
+    #expect(try said(desk, status(open: false, outcome: "done", second: 1), sold: ["ABCD"]).isEmpty)
     #expect(try said(desk, status(open: false, outcome: "done", second: 2)).isEmpty)
+  }
+
+  @Test("Another position's sale in the same status hides no close that nothing else says; Close all is told by any")
+  func anotherSale() throws {
+    let done = try status(open: false, outcome: "done")
+    #expect(said(desk(.flattenSymbol("ABCD")), done, sold: ["EFGH"]) == ["Close"])
+    #expect(said(desk(.emergency), done, sold: ["EFGH"]).isEmpty)
+  }
+
+  @Test("One position's close is done once that one is gone; Close all only once every position is")
+  func anotherStaysOpen() throws {
+    let left = try status(open: false, outcome: "done", other: true)
+    #expect(said(desk(.flattenSymbol("ABCD")), left) == ["Close"])
+    let all = desk(.emergency)
+    #expect(try said(all, status(open: true, step: "selling", outcome: "done", other: true)).isEmpty)
+    #expect(try said(all, status(open: false, step: "selling", outcome: "done", other: true, second: 1)).isEmpty)
+    #expect(try said(all, status(open: false, outcome: "done", second: 2)) == ["Close"])
   }
 
   @Test("A close that ended with its position still open is never said to be done", arguments: everyClose)

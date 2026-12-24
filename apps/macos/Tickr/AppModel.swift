@@ -991,7 +991,7 @@ public final class AppModel {
       guard asked == link else { return false }
       current = !fresh.stale && fresh.status != nil
       let dayBefore = today
-      let saleSaid = sayFinishedCloses(previous: status, fresh: fresh.status)
+      let sold = sayFinishedCloses(previous: status, fresh: fresh.status)
       RowMotion.show(fresh, over: response) { response = fresh }
       stopWatch.read(fresh.status)
       entryWatch.read(fresh.status, now: now(), commandMaxAge: keepSeconds)
@@ -1006,7 +1006,7 @@ public final class AppModel {
         barsBySymbol = [:]
         await refreshHistory()
       }
-      resolveSentCommands(saleSaid: saleSaid)
+      resolveSentCommands(sold: sold)
       pushRegistrar.reached(endpoint)
       await settleLost()
       // The jobs for the headline's countdown: read once per bot day, and again once the bot's
@@ -1989,7 +1989,7 @@ public final class AppModel {
       cause: String(localized: L10n.Bot.outcomeNotKnown), warning: nil), of: command)
   }
 
-  private func resolveSentCommands(saleSaid: Bool = false) {
+  private func resolveSentCommands(sold: Set<String> = []) {
     guard let records = status?.recentCommands else { return }
     for index in sent.indices where sent[index].outcome == nil {
       if let record = records.first(where: { $0.commandId == sent[index].id }) {
@@ -1998,16 +1998,16 @@ public final class AppModel {
       }
     }
     // Also those the iPhone screens sent before the Duo was unfolded.
-    for (title, record) in desk.outcomes(in: status, saleSaid: saleSaid) {
+    for (title, record) in desk.outcomes(in: status, sold: sold) {
       show(sent.first { $0.id == record.commandId } ?? SentCommand(id: record.commandId, kind: record.kind,
         title: title, outcome: record.outcome, cause: record.causeText, warning: nil))
     }
   }
 
-  /// Says each sale a close finished with this read, once. True when it said one.
-  private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Bool {
-    let sold = PositionCloseV1.finished(previous: previous, fresh: fresh)
-    for trade in sold {
+  /// Says each sale a close finished with this read, once. Returns their symbols.
+  private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) -> Set<String> {
+    let trades = PositionCloseV1.finished(previous: previous, fresh: fresh)
+    for trade in trades {
       let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
         Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive)))
       soldNotice = notice
@@ -2016,7 +2016,7 @@ public final class AppModel {
         if soldNotice?.id == notice.id { soldNotice = nil }
       }
     }
-    return !sold.isEmpty
+    return Set(trades.map(\.symbol))
   }
 
   /// Shows what became of `sent`: under its card when it was not carried out or that is not known,
