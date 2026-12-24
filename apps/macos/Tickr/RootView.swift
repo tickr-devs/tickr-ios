@@ -175,7 +175,12 @@ struct ScreenColumn: View {
   @Environment(\.openSettings) private var openSettings
   #endif
 
+  @Environment(\.fullChart) private var fullChart
+  @Environment(\.windowButtonsWidth) private var windowButtonsWidth
+
   private var section: AppSection { model.section }
+  /// The chart fills the whole screen: nothing else stands in the column with it.
+  private var full: Bool { section == .chart && fullChart?.wrappedValue == true }
 
   var body: some View {
     ZStack(alignment: .bottom) {
@@ -183,14 +188,10 @@ struct ScreenColumn: View {
       // The strip stacked above the screen rather than a top safe-area inset whose content
       // comes and goes, which made the screen's safe area change during layout.
       VStack(spacing: 0) {
-        if section != .overview { EventStrip() }
+        if section != .overview && !full { EventStrip() }
         // Stacked too: over the screen it covered a position's result and the bot's buttons, just
         // when both are needed.
-        if let alarm = model.screenAlarm {
-          PositionsAlarm(alarm, headline: model.headline)
-            .padding([.top, .horizontal], Tokens.Space.l)
-            .transition(.moving(from: .top, reduceMotion: reduceMotion))
-        }
+        positionsAlarm.padding(.leading, full ? windowButtonsWidth : .zero)
         // The link to the bot is said in the title bar's status line (`ConnectionStatus`): the
         // section keeps its last known data, dimmed while the link is down (board PSockConn,
         // variant D).
@@ -271,10 +272,21 @@ struct ScreenColumn: View {
     .hintHost()
   }
 
+  /// Positions no running bot watches, or one without a stop (`AppModel.screenAlarm`).
+  @ViewBuilder private var positionsAlarm: some View {
+    if let alarm = model.screenAlarm {
+      PositionsAlarm(alarm, headline: model.headline)
+        .padding([.top, .horizontal], Tokens.Space.l)
+        .transition(.moving(from: .top, reduceMotion: reduceMotion))
+    }
+  }
+
   /// Least size of the shown screen, in points: Overview stacks its cards down to one column
   /// (`OverviewView.leastSize`); every other screen, the Symbols screen in Overview's place
   /// included, needs the screens' least size (`screenMinWidth`, `screenMinHeight`).
   private var screenLeast: CGSize {
+    // Fitted to the room: its panes give way, and it never scrolls.
+    if full { return .zero }
     if section == .overview && model.symbolsTab == nil { return OverviewView.leastSize }
     return CGSize(width: RootView.screenMinWidth, height: RootView.screenMinHeight)
   }

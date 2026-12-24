@@ -112,44 +112,21 @@ struct ChartView: View {
     let recoveries: Int
   }
 
+  @Environment(\.fullChart) private var fullChart
+  @Environment(\.windowButtonsWidth) private var windowButtonsWidth
+  /// The whole-screen chart's side column is open (the iPhone's `ChartTab` keeps the same key).
+  @AppStorage(Keys.fullSide) private var fullSide = true
+  /// The whole-screen chart's symbols are open.
+  @State private var choosesSymbol = false
+
+  /// The chart fills the whole screen.
+  private var full: Bool { fullChart?.wrappedValue == true }
+
   var body: some View {
-    // The rail as a fixed-width pane beside the chart, not an `.inspector` split: on macOS 27
-    // every split-view form (nested in the screen, or a column of the window) let the columns'
-    // least sizes and safe areas resize each other inside AppKit's layout pass until it threw
-    // ("needs another Update Constraints in Window pass").
-    HStack(alignment: .top, spacing: Tokens.Space.l) {
-      VStack(alignment: .leading, spacing: Tokens.Space.m) {
-        header
-        controls
-        content
-          .padding(Tokens.Space.s)
-          // A chart, its skeleton and a note in its place are all exactly as tall as its panes
-          // (`PaneStack`), so nothing under the card moves between them.
-          .frame(maxWidth: .infinity, alignment: .top)
-          .background(Palette.surfaceSunken, in: .rect(cornerRadius: Tokens.Radius.card))
-          // Nothing the chart draws (crosshair, tags) reaches past its card.
-          .clipShape(.rect(cornerRadius: Tokens.Radius.card))
-          .overlay(
-            RoundedRectangle(cornerRadius: Tokens.Radius.card)
-              .strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
-        historyScroller
-      }
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-      if showDecisions {
-        ChartRail(
-          symbol: symbol, symbols: symbols, pick: { picked = $0 }, plot: showsDay ? plot : nil, pointer: pointer,
-          decisions: chart.decisions, error: chart.decisionsError, showsDay: showsDay,
-          position: model.positions.first { $0.id == symbol })
-          .frame(width: ChartRail.width)
-          .frame(maxHeight: .infinity, alignment: .top)
-          .transition(.moving(from: .trailing, reduceMotion: reduceMotion))
-      }
+    // One container for both, so the reads and the zoom outlive the change.
+    ZStack(alignment: .top) {
+      if full { fullScreen } else { screen }
     }
-    .padding(Tokens.Space.l)
-    // The screen has no text field of its own: the iPad's keyboard comes from the search of the
-    // symbol menu (`SymbolMenu`, a `ChoiceSheet` over the chart).
-    .keepsSizeUnderKeyboard()
-    .animation(Tokens.Motion.standard, value: showDecisions)
     // A range and interval kept from before the period row (five days, a year of weeks) show as
     // the minutes chip's choice instead.
     .onAppear {
@@ -184,6 +161,129 @@ struct ChartView: View {
     .onChange(of: settled, initial: true) { _, new in
       if let new { kept = new }
     }
+    // The screen has no text field of its own: the iPad's keyboard comes from the search of the
+    // symbol menu (`SymbolMenu`, a `ChoiceSheet` over the chart).
+    .keepsSizeUnderKeyboard()
+    #if os(iOS)
+    .toolbarVisibility(full ? .hidden : .automatic, for: .navigationBar)
+    #endif
+  }
+
+  /// The chart on the whole screen: one line on top, the chart beside its side column, and the
+  /// period row under them.
+  private var fullScreen: some View {
+    VStack(spacing: Tokens.Space.s) {
+      FullChartBar(
+        symbol: symbol, stats: FullChartStats(candles: plot?.candles ?? [], previousClose: previousClose, quote: quote),
+        choosing: $choosesSymbol, close: { fullChart?.wrappedValue = false },
+        quote: { fullQuote },
+        symbols: { popover in
+          FullChartSymbolList(symbols: symbols, selected: symbol, open: Set(model.positionSymbols), popover: popover,
+            pick: { picked = $0 }, close: { choosesSymbol = false })
+        },
+        status: {
+          HStack(spacing: Tokens.Space.s) {
+            // The bar that shows the link's state is away.
+            ConnectionStatus()
+            // Nothing on screen is live while no candle is drawn.
+            if barsAreLive, plot != nil {
+              FullChartLive(event: chart.newestBar, botClockOffset: model.botClockOffset)
+            }
+          }
+        })
+        // In a window the system's window buttons stand in this corner once the bar is away.
+        .padding(.leading, max(windowButtonsWidth - Tokens.Space.l, .zero))
+      FullChartRule()
+      HStack(spacing: .zero) {
+        content
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+          .clipped()
+        FullChartSide(quote: quote, position: model.positions.first { $0.id == symbol }?.position,
+          trades: model.shownTrades.filter { $0.symbol == symbol }, today: model.isLive, open: fullSide) {
+          fullSide.toggle()
+        }
+      }
+      FullChartRule()
+      controls
+    }
+    .padding(.horizontal, Tokens.Space.l)
+    .padding(.vertical, Tokens.Space.s)
+    .background { Palette.surface.ignoresSafeArea() }
+  }
+
+  /// The price and its change (`ChartChange`) under the symbol, in the change's colour; as skeleton
+  /// while the bars load.
+  private var fullQuote: some View {
+    let price = plot?.candles.last.map { livePrice ?? $0.close }
+    let change = price.flatMap { self.change($0)?.fraction }
+    return HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+      Text(verbatim: Money.price(price ?? SkeletonSample.price))
+        .font(Tokens.Typography.calloutMono.bold())
+        .skeleton(price == nil, .value)
+      if let change {
+        Text(verbatim: Percent.signed(fraction: change))
+          .font(Tokens.Typography.captionMono)
+      }
+    }
+    .foregroundStyle(change.map { Palette.result($0) } ?? Palette.textPrimary)
+  }
+
+  /// "Live" claims fresh bars, on the usual screen and the whole one: never while a read failed,
+  /// the link to the bot is down, or the bot is stopped, silent or has no status, with or without
+  /// a position open; nor before the first bar was read.
+  private var barsAreLive: Bool {
+    model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
+      && !model.pricesStand && chart.newestBar != nil
+  }
+
+  /// The shown symbol's live bid and ask while the live day is shown.
+  private var quote: LivePrice? {
+    guard model.isLive, let symbol else { return nil }
+    return model.livePrice(symbol)
+  }
+
+  /// The shown symbol's previous close while the chart shows the live day.
+  private var previousClose: Decimal? {
+    guard model.isLive, showsDay, let symbol else { return nil }
+    return DayChange.previousClose(symbol, flow: model.flow)
+  }
+
+  /// The chart with its header, controls and history scroller, and the rail beside it.
+  private var screen: some View {
+    // The rail as a fixed-width pane beside the chart, not an `.inspector` split: on macOS 27
+    // every split-view form (nested in the screen, or a column of the window) let the columns'
+    // least sizes and safe areas resize each other inside AppKit's layout pass until it threw
+    // ("needs another Update Constraints in Window pass").
+    HStack(alignment: .top, spacing: Tokens.Space.l) {
+      VStack(alignment: .leading, spacing: Tokens.Space.m) {
+        header
+        controls
+        content
+          .padding(Tokens.Space.s)
+          // A chart, its skeleton and a note in its place are all exactly as tall as its panes
+          // (`PaneStack`), so nothing under the card moves between them.
+          .frame(maxWidth: .infinity, alignment: .top)
+          .background(Palette.surfaceSunken, in: .rect(cornerRadius: Tokens.Radius.card))
+          // Nothing the chart draws (crosshair, tags) reaches past its card.
+          .clipShape(.rect(cornerRadius: Tokens.Radius.card))
+          .overlay(
+            RoundedRectangle(cornerRadius: Tokens.Radius.card)
+              .strokeBorder(Palette.separator, lineWidth: Tokens.Stroke.thin))
+        historyScroller
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+      if showDecisions {
+        ChartRail(
+          symbol: symbol, symbols: symbols, pick: { picked = $0 }, plot: showsDay ? plot : nil, pointer: pointer,
+          decisions: chart.decisions, error: chart.decisionsError, showsDay: showsDay,
+          position: model.positions.first { $0.id == symbol })
+          .frame(width: ChartRail.width)
+          .frame(maxHeight: .infinity, alignment: .top)
+          .transition(.moving(from: .trailing, reduceMotion: reduceMotion))
+      }
+    }
+    .padding(Tokens.Space.l)
+    .animation(Tokens.Motion.standard, value: showDecisions)
   }
 
   /// Reads the page before the first candle when the zoomed window is within one screen of it,
@@ -445,12 +545,9 @@ struct ChartView: View {
   private var tools: some View {
     HStack(spacing: Tokens.Space.xs) {
       zoomButtons
-      decisionsToggle
-      // LIVE claims fresh bars: never while a read failed, the link to the bot is down, or the bot
-      // is stopped, silent or has no status, with or without a position open; nor before the first bar
-      // was read.
-      if model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
-        && !model.pricesStand && chart.newestBar != nil { livePill }
+      // The whole screen has its own side column and live mark.
+      if !full { decisionsToggle }
+      if !full && barsAreLive { livePill }
     }
     .fixedSize()
   }
@@ -788,6 +885,7 @@ private struct LoadingChart: View {
   let caption: LocalizedStringResource
   /// Study panes enabled (volume, MACD, RSI, stochastic, OBV, ATR).
   let studies: Int
+  @Environment(\.fullChart) private var fullChart
 
   /// The silhouette's candles and the price pane's grid lines across and down, as the board's.
   static let candles = 60
@@ -798,7 +896,7 @@ private struct LoadingChart: View {
 
   var body: some View {
     Skeleton(nil) {
-      PaneStack {
+      PaneStack(fills: fullChart?.wrappedValue == true) {
         SkeletonCandles(candles: Self.candles, rows: Self.rows, columns: Self.columns, axisWidth: Self.axis,
           showsTime: studies == 0, builds: true)
         ForEach(0..<studies, id: \.self) { index in

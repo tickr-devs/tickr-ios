@@ -1,6 +1,7 @@
 import SwiftUI
 import TickrDesign
 import TickrKit
+import TickrScreens
 
 /// The Chart tab: one symbol's candles on one recorded day, with the bot's indicator lines, its
 /// entry, exit and stop, and the day's trades: the day picked on Home (board PHomeHeader). Pick the
@@ -25,12 +26,9 @@ struct ChartTab: View {
   @State private var startsAtEdge = false
   /// The side column of the whole-screen chart is open; nil until the person chooses, and then
   /// the screen's length decides (`FullChartFit.opensSide`).
-  @AppStorage(ChartTab.sideKey) private var sideChoice: Bool?
+  @AppStorage(ChartKeys.fullSide) private var sideChoice: Bool?
   /// The screen now is long enough for the side column to open by itself (`FullChartFit.opensSide`).
   @State private var sideFits = false
-
-  /// Settings key of the side column's choice.
-  static let sideKey = "chart.full.side"
 
   /// An iPhone in landscape.
   private var compactHeight: Bool { verticalSizeClass == .compact }

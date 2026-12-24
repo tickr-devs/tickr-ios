@@ -96,6 +96,8 @@ struct CandleChart: View {
   /// Colours of the moving-average lines, in the order of `Studies.movingAveragePeriods`.
   static let movingAverageColors = [Palette.info, Palette.warning, Palette.highlight]
 
+  @Environment(\.fullChart) private var fullChart
+
   private var series: ChartSeries { plot.series }
   private var candles: [Candle] { plot.candles }
   /// The candles as the chosen type draws them (Heikin Ashi's own, else the candles), which also
@@ -113,7 +115,7 @@ struct CandleChart: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.s) {
-      PaneStack {
+      PaneStack(fills: fullChart?.wrappedValue == true) {
         // The legend in its own row above the plot, never over it: the marks' plates are kept
         // inside the plot, so a plate near the top ("ENTER · SKIPPED") can no longer sit on the
         // lines' values.
@@ -121,6 +123,7 @@ struct CandleChart: View {
           ChartLegend(plot: plot, lines: lines, pointer: pointer)
             .padding([.horizontal, .top], Tokens.Space.s)
           priceChart
+            .overlay(alignment: .bottomTrailing) { expandButton }
         }
         ForEach(studyPanes, id: \.self) { pane in
           studyChart(pane)
@@ -151,6 +154,20 @@ struct CandleChart: View {
       guard pointer.pinned else { return .ignored }
       pointer.unpin()
       return .handled
+    }
+  }
+
+  /// Opens the chart on the whole screen: a round button in the price pane's lower corner, clear
+  /// of the price scale and of the time axis, which is the price pane's while it has no study.
+  @ViewBuilder private var expandButton: some View {
+    if let fullChart, !fullChart.wrappedValue {
+      Button { fullChart.wrappedValue = true } label: {
+        Image(systemName: FullChartSymbols.expand)
+      }
+      .buttonStyle(.icon(compact: true))
+      .padding(.trailing, Self.axisLabelWidth + Tokens.Space.s)
+      .padding(.bottom, studyPanes.isEmpty ? Tokens.Chart.timeAxisHeight : Tokens.Space.xs)
+      .accessibilityLabel(Text(FullChartWords.open))
     }
   }
 

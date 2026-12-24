@@ -35,8 +35,8 @@ public extension View {
 
   /// `scrollEdgeHints()` for a scroll view whose position the screen also drives (a pane that
   /// goes back to the top when another tab is picked): the hints scroll through the same binding.
-  func scrollEdgeHints(position: Binding<ScrollPosition>) -> some View {
-    modifier(ScrollEdgeHints(external: position, pages: true))
+  func scrollEdgeHints(position: Binding<ScrollPosition>, strip: Bool = true) -> some View {
+    modifier(ScrollEdgeHints(external: position, pages: true, strip: strip))
   }
 
   /// `scrollEdgeHints()` with the chevron elsewhere on the iPhone and iPad. `strip` false: on the

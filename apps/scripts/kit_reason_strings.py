@@ -103,8 +103,8 @@ GROUPS = [
             ),
             (
                 "credentials_changing",
-                "The broker key is changing ({change})",
-                "La clave del bróker está cambiando ({change})",
+                "The broker key is changing",
+                "La clave del bróker está cambiando",
             ),
             (
                 "no_broker_key",
