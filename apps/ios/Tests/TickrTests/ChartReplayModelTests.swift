@@ -1,4 +1,3 @@
-import FactoryTesting
 import Foundation
 import Testing
 @testable import Tickr
