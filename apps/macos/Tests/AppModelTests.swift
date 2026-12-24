@@ -334,7 +334,7 @@ struct AppModelTests {
     }
     await model.refreshBrokerAccounts()
     #expect(model.brokerAccounts == nil, "a failed read never shows the older list as current")
-    #expect(model.brokerAccountsError != nil, "the card says the read failed")
+    #expect(model.brokerAccountsError != nil && model.showsBroker, "the card says the read failed")
     var notFound = try #require(try JSONSerialization.jsonObject(with:
       Data(contentsOf: fixturesDir.appendingPathComponent("error-v1.json"))) as? [String: Any])
     notFound["error"] = "not_found"
@@ -344,7 +344,7 @@ struct AppModelTests {
       $0.statuses[path] = Self.notFound
     }
     await model.refreshBrokerAccounts()
-    #expect(model.brokerAccounts == nil && model.brokerAccountsError == nil, "an older bot has no card at all")
+    #expect(model.brokerAccounts == nil && !model.showsBroker, "an older bot has no card and no row at all")
   }
 
   /// The broker-account read's path (docs/api.md) and the HTTP statuses of its refusals.

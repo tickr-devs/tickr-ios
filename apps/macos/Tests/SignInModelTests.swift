@@ -146,5 +146,10 @@ struct SignInModelTests {
   func endedSignIn() {
     let model = SignInModel(device: .iPad, ended: .revoked)
     #expect(model.problem == .ended(.revoked) && model.problem?.tone == .info)
+    #expect(model.problem.map { String(localized: $0.title(on: .iPad)) } == "Signed out on this iPad")
+    #expect(String(localized: SignInProblem.line(.revoked)) == String(localized: SignedOutText.line))
+    let expired = SignInModel(device: .iPad, ended: .expired).problem
+    #expect(expired.map { String(localized: $0.title(on: .iPad)) } == "Your session expired.")
+    #expect(String(localized: SignInProblem.line(.expired)) == "Sign in again.")
   }
 }
