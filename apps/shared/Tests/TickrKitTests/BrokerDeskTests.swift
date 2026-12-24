@@ -9,8 +9,10 @@ private final class BrokerRoute: APITransport {
   let failure: (any Error)?
   let before: @Sendable () async -> Void
 
-  init(_ status: Int = 200, body: Data = Data(), failure: (any Error)? = nil,
-    before: @escaping @Sendable () async -> Void = {}) {
+  init(
+    _ status: Int = 200, body: Data = Data(), failure: (any Error)? = nil,
+    before: @escaping @Sendable () async -> Void = {}
+  ) {
     self.status = status
     self.body = body
     self.failure = failure
