@@ -100,7 +100,9 @@ struct TradesView: View {
         .padding(.vertical, beside ? Self.verticalPadding : 0)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnHeights[part] = $0 }
     }
-    .scrollEdgeHints()
+    // A still area has no strip for the chevron: the strip takes height, and in an area exactly as
+    // tall as its content that alone leaves more below, so it would never go again.
+    .scrollEdgeHints(strip: beside)
     .scrollDisabled(!beside)
     .frame(height: beside ? screenSize.height : columnHeights[part] ?? 0)
   }
@@ -304,7 +306,7 @@ private struct DayStatsRow: View {
 
   private var result: some View {
     Stat(L10n.Trades.resultGross) {
-      MoneyText(value: model.shownResult, font: Tokens.Typography.figure)
+      if model.dayKnown { MoneyText(value: model.shownResult, font: Tokens.Typography.figure) } else { unknown }
     }
   }
 
@@ -312,14 +314,25 @@ private struct DayStatsRow: View {
     // As the board: the count, and its wins and losses beside it in a smaller, quieter type.
     Stat(L10n.Trades.trades) {
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        Text(verbatim: String(model.shownTradeCount))
-          .font(Tokens.Typography.figure)
-          .foregroundStyle(Palette.textPrimary)
-        Text(L10n.Trades.winsLosses(model.shownWins, model.shownLosses))
-          .font(Tokens.Typography.calloutMono.weight(.semibold))
-          .foregroundStyle(Palette.textTertiary)
+        if model.dayKnown {
+          Text(verbatim: String(model.shownTradeCount))
+            .font(Tokens.Typography.figure)
+            .foregroundStyle(Palette.textPrimary)
+          Text(L10n.Trades.winsLosses(model.shownWins, model.shownLosses))
+            .font(Tokens.Typography.calloutMono.weight(.semibold))
+            .foregroundStyle(Palette.textTertiary)
+        } else {
+          unknown
+        }
       }
     }
+  }
+
+  /// A figure of the live day while there is no status to take it from.
+  private var unknown: some View {
+    Text(verbatim: Format.missing)
+      .font(Tokens.Typography.figure)
+      .foregroundStyle(Palette.textQuaternary)
   }
 
   private var average: some View {

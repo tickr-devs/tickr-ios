@@ -135,12 +135,11 @@ public final class AppModel {
   /// address carry the access token `BotSession` keeps (never in the demo day).
   public private(set) var signedIn: Bool
   /// Proves the owner is the one pressing before a command is sent, `nil` for starting the bot,
-  /// with the command's title as the reason; false refuses the command and sends nothing. The
-  /// iPad asks Face ID or the passcode for every command but pausing; the Mac asks Touch ID or
-  /// the password only where `needsOwner` says so (`MacOwner`).
+  /// with the command's title as the reason; false refuses the command and sends nothing. It asks
+  /// only where `needsOwner` says so (`protect`).
   @ObservationIgnored public var ownerCheck: (@MainActor (OperatorCommand?, String) async -> Bool)?
-  /// The check the Mac asks after a card's hold where `needsOwner` says so ("Touch ID"), named on
-  /// the card; nil where the cards name none (the iPad).
+  /// The check asked after a card's hold where `needsOwner` says so ("Touch ID"), named on the
+  /// card; nil until one is set.
   @ObservationIgnored public var ownerName: String?
   /// The bot's own endpoint while the tour shows the demo day (`TourWatch`); nil when the
   /// "Demo day" switch is on, and the app shows no bot.
@@ -401,6 +400,10 @@ public final class AppModel {
   // MARK: derived
 
   public var status: StatusV1? { response?.status }
+  /// The status while it still stands: the last read came through and the bot wrote it lately.
+  /// What says that something is allowed or in order now reads this one, never a silent bot's
+  /// last status.
+  var standingStatus: StatusV1? { response?.stale == false && fetchError == nil ? status : nil }
   public var headline: Headline {
     Headline.make(response: response, readFailed: readFailure != nil, run: botRun, now: botNow)
   }
@@ -411,7 +414,7 @@ public final class AppModel {
   /// schedule is unknown or the last status holds a position or an entry order.
   public var botRun: BotRun? {
     let staleSeconds = settings.map { NSDecimalNumber(decimal: $0.statusStaleSeconds.value).doubleValue }
-    return BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: botNow)
+    return BotRun.make(response: response, staleSeconds: staleSeconds, now: botNow)
   }
   /// The facts beside the live headline (mockup v108): the gate of the status, and the countdown
   /// to the next start or end of the bot's trading day from /jobs, on the bot's clock.
@@ -464,7 +467,7 @@ public final class AppModel {
   public var shownDay: WireDate { selectedDay ?? today }
 
   /// The live day, with a status the app can trust (read without error and not stale).
-  public var isCurrent: Bool { isLive && status != nil && response?.stale == false && fetchError == nil }
+  public var isCurrent: Bool { isLive && standingStatus != nil }
 
   /// Today's trading as the Trades calendar's today tile marks it: a change (a trade closed, a
   /// position opened or closed) is one pulse of the tile; nil without a status.
@@ -550,6 +553,10 @@ public final class AppModel {
   public var dayPending: Bool { shownDayState == .loading }
   /// The same for the picked day's flow.
   public var flowPending: Bool { !isLive && flow == nil && flowError == nil }
+
+  /// The shown day's trades and positions are known: on the live day only from a status. Without
+  /// one the counts, results and slots are unknown, never zero.
+  var dayKnown: Bool { !isLive || status != nil }
 
   public var shownResult: Decimal {
     if isLive { return status?.resultTodayUsd.value ?? 0 }
