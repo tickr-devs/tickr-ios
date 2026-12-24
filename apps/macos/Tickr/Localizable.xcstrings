@@ -4247,6 +4247,23 @@
         }
       }
     },
+    "common.entriesBlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "entradas bloqueadas"
+          }
+        }
+      }
+    },
     "common.entriesPaused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4995,23 +5012,6 @@
         }
       }
     },
-    "flow.bars" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bars"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Velas"
-          }
-        }
-      }
-    },
     "flow.blocked" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5025,23 +5025,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bloqueado"
-          }
-        }
-      }
-    },
-    "flow.brokerStop" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Broker stop"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop en el bróker"
           }
         }
       }
@@ -5255,23 +5238,6 @@
         }
       }
     },
-    "flow.order" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Order"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orden"
-          }
-        }
-      }
-    },
     "flow.quietTag" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5289,40 +5255,6 @@
         }
       }
     },
-    "flow.quote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quote"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cotización"
-          }
-        }
-      }
-    },
-    "flow.reconcile" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconcile"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conciliar"
-          }
-        }
-      }
-    },
     "flow.recorded" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5336,23 +5268,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "registrado"
-          }
-        }
-      }
-    },
-    "flow.screeners" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Screeners"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtros"
           }
         }
       }
@@ -5380,13 +5295,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Live flow · screeners → strategy → risk → order → broker stop"
+            "value" : "Live flow · found → model → risk → bought → protected"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flujo en vivo · filtros → estrategia → riesgo → orden → stop del bróker"
+            "value" : "Flujo en vivo · halladas → modelo → riesgo → compradas → protegidas"
           }
         }
       }
@@ -5397,30 +5312,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flow · screeners → strategy → risk → order → broker stop"
+            "value" : "Flow · found → model → risk → bought → protected"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flujo · filtros → estrategia → riesgo → orden → stop del bróker"
-          }
-        }
-      }
-    },
-    "flow.universe" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Universe"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Universo"
+            "value" : "Flujo · halladas → modelo → riesgo → compradas → protegidas"
           }
         }
       }
@@ -6094,7 +5992,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "en"
+            "value" : "faltan"
           }
         }
       }
@@ -8902,13 +8800,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close all"
+            "value" : "Bot sells everything"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar todo"
+            "value" : "El bot vende todo"
           }
         }
       }
@@ -9869,13 +9767,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "net day result"
+            "value" : "day result"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "resultado neto del día"
+            "value" : "resultado del día"
           }
         }
       }
@@ -10029,6 +9927,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "desactualizado (%@)"
+          }
+        }
+      }
+    },
+    "root.stateBlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · entradas bloqueadas"
           }
         }
       }
@@ -10628,7 +10543,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No válido"
+            "value" : "No válida"
           }
         }
       }
@@ -10696,7 +10611,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Válido"
+            "value" : "Válida"
           }
         }
       }
@@ -10820,6 +10735,23 @@
         }
       }
     },
+    "settings.entriesBlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bloqueadas"
+          }
+        }
+      }
+    },
     "settings.entriesOff" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10928,13 +10860,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close all positions"
+            "value" : "Bot sells everything"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar todas las posiciones"
+            "value" : "El bot vende todo"
           }
         }
       }
@@ -11659,6 +11591,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Días registrados"
+          }
+        }
+      }
+    },
+    "settings.rightNow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora mismo"
           }
         }
       }
@@ -15511,6 +15460,23 @@
         }
       }
     },
+    "trades.openLineNoPrice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ @ %2$@ · %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ @ %2$@ · %3$@"
+          }
+        }
+      }
+    },
     "trades.openPosition" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15891,13 +15857,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Result"
+            "value" : "Closed trades"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resultado"
+            "value" : "Operaciones cerradas"
           }
         }
       }

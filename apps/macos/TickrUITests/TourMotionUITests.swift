@@ -21,7 +21,7 @@ final class TourMotionUITests: XCTestCase {
   static let showTour = "Show the Tour"
   static let next = "Next"
   static let chartTip = "Entries, exits and the stop on the price"
-  static let settingsTip = "Live, broker key and limits"
+  static let settingsTip = "Paper or live trading"
   /// The tip shown before tip 9, counted from the first: Next is pressed this many times.
   static let stepsToChart = 8
   /// How long an element may take to appear, and how long each tip is given to settle, in seconds.

@@ -74,6 +74,10 @@ final class AppModel {
   private(set) var brokerAccounts: BrokerAccountsV1?
   /// Why the accounts could not be read, if they could not.
   private(set) var brokerAccountsError: String?
+  /// The checks before live trading (GET /readiness), read while Settings is on screen.
+  private(set) var readiness: ReadinessV1?
+  /// Why the checks could not be read, if they could not.
+  private(set) var readinessError: String?
   /// What runs on its own on the Mac (GET /jobs), read while Settings is on screen.
   private(set) var jobs: JobsV1?
   /// Why the jobs could not be read, if they could not.
@@ -372,6 +376,8 @@ final class AppModel {
     accountError = nil
     brokerAccounts = nil
     brokerAccountsError = nil
+    readiness = nil
+    readinessError = nil
     jobs = nil
     jobsError = nil
     jobsReadDay = nil
@@ -594,6 +600,35 @@ final class AppModel {
       let seconds = response.map { NSDecimalNumber(decimal: $0.pollSeconds.value).doubleValue }
         ?? Self.initialPollSeconds
       try? await Task.sleep(for: .seconds(max(seconds, Self.minimumPollSeconds)))
+    }
+  }
+
+  /// Reads the checks before live trading; a failed read clears them, so an old "ready" never
+  /// reads as current.
+  func refreshReadiness() async {
+    guard let url = connection.url else { return }
+    do {
+      let read = try await Container.shared.apiClient(connection.endpoint(for: url)).readiness()
+      guard connection.url == url else { return }
+      readiness = read
+      readinessError = nil
+    } catch is CancellationError {
+      return
+    } catch {
+      // A bot without the route (an older bot, the demo day) has no checks to show.
+      if connection.url == url {
+        readiness = nil
+        readinessError = ReadinessCard.notServed(error) ? nil : Self.describe(error) ?? readinessError
+      }
+    }
+  }
+
+  /// Reads the checks before live trading until cancelled, while Settings shows them: an answer is
+  /// about today, so one read when Settings opened would soon be an old one.
+  func followReadiness() async {
+    while !Task.isCancelled {
+      await refreshReadiness()
+      try? await Task.sleep(for: .seconds(ReadinessCard.readSeconds))
     }
   }
 
@@ -1120,7 +1155,7 @@ final class AppModel {
   private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) {
     for trade in PositionCloseV1.finished(previous: previous, fresh: fresh) {
       notice = Notice(CloseStepText.soldNotice(trade.symbol, Money.price(trade.exitPrice.value),
-        Money.signedUSD(trade.resultGrossUsd.value)), tone: .success)
+        Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive), tone: .success)
     }
   }
 

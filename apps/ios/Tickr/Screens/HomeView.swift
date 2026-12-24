@@ -99,7 +99,7 @@ struct HomeView: View {
       guard let url = model.connection.url else { return }
       await dayModel.load(url)
     }
-    .task(id: followKey) {
+    .task(id: PriceFollowKey(model)) {
       guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
       await prices.follow(url)
     }
@@ -301,24 +301,10 @@ extension HomeView {
     return L10n.Home.dayResult(Money.signedUSD(result), stats.wins, stats.losses)
   }
 
-  /// Changes when the address, the session or the open positions change, restarting the reads.
-  fileprivate var followKey: FollowKey {
-    FollowKey(url: model.connection.url, day: model.status.map { WireDate(newYorkDateOf: $0.writtenAt.date) },
-      positions: model.status?.positions.map(\.symbol) ?? [])
-  }
-
   /// The recorded days are listed again for another bot and when a new day begins.
   fileprivate struct DaysKey: Hashable {
     let url: URL?
     let today: WireDate
-  }
-
-  fileprivate struct FollowKey: Hashable {
-    let url: URL?
-    let day: WireDate?
-    /// The open positions' symbols: a position opening or closing restarts the reads, a status
-    /// that only updates a position (its stop, its entry) does not, or a slow read never finished.
-    let positions: [String]
   }
 }
 
@@ -450,14 +436,12 @@ enum EntriesGlyph {
 
 /// The headline on its own row, and under it the ring with the day's result; in landscape, where
 /// the board has no room for the ring, the result as a figure over the facts.
-private struct Summary: View {
+struct Summary: View {
   /// Side of the result ring and the width of its track and arc, in points (board PTodayRing).
   static let ringSide: CGFloat = 170
   static let ringLine: CGFloat = 10
   /// Clear share of the circumference between the ring's closed and open parts (board PTodayRing).
   static let partGap = 0.012
-  /// Width of the ring's figures as a share of its side: the square inside the circle.
-  static let innerShare: CGFloat = 0.7
 
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -624,7 +608,7 @@ private struct Summary: View {
       }
       .font(font)
       .foregroundStyle(Palette.result(parts.total))
-      // One line at its full size; the ring (or the column) grows around it.
+      // One line, whole; the ring picks a font it fits at (`RingFigure`).
       .fixedSize()
     } else {
       Text(verbatim: Format.missing)
@@ -654,10 +638,10 @@ private struct Summary: View {
       halo: Tone.result(parts?.total ?? 0).fill, lineWidth: Self.ringLine, gap: Self.partGap) {
       VStack(spacing: Tokens.Space.xxs) {
         CardLabel(past == nil ? L10n.Home.today : L10n.Home.day)
-        figure(parts: parts, font: Tokens.Typography.ringFigure)
+        RingFigure(parts.map { Money.signedUSD($0.total) } ?? Format.missing) { figure(parts: parts, font: $0) }
       }
       // Inside the ring's opening at every text size.
-      .frame(minWidth: 0, maxWidth: ringSide * Self.innerShare)
+      .frame(minWidth: 0, maxWidth: RingFigureLimit.width(side: ringSide, line: Self.ringLine))
       .padding(Tokens.Space.l)
     }
     // Beside the facts the ring keeps its scaled side, growing only when its figures need more;
