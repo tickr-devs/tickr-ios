@@ -32,8 +32,10 @@ public struct FunnelCounts: Sendable {
     return count > 0 ? count : nil
   }
 
-  /// The symbols `dropped` counts, each with why where it was recorded.
+  /// The symbols `dropped` counts, each with why where it was recorded; none at a stage without a
+  /// note.
   public func leftOut(_ stage: SymbolStage) -> [(symbol: String, why: String?)] {
+    guard Self.noted.contains(stage) else { return [] }
     guard let symbols else {
       return marks.filter { $0.refused && $0.stage.rawValue == stage.rawValue }.map { ($0.id, $0.note) }
     }
@@ -47,6 +49,10 @@ public struct FunnelCounts: Sendable {
     let count = (symbols?.rows ?? []).filter { $0.furthest == stage && !SymbolsBoard.dropped($0, stage) }.count
     return count > 0 ? count : nil
   }
+
+  /// The stages with a note beside their count. The screeners list every symbol, and the stops have a
+  /// line of their own (`FunnelStops`), so neither names a dropped one.
+  static let noted: Set<SymbolStage> = explained.union([.universe])
 
   /// The stages whose figures lead to the next one's count. The first two count as GET /flow does,
   /// and nothing follows the stop.

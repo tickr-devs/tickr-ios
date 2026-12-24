@@ -83,6 +83,16 @@ struct FunnelCountsTests {
     #expect(try #require(counts.count(.risk)) - 1 == counts.count(.order))
   }
 
+  @Test("A symbol dropped at the stop: the stage has no note, so it names no symbols either", arguments: [
+    SymbolStage.stop, .screeners,
+  ])
+  func withoutNote(stage: SymbolStage) throws {
+    let read = try symbols([.init(furthest: stage.rawValue, state: "dropped", count: 1)])
+    #expect(read.rows.contains { SymbolsBoard.dropped($0, stage) })
+    let counts = FunnelCounts(flow: nil, symbols: read)
+    #expect(counts.note(stage) == nil && counts.leftOut(stage).isEmpty)
+  }
+
   @Test("Until the symbols are read the live flow's left-out ones are counted, the same ones named")
   func marksStandIn() throws {
     let marks = [
