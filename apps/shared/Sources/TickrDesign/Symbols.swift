@@ -20,6 +20,11 @@ public enum Symbols {
   public static let passed = "checkmark.circle.fill"
   /// A check that failed: an invalid configuration, a refused command.
   public static let failed = "xmark.circle.fill"
+  /// On a button's tile: the command was carried out, the last press was not, the device asks the
+  /// owner first.
+  public static let done = "checkmark"
+  public static let refused = "exclamationmark"
+  public static let ownerAsked = "lock.fill"
   /// A clean day: the journal, the broker and the bot's records agree (the clean-day `Badge`).
   public static let cleanDay = "checkmark.seal.fill"
   /// A day that was not clean and needs a look (the clean-day `Badge`).

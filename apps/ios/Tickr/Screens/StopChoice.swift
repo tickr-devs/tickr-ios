@@ -13,8 +13,11 @@ extension AppModel {
   /// Why the followed close-and-stop was refused, once the bot recorded it so.
   var stopRefusal: String? { stopWatch.refusal(status) }
 
-  /// The bot stopped with positions open: Home's card in place of the position rows.
-  var stoppedPositions: StoppedPositions? { StoppedPositions.make(status) }
+  /// Nobody watches the open positions: Home's card in place of the position rows. While the link is
+  /// down only a stop the bot itself reported counts.
+  var stoppedPositions: StoppedPositions? {
+    readFailure == nil ? StoppedPositions.make(unattended: response) : StoppedPositions.make(status)
+  }
 }
 
 /// The sheet's question once Stop the bot was held with positions open: what happens to them,
@@ -34,7 +37,7 @@ struct StopChoicePane: View {
     let list = symbols.formatted(.list(type: .and))
     VStack(spacing: Tokens.Space.m) {
       // Once an answer is on its way nothing is left to choose: its name stands there instead.
-      Text(sent.map { $0 == .stopBotMode(.leaveOpen) ? StopText.leaveOpen : StopText.closeAndStop }
+      Text(sent.map { $0 == .stopBotMode(.leaveOpen) ? StopText.leaveOpen(symbols.count) : StopText.closeAndStop }
         ?? StopText.chooseTitle(symbols.count))
         .font(Tokens.Typography.headline)
         .foregroundStyle(Palette.textPrimary)
@@ -45,7 +48,7 @@ struct StopChoicePane: View {
         detail: StopText.closeAndStopDetail(list), symbol: Self.closeSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.closeAllSeconds))
         .accessibilityIdentifier(AccessibilityID.stopCloseAndStop)
-      answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen, done: CommandCardText.stopDone,
+      answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen(symbols.count), done: CommandCardText.stopDone,
         detail: StopText.leaveOpenDetail(symbols.count), symbol: Self.leaveSymbol, tone: .warning, press: .tap)
         .accessibilityIdentifier(AccessibilityID.stopLeaveOpen)
       Button(role: .cancel, action: cancel) {
@@ -77,7 +80,7 @@ struct StopChoicePane: View {
         busyLine: Text(model.desk.line(sent)),
         afterHold: command == .stopBotMode(.leaveOpen) ? .takesShortTap : .waitsAtTheFinger) { send(command) }
         // The other answer rests once one is on its way.
-        .disabled(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready))
+        .commandOff(phase == .ready && (!model.canCommand || model.stopCard.phase != .ready), model.commandRest)
     }
   }
 }
@@ -136,7 +139,7 @@ struct StartBotCard: View {
           }
         }
       }
-      .disabled(card.phase == .ready && !model.canStartBot)
+      .commandOff(card.phase == .ready && !model.canStartBot, model.fetchError == nil ? nil : .noLink)
     }
   }
 }

@@ -139,6 +139,9 @@ public struct RefusalCause: Hashable, Sendable {
     }
   }
 
+  /// The rule's title is the whole cause (the operator's own pause): no detail under it.
+  public var titleSaysAll: Bool { known == .entryStop }
+
   /// The detail in the person's language, nil when there is no sentence for it or a value is
   /// missing.
   public var phrase: String? { ApiText.refusalDetail(code: code, params: params) }

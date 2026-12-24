@@ -3,7 +3,7 @@ import SwiftUI
 import TickrKit
 
 /// What the action cards show of the commands sent from this app: on its way (`CommandFollow`),
-/// done for a moment once the bot said so, or not carried out, with the cause under the card until
+/// done for a moment once the bot said so, or not carried out, with the cause in the card until
 /// the next press. One per app run (`Container.commandDesk`): on iPad both layouts' models feed and
 /// show the same one.
 @MainActor
@@ -16,16 +16,21 @@ public final class CommandDesk {
   public var asking: CommandPress?
   /// Why a press was not carried out, in the person's language, by press.
   private var notes: [CommandPress: String] = [:]
-  /// The note the last press took away: its room stays under the card until that press ended, so
+  /// The note the last press took away: its room stays in the card until that press ended, so
   /// the card below does not move up under the finger.
   private var room: (press: CommandPress, text: String)?
   /// A close ended without a sale: the screen settles, and Close all rests meanwhile.
   private var closeEnded = false
   @ObservationIgnored private var settle: Task<Void, Never>?
-  /// How many views on screen show each press's card: what they tell needs no notice.
+  /// How many views show each press's card where a person can see it: what they tell needs no notice.
   @ObservationIgnored private var shown: [CommandPress: Int] = [:]
   /// Commands whose outcome their card tells, by id.
   @ObservationIgnored private var told: Set<String> = []
+  /// Commands sent from this app whose outcome no status told yet, by id. Here, not in a model:
+  /// a Duo folded or an iPad window resized meanwhile reads on with the other layout's model.
+  @ObservationIgnored private var awaited: [String: (command: OperatorCommand, title: String)] = [:]
+  /// The bot these commands went to (`use(_:)`); nil until the first read.
+  @ObservationIgnored private var server: URL?
   @ObservationIgnored private var doneClear: Task<Void, Never>?
 
   nonisolated public init() {}
@@ -108,6 +113,17 @@ public final class CommandDesk {
     }
   }
 
+  /// Why Close all rests; nil for the moment the screen settles after a close that sold nothing.
+  public func closeAllRest(sending: OperatorCommand?, _ response: StatusResponseV1?) -> CommandRest? {
+    if let justSold { return .waits(justSold) }
+    guard !closeEnded, let positions = response?.status?.positions else { return nil }
+    let closing = positions.first { position in
+      let close = OperatorCommand.flattenSymbol(position.symbol)
+      return sending == close || follow.step(.command(close)) != nil
+    }
+    return closing.map { .waits($0.symbol) } ?? .closing
+  }
+
   /// The position whose close shows done.
   private var justSold: String? {
     guard case .command(.flattenSymbol(let symbol)) = done else { return nil }
@@ -169,7 +185,7 @@ public final class CommandDesk {
   /// Whether a start is still followed: the System card then says what its checks found.
   public var followsStart: Bool { follow.followsStart }
 
-  /// Whether the card of `press` is on screen.
+  /// Whether the card of `press` is in view (`FollowedCard`).
   public func shows(_ press: CommandPress) -> Bool { shown[press, default: 0] > 0 }
 
   /// Whether the close card of any position is on screen.
@@ -201,7 +217,7 @@ public final class CommandDesk {
     if room?.press == press { room = nil }
   }
 
-  /// The words whose room is kept under the card of `press` (`room`).
+  /// The words whose room is kept in the card of `press` (`room`).
   func keptNote(_ press: CommandPress) -> String? { room?.press == press ? room?.text : nil }
 
   /// The API queued `command`; `maxAge` is the bot's command age limit (`CommandFollow.queued`).
@@ -258,9 +274,38 @@ public final class CommandDesk {
 
   public func read(_ system: SystemV1) { take(follow.read(system)) }
 
-  /// The app switched to another bot.
-  public func forget() {
+  /// `command`, queued as `id` and sent as `title`, waits for its outcome (`outcomes(in:sold:)`).
+  public func awaits(_ id: String, _ command: OperatorCommand, title: String) { awaited[id] = (command, title) }
+
+  /// The outcomes in `status` that a notice has to say, each once, whichever model reads them first.
+  /// A card on screen says its own, and a stop's record only says that the bot took it. A close's
+  /// record says no more: it is done once its position is gone, unless a sale's own notice said so
+  /// with this status (`sold`: the symbols of those notices).
+  public func outcomes(in status: StatusV1?, sold: Set<String> = []) -> [(title: String, record: CommandRecord)] {
+    guard let status else { return [] }
+    return status.recentCommands.compactMap { record in
+      let id = record.commandId
+      guard let sent = awaited[id] else { return nil }
+      let refused = record.outcome == .refused
+      if !refused, sent.command.sells, follow.press(id) != nil { return nil }
+      awaited[id] = nil
+      guard !tells(id), refused || record.kind != .stopBot else { return nil }
+      if !refused, sent.command.sells, sent.command.isSaid(bySalesOf: sold) || sent.command.leavesOpen(status) { return nil }
+      return (sent.title, record)
+    }
+  }
+
+  /// A model reads the bot at `server`. Another one forgets what was sent to the bot before; the
+  /// same one keeps it, so the other layout's model that joins goes on with it (`CommandKeyStore.use`).
+  public func use(_ server: URL?) {
+    guard server != self.server else { return }
+    self.server = server
+    forget()
+  }
+
+  private func forget() {
     follow.forget()
+    awaited = [:]
     notes = [:]
     room = nil
     told = []
@@ -333,68 +378,5 @@ extension Container {
   @MainActor
   public var commandDesk: Factory<CommandDesk> {
     self { CommandDesk() }.cached
-  }
-}
-
-/// A command's action card with, under it, why its last press was not carried out.
-public struct FollowedCard<Card: View>: View {
-  @State private var desk = Container.shared.commandDesk()
-  let press: CommandPress
-  let card: Card
-
-  public init(_ press: CommandPress, @ViewBuilder card: () -> Card) {
-    self.press = press
-    self.card = card()
-  }
-
-  public var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-      card
-      if let note = desk.note(press) {
-        CommandNote(note).transition(.opacity)
-      } else if let kept = desk.keptNote(press) {
-        CommandNote(kept).hidden()
-      }
-    }
-    .animation(Tokens.Motion.standard, value: desk.note(press))
-    .onChange(of: desk.note(press)) { _, note in
-      if let note { AccessibilityNotification.Announcement(note).post() }
-    }
-    .onAppear { desk.appeared(press) }
-    .onDisappear { desk.disappeared(press) }
-    // One view can turn to another press (Pause to Resume) without leaving the screen.
-    .onChange(of: press) { old, new in
-      desk.disappeared(old)
-      desk.appeared(new)
-    }
-  }
-}
-
-/// Why a command was not carried out, under the cards.
-private struct CommandNote: View {
-  let text: String
-
-  init(_ text: String) { self.text = text }
-
-  var body: some View {
-    Text(verbatim: text)
-      .font(Tokens.Typography.footnote)
-      .foregroundStyle(Palette.lossText)
-      .fixedSize(horizontal: false, vertical: true)
-  }
-}
-
-/// Why the bot's commands whose cards a place does not show now were not carried out
-/// (`CommandDesk.notes(besides:)`); nothing while there is nothing to say. It stands under the
-/// cards of every place that chooses which of them to show.
-public struct LeftNotes: View {
-  @State private var desk = Container.shared.commandDesk()
-  let shown: [CommandPress]
-
-  /// `shown`: the presses of the cards the place shows now.
-  public init(besides shown: [CommandPress]) { self.shown = shown }
-
-  public var body: some View {
-    ForEach(desk.notes(besides: shown), id: \.self) { CommandNote($0) }
   }
 }
