@@ -125,7 +125,8 @@ public enum ButtonText {
   public static var confirmHint: LocalizedStringResource { L10n.buttonConfirmHint }
   /// The confirmation's way out.
   public static var cancel: LocalizedStringResource { L10n.buttonCancel }
-  /// The notice after a hold held to its end that sent nothing (`HoldRefusal`).
+  /// The notice after a hold held to its end that sent nothing, or a press a small card did not
+  /// count (`HoldRefusal`).
   public static func refused(_ cause: HoldRefusal.Cause) -> LocalizedStringResource {
     switch cause {
     case .switched: L10n.buttonRefusedSwitched

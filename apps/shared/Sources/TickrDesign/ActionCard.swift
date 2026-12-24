@@ -121,9 +121,15 @@ public struct ActionCard: View {
   /// Says why a press did not count (nil: no longer), in the line under the button or in the group's
   /// one line. A small card has no line: the window's notice says it.
   private func miss(_ press: MissedPress?) {
-    if content.compact != nil {
-      if let press { Container.shared.holdRefusals().report(.missed(press.reason)) }
-    } else if let sharedMiss { sharedMiss.wrappedValue = press } else { missed = press }
+    if Self.noticeSays(press, content) { return }
+    if let sharedMiss { sharedMiss.wrappedValue = press } else { missed = press }
+  }
+
+  /// Gives a small card's missed press to the window's notice; false for a full card, whose line says it.
+  static func noticeSays(_ press: MissedPress?, _ content: ActionCardContent) -> Bool {
+    guard content.compact != nil else { return false }
+    if let press { Container.shared.holdRefusals().report(.missed(press.reason)) }
+    return true
   }
 
   /// The reasons a press on this button can be missed for.

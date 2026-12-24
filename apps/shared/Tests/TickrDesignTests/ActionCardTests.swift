@@ -1,3 +1,4 @@
+import FactoryTesting
 import SwiftUI
 import Testing
 @testable import TickrDesign
@@ -133,14 +134,6 @@ import TickrKit
     #expect(String(localized: ButtonText.refused(.switched)) != String(localized: ButtonText.refused(.unwired)))
   }
 
-  /// The small card has no line for it, so the window's notice takes the words a full card says there.
-  @Test("A small card's missed press is said in the same words as a full one's", arguments: [
-    PressMiss.movedTap, .movedHold, .long,
-  ])
-  func missedOnSmallCard(_ reason: PressMiss) {
-    #expect(String(localized: ButtonText.refused(.missed(reason))) == String(localized: ButtonText.missed(reason)))
-  }
-
   /// The notice shows the latest refusal; an older one's time running out leaves a newer one.
   @Test("The refusal notice keeps the newest refusal")
   func refusalsKeepTheNewest() {
@@ -161,5 +154,30 @@ import TickrKit
     #expect(Tokens.Hold.closeSeconds < Tokens.Hold.closeAllSeconds)
     #expect(Tokens.Hold.closeAllSeconds == Tokens.Hold.liveOnSeconds)
     #expect(Tokens.Hold.rollbackSeconds < Tokens.Hold.startSeconds)
+  }
+}
+
+/// Where a card says that a press did not count.
+@MainActor
+@Suite(.container) struct MissedPressPlaceTests {
+  private func content(compact: Text?) -> ActionCardContent {
+    let words = Text(ButtonText.waiting)
+    return ActionCard(words, done: words, consequence: words, symbol: Symbols.failure, tone: .loss,
+      press: .hold(seconds: Tokens.Hold.closeAllSeconds), compact: compact) {}.content
+  }
+
+  @Test("A small card, which has no line, says it in the window's notice")
+  func smallCard() {
+    let refusals = Container.shared.holdRefusals()
+    let small = content(compact: Text(ButtonText.cancel))
+    #expect(ActionCard.noticeSays(nil, small) && refusals.shown == nil, "nothing to say yet")
+    #expect(ActionCard.noticeSays(MissedPress(HoldPlace(), held: true), small))
+    #expect(refusals.shown?.cause == .missed(.movedHold))
+  }
+
+  @Test("A full card says it in its own line, never in the notice")
+  func fullCard() {
+    #expect(!ActionCard.noticeSays(MissedPress(HoldPlace(), held: true), content(compact: nil)))
+    #expect(Container.shared.holdRefusals().shown == nil)
   }
 }
