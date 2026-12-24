@@ -52,12 +52,13 @@ struct RuleSpan: Hashable, Sendable {
   enum Unit {
     case percent, seconds, dollars
 
-    /// "2%", "5 s", "$1,000"; an amount that is not a number as sent.
-    func text(_ value: String) -> String {
-      switch self {
+    /// "2%", "5 s", "$1,000"; nil for what is not a number.
+    func text(_ value: String) -> String? {
+      guard ReasonParam.number(value) != nil else { return nil }
+      return switch self {
       case .percent: String(localized: L10n.refusedRulePercent(value))
       case .seconds: String(localized: L10n.refusedRuleSeconds(value))
-      case .dollars: ReasonParam.amount(value) ?? value
+      case .dollars: ReasonParam.amount(value)
       }
     }
   }

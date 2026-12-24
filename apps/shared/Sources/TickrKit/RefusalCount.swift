@@ -38,16 +38,15 @@ public struct RefusalCount: Hashable, Sendable, Identifiable {
   /// The rule's value over all it refused: the limit with the farthest value past it ("Limit 2%, up
   /// to 3.1%", with "today" for the running day), or the latest refusal's sentence where it is the
   /// same for any symbol ("20 open, limit 20"). Nil for a rule without a value, and when the bot
-  /// did not send it.
+  /// did not send it or its limit as a number.
   public func value(today: Bool) -> String? {
     guard let cause, let code = cause.known else { return nil }
     guard let span = code.span else { return code.saysTheSameOfAnySymbol ? cause.phrase : nil }
     let measured = signals.compactMap { $0.refusal?.params[span.value.rawValue] }
-      .compactMap { text in Decimal(string: text).map { (text, $0) } }
-    guard let limit = cause.params[span.limit.rawValue], let worst = measured.max(by: { $0.1 < $1.1 })?.0 else {
-      return nil
-    }
-    return String(localized: L10n.refusedRuleSpan(span, limit: span.unit.text(limit), worst: span.unit.text(worst), today: today))
+      .compactMap { text in ReasonParam.number(text).map { (text, $0) } }
+    guard let limit = cause.params[span.limit.rawValue].flatMap(span.unit.text),
+      let worst = measured.max(by: { $0.1 < $1.1 }).flatMap({ span.unit.text($0.0) }) else { return nil }
+    return String(localized: L10n.refusedRuleSpan(span, limit: limit, worst: worst, today: today))
   }
 }
 

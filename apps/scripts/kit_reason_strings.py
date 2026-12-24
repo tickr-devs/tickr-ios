@@ -657,18 +657,18 @@ GROUPS = [
             ),
             (
                 "DAILY_CEILING",
-                "Realized {realized} + reserved {reserved} + this trade {new} = {total} USD, "
-                "over the daily limit of {ceiling} USD",
-                "Realizado {realized} + reservado {reserved} + esta operación {new} = {total} "
-                "USD, por encima del límite diario de {ceiling} USD",
+                "Realized ${realized} + reserved ${reserved} + this trade ${new} = ${total}, "
+                "over the daily limit of ${ceiling}",
+                "Realizado ${realized} + reservado ${reserved} + esta operación ${new} = ${total}, "
+                "por encima del límite diario de ${ceiling}",
                 "total",
             ),
             (
                 "WEEKLY_CEILING",
-                "This week {realized} + reserved {reserved} + this trade {new} = {total} USD, "
-                "over the weekly limit of {ceiling} USD",
-                "Esta semana {realized} + reservado {reserved} + esta operación {new} = {total} "
-                "USD, por encima del límite semanal de {ceiling} USD",
+                "This week ${realized} + reserved ${reserved} + this trade ${new} = ${total}, "
+                "over the weekly limit of ${ceiling}",
+                "Esta semana ${realized} + reservado ${reserved} + esta operación ${new} = ${total}, "
+                "por encima del límite semanal de ${ceiling}",
             ),
             (
                 "EQUITY_UNKNOWN",
@@ -700,10 +700,10 @@ GROUPS = [
             ),
             (
                 "BUYING_POWER_SHORT",
-                "Order value {value} USD over the free buying power {free} USD "
-                "(buying power {buying_power}, open trades {committed})",
-                "Valor de la orden {value} USD por encima del poder de compra libre {free} USD "
-                "(poder de compra {buying_power}, operaciones abiertas {committed})",
+                "Order value ${value} over the free buying power ${free} "
+                "(buying power ${buying_power}, open trades ${committed})",
+                "Valor de la orden ${value} por encima del poder de compra libre ${free} "
+                "(poder de compra ${buying_power}, operaciones abiertas ${committed})",
             ),
         ],
         "Reasons",
@@ -2325,10 +2325,10 @@ def codes(enum):
 
 
 # Words after a value that is a count in some sentences and an amount in others ("Quantity
-# {quantity} is under 1", "{quantity} for an order", "{limit} USD"): they never agree with it.
+# {quantity} is under 1", "{quantity} for an order"): they never agree with it.
 VALUE_WORDS = {
-    "en": {"for", "is", "outside", "USD", "allowed"},
-    "es": {"para", "a", "está", "no", "es", "USD"},
+    "en": {"for", "is", "outside", "allowed"},
+    "es": {"para", "a", "está", "no", "es"},
 }
 
 
