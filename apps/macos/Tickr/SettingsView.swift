@@ -120,7 +120,7 @@ struct GeneralSettings: View {
   var body: some View {
     Group {
       connection
-      BrokerAccountSection()
+      BrokerSettings()
       HStack(alignment: .top, spacing: Tokens.Space.s) {
         SettingsCard(L10n.Settings.menuBar) {
           SwitchRow(L10n.Settings.showInMenuBar, isOn: $showMenuBarExtra)
@@ -427,6 +427,28 @@ private struct NotificationSettings: View {
   }
 }
 
+// MARK: - Broker
+
+/// The broker's accounts, which of them the bot trades, and the keys it uses.
+private struct BrokerSettings: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    BrokerAccountSection()
+    // A stack, not a Group, as in `BrokerAccountSection`: the first read needs a view to run on.
+    VStack(spacing: 0) {
+      if let document = model.broker.document {
+        SettingsCard(BrokerKeyText.title) {
+          BrokerKeyPanel(BrokerKeyCard(document, running: model.status?.environment))
+        }
+      } else if let error = model.broker.error {
+        SettingsCard(BrokerKeyText.title) { ReadFailureNote(BrokerKeyText.readFailed, detail: error, standsAlone: true) }
+      }
+    }
+    .task(id: model.endpoint) { await model.followBroker() }
+  }
+}
+
 // MARK: - Environment
 
 /// The Environment pane: the trading mode with the bot's checks before live trading
@@ -604,7 +626,7 @@ private struct BotServiceCard: View {
           Label { Text(L10n.Settings.startBotAction) } icon: { Image(systemName: Self.startSymbol) }
         }
         // Start is the card's main action; Stop is a destructive bot command, as on Overview.
-        .buttonStyle(.action(.primary, size: .compact))
+        .buttonStyle(.action(.primary))
         .disabled(!model.canStartBot)
         .hint(L10n.Settings.startBotHint)
         Button(role: .destructive) { askingStop = true } label: {
@@ -620,15 +642,15 @@ private struct BotServiceCard: View {
       }
       // Pause new entries (or Resume) beside the bot's Start and Stop (board PCalSettings), the
       // same card as Overview's Safety card, while the bot runs. A start or a stop on its way
-      // stands in its place, as on Overview; what went wrong stays under the buttons.
+      // stands in its place, as on Overview; what went wrong stands under the buttons (`FollowedNote`).
       switch model.botCards {
       case .start:
-        if model.startCard.phase == .ready { FollowedCard(.start) { EmptyView() } } else { OverviewStartButton() }
+        if model.startCard.phase == .ready { FollowedNote(.start) } else { OverviewStartButton() }
       case .stop: BotCommandCard(action: .stopBot, place: .window)
       case .entriesAndStop:
         BotCommandCard(action: model.shownPauseAction, place: .window, identifier: Self.pauseID)
         if model.stopCard.phase == .ready {
-          FollowedCard(model.stopCard.press) { EmptyView() }
+          FollowedNote(model.stopCard.press)
         } else {
           BotCommandCard(action: .stopBot, place: .window)
         }

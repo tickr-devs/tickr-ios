@@ -94,7 +94,7 @@ enum L10n {
       LocalizedStringResource("common.noPosition", defaultValue: "no position", bundle: L10n.bundle)
     }
     static func fences(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("common.fences", defaultValue: "\(count) fences", bundle: L10n.bundle)
+      LocalizedStringResource("common.fences", defaultValue: "\(count) blocks", bundle: L10n.bundle)
     }
     static func countOf(_ count: Int, _ limit: Int) -> LocalizedStringResource {
       LocalizedStringResource("common.countOf", defaultValue: "\(count) of \(limit)", bundle: L10n.bundle)
@@ -609,7 +609,7 @@ enum L10n {
       LocalizedStringResource("safety.reconciliation", defaultValue: "Broker matches our records", bundle: L10n.bundle)
     }
     static var noFences: LocalizedStringResource {
-      LocalizedStringResource("safety.noFences", defaultValue: "no fences", bundle: L10n.bundle)
+      LocalizedStringResource("safety.noFences", defaultValue: "no blocks", bundle: L10n.bundle)
     }
     static var quoteStream: LocalizedStringResource {
       LocalizedStringResource("safety.quoteStream", defaultValue: "Live prices", bundle: L10n.bundle)
@@ -2368,6 +2368,10 @@ enum L10n {
     static var entriesWaiting: LocalizedStringResource {
       LocalizedStringResource("risk.entriesWaiting", defaultValue: "No new entries", bundle: L10n.bundle)
     }
+    /// Loss card pill: the operator paused new entries.
+    static var entriesPaused: LocalizedStringResource {
+      LocalizedStringResource("risk.entriesPaused", defaultValue: "Entries paused", bundle: L10n.bundle)
+    }
     /// Loss card pill: entries are blocked for a reason to look at.
     static var entriesBlocked: LocalizedStringResource {
       LocalizedStringResource("risk.entriesBlocked", defaultValue: "Entries blocked", bundle: L10n.bundle)
@@ -2400,9 +2404,9 @@ enum L10n {
     static var fenceBrokerReads: LocalizedStringResource {
       LocalizedStringResource("risk.fenceBrokerReads", defaultValue: "Broker reads", bundle: L10n.bundle)
     }
-    /// Fence group: the session closed, shutdown or the operator stop.
+    /// Fence group: the market is closed, a position held outside the sessions, the bot shutting down.
     static var fenceSession: LocalizedStringResource {
-      LocalizedStringResource("risk.fenceSession", defaultValue: "Session and operator stop", bundle: L10n.bundle)
+      LocalizedStringResource("risk.fenceSession", defaultValue: "Session and shutdown", bundle: L10n.bundle)
     }
     /// A fence group with an active fence.
     static var fenceActive: LocalizedStringResource {
@@ -2442,9 +2446,13 @@ enum L10n {
     static var entriesUnknown: LocalizedStringResource {
       LocalizedStringResource("risk.entriesUnknown", defaultValue: "Status unknown", bundle: L10n.bundle)
     }
-    /// Fence row: the operator stopped new entries.
+    /// Fence row: the watchdog started the bot, and entries wait for the operator to clear it.
+    static var fenceWatchdog: LocalizedStringResource {
+      LocalizedStringResource("risk.fenceWatchdog", defaultValue: "Watchdog start", bundle: L10n.bundle)
+    }
+    /// Fence row: the operator paused new entries.
     static var fenceOperator: LocalizedStringResource {
-      LocalizedStringResource("risk.fenceOperator", defaultValue: "Operator entry stop", bundle: L10n.bundle)
+      LocalizedStringResource("risk.fenceOperator", defaultValue: "Your pause", bundle: L10n.bundle)
     }
     /// Where the limits come from.
     static var limitsSource: LocalizedStringResource {

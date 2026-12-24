@@ -4290,13 +4290,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld fence"
+                  "value" : "%lld block"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld fences"
+                  "value" : "%lld blocks"
                 }
               }
             }
@@ -5132,23 +5132,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "flow.dropped" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%lld out"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%lld fuera"
           }
         }
       }
@@ -8539,6 +8522,23 @@
         }
       }
     },
+    "risk.entriesPaused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entries paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entradas en pausa"
+          }
+        }
+      }
+    },
     "risk.entriesUnknown" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8681,13 +8681,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Operator entry stop"
+            "value" : "Your pause"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pausa de entradas del operador"
+            "value" : "Tu pausa"
           }
         }
       }
@@ -8749,13 +8749,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Session and operator stop"
+            "value" : "Session and shutdown"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesión y parada del operador"
+            "value" : "Sesión y apagado"
           }
         }
       }
@@ -8773,6 +8773,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "desde %@"
+          }
+        }
+      }
+    },
+    "risk.fenceWatchdog" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watchdog start"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arranque por el vigilante"
           }
         }
       }
@@ -10039,7 +10056,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "no fences"
+            "value" : "no blocks"
           }
         },
         "es" : {

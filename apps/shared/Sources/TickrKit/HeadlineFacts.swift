@@ -84,8 +84,8 @@ public enum EntryGate: Equatable, Sendable {
   /// The gate of `status`; nil without a status, and under an alarm headline, which takes the
   /// whole row and says what is wrong itself, and while the bot starts.
   public static func make(_ status: StatusV1?, headline: Headline) -> EntryGate? {
-    // An alarm, or the bot off by its schedule: the last status's gate is not the bot's now.
-    guard let status, headline.severity != .alarm, !headline.calm else { return nil }
+    // An alarm, or the bot stopped or off by its schedule: the last status's gate is not the bot's now.
+    guard let status, headline.severity != .alarm, !headline.calm, !headline.botDown else { return nil }
     // A starting bot takes no entry yet whatever the operator's pause: the headline says it starts.
     guard status.entryBlock.map({ BlockCode(rawValue: $0.cause) }) != .botStarting else { return nil }
     if status.entryStop { return .paused }
@@ -101,6 +101,31 @@ public enum EntryGate: Equatable, Sendable {
     case .paused: L10n.gatePaused
     case .blocked: L10n.gateBlocked
     case .closed: L10n.gateClosed
+    }
+  }
+}
+
+/// How far the removal of the broker key the bot trades with is, by the trading gate's cause.
+enum KeyRemoval: Equatable, Sendable {
+  /// The key goes once every trade has closed, or now.
+  case waiting
+  /// No key is connected.
+  case done
+
+  /// The value of `credentials_changing` that names the change (`BrokerChangeKind`); no sentence shows it.
+  private static let changeParam = "change"
+
+  /// Nil when no key is being taken out: a new key being entered closes the gate too.
+  static func make(_ gate: Gate) -> KeyRemoval? {
+    guard !gate.open else { return nil }
+    switch GateReason(rawValue: gate.code) {
+    case .noBrokerKey: return .done
+    case .credentialsChanging:
+      switch gate.params[changeParam].flatMap(BrokerChangeKind.init(rawValue:)) {
+      case .removeWhenFlat, .removeNow: return .waiting
+      default: return nil
+      }
+    default: return nil
     }
   }
 }

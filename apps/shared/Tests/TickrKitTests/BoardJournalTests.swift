@@ -44,6 +44,22 @@ import Testing
     #expect(line.text == "ABCD · " + String(localized: L10n.exitEntryNotFilled))
   }
 
+  /// The operator's own pause begins and ends as a pause; every other fence is a block, then lifted.
+  @Test(arguments: ["entry-stop", "unprotected"])
+  func aPauseIsNoBlock(subject: String) throws {
+    let pause = subject == "entry-stop"
+    var json = try #require(String(data: fixture("day-events-v1.json"), encoding: .utf8))
+    json = json.replacingOccurrences(of: "\"subject\": \"entry-stop\"", with: "\"subject\": \"\(subject)\"")
+    func line(_ json: String) throws -> Board.Event {
+      let document = try Wire.decoder().decode(DayEventsV1.self, from: Data(json.utf8))
+      return try #require(Board.journal(document, price: { "\($0)" }).first { $0.id == "journal-750" })
+    }
+    let begun = try line(json)
+    #expect(begun.tag == String(localized: pause ? L10n.tagPaused : L10n.tagFence) && begun.tone == .amber)
+    let ended = try line(json.replacingOccurrences(of: "\"fence-set\"", with: "\"fence-cleared\""))
+    #expect(ended.tag == String(localized: pause ? L10n.tagResumed : L10n.journalFenceCleared) && ended.tone == .green)
+  }
+
   /// The journal shows a tag in plain words ("Stop set"), never the ticker's capitals.
   @Test func tagsReadInPlainWords() throws {
     let byID = Dictionary(uniqueKeysWithValues: try lines().map { ($0.id, $0) })
