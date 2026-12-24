@@ -186,7 +186,7 @@ import Testing
   }
 
   /// The sample status with one position per stop state and no entry block.
-  private static func response(stops: [(symbol: String, state: String)]) throws -> StatusResponseV1 {
+  static func response(stops: [(symbol: String, state: String)]) throws -> StatusResponseV1 {
     var response = try #require(try JSONSerialization.jsonObject(with: fixture("status-response-v1.json")) as? [String: Any])
     var status = try #require(response["status"] as? [String: Any])
     let first = try #require((status["positions"] as? [[String: Any]])?.first)

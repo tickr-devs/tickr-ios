@@ -114,11 +114,7 @@ struct SettingsView: View {
         dismiss()
         tour.replay()
       } label: {
-        SettingsRow(TourWords.replay, systemImage: Self.helpSymbol, tone: .highlight) {
-          Image(systemName: Symbols.next)
-            .font(Tokens.Typography.chevron)
-            .foregroundStyle(Palette.textQuaternary)
-        }
+        ReplayTourRow()
       }
       .foregroundStyle(Palette.textPrimary)
       row(L10n.Settings.about, Self.aboutSymbol, .accent, id: Self.aboutID,
@@ -167,6 +163,19 @@ struct SettingsView: View {
   private var advanced: (text: Text, color: Color)? {
     if model.config?.valid == false { return (Text(L10n.Settings.configInvalid), Palette.lossText) }
     return SystemRowValue.make(model.system)
+  }
+}
+
+/// "Show the tour again": a button in a list of links, so it draws the chevron they have. The chevron
+/// stands beside the whole row, not in it as its value: the largest text sizes put a value under the
+/// name, while the links' own chevrons stay at the end.
+struct ReplayTourRow: View {
+  var body: some View {
+    HStack(spacing: Tokens.Space.s) {
+      SettingsRow(TourWords.replay, systemImage: SettingsView.helpSymbol, tone: .highlight) { EmptyView() }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      Chevron().foregroundStyle(Palette.textQuaternary)
+    }
   }
 }
 
