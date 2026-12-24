@@ -21,6 +21,16 @@ struct ApiTextTests {
     #expect(ApiText.entryBlock(try block("brand_new_cause", "As the bot says")) == "As the bot says")
   }
 
+  @Test("A block's sentence names the bot's symbols; without them it leaves them out")
+  func entryBlockSymbols() {
+    func open(_ params: [String: String]) -> EntryBlock {
+      EntryBlock(cause: "model_version_open", text: "bot text", attention: false, params: params)
+    }
+    #expect(ApiText.entryBlock(open(["symbols": "ABCD, EFGH"])).contains("(ABCD, EFGH)"))
+    #expect(ApiText.entryBlock(open([:])) == String(localized: L10n.waitingOtherTrades))
+    #expect(ApiText.blockCause("model_version_open") == String(localized: L10n.waitingOtherTrades))
+  }
+
   @Test("A known environment reads localized; another reads as the owner named it")
   func environments() {
     #expect(ApiText.environment("sandbox") == String(localized: L10n.environmentSandbox))

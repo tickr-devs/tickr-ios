@@ -44,17 +44,21 @@ struct LabView: View {
       .padding(Tokens.Space.l)
     }
     .scrollEdgeHints()
+    // The replay's lists of versions have a search; only the explained symbol is typed here.
+    .keepsSizeUnderKeyboard(typing: typingSymbol)
     // Session times for the chart's axis, and the reconcile clock other screens read.
     .task(id: model.endpoint) { await model.followJobs() }
   }
 
   @Environment(AppModel.self) private var model
+  /// The Explain card's symbol field has the keyboard.
+  @FocusState private var typingSymbol: Bool
 
   private var active: some View { ActiveVersionCard().gridColumn().rise(step: Order.active.rawValue) }
   private var versions: some View { VersionsCard().gridColumn().rise(step: Order.versions.rawValue) }
   private var replay: some View { ReplayCard().gridColumn().rise(step: Order.replay.rawValue) }
   private var refusals: some View { RefusalsCard().gridColumn().rise(step: Order.refusals.rawValue) }
-  private var explain: some View { ExplainCard().gridColumn().rise(step: Order.explain.rawValue) }
+  private var explain: some View { ExplainCard(typing: $typingSymbol).gridColumn().rise(step: Order.explain.rawValue) }
 }
 
 /// Every model version the bot knows, as the board's rows: the active one that trades and the
@@ -623,6 +627,7 @@ private struct ReplayCard: View {
 /// shown day, the decision big, then check by check, from the decisions the bot recorded
 /// (GET /decisions). Opens on the day's latest traded symbol.
 private struct ExplainCard: View {
+  let typing: FocusState<Bool>.Binding
   @Environment(AppModel.self) private var model
   @State private var symbol = ""
   @State private var explain = ExplainModel()
@@ -663,6 +668,7 @@ private struct ExplainCard: View {
           .textFieldStyle(.roundedBorder)
           .font(Tokens.Typography.calloutMono.bold())
           .frame(width: Self.fieldWidth)
+          .focused(typing)
           .onSubmit { load() }
           Button {
             load()
