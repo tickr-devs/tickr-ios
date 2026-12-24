@@ -11,6 +11,7 @@
 		1705B6E6B9DB3B544EB8482D /* KeychainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8C246950A083E7740FFC9B3 /* KeychainTests.swift */; };
 		17FD67EC97472805AE7A778D /* TickrWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 79381C9DC1254BAB945131BA /* TickrWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1997DB604A67D62901E19A17 /* TickrScreens in Frameworks */ = {isa = PBXBuildFile; productRef = 9E9F98AAE447733501CB3D98 /* TickrScreens */; };
+		1FA5E55B722FE8E6C38196C7 /* RingFigureFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DE6F6E33FA970C7BA298308 /* RingFigureFitTests.swift */; };
 		23E6F8CDFC60B4C7E7A3392A /* DemoDayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB52AFE460A1850034F6D918 /* DemoDayTests.swift */; };
 		27CEFA4A2D48B4F273E8B0A2 /* TickrKit in Frameworks */ = {isa = PBXBuildFile; productRef = 86B51C088C14AA5D96ACD6BA /* TickrKit */; };
 		3F866FEB0A2FA91E6E8B686C /* TickrDesign in Frameworks */ = {isa = PBXBuildFile; productRef = 4AA495158B683614736F354B /* TickrDesign */; };
@@ -26,6 +27,7 @@
 		BCF5F0DD9CD326D009134257 /* ScreenTourUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D91F7F564FD5E92E54BA9BEF /* ScreenTourUITests.swift */; };
 		C546EC1D46CDFFB3EFDFA9AB /* ActivityDayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57F64E02FE4CCE52C70E1FFC /* ActivityDayTests.swift */; };
 		DBB0D8392DBD7EB26F0E4C32 /* TickrKit in Frameworks */ = {isa = PBXBuildFile; productRef = F376B3F8A2ADD36FB1EBC35E /* TickrKit */; };
+		E205AC5C7A83737D559ACF57 /* StateGlyphFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2001D1CF6DA404B55146C27A /* StateGlyphFitTests.swift */; };
 		E514DEA6B04F48F81C1734E9 /* ScreenLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18BB995A57154ACACE515962 /* ScreenLayoutTests.swift */; };
 		EF0B7AF46ABFCBFE7F693157 /* HomeLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A0BE654C494944100CB943 /* HomeLogicTests.swift */; };
 /* End PBXBuildFile section */
@@ -70,8 +72,10 @@
 
 /* Begin PBXFileReference section */
 		18BB995A57154ACACE515962 /* ScreenLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenLayoutTests.swift; sourceTree = "<group>"; };
+		2001D1CF6DA404B55146C27A /* StateGlyphFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateGlyphFitTests.swift; sourceTree = "<group>"; };
 		2333B15074A9795BD4D96432 /* BotDownModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotDownModelTests.swift; sourceTree = "<group>"; };
 		305EC8E6FFF84288AEEE3CA6 /* AfterLineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AfterLineTests.swift; sourceTree = "<group>"; };
+		3DE6F6E33FA970C7BA298308 /* RingFigureFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingFigureFitTests.swift; sourceTree = "<group>"; };
 		445FB381029F292DF0F650AC /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		57F64E02FE4CCE52C70E1FFC /* ActivityDayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityDayTests.swift; sourceTree = "<group>"; };
 		60F5A42EE37116CEBED625E4 /* SettingsLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsLogicTests.swift; sourceTree = "<group>"; };
@@ -182,8 +186,10 @@
 				A8C246950A083E7740FFC9B3 /* KeychainTests.swift */,
 				AA0AB47BADE76C9D8E1636BF /* LabReplayTests.swift */,
 				A0E977B53CF21942EADDAD4F /* OrnamentGateTests.swift */,
+				3DE6F6E33FA970C7BA298308 /* RingFigureFitTests.swift */,
 				18BB995A57154ACACE515962 /* ScreenLayoutTests.swift */,
 				60F5A42EE37116CEBED625E4 /* SettingsLogicTests.swift */,
+				2001D1CF6DA404B55146C27A /* StateGlyphFitTests.swift */,
 			);
 			path = TickrTests;
 			sourceTree = "<group>";
@@ -421,8 +427,10 @@
 				1705B6E6B9DB3B544EB8482D /* KeychainTests.swift in Sources */,
 				0053F15DE4FC863E9C8EE886 /* LabReplayTests.swift in Sources */,
 				7CB084A02679E090C7142A0C /* OrnamentGateTests.swift in Sources */,
+				1FA5E55B722FE8E6C38196C7 /* RingFigureFitTests.swift in Sources */,
 				E514DEA6B04F48F81C1734E9 /* ScreenLayoutTests.swift in Sources */,
 				A5A0D3F103F66BB6EA29091C /* SettingsLogicTests.swift in Sources */,
+				E205AC5C7A83737D559ACF57 /* StateGlyphFitTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

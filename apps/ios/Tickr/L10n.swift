@@ -289,6 +289,11 @@ enum L10n {
         defaultValue: "Bot · \(state) · entries paused",
         bundle: L10n.bundle)
     }
+    static func stateBlocked(_ state: String) -> LocalizedStringResource {
+      LocalizedStringResource("control.stateBlocked",
+        defaultValue: "Bot · \(state) · entries blocked",
+        bundle: L10n.bundle)
+    }
     static func reason(_ command: String) -> LocalizedStringResource {
       LocalizedStringResource("control.reason", defaultValue: "\(command) on the trading bot", bundle: L10n.bundle)
     }
@@ -672,7 +677,7 @@ enum L10n {
       LocalizedStringResource("risk.lastEntry", defaultValue: "Last entry", bundle: L10n.bundle)
     }
     static var flatten: LocalizedStringResource {
-      LocalizedStringResource("risk.flatten", defaultValue: "Close all", bundle: L10n.bundle)
+      LocalizedStringResource("risk.flatten", defaultValue: "Bot sells everything", bundle: L10n.bundle)
     }
     static func beforeClose(_ minutes: Int) -> LocalizedStringResource {
       LocalizedStringResource("risk.beforeClose", defaultValue: "\(minutes)\u{00A0}min before close", bundle: L10n.bundle)
@@ -812,7 +817,7 @@ enum L10n {
       LocalizedStringResource("activity.notTaken", defaultValue: "Not taken", bundle: L10n.bundle)
     }
     static var journal: LocalizedStringResource {
-      LocalizedStringResource("activity.journal", defaultValue: "Activity", bundle: L10n.bundle)
+      LocalizedStringResource("activity.journal", defaultValue: "Events", bundle: L10n.bundle)
     }
     static var show: LocalizedStringResource {
       LocalizedStringResource("activity.show", defaultValue: "Show", bundle: L10n.bundle)
@@ -1949,6 +1954,8 @@ enum ChartText {
   static let captionShort = LocalizedStringResource("chart.captionShort", defaultValue: "touch and hold to read")
   static let decisions = LocalizedStringResource("chart.decisions",
     defaultValue: "Why the bot acted")
+  /// The sheet with every decision, watching and holding too.
+  static let allDecisions = LocalizedStringResource("chart.decisions.all", defaultValue: "Decisions")
   static let noDecisions = LocalizedStringResource("chart.decisions.none",
     defaultValue: "No decisions recorded for this symbol that day.")
   static let noEntries = LocalizedStringResource("chart.decisions.noEntries",

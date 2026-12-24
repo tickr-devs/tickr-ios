@@ -455,8 +455,8 @@ private struct DayResult: View {
             .foregroundStyle(Palette.textQuaternary)
             .accessibilityLabel(Text(L10n.Overview.dayResultUnavailable))
         } else {
-          MoneyText(value: counted, font: Tokens.Typography.ringFigure)
-            .fixedSize()
+          RingFigure(Money.signedUSD(parts?.total ?? counted)) { MoneyText(value: counted, font: $0) }
+            .frame(maxWidth: RingFigureLimit.width(side: Self.ringSide, line: Self.ringLine))
         }
       }
     }
@@ -470,7 +470,7 @@ private struct DayResult: View {
   private var facts: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
       DayPartsLegend(model.shownDayParts,
-        waiting: model.isLive ? model.status.map { Board.todayPartsWaiting($0, sample: Decimal(SkeletonSample.price)) } : nil,
+        waiting: model.isLive ? model.todayWaitingParts : nil,
         font: Tokens.Typography.calloutMono.weight(.semibold), amount: Money.signedUSD)
       if model.dayKnown {
         dayCounts
@@ -621,36 +621,36 @@ private struct LiveFlowCard: View {
     case nil: Palette.textQuaternary
     }
     return [
-      .init(id: .screeners, name: L10n.Flow.screeners, value: count(.screeners),
+      .init(id: .screeners, name: PipelineStage.screeners.title, value: count(.screeners),
         glyph: .screeners, color: PipelineStage.screeners.fill, text: PipelineStage.screeners.text),
-      .init(id: .universe, name: L10n.Flow.universe, value: count(.universe), drop: funnel[1],
+      .init(id: .universe, name: PipelineStage.universe.title, value: count(.universe), drop: funnel[1],
         glyph: .universe, color: PipelineStage.universe.fill, text: PipelineStage.universe.text),
       // Quote and bars come from GET /symbols only (the flow keeps its six stages for older apps).
-      .init(id: .quote, name: L10n.Flow.quote, value: reached(.quote), note: model.symbolsError, drop: funnel[2],
+      .init(id: .quote, name: PipelineStage.quote.title, value: reached(.quote), note: model.symbolsError, drop: funnel[2],
         glyph: .quote, color: PipelineStage.quote.fill, text: PipelineStage.quote.text),
-      .init(id: .bars, name: L10n.Flow.bars, value: reached(.bars), note: model.symbolsError, drop: funnel[3],
+      .init(id: .bars, name: PipelineStage.bars.title, value: reached(.bars), note: model.symbolsError, drop: funnel[3],
         glyph: .bars, color: PipelineStage.bars.fill, text: PipelineStage.bars.text),
-      .init(id: .strategy, name: L10n.Common.strategy,
+      .init(id: .strategy, name: PipelineStage.strategy.title,
         value: count(.strategy) ?? status.map { Format.strategy($0.strategy) },
         glyph: .strategy, color: PipelineStage.strategy.fill, text: PipelineStage.strategy.text),
       // The day's count, as in the design; only an entry block that needs the operator outranks
       // it. A calm pause ("not now") shows only when there is no count yet.
-      .init(id: .risk, name: L10n.Common.risk,
+      .init(id: .risk, name: PipelineStage.risk.title,
         value: (status?.entryBlock?.attention == true ? String(localized: L10n.Flow.blocked) : nil)
           ?? count(.risk)
           ?? status?.entryBlock.map { _ in String(localized: L10n.Flow.waiting) }
           ?? (model.isCurrent ? String(localized: L10n.Flow.entriesAllowed) : nil),
         drop: refused > 0 ? String(localized: L10n.Flow.dropped(refused)) : nil,
         glyph: .risk, color: PipelineStage.risk.fill, text: PipelineStage.risk.text),
-      .init(id: .order, name: L10n.Flow.order,
+      .init(id: .order, name: PipelineStage.order.title,
         value: count(.order) ?? status.map { String(localized: L10n.Flow.closedCount($0.tradesToday.count)) },
         glyph: .order, color: PipelineStage.order.fill, text: PipelineStage.order.text),
-      .init(id: .stop, name: L10n.Flow.brokerStop,
+      .init(id: .stop, name: PipelineStage.stop.title,
         value: unprotected.map { $0.stop.state.title } ?? count(.stop)
           ?? positions.first.map { $0.stop.state.title }
           ?? status.map { _ in String(localized: L10n.Common.noPosition) },
         glyph: .brokerStop, color: stopTone.fill, text: stopTone.text),
-      .init(id: .reconcile, name: L10n.Flow.reconcile, value: reconcile.value, note: reconcile.note,
+      .init(id: .reconcile, name: PipelineStage.reconcile.title, value: reconcile.value, note: reconcile.note,
         glyph: .reconcile, color: reconcileFill, text: reconcileText),
     ]
   }
@@ -1571,8 +1571,9 @@ private struct RiskRoomCard: View {
         let reservations = model.status?.openReservationsUsd?.value
         RiskRoomPanel(room: model.dailyRoom, limit: risk.maxDailyLossUsd.value, reserved: reservations, facts: [
           RiskFact(.netResult, RiskRoomText.netResult,
-            value: model.dayKnown ? Money.signedUSD(model.shownResult) : Format.missing,
-            color: model.dayKnown ? Palette.result(model.shownResult) : Palette.textQuaternary),
+            value: model.todayTotal.map(Money.signedUSD) ?? Format.missing,
+            color: model.todayTotal.map(Palette.result) ?? Palette.textQuaternary,
+            parts: DayPartsLine(model.todayResultParts, waiting: model.todayWaitingParts)),
           RiskFact(.reservations, RiskRoomText.reservations, value: reservations.map(Money.usd) ?? Format.missing,
             color: reservations.map { Tone.amount($0, .warning).text } ?? Palette.textQuaternary),
           RiskFact(.positions, RiskRoomText.positions, value: model.slotsText(risk.maxOpenPositions)),
@@ -1650,7 +1651,9 @@ private struct JournalCard: View {
 
   /// The shown day's journal; without it (an older bot), today's events from the status.
   private var lines: [Board.Event] {
-    if let read = model.events { return Board.journal(read, price: Money.price) }
+    if let read = model.events {
+      return Board.withResults(Board.journal(read, price: Money.price), model.shownSales)
+    }
     return model.isLive ? (model.status.map(Board.events) ?? []) : []
   }
 }

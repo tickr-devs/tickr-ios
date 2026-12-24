@@ -11,13 +11,17 @@ import TickrKit
 @Suite struct HomeLogicTests {
   /// The example status with its entry block, operator pause and gate replaced.
   private func status(
-    block cause: String?, attention: Bool = true, entryStop: Bool = false, gateOpen: Bool = true
+    block cause: String?, attention: Bool = true, entryStop: Bool = false, gateOpen: Bool = true, fence: String? = nil
   ) throws -> StatusV1 {
     var object = try fixtureObject("status-v1.example.json")
     object["entry_block"] = cause.map {
       ["cause": $0, "text": "held", "attention": attention, "params": [String: String]()] as [String: Any]
     } ?? NSNull()
     object["entry_stop"] = entryStop
+    if let fence {
+      let sample = try #require((object["fences"] as? [[String: Any]])?.first)
+      object["fences"] = [sample.merging(["kind": fence]) { _, new in new }]
+    }
     var gate = try #require(object["trading_gate"] as? [String: Any])
     gate["open"] = gateOpen
     object["trading_gate"] = gate
@@ -61,6 +65,25 @@ import TickrKit
     let glyph = EntriesGlyph.make(try status(block: "daily_loss_limit", attention: true))
     #expect(glyph.symbol == EntriesGlyph.entriesBlockedSymbol)
     #expect(glyph.tone == .warning)
+  }
+
+  /// The bot's own stop after refused broker stops offers Resume, whatever cause the entry block
+  /// names, and so does the operator's pause; Pause otherwise.
+  @Test func refusedStopsOfferResume() throws {
+    let refused = "stops-refused"
+    for cause in ["stops_refused", "closing"] {
+      let held = try status(block: cause, fence: refused)
+      #expect(held.entriesHold == .stopsRefused)
+      #expect(AppModel.entriesCommand(held) == .entryStop(on: false))
+    }
+    let paused = try status(block: "stops_refused", entryStop: true, fence: refused)
+    #expect(paused.entriesHold == .paused)
+    #expect(AppModel.entriesCommand(paused) == .entryStop(on: false))
+    let capped = try status(block: "daily_ceiling")
+    #expect(capped.entriesHold == nil)
+    #expect(AppModel.entriesCommand(capped) == .entryStop(on: true))
+    #expect(AppModel.entriesCommand(nil) == .entryStop(on: true))
+    #expect(EntriesGlyph.make(try status(block: "stops_refused", fence: refused)).tone == .warning)
   }
 
   /// A cause that is a sentence already loses its full stop inside "Entries blocked: …." (it read

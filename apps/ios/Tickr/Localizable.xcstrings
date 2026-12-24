@@ -654,13 +654,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activity"
+            "value" : "Events"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actividad"
+            "value" : "Eventos"
           }
         }
       }
@@ -2868,6 +2868,23 @@
         }
       }
     },
+    "chart.decisions.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decisions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decisiones"
+          }
+        }
+      }
+    },
     "chart.decisions.entryStop" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4794,6 +4811,23 @@
         }
       }
     },
+    "control.stateBlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot · %@ · entries blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot · %@ · entradas bloqueadas"
+          }
+        }
+      }
+    },
     "control.statePaused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6130,7 +6164,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "en"
+            "value" : "faltan"
           }
         }
       }
@@ -8259,13 +8293,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close all"
+            "value" : "Bot sells everything"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar todo"
+            "value" : "El bot vende todo"
           }
         }
       }
@@ -8911,7 +8945,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo lectura, tal como está el archivo en disco ahora. Cada clave con su comentario. Las credenciales aparecen solo como nombres de variables."
+            "value" : "Solo lectura, tal como está el archivo en disco ahora. Cada clave con su comentario, en inglés como en el archivo del bot. Las credenciales aparecen solo como nombres de variables."
           }
         }
       }
@@ -8928,7 +8962,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No válido"
+            "value" : "No válida"
           }
         }
       }
@@ -8979,7 +9013,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Válido"
+            "value" : "Válida"
           }
         }
       }

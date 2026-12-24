@@ -272,7 +272,7 @@ struct SymbolsView: View {
 
   // MARK: list
 
-  private var positions: Set<String> { Set(model.status?.positions.map(\.symbol) ?? []) }
+  private var positions: Set<String>? { SymbolsBoard.held(model.status, live: model.isLive) }
 
   private var lines: [SymbolsLine] {
     SymbolsBoard.lines(tab, symbols: model.symbols, movers: model.movers, positions: positions,
@@ -283,7 +283,7 @@ struct SymbolsView: View {
   private func line(_ symbol: String) -> SymbolsLine {
     lines.first { $0.symbol == symbol }
       ?? SymbolsLine(symbol: symbol, row: model.symbols?.rows.first { $0.symbol == symbol },
-        mover: model.movers?.movers.first { $0.symbol == symbol }, position: positions.contains(symbol))
+        mover: model.movers?.movers.first { $0.symbol == symbol }, positions: positions)
   }
 
   private var list: some View {
@@ -432,7 +432,7 @@ private struct SymbolListRow: View {
   }
 
   private func track(_ row: SymbolRowV1) -> some View {
-    StageTrack(colors: row.trackColors, title: row.furthest.title, titleColor: SymbolsOutcome(row).color)
+    StageTrack(colors: row.trackColors, title: line.stageTitle ?? row.furthest.title, titleColor: SymbolsOutcome(row).color)
   }
 
   @ViewBuilder private func why(_ row: SymbolRowV1) -> some View {
@@ -745,7 +745,7 @@ private struct SymbolDetailScreen: View {
       if row != nil || line.mover != nil {
         VStack(alignment: .leading, spacing: Tokens.Space.m) {
           if let row {
-            let headline = SymbolsBoard.headline(row, stops: model.flow?.stops ?? [])
+            let headline = SymbolsBoard.headline(row, stops: model.flow?.stops ?? [], sold: line.sold)
             SymbolHeadline(headline.title, caption: headline.caption, color: SymbolsOutcome(row).headlineColor)
           }
           if let mover = line.mover {
