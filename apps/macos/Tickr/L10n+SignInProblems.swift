@@ -62,11 +62,7 @@ extension L10n.SignIn {
   static var sessionTitle: LocalizedStringResource {
     LocalizedStringResource("signIn.sessionTitle", defaultValue: "Your session expired.", bundle: L10n.bundle)
   }
-  /// Banner: the bot revoked this device.
-  static var revokedTitle: LocalizedStringResource {
-    LocalizedStringResource("signIn.revokedTitle", defaultValue: "This device was signed out.", bundle: L10n.bundle)
-  }
-  /// Detail of the session and revoked banners.
+  /// Detail of the session banner.
   static var signInAgain: LocalizedStringResource {
     LocalizedStringResource("signIn.signInAgain", defaultValue: "Sign in again.", bundle: L10n.bundle)
   }

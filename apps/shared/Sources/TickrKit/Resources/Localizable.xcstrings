@@ -6667,13 +6667,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your sign-in ended. Positions keep their broker stops."
+            "value" : "The bot keeps running and watching your positions."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu sesión terminó. Las posiciones conservan sus stops en el bróker."
+            "value" : "El bot sigue funcionando y vigilando tus posiciones."
           }
         }
       }

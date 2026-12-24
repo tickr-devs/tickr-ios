@@ -146,5 +146,6 @@ struct SignInModelTests {
   func endedSignIn() {
     let model = SignInModel(device: .iPad, ended: .revoked)
     #expect(model.problem == .ended(.revoked) && model.problem?.tone == .info)
+    #expect(model.problem.map { String(localized: $0.title(on: .iPad)) } == "Signed out on this iPad")
   }
 }
