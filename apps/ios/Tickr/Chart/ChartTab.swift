@@ -57,7 +57,10 @@ struct ChartTab: View {
           }
           if headerScrolls {
             // Content of the page here, so on the cards' surface.
-            dayBar.tickrCard().containerCornerOffset(.leading, sizeToFit: true)
+            dayBar
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .tickrCard()
+              .containerCornerOffset(.leading, sizeToFit: true)
           }
           if let url = app.connection.url {
             content(url)
