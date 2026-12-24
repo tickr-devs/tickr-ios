@@ -5078,7 +5078,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "cotizaciones %@"
+            "value" : "flujo de cotizaciones %@"
           }
         }
       }
@@ -5211,13 +5211,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld fence"
+                  "value" : "%lld block"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld fences"
+                  "value" : "%lld blocks"
                 }
               }
             }

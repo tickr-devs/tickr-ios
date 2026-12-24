@@ -17,6 +17,8 @@ public extension Tokens {
     public static let closeAllSeconds = 2.0
     /// Turn live trading on, before Face ID or Touch ID.
     public static let liveOnSeconds = 2.0
+    /// Turn live trading off: it stops new trades only, so a short hold.
+    public static let liveOffSeconds = 1.0
     /// How long a hold released early takes to empty, in seconds.
     public static let rollbackSeconds = 0.2
     /// How long a card shows its done state (a checkmark and the result title) once the bot
@@ -56,6 +58,8 @@ public extension Tokens {
     public static let refuseSeconds = 0.45
     public static let refuseShake: [CGFloat] = [-6, 5, -3, 2, 0]
     public static let refuseNoticeSeconds = 4.0
+    /// How long the line under a button says why a press did not count, in seconds.
+    public static let missedSeconds = 2.0
     /// How long a command's notice (the iPhone's capsule, the Mac and iPad toast) stays once
     /// nobody touches it, in seconds: every notice leaves by itself, a failure too.
     public static let noticeSeconds = 4.0

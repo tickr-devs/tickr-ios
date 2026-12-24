@@ -53,6 +53,17 @@ struct SettingsView: View {
           }
           .cardRise(step: Order.brokerAccount.rawValue)
         }
+        // The keys the bot trades those accounts with; a bot that holds none of its own shows no card.
+        if let document = model.broker.document {
+          SettingsCard(BrokerKeyText.title) {
+            BrokerKeyPanel(BrokerKeyCard(document, running: model.status?.environment))
+              .padding(.vertical, Tokens.Space.xs)
+          }
+          .cardRise(step: Order.brokerAccount.rawValue)
+        } else if let error = model.broker.error {
+          SettingsCard(BrokerKeyText.title) { ReadFailureNote(BrokerKeyText.readFailed, detail: error, standsAlone: true) }
+            .cardRise(step: Order.brokerAccount.rawValue)
+        }
         if let status = model.status { botCard(status).cardRise(step: Order.bot.rawValue) }
 
         // The demo day switch (#411), in the design's card style.
@@ -68,7 +79,8 @@ struct SettingsView: View {
         NotificationsSection().cardTour(.alerts).cardRise(step: Order.notifications.rawValue)
 
         if let status = model.status {
-          EnvironmentSection(status: status, readiness: model.readiness.map(ReadinessCard.init), error: model.readinessError)
+          EnvironmentSection(status: status, readiness: model.readiness.map(ReadinessCard.init), error: model.readinessError,
+            live: model.liveControl)
             .cardTour(.settings).cardRise(step: Order.environment.rawValue)
         }
         if model.isConfigured {
@@ -120,6 +132,7 @@ struct SettingsView: View {
     .task(id: model.connection.url) { if !prewarming { await model.followBrokerAccounts() } }
     .task(id: model.connection.url) { if !prewarming { await model.refreshConfig() } }
     .task(id: model.connection.url) { if !prewarming { await model.followReadiness() } }
+    .task(id: model.connection.url) { if !prewarming { await model.followBroker() } }
     .botControl(isPresented: $showControl)
     .confirmationDialog(Text(Self.isPad ? L10n.SignIn.signOutIPad : L10n.SignIn.signOutIPhone),
       isPresented: $confirmSignOut, titleVisibility: .visible) {
@@ -283,7 +296,7 @@ struct BotStateSaid: Equatable {
 
   /// `run`: the bot's run by its schedule; `fresh`: the last read succeeded and the status is current.
   static func of(_ status: StatusV1, run: BotRun?, fresh: Bool) -> BotStateSaid {
-    let title = String(localized: status.botState.title).localizedCapitalized
+    let title = String(localized: status.botState.title).sentence
     guard status.botState != .stopped else { return BotStateSaid(title: title, tone: .neutral) }
     if let calm = run?.shortText { return BotStateSaid(title: calm, tone: .neutral) }
     guard fresh else { return BotStateSaid(title: String(localized: L10n.Settings.notReported), tone: .warning) }

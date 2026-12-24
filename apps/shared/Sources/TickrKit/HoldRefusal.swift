@@ -10,6 +10,8 @@ public struct HoldRefusal: Identifiable, Equatable, Sendable {
     case switched
     /// The card's window never set where its commands go: an app fault, never a guess.
     case unwired
+    /// The press did not count, on a small card with no line of its own to say so.
+    case missed(PressMiss)
   }
 
   public let id = UUID()
@@ -18,6 +20,14 @@ public struct HoldRefusal: Identifiable, Equatable, Sendable {
   public init(_ cause: Cause) {
     self.cause = cause
   }
+}
+
+/// Why a command's button did not count a press.
+public enum PressMiss: Hashable, Sendable {
+  /// The buttons had just moved, or another one had just been held there: a tap, or a hold.
+  case movedTap, movedHold
+  /// The button takes a short tap only (Leave open, right after the hold on Stop).
+  case long
 }
 
 /// The latest refused hold, for the window's notice (`Container.holdRefusals`): every card

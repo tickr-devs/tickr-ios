@@ -13,7 +13,7 @@ import TickrKit
     return try decode(StatusV1.self, object)
   }
 
-  private static func title(_ state: BotState) -> String { String(localized: state.title).localizedCapitalized }
+  private static func title(_ state: BotState) -> String { String(localized: state.title).sentence }
 
   @Test("A running bot that is heard: green, amber with entries paused")
   func running() throws {

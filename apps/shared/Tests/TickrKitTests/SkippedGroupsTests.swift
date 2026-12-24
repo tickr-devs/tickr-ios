@@ -148,6 +148,12 @@ struct SkippedGroupsTests {
     #expect(RefusalCount.make([signal]).first?.cause?.until == pause.until)
   }
 
+  @Test("Only the operator's own pause is said whole by its title")
+  func titleSaysAll() {
+    #expect(RefusalCause("ENTRY_STOP_SET: operator entry-stop is set").titleSaysAll)
+    #expect(!RefusalCause("SYMBOL_COOLDOWN: loss").titleSaysAll)
+  }
+
   @Test("Each refusal family has its symbol")
   func refusalSymbols() {
     #expect(RefusalCode.gateClosed.symbol == RefusalCode.gateSymbol)

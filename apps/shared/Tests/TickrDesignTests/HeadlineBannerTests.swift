@@ -20,4 +20,10 @@ import TickrKit
       == "Outside the regular session.")
     #expect(HeadlineBanner.shownTitle("Stop missing on ABCD.", alarm: true, hasDetail: true) == "Stop missing on ABCD.")
   }
+
+  @Test("On one line a detail follows a whole sentence after a space, any other title after '·'")
+  func jointBeforeTheDetail() {
+    #expect(HeadlineBanner.joint(after: "Stop missing on ABCD.") == " ")
+    #expect(HeadlineBanner.joint(after: "No broker key · no new trades") == " · ")
+  }
 }

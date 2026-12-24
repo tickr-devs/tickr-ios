@@ -1135,7 +1135,7 @@ enum L10n {
     }
     /// Reconcile stage value: entry fences up now.
     static func fences(_ count: Int) -> LocalizedStringResource {
-      LocalizedStringResource("flowStages.fences", defaultValue: "\(count) fences", bundle: L10n.bundle)
+      LocalizedStringResource("flowStages.fences", defaultValue: "\(count) blocks", bundle: L10n.bundle)
     }
     /// Accessibility hint of a funnel stage that opens the Symbols screen.
     static var symbolsHint: LocalizedStringResource {

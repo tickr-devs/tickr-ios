@@ -133,6 +133,14 @@ import TickrKit
     #expect(String(localized: ButtonText.refused(.switched)) != String(localized: ButtonText.refused(.unwired)))
   }
 
+  /// The small card has no line for it, so the window's notice takes the words a full card says there.
+  @Test("A small card's missed press is said in the same words as a full one's", arguments: [
+    PressMiss.movedTap, .movedHold, .long,
+  ])
+  func missedOnSmallCard(_ reason: PressMiss) {
+    #expect(String(localized: ButtonText.refused(.missed(reason))) == String(localized: ButtonText.missed(reason)))
+  }
+
   /// The notice shows the latest refusal; an older one's time running out leaves a newer one.
   @Test("The refusal notice keeps the newest refusal")
   func refusalsKeepTheNewest() {

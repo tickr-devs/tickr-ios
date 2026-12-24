@@ -115,6 +115,11 @@ func d(_ text: String) -> Decimal { Decimal(string: text, locale: Locale(identif
     #expect(Money.usd(d(value)) == shown)
   }
 
+  @Test(arguments: [("5000", "$5,000"), ("2500.5", "$2,500.50"), ("0", "$0")])
+  func aLimitShowsItsCentsOnlyWhereItHasAny(value: String, shown: String) {
+    #expect(Money.limit(d(value)) == shown)
+  }
+
   @Test("Percentages: signed changes to two decimals, movers to one, shares whole")
   func percent() {
     #expect(Percent.signed(fraction: d("0.0621")) == "+6.21%")
