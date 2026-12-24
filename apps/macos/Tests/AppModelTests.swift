@@ -1179,12 +1179,14 @@ struct AppModelTests {
   func emptyPositionsWaitForASetup() async throws {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
     #expect(!model.waitsForSetup, "no status yet")
-    let cases = [("running", false, true), ("running", true, false), ("stopped", false, false)]
+    let cases = [("running", false, true), ("running", true, false), ("stopped", false, false), ("stopping", false, false),
+      ("starting", false, false), ("a-newer-state", false, false)]
     for (state, stale, waits) in cases {
       for blocked in [false, true] {
         let body = try Self.status(botState: state, stale: stale) { if !blocked { $0["entry_block"] = NSNull() } }
         RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
         await model.refreshStatus()
+        #expect(model.runsNow == waits, "\(state), stale \(stale)")
         #expect(model.waitsForSetup == (waits && !blocked), "\(state), stale \(stale), blocked \(blocked)")
       }
     }

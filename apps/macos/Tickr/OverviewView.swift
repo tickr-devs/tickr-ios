@@ -567,12 +567,11 @@ private struct LiveFlowCard: View {
   }
 
   /// Live: a dot and the New York time of the bot's last status write, green while that status is
-  /// current, as in the design, and grey once the bot has stopped or does not answer; a
-  /// recorded day says so.
+  /// current and the bot runs, as in the design, and grey otherwise; a recorded day says so.
   @ViewBuilder private var time: some View {
     if model.isLive, let written = model.status?.writtenAt.date {
-      // A stopped bot's last status stays current for a while: its state is asked as well.
-      let live = model.isCurrent && model.status?.botState != .stopped
+      // A stopped bot's last status stays current for a while, so the state counts as well.
+      let live = model.runsNow
       HStack(spacing: Tokens.Space.xs) {
         PulseDot(live ? Palette.profit : Palette.textQuaternary, size: Tokens.Size.dotSmall, pulsing: live,
           event: model.status?.botState)
