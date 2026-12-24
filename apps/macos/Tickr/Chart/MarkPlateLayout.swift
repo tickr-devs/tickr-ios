@@ -81,17 +81,6 @@ public enum MarkPlateLayout {
     return better ? tight.centres : ranked.centres
   }
 
-  /// `label` moved right until it hides none of `glyphs`, `gap` after the last one in its way; left
-  /// where it is when the plot ends first.
-  static func moved(_ label: CGRect, past glyphs: [CGRect], in frame: CGRect, gap: CGFloat) -> CGRect {
-    var clear = label
-    while let hidden = glyphs.first(where: { $0.intersects(clear) }) {
-      clear.origin.x = hidden.maxX + gap
-      if clear.maxX > frame.maxX { return label }
-    }
-    return clear
-  }
-
   /// How much of the marks' glyphs and of the candles a plate covers, in square points. Any
   /// glyph counts before any candle: a plate covers a candle's wick sooner than another mark (an
   /// entry's plate over the fill's arrow at the largest text sizes).

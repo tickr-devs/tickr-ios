@@ -57,7 +57,7 @@ struct ChartViewportTests {
     #expect(viewport.visible == 16)
   }
 
-  @Test("Zooming out at the end of the day or going back in it never leaves the window past the range drawn")
+  @Test("Zooming a replay out at the end of the day or going back in it never leaves the window past the range drawn")
   func windowStaysInRange() {
     var viewport = ChartViewport()
     let day = series(200)
@@ -76,11 +76,6 @@ struct ChartViewportTests {
     viewport.scroll = Self.origin.addingTimeInterval(100 * Self.minute)
     viewport.take(series(110), slots: 200, previous: day)
     #expect(viewport.scroll < Self.origin.addingTimeInterval(75 * Self.minute))
-    // The usual chart, with today's empty slots after its candles.
-    viewport.fit(day, slots: 300)
-    viewport.zoom(to: 40, keeping: 1, day)
-    viewport.zoom(to: 1_000, keeping: 0, day)
-    #expect(viewport.isFitted && viewport.scroll == Self.origin)
   }
 
   @Test("A zoomed window at the live edge follows the new candle to the right edge")

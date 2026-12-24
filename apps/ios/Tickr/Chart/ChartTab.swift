@@ -204,7 +204,7 @@ struct ChartTab: View {
     // What leaves the whole screen folds instead of going: turning back finds it built, and the
     // turn does not wait for it.
     VStack(alignment: .leading, spacing: full ? .zero : Tokens.Space.m) {
-      SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard, offScreen: full)
+      SymbolChips(chart: chart, url: url, loading: chart.day == nil && showsBoard)
         .folded(full)
       // At the largest text sizes the controls' rows grow tall and the chart fills the screen:
       // above the chart they stay on the first screen instead of under the tab bar.
@@ -521,23 +521,32 @@ private struct DayBar: View {
       let saysLive = chart.isToday && readContext?.connectionDown != true && !app.pricesStand
       if chart.replay.isOpen || saysLive || periodUnder {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-          // It keeps its place while no candle is drawn or the price stands still, so the chart under
-          // the bar never moves: nothing on screen is live then.
-          if chart.replay.isOpen {
-            // On the live mark's line and at its height, so the chart under the bar never moves.
-            HStack(alignment: .firstTextBaseline, spacing: .zero) {
-              ChartLiveMark(chart: chart).hidden().frame(width: .zero)
-              ChartReplayMark(chart: chart, url: url).frame(height: .zero)
-            }
-          } else if saysLive {
-            if chart.drawnCandles == nil || !chart.followsLive {
-              ChartLiveMark(chart: chart).hidden()
-            } else {
-              ChartLiveMark(chart: chart)
-            }
-          }
+          if chart.replay.isOpen || saysLive { mark }
           if periodUnder { ChartQuotePeriod(chart: chart) }
         }
+      }
+    }
+  }
+
+  /// "● Live", or in a replay its day. Whichever shows, the room is the same, so the chart under the
+  /// bar never moves: at the largest text sizes, where the replay's words may wrap, both have the
+  /// height those words take.
+  private var mark: some View {
+    let tall = typeSize.stacksRows
+    return ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
+      // It keeps its place while no candle is drawn or the price stands still: nothing on screen is
+      // live then, nor in a replay.
+      if chart.replay.isOpen || chart.drawnCandles == nil || !chart.followsLive {
+        ChartLiveMark(chart: chart).hidden()
+      } else {
+        ChartLiveMark(chart: chart)
+      }
+      if tall, !chart.replay.isOpen, !chart.replayDays.isEmpty, let day = chart.selectedDay {
+        ReplayDayLabel(day: day).hidden()
+      }
+      if chart.replay.isOpen {
+        ChartReplayMark(chart: chart, url: url)
+          .frame(height: tall ? nil : .zero)
       }
     }
   }
@@ -587,8 +596,6 @@ private struct SymbolChips: View {
   let url: URL
   /// The day is being read: chips of the real size stand as skeleton pills.
   var loading = false
-  /// Off the screen while the chart takes the whole of it.
-  var offScreen = false
 
   /// Skeleton chips while the day loads.
   static let skeletonChips = 4
@@ -618,10 +625,6 @@ private struct SymbolChips: View {
         .onChange(of: chart.symbol) { reveal(proxy, animated: true) }
         .onChange(of: chart.range) { reveal(proxy, animated: false) }
         .onChange(of: chart.symbols) { reveal(proxy, animated: false) }
-        // Turned back from the whole-screen chart the row stands at its start again: revealed once
-        // it has its height, and again at the width the turn ends on.
-        .onChange(of: offScreen) { if !offScreen { reveal(proxy, animated: false) } }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in reveal(proxy, animated: false) }
     }
     .sensoryFeedback(.selection, trigger: chart.symbol)
   }

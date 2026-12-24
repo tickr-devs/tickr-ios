@@ -8,9 +8,9 @@ private final class ReplayRoutes: APITransport {
   static let day = "/days/2026-11-16"
   let answers: Mutex<[String: Data]>
 
-  init(events: String = "day-events-v1.json") throws {
+  init(bars: Data? = nil, events: String = "day-events-v1.json") throws {
     answers = Mutex([
-      "/bars": try fixture("bars-v1.json"), Self.day: try fixture("day-v1.json"), "/events": try fixture(events)
+      "/bars": try bars ?? fixture("bars-v1.json"), Self.day: try fixture("day-v1.json"), "/events": try fixture(events)
     ])
   }
 
@@ -23,6 +23,23 @@ private final class ReplayRoutes: APITransport {
       url: url, statusCode: body == nil ? 503 : 200, httpVersion: "HTTP/1.1",
       headerFields: ["Content-Type": "application/json"]))
     return (try body ?? fixture("error-v1.json"), response)
+  }
+}
+
+/// A clock whose sleeps end at once, each `late` after its time: as if the app had stood in the
+/// background for so long.
+private final class QuickClock: Clock {
+  let time = Mutex(ContinuousClock.now)
+  let late: Duration
+
+  init(late: Duration = .zero) { self.late = late }
+
+  var now: ContinuousClock.Instant { time.withLock { $0 } }
+  var minimumResolution: Duration { .zero }
+
+  func sleep(until deadline: ContinuousClock.Instant, tolerance: Duration?) async throws {
+    try Task.checkCancellation()
+    time.withLock { $0 = deadline.advanced(by: late) }
   }
 }
 
@@ -80,6 +97,50 @@ struct ReplaySessionTests {
     #expect(session.pace == ReplayPlayer.openingSpeed)
     session.player?.toggle()
     #expect(session.pace == 0)
+  }
+
+  /// The fixture's first candle in each of `minutes` minutes.
+  private func bars(_ minutes: Int) throws -> Data {
+    var document = try #require(try JSONSerialization.jsonObject(with: fixture("bars-v1.json")) as? [String: Any])
+    let first = try #require((document["bars"] as? [[String: Any]])?.first)
+    document["bars"] = (0..<minutes).map { minute in
+      first.merging(["start": String(format: "2026-11-16T15:%02d:00.000Z", minute)]) { $1 }
+    }
+    return try JSONSerialization.data(withJSONObject: document)
+  }
+
+  /// The minutes each wake moved the day on by, playing `minutes` minutes from the first one.
+  private func played(_ minutes: Int, on clock: QuickClock) async throws -> [Double] {
+    await session.open(Self.symbol, day: day, from: try client(ReplayRoutes(bars: bars(minutes))))
+    session.player?.seek(0)
+    session.player?.toggle()
+    var moments = [try #require(session.player?.moment)]
+    session.drawn = { if let moment = self.session.player?.moment { moments.append(moment) } }
+    await session.run(on: clock)
+    return zip(moments.dropFirst(), moments).map { $0.timeIntervalSince($1) / ChartReplay.minute }
+  }
+
+  @Test("Playing moves the day on minute by minute and stops at its end")
+  func playsToTheEnd() async throws {
+    let steps = try await played(20, on: QuickClock())
+    #expect(steps.count > 1 && steps.allSatisfy { $0 == 1 })
+    #expect(session.player?.atEnd == true && session.pace == 0)
+  }
+
+  @Test("The time the app stood in the background is not played")
+  func backgroundIsNotPlayed() async throws {
+    let steps = try await played(20, on: QuickClock(late: .seconds(3_600)))
+    #expect(steps.count > 1 && steps.allSatisfy { $0 <= ReplaySession.mostSteps })
+    #expect(session.player?.atEnd == true)
+  }
+
+  @Test("Paused, the clock moves nothing")
+  func pausedStands() async throws {
+    await session.open(Self.symbol, day: day, from: try client(ReplayRoutes(bars: bars(20))))
+    session.player?.seek(0)
+    let moment = try #require(session.player?.moment)
+    await session.run(on: QuickClock())
+    #expect(session.player?.moment == moment && session.pace == 0)
   }
 
   @Test("Only finished recorded trading days can be replayed, newest first")

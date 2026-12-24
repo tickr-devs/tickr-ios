@@ -103,14 +103,13 @@ public final class ReplaySession {
   public var pace: Int { player.map { $0.playing ? $0.speed : 0 } ?? 0 }
 
   /// Moves the day on at its speed until it is paused or ends; run by one view on screen, so a
-  /// hidden chart stands still. It wakes once for each minute shown.
-  public func run() async {
+  /// hidden chart stands still. It wakes once for each minute shown, on `clock`.
+  public func run(on clock: some Clock<Duration> = ContinuousClock()) async {
     guard pace > 0 else { return }
     let step = max(1 / Double(pace), Self.shortestStep)
-    let clock = ContinuousClock()
     var last = clock.now
     while !Task.isCancelled, pace > 0 {
-      try? await Task.sleep(for: .seconds(step))
+      try? await clock.sleep(for: .seconds(step))
       guard !Task.isCancelled else { return }
       let now = clock.now
       player?.advance(min(last.duration(to: now) / .seconds(1), step * Self.mostSteps))

@@ -17,22 +17,12 @@ public struct ReplayDayButton: View {
   }
 
   public var body: some View {
-    Button { choosing = true } label: {
-      HStack(spacing: Tokens.Space.xs) {
-        Image(systemName: ReplaySymbols.open)
-        Text(ReplayWords.titled(DayText.day(day.noonInNewYork)))
-        Image(systemName: FullChartSymbols.choose)
-          .imageScale(.small)
-      }
-      .font(Tokens.Typography.annotationBold)
-      .foregroundStyle(Palette.warningText)
-      .fixedSize()
-    }
-    .buttonStyle(.glyph)
-    .accessibilityHint(Text(ReplayWords.chooseDay))
-    .accessibilityIdentifier(ReplayID.day)
-    .choiceSheet(isPresented: $choosing, title: ReplayWords.chooseDay, groups: [ChoiceGroup(nil, options: options)],
-      selected: day, choose: choose)
+    Button { choosing = true } label: { ReplayDayLabel(day: day) }
+      .buttonStyle(.glyph)
+      .accessibilityHint(Text(ReplayWords.chooseDay))
+      .accessibilityIdentifier(ReplayID.day)
+      .choiceSheet(isPresented: $choosing, title: ReplayWords.chooseDay, groups: [ChoiceGroup(nil, options: options)],
+        selected: day, choose: choose)
   }
 
   private var options: [ChoiceOption<WireDate>] {
@@ -40,6 +30,26 @@ public struct ReplayDayButton: View {
       ChoiceOption(id: summary.day, name: DayText.day(summary.day.noonInNewYork),
         detail: String(localized: DayPickWords.trades(summary.trades)))
     }
+  }
+}
+
+/// "Replay · Mon, Dec 21 ▾", on one line where it fits, else its words wrap whole.
+public struct ReplayDayLabel: View {
+  let day: WireDate
+
+  public init(day: WireDate) { self.day = day }
+
+  public var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
+      Image(systemName: ReplaySymbols.open)
+      Text(ReplayWords.titled(DayText.day(day.noonInNewYork)))
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+      Image(systemName: FullChartSymbols.choose)
+        .imageScale(.small)
+    }
+    .font(Tokens.Typography.annotationBold)
+    .foregroundStyle(Palette.warningText)
   }
 }
 
