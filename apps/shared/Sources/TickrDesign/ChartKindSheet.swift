@@ -42,24 +42,21 @@ public struct ChartKindSheet: View {
   }
 
   public var body: some View {
-    VStack(alignment: .leading, spacing: Tokens.Space.m) {
-      ChoiceHeader(title: ChartKindWords.title, close: close)
-      ScrollView {
-        LazyVGrid(
-          columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.s), count: columns),
-          spacing: Tokens.Space.s
-        ) {
-          ForEach(ChartKind.allCases, id: \.self) { kind in
-            cell(kind)
-          }
+    ScrollView {
+      LazyVGrid(
+        columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.s), count: columns),
+        spacing: Tokens.Space.s
+      ) {
+        ForEach(ChartKind.allCases, id: \.self) { kind in
+          cell(kind)
         }
-        .padding(.bottom, Tokens.Space.l)
       }
-      .scrollBounceBehavior(.basedOnSize)
-      // Tells the fitted sheet its content's height (`sheetFitsContent`).
-      .scrollEdgeHints()
+      .padding([.horizontal, .bottom], Tokens.Space.l)
     }
-    .padding([.horizontal, .top], Tokens.Space.l)
+    .scrollBounceBehavior(.basedOnSize)
+    // Tells the fitted sheet its content's height (`sheetFitsContent`).
+    .scrollEdgeHints()
+    .sheetHead { ChoiceHeader(title: ChartKindWords.title, close: close) }
     .frame(width: popover ? Tokens.Size.popover : nil)
     .frame(maxHeight: popover ? ChoiceLook.popoverHeight : nil)
     .background(Palette.surface)

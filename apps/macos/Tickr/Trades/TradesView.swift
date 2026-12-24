@@ -288,8 +288,12 @@ private struct DaysColumn: View {
   var body: some View {
     if model.days.isEmpty {
       Card(L10n.Trades.days) {
-        EmptyState(model.historyError == nil ? L10n.Trades.noDays : L10n.Trades.daysUnavailable,
-          symbol: model.historyError == nil ? EmptyState.nothingSymbol : EmptyState.unavailableSymbol)
+        if model.daysRead || model.historyError != nil {
+          EmptyState(model.historyError == nil ? L10n.Trades.noDays : L10n.Trades.daysUnavailable,
+            symbol: model.historyError == nil ? EmptyState.nothingSymbol : EmptyState.unavailableSymbol)
+        } else {
+          Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.manyRows) }
+        }
       }
     } else {
       MonthCalendar()
@@ -384,6 +388,9 @@ private struct TradesTable: View {
   #if os(iOS)
   /// The card's width for the table, in points: the table scrolls sideways only below its least.
   @State private var cardWidth = CGFloat.infinity
+  /// The height of the table's header and rows as iPadOS lays them out, in points; nil before the
+  /// first layout.
+  @State private var contentHeight: CGFloat?
   #endif
   @Binding var selection: DayTrade.ID?
   /// The row under the pointer, tinted as one.
@@ -437,6 +444,15 @@ private struct TradesTable: View {
   static let macCalloutSize: CGFloat = 12
   #endif
 
+  /// `typeGrowth` of the text on screen; 1 on the Mac, whose text the columns were measured in.
+  private var growth: CGFloat {
+    #if os(iOS)
+    Self.typeGrowth(typeSize)
+    #else
+    1
+    #endif
+  }
+
   /// Height of the "no trades" message in place of the table, in points.
   static let emptyHeight: CGFloat = 280
   /// Accessibility id of that message, for the UI tests.
@@ -445,16 +461,23 @@ private struct TradesTable: View {
   /// 2026-11-16, 3 and 9 rows): the first row starts `headerHeight` under the table's top (the
   /// 28-point header and the gap under it), rows are `rowHeight` apart, and `bottomInset` stays
   /// under the last row. The fewest rows the table is tall for. With 32 and 28 the table was 10
-  /// points plus one per row too short and scrolled inside its card.
+  /// points plus one per row too short and scrolled inside its card. On iPadOS they serve only
+  /// until the table's first layout (`tableHeight`).
   static let headerHeight: CGFloat = 33
   static let rowHeight: CGFloat = 29
   static let bottomInset: CGFloat = 10
   static let fewestRows = 2
 
   /// The table's height: every row of the day, so the screen scrolls as one and no row is cut
-  /// inside a box. Set from the trade count, because the screen scrolls and a table has no height
-  /// of its own; a fixed height left empty striped rows under a day of two trades.
+  /// inside a box. The screen scrolls and a table has no height of its own; a fixed height left
+  /// empty striped rows under a day of two trades. On the Mac it is worked out from the trade
+  /// count. On iPadOS it is the height the table's content reports (`contentHeight`), one row for
+  /// one trade; the count stands in for it until the first layout.
   private var tableHeight: CGFloat {
+    #if os(iOS)
+    // The rows of iPadOS are taller than the Mac's and grow with the text size.
+    if let contentHeight { return contentHeight }
+    #endif
     let count = CGFloat(max(rows.count, Self.fewestRows))
     return Self.headerHeight + count * Self.rowHeight + Self.bottomInset
   }
@@ -489,7 +512,7 @@ private struct TradesTable: View {
         // where the card is narrower than the columns need (an iPad in portrait), the table
         // scrolls sideways at an exact size rather than cut a column. A table left to size itself
         // inside the sideways scroll view drew nothing on an iPad (2026-11-26).
-        let least = Self.leastWidth * Self.typeGrowth(typeSize)
+        let least = Self.leastWidth * growth
         Group {
           if cardWidth >= least {
             table
@@ -526,6 +549,7 @@ private struct TradesTable: View {
 
   private var table: some View {
     let rows = rows
+    let growth = growth
     // Worked out once per render, in one pass over the rows (not a search per cell).
     let steps = RowEntrance.steps(rows.map(\.id), first: RowEntrance.tradesRows, risen: risen)
     return Table(rows, selection: $selection) {
@@ -542,13 +566,13 @@ private struct TradesTable: View {
           }
         }
       }
-      .width(min: Column.timeMin, ideal: Column.time)
+      .width(min: Column.timeMin * growth, ideal: Column.time * growth)
       TableColumn(Self.header(L10n.Trades.symbol)) { row in
         cell(row, step: steps[row.id]) {
           SymbolText(row.symbol).font(Tokens.Typography.calloutMono.weight(.semibold))
         }
       }
-      .width(min: Column.symbolMin, ideal: Column.symbol)
+      .width(min: Column.symbolMin * growth, ideal: Column.symbol * growth)
       TableColumn(Self.header(L10n.Trades.exit)) { row in
         cell(row, step: steps[row.id]) {
           switch row {
@@ -574,7 +598,7 @@ private struct TradesTable: View {
           }
         }
       }
-      .width(min: Column.reasonMin, ideal: Column.reason)
+      .width(min: Column.reasonMin * growth, ideal: Column.reason * growth)
       TableColumn(Self.header(L10n.Trades.result)) { row in
         cell(row, step: steps[row.id]) {
           switch row {
@@ -588,7 +612,7 @@ private struct TradesTable: View {
           }
         }
       }
-      .width(min: Column.moneyMin, ideal: Column.money)
+      .width(min: Column.moneyMin * growth, ideal: Column.money * growth)
     }
     .withoutScrollIndicators()
     // The rows stand on the card: the table's own background is another colour (black on a dark
@@ -605,6 +629,14 @@ private struct TradesTable: View {
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu)
     // iPadOS fills the selected row with the tint: at full strength it hid the row's own colours.
     .tint(Palette.info.opacity(Tokens.Opacity.selectedRow))
+    // The table shows every row, so a drag on it moves the page, not the table.
+    .scrollDisabled(true)
+    // As tall as every row: in the Mac's row height a trade was cut or left out with no sign of it.
+    .onScrollGeometryChange(for: CGFloat.self) {
+      $0.contentSize.height + $0.contentInsets.top + $0.contentInsets.bottom
+    } action: { _, height in
+      if height > 0 { contentHeight = height.rounded(.up) }
+    }
     #endif
   }
 
