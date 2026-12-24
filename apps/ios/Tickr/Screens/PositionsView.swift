@@ -79,7 +79,7 @@ struct PositionsView: View {
               .rise(step: PositionDetail.Order.chips.rawValue)
           }
           if let position = positions.first(where: { $0.symbol == model.selectedSymbol }) ?? positions.first {
-            PositionDetail(position: position, marks: prices.marks[position.symbol])
+            PositionDetail(position: position, status: status, marks: prices.marks[position.symbol])
               .id(position.symbol)
               .transition(.asymmetric(insertion: .moving(from: .trailing, reduceMotion: reduceMotion), removal: .opacity))
             PositionCloseCard(position: position)
@@ -339,6 +339,10 @@ private struct PositionDetail: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
   let position: Position
+  /// The status `position` was read from, never the model's latest: a sold position's card fades out
+  /// with its old position, whose stop is off, and the next status no longer has its close, so the
+  /// two together would flash a missing stop.
+  let status: StatusV1
   let marks: PositionMarks?
   /// Whether this position's question was answered "I did not sell it" (kept by the model, so it
   /// outlives this detail; `HandSaleAnswers`).
@@ -402,14 +406,13 @@ private struct PositionDetail: View {
       .buttonStyle(.plain)
       .accessibilityHint(Text(L10n.Flow.openOnChart))
       .rise(step: Order.levels.rawValue)
-      let closing = model.status?.closeSteps(position)
-      let cover = (state: model.status?.coverState(position) ?? position.stop.state,
-        title: model.status?.coverTitle(position) ?? Board.stopStateTitle(position.stop.state))
-      let soldElsewhere = model.status?.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
+      let closing = status.closeSteps(position)
+      let cover = (state: status.coverState(position), title: status.coverTitle(position))
+      let soldElsewhere = status.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
       let answering = model.phase(.soldByHand(position.symbol)) != .ready
-      ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,
+      ProtectionCard(position: position, marks: marks, brokerReadAt: status.freshness.lastBrokerReadAt?.date,
         reconciled: model.isFresh && model.account?.stale == false, closing: closing,
-        waiting: model.status?.awaitsItsStop(position) ?? false, cover: cover, soldElsewhere: soldElsewhere,
+        waiting: status.awaitsItsStop(position), cover: cover, soldElsewhere: soldElsewhere,
         kept: keptOpen, answering: answering)
         .rise(step: Order.protection.rawValue)
     }
