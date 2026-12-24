@@ -126,7 +126,8 @@ final class ChartModel {
   /// found in their real candles and drawn on the same candles back to back.
   var events: [ChartEvent] {
     guard range == .oneDay, let series, let decisions = shownDecisions else { return [] }
-    return ChartEvent.make(decisions.decisions, candles: times.realCandles, drawn: series.candles)
+    return ChartEvent.make(decisions.decisions, candles: times.realCandles, drawn: series.candles,
+      fills: EntryFill.all(trades: trades, position: openPosition))
   }
 
   /// Seconds until today's chart is read again: at the market data's pace, else at the capture's.
@@ -149,10 +150,24 @@ final class ChartModel {
 
   /// The symbol's live bid (GET /quotes) while today is shown; nil otherwise or without a live
   /// quote, and then the last closed candle stands for the price.
-  var livePrice: Double? {
-    guard isToday, let symbol, let live = Container.shared.appModel().livePrice(symbol) else { return nil }
-    return NSDecimalNumber(decimal: live.bid).doubleValue
+  var livePrice: Double? { quote.map { NSDecimalNumber(decimal: $0.bid).doubleValue } }
+  /// The symbol's live bid and ask (GET /quotes) while today is shown.
+  var quote: LivePrice? {
+    guard isToday, let symbol else { return nil }
+    return Container.shared.appModel().livePrice(symbol)
   }
+  /// The candles on screen, nil while none are drawn yet.
+  var drawnCandles: [Candle]? {
+    guard let candles = series?.candles, !candles.isEmpty else { return nil }
+    return candles
+  }
+  /// Whether the shown price follows the market: today's one-day chart, whose bars are read again
+  /// all the time, or a longer period with the bot's live bid or newest minutes. A longer period
+  /// without them stands still.
+  var followsLive: Bool { isToday && (range == .oneDay || livePrice != nil || liveMinutes != nil) }
+  /// The header's price: the live bid where the bot's quotes have one, whatever the period, else
+  /// `close`, the last drawn candle's.
+  func headerPrice(close: Double) -> Double { livePrice ?? close }
   /// The chosen symbol's previous close while today is shown (`DayChange`); nil otherwise or when
   /// no screener listed it today.
   var previousClose: Decimal? {
@@ -248,7 +263,7 @@ final class ChartModel {
   /// for a range and interval no period reads.
   var period: ChartPeriod? { ChartPeriod(range: range, timeframe: timeframe) }
   /// The minutes per candle chosen last, which the minutes chip shows while a longer period is
-  /// chosen (both the portrait row and the landscape sheet read it).
+  /// chosen (the row reads it upright and on the whole screen).
   private(set) var minutes = ChartRange.oneDay.openingInterval
 
   /// Show the chart in `period`: its range in its interval (`ChartPeriod`). The candles and any

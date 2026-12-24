@@ -11,28 +11,35 @@ public enum StopText {
     LocalizedStringResource("kit.stop.chooseTitle", defaultValue: "Stop the bot with \(count) positions open?",
       bundle: L10n.bundle)
   }
-  /// Under the title on the iPhone: "Choose what happens to ABCD and KLMN.".
-  public static func chooseBody(_ symbols: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.stop.chooseBody", defaultValue: "Choose what happens to \(symbols).", bundle: L10n.bundle)
-  }
   /// The first answer, and the steps' heading.
   public static var closeAndStop: LocalizedStringResource {
     LocalizedStringResource("kit.stop.closeAndStop", defaultValue: "Close and stop", bundle: L10n.bundle)
   }
-  /// What Close and stop does: "The bot closes ABCD and KLMN at market, then stops.".
+  /// What Close and stop does: "Sells ABCD and KLMN at market, then the bot stops".
   public static func closeAndStopDetail(_ symbols: String) -> LocalizedStringResource {
-    LocalizedStringResource("kit.stop.closeAndStopDetail", defaultValue: "The bot closes \(symbols) at market, then stops.",
+    LocalizedStringResource("kit.stop.closeAndStopDetail", defaultValue: "Sells \(symbols) at market, then the bot stops",
       bundle: L10n.bundle)
   }
-  /// The second answer.
-  public static var leaveOpen: LocalizedStringResource {
+  /// The second answer, about `count` positions: Spanish has a form of its own for one.
+  public static func leaveOpen(_ count: Int) -> LocalizedStringResource { count == 1 ? leaveOneOpen : leaveAllOpen }
+  private static var leaveOneOpen: LocalizedStringResource {
+    LocalizedStringResource("kit.stop.leaveOpenOne", defaultValue: "Leave open", bundle: L10n.bundle)
+  }
+  private static var leaveAllOpen: LocalizedStringResource {
     LocalizedStringResource("kit.stop.leaveOpen", defaultValue: "Leave open", bundle: L10n.bundle)
   }
-  /// What Leave open does, with the broker stops' end at the close.
-  public static var leaveOpenDetail: LocalizedStringResource {
+  /// What Leave open does to `count` positions, with the broker stops' end at the close.
+  public static func leaveOpenDetail(_ count: Int) -> LocalizedStringResource {
+    count == 1 ? leaveOneOpenDetail : leaveAllOpenDetail
+  }
+  private static var leaveOneOpenDetail: LocalizedStringResource {
+    LocalizedStringResource("kit.stop.leaveOpenDetailOne",
+      defaultValue: "Nothing is sold. Broker stops work until 4:00 PM ET, then nothing protects the position",
+      bundle: L10n.bundle)
+  }
+  private static var leaveAllOpenDetail: LocalizedStringResource {
     LocalizedStringResource("kit.stop.leaveOpenDetail",
-      // swiftlint:disable:next line_length
-      defaultValue: "The bot stops at once and nothing closes them. Positions stay open. They close only at the broker, by their stop or your own orders. Broker stops are day orders and expire at 4:00 PM ET, so a position can stay overnight without a stop.",
+      defaultValue: "Nothing is sold. Broker stops work until 4:00 PM ET, then nothing protects the positions",
       bundle: L10n.bundle)
   }
 

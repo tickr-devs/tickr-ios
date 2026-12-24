@@ -1,8 +1,8 @@
 import Foundation
 
 // Swift mirror of readiness-v1 (GET /readiness) in src/tickr/api/contract.py: the
-// readiness view of Settings › Environment (Mac) and Settings › Safety (iOS). Read-only: the
-// trading gate stays the single barrier, and nothing here enables an environment.
+// checks on the Trading mode card of both apps' Settings. Read-only: the trading gate stays the
+// single barrier, and nothing here enables an environment.
 
 /// What a readiness check proved.
 public enum ReadinessState: String, FallbackDecodable, Codable, Sendable {
