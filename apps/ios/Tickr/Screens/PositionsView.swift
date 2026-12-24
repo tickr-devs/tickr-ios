@@ -75,7 +75,7 @@ struct PositionsView: View {
           // One position needs no choice: its chip would repeat the card's own title. The free slots
           // beside it go too; the title row says how many are used.
           if positions.count > 1 {
-            PositionChips(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
+            PositionChips(positions: positions, status: status, marks: prices.marks.filter { model.isCurrent($0.value) })
               .rise(step: PositionDetail.Order.chips.rawValue)
           }
           if let position = positions.first(where: { $0.symbol == model.selectedSymbol }) ?? positions.first {
@@ -241,11 +241,13 @@ struct PositionsCloseAll: View {
 private struct PositionChips: View {
   @Environment(AppModel.self) private var model
   let positions: [Position]
+  /// The status `positions` were read from, as for the card under the chips (`PositionDetail`).
+  let status: StatusV1
   let marks: [String: PositionMarks]
 
   /// Slots the bot may still fill, from max_open_positions in its settings; none while unknown.
   private var freeSlots: Int {
-    guard let limit = model.settings?.risk.maxOpenPositions, let status = model.status else { return 0 }
+    guard let limit = model.settings?.risk.maxOpenPositions else { return 0 }
     return Slots.free(status, limit: limit)
   }
 
@@ -280,7 +282,7 @@ private struct PositionChips: View {
             HStack(spacing: Tokens.Space.xs) {
               // Every tab carries its stop's dot, as on the Mac and the Main board: green verified,
               // amber pending, red missing (`StopState.tone`); the words are the tab's accessibility value.
-              StopDot(model.status?.coverState(position) ?? position.stop.state)
+              StopDot(status.coverState(position))
               SymbolText(position.symbol)
             }
             .font(Tokens.Typography.footnoteMonoBold)
