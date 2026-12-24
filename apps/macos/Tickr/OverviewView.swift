@@ -544,9 +544,11 @@ private struct LiveFlowCard: View {
   /// recorded day says so.
   @ViewBuilder private var time: some View {
     if model.isLive, let written = model.status?.writtenAt.date {
+      // A stopped bot's last status stays current for a while: its state is asked as well.
+      let live = model.isCurrent && model.status?.botState != .stopped
       HStack(spacing: Tokens.Space.xs) {
-        PulseDot(model.isCurrent ? Palette.profit : Palette.textQuaternary, size: Tokens.Size.dotSmall,
-          pulsing: model.isCurrent, event: model.status?.botState)
+        PulseDot(live ? Palette.profit : Palette.textQuaternary, size: Tokens.Size.dotSmall, pulsing: live,
+          event: model.status?.botState)
         Text(L10n.Risk.clock(Format.marketTime(written)))
       }
       .font(Tokens.Typography.captionMono)
