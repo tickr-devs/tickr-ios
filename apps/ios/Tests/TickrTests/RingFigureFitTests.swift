@@ -36,6 +36,13 @@ import UIKit
     }
   }
 
+  @Test("At the largest text a seven-digit result uses the ring's room instead of dropping to a small font")
+  func usesTheRoom() {
+    // The text sizes stand about a fifth apart, so the largest that fits takes over three quarters.
+    let room = room(.accessibility5)
+    #expect(width("−$1,114,459.56", in: room, text: .accessibility5) > 0.75 * room)
+  }
+
   @Test("The room grows with the text")
   func roomGrows() {
     #expect(room(.large) < room(.xxxLarge))
