@@ -592,7 +592,7 @@ content runs past its visible height, and the sheet takes its own height plus th
 detent. Only content taller than the screen stops at full height and scrolls, with the edge hints.
 A title, close button or search above the rows is the scroll view's `sheetHead`, a bar the rows
 dissolve under, never a view stacked above the scroll view, which cuts them off on a straight line.
-On the iPhone and iPad it stands on the sheet's surface, which fades out just above the first row: the
+It stands on the sheet's surface, which fades out just above the first row: the
 system draws no scroll edge in a sheet opened from inside a scroll view.
 A list in such a sheet lays its rows out with `FittedRows`, never a bare `LazyVStack`: a lazy stack
 guesses the height of rows it has not made, and the sheet stood short of its last row.
