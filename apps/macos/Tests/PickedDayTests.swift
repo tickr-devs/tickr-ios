@@ -53,6 +53,25 @@ extension AppModelTests {
     #expect(!read.days.isEmpty && read.daysRead)
   }
 
+  @Test("A day list that was read and is empty is known to be empty")
+  func emptyDayListIsKnown() async throws {
+    let empty = try Data(contentsOf: fixturesDir.appendingPathComponent("days-v1.empty.json"))
+    RouteProtocol.routes.withLock { $0.bodies["/days"] = empty }
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshHistory()
+    #expect(model.days.isEmpty && model.daysRead)
+  }
+
+  @Test("At another address the day list is unknown again, and the old address's failure is gone")
+  func dayListUnknownAtAnotherAddress() async throws {
+    let model = try await Self.modelWithDays()
+    RouteProtocol.routes.withLock { $0.failing = ["/days"] }
+    await model.refreshHistory()
+    #expect(model.daysRead && model.historyError != nil)
+    model.connect(to: try #require(URL(string: "http://localhost:8766")))
+    #expect(model.days.isEmpty && !model.daysRead && model.historyError == nil)
+  }
+
   @Test("A picked day asks for every part of it: trades, flow, symbols, Not taken, performance")
   func pickedDayReadAtOnce() async throws {
     let model = try await Self.modelWithDays()
