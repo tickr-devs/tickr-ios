@@ -17,6 +17,7 @@ struct ChartTab: View {
   @Environment(AppModel.self) private var app
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.windowButtons) private var windowButtons
   @State private var chart = Container.shared.chartModel()
   @State private var places = Container.shared.openPlaces()
   @State private var lines = CandleChart.Lines(kept: .standard)
@@ -60,7 +61,6 @@ struct ChartTab: View {
             dayBar
               .frame(maxWidth: .infinity, alignment: .leading)
               .tickrCard()
-              .containerCornerOffset(.leading, sizeToFit: true)
           }
           if let url = app.connection.url {
             content(url)
@@ -69,6 +69,8 @@ struct ChartTab: View {
         // The design's gap between the top bar and the symbol chips: without it the chips sat
         // right under the bar's glass. On the whole screen the chart takes every point.
         .padding(.top, full ? .zero : Tokens.Space.m)
+        // A page without a bar starts under an iPad window's buttons, at its whole width.
+        .padding(.top, headerScrolls ? windowButtons.height : .zero)
         .padding(.horizontal, full ? Tokens.Space.s : Tokens.Space.l)
         .padding(.bottom, full ? .zero : Tokens.Space.xl)
         .frame(height: full ? room.size.height : nil, alignment: .top)
