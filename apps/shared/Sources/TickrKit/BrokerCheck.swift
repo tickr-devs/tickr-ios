@@ -23,6 +23,19 @@ public enum BrokerCheck: Hashable, Sendable {
     }
   }
 
+  /// A recorded day's check, from its clean-day verdict (the bot keeps only the latest
+  /// reconciliation, so the day's flow has none): a mismatch the journal recorded, else agreement
+  /// when the day had reconciliation passes; unknown while the verdict is.
+  public init(recorded clean: CleanDay?) {
+    self = if clean?.causes.contains(where: { $0.kind == .reconcileMismatch }) == true {
+      .fails
+    } else if let clean, clean.verdict != .unknown, clean.reconcileRows > 0 {
+      .agrees
+    } else {
+      .unknown
+    }
+  }
+
   /// Whether the records agree with the broker; nil while nothing says.
   public var agrees: Bool? { self == .unknown ? nil : self == .agrees }
 }

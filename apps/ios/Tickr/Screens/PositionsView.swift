@@ -41,21 +41,7 @@ struct PositionsView: View {
         // the page; that one says itself why a press was not carried out.
         if barCloseAll { CommandNoteLine(.command(PositionsCloseAll.command)) } else { closeAll(compact: false) }
       }
-      if !model.isLive {
-        // A recorded day has no open positions: they are today's, live. What it watched follows.
-        Text(L10n.Home.pastDayNote(DayText.day(model.shownDay.noonInNewYork)))
-          .font(Tokens.Typography.subheadline)
-          .foregroundStyle(Palette.textTertiary)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(Tokens.Space.l)
-          .tickrCard()
-          .rise()
-        // Of a finished day only what it recorded: with nothing recorded, no card about waiting "now".
-        if watching.watching.map({ !$0.rows.isEmpty }) ?? true {
-          WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
-            .rise(step: PositionDetail.Order.watching.rawValue)
-        }
-      } else if let status = model.status {
+      if let status = model.status {
         let positions = Board.positions(status)
         if positions.isEmpty {
           ContentUnavailableView {
