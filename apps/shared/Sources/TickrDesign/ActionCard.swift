@@ -258,7 +258,8 @@ private struct ActionCardHold: View {
   /// fill; held to its end the card shakes, so the person knows that nothing was sent.
   private var count: HoldCount {
     HoldCount(seconds: seconds, enabled: enabled && phase == .ready, progress: $progress, holding: $holding,
-      refused: $misplaced, accepts: { place.allows(afterHold) }, touched: { place.touched(down: $0) }, keyed: { place.keyed() },
+      refused: $misplaced, accepts: { place.allows(afterHold) }, touched: { place.touched(down: $0, holding: true) },
+      keyed: { place.keyed() },
       ignored: { byPlace in
         refuse()
         if byPlace { miss(MissedPress(place, held: true)) }
