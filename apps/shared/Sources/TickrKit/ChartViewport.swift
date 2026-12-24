@@ -61,6 +61,14 @@ public struct ChartViewport: Equatable, Sendable {
     scroll = first.start
   }
 
+  /// A replay opens near its minute: the opening zoom over the newest candles, which it then
+  /// follows, with `slots` in the whole day.
+  public mutating func openReplay(_ series: ChartSeries, slots: Int) {
+    most = Double(max(slots, series.candles.count))
+    visible = min(Self.defaultVisible, most)
+    followEnd(series)
+  }
+
   /// Scroll so the newest candle sits at the right edge.
   public mutating func followEnd(_ series: ChartSeries) {
     guard let last = series.candles.last, let first = series.candles.first else { return }
@@ -73,6 +81,11 @@ public struct ChartViewport: Equatable, Sendable {
     guard let first = series.candles.first else { return }
     visible = most
     scroll = first.start
+  }
+
+  /// Whether the window begins after the last candle: a replay went back to before it.
+  private func isPast(_ series: ChartSeries) -> Bool {
+    series.candles.last.map { scroll >= $0.end } ?? false
   }
 
   /// Whether the window reaches within one screen of the first candle: time to read older ones.
@@ -101,7 +114,7 @@ public struct ChartViewport: Equatable, Sendable {
     }
     if isFitted {
       fit(series, slots: slots)
-    } else if let previous, showsEnd(previous) {
+    } else if let previous, showsEnd(previous) || isPast(series) {
       followEnd(series)
     }
   }

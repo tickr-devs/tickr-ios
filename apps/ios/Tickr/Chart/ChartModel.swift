@@ -100,18 +100,33 @@ final class ChartModel {
   private(set) var atr: [Double?] = []
   /// Moving averages, Bollinger, MACD, RSI and stochastic of `series`' candles.
   private(set) var studies = CandleStudies(candles: [])
+  /// The replay of a finished day; while it is open the chart shows its minute instead of the day.
+  let replay = ReplaySession()
+  /// Candles of the whole replayed day in the chosen minutes; nil outside a replay.
+  private(set) var replaySlots: Int?
+  /// The period shown before the replay, which it goes back to.
+  @ObservationIgnored private var periodBefore: ChartPeriod?
+  /// The symbol shown before the replay, for a chosen day without the one replayed last.
+  @ObservationIgnored private var symbolBefore: String?
+
+  init() {
+    replay.drawn = { [weak self] in self?.rebuild() }
+  }
+
   /// Number of the newest load of the days or a day (see `begin()`).
   @ObservationIgnored private var latestRequest = 0
 
   /// Symbols with captured bars on the chosen day: open positions first, then the symbols traded
   /// that day, then the rest.
   var symbols: [String] {
-    guard let day else { return [] }
+    guard let day = listedDay else { return [] }
     return ChartSymbols.ordered(day.barSymbols, open: openSymbols, traded: day.trades.map(\.symbol))
   }
+  /// The day whose symbols are listed: the replayed one once it is read, else the chosen one.
+  var listedDay: DayV1? { replay.record ?? day }
   /// Symbols of the positions the bot holds, when the chosen day is the day of its status.
   var openSymbols: [String] {
-    guard let status = Container.shared.appModel().status,
+    guard !replay.isOpen, let status = Container.shared.appModel().status,
       selectedDay == WireDate(newYorkDateOf: status.writtenAt.date) else { return [] }
     return status.positions.map(\.symbol)
   }
@@ -122,10 +137,14 @@ final class ChartModel {
     guard app.isFresh, let symbol, openSymbols.contains(symbol) else { return nil }
     return app.status?.positions.first { $0.symbol == symbol }
   }
+  /// What the chart draws as held: the open position, or in a replay what the bot held then.
+  var holding: ChartHolding? {
+    replay.isOpen ? replay.frame?.position.map { ChartHolding($0) } : openPosition.map { ChartHolding($0) }
+  }
   /// Where the trading strategy began watching and said enter on the chosen symbol's candles,
   /// found in their real candles and drawn on the same candles back to back.
   var events: [ChartEvent] {
-    guard range == .oneDay, let series, let decisions = shownDecisions else { return [] }
+    guard !replay.isOpen, range == .oneDay, let series, let decisions = shownDecisions else { return [] }
     return ChartEvent.make(decisions.decisions, candles: times.realCandles, drawn: series.candles,
       fills: EntryFill.all(trades: trades, position: openPosition))
   }
@@ -143,10 +162,63 @@ final class ChartModel {
     }
     return SessionSpan(session)
   }
-  /// Trades of the chosen symbol closed on the chosen day.
-  var trades: [DayTrade] { day?.trades.filter { $0.symbol == symbol } ?? [] }
-  /// Whether the chosen day is today in New York on the bot's clock, so its bars still grow.
-  var isToday: Bool { selectedDay == Container.shared.appModel().today }
+  /// Trades of the chosen symbol closed on the chosen day; in a replay those closed by its minute.
+  var trades: [DayTrade] {
+    replay.isOpen ? replay.frame?.closed ?? [] : day?.trades.filter { $0.symbol == symbol } ?? []
+  }
+  /// Whether the chart shows today in New York on the bot's clock, so its bars still grow; never
+  /// in a replay, which takes nothing live.
+  var isToday: Bool { !replay.isOpen && selectedDay == Container.shared.appModel().today }
+
+  /// The days that can be replayed, newest first.
+  var replayDays: [DaySummary] { ReplaySession.days(days, today: Container.shared.appModel().today) }
+
+  /// Replays the chosen day when it is over, else the last finished one.
+  func startReplay(_ url: URL) async {
+    let days = replayDays
+    guard let day = days.first(where: { $0.day == selectedDay }) ?? days.first else { return }
+    await playDay(day.day, from: url)
+  }
+
+  /// Replays `day` of the chosen symbol, in minutes per candle.
+  func playDay(_ day: WireDate, from url: URL) async {
+    guard let symbol else { return }
+    if !replay.isOpen {
+      periodBefore = period
+      symbolBefore = symbol
+      if period?.isMinutes != true { choose(period: .minutes(minutes)) }
+    }
+    await replay.open(symbol, day: day, from: client(url))
+  }
+
+  /// Back to the chosen day in the period shown before, read again at once: the chart took nothing
+  /// live meanwhile.
+  func endReplay(_ url: URL?) async {
+    leaveReplay()
+    if let url, range == .oneDay { await loadShown(url) }
+  }
+
+  /// Closes the replay: the period shown before, and a symbol the chosen day has.
+  private func leaveReplay() {
+    guard replay.isOpen else { return }
+    replay.close()
+    if let periodBefore { choose(period: periodBefore) }
+    if let day, let symbol, !day.barSymbols.contains(symbol) { self.symbol = symbolBefore }
+    periodBefore = nil
+    symbolBefore = nil
+  }
+
+  /// Reads the chosen symbol's bars of the chosen day; a failure stands in the chart's place while
+  /// no candle does.
+  private func loadShown(_ url: URL) async {
+    do {
+      try await loadBars(url)
+    } catch is CancellationError {
+      return
+    } catch {
+      if series == nil { barsFailure = ErrorText.cause(error) }
+    }
+  }
 
   /// The symbol's live bid (GET /quotes) while today is shown; nil otherwise or without a live
   /// quote, and then the last closed candle stands for the price.
@@ -180,11 +252,13 @@ final class ChartModel {
   func follow(_ url: URL) async {
     let shown = Container.shared.appModel().shownDay
     guard !dayLocked, shown != selectedDay, days.contains(where: { $0.day == shown }) else { return }
+    leaveReplay()
     await show(shown, from: url)
   }
 
   /// Load the days list and the newest day, keeping the chosen day and symbol when still listed.
   func load(_ url: URL, preferring preferred: String?) async {
+    leaveReplay()
     let request = begin()
     phase = .loading
     do {
@@ -243,6 +317,11 @@ final class ChartModel {
     // The last symbol's failure is not this one's; its candles go with the name (`symbol`).
     rangeFailure = nil
     self.symbol = symbol
+    // The replay goes on with the new symbol on the same day.
+    if replay.isOpen, let day = replay.day {
+      await playDay(day, from: url)
+      return
+    }
     do {
       try await loadBars(url)
     } catch is CancellationError {
@@ -325,6 +404,10 @@ final class ChartModel {
   /// a day, symbol, range or interval chosen while the link was down), instead of waiting for the
   /// next reload, which a recorded day or a daily range never has.
   func recover(_ url: URL) async {
+    if replay.isOpen {
+      if case .failed = replay.phase, let day = replay.day { await playDay(day, from: url) }
+      return
+    }
     if case .failed = phase {
       await load(url, preferring: symbol)
     } else if range == .oneDay {
@@ -482,7 +565,10 @@ final class ChartModel {
   var holdsDayBars: Bool { symbol != nil && (dayChart?.symbol ?? bars?.symbol) == symbol }
 
   private func rebuild() {
-    if range == .oneDay {
+    replaySlots = replay.slots(timeframe)
+    if replay.isOpen {
+      rebuildReplay()
+    } else if range == .oneDay {
       guard holdsDayBars else {
         clearSeries()
         return
@@ -518,6 +604,20 @@ final class ChartModel {
     } else {
       clearSeries()
     }
+  }
+
+  /// The candles closed by the replay's minute, with the lines they alone give.
+  private func rebuildReplay() {
+    guard replay.symbol == symbol, let bars = replay.frame?.bars else {
+      clearSeries()
+      return
+    }
+    let real = ChartSeries(bars: bars, timeframe: timeframe)
+    let drawn = real.gapless()
+    series = drawn
+    atr = ChartSeries.atr(bars: bars, timeframe: timeframe)
+    studies = CandleStudies(candles: real.candles)
+    times = ChartTimes(real: real, drawn: drawn, range: .oneDay)
   }
 
   private func clearSeries() {

@@ -28,6 +28,27 @@ struct ChartViewportTests {
     #expect(viewport.scroll == Self.origin)
   }
 
+  @Test("A replay opens zoomed in at its minute, follows it, and comes back with it")
+  func replayFollowsItsMinute() {
+    var viewport = ChartViewport()
+    viewport.openReplay(series(10), slots: 200)
+    #expect(viewport.visible == ChartViewport.defaultVisible && viewport.scroll == Self.origin)
+    viewport.take(series(100), slots: 200, previous: series(10))
+    let end = Self.origin.addingTimeInterval(100 * Self.minute)
+    #expect(viewport.scroll == end.addingTimeInterval(-viewport.visible * Self.minute))
+    // Read further back by hand, then the day is moved to before the window.
+    viewport.scroll = Self.origin.addingTimeInterval(50 * Self.minute)
+    viewport.take(series(20), slots: 200, previous: series(100))
+    #expect(viewport.scroll == Self.origin)
+  }
+
+  @Test("A replay with few candles a day opens on the whole day")
+  func shortReplayFits() {
+    var viewport = ChartViewport()
+    viewport.openReplay(series(3), slots: 16)
+    #expect(viewport.visible == 16 && viewport.isFitted)
+  }
+
   @Test("A zoomed window at the live edge follows the new candle to the right edge")
   func liveEdgeFollows() {
     var viewport = ChartViewport()

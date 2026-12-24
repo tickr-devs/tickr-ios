@@ -74,37 +74,13 @@ public struct ChartKindSheet: View {
     typeSize.isAccessibilitySize ? 1 : ChartKindLook.columns
   }
 
-  /// One type: its drawing over its name; at accessibility text sizes a row, the drawing
-  /// beside the name, which wraps whole.
+  /// One type: its drawing over its name.
   private func cell(_ kind: ChartKind) -> some View {
-    let chosen = kind == selected
-    let row = typeSize.isAccessibilitySize
-    let shape = RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous)
-    let layout = row
-      ? AnyLayout(HStackLayout(spacing: Tokens.Space.s))
-      : AnyLayout(VStackLayout(spacing: Tokens.Space.xs))
-    return Button {
+    ChoiceCell(kind.title, chosen: kind == selected) {
       choose(kind)
-    } label: {
-      layout {
-        DesignGlyphView(kind.glyph, side: glyphSide)
-          .foregroundStyle(Palette.textSecondary)
-        Text(kind.title)
-          .font(Tokens.Typography.caption.weight(.semibold))
-          .foregroundStyle(chosen ? Palette.textPrimary : Palette.textTertiary)
-          .multilineTextAlignment(row ? .leading : .center)
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: row ? .infinity : nil, alignment: .leading)
-      }
-      .padding(.vertical, Tokens.Space.s)
-      .padding(.horizontal, row ? Tokens.Space.s : Tokens.Space.xxs)
-      .frame(maxWidth: .infinity, minHeight: Tokens.Size.touchTarget)
-      .background(chosen ? Palette.selection : .clear, in: shape)
-      .overlay(shape.strokeBorder(chosen ? Palette.info : Palette.separator, lineWidth: Tokens.Stroke.thin))
-      .contentShape(shape)
+    } drawing: {
+      DesignGlyphView(kind.glyph, side: glyphSide)
     }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(chosen ? .isSelected : [])
   }
 }
 
