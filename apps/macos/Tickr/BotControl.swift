@@ -32,8 +32,8 @@ enum BotAction: Identifiable, Equatable {
     }
   }
 
-  /// The API command the action sends. Close all is the API's emergency command: entries paused,
-  /// the bot's working entry orders cancelled, every own position closed (docs/api.md).
+  /// The API command the action sends. Close all is the API's emergency command: the bot's
+  /// working entry orders cancelled, every own position closed (docs/api.md). Entries go on.
   var command: OperatorCommand {
     switch self {
     case .pauseEntries: return .entryStop(on: true)
@@ -67,7 +67,7 @@ enum BotAction: Identifiable, Equatable {
   }
 
   /// What the button says while the command is on its way: Close all is closing the positions
-  /// (its pause and cancel come first and are quick), the rest as the command says it.
+  /// (its cancel comes first and is quick), the rest as the command says it.
   var inFlightTitle: LocalizedStringResource {
     switch self {
     case .closeAll: return OperatorCommand.flatten.inFlightTitle
