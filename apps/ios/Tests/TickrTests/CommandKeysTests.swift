@@ -2,6 +2,7 @@ import Foundation
 import Synchronization
 import Testing
 @testable import Tickr
+import TickrDesign
 import TickrKit
 
 /// The bot's API that answers the status and the settings and loses the answer of all else: commands
