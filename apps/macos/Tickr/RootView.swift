@@ -161,9 +161,8 @@ struct RootView: View {
   private var screen: some View { ScreenColumn() }
 }
 
-/// The shown section's screen under the event strip and the positions' alarm, with the
-/// command toast over it: the Mac window's detail column, and the
-/// iPad's (`RegularScreens`).
+/// The shown section's screen under the event strip and the positions' alarm, with the command
+/// toast over it: the Mac window's detail column, and the iPad's (`RegularScreens`).
 struct ScreenColumn: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(AppModel.self) private var model

@@ -17,15 +17,9 @@ struct ChartView: View {
   /// How many times the link came back over a failed chart read (`LoadKey.recoveries`).
   @State private var recoveries = 0
   @AppStorage(Keys.symbol) private var picked = ""
-<<<<<<< HEAD
-  /// The symbol shown on a bot's day, kept while that day is shown.
-  @State private var kept: ChartSymbol?
-  @State private var places = Container.shared.openPlaces()
-=======
   @State private var places = Container.shared.openPlaces()
   /// The symbol shown on a bot's day, kept while that day is shown.
   @State private var kept: ChartSymbol?
->>>>>>> claude/fold-keeps-chart-period
   @AppStorage(Keys.timeframe) private var timeframe: Timeframe = ChartRange.oneDay.openingInterval
   @AppStorage(Keys.range) private var range: ChartRange = .oneDay
   /// The minutes chip's last choice, kept while a longer period is shown.
