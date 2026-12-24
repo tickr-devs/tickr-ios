@@ -252,10 +252,13 @@ final class AppModel {
 
   /// Open positions nobody watches, on the live day over a live link: every tab but Home then says
   /// so in Home's own pill.
-  var unattended: Unattended? {
-    guard isLive, readFailure == nil else { return nil }
-    return Unattended.make(response)
-  }
+  var unattended: Unattended? { Unattended.make(standingAnswer) }
+
+  /// The bot's last answer while it speaks for now: on the live day, over a live link.
+  private var standingAnswer: StatusResponseV1? { isLive && readFailure == nil ? response : nil }
+
+  /// Every tab but Home repeats Home's alarm: positions nobody watches, or one without a stop.
+  var alarmsEverywhere: Bool { unattended != nil || standingAnswer?.stopAlarmEverywhere == true }
 
   /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
   var pricesStand: Bool { isLive && response?.pricesStand == true }

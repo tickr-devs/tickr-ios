@@ -522,6 +522,24 @@ public final class AppModel {
   /// Open positions with no running bot behind them (TickrKit `Unattended`).
   public var unattendedPositions: Unattended? { Unattended.make(response) }
 
+  /// What an alarm above every screen is about.
+  enum ScreenAlarm: Equatable {
+    /// Open positions no bot watches.
+    case unattended(Unattended)
+    /// A running bot holds a position without a stop.
+    case missingStop
+  }
+
+  /// The alarm above the shown section. On Overview a stopped bot's positions have their own panel
+  /// (`StoppedPositionsPanel`), and its headline says a missing stop.
+  var screenAlarm: ScreenAlarm? {
+    if let unattended = unattendedPositions {
+      return unattended.reason == .stopped && section == .overview ? nil : .unattended(unattended)
+    }
+    let missing = fetchError == nil && response?.stopAlarmEverywhere == true && section != .overview
+    return missing ? .missingStop : nil
+  }
+
   /// No new price comes from the bot (TickrKit `StatusResponseV1.pricesStand`), so nothing is "live".
   public var pricesStand: Bool { isLive && response?.pricesStand == true }
 
