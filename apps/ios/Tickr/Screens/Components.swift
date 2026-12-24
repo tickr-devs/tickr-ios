@@ -831,18 +831,11 @@ struct BotDownPill: View {
 /// one shows and above the home indicator on a pushed screen, with haptics: where the app's other
 /// toasts are (the Mac and iPad command toast, the tour's), clear of the navigation bar, its back
 /// button and the title; VoiceOver reads it out. Every notice leaves by itself after
-/// `Tokens.Hold.noticeSeconds`. A swipe down dismisses it, following the finger (and resisting a push
-/// up); a touch holds it while the finger is on it; a tap dismisses it too.
+/// `Tokens.Hold.noticeSeconds`. A swipe down dismisses it, following the finger; a touch holds it
+/// while the finger is on it; a tap dismisses it too. A swipe that begins on it still scrolls the
+/// list under it (`noticeTouches(_:dismiss:)`).
 struct NoticeOverlay: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  /// Points of downward travel that dismiss the notice when the finger lifts.
-  static let dismissDistance: CGFloat = 24
-  /// Downward speed, in points per second, that dismisses it even after a short swipe (a flick).
-  static let dismissVelocity: CGFloat = 300
-  /// Points a push up can stretch the notice at most (rubber band).
-  static let stretchLimit: CGFloat = 40
-  /// Points a touch may move and still count as a tap.
-  static let tapSlop: CGFloat = 4
   /// Largest text size of the notice.
   static let largestText = DynamicTypeSize.accessibility1
 
@@ -851,19 +844,23 @@ struct NoticeOverlay: ViewModifier {
   let barTops: [AppTab: CGFloat]
 
   @Environment(AppModel.self) private var model
-  /// Vertical offset of the notice while the finger drags it.
-  @State private var offset: CGFloat = 0
-  /// Whether a finger is on the notice (its timer waits meanwhile).
-  @State private var touching = false
+  @State private var refusals = Container.shared.holdRefusals()
+  /// Where the notices stand and the finger on one (its timer waits meanwhile).
+  @State private var touch = NoticeTouch()
 
   func body(content: Content) -> some View {
     content
+      // Only the notice the finger was on goes.
+      .noticeTouches($touch) { id in
+        if model.notice?.id.uuidString == id { model.notice = nil }
+        if let refusal = refusals.shown, refusal.id.uuidString == id { refusals.dismiss(refusal) }
+      }
       .overlay {
         GeometryReader { proxy in
           // A refused hold's notice (`HoldRefusalNotice`) stands in the same place, over the
           // command notice when both show.
           VStack(spacing: Tokens.Space.s) {
-            HoldRefusalNotice()
+            HoldRefusalNotice($touch)
             notice
           }
           .padding(.bottom, lift(above: proxy.frame(in: .global).maxY) + Tokens.Space.s)
@@ -904,16 +901,15 @@ struct NoticeOverlay: ViewModifier {
         .padding(.horizontal, Tokens.Space.l)
         .padding(.vertical, Tokens.Space.m)
         .glassEffect(.regular, in: Capsule())
+        .floatingNotice($touch, id: notice.id.uuidString)
         .padding(.horizontal, Tokens.Space.xl)
-        .offset(y: offset)
-        .gesture(drag)
         .transition(.moving(from: .bottom, reduceMotion: reduceMotion))
         .id(notice.id)
         // Keyed by the notice too: this modifier stands outside the `id` above, so a notice that
         // replaced one still on screen ("Stop bot: done" after "queued") kept the old timer,
         // which woke to a newer notice, left it, and nothing ever took it away.
-        .task(id: NoticeTimer(notice: notice.id, touching: touching)) {
-          guard !touching else { return }
+        .task(id: NoticeTimer(notice: notice.id.uuidString, touching: touch.held == notice.id.uuidString)) {
+          guard touch.held != notice.id.uuidString else { return }
           try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
           if !Task.isCancelled, model.notice?.id == notice.id { model.notice = nil }
         }
@@ -923,28 +919,6 @@ struct NoticeOverlay: ViewModifier {
     }
   }
 
-  /// Follows the finger 1:1 downward and stretches less and less upward; on release a far enough
-  /// or fast enough swipe down (or a tap) dismisses, anything else springs back.
-  private var drag: some Gesture {
-    DragGesture(minimumDistance: 0)
-      .onChanged { value in
-        touching = true
-        let dy = value.translation.height
-        offset = dy > 0 ? dy : -Self.stretchLimit * -dy / (-dy + Self.stretchLimit)
-      }
-      .onEnded { value in
-        touching = false
-        let dy = value.translation.height
-        let tapped = abs(dy) < Self.tapSlop && abs(value.translation.width) < Self.tapSlop
-        if tapped || dy > Self.dismissDistance || value.velocity.height > Self.dismissVelocity {
-          model.notice = nil
-          offset = 0
-        } else {
-          withAnimation(Tokens.Motion.quick) { offset = 0 }
-        }
-      }
-  }
-
   private func color(_ tone: Notice.Tone) -> Color {
     switch tone {
     case .info: return Palette.infoText
@@ -952,12 +926,6 @@ struct NoticeOverlay: ViewModifier {
     case .failure: return Palette.lossText
     }
   }
-}
-
-/// What restarts a notice's timer: a new notice, or a finger put on or lifted off it.
-private struct NoticeTimer: Hashable {
-  let notice: UUID
-  let touching: Bool
 }
 
 /// A settings row's leading icon, as iOS settings draw them: a white symbol on a small solid tile
