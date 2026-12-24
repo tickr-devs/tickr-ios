@@ -7,6 +7,20 @@ import TickrKit
 // colour or a symbol for these meanings themselves (check_swift_rules.py, rules `result`,
 // `stopsymbol`).
 
+// MARK: - quote stream
+
+extension StreamHealth {
+  /// Fresh profit (green), off neutral (the bot's normal state with no position open), quiet or lost
+  /// warning (amber).
+  public var tone: Tone {
+    switch self {
+    case .fresh: return .profit
+    case .off: return .neutral
+    case .quiet, .lost: return .warning
+    }
+  }
+}
+
 // MARK: - stop protection
 
 extension StopState {
@@ -159,13 +173,13 @@ extension Headline {
 }
 
 extension EntryGate {
-  /// The gate badge's tone beside the headline: open in profit (green), paused in warning
-  /// (amber), closed neutral grey (mockup v109: a setting, not a fault).
+  /// The gate badge's tone beside the headline: open in profit (green), paused and blocked in
+  /// warning (amber), waiting and closed neutral grey (an ordinary state and a setting, not a fault).
   public var tone: Tone {
     switch self {
     case .open: return .profit
-    case .paused: return .warning
-    case .closed: return .neutral
+    case .paused, .blocked: return .warning
+    case .waiting, .closed: return .neutral
     }
   }
 

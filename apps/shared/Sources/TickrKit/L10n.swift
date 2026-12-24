@@ -85,6 +85,10 @@ enum L10n {
   static var stateWatched: LocalizedStringResource {
     LocalizedStringResource("kit.state.watched", defaultValue: "watched by the bot", bundle: bundle)
   }
+  /// In place of the stop's state while the bot sells the position (`StatusV1.coverTitle`).
+  static var stateClosing: LocalizedStringResource {
+    LocalizedStringResource("kit.state.closing", defaultValue: "closing", bundle: bundle)
+  }
 
   // MARK: Operator commands
 
@@ -108,7 +112,7 @@ enum L10n {
   static var commandStopBot: LocalizedStringResource {
     LocalizedStringResource("kit.command.stopBot", defaultValue: "Stop bot", bundle: bundle)
   }
-  /// Operator command: entry stop on, cancel own orders and flatten everything at once.
+  /// Operator command: cancel own orders and flatten everything at once; entries go on.
   static var commandEmergency: LocalizedStringResource {
     LocalizedStringResource("kit.command.emergency", defaultValue: "Emergency stop", bundle: bundle)
   }
