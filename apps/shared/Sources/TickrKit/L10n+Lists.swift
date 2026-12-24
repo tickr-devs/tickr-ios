@@ -23,6 +23,8 @@ public enum ListWords {
       LocalizedStringResource("kit.list.allLatestFirst", defaultValue: "\(count) in all · latest first", bundle: L10n.bundle)
     case .mostFirst:
       LocalizedStringResource("kit.list.allMostFirst", defaultValue: "\(count) in all · most frequent first", bundle: L10n.bundle)
+    case .asSent:
+      LocalizedStringResource("kit.list.all", defaultValue: "\(count) in all", bundle: L10n.bundle)
     }
   }
 }
@@ -32,4 +34,6 @@ public enum ListOrder: Sendable {
   case latestFirst
   /// By how often each row's subject came, as the refusals by rule.
   case mostFirst
+  /// As the bot sent them, in an order the app knows nothing of: the sheet names none.
+  case asSent
 }

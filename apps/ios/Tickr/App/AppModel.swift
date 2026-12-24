@@ -441,8 +441,11 @@ final class AppModel {
     journalReveal = false
   }
 
-  /// "22 blocked by 5 rules": the Lab opens on the same day at the count of those refusals.
-  func showRefusals() {
+  /// "22 blocked by 5 rules": the Lab opens at the count of those refusals, on the day they are of.
+  /// `resting`: the last session Activity lists in place of a closed day's status, which the Lab
+  /// would show instead: asked for by name, it becomes the shown day.
+  func showRefusals(resting: WireDate? = nil) {
+    if let resting { selectedDay = resting }
     selectedTab = .lab
     refusalsReveal = true
   }

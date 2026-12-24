@@ -2545,6 +2545,23 @@
         }
       }
     },
+    "cause.until" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "until %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hasta %@"
+          }
+        }
+      }
+    },
     "cause.weeklyCeiling" : {
       "extractionState" : "manual",
       "localizations" : {
