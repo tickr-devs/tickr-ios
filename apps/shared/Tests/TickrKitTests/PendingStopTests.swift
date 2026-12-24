@@ -24,6 +24,9 @@ import Testing
     let read = try #require(response.status)
     let position = try #require(read.positions.first)
     #expect(read.awaitsItsStop(position) == (severity == .attention))
+    // So does the stop's event in the journal.
+    let event = try #require(Board.events(read).first { $0.tag == Board.stopTag(position.stop.state) })
+    #expect(event.tone == (severity == .attention ? .amber : .red))
     return severity
   }
 
