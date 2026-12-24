@@ -42,7 +42,8 @@ public struct CappedList<Item, ID: Hashable, Row: View>: View {
   /// `fills`: false keeps the card at `limit` rows however tall it is (a board that caps the list).
   public init(
     _ items: [Item], id: KeyPath<Item, ID>, title: LocalizedStringResource, order: ListOrder = .latestFirst,
-    limit: Int = Tokens.Lists.cappedRows, spacing: CGFloat = Tokens.Space.s, endsCard: Bool = true, fills: Bool = true, focus: ID? = nil, reveal: Bool = false,
+    limit: Int = Tokens.Lists.cappedRows, spacing: CGFloat = Tokens.Space.s, endsCard: Bool = true, fills: Bool = true,
+    focus: ID? = nil, reveal: Bool = false,
     @ViewBuilder row: @escaping (Int, Item) -> Row
   ) {
     self.items = items
