@@ -91,10 +91,46 @@ struct ChartRail: View {
   }
 }
 
+/// The rail while a day is replayed: what the bot held and had done by the minute shown, then the
+/// symbols it traded that day. The strategy's reasons and the live position stay out: they would
+/// tell what comes, or what is now.
+struct ReplayRail: View {
+  let session: ReplaySession
+  let pick: (String) -> Void
+
+  var body: some View {
+    ScrollView {
+      VStack(spacing: Tokens.Space.m) {
+        if let frame = session.frame, let minute = session.player?.minute {
+          ChartFacts(quote: nil, holding: frame.position.map { ChartHolding($0) }, trades: frame.closed, today: false,
+            replayed: minute)
+            .padding(Tokens.Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .tickrCard()
+        }
+        if session.record != nil {
+          SymbolList(rows: rows, positions: nil, symbol: session.symbol, pick: pick)
+        }
+      }
+    }
+    .scrollEdgeHints()
+    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+  }
+
+  /// The symbols of the day's trades by name, the shown one among them; the header's list has
+  /// every symbol with candles. By name, as their order would tell which one trades next.
+  private var rows: [SymbolList.Row] {
+    let traded = Set(session.record?.trades.map(\.symbol) ?? [])
+    return traded.union([session.symbol].compactMap { $0 }).sorted()
+      .map { SymbolList.Row(symbol: $0, kind: .traded, note: nil) }
+  }
+}
+
 /// "Symbols": the symbols to chart, the shown one highlighted.
 private struct SymbolList: View {
   struct Row: Identifiable {
-    enum Kind { case position, watch, candidate }
+    /// `traded`: one of the replayed day's, without a tag.
+    enum Kind { case position, watch, candidate, traded }
     let symbol: String
     let kind: Kind
     let note: LocalizedStringResource?
@@ -103,7 +139,8 @@ private struct SymbolList: View {
   }
 
   let rows: [Row]
-  let positions: Int
+  /// Positions open now; nil in a replay, which shows another moment.
+  let positions: Int?
   let symbol: String?
   let pick: (String) -> Void
 
@@ -116,10 +153,12 @@ private struct SymbolList: View {
         CardLabel(L10n.Chart.rail)
           .fixedSize(horizontal: false, vertical: true)
         Spacer(minLength: 0)
-        Text(L10n.Chart.railCount(positions))
-          .font(Tokens.Typography.annotation)
-          .foregroundStyle(Palette.textQuaternary)
-          .fixedSize()
+        if let positions {
+          Text(L10n.Chart.railCount(positions))
+            .font(Tokens.Typography.annotation)
+            .foregroundStyle(Palette.textQuaternary)
+            .fixedSize()
+        }
       }
       .padding(.bottom, Tokens.Space.xs)
       if rows.isEmpty {
@@ -170,6 +209,7 @@ private struct SymbolList: View {
     case .position: Badge(L10n.Chart.railPosition, color: Palette.accentText)
     case .watch: Badge(L10n.Chart.railWatch, color: Palette.infoText)
     case .candidate: Badge(L10n.Chart.railCandidate, color: Palette.textTertiary)
+    case .traded: EmptyView()
     }
   }
 }
