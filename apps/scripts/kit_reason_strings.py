@@ -373,8 +373,8 @@ GROUPS = [
             ),
             (
                 "operator_command",
-                "Stopped by an operator command",
-                "Detenido por un comando del operador",
+                "Entries paused by you",
+                "Entradas pausadas por ti",
             ),
             (
                 "operator_emergency",
@@ -547,8 +547,8 @@ GROUPS = [
             ),
             (
                 "ENTRY_STOP_SET",
-                "Entries paused by the operator",
-                "Entradas pausadas por el operador",
+                "Entries paused by you",
+                "Entradas pausadas por ti",
             ),
             (
                 "OWN_POSITION_OPEN",

@@ -315,7 +315,7 @@ extension L10n {
   /// A fence's cause (`Fence.code`). operator_command
   static var fenceReasonOperatorCommand: LocalizedStringResource {
     LocalizedStringResource("kit.fenceReason.operator_command",
-      defaultValue: "Stopped by an operator command", bundle: bundle)
+      defaultValue: "Entries paused by you", bundle: bundle)
   }
   /// A fence's cause (`Fence.code`). operator_emergency
   static var fenceReasonOperatorEmergency: LocalizedStringResource {
