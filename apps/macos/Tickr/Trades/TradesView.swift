@@ -1165,16 +1165,6 @@ private struct SkippedRow: View {
     return group.cause?.known.map(L10n.Cause.title) ?? L10n.Cause.other
   }
 
-  /// The rule's value beside its limit; nil where the title says it all or there is none.
-  private var value: String? {
-    guard let cause = group.cause, !cause.titleSaysAll else { return nil }
-    if let cooldown = cause.cooldown {
-      return String(localized: L10n.Cause.cooldownDetail(Format.marketMinute(cooldown.loss),
-        Format.marketMinute(cooldown.until)))
-    }
-    return cause.phrase
-  }
-
   var body: some View {
     let signal = group.latest
     // The what-if is the setup's first signal: a repeat would not have been a second trade.
@@ -1201,7 +1191,7 @@ private struct SkippedRow: View {
             .font(Tokens.Typography.callout.weight(.semibold))
             .foregroundStyle(Palette.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
-          RefusedRuleLine(owner: group.cause?.owner, value: value)
+          RefusedRuleLine(owner: group.cause?.owner, value: group.cause?.value)
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
