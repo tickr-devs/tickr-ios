@@ -43,6 +43,8 @@ struct LabView: View {
         }
         .filling()
         .padding(Tokens.Space.l)
+        // The count of refused entries brings itself into view when asked for.
+        .environment(\.pageScroll, page)
       }
       .scrollEdgeHints()
       // The replay's lists of versions have a search; only the explained symbol is typed here.
@@ -119,14 +121,18 @@ private struct VersionsCard: View {
 }
 
 /// "Blocked by safety rules": how many entries the active version wanted on the shown day that the
-/// platform's limits refused, big, then one compact row per cause, the most frequent first, each
-/// cause in its own colour (GET /skipped, counted by `RefusalCount`). The "i" says what it counts.
+/// platform's limits refused, big, then one row per cause, the most frequent first, each cause in
+/// its own colour (GET /skipped, counted by `RefusalCount`), with whose rule it is and its value; a
+/// click opens the symbols it refused. The "i" says what it counts. A click on Trades' "22 blocked
+/// by 5 rules" brings the card into view.
 private struct RefusalsCard: View {
-  @Environment(AppModel.self) private var model
+  /// Names the card for the page's scroll.
+  static let scrollID = "lab.refusals"
 
-  /// Width of a cause's label and of its count, in points, as the design's three columns.
-  static let labelWidth: CGFloat = 170
-  static let countWidth: CGFloat = 30
+  @Environment(AppModel.self) private var model
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.pageScroll) private var pageScroll
+
   /// One colour per cause, in the rows' order.
   static let colors = [Palette.warning, Palette.info, Palette.highlight, Palette.loss, Palette.accent, Palette.profit]
 
@@ -144,7 +150,11 @@ private struct RefusalsCard: View {
           let most = Double(counts.first?.count ?? 1)
           // The most frequent causes (more in a tall window), then "Show all N ›".
           CappedList(counts, id: \.id, title: L10n.Lab.refusals, order: .mostFirst) { index, count in
-            row(count, share: Double(count.count) / most, color: Self.colors[index % Self.colors.count], step: index)
+            RowExpander {
+              RefusedSymbolsList(count.symbols)
+            } label: {
+              row(count, share: Double(count.count) / most, color: Self.colors[index % Self.colors.count], step: index)
+            }
           }
         } else if let error = model.skippedError {
           ReadFailureNote(L10n.Trades.notTakenUnavailable, detail: error, standsAlone: true)
@@ -154,6 +164,18 @@ private struct RefusalsCard: View {
       }
       .animation(Tokens.Motion.standard, value: model.skipped)
     })
+    .id(Self.scrollID)
+    .task(id: model.refusalsReveal && model.skipped != nil) { await bringIntoView() }
+  }
+
+  /// Brings the card to the top of the page once its count is laid out, and says so.
+  private func bringIntoView() async {
+    guard model.refusalsReveal, model.skipped != nil, let pageScroll else { return }
+    await Task.yield()
+    withAnimation(reduceMotion ? nil : Tokens.Motion.standard) {
+      pageScroll.scrollTo(Self.scrollID, anchor: .top)
+    }
+    model.refusalsReveal = false
   }
 
   /// The day's total, big, with its day ("today", or the recorded day).
@@ -176,12 +198,21 @@ private struct RefusalsCard: View {
     .accessibilityElement(children: .combine)
   }
 
+  /// One cause: its words and count, its bar, then whose rule it is and its value.
   private func row(_ count: RefusalCount, share: Double, color: Color, step: Int) -> some View {
-    HStack(spacing: Tokens.Space.s) {
-      Text(verbatim: title(count.cause))
-        .font(Tokens.Typography.callout)
-        .foregroundStyle(Palette.textSecondary)
-        .frame(width: Self.labelWidth, alignment: .leading)
+    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+      HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
+        Text(title(count.cause))
+          .font(Tokens.Typography.callout)
+          .foregroundStyle(Palette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+        Spacer(minLength: Tokens.Space.s)
+        Text(verbatim: String(count.count))
+          // One bump each time the bot skips another signal for this cause.
+          .bumps(on: count.count)
+          .font(Tokens.Typography.calloutMono)
+          .foregroundStyle(Palette.textPrimary)
+      }
       Capsule()
         .fill(Palette.surfaceSunken)
         .overlay(alignment: .leading) {
@@ -192,27 +223,16 @@ private struct RefusalsCard: View {
         }
         .frame(height: Tokens.Size.bar)
         .accessibilityHidden(true)
-      Text(verbatim: String(count.count))
-        // One bump each time the bot skips another signal for this cause.
-        .bumps(on: count.count)
-        .font(Tokens.Typography.calloutMono)
-        .foregroundStyle(Palette.textPrimary)
-        .frame(width: Self.countWidth, alignment: .trailing)
+      RefusedRuleLine(owner: count.cause?.owner, value: count.value(today: model.isLive))
     }
-    .plainTip(help(count.cause))
+    .multilineTextAlignment(.leading)
     .accessibilityElement(children: .combine)
   }
 
-  private func title(_ cause: RefusalCause?) -> String {
-    if let code = cause?.known { return String(localized: L10n.Cause.title(code)) }
-    if let cause { return cause.hasCode ? String(localized: L10n.Cause.other) : cause.code }
-    return String(localized: L10n.Lab.noCause)
-  }
-
-  /// The tooltip: the bot's detail of the first refusal with this cause, else the title.
-  private func help(_ cause: RefusalCause?) -> String {
-    guard let cause, cause.hasCode, !cause.detail.isEmpty else { return title(cause) }
-    return cause.readable(time: Format.marketMinute)
+  /// The cause in words; one this app has none for reads "Other reason".
+  private func title(_ cause: RefusalCause?) -> LocalizedStringResource {
+    guard let cause else { return L10n.Lab.noCause }
+    return cause.known.map(L10n.Cause.title) ?? L10n.Cause.other
   }
 }
 

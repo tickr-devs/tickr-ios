@@ -833,6 +833,38 @@ struct AppModelTests {
     #expect(RouteProtocol.routes.withLock { $0.paths }.filter { $0 == "/commands/stop-bot" }.count == 1)
   }
 
+  @Test("Stop's open choice names the positions open now, and an answer to an earlier list sends nothing")
+  func stopChoiceFollowsThePositions() async throws {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    await model.refreshStatus()
+    model.press(.stopBot, in: .window)
+    let first = try #require(model.confirming)
+    await model.refreshStatus()
+    #expect(model.confirming == first, "the same positions leave the question as it was")
+    func reads(_ edit: ([[String: Any]]) -> [[String: Any]]) async throws {
+      let body = try Self.status(botState: "running") { status in
+        status["positions"] = edit(status["positions"] as? [[String: Any]] ?? [])
+      }
+      RouteProtocol.routes.withLock { $0.bodies["/status"] = body }
+      await model.refreshStatus()
+    }
+    try await reads { open in open + open.map { $0.merging(["symbol": "WXYZ"]) { $1 } } }
+    let now = try #require(model.confirming)
+    #expect(now.stop == .choose(symbols: ["ABCD", "WXYZ"]))
+    #expect(now.id == first.id, "the same sheet stays open")
+    #expect(model.accept(first, mode: .closeAndStop) == nil, "a hold for the earlier list sells nothing")
+    #expect(model.confirming == now)
+    try await reads { _ in [] }
+    #expect(model.confirming == nil, "nothing is left to choose")
+    #expect(Self.sentCount() == 0)
+    try await reads { $0 }
+    model.press(.stopBot, in: .window)
+    let earlier = try #require(model.confirming)
+    try await reads { open in open + open.map { $0.merging(["symbol": "WXYZ"]) { $1 } } }
+    model.withdraw(earlier)
+    #expect(model.confirming == nil, "Cancel closes the question whatever it names by then")
+  }
+
   /// A model with a current status and a flatten question open in `place`.
   static func modelAsking(in place: CommandPlace = .window) async throws -> AppModel {
     let model = AppModel(baseURL: APIClient.defaultBaseURL)
@@ -1207,6 +1239,18 @@ struct AppModelTests {
     model.showInJournal(event.id)
     model.section = .chart
     #expect(model.journalFocus == nil && !model.journalReveal)
+  }
+
+  @Test("The count of blocked entries opens the Lab at it, once; leaving the Lab ends the request")
+  func theBlockedCountOpensTheLab() {
+    let model = AppModel(baseURL: APIClient.defaultBaseURL)
+    model.section = .trades
+    model.showRefusals()
+    #expect(model.section == .lab && model.refusalsReveal)
+    model.section = .lab
+    #expect(model.refusalsReveal)
+    model.section = .trades
+    #expect(!model.refusalsReveal)
   }
 
   @Test("Today's tile pulses for a trade or a position, not for another read of the same day")

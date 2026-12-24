@@ -590,6 +590,10 @@ and scrolled): its root applies TickrDesign's `sheetFitsContent()`.
 The sheet's scroll view (with `scrollEdgeHints()` or `scrollEdgeFades()`) reports how far its
 content runs past its visible height, and the sheet takes its own height plus that as its one
 detent. Only content taller than the screen stops at full height and scrolls, with the edge hints.
+A title, close button or search above the rows is the scroll view's `sheetHead`, a bar the rows
+dissolve under, never a view stacked above the scroll view, which cuts them off on a straight line.
+It stands on the sheet's surface, which fades out just above the first row: the
+system draws no scroll edge in a sheet opened from inside a scroll view.
 A list in such a sheet lays its rows out with `FittedRows`, never a bare `LazyVStack`: a lazy stack
 guesses the height of rows it has not made, and the sheet stood short of its last row.
 Its background is the surface through `presentationSurface()`, never a `presentationBackground` of
@@ -670,7 +674,7 @@ still reads it. Every control takes a `Tone`.
 | `MiniRing` | A share in a small space | `Size.miniRing`, `Stroke.gauge` track and fill, figure inside |
 | `.grows(with:step:)` | A bar showing a value (refusal counts, risk room limits) | Grows in from its leading edge on appear (`Motion.fill`, `stagger` apart), then moves to its new length only when its value changes |
 | `.drawsIn(on:)` | A line or chart (sparklines, Trades' R curve, the Lab's day curves) | Draws in from the left on appear and once per change of its data (`Motion.draw`) |
-| `CountingText` | A figure (Trades' performance figures, Risk's balances) | Counts up from zero on appear and on to each new value (`Motion.fill`) |
+| `CountingText` | A figure (Trades' performance figures, Risk's balances) | Counts up from zero on appear and on to each new value (`Motion.fill`). Inside a layout that picks a size (`RingFigure`, `SizedToFit`): `CountingFigure` around it |
 | `.arrivalFlash` / `.onArrival` | A row the bot just added (journal line, not-taken signal) | One `Opacity.flash` tint fading out (`Motion.flash`); none for the first rows shown or a whole new list |
 | `ValueRow` | "◷ label … value" rows | Symbol in a `Size.rowSymbol` column, `callout` label in `textTertiary`, `bodyMono` value |
 | `SectionHeader` | A section's heading with a count and an accessory | Glowing tone tick (`labelSize` tall), uppercase `label`, count capsule |

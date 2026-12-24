@@ -246,8 +246,11 @@ public final class AppModel {
         symbolsTab = nil
         clearJournalFocus()
       }
+      if section != .lab { refusalsReveal = false }
     }
   }
+  /// Whether the Lab was opened at its count of refused entries and has not yet brought it into view.
+  var refusalsReveal = false
   /// The event a click on the event strip opened the Overview's journal at, its line marked.
   var journalFocus: Board.Event?
   /// Whether the click's request to bring that line into view (or open the journal's sheet on it)
@@ -282,6 +285,9 @@ public final class AppModel {
 
   // History.
   public private(set) var days: [DaySummary] = []
+  /// Whether the day list was read since the app points at this address: until then an empty list
+  /// says nothing about the bot's record.
+  public private(set) var daysRead = false
   public private(set) var historyError: String?
   /// nil = today (live). Otherwise a recorded day from `days`. With the demo day on, always nil:
   /// the demo day is the demo API's today, and no other day can be picked.
@@ -367,6 +373,8 @@ public final class AppModel {
   /// What a close that sold everything sold at and made ("ABCD sold at 12.55 · +$2.10"), shown
   /// for `Tokens.Hold.noticeSeconds` once its position left the list.
   public private(set) var soldNotice: SoldNotice?
+  /// When the toasts leave.
+  @ObservationIgnored let toastTimers = ToastTimers()
   /// The bot command waiting for the operator's yes, and where it was asked (`BotControls`).
   /// Held here, not in the view that asked: SwiftUI drops a view's own state whenever it rebuilds
   /// the view (Overview's cards change columns at a width breakpoint), and the question went with it.
@@ -924,6 +932,8 @@ public final class AppModel {
     settings = nil
     quotes.clear()
     days = []
+    daysRead = false
+    historyError = nil
     dayDocument = nil
     todayDocument = nil
     barsBySymbol = [:]
@@ -1059,6 +1069,7 @@ public final class AppModel {
     }
     // A stale status or a failed read turns commands off: an open question goes with them.
     withdrawIfCommandsOff()
+    followOpenPositions()
     if response?.needsSettings(settings, readFor: settingsReadFor) ?? (settings == nil) { await refreshSettings() }
     return current && asked == link
   }
@@ -1094,6 +1105,7 @@ public final class AppModel {
       let read = try await client.days().days
       guard asked == link else { return }
       days = read
+      daysRead = true
       let document = try await client.day(today)
       guard asked == link else { return }
       todayDocument = document
@@ -1783,7 +1795,7 @@ public final class AppModel {
     }
   }
 
-  /// The operator's yes to `question`. Only the question still open is accepted: it is closed in
+  /// The operator's yes to `question`. Only the question still open, as last asked, is accepted: it is closed in
   /// the same step, and its own command (never another) goes to `send`, which checks again that
   /// commands are on. A withdrawn, replaced or already answered question sends nothing, so one
   /// question sends at most once. Returns the send, or nil when nothing is sent.
@@ -1883,7 +1895,7 @@ public final class AppModel {
 
   /// Closes `question` unanswered (Cancel or Escape); a newer question stays.
   func withdraw(_ question: PendingConfirmation) {
-    if confirming == question { confirming = nil }
+    if confirming?.id == question.id { confirming = nil }
   }
 
   /// Closes the question asked in `place`, if one is open: its window or panel closed, so it can
@@ -1896,6 +1908,15 @@ public final class AppModel {
   /// day, a command being sent): it was asked in a state that no longer holds.
   private func withdrawIfCommandsOff() {
     if !commandsEnabled { confirming = nil }
+  }
+
+  /// Keeps Stop's open choice to the positions open now: a symbol bought while it stands is named
+  /// before it can be sold, and an answer to the earlier list no longer counts (`accept`). With the
+  /// last position gone nothing is left to choose, and the question closes.
+  private func followOpenPositions() {
+    guard let question = confirming, question.stop != .confirm else { return }
+    let stop = StopQuestion.asked(positions: status?.positions ?? [])
+    if stop == .confirm { confirming = nil } else if stop != question.stop { confirming?.stop = stop }
   }
 
   /// Sends `command` once. Right before the send the status is read again (not the last poll),
@@ -2060,10 +2081,7 @@ public final class AppModel {
       let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
         Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive)))
       soldNotice = notice
-      Task {
-        try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
-        if soldNotice?.id == notice.id { soldNotice = nil }
-      }
+      toastTimers.start(notice.id.uuidString) { [weak self] in self?.dismissToast(notice.id.uuidString) }
     }
     return Set(trades.map(\.symbol))
   }
@@ -2080,13 +2098,17 @@ public final class AppModel {
     if !desk.shows(press) || sent.warning != nil { show(sent) }
   }
 
+  /// The toast `id` goes: its time is up, or a tap or a swipe down on it (iPad). Any other stays.
+  func dismissToast(_ id: String) {
+    toastTimers.stop(id)
+    if toast?.id == id { toast = nil }
+    if soldNotice?.id.uuidString == id { soldNotice = nil }
+  }
+
   private func show(_ command: SentCommand) {
     toast = command
-    let id = command.id
-    Task {
-      try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
-      if toast?.id == id && toast?.outcome == command.outcome { toast = nil }
-    }
+    // The same command's outcome starts its time again.
+    toastTimers.start(command.id) { [weak self] in self?.dismissToast(command.id) }
   }
 
   /// Nil for a cancelled read: callers keep the error they had (`describe(error) ?? old`), so a read

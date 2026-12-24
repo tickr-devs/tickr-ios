@@ -51,8 +51,8 @@ struct CandleChart: View {
   /// and the bands' captions (mockup v113).
   @State private var plotWidth: CGFloat = 0
   @State private var pinchStart: Double?
-  /// The price pane's height, in points: where the tags sit on its axis, so the axis's own
-  /// labels they would cover give way (`AxisLabels`).
+  /// The price pane's plot height, in points, without the time axis under it: where the tags sit
+  /// on its scale (`AxisTags`), so the scale's own labels they would cover give way (`AxisLabels`).
   @State private var priceHeight: CGFloat = 0
   /// The bid the chart was last drawn again for: the scale's labels keep clear of the
   /// price's tag there. Set when the tag has moved too far from it (`tagLeft`); nil before.
@@ -93,8 +93,6 @@ struct CandleChart: View {
   /// Width a range's time label needs with a gap to the next, in points: labels closer than
   /// this are left out ("Mon 9Tue 10").
   nonisolated static let timeLabelSlot: CGFloat = 64
-  /// Annotations near an edge move inside the chart instead of being cut off.
-  static let keepInside = AnnotationOverflowResolution(x: .fit(to: .plot), y: .fit(to: .plot))
   /// Least distance between the centres of two tags on a value axis, in points: closer tags are
   /// moved apart so none covers another ("Entry 29.55" over the last price).
   static let tagSpacing: CGFloat = 18
@@ -206,11 +204,6 @@ struct CandleChart: View {
           y: .value(Plot.price, level.price))
           .foregroundStyle(level.color)
           .lineStyle(StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
-          // Where the line begins on screen (the entry, or the left edge), on a plate so candles
-          // under it never hide it; at the right end it ran into the price tags on the scale.
-          .annotation(position: .top, alignment: .leading, overflowResolution: Self.keepInside) {
-            ChartMarkPlate(level.label, color: level.color, textColor: level.textColor)
-          }
       }
       ForEach(decisions) { mark in
         PointMark(x: .value(Plot.time, mark.time), y: .value(Plot.price, mark.price))
@@ -241,11 +234,11 @@ struct CandleChart: View {
       valueAxis(ticks: Self.priceTicks, hiding: shownTagValues(span: scale), span: scale)
     }
     .chartXAxis { timeAxis(labels: studyPanes.isEmpty) }
-    .modifier(SharedAxis(chart: self, pane: .price, showsTime: studyPanes.isEmpty, tags: priceTags))
+    .modifier(SharedAxis(chart: self, pane: .price, showsTime: studyPanes.isEmpty, tags: priceTags,
+      plotHeight: { priceHeight = $0 }))
     .onGeometryChange(for: Int.self, of: { Self.slotCount(chartWidth: $0.size.width) }, action: { labelSlots = $0 })
     .onGeometryChange(for: CGFloat.self, of: { max($0.size.width - Self.axisLabelWidth, 0).rounded(.down) },
       action: { plotWidth = $0 })
-    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { priceHeight = $0 })
   }
 
   /// Where the price tags are drawn on the axis, in prices: placed apart as `AxisTags` draws
@@ -261,7 +254,7 @@ struct CandleChart: View {
       let tall = tag.closesAt != nil && AxisLabels.countdownFits(under: y, spacing: spacing, height: Double(priceHeight))
       return AxisLabels.Tag(y: y, plain: tag.plain, tall: tall)
     }
-    let placed = AxisLabels.placed(axis, spacing: spacing)
+    let placed = AxisLabels.placed(axis, spacing: spacing, height: Double(priceHeight))
     // A countdown under the last price hides the scale's label there too.
     let countdowns = zip(axis, placed).compactMap { tag, y in tag.tall ? y.map { $0 + spacing } : nil }
     // The price's tag follows a live bid by itself, up to `tagSlack` either way, its countdown with it.
@@ -585,7 +578,8 @@ struct CandleChart: View {
 
   /// The price pane's plates, placed apart over the chart: an exit's first, then an entry's,
   /// then the decisions' while few are on screen. A fill's plate goes under its mark, the others
-  /// above; all keep clear of the candles and marks where they can.
+  /// above; all keep clear of the position's line labels, and of the candles and marks where they
+  /// can.
   func markPlates(_ proxy: ChartProxy) -> ChartMarkPlates {
     let exits = marks.filter { $0.kind != .entry }
     let entries = marks.filter { $0.kind == .entry }
@@ -603,7 +597,13 @@ struct CandleChart: View {
     }
     let glyphs = marks.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
       + decisions.map { ChartMarkPlates.Glyph(time: $0.time, price: $0.price) }
-    return ChartMarkPlates(plates: trades + verdicts, columns: columns, glyphs: glyphs, proxy: proxy)
+    // Where the line begins on screen (the entry, or the left edge), on a plate so candles under
+    // it never hide it; at the right end it ran into the price tags on the scale.
+    let lines = levels.map { level in
+      ChartMarkPlates.Level(price: level.price, label: level.label, color: level.color,
+        textColor: level.textColor, since: max(level.since, windowStart))
+    }
+    return ChartMarkPlates(plates: trades + verdicts, columns: columns, glyphs: glyphs, levels: lines, proxy: proxy)
   }
 
   /// Whether the decisions on screen are few enough to label.
@@ -1249,7 +1249,7 @@ private struct SharedAxis: ViewModifier {
   /// Whether this pane shows the time axis (the bottom pane), and so the pointed time's tag.
   let showsTime: Bool
   let tags: [AxisTag]
-  /// Told the plot area's height as it changes (a band pane's labels fit by it); nil when unused.
+  /// Told the plot area's height as it changes (the scale's labels fit by it); nil when unused.
   var plotHeight: ((CGFloat) -> Void)?
 
   func body(content: Content) -> some View {
@@ -1294,15 +1294,18 @@ extension SharedAxis {
   /// Constraints in Window pass"), on opening the chart with several panes.
   @ViewBuilder func scrolling(_ content: Content) -> some View {
     // Every pane's marks are clipped to its plot: a line or marker off the value scale ends at
-    // the plot's edge instead of running over the controls above the chart. Labels stay inside
-    // by their own fit (`keepInside`); the crosshair and axis tags are an overlay, not clipped.
+    // the plot's edge instead of running over the controls above the chart. The
+    // marks' and lines' labels, the crosshair and the axis tags are an overlay, not clipped.
     if pane == .price {
       content
         .chartXScale(domain: chart.xDomain)
         .chartScrollableAxes(chart.zoomed ? .horizontal : [])
         .chartXVisibleDomain(length: chart.visibleLength)
         .chartScrollPosition(x: chart.scrollPosition)
-        .chartPlotStyle { $0.clipped() }
+        .chartPlotStyle { plotArea in
+          plotArea.clipped()
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { plotHeight?($0) })
+        }
         // What it really draws becomes the lower panes' time scale.
         .chartBackground { proxy in ShownWindow(proxy: proxy, window: chart.shown) }
     } else {
@@ -1428,9 +1431,10 @@ private struct AxisTags: View {
     return price
   }
 
-  /// The tags inside the plot with where each sits, moved apart top to bottom so no two are
-  /// closer than `CandleChart.tagSpacing`; a coloured plate (last price, entry, stop) keeps its
-  /// place and a plain high or low moves out of its way.
+  /// The tags inside the plot with where each sits (`AxisLabels.placed`): the coloured plates
+  /// (last price, entry, stop) moved apart top to bottom so no two are closer than
+  /// `CandleChart.tagSpacing`, and kept inside the plot's `height`; a plain high or low that close
+  /// to a plate is left out.
   /// With each, where the forming candle's countdown under it sits (one `tagSpacing` lower), for
   /// a tag with `closesAt` whose countdown fits inside the plot (`AxisLabels.countdownFits`); the
   /// room under it is kept only then.
@@ -1442,7 +1446,7 @@ private struct AxisTags: View {
       return (tag: tag, axis: AxisLabels.Tag(y: Double(y), plain: tag.plain, tall: tall))
     }
     // The axis's own labels give way to the very places drawn here (`AxisLabels`).
-    let shown = AxisLabels.placed(inside.map(\.axis), spacing: spacing)
+    let shown = AxisLabels.placed(inside.map(\.axis), spacing: spacing, height: Double(height))
     return zip(inside, shown).compactMap { item, y in
       y.map { (tag: item.tag, y: CGFloat($0), countdown: item.axis.tall ? CGFloat($0 + spacing) : nil) }
     }

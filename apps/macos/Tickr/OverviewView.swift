@@ -477,8 +477,8 @@ private struct DayResult: View {
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textTertiary)
       }
-      if model.isLive && !model.positions.isEmpty {
-        Text(L10n.Overview.openCount(model.positions.count))
+      if !model.positionSymbols.isEmpty {
+        Text(L10n.Overview.openCount(model.positionSymbols.count))
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textTertiary)
       }

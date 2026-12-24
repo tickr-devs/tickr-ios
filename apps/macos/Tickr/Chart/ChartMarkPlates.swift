@@ -1,7 +1,6 @@
 import Charts
 import SwiftUI
 import TickrDesign
-import TickrKit
 
 /// The price pane's trade and decision plates, drawn over the chart where `MarkPlateLayout` puts
 /// them (none covers another), instead of each mark's own annotation, which Swift Charts places
@@ -70,16 +69,19 @@ public struct ChartMarkPlates: View {
     }
   }
 
-  /// A price line's label ("POS 31 @ 31.19"), drawn at the left edge of the plot on screen at
-  /// its price, kept inside the plot; the marks' plates go around it.
+  /// A price line's label ("POS 31 @ 31.19"), kept inside the plot; the marks' plates go around
+  /// it. It stands on its line where the line begins (`since`), or, without a beginning, at the
+  /// left edge of the plot on screen, centred on its price.
   public struct Level {
     let price: Double
     let label: LocalizedStringResource
     let color: Color
     let textColor: Color
+    let since: Date?
 
-    public init(price: Double, label: LocalizedStringResource, color: Color, textColor: Color) {
+    public init(price: Double, label: LocalizedStringResource, color: Color, textColor: Color, since: Date? = nil) {
       self.price = price
+      self.since = since
       self.label = label
       self.color = color
       self.textColor = textColor
@@ -175,23 +177,14 @@ public struct ChartMarkPlates: View {
     }
   }
 
-  /// Each level's label at the left edge of `frame`, centred on its price, kept inside `frame` and
-  /// clear of the other levels' labels (an entry and its stop a few cents apart); nil for a price
-  /// off the scale, and for the last levels where the plot is too short for all.
+  /// Each level's label as `MarkPlateLayout.lineLabels` places it; nil for one not drawn.
   private func levelRects(origin: CGPoint, in frame: CGRect) -> [CGRect?] {
-    let centres = levels.map { level in proxy.position(forY: level.price).map { origin.y + $0 } }
-    let sizes = levels.map { size($0.label) }
-    let drawn = levels.indices.filter { centres[$0] != nil }
-    let half = Double(drawn.map { sizes[$0].height }.max() ?? 0) / 2
-    let placed = PriceTagPlacement.positions(of: drawn.map { Double(centres[$0] ?? 0) },
-      in: Double(frame.minY)...Double(frame.maxY), halfHeight: half)
-    var rects = [CGRect?](repeating: nil, count: levels.count)
-    for (index, middle) in zip(drawn, placed) {
-      guard let middle else { continue }
-      rects[index] = CGRect(x: frame.minX, y: CGFloat(middle) - sizes[index].height / 2,
-        width: sizes[index].width, height: sizes[index].height)
-    }
-    return rects
+    MarkPlateLayout.lineLabels(levels.map { level in
+      MarkPlateLayout.LineLabel(
+        line: proxy.position(forY: level.price).map { origin.y + $0 },
+        start: level.since.flatMap { proxy.position(forX: $0) }.map { origin.x + $0 },
+        size: size(level.label))
+    }, in: frame)
   }
 
   private func candleRects(origin: CGPoint) -> [CGRect] {

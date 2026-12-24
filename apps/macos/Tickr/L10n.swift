@@ -2055,7 +2055,7 @@ enum L10n {
 
   /// A refused entry in words: the rule behind its code, and the detail of a pause after a loss.
   enum Cause {
-    /// Title of a refusal whose code this app has no words for; the bot's detail follows it.
+    /// Title of a refusal whose code this app has no words for, without the bot's text.
     static var other: LocalizedStringResource {
       LocalizedStringResource("cause.other", defaultValue: "Other reason", bundle: L10n.bundle)
     }
@@ -2169,11 +2169,6 @@ enum L10n {
       case .engineRefused: LocalizedStringResource("cause.engineRefused",
         defaultValue: "Refused when opening the trade", bundle: L10n.bundle)
       }
-    }
-    /// Detail of a pause after a loss: when the losing trade closed and when entries may resume.
-    static func cooldownDetail(_ loss: String, _ until: String) -> LocalizedStringResource {
-      LocalizedStringResource("cause.cooldownDetail", defaultValue: "loss at \(loss) · no entry before \(until)",
-        bundle: L10n.bundle)
     }
   }
 
