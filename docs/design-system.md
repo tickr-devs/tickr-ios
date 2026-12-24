@@ -513,7 +513,14 @@ profit factor with 2 decimals, win rate and confidence in whole percents.
 pause, the day as a bar with a `markWidth` × `markHeight` tick at each of the bot's purchases (`info`)
 and sales (`warning`), the minute shown, "To the next trade", the speed and Done. A wide screen also
 has one minute back and on. What it shows comes from `ChartReplay` (TickrKit): only what the bot
-recorded up to the minute shown, the stop where it stood then.
+recorded up to the minute shown, the stop where it stood then. `ReplaySession` reads the day (its candles,
+trades and events; without any of them nothing plays) and runs the clock while the chart is on screen.
+`ReplayDayButton` stands in the place of "Live": "Replay · Mon, Dec 21" in `warningText`, which opens the
+days that can be replayed. While the day is read, or could not be, the row holds Done alone
+(`ReplayWaitingBar`). The chart opens on the last 40 candles and follows the newest, with 5% of the
+window free after it (`ChartViewport.replayRoom`), so a sale on the newest candle shows its mark; nothing live
+is drawn.
+The tool opens from a `ChoiceCell` on top of the chart tools (the cell of the chart types).
 
 | Token | pt | Use |
 |---|---|---|
@@ -678,7 +685,7 @@ still reads it. Every control takes a `Tone`.
 | `MiniRing` | A share in a small space | `Size.miniRing`, `Stroke.gauge` track and fill, figure inside |
 | `.grows(with:step:)` | A bar showing a value (refusal counts, risk room limits) | Grows in from its leading edge on appear (`Motion.fill`, `stagger` apart), then moves to its new length only when its value changes |
 | `.drawsIn(on:)` | A line or chart (sparklines, Trades' R curve, the Lab's day curves) | Draws in from the left on appear and once per change of its data (`Motion.draw`) |
-| `CountingText` | A figure (Trades' performance figures, Risk's balances) | Counts up from zero on appear and on to each new value (`Motion.fill`) |
+| `CountingText` | A figure (Trades' performance figures, Risk's balances) | Counts up from zero on appear and on to each new value (`Motion.fill`). Inside a layout that picks a size (`RingFigure`, `SizedToFit`): `CountingFigure` around it |
 | `.arrivalFlash` / `.onArrival` | A row the bot just added (journal line, not-taken signal) | One `Opacity.flash` tint fading out (`Motion.flash`); none for the first rows shown or a whole new list |
 | `ValueRow` | "◷ label … value" rows | Symbol in a `Size.rowSymbol` column, `callout` label in `textTertiary`, `bodyMono` value |
 | `SectionHeader` | A section's heading with a count and an accessory | Glowing tone tick (`labelSize` tall), uppercase `label`, count capsule |
