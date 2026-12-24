@@ -121,8 +121,6 @@ enum SheetHeight {
 struct SheetRoom: Equatable {
   let scroll: CGFloat
   let sheet: CGFloat?
-  /// What the bars around the scroll view take at its bottom, the strip left out.
-  let bottom: CGFloat
 }
 
 struct SheetFit: ViewModifier {
