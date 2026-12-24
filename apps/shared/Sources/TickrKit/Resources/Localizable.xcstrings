@@ -9921,6 +9921,40 @@
         }
       }
     },
+    "kit.exit.shutdown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bot stopped"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bot detenido"
+          }
+        }
+      }
+    },
+    "kit.exit.soldByHand" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sold by hand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vendida a mano"
+          }
+        }
+      }
+    },
     "kit.exit.stoppedOut" : {
       "extractionState" : "manual",
       "localizations" : {
