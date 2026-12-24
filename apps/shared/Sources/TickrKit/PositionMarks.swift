@@ -69,6 +69,14 @@ public struct PositionMarks: Hashable, Sendable {
     return PositionMarks(newest: Newest(price: price.bid, at: price.quotedAt, isLive: true), path: moved, basis: basis)
   }
 
+  /// These marks for what is held now: a sale in parts or a moved stop since the bars were read
+  /// changes the quantity or the stop, and the result and R follow it at once.
+  public func held(entry: Decimal, stop: Decimal?, quantity: Decimal) -> PositionMarks {
+    let line = path.map { Path(low: $0.low, high: $0.high, closes: [entry] + $0.closes.dropFirst()) }
+    return PositionMarks(newest: Newest(price: last, at: lastAt, isLive: isLive), path: line,
+      basis: Basis(entry: entry, stop: stop, quantity: quantity))
+  }
+
   /// The newest price, when it was, and whether it is the live bid.
   private struct Newest {
     let price: Decimal

@@ -87,6 +87,13 @@ struct WindowFitTests {
     #expect(OverviewView.leastSize.height == 0)
   }
 
+  @Test("The day's counts are measured with a line that changes only past 99 trades")
+  func dayCountsSample() {
+    #expect(OverviewView.sampleCount(trades: 0) == 99)
+    #expect(OverviewView.sampleCount(trades: 99) == 99)
+    #expect(OverviewView.sampleCount(trades: 100) == 999)
+  }
+
   @Test("Overview stacks to two columns, then one column with the Safety card first, never wider than the room")
   func overviewStacks() {
     let grid = CardGrid(arrangements: OverviewView.arrangements, spacing: 16)
@@ -110,7 +117,7 @@ struct WindowFitTests {
     let three = OverviewView.threeColumnsMinWidth - OverviewView.padding * CardArrangement.paddedEdges
     #expect(OverviewView.layout(gridWidth: three) == .board)
     #expect(OverviewView.layout(gridWidth: three - 1) == .twoColumns)
-    let beside = OverviewView.headerBesideNarrowResultMinGridWidth
+    let beside = OverviewView.headerBesideResultMinGridWidth
     #expect(beside > OverviewView.twoColumnsMinGridWidth && beside < three)
     #expect(OverviewView.layout(gridWidth: beside - 1) == .twoColumnsResultBelow)
     #expect(OverviewView.layout(gridWidth: OverviewView.twoColumnsMinGridWidth - 1) == .oneColumn)

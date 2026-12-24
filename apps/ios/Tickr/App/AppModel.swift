@@ -240,7 +240,7 @@ final class AppModel {
   /// schedule is unknown or the last status holds a position or an entry order.
   var botRun: BotRun? {
     let staleSeconds = settings.map { NSDecimalNumber(decimal: $0.statusStaleSeconds.value).doubleValue }
-    return BotRun.make(response: response, staleSeconds: staleSeconds, runStartedAt: nil, now: botNow)
+    return BotRun.make(response: response, staleSeconds: staleSeconds, now: botNow)
   }
 
   /// The bot is off by its schedule (or just starting): its last status is the last session's,
@@ -1117,7 +1117,7 @@ final class AppModel {
   private func sayFinishedCloses(previous: StatusV1?, fresh: StatusV1?) {
     for trade in PositionCloseV1.finished(previous: previous, fresh: fresh) {
       notice = Notice(CloseStepText.soldNotice(trade.symbol, Money.price(trade.exitPrice.value),
-        Money.signedUSD(trade.resultGrossUsd.value)), tone: .success)
+        Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive), tone: .success)
     }
   }
 

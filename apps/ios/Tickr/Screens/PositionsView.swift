@@ -2,9 +2,10 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// Open positions (IOS2Position board): one picker chip per position, then the selected one with
-/// its result big, its price against entry and stop, its protection (the broker stop, three
-/// figures, the steps behind "How it was protected ›") and its Close card, then Close all.
+/// Open positions (IOS2Position board): one picker chip per position where there are
+/// several, then the selected one with its result big, its price against entry and stop, its
+/// protection (the broker stop, three figures, the steps behind "How it was protected ›") and its
+/// Close card, then Close all.
 /// Prices come from the captured bars (`PositionsModel`), for display only.
 struct PositionsView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -16,7 +17,7 @@ struct PositionsView: View {
     Screen(L10n.App.positions, tab: .positions) {
       // The slots in use, mono and dim at the end of the title row, as on the design.
       if model.isLive, let status = model.status, let limit = model.settings?.risk.maxOpenPositions {
-        Text(L10n.Positions.slots(status.positions.count, limit))
+        Text(verbatim: Slots.withPending(String(localized: L10n.Positions.slots(Slots.used(status), limit)), status))
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textQuaternary)
           .contentTransition(.numericText())
@@ -31,17 +32,20 @@ struct PositionsView: View {
           .padding(Tokens.Space.l)
           .tickrCard()
           .rise()
-        WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
-          .rise(step: PositionDetail.Order.watching.rawValue)
+        // Of a finished day only what it recorded: with nothing recorded, no card about waiting "now".
+        if watching.watching.map({ !$0.rows.isEmpty }) ?? true {
+          WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
+            .rise(step: PositionDetail.Order.watching.rawValue)
+        }
       } else if let status = model.status {
         let positions = Board.positions(status)
         if positions.isEmpty {
           ContentUnavailableView {
             Label { Text(L10n.Positions.none) } icon: { Image(systemName: EmptyState.nothingSymbol) }
           } description: {
-            if model.restsBySchedule {
-              // Off by its schedule: the last run's block ("The bot is stopped.") is history and
-              // would contradict Home; say what Home's headline says ("Bot is off until …").
+            if model.restsBySchedule || !model.isFresh {
+              // Off by its schedule, or silent: what the last status says is history and would
+              // contradict Home; say what Home's headline says ("Bot is off until …").
               Text(verbatim: model.headline.text)
             } else if let block = status.entryBlock {
               Text(verbatim: ApiText.entryBlock(block))
@@ -53,8 +57,12 @@ struct PositionsView: View {
           .tourTarget(.position)
           .rise()
         } else {
-          PositionChips(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
-            .rise(step: PositionDetail.Order.chips.rawValue)
+          // One position needs no choice: its chip would repeat the card's own title. The free slots
+          // beside it go too; the title row says how many are used.
+          if positions.count > 1 {
+            PositionChips(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
+              .rise(step: PositionDetail.Order.chips.rawValue)
+          }
           if let position = positions.first(where: { $0.symbol == model.selectedSymbol }) ?? positions.first {
             PositionDetail(position: position, marks: prices.marks[position.symbol])
               .id(position.symbol)
@@ -65,11 +73,28 @@ struct PositionsView: View {
           PositionsCloseAll(positions: positions, marks: prices.marks.filter { model.isCurrent($0.value) })
             .tourTarget(.closePositions)
             .rise(step: PositionDetail.Order.closeAll.rawValue)
+          // Why the close cards rest. While the link is down the connection line at the top says it.
+          if model.response?.silent == true, model.fetchError == nil {
+            Text(CommandCardText.offWhileUntrusted)
+              .font(Tokens.Typography.footnote)
+              .foregroundStyle(Palette.lossText)
+              .fixedSize(horizontal: false, vertical: true)
+              .frame(maxWidth: .infinity, alignment: .leading)
+          }
         }
         WatchingCard(watching: watching.watching, stale: watching.stale) { [watching] in await watching.retry() }
           .rise(step: PositionDetail.Order.watching.rawValue)
+      } else {
+        NoStatusCard(title: L10n.App.positions) {
+          VStack(alignment: .leading, spacing: Tokens.Space.l) {
+            SkeletonTiles(Tokens.Loading.tiles)
+            SkeletonLines(Tokens.Loading.lines, leadingValue: true)
+          }
+        }
       }
     }
+    // The first status takes the skeleton's place without rising (design-system "Loading").
+    .loadsInPlace(!model.isLive || model.firstReadDone)
     .animation(Tokens.Motion.standard, value: model.selectedSymbol)
     .refreshable {
       await model.pull(AppModel.LiveOwner.status, AppModel.LiveOwner.quotes, AppModel.LiveOwner.account)
@@ -153,12 +178,12 @@ private struct PositionChips: View {
 
   /// Slots the bot may still fill, from max_open_positions in its settings; none while unknown.
   private var freeSlots: Int {
-    guard let limit = model.settings?.risk.maxOpenPositions else { return 0 }
-    return max(0, limit - positions.count)
+    guard let limit = model.settings?.risk.maxOpenPositions, let status = model.status else { return 0 }
+    return Slots.free(status, limit: limit)
   }
 
-  /// Columns of the chip row: positions and free slots share them equally, so a lone position's
-  /// chip is a third of the row as on the design, never the whole width.
+  /// Least columns of the chip row. Positions and free slots share the row equally and empty
+  /// columns fill the rest, so two chips without a free slot take two thirds of it, never all.
   static let columns = 3
   /// Least height of a chip, in points.
   static let chipHeight: CGFloat = 40
@@ -280,8 +305,7 @@ private struct PositionDetail: View {
           // dated, never as a live result.
           let current = model.isCurrent(marks)
           VStack(alignment: typeSize.stacksRows ? .leading : .trailing, spacing: Tokens.Space.xxs) {
-            Text(verbatim: Money.signedUSD(marks.unrealized))
-              .font(Tokens.Typography.metric)
+            result(marks.unrealized)
               .foregroundStyle(current ? Palette.result(marks.unrealized) : Palette.textQuaternary)
               .contentTransition(.numericText())
             Text(marks.resultR.map { (marks.isLive ? L10n.Positions.bidAndR : L10n.Positions.lastAndR)(
@@ -322,6 +346,22 @@ private struct PositionDetail: View {
         .rise(step: Order.protection.rawValue)
     }
   }
+
+  /// The open result, always whole on one line: beside the entry facts they wrap for it; under them,
+  /// at the largest text sizes, a long one ("+$233,331.84") takes the first size that fits.
+  @ViewBuilder
+  private func result(_ unrealized: Decimal) -> some View {
+    let figure = Text(verbatim: Money.signedUSD(unrealized))
+    if typeSize.stacksRows {
+      ViewThatFits(in: .horizontal) {
+        figure.font(Tokens.Typography.metric)
+        figure.font(Tokens.Typography.calloutMono.bold())
+        figure.font(Tokens.Typography.captionMono.bold())
+      }
+    } else {
+      figure.font(Tokens.Typography.metric).fixedSize()
+    }
+  }
 }
 
 /// The design's risk band: entry and stop as two dashed levels, with the price since the
@@ -331,14 +371,6 @@ private struct PositionDetail: View {
 private struct LevelsCard: View {
   /// Height of the band drawing, in points.
   static let height: CGFloat = 112
-  /// Room shown above the entry and below the stop, in R, as the design spaces them.
-  static let roomAbove: Decimal = 1.15
-  static let roomBelow: Decimal = 0.55
-  /// Space kept above the highest and below the lowest price when the scale has no R, as a
-  /// fraction of the height.
-  static let inset: CGFloat = 0.12
-  /// Where everything sits when the scale has no range (one price only), as a fraction from the top.
-  static let middle: CGFloat = 0.5
   /// Width of the price line, in points.
   static let priceLine: CGFloat = 2.4
   /// Largest text size of the level labels: they sit on their lines in a drawing of fixed height,
@@ -354,29 +386,8 @@ private struct LevelsCard: View {
   /// Whether the marks are current; an old last close does not pulse.
   let current: Bool
 
-  /// Entry minus stop, when the stop is below the entry.
-  private var risk: Decimal? {
-    guard let stop, stop < entry else { return nil }
-    return entry - stop
-  }
-
-  /// Highest and lowest price the drawing must show.
-  private var top: Decimal {
-    let room = risk.map { entry + $0 * Self.roomAbove } ?? entry
-    return max(room, marks?.high ?? entry)
-  }
-  private var bottom: Decimal {
-    let room = risk.map { entry - $0 - $0 * Self.roomBelow } ?? min(stop ?? entry, entry)
-    return min(room, marks?.low ?? entry)
-  }
-
-  /// Where `price` sits, as a fraction of the height from the top.
-  private func level(of price: Decimal) -> CGFloat {
-    let range = top - bottom
-    guard range > 0 else { return Self.middle }
-    let share = CGFloat(NSDecimalNumber(decimal: (top - price) / range).doubleValue)
-    let inset = risk == nil ? Self.inset : 0
-    return inset + share * (1 - inset - inset)
+  private var scale: RiskBandScale {
+    RiskBandScale(entry: entry, stop: stop, high: marks?.high, low: marks?.low)
   }
 
   var body: some View {
@@ -399,12 +410,14 @@ private struct LevelsCard: View {
             price(marks, width: width, height: height)
           }
           line(L10n.Positions.entryLevel(Money.price(entry)), color: Palette.textQuaternary,
-            textColor: Palette.textTertiary, y: height * level(of: entry), width: width)
+            textColor: Palette.textTertiary, y: scale.y(of: entry, height: height), width: width,
+            below: !scale.entryIsUpper)
           if let stop {
-            // The lower level's label hangs under its line, so the two labels never meet.
+            // The upper level's label stands on its line and the lower one's hangs under its own, so
+            // the two labels never meet, however close the levels are.
             let label = watched ? L10n.Home.stopWatched(Money.price(stop)) : L10n.Positions.stopLevel(Money.price(stop))
             line(label, color: Palette.loss, textColor: Palette.lossText,
-              y: height * level(of: stop), width: width, below: stop < entry)
+              y: scale.y(of: stop, height: height), width: width, below: scale.entryIsUpper)
           }
         }
       }
@@ -427,7 +440,7 @@ private struct LevelsCard: View {
   private func price(_ marks: PositionMarks, width: CGFloat, height: CGFloat) -> some View {
     let points = marks.closes.enumerated().map { index, close in
       CGPoint(x: marks.closes.count > 1 ? width * CGFloat(index) / CGFloat(marks.closes.count - 1) : width,
-        y: height * level(of: close))
+        y: scale.y(of: close, height: height))
     }
     let color = current ? Palette.accent : Palette.textQuaternary
     return ZStack(alignment: .topLeading) {
@@ -452,14 +465,15 @@ private struct LevelsCard: View {
   private func line(
     _ text: LocalizedStringResource, color: Color, textColor: Color, y: CGFloat, width: CGFloat, below: Bool = false
   ) -> some View {
-    ZStack(alignment: .leading) {
-      Path { path in
-        path.move(to: .zero)
-        path.addLine(to: CGPoint(x: width, y: 0))
-      }
-      .stroke(color, style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
-      .frame(height: Tokens.Stroke.thin)
-      .clipped()
+    Path { path in
+      path.move(to: .zero)
+      path.addLine(to: CGPoint(x: width, y: 0))
+    }
+    .stroke(color, style: StrokeStyle(lineWidth: Tokens.Stroke.thin, dash: Tokens.Stroke.dash))
+    .frame(height: Tokens.Stroke.thin)
+    .clipped()
+    // Over the line, not stacked with it: a label takes no room, so the line stays at its price.
+    .overlay(alignment: .leading) {
       Text(text)
         .font(Tokens.Typography.annotation)
         .foregroundStyle(textColor)
@@ -479,6 +493,7 @@ private struct ProtectionCard: View {
   /// Digits after the point of the distance to the stop, in percent.
   static let percentDigits = 1
 
+  @Environment(\.dynamicTypeSize) private var typeSize
   let position: Position
   let marks: PositionMarks?
   /// When the bot last read the broker, and whether that read is current (`ProtectionSteps`).
@@ -537,8 +552,8 @@ private struct ProtectionCard: View {
         RowStack(alignment: .top, spacing: Tokens.Space.s) {
           figure(L10n.Positions.maxLoss,
             Risk.plannedLoss(entry: entry, stop: stop, quantity: position.quantity.value).map(Money.usd) ?? Format.missing)
-          figure(L10n.Positions.toStop, stop.map {
-            Percent.signed(fraction: ($0 - entry) / entry, fractionDigits: Self.percentDigits)
+          figure(L10n.Positions.toStop, Risk.toStop(last: marks?.last, stop: stop).map {
+            Percent.signed(fraction: $0, fractionDigits: Self.percentDigits)
           } ?? Format.missing)
           figure(L10n.Positions.excursion, excursion)
         }
@@ -568,7 +583,9 @@ private struct ProtectionCard: View {
     return position.stop.state.isProtected ? nil : Palette.loss
   }
 
-  /// One of the three figures: its name over a bold mono value, as on the board.
+  /// One of the three figures: its name over a bold mono value, as on the board. In a row the value
+  /// stays on one line; stacked at large text sizes it wraps, since a long one ("−0.6 / +1.2 R") is
+  /// wider than the screen there and pushed the whole tab off its left edge.
   private func figure(_ label: LocalizedStringResource, _ value: String) -> some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
       Text(label)
@@ -578,7 +595,7 @@ private struct ProtectionCard: View {
         .font(Tokens.Typography.subheadlineMonoBold)
         .foregroundStyle(Palette.textPrimary)
         .contentTransition(.numericText())
-        .fixedSize()
+        .fixedSize(horizontal: !typeSize.stacksRows, vertical: true)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .combine)

@@ -58,7 +58,8 @@ struct BotControl: ViewModifier {
     .background(Palette.background)
   }
 
-  /// The bot's state, one line on broker stops, Pause (or Resume) and Stop the bot, then Cancel.
+  /// The bot's state, one line on broker stops while no card may sell the positions, Pause (or
+  /// Resume) and Stop the bot, then Cancel.
   @ViewBuilder private var controls: some View {
     HStack(spacing: Tokens.Space.s) {
       StateGlyph(stateSymbol, tone: stateTone, label: title, live: model.status?.botState == .running,
@@ -67,10 +68,12 @@ struct BotControl: ViewModifier {
         .font(Tokens.Typography.headline)
         .foregroundStyle(Palette.textPrimary)
     }
-    Label { Text(L10n.Control.stopsStay) } icon: { Image(systemName: StopState.levelSymbol) }
-      .font(Tokens.Typography.footnote)
-      .foregroundStyle(Palette.textTertiary)
-      .fixedSize(horizontal: false, vertical: true)
+    if model.botCards.keepsStops(open: model.status?.positions.count ?? 0) {
+      Label { Text(L10n.Control.stopsStay) } icon: { Image(systemName: StopState.levelSymbol) }
+        .font(Tokens.Typography.footnote)
+        .foregroundStyle(Palette.textTertiary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
     if let refusal = model.stopRefusal {
       // A refused close-and-stop: its cause, and the controls are back.
       Text(verbatim: refusal)
@@ -192,6 +195,12 @@ struct BotControl: ViewModifier {
   }
 }
 
+extension CommandDesk.Cards {
+  /// Whether broker stops stay in place whatever these cards do: with positions open, Stop the bot
+  /// also offers to sell them.
+  func keepsStops(open positions: Int) -> Bool { positions == 0 || self == .start || self == .none }
+}
+
 extension AppModel {
   /// The entries card's command: Pause while entries run, Resume while they are paused or the bot
   /// stopped buying after refused stops; the one just pressed stays until its card showed done.
@@ -258,7 +267,8 @@ struct StopBotCard: View {
     let card = model.stopCard
     FollowedCard(card.press) {
       ActionCard(Text(CommandCardText.stopTitle), done: Text(CommandCardText.stopDone),
-        consequence: Text(CommandCardText.stopLine), symbol: BotControl.stopSymbol, tone: .loss,
+        consequence: Text(CommandCardText.stopLine(open: model.status?.positions.count ?? 0)),
+        symbol: BotControl.stopSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.stopSeconds), phase: card.phase, doneLine: Text(CommandCardText.stopDoneLine),
         busy: Text(card.press.busyTitle), busyLine: Text(card.line), action: press)
         .disabled(card.phase == .ready && !model.canCommand)

@@ -99,12 +99,14 @@ public struct SystemPanel: View {
   private var morningRow: some View {
     let health = SystemCard.morningCheck(system)
     let check = system.morningCheck
+    let notRunYet = SystemCard.notRunYet(system)
+    let cause = notRunYet ? nil : system.morningCheckCauseText.map { Text(verbatim: $0) }
     return SystemRow(SystemText.morningCheck, symbol: Self.checkSymbol, health: health,
-      note: Self.morningNote(check, health) ?? system.morningCheckCauseText.map { Text(verbatim: $0) }) {
+      note: Self.morningNote(check, health) ?? cause) {
       if let check {
         Text(Self.outcome(check)).foregroundStyle(health.tone.text)
       } else {
-        Text(SystemText.unknown).foregroundStyle(Palette.textQuaternary)
+        Text(notRunYet ? SystemText.notRunYet : SystemText.unknown).foregroundStyle(Palette.textQuaternary)
       }
     }
   }

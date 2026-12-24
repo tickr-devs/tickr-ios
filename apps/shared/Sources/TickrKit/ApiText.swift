@@ -12,15 +12,25 @@ public enum ApiText {
   /// Between a fence's title and the bot's detail.
   static let detailSeparator = ": "
 
+  /// The value a block's sentence can name (`EntryBlock.params`), and how the sentence writes it.
+  static let symbolsParam = "symbols"
+  static let symbolsToken = "\(ReasonParam.tokenStart)\(symbolsParam)\(ReasonParam.tokenEnd)"
+
   /// Why entries are blocked.
   public static func entryBlock(_ block: EntryBlock) -> String {
-    block.stopsRefusedText ?? blockCause(block.cause) ?? block.text
+    block.stopsRefusedText ?? blockCause(block.cause, params: block.params) ?? block.text
   }
 
   /// An entry block's cause code (`EntryBlock.cause`: a block code or the fence that blocks) in
-  /// words; nil for a code this app does not know.
-  public static func blockCause(_ cause: String) -> String? {
-    if let code = BlockCode(rawValue: cause) { return String(localized: code.title) }
+  /// words; nil only for a code this app does not know. Without the symbols its sentence names
+  /// (a Live Activity carries the code alone) the sentence leaves them out.
+  public static func blockCause(_ cause: String, params: [String: String] = [:]) -> String? {
+    if let code = BlockCode(rawValue: cause) {
+      let words = String(localized: code.title)
+      guard words.contains(symbolsToken) else { return words }
+      guard let symbols = params[symbolsParam] else { return String(localized: L10n.waitingOtherTrades) }
+      return words.replacing(symbolsToken, with: symbols)
+    }
     if let kind = FenceKind(rawValue: cause) { return String(localized: kind.title) }
     return nil
   }
@@ -38,6 +48,25 @@ public enum ApiText {
     guard let kind = fenceKindCase(parts.first ?? fenceKind) else { return String(localized: L10n.fenceOther) }
     let title = String(localized: kind.title)
     return parts.count > 1 && symbolKeyed.contains(kind) ? title + keySeparator + parts[1] : title
+  }
+
+  /// Between two causes of a broker mismatch (`AccountV1.mismatch`), as the bot joins them.
+  static let causeSeparator = "; "
+
+  /// Why the broker differs from the bot's records, in the person's language: the title of each
+  /// fence the bot names ("quantity-mismatch:t1: broker holds 0, …"), each once, never its code or
+  /// its trade's id. A kind from a newer bot reads as "Other block". Nil when the bot names no
+  /// fence, only its general sentence: that they differ is said beside it.
+  public static func mismatch(_ causes: String) -> String? {
+    var titles: [String] = []
+    for cause in causes.split(separator: causeSeparator) {
+      // A fence by its shape, "kind: …" or "kind:key: …", whether this app knows the kind or not.
+      guard let named = cause.prefixMatch(of: #/([a-z]+(?:-[a-z]+)*(?::[^\s:]+)?): /#) else { continue }
+      let kind = String(named.output.1)
+      let title = fenceTitle(kind)
+      if !titles.contains(title) { titles.append(title) }
+    }
+    return titles.isEmpty ? nil : titles.joined(separator: causeSeparator)
   }
 
   /// Fences keyed by a symbol rather than by the bot's trade or client order id
