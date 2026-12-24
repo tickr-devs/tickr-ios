@@ -455,7 +455,7 @@ struct TradeLine: Identifiable {
     openedAt = trade.openedAt.date
     closedAt = trade.closedAt.date
     exitReason = trade.exitReason
-    quantity = trade.quantity.text
+    quantity = trade.quantity.grouped
     entryPrice = Money.price(trade.entryPrice.value)
     exitPrice = Money.price(trade.exitPrice.value)
     result = trade.resultUsd.value
@@ -476,7 +476,7 @@ struct TradeLine: Identifiable {
     openedAt = trade.openedAt.date
     closedAt = trade.closedAt.date
     exitReason = trade.exitReason
-    quantity = trade.quantity.text
+    quantity = trade.quantity.grouped
     entryPrice = Money.price(trade.entryPrice.value)
     exitPrice = Money.price(trade.exitPrice.value)
     result = trade.resultUsd.value
@@ -597,7 +597,7 @@ private struct TradesList: View {
   /// entry send in pink.
   static func openLine(_ position: Position, in status: StatusV1?, mark: PositionMarks?) -> AttributedString {
     let state = status?.coverState(position) ?? position.stop.state
-    var text = AttributedString(String(localized: L10n.Common.quantityAt(position.quantity.text,
+    var text = AttributedString(String(localized: L10n.Common.quantityAt(position.quantity.grouped,
       Money.price(position.entryPrice.value))))
     text.swiftUI.foregroundColor = Palette.textSecondary
     if let mark {

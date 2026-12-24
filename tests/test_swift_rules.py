@@ -837,10 +837,10 @@ def test_scroll_indicators_are_hidden_once_per_scene(tmp_path):
     )
     assert [line for line, _ in module.scrollbar_violations(write(tmp_path, source))] == [1, 2, 3]
     hinted = source.replace(
-        "Form { rows }\n", "Form { rows }.scrollEdgeHints(position: $scroll)\n")
+        "Form { rows }\n", "Form { rows }.scrollEdgeHints()\n")
     assert [line for line, _ in module.scrollbar_violations(write(tmp_path, hinted))] == [3]
     faded = source.replace("Form { rows }\n", "Form { rows }.scrollEdgeFades()\n")
-    faded += "  .scrollEdgeHints(position: $scroll)\n"
+    faded += "  .scrollEdgeHints()\n"
     assert module.scrollbar_violations(write(tmp_path, faded)) == []
     app = (
         "struct TickrApp: App {\n"
