@@ -23,6 +23,8 @@ public enum BlockCode: String, CaseIterable, Sendable {
   case weeklyMoneyUnknown = "weekly_money_unknown"
   case weeklyCeiling = "weekly_ceiling"
   case stopOutStreak = "stop_out_streak"
+  case modelNoScores = "model_no_scores"
+  case modelVersionOpen = "model_version_open"
 
   public var title: LocalizedStringResource {
     switch self {
@@ -45,6 +47,8 @@ public enum BlockCode: String, CaseIterable, Sendable {
     case .weeklyMoneyUnknown: L10n.blockWeeklyMoneyUnknown
     case .weeklyCeiling: L10n.blockWeeklyCeiling
     case .stopOutStreak: L10n.blockStopOutStreak
+    case .modelNoScores: L10n.blockModelNoScores
+    case .modelVersionOpen: L10n.blockModelVersionOpen
     }
   }
 }

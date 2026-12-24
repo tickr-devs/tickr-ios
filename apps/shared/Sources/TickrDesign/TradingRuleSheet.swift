@@ -19,6 +19,7 @@ struct TradingRuleSheet: View {
   /// The figure as it reads in the field: its words, or the digits being typed.
   @State private var text: String
   @FocusState private var typing: Bool
+  @Environment(\.dynamicTypeSize) private var typeSize
   /// What the change sent means, kept on screen while the rules are read again under it.
   @State private var sent: RuleEffect?
 
@@ -109,22 +110,20 @@ struct TradingRuleSheet: View {
   /// that multiply into it, what all open trades may lose together.
   private func figure(_ rules: TradingRules, _ present: RuleValue) -> some View {
     VStack(spacing: Tokens.Space.xs) {
-      HStack(spacing: Tokens.Space.s) {
-        stepButton(RuleSymbol.less, TradingRulesText.less, up: false, rules)
-          .disabled(amount <= rules.least(rule))
-        TextField(text: $text) { Text(rule.title) }
-          .textFieldStyle(.plain)
-          .multilineTextAlignment(.center)
-          .font(Tokens.Rules.figure)
-          .foregroundStyle(isOn ? Palette.textPrimary : Palette.textTertiary)
-          .focused($typing)
-          .onSubmit { typing = false }
-          #if os(iOS)
-          .keyboardType(.numberPad)
-          #endif
-          .accessibilityIdentifier(Self.figureID)
-        stepButton(RuleSymbol.more, TradingRulesText.more, up: true, rules)
-          .disabled(rules.most(rule).map { amount >= $0 } ?? false)
+      // The buttons grow with the text: at an accessibility text size they stand under the figure,
+      // which then has the whole width.
+      if typeSize.isAccessibilitySize {
+        field
+        HStack(spacing: Tokens.Space.l) {
+          lessButton(rules)
+          moreButton(rules)
+        }
+      } else {
+        HStack(spacing: Tokens.Space.s) {
+          lessButton(rules)
+          field
+          moreButton(rules)
+        }
       }
       Text(verbatim: line(rules, present))
         .font(Tokens.Typography.caption)
@@ -155,6 +154,30 @@ struct TradingRuleSheet: View {
       guard typing, let typed = TradingRules.typed(now), rules.clamped(rule, typed) == typed else { return }
       amount = typed
     }
+  }
+
+  private var field: some View {
+    TextField(text: $text) { Text(rule.title) }
+      .textFieldStyle(.plain)
+      .multilineTextAlignment(.center)
+      .font(Tokens.Rules.figure)
+      .foregroundStyle(isOn ? Palette.textPrimary : Palette.textTertiary)
+      .focused($typing)
+      .onSubmit { typing = false }
+      #if os(iOS)
+      .keyboardType(.numberPad)
+      #endif
+      .accessibilityIdentifier(Self.figureID)
+  }
+
+  private func lessButton(_ rules: TradingRules) -> some View {
+    stepButton(RuleSymbol.less, TradingRulesText.less, up: false, rules)
+      .disabled(amount <= rules.least(rule))
+  }
+
+  private func moreButton(_ rules: TradingRules) -> some View {
+    stepButton(RuleSymbol.more, TradingRulesText.more, up: true, rules)
+      .disabled(rules.most(rule).map { amount >= $0 } ?? false)
   }
 
   /// The button that ends typing, for the UI tests.
