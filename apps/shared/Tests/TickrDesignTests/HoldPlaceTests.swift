@@ -108,6 +108,29 @@ import TickrKit
     #expect(!answer.allows(.takesShortTap, at: held), "a key right after the hold may be the hold again")
   }
 
+  @Test("Start where Stop was held takes no repeated press, however long it goes on, only one after a pause",
+    arguments: [true, false])
+  func startWhereStopWas(byKey: Bool) {
+    let stop = card()
+    func press(_ place: HoldPlace, at seconds: Double) -> Bool {
+      if byKey { place.keyed(at: at(seconds)) } else { holds.fingerLanded(at: at(seconds), on: point()) }
+      let taken = place.allows(.waitsForAPause, at: at(seconds))
+      place.touched(down: true, at: at(seconds))
+      if !byKey { holds.fingerLifted(at: at(seconds + 0.1)) }
+      return taken
+    }
+    #expect(press(stop, at: Self.later))
+    stop.held(at: at(Self.later + 0.1))
+    stop.vanished(at: at(Self.later + 0.2))
+    let start = card(since: Self.later + 0.2)
+    let last = Self.later + Tokens.Hold.repeatLimitSeconds * 2
+    for seconds in stride(from: Self.later + 1, through: last, by: 1) {
+      #expect(!press(start, at: seconds), "press at \(seconds)")
+    }
+    #expect(!press(start, at: last + Tokens.Hold.repeatSeconds - 0.5), "too short a pause")
+    #expect(press(start, at: last + Tokens.Hold.repeatSeconds * 2))
+  }
+
   @Test("A press that did not count says why: a long one on an answer that takes a tap only, else the move")
   func missedReasons() {
     let place = card()
