@@ -59,6 +59,13 @@ final class LayoutSweepUITests: XCTestCase {
   private static let lowEdge = CGVector(dx: 0.5, dy: 0.95)
   /// Most extra pictures taken while scrolling one tab down.
   private static let maxScrolls = 6
+  /// Cells across and down a picture is reduced to before two are compared.
+  private static let gridWidth = 64
+  private static let gridHeight = 128
+  /// How far a cell's grey level (0 to 255) must differ to count as changed, and the share of changed
+  /// cells that means the screen scrolled: ticking prices and clocks change a few cells only.
+  private static let cellChange = 12
+  private static let scrolledShare = 0.02
 
   override func setUp() async throws {
     continueAfterFailure = true
@@ -254,25 +261,43 @@ final class LayoutSweepUITests: XCTestCase {
     }
   }
 
-  /// A picture of the screen, then more while it scrolls, until the picture stops changing.
+  /// A picture of the screen, then more while it scrolls, until a swipe moves nothing any more.
   private func capture(_ app: XCUIApplication, _ name: String) {
     var last = shot(name)
     for page in 1...Self.maxScrolls {
       app.swipeUp()
       sleep(1)
-      let next = XCUIScreen.main.screenshot().pngRepresentation
-      if next == last { break }
+      let next = grid(XCUIScreen.main.screenshot())
+      let changed = zip(last, next).count { abs(Int($0) - Int($1)) > Self.cellChange }
+      if Double(changed) < Self.scrolledShare * Double(next.count) { break }
       last = shot("\(name)-scroll\(page)")
     }
   }
 
-  @discardableResult
-  private func shot(_ name: String) -> Data {
+  private func shot(_ name: String) -> [UInt8] {
     let screenshot = XCUIScreen.main.screenshot()
     let attachment = XCTAttachment(screenshot: screenshot)
     attachment.name = name
     attachment.lifetime = .keepAlways
     add(attachment)
-    return screenshot.pngRepresentation
+    return grid(screenshot)
+  }
+
+  /// The picture in grey, reduced to `gridWidth` by `gridHeight` cells.
+  private func grid(_ screenshot: XCUIScreenshot) -> [UInt8] {
+    let size = CGSize(width: Self.gridWidth, height: Self.gridHeight)
+    var cells = [UInt8](repeating: 0, count: Self.gridWidth * Self.gridHeight)
+    guard let image = screenshot.image.cgImage else {
+      XCTFail("a picture of the screen cannot be read")
+      return cells
+    }
+    cells.withUnsafeMutableBytes { bytes in
+      let context = CGContext(
+        data: bytes.baseAddress, width: Self.gridWidth, height: Self.gridHeight, bitsPerComponent: 8,
+        bytesPerRow: Self.gridWidth, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+      context?.interpolationQuality = .medium
+      context?.draw(image, in: CGRect(origin: .zero, size: size))
+    }
+    return cells
   }
 }

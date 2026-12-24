@@ -179,6 +179,14 @@ jobs:
                                   os.path.join(pictures, name.split("_0_")[0] + ".png"))
           PY
           swift apps/scripts/find_truncated_text.swift "$RUNNER_TEMP/ios-sweep-pictures"
+      # A run stopped by the time limit leaves no result bundle: its log says how far it came.
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-layout-sweep-log-${{ matrix.iphone.name }}-${{ matrix.language }}
+          path: ${{ runner.temp }}/sweep.log
+          if-no-files-found: ignore
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
