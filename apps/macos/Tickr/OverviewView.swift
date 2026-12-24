@@ -1120,8 +1120,10 @@ private struct PositionDetail: View {
   /// need, so the open result keeps its room.
   static let closeWidth: CGFloat = 330
 
-  /// The close of this position under way or stuck.
-  private var closing: PositionCloseV1? { model.status?.close(of: row.position.symbol) }
+  /// The close whose steps stand in place of this position's stop.
+  private var closing: PositionCloseV1? { model.status?.closeSteps(row.position) }
+  /// Whether the bot has a close of this position, its steps shown or not.
+  private var closeAsked: Bool { model.status?.close(of: row.position.symbol) != nil }
   /// The broker holds none of this position: it asks whether it was sold by hand.
   private var soldElsewhere: PositionMismatchV1? {
     model.status?.mismatch(of: row.position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
@@ -1142,15 +1144,15 @@ private struct PositionDetail: View {
       titleRow
       chart
       tiles
-      // Close this position, and Close all (the emergency: entries paused, the working entry
-      // orders cancelled, every position closed), as the library's held cards. Both
+      // Close this position, and Close all (the emergency: the working entry orders
+      // cancelled, every position closed), as the library's held cards. Both
       // keep their places while a close works or is stuck, so neither takes the other's under a
       // press. Once the broker holds none of the position there is
       // nothing to sell: the held answer that closes the trade from the owner's own sale stands there
       // instead, until the answer is "I did not sell it".
       CommandColumns(columns: BotControls.columns) {
         let card = model.closeCard(symbol)
-        if closing == nil, soldElsewhere != nil, card.symbol == symbol {
+        if !closeAsked, soldElsewhere != nil, card.symbol == symbol {
           // Once sent, the held answer stays with its progress whatever is clicked above it.
           if !keptOpen.wrappedValue || answering {
             BotCommandCard(action: .soldByHand(symbol: symbol), place: .window)
@@ -1167,6 +1169,7 @@ private struct PositionDetail: View {
       }
     }
     .animation(Tokens.Motion.standard, value: closing)
+    .animation(Tokens.Motion.standard, value: closeAsked)
     .animation(Tokens.Motion.standard, value: soldElsewhere)
     // The held answer comes and goes with "I did not sell it" and "Ask again"; Close all moves with it.
     .animation(Tokens.Motion.standard, value: keptOpen.wrappedValue)
