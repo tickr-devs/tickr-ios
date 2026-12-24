@@ -44,17 +44,21 @@ struct LabView: View {
       .padding(Tokens.Space.l)
     }
     .scrollEdgeHints()
+    // The replay's lists of versions have a search; only the explained symbol is typed here.
+    .keepsSizeUnderKeyboard(typing: typingSymbol)
     // Session times for the chart's axis, and the reconcile clock other screens read.
     .task(id: model.endpoint) { await model.followJobs() }
   }
 
   @Environment(AppModel.self) private var model
+  /// The Explain card's symbol field has the keyboard.
+  @FocusState private var typingSymbol: Bool
 
   private var active: some View { ActiveVersionCard().gridColumn().rise(step: Order.active.rawValue) }
   private var versions: some View { VersionsCard().gridColumn().rise(step: Order.versions.rawValue) }
   private var replay: some View { ReplayCard().gridColumn().rise(step: Order.replay.rawValue) }
   private var refusals: some View { RefusalsCard().gridColumn().rise(step: Order.refusals.rawValue) }
-  private var explain: some View { ExplainCard().gridColumn().rise(step: Order.explain.rawValue) }
+  private var explain: some View { ExplainCard(typing: $typingSymbol).gridColumn().rise(step: Order.explain.rawValue) }
 }
 
 /// Every model version the bot knows, as the board's rows: the active one that trades and the
@@ -132,7 +136,7 @@ private struct RefusalsCard: View {
             row(count, share: Double(count.count) / most, color: Self.colors[index % Self.colors.count], step: index)
           }
         } else if let error = model.skippedError {
-          ReadFailureNote(L10n.Trades.notTakenUnavailable, detail: error)
+          ReadFailureNote(L10n.Trades.notTakenUnavailable, detail: error, standsAlone: true)
         } else {
           Skeleton(L10n.Common.loading) { SkeletonRows(Tokens.Loading.rows) }
         }
@@ -388,6 +392,9 @@ private struct ReplayCard: View {
         .accessibilityLabel(Text(L10n.Lab.replayDay))
         .popover(isPresented: choosingBinding(.day)) {
           calendar(days)
+            #if os(iOS)
+            .presentationSurface()
+            #endif
             .presentationCompactAdaptation(.popover)
         }
       } else if oneDay {
@@ -421,13 +428,15 @@ private struct ReplayCard: View {
   /// them, as the toolbar's day popover): every replay day can be picked whether or not GET /days
   /// has read it, and a day recorded there shows its result.
   private func calendar(_ pool: [WireDate]) -> some View {
-    TradingDayPicker(days: model.days, today: model.today, shown: chosenDay ?? pool[0], next: nil,
-      swipeFirst: TradingDaysPopover.swipeFirst, only: Set(pool)) { picked in
-      choosing = nil
-      if let picked, pool.contains(picked) { day = picked }
+    ScrollsWhenTall {
+      TradingDayPicker(days: model.days, today: model.today, shown: chosenDay ?? pool[0], next: nil,
+        swipeFirst: TradingDaysPopover.swipeFirst, only: Set(pool)) { picked in
+        choosing = nil
+        if let picked, pool.contains(picked) { day = picked }
+      }
+      .padding(Tokens.Space.l)
+      .frame(width: TradingDaysPopover.width)
     }
-    .padding(Tokens.Space.l)
-    .frame(width: TradingDaysPopover.width)
   }
 
   private func item(_ folder: String) -> LabVersionV1? {
@@ -483,7 +492,7 @@ private struct ReplayCard: View {
         EmptyState(L10n.Lab.replayIdle)
       }
     } else if let error = model.labReplayError {
-      ReadFailureNote(L10n.ReadFailed.replay, detail: error)
+      ReadFailureNote(L10n.ReadFailed.replay, detail: error, standsAlone: true)
     }
   }
 
@@ -629,6 +638,7 @@ private struct ReplayCard: View {
 /// shown day, the decision big, then check by check, from the decisions the bot recorded
 /// (GET /decisions). Opens on the day's latest traded symbol.
 private struct ExplainCard: View {
+  let typing: FocusState<Bool>.Binding
   @Environment(AppModel.self) private var model
   @State private var symbol = ""
   @State private var explain = ExplainModel()
@@ -669,6 +679,7 @@ private struct ExplainCard: View {
           .textFieldStyle(.roundedBorder)
           .font(Tokens.Typography.calloutMono.bold())
           .frame(width: Self.fieldWidth)
+          .focused(typing)
           .onSubmit { load() }
           Button {
             load()
@@ -699,7 +710,7 @@ private struct ExplainCard: View {
 
   @ViewBuilder private var content: some View {
     if let error {
-      ReadFailureNote(L10n.ReadFailed.explain, detail: error)
+      ReadFailureNote(L10n.ReadFailed.explain, detail: error, standsAlone: true)
     } else if let decision {
       headline(decision)
       // Every check, at the card's own height (the strategy's fixed set of checks, not a list

@@ -12,7 +12,7 @@ struct SystemSection: View {
       if let system = model.system {
         SystemPanel(system, now: model.botNow)
       } else if let error = model.systemError {
-        ReadFailureNote(SystemText.readFailed, detail: error)
+        ReadFailureNote(SystemText.readFailed, detail: error, standsAlone: true)
       } else {
         SystemPanelLoading()
       }
@@ -48,7 +48,7 @@ struct MorningCheckSection: View {
             .fixedSize(horizontal: false, vertical: true)
         }
       } else if let error = model.systemError {
-        ReadFailureNote(SystemText.readFailed, detail: error)
+        ReadFailureNote(SystemText.readFailed, detail: error, standsAlone: true)
       } else {
         Skeleton(L10n.Common.loading) { SkeletonLines(Tokens.Loading.fewLines) }
       }

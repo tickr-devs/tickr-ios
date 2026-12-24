@@ -3468,6 +3468,23 @@
         }
       }
     },
+    "chart.indicator.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough bars for this period"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay velas suficientes para este período"
+          }
+        }
+      }
+    },
     "chart.indicators" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3719,23 +3736,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "abierta"
-          }
-        }
-      }
-    },
-    "chart.options" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chart options"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opciones del gráfico"
           }
         }
       }
@@ -5809,7 +5809,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activo"
+            "value" : "Activa"
           }
         }
       }
@@ -10443,23 +10443,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Más reciente"
-          }
-        }
-      }
-    },
-    "watching.sortQuoteAge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quote age"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Antigüedad"
           }
         }
       }

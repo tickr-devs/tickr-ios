@@ -136,6 +136,12 @@ final class StubProtocol: URLProtocol {
     }
   }
 
+  /// Close all sends the emergency command, which sells and stops nothing else.
+  @Test func emergencyInFlightSaysClosing() {
+    #expect(OperatorCommand.emergency.inFlightTitle.key == OperatorCommand.flatten.inFlightTitle.key)
+    #expect(String(localized: OperatorCommand.emergency.inFlightTitle) == "Closing all positions")
+  }
+
   @Test func idempotencyKeyIsSentOnlyWhenGiven() async throws {
     StubProtocol.answer = try (202, fixture("command-accepted-v1.flatten-symbol.json"))
     let accepted = try await client.send(.flattenSymbol("ABCD"), idempotencyKey: "action-1")
