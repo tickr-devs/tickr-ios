@@ -3859,6 +3859,23 @@
         }
       }
     },
+    "kit.card.closeAllShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close all"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar todo"
+          }
+        }
+      }
+    },
     "kit.card.closeAllTitle" : {
       "extractionState" : "manual",
       "localizations" : {

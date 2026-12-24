@@ -7471,6 +7471,23 @@
         }
       }
     },
+    "positions.count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld"
+          }
+        }
+      }
+    },
     "positions.entryConfirmedLater" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -2,11 +2,10 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// The held card that closes the position on screen. It stands between the position and Close all
-/// for as long as any position is open, whatever the close is doing, so Close all never takes its
-/// place under a finger. Once the broker holds none of the position there is nothing to sell: the
-/// held answer that closes the trade from the owner's own sale stands there instead, until the
-/// answer is "I did not sell it".
+/// The held card that closes the position on screen. It keeps its place for as long as any position
+/// is open, whatever the close is doing, so no other card takes it under a finger. Once the broker
+/// holds none of the position there is nothing to sell: the held answer that closes the trade from
+/// the owner's own sale stands there instead, until the answer is "I did not sell it".
 struct PositionCloseCard: View {
   @Environment(AppModel.self) private var model
   let position: Position
@@ -30,7 +29,7 @@ struct PositionCloseCard: View {
           .transition(.identity)
       }
     }
-    // The held answer comes and goes with "I did not sell it" and "Ask again"; Close all moves with it.
+    // The held answer comes and goes with "I did not sell it" and "Ask again".
     .animation(Tokens.Motion.standard, value: kept)
   }
 
@@ -39,8 +38,8 @@ struct PositionCloseCard: View {
     let sent = CommandPress.command(close)
     return FollowedCard(sent) {
       ActionCard(Text(CommandCardText.closeTitle(card.symbol)), done: Text(CommandCardText.closeDone(card.symbol)),
-        consequence: Text(CommandCardText.closeLine(position.quantity.text)), symbol: BotControl.flattenSymbol,
-        tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds), phase: card.phase,
+        consequence: Text(CommandCardText.closeLine(position.quantity.text)),
+        symbol: BotControl.flattenSymbol, tone: .loss, press: .hold(seconds: Tokens.Hold.closeSeconds), phase: card.phase,
         doneLine: Text(CommandCardText.closeDoneLine), busy: Text(sent.busyTitle), busyLine: Text(card.line)) {
         Task { await BotControl.send(close, model: model) }
       }
