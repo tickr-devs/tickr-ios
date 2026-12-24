@@ -370,6 +370,8 @@ public final class AppModel {
   /// What a close that sold everything sold at and made ("ABCD sold at 12.55 · +$2.10"), shown
   /// for `Tokens.Hold.noticeSeconds` once its position left the list.
   public private(set) var soldNotice: SoldNotice?
+  /// When the toasts leave.
+  @ObservationIgnored let toastTimers = ToastTimers()
   /// The bot command waiting for the operator's yes, and where it was asked (`BotControls`).
   /// Held here, not in the view that asked: SwiftUI drops a view's own state whenever it rebuilds
   /// the view (Overview's cards change columns at a width breakpoint), and the question went with it.
@@ -2065,18 +2067,9 @@ public final class AppModel {
       let notice = SoldNotice(text: String(localized: CloseStepText.soldNotice(trade.symbol,
         Money.price(trade.exitPrice.value), Money.signedUSD(trade.resultGrossUsd.value), pastDay: !isLive)))
       soldNotice = notice
-      Task {
-        try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
-        if soldNotice?.id == notice.id { soldNotice = nil }
-      }
+      toastTimers.start(notice.id.uuidString) { [weak self] in self?.dismissToast(notice.id.uuidString) }
     }
     return Set(trades.map(\.symbol))
-  }
-
-  /// Takes the command toasts away before their time (a tap or a swipe down on them).
-  func dismissToasts() {
-    toast = nil
-    soldNotice = nil
   }
 
   /// Shows what became of `sent`: under its card when it was not carried out or that is not known,
@@ -2091,13 +2084,17 @@ public final class AppModel {
     if !desk.shows(press) || sent.warning != nil { show(sent) }
   }
 
+  /// The toast `id` goes: its time is up, or a tap or a swipe down on it (iPad). Any other stays.
+  func dismissToast(_ id: String) {
+    toastTimers.stop(id)
+    if toast?.id == id { toast = nil }
+    if soldNotice?.id.uuidString == id { soldNotice = nil }
+  }
+
   private func show(_ command: SentCommand) {
     toast = command
-    let id = command.id
-    Task {
-      try? await Task.sleep(for: .seconds(Tokens.Hold.noticeSeconds))
-      if toast?.id == id && toast?.outcome == command.outcome { toast = nil }
-    }
+    // The same command's outcome starts its time again.
+    toastTimers.start(command.id) { [weak self] in self?.dismissToast(command.id) }
   }
 
   /// Nil for a cancelled read: callers keep the error they had (`describe(error) ?? old`), so a read

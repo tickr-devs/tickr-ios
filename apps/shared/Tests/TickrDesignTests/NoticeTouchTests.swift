@@ -18,13 +18,39 @@ struct NoticeTouchTests {
     #expect(NoticeTouch.dismisses(travel) == dismissed)
   }
 
-  @Test("The notice follows the finger down and stays put while the list scrolls up")
-  func follows() {
+  /// A command's notice, and a narrower one with a gap above it.
+  static let command = CGRect(x: 40, y: 700, width: 300, height: 44)
+  static let refusal = CGRect(x: 100, y: 648, width: 180, height: 44)
+
+  private var both: NoticeTouch {
     var touch = NoticeTouch()
+    touch.frames = ["command": Self.command, "refusal": Self.refusal]
+    return touch
+  }
+
+  @Test("Only a touch on a notice's own shape is the notice's", arguments: [
+    (CGPoint(x: 190, y: 720), "command"),
+    (CGPoint(x: 190, y: 670), "refusal"),
+    // Beside the narrower notice, between the two, and in the room beside the wider one.
+    (CGPoint(x: 60, y: 670), nil),
+    (CGPoint(x: 190, y: 696), nil),
+    (CGPoint(x: 20, y: 720), nil),
+  ])
+  func claimed(point: CGPoint, notice: String?) {
+    #expect(both.notice(at: point) == notice)
+    #expect(NoticeTouch().notice(at: point) == nil, "no notice shows")
+  }
+
+  @Test("The notice under the finger follows it down and stays put while the list scrolls up; the other never moves")
+  func follows() {
+    var touch = both
+    touch.begin(at: CGPoint(x: 190, y: 720))
+    #expect(touch.held == "command")
     touch.drag(CGSize(width: 0, height: 30))
-    #expect(touch.offset == 30)
-    #expect(touch.touching)
+    #expect(touch.offset(of: "command") == 30 && touch.offset(of: "refusal") == 0)
     touch.drag(CGSize(width: 0, height: -30))
-    #expect(touch.offset == 0)
+    #expect(touch.offset(of: "command") == 0)
+    touch.release()
+    #expect(touch.held == nil)
   }
 }
