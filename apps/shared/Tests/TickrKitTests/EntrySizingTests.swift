@@ -78,4 +78,18 @@ struct EntrySizingTests {
     let unknown = RecordsAgreement(fences: [], latest: nil)
     #expect(unknown.value == nil && unknown.agrees == nil)
   }
+
+  @Test("The operator's own pause and the bot's stop are no blocks: the records still read as a match")
+  func pauseAndStopAreNoBlocks() throws {
+    func fence(_ kind: String) throws -> Fence {
+      let json = #"{"kind": "\#(kind)", "since": "2026-11-16T15:00:00.123Z", "text": "t"}"#
+      return try Wire.decoder().decode(Fence.self, from: Data(json.utf8))
+    }
+    let flow = try Wire.decoder().decode(FlowV1.self, from: fixture("flow-v1.json"))
+    let pause = try fence("entry-stop")
+    #expect(RecordsAgreement(fences: [pause], latest: flow.reconcile).agrees == true)
+    #expect(RecordsAgreement(fences: [try fence("shutting-down")], latest: flow.reconcile).agrees == true)
+    let both = RecordsAgreement(fences: [pause, try fence("foreign-position:EFGH")], latest: flow.reconcile)
+    #expect(both.agrees == false && both.value == String(localized: RiskRoomText.fences(1)))
+  }
 }

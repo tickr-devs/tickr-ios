@@ -20,6 +20,14 @@ public struct HoldRefusal: Identifiable, Equatable, Sendable {
   }
 }
 
+/// Why a command's button did not count a press.
+public enum PressMiss: Hashable, Sendable {
+  /// The buttons had just moved, or another one had just been held there: a tap, or a hold.
+  case movedTap, movedHold
+  /// The button takes a short tap only (Leave open, right after the hold on Stop).
+  case long
+}
+
 /// The latest refused hold, for the window's notice (`Container.holdRefusals`): every card
 /// reports here, so a window that cannot say it still has it said by the main window.
 @MainActor
