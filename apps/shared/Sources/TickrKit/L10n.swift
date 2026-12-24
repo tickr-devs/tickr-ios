@@ -32,6 +32,14 @@ enum L10n {
   static var tagFence: LocalizedStringResource {
     LocalizedStringResource("kit.event.fence", defaultValue: "ENTRIES BLOCKED", bundle: bundle)
   }
+  /// Event tag: the operator paused new entries, which is no block of the bot's.
+  static var tagPaused: LocalizedStringResource {
+    LocalizedStringResource("kit.event.paused", defaultValue: "PAUSED", bundle: bundle)
+  }
+  /// Event tag: the operator's pause ended.
+  static var tagResumed: LocalizedStringResource {
+    LocalizedStringResource("kit.event.resumed", defaultValue: "RESUMED", bundle: bundle)
+  }
   /// Event tag: an operator command was carried out.
   static var tagDone: LocalizedStringResource {
     LocalizedStringResource("kit.event.done", defaultValue: "DONE", bundle: bundle)

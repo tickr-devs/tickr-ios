@@ -8348,6 +8348,23 @@
         }
       }
     },
+    "kit.event.paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PAUSED"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EN PAUSA"
+          }
+        }
+      }
+    },
     "kit.event.quantityAt" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8378,6 +8395,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "RECHAZADA"
+          }
+        }
+      }
+    },
+    "kit.event.resumed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RESUMED"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REANUDADO"
           }
         }
       }

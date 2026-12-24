@@ -177,6 +177,17 @@ enum L10n {
     }
   }
 
+  enum Planned {
+    static var backlog: LocalizedStringResource {
+      LocalizedStringResource("planned.backlog", defaultValue: "BACKLOG", bundle: L10n.bundle)
+    }
+    static var backlogHelp: LocalizedStringResource {
+      LocalizedStringResource("planned.backlogHelp",
+        defaultValue: "Planned, not built yet (docs/backlog.md).",
+        bundle: L10n.bundle)
+    }
+  }
+
   enum Bot {
     /// A command confirmation's message with where the command goes: the real bot.
     static func confirmToBot(_ explanation: String) -> LocalizedStringResource {
@@ -1574,8 +1585,7 @@ enum L10n {
     }
     /// Decisions inspector over a range beyond one day.
     static var decisionsDayOnly: LocalizedStringResource {
-      LocalizedStringResource("chart.decisionsDayOnly",
-        defaultValue: "Decisions are shown on the minute chart. Choose 1m to see them.",
+      LocalizedStringResource("chart.decisionsDayOnly", defaultValue: "Decisions are recorded per day. Choose Day to see them.",
         bundle: L10n.bundle)
     }
     /// Why the decisions read failed.
@@ -2377,10 +2387,11 @@ enum L10n {
     static var entriesWaiting: LocalizedStringResource {
       LocalizedStringResource("risk.entriesWaiting", defaultValue: "Entries wait", bundle: L10n.bundle)
     }
-    /// Loss card pill: entries are blocked for a reason to look at.
+    /// Loss card pill: the operator paused new entries.
     static var entriesPaused: LocalizedStringResource {
       LocalizedStringResource("risk.entriesPaused", defaultValue: "Entries paused", bundle: L10n.bundle)
     }
+    /// Loss card pill: entries are blocked for a reason to look at.
     static var entriesBlocked: LocalizedStringResource {
       LocalizedStringResource("risk.entriesBlocked", defaultValue: "Entries blocked", bundle: L10n.bundle)
     }
@@ -2412,9 +2423,9 @@ enum L10n {
     static var fenceBrokerReads: LocalizedStringResource {
       LocalizedStringResource("risk.fenceBrokerReads", defaultValue: "Broker reads", bundle: L10n.bundle)
     }
-    /// Fence group: the session closed, shutdown or the operator stop.
+    /// Fence group: the market is closed, a position held outside the sessions, the bot shutting down.
     static var fenceSession: LocalizedStringResource {
-      LocalizedStringResource("risk.fenceSession", defaultValue: "Session and your Stop", bundle: L10n.bundle)
+      LocalizedStringResource("risk.fenceSession", defaultValue: "Session and shutdown", bundle: L10n.bundle)
     }
     /// A fence group with an active fence.
     static var fenceActive: LocalizedStringResource {
@@ -2450,11 +2461,41 @@ enum L10n {
         defaultValue: "Next read unknown: jobs unavailable",
         bundle: L10n.bundle)
     }
+    /// Planned card: broker calls per route.
+    static var budget: LocalizedStringResource {
+      LocalizedStringResource("risk.budget", defaultValue: "Request budget · per route", bundle: L10n.bundle)
+    }
+    /// Planned card: what the request budget will show.
+    static var budgetNote: LocalizedStringResource {
+      LocalizedStringResource("risk.budgetNote",
+        // swiftlint:disable:next line_length
+        defaultValue: "Calls per broker route in the last minute, and the entry and stop budget kept before every order. Hitting the budget will be shown, never a silent cut.",
+        bundle: L10n.bundle)
+    }
+    /// Planned card: quote freshness per symbol.
+    static var stream: LocalizedStringResource {
+      LocalizedStringResource("risk.stream", defaultValue: "Quote stream · per symbol", bundle: L10n.bundle)
+    }
+    /// Planned card: what the quote stream card will show.
+    static var streamNote: LocalizedStringResource {
+      LocalizedStringResource("risk.streamNote",
+        // swiftlint:disable:next line_length
+        defaultValue: "Fresh, quiet or lost quotes for every watched symbol, and the quote latency from the provider. Today the app shows one stream state and the quote age.",
+        bundle: L10n.bundle)
+    }
+    /// Planned card chip: the bot does not serve this yet.
+    static var notServed: LocalizedStringResource {
+      LocalizedStringResource("risk.notServed", defaultValue: "Not in /status yet", bundle: L10n.bundle)
+    }
     /// Loss card pill while the bot status is unknown.
     static var entriesUnknown: LocalizedStringResource {
       LocalizedStringResource("risk.entriesUnknown", defaultValue: "Status unknown", bundle: L10n.bundle)
     }
-    /// Fence row: the operator stopped new entries.
+    /// Fence row: the watchdog started the bot, and entries wait for the operator to clear it.
+    static var fenceWatchdog: LocalizedStringResource {
+      LocalizedStringResource("risk.fenceWatchdog", defaultValue: "Watchdog start", bundle: L10n.bundle)
+    }
+    /// Fence row: the operator paused new entries.
     static var fenceOperator: LocalizedStringResource {
       LocalizedStringResource("risk.fenceOperator", defaultValue: "Your pause", bundle: L10n.bundle)
     }

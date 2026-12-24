@@ -11,20 +11,20 @@ import TickrKit
 struct RiskView: View {
   /// Entrance order of the cards.
   private enum Order: Int {
-    case lossRoom = 0, slots, limits, account, session, fences
+    case lossRoom = 0, slots, limits, account, session, fences, budget, stream
   }
 
   /// Positions of the cards in the screen's `CardGrid`.
-  private enum Slot: Int { case lossRoom = 0, session, slots, limits, fences, account }
+  private enum Slot: Int { case lossRoom = 0, session, budget, slots, limits, fences, account, stream }
 
   /// The design's three columns; a screen too narrow for three columns of the least width gets
   /// two. The same cards in both: a resize moves them and never makes them anew.
   static let arrangements: [CardArrangement] = [
     CardArrangement(minWidth: CardArrangement.columnsMinWidth(CardArrangement.wideColumns), rows: [
-      columns([[.lossRoom, .session], [.slots, .limits, .fences], [.account]])
+      columns([[.lossRoom, .session, .budget], [.slots, .limits, .fences], [.account, .stream]])
     ]),
     CardArrangement(minWidth: 0, rows: [
-      columns([[.lossRoom, .session, .slots, .limits], [.account, .fences]])
+      columns([[.lossRoom, .session, .slots, .limits, .budget], [.account, .fences, .stream]])
     ]),
   ]
 
@@ -37,10 +37,12 @@ struct RiskView: View {
       CardGrid(arrangements: Self.arrangements, spacing: Tokens.Space.l) {
         lossRoom.hugging()
         session.hugging()
+        budget.hugging()
         slots.hugging()
         limits.hugging()
         fences.hugging()
         account.hugging()
+        stream.hugging()
       }
       .padding(Tokens.Space.l)
     }
@@ -54,11 +56,35 @@ struct RiskView: View {
   // The New York clock is this Mac's own: it stays while the link is down.
   private var session: some View { SessionCard().keepsContentOffline().rise(step: Order.session.rawValue) }
   private var fences: some View { ReconciliationCard().rise(step: Order.fences.rawValue) }
+  private var budget: some View {
+    PlannedCard(title: L10n.Risk.budget, note: L10n.Risk.budgetNote).keepsContentOffline().rise(step: Order.budget.rawValue)
+  }
+  private var stream: some View {
+    PlannedCard(title: L10n.Risk.stream, note: L10n.Risk.streamNote).keepsContentOffline().rise(step: Order.stream.rawValue)
+  }
 }
 
 extension View {
   /// A card at its own height in a column: its texts never shrink to fit a proposed height.
   fileprivate func hugging() -> some View { fixedSize(horizontal: false, vertical: true) }
+}
+
+/// A card the design draws for data the bot does not serve yet: its title, the BACKLOG tag and
+/// what it will show. No sample figures.
+private struct PlannedCard: View {
+  let title: LocalizedStringResource
+  let note: LocalizedStringResource
+
+  var body: some View {
+    Card(title, tone: .highlight, trailing: {
+      Badge.backlog
+    }, content: {
+      Text.joined(Text(L10n.Risk.notServed), Text(verbatim: Format.itemSeparator), Text(note))
+        .font(Tokens.Typography.caption)
+        .foregroundStyle(Palette.textTertiary)
+        .fixedSize(horizontal: false, vertical: true)
+    })
+  }
 }
 
 /// Whether the bot may open a position now: allowed; waiting for an ordinary reason that passes
@@ -344,7 +370,7 @@ private struct NeedleShape: Shape {
 /// The design's fence groups: every kind of fence the bot can raise, under the name the operator
 /// knows it by, so the card always lists each one with its state, not only the active ones.
 private enum FenceGroup: CaseIterable, Identifiable {
-  case foreign, quantity, orderStatus, protection, exits, brokerReads, session, operatorStop
+  case foreign, quantity, orderStatus, protection, exits, brokerReads, session, watchdog, operatorStop
 
   var id: Self { self }
 
@@ -357,7 +383,8 @@ private enum FenceGroup: CaseIterable, Identifiable {
     case .exits: [.closing, .exitRefused, .exitNotFilled, .extendedExitSlow, .cancelFailed, .cancelNotSent]
     case .brokerReads: [.startupReconcile, .brokerReadFailed, .detailBudget]
     case .session: [.shuttingDown, .marketClosed, .heldOutsideSessions]
-    case .operatorStop: [.entryStop, .watchdogStarted]
+    case .watchdog: [.watchdogStarted]
+    case .operatorStop: [.entryStop]
     }
   }
 
@@ -370,6 +397,7 @@ private enum FenceGroup: CaseIterable, Identifiable {
     case .exits: L10n.Risk.fenceExits
     case .brokerReads: L10n.Risk.fenceBrokerReads
     case .session: L10n.Risk.fenceSession
+    case .watchdog: L10n.Risk.fenceWatchdog
     case .operatorStop: L10n.Risk.fenceOperator
     }
   }
@@ -443,7 +471,8 @@ private struct ReconciliationCard: View {
           }
         }
         if let fences {
-          let active = fences.count + (model.status?.entryStop == true ? 1 : 0)
+          // The operator's own pause is no block: its row below says it.
+          let active = fences.blocks.count
           FooterDetail(L10n.Risk.safetyStops,
             summary: String(localized: active == 0 ? L10n.Risk.noneActive : L10n.Common.fences(active)),
             summaryColor: active > 0 ? Palette.warningText : botHeard ? Palette.profitText : Palette.textQuaternary) {

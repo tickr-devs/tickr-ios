@@ -168,7 +168,8 @@ public enum Board {
     }
     for fence in status.fences {
       events.append(Event(
-        id: "\(fenceID)\(fence.kind)", time: fence.since.date, tag: String(localized: L10n.tagFence),
+        id: "\(fenceID)\(fence.kind)", time: fence.since.date,
+        tag: String(localized: fence.isPause ? L10n.tagPaused : L10n.tagFence),
         text: fenceText(fence, status: status), tone: .amber))
     }
     // The bot keeps its latest commands across days: only today's belong in today's events.
