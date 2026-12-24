@@ -37,7 +37,7 @@ struct StopChoicePane: View {
     let list = symbols.formatted(.list(type: .and))
     VStack(spacing: Tokens.Space.m) {
       // Once an answer is on its way nothing is left to choose: its name stands there instead.
-      Text(sent.map { $0 == .stopBotMode(.leaveOpen) ? StopText.leaveOpen : StopText.closeAndStop }
+      Text(sent.map { $0 == .stopBotMode(.leaveOpen) ? StopText.leaveOpen(symbols.count) : StopText.closeAndStop }
         ?? StopText.chooseTitle(symbols.count))
         .font(Tokens.Typography.headline)
         .foregroundStyle(Palette.textPrimary)
@@ -48,7 +48,7 @@ struct StopChoicePane: View {
         detail: StopText.closeAndStopDetail(list), symbol: Self.closeSymbol, tone: .loss,
         press: .hold(seconds: Tokens.Hold.closeAllSeconds))
         .accessibilityIdentifier(AccessibilityID.stopCloseAndStop)
-      answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen, done: CommandCardText.stopDone,
+      answer(.stopBotMode(.leaveOpen), title: StopText.leaveOpen(symbols.count), done: CommandCardText.stopDone,
         detail: StopText.leaveOpenDetail(symbols.count), symbol: Self.leaveSymbol, tone: .warning, press: .tap)
         .accessibilityIdentifier(AccessibilityID.stopLeaveOpen)
       Button(role: .cancel, action: cancel) {

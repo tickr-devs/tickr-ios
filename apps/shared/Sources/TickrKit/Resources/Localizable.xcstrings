@@ -23481,6 +23481,23 @@
         }
       }
     },
+    "kit.stop.leaveOpenOne" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave open"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar abierta"
+          }
+        }
+      }
+    },
     "kit.stop.missing" : {
       "extractionState" : "manual",
       "localizations" : {
