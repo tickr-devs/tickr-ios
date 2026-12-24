@@ -38,6 +38,14 @@ extension L10n {
   static var exitClosed: LocalizedStringResource {
     LocalizedStringResource("kit.exit.closed", defaultValue: "closed", bundle: bundle)
   }
+  /// The bot was stopping and sold a position no broker stop would have protected after it.
+  static var exitShutdown: LocalizedStringResource {
+    LocalizedStringResource("kit.exit.shutdown", defaultValue: "bot stopped", bundle: bundle)
+  }
+  /// The operator sold the shares in the broker's app.
+  static var exitSoldByHand: LocalizedStringResource {
+    LocalizedStringResource("kit.exit.soldByHand", defaultValue: "sold by hand", bundle: bundle)
+  }
   /// The operator ended an order no broker read could settle (`tickr resolve-order`).
   static var exitOrderResolved: LocalizedStringResource {
     LocalizedStringResource("kit.exit.orderResolved", defaultValue: "resolved by the operator", bundle: bundle)
