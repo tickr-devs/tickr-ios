@@ -172,8 +172,8 @@ struct ChartView: View {
           HStack(spacing: Tokens.Space.s) {
             // The bar that shows the link's state is away.
             ConnectionStatus()
-            // Nothing on screen is live while the link is down or no candle is drawn.
-            if model.isLive, plot != nil, model.connectionState.failure == nil {
+            // Nothing on screen is live while no candle is drawn.
+            if barsAreLive, plot != nil {
               FullChartLive(event: chart.newestBar, botClockOffset: model.botClockOffset)
             }
           }
@@ -213,6 +213,12 @@ struct ChartView: View {
       }
     }
     .foregroundStyle(change.map { Palette.result($0) } ?? Palette.textPrimary)
+  }
+
+  /// "Live" claims fresh bars, on the usual screen and the whole one: never while a read failed or
+  /// the link to the bot is down.
+  private var barsAreLive: Bool {
+    model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
   }
 
   /// The shown symbol's live bid and ask while the live day is shown.
@@ -505,8 +511,7 @@ struct ChartView: View {
       zoomButtons
       // The whole screen has its own side column and live mark.
       if !full { decisionsToggle }
-      // LIVE claims fresh bars: never while a read failed or the link to the bot is down.
-      if !full && model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil { livePill }
+      if !full && barsAreLive { livePill }
     }
     .fixedSize()
   }

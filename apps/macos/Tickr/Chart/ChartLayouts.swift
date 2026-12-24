@@ -23,7 +23,7 @@ struct PaneStack: Layout {
   /// panes under it.
   static func priceHeight(available: CGFloat, studies: Int, fills: Bool = false) -> CGFloat {
     let rest = available - CGFloat(studies) * Tokens.Chart.studyPaneHeight - Tokens.Chart.timeAxisHeight
-    if fills { return max(rest, Tokens.Chart.studyPaneHeight) }
+    if fills { return max(rest, .zero) }
     return min(max(rest, Tokens.Chart.priceMinHeight), Tokens.Chart.priceMaxHeight)
   }
 
