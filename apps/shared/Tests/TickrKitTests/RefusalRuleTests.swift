@@ -96,6 +96,17 @@ struct RefusalRuleTests {
     #expect(try only([try refused(20, "MNOP", "NEWER_CAUSE", ["limit": "2"])]).value(today: true) == nil)
   }
 
+  @Test("A limit or a value that is not a number gives a count no value", arguments: [
+    ("SPREAD_TOO_WIDE", "spread"), ("QUOTE_STALE", "age"), ("PLANNED_LOSS_OVER_LIMIT", "planned_loss"),
+  ])
+  func notNumbers(code: String, name: String) throws {
+    #expect(try only([try refused(20, "MNOP", code, [name: "60", "limit": "50"])]).value(today: true) != nil)
+    for bad in ["abc", "5x", "1E+3", ""] {
+      #expect(try only([try refused(20, "MNOP", code, [name: "60", "limit": bad])]).value(today: true) == nil, "\(bad)")
+      #expect(try only([try refused(20, "MNOP", code, [name: bad, "limit": "50"])]).value(today: true) == nil, "\(bad)")
+    }
+  }
+
   @Test("The symbols a rule refused: the most often first, ties by name, each with its times")
   func symbols() throws {
     let count = try only([
@@ -124,8 +135,29 @@ struct RefusalRuleTests {
     #expect(RefusalReason.notionalOverCap.text(["notional": "1240.5", "cap": "1000.00"]) == "Value $1,240.50, cap $1,000")
     #expect(ReasonParam.amount("-12") == "\u{2212}$12")
     #expect(ReasonParam.amount("0") == "$0")
-    #expect(ReasonParam.amount("soon") == nil)
-    // What is not a number stays as sent, behind the dollar sign.
-    #expect(RefusalReason.notionalOverCap.text(["notional": "soon", "cap": "1000"]) == "Value $soon, cap $1,000")
+    #expect(ReasonParam.amount("1240.5000") == "$1,240.50")
+    // Every decimal sent is shown: nothing is rounded.
+    #expect(ReasonParam.amount("1240.505") == "$1,240.505")
+    #expect(ReasonParam.amount("0.004") == "$0.004")
+    #expect(ReasonParam.amount("-1000.001") == "\u{2212}$1,000.001")
+  }
+
+  @Test("What is not wholly a number is no amount, and its sentence is not said",
+    arguments: ["soon", "1240 USD", "12abc", "1E+3", "1,240", ".5", ""])
+  func notAmounts(value: String) {
+    #expect(ReasonParam.amount(value) == nil)
+    #expect(RefusalReason.notionalOverCap.text(["notional": value, "cap": "1000"]) == nil)
+  }
+
+  @Test("The day's, the week's and the buying power's amounts read as every other amount")
+  func money() {
+    let sum = ["realized": "4100", "reserved": "900", "new": "50", "total": "5050", "ceiling": "5000"]
+    #expect(RefusalReason.weeklyCeiling.text(sum)
+      == "This week $4,100 + reserved $900 + this trade $50 = $5,050, over the weekly limit of $5,000")
+    #expect(ApiText.refusalDetail(code: "DAILY_CEILING", params: sum)
+      == "Realized $4,100 + reserved $900 + this trade $50 = $5,050, over the daily limit of $5,000")
+    #expect(ApiText.refusalDetail(code: "BUYING_POWER_SHORT",
+      params: ["value": "990.5", "free": "600", "buying_power": "1600", "committed": "1000"])
+      == "Order value $990.50 over the free buying power $600 (buying power $1,600, open trades $1,000)")
   }
 }

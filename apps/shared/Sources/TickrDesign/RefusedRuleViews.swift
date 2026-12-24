@@ -2,7 +2,8 @@ import SwiftUI
 import TickrKit
 
 /// Under a refused entry's cause: whose rule it was ("Your limit", "Bot rule") and its value
-/// beside the limit ("Spread 3.1%, limit 2%"). Either may be missing; with neither there is no line.
+/// beside the limit ("Quote 8.4 s old, limit 5 s" of one entry, "Limit 2%, up to 3.1% today" of a
+/// count). Either may be missing; with neither there is no line.
 public struct RefusedRuleLine: View {
   let owner: RuleOwner?
   let value: String?

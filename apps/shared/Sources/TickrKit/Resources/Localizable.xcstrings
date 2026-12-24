@@ -22349,13 +22349,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Order value {value} USD over the free buying power {free} USD (buying power {buying_power}, open trades {committed})"
+            "value" : "Order value ${value} over the free buying power ${free} (buying power ${buying_power}, open trades ${committed})"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valor de la orden {value} USD por encima del poder de compra libre {free} USD (poder de compra {buying_power}, operaciones abiertas {committed})"
+            "value" : "Valor de la orden ${value} por encima del poder de compra libre ${free} (poder de compra ${buying_power}, operaciones abiertas ${committed})"
           }
         }
       }
@@ -22457,13 +22457,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Realized {realized} + reserved {reserved} + this trade {new} = {total} USD, over the daily limit of {ceiling} USD"
+            "value" : "Realized ${realized} + reserved ${reserved} + this trade ${new} = ${total}, over the daily limit of ${ceiling}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Realizado {realized} + reservado {reserved} + esta operación {new} = {total} USD, por encima del límite diario de {ceiling} USD"
+            "value" : "Realizado ${realized} + reservado ${reserved} + esta operación ${new} = ${total}, por encima del límite diario de ${ceiling}"
           }
         }
       }
@@ -22943,13 +22943,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This week {realized} + reserved {reserved} + this trade {new} = {total} USD, over the weekly limit of {ceiling} USD"
+            "value" : "This week ${realized} + reserved ${reserved} + this trade ${new} = ${total}, over the weekly limit of ${ceiling}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta semana {realized} + reservado {reserved} + esta operación {new} = {total} USD, por encima del límite semanal de {ceiling} USD"
+            "value" : "Esta semana ${realized} + reservado ${reserved} + esta operación ${new} = ${total}, por encima del límite semanal de ${ceiling}"
           }
         }
       }
