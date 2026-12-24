@@ -23,9 +23,6 @@ struct OverviewView: View {
   /// The design's column widths (CSS fr units): Watching closely over Risk room, Positions over
   /// Fast movers, Safety and the bot over the journal (Main v115, p-cardheights).
   static let columnWeights: [CGFloat] = [1, 1.4, 1]
-  /// Width of the day's result beside the header on the two-column board, in points
-  /// (MainNarrow v110, 1024-point board: `width:250px`).
-  static let dayResultNarrowWidth: CGFloat = 250
   /// Positions beside Safety · bot on the two-column board (MainNarrow v110, 1024-point board:
   /// `grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)`), and two equal columns below them.
   static let positionsSafetyWeights: [CGFloat] = [1.15, 1]
@@ -50,14 +47,24 @@ struct OverviewView: View {
   /// The board for a grid `width` points wide: the arrangement `arrangements` picks for it.
   static func layout(gridWidth width: CGFloat) -> OverviewLayout {
     if width >= threeColumnsMinWidth - padding * CardArrangement.paddedEdges { return .board }
-    if width >= headerBesideNarrowResultMinGridWidth { return .twoColumns }
+    if width >= headerBesideResultMinGridWidth { return .twoColumns }
     return width >= twoColumnsMinGridWidth ? .twoColumnsResultBelow : .oneColumn
   }
 
+  /// Digits of a count in the sample line of the day's result: a busy day's trades.
+  static let sampleDigits = 2
+
+  /// The count the line of the day's result is measured with: `sampleDigits` nines, or as many as
+  /// `trades` has. The wins and the losses never have more digits than the trades.
+  static func sampleCount(trades: Int) -> Int {
+    Int(String(repeating: "9", count: max(sampleDigits, String(trades).count))) ?? trades
+  }
+
   /// Narrowest two-column grid, in points, with the day's result beside the header: the result's
-  /// narrow column and its gap, beside the wordmark and the day controls (`DayControls`) side by side,
-  /// the parts of the header that never wrap. Narrower, the result is one line under it.
-  static let headerBesideNarrowResultMinGridWidth: CGFloat = OverviewView.dayResultNarrowWidth + Tokens.Space.xl
+  /// column (its ring and the words beside it, each on one line) and its gap, beside the wordmark
+  /// and the day controls (`DayControls`) side by side, the parts of the header that never wrap.
+  /// Narrower, the result is one line under it.
+  static let headerBesideResultMinGridWidth: CGFloat = Tokens.Size.dayResultWidth + Tokens.Space.xl
     + Wordmark.width(height: Tokens.Size.wordmark) + Tokens.Space.m
     + DayControls.stepperWidth(today: String(localized: L10n.Common.today))
 
@@ -74,8 +81,8 @@ struct OverviewView: View {
       CardRow(columns: zip(columnWeights, [[Slot.watching, .riskRoom], [.positions, .fastMovers], [.safety, .journal]])
         .map { CardColumn(width: .share($0), cards: $1.map(\.rawValue)) }),
     ]),
-    CardArrangement(minWidth: headerBesideNarrowResultMinGridWidth,
-      rows: [headerBesideResult(OverviewView.dayResultNarrowWidth)] + twoColumnRows),
+    CardArrangement(minWidth: headerBesideResultMinGridWidth,
+      rows: [headerBesideResult(Tokens.Size.dayResultWidth)] + twoColumnRows),
     CardArrangement(minWidth: twoColumnsMinGridWidth, rows: [single(.header), single(.result)] + twoColumnRows),
     CardArrangement(minWidth: 0, rows: [
       single(.header), single(.result), single(.safety), single(.flow), single(.positions), single(.watching),
@@ -464,7 +471,7 @@ private struct DayResult: View {
         waiting: model.isLive ? model.status.map { Board.todayPartsWaiting($0, sample: Decimal(SkeletonSample.price)) } : nil,
         font: Tokens.Typography.calloutMono.weight(.semibold), amount: Money.signedUSD)
       if model.dayKnown {
-        Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
+        dayCounts
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.textTertiary)
       }
@@ -479,6 +486,26 @@ private struct DayResult: View {
           .font(Tokens.Typography.annotation)
           .foregroundStyle(Palette.warningText)
           .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+  }
+
+  /// The closed trades with their wins and losses on one line; where a longer language does not fit
+  /// beside the ring, the wins and losses together under the trades, never one of them alone.
+  /// A sample line decides, not the live counts, so a sale does not move the cards below; the
+  /// sample is never shorter than the line it stands for.
+  private var dayCounts: some View {
+    let sample = OverviewView.sampleCount(trades: model.shownTradeCount)
+    return ViewThatFits(in: .horizontal) {
+      Text(L10n.Overview.dayCounts(sample, sample, sample))
+        .hidden()
+        .overlay(alignment: .leading) {
+          Text(L10n.Overview.dayCounts(model.shownTradeCount, model.shownWins, model.shownLosses))
+            .fixedSize()
+        }
+      VStack(alignment: .leading, spacing: 0) {
+        Text(L10n.Trades.tradeCount(model.shownTradeCount))
+        Text(L10n.Trades.winsLosses(model.shownWins, model.shownLosses))
       }
     }
   }
