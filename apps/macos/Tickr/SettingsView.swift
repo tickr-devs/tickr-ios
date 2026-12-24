@@ -120,7 +120,8 @@ struct SettingsPages: View {
               .tourScroll(reader)
           }
         }
-        .scrollEdgeHints(position: $scroll)
+        .scrollPosition($scroll)
+        .scrollEdgeHints()
         .scrollBounceBehavior(.basedOnSize)
         .onChange(of: tab) { _, _ in scroll.scrollTo(edge: .top) }
       }
