@@ -76,6 +76,25 @@ import TickrKit
     app.selectedTab = .activity
     #expect(!app.refusalsReveal)
   }
+
+  /// Over a weekend's status Activity lists the last session: its count opens on that session.
+  @Test func theBlockedCountOfARestingDayOpensOnThatDay() throws {
+    let app = AppModel()
+    let friday = try WireDate("2026-11-13")
+    #expect(app.selectedDay == nil)
+    app.showRefusals(resting: friday)
+    #expect(app.selectedDay == friday && app.selectedTab == .lab && app.refusalsReveal)
+  }
+
+  /// A refusal the bot sent with an end says when entries may resume, after its value if it has one.
+  @Test func aRefusalWithAnEndSaysUntilWhen() throws {
+    let refusal = try JSONDecoder().decode(RefusalV1.self, from: Data("""
+      {"code": "QUOTE_MISSING", "message": "no quote", "params": {}, "since": null, "until": "2026-11-13T15:30:00+00:00"}
+      """.utf8))
+    #expect(CauseText.value(RefusalCause("QUOTE_MISSING: no quote", refusal: refusal))
+      == String(localized: L10n.Cause.until("10:30")))
+    #expect(CauseText.value(RefusalCause("QUOTE_MISSING: no quote")) == nil)
+  }
 }
 
 /// The Lab's active strategy follows the shown day: a recorded day's figures come from its own

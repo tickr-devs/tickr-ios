@@ -11,5 +11,6 @@ import Testing
     #expect(latest.key == "kit.list.allLatestFirst")
     #expect(most.key == "kit.list.allMostFirst")
     #expect(String(localized: most).contains("10"))
+    #expect(ListWords.all(4, order: .asSent).key == "kit.list.all")
   }
 }

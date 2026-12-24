@@ -92,8 +92,8 @@ private struct VersionsCard: View {
         row(name: activeName, version: model.status?.strategy.version, tag: Badge(L10n.Lab.tagActive, tone: .accent))
         // The candidates: the first few (more in a tall window), then "Show all N ›" on the
         // card's bottom edge; the active version above is always shown.
-        CappedList(candidates, id: \.folder, title: L10n.Lab.versions, limit: Tokens.Lists.comparedRows,
-          spacing: 0) { _, candidate in
+        CappedList(candidates, id: \.folder, title: L10n.Lab.versions, order: .asSent,
+          limit: Tokens.Lists.comparedRows, spacing: 0) { _, candidate in
           row(name: candidate.strategy ?? candidate.folder, version: candidate.version,
             tag: Badge(L10n.Lab.tagCandidate, tone: .warning))
         }
@@ -143,7 +143,7 @@ private struct RefusalsCard: View {
           }
           let most = Double(counts.first?.count ?? 1)
           // The most frequent causes (more in a tall window), then "Show all N ›".
-          CappedList(counts, id: \.id, title: L10n.Lab.refusals) { index, count in
+          CappedList(counts, id: \.id, title: L10n.Lab.refusals, order: .mostFirst) { index, count in
             row(count, share: Double(count.count) / most, color: Self.colors[index % Self.colors.count], step: index)
           }
         } else if let error = model.skippedError {
