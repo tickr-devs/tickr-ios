@@ -70,6 +70,25 @@ struct CloseCoverTests {
     #expect(bare.status?.fencesRaiseNoAlarm == false)
   }
 
+  @Test("What holds up buying is an alarm unless its cause and every fence are a close's or a pause's", arguments: [
+    ("closing", ["closing:t1"], true), ("entry_stop", ["entry-stop"], true),
+    ("stops_refused", ["closing:t1", "stops-refused"], true), ("unprotected", ["unprotected:t1"], true),
+    // The cause is no alarm, but another fence is.
+    ("closing", ["closing:t1", "exit-refused:t2"], false),
+    // The fences are no alarm, but the cause is another one, known as a fence or not.
+    ("daily_ceiling", ["closing:t1"], false), ("bot_stopped", ["entry-stop"], false),
+    ("disk_low", ["closing:t1"], false),
+  ])
+  func entryBlockInAClose(cause: String, fences: [String], calm: Bool) throws {
+    let status = try #require(try served(fences: fences) { status in
+      status["entry_block"] = (status["entry_block"] as? [String: Any])?.merging(["cause": cause]) { _, new in new }
+    }.status)
+    #expect(status.entryBlockRaisesNoAlarm == calm)
+    let sources = StageSources(flow: nil, skipped: nil, watching: nil, status: status, settings: nil)
+    let entries = StageDetail.make(.risk, from: sources).facts.first { $0.label == String(localized: L10n.stageEntries) }
+    #expect(entries?.tone == (calm ? .amber : .red))
+  }
+
   @Test("A new purchase waits for its stop without an alarm, until the wait fails", arguments: [
     ("pending", ["unprotected:t1"], "running", true), ("pending", ["unprotected:t1", "entry-stop"], "running", true),
     ("pending", ["unprotected:t1"], "stopped", false), ("pending", ["unprotected:t1"], "starting", false),
