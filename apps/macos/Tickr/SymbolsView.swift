@@ -19,6 +19,8 @@ struct SymbolsView: View {
   /// The screen's width, nil until it is laid out; the detail's own height.
   @State private var screenWidth: CGFloat?
   @State private var detailHeight: CGFloat?
+  /// The widths of the columns sized by their content, nil until they are laid out.
+  @State private var room: SymbolsColumnRoom?
 
   /// Width of the detail beside the table, in points (the design's).
   static let detailWidth: CGFloat = 300
@@ -37,15 +39,15 @@ struct SymbolsView: View {
   /// stands under the table, as the Trades screen's columns do: beside it the outcome had room for
   /// one letter a line, and the reasons and times were gone.
   private var beside: Bool {
-    guard let screenWidth else { return true }
-    return Self.showsDetailBeside(screen: screenWidth, fastMovers: tab == .fastMovers)
+    guard let screenWidth, let room else { return true }
+    return Self.showsDetailBeside(screen: screenWidth, fastMovers: tab == .fastMovers, room: room)
   }
 
   /// Whether a screen of `screen` points holds the table with every column readable and the
   /// detail beside it.
-  static func showsDetailBeside(screen: CGFloat, fastMovers: Bool) -> Bool {
+  static func showsDetailBeside(screen: CGFloat, fastMovers: Bool, room: SymbolsColumnRoom) -> Bool {
     screen - Tokens.Space.l * CardArrangement.paddedEdges - detailWidth - Tokens.Space.m
-      >= SymbolsGrid.leastWidth(fastMovers: fastMovers)
+      >= SymbolsGrid.leastWidth(fastMovers: fastMovers, room: room)
   }
 
   var body: some View {
@@ -71,6 +73,7 @@ struct SymbolsView: View {
     .padding(Tokens.Space.l)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
+    .background { SymbolsColumnRoom.Probe(room: $room) }
     .accessibilityIdentifier(Self.id)
     // Esc goes back to the Overview, as the back capsule does.
     #if os(macOS)
@@ -233,8 +236,8 @@ struct SymbolsView: View {
   /// The table across the screen's width; narrower than its columns need, it scrolls sideways at
   /// that width, as the table of Trades does, and no column is cut or runs to the screen's edge.
   @ViewBuilder private var fittedTable: some View {
-    let least = SymbolsGrid.leastWidth(fastMovers: tab == .fastMovers)
-    if !beside, let screenWidth, screenWidth - Tokens.Space.l * CardArrangement.paddedEdges < least {
+    let least = room.map { SymbolsGrid.leastWidth(fastMovers: tab == .fastMovers, room: $0) }
+    if !beside, let least, let screenWidth, screenWidth - Tokens.Space.l * CardArrangement.paddedEdges < least {
       ScrollView(.horizontal) { table.frame(width: least) }
         .withoutScrollIndicators()
     } else {
@@ -458,7 +461,7 @@ private enum SymbolsSkeleton {
 /// One line of the table in the design's column grid (mockup v101): every tab and every kind of
 /// line uses the same columns, an empty cell reads "—" and nothing moves into another column.
 /// Zebra rows, a blue bar on the selected one; a long reason makes the row taller, never cut.
-private struct SymbolsGrid: View {
+struct SymbolsGrid: View {
   @Environment(AppModel.self) private var model
   let line: SymbolsLine
   let fastMovers: Bool
@@ -493,15 +496,11 @@ private struct SymbolsGrid: View {
     }
   }
 
-  /// The least room for an outcome with its reason beside it, and for the clock with its padding,
-  /// in points: under it a reason broke into single letters.
-  static let outcomeLeast: CGFloat = 160
-  static let timeLeast: CGFloat = 72
-
-  /// The narrowest table with every column readable, in points.
-  static func leastWidth(fastMovers: Bool) -> CGFloat {
+  /// The narrowest table with every column readable, in points: the design's columns, and the clock
+  /// and the outcome as wide as `room` measured them.
+  static func leastWidth(fastMovers: Bool, room: SymbolsColumnRoom) -> CGFloat {
     let columns = SymbolsColumn.table(fastMovers: fastMovers).map { column in
-      width(column) ?? (column == .time ? timeLeast : outcomeLeast)
+      width(column) ?? (column == .time ? room.time : room.outcome)
     }
     return columns.reduce(0, +) + Tokens.Space.xs * CardArrangement.paddedEdges
   }
@@ -634,6 +633,43 @@ private struct SymbolsGrid: View {
 
   private var dash: some View {
     Text(verbatim: Format.missing).foregroundStyle(Palette.textQuaternary)
+  }
+}
+
+/// The least widths of the table's two columns sized by their content, in points, measured as drawn:
+/// the clock, and the widest outcome badge of the shown language with room for its reason. Both grow
+/// with the text size, and the badge with the language.
+struct SymbolsColumnRoom: Equatable {
+  var time: CGFloat
+  var outcome: CGFloat
+
+  /// Draws nothing; keeps `room` at the columns' widths.
+  struct Probe: View {
+    @Binding var room: SymbolsColumnRoom?
+    @ScaledMetric(relativeTo: .caption) private var reason = Self.reasonLeast
+    /// Room for a reason's words beside the badge at the standard text size, in points: under it a
+    /// reason broke into single letters.
+    static let reasonLeast: CGFloat = 56
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        Color.clear.modifier(SymbolsGrid.Cell(column: .time))
+          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            room = SymbolsColumnRoom(time: width, outcome: room?.outcome ?? 0)
+          }
+        HStack(spacing: Tokens.Space.s) {
+          SymbolsOutcomeBadge.slot(.waiting)
+          Color.clear.frame(width: reason)
+        }
+        .padding(.horizontal, Tokens.Space.s)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+          room = SymbolsColumnRoom(time: room?.time ?? 0, outcome: width)
+        }
+      }
+      .fixedSize()
+      .hidden()
+      .accessibilityHidden(true)
+    }
   }
 }
 
