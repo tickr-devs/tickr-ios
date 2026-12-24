@@ -17,6 +17,9 @@ public extension Tokens {
     /// Height of the strip under a scroll view that holds the chevron, in points: one touch
     /// target, so the capsule sits in it with room above and below.
     public static let stripHeight: CGFloat = 44
+    /// On an iPhone in landscape, the height from the screen's bottom edge that the chevron stands
+    /// in the middle of, in points: level with the middle of the tab bar there.
+    public static let sideSlotHeight: CGFloat = 54
     #else
     /// Height of the fade at an edge with more content beyond it, in points.
     public static let fade: CGFloat = 56

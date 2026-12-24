@@ -561,8 +561,11 @@ back. Content that fits has no strip. The strip takes the ground of the scroll v
 (`scrollStripFill(_:)`, the screens' background by default): a sheet or popover on the surface
 is presented with `presentationSurface()`, which sets both, and a panel on the surface outside a
 presentation sets the fill itself. A screen fitted to the visible height that keeps room for the
-capsule under its content (the iPhone's whole-screen chart) uses `scrollEdgeHints(strip: false)`:
-the capsule on the bottom edge over the content. On the Mac the capsule stays on the bottom
+capsule under its content (the iPhone's whole-screen chart) turns the strip off
+(`scrollEdgeHints(strip:sideInLandscape:)`): the capsule on the bottom edge over the content. On an
+iPhone in landscape, where height is short, a whole screen has no strip either (`sideInLandscape`):
+its page goes on under the tab bar and fades there, and the capsule stands in the empty margin on
+the right, level with the tab bar, where it covers nothing. On the Mac the capsule stays on the bottom
 edge, where the fade clears the content under it. At the top and the end the hints fade away in
 0.2 s (none with Reduce Motion).
 A scroll view at its end stays at its end when content grows under it while nobody scrolls

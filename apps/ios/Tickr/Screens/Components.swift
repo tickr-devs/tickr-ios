@@ -187,7 +187,7 @@ struct Screen<Leading: View, Actions: View, Content: View>: View {
         .environment(\.pageScroll, reader)
       }
     }
-    .scrollEdgeHints()
+    .scrollEdgeHints(strip: true, sideInLandscape: true)
     .pullRefreshRing()
     .scrollContentBackground(.hidden)
     .background(TickrBackground())
