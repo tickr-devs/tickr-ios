@@ -2,7 +2,7 @@ import SwiftUI
 import TickrDesign
 import TickrKit
 
-/// The design's "System" card in Settings › General (GET /system, mockup v120): the shared
+/// The design's "System" card in Settings › Status and control (GET /system, mockup v120): the shared
 /// `SystemPanel` in this app's settings card, with the summary pill beside its title.
 struct SystemSection: View {
   @Environment(AppModel.self) private var model
@@ -22,7 +22,7 @@ struct SystemSection: View {
   }
 }
 
-/// The design's "Morning check" in Settings › General (GET /system `morning_check`): the result
+/// The design's "Morning check" in Settings › Status and control (GET /system `morning_check`): the result
 /// big, in the check's colour, with the failed checks under it and every check one footer link
 /// away; when it ran at the trailing edge. Nothing here runs a check again: the API has no such
 /// command.

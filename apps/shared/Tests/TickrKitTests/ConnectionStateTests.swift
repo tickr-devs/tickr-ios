@@ -149,7 +149,10 @@ struct ConnectionStateTests {
     #expect(offlineCard.chain(now: now).first?.health == .failing)
     let ended = try #require(ReadFailure(BotSessionError.signInAgain, at: now))
     #expect(ended.cause == .signedOut)
-    #expect(try #require(message(.neverConnected(failure: ended))).action == .signIn)
+    let endedCard = try #require(message(.neverConnected(failure: ended)))
+    #expect(endedCard.action == .signIn)
+    #expect(String(localized: endedCard.title) == "Signed out on this iPhone")
+    #expect(String(localized: endedCard.line(now: now)) == "This doesn't stop the bot or change your positions.")
     // A 401 alone is no ended sign-in: the session renews the token before the next read.
     let refused = ReadFailure(APIError.refused(status: 401, error: "unauthorized", cause: "x"), at: now)
     #expect(refused?.cause == .noAnswer)

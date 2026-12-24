@@ -189,7 +189,8 @@ struct NoKeys: DeviceKeys {
       [.http(200, AccountSignInTests.signedIn), .http(200, AccountSignInTests.grant)] + answers
         + [.http(401, AccountSignInTests.signedOut)])
     let clock = clock
-    let account = AccountSignIn(client: .mac, transport: transport, keys: keys, now: { clock.now })
+    let account = AccountSignIn(client: .mac, transport: transport, keys: keys, stepUpKeys: NoStepUpKeys(),
+      attester: NoAttester(), now: { clock.now })
     #expect(try await account.signIn(email: "owner@example.com", password: "pw") == .signedIn)
     let answer = try await account.botSession(name: "Mac")
     #expect(await session(transport).signedIn(answer.session, key: answer.key))
