@@ -91,6 +91,9 @@ extension EnvironmentValues {
 }
 
 public extension View {
+  /// The screen writes the command's line itself, beside the button instead of under it.
+  func commandLineBeside() -> some View { environment(\.commandLineShared, true) }
+
   /// Switches the command off while `off`, its button saying why (nil: the screen says it already).
   func commandOff(_ off: Bool, _ reason: CommandRest?) -> some View {
     disabled(off).environment(\.commandRest, off ? reason : nil)
