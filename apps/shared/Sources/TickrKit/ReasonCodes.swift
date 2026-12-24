@@ -84,6 +84,7 @@ public enum ReasonParam: String, CaseIterable, Sendable {
   case setting
   case setup
   case since
+  case spread
   case state
   case steps
   case stop
@@ -204,6 +205,7 @@ public enum RefusalReason: String, CaseIterable, Sendable {
   case calendarDayMismatch = "CALENDAR_DAY_MISMATCH"
   case halfDay = "HALF_DAY"
   case outsideRegularSession = "OUTSIDE_REGULAR_SESSION"
+  case beforeFirstEntry = "BEFORE_FIRST_ENTRY"
   case afterLastEntry = "AFTER_LAST_ENTRY"
   case entryStopSet = "ENTRY_STOP_SET"
   case ownPositionOpen = "OWN_POSITION_OPEN"
@@ -214,6 +216,7 @@ public enum RefusalReason: String, CaseIterable, Sendable {
   case symbolCooldown = "SYMBOL_COOLDOWN"
   case decisionNotEnter = "DECISION_NOT_ENTER"
   case decisionNotActive = "DECISION_NOT_ACTIVE"
+  case strategyNotExtended = "STRATEGY_NOT_EXTENDED"
   case decisionIncomplete = "DECISION_INCOMPLETE"
   case decisionInvalid = "DECISION_INVALID"
   case orderPricesInvalid = "ORDER_PRICES_INVALID"
@@ -221,6 +224,7 @@ public enum RefusalReason: String, CaseIterable, Sendable {
   case quoteInvalid = "QUOTE_INVALID"
   case quoteTimeInvalid = "QUOTE_TIME_INVALID"
   case quoteStale = "QUOTE_STALE"
+  case spreadTooWide = "SPREAD_TOO_WIDE"
   case priceOutsideWindow = "PRICE_OUTSIDE_WINDOW"
   case quantityNotWhole = "QUANTITY_NOT_WHOLE"
   case quantityBelowOne = "QUANTITY_BELOW_ONE"

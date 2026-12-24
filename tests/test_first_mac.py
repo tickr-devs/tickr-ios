@@ -96,11 +96,21 @@ class Machines:
         self.now = 0
         self.github_at, self.cloud_at = dict(github_at), dict(cloud_at)
         self.asked = None
-        self.refuses = False
+        self.branches = []
+        # Xcode Cloud misses this many branches; it marks the commit of the next one.
+        self.misses = 0
+        # Whether this entry's turn has come, by time.
+        self.turn = {0: True}
+        # The requests to Xcode Cloud that are refused, by number.
+        self.refuses = ()
         self.unread = 0
         # The build of the one entry behind, by time; None: this entry has left the queue.
         self.behind = {0: "building"}
         self.queue_error = None
+
+    def its_turn(self, later, in_cloud):
+        assert in_cloud == {"other"}
+        return self.at(self.turn, self.now)
 
     def later(self):
         if self.queue_error:
@@ -112,8 +122,12 @@ class Machines:
         return script[max(t for t in script if t <= since)] if script else []
 
     def gh(self, *command):
+        if "--paginate" in command:
+            assert "repos/gh_repo/git/matching-refs/heads/xcode-cloud?per_page=100" in command
+            return "other\n"
         self.asked = self.now
-        if self.refuses:
+        self.branches.append(next(part for part in command if part.startswith("ref=")))
+        if len(self.branches) in self.refuses:
             raise subprocess.CalledProcessError(1, "gh", stderr="refused")
         return ""
 
@@ -123,7 +137,10 @@ class Machines:
             raise subprocess.CalledProcessError(1, "gh", stderr="no answer")
         if "/jobs" in path:
             return {"jobs": self.at(self.github_at, self.now)}
-        return {"check_runs": self.at(self.cloud_at, self.now - self.asked)}
+        seen = len(self.branches) > self.misses
+        if "/statuses" in path:
+            return [{"context": "Tickr | Default"}] if seen else []
+        return {"check_runs": self.at(self.cloud_at, self.now - self.asked) if seen else []}
 
 
 @pytest.fixture
@@ -137,6 +154,8 @@ def play(monkeypatch):
         monkeypatch.setattr(first_mac, "gh", machines.gh)
         monkeypatch.setattr(first_mac, "read", machines.read)
         monkeypatch.setattr(first_mac.queue_group.Queue, "later", lambda queue: machines.later())
+        monkeypatch.setattr(first_mac.queue_group.Queue, "turn",
+                            lambda queue, later, in_cloud: machines.its_turn(later, in_cloud))
         monkeypatch.setattr(first_mac.time, "monotonic", lambda: machines.now)
 
         def wait(seconds):
@@ -159,7 +178,41 @@ def test_a_free_github_mac_needs_no_xcode_cloud(play):
 def test_xcode_cloud_answers_when_no_mac_comes(play):
     machines, results = play({0: github("queued")},
                              {0: [], 60: cloud(None, None), 240: cloud("success", "success")})
-    assert (machines.asked, machines.now, results) == (120, 360, PASSED)
+    assert (machines.asked, machines.now, results) == (330, 570, PASSED)
+    assert machines.branches == ["ref=refs/heads/cloud_branch-1"]
+
+
+def test_the_second_look_of_github_for_a_mac_comes_first(play):
+    machines, results = play({0: github("queued"), 300: github("in_progress"), 1300: GITHUB_PASSED})
+    assert (machines.asked, results) == (None, PASSED)
+
+
+def test_a_branch_that_xcode_cloud_missed_is_pushed_once_more(play):
+    machines, results = play({0: github("queued")}, {0: [], 60: cloud("success", "success")}, misses=1)
+    assert machines.branches == ["ref=refs/heads/cloud_branch-1", "ref=refs/heads/cloud_branch-2"]
+    assert (machines.asked, machines.now, results) == (450, 510, PASSED)
+
+
+def test_a_marked_commit_is_not_asked_for_twice(play):
+    machines, results = play({0: github("queued")}, {0: [], 240: cloud("success", "success")})
+    assert (len(machines.branches), results) == (1, PASSED)
+
+
+def test_xcode_cloud_is_asked_when_the_turn_comes(play):
+    machines, results = play({0: github("queued")}, {0: cloud("success", "success")},
+                             turn={0: False, 500: True})
+    assert (machines.asked, results) == (510, PASSED)
+
+
+def test_a_mac_that_comes_while_the_entry_is_held_builds(play):
+    machines, results = play({0: github("queued"), 600: github("in_progress"), 1600: GITHUB_PASSED},
+                             turn={0: False})
+    assert (machines.asked, results) == (None, PASSED)
+
+
+def test_an_entry_is_not_held_for_ever(play):
+    machines, _ = play({0: github("queued")}, {0: cloud("success", "success")}, turn={0: False})
+    assert machines.asked == first_mac.GITHUB_SECONDS + first_mac.MOST_HELD_SECONDS
 
 
 def test_a_later_entry_that_passed_first_answers(play):
@@ -189,17 +242,25 @@ def test_a_failure_in_xcode_cloud_is_final(play):
 
 
 def test_a_mac_that_comes_late_may_still_answer_first(play):
-    _, results = play({0: github("queued"), 150: github("in_progress"), 300: GITHUB_PASSED},
+    _, results = play({0: github("queued"), 400: github("in_progress"), 600: GITHUB_PASSED},
                       {0: cloud(None, None)})
     assert results == PASSED
 
 
-def test_silent_xcode_cloud_leaves_the_answer_to_github(play):
-    machines, results = play({0: github("queued"), 1200: GITHUB_PASSED}, {0: []})
-    assert (machines.now, results) == (1200, PASSED)
+@pytest.mark.parametrize("misses", [0, 5])
+def test_silent_xcode_cloud_leaves_the_answer_to_github(play, misses):
+    machines, results = play({0: github("queued"), 1500: GITHUB_PASSED}, {0: []}, misses=misses)
+    assert (machines.now, results) == (1500, PASSED)
+    assert len(machines.branches) == min(misses + 1, first_mac.MOST_ASKED)
 
 
-@pytest.mark.parametrize("refuses", [False, True])
+def test_a_refused_second_request_ends_the_wait_for_xcode_cloud(play):
+    machines, results = play({0: github("queued"), 420: github("completed", "cancelled")}, {0: []},
+                             misses=5, refuses=(2,))
+    assert (machines.asked, machines.now, results) == (450, 450, {})
+
+
+@pytest.mark.parametrize("refuses", [(), (1,)])
 def test_no_machine_at_all_is_no_answer(play, refuses):
     _, results = play({0: github("queued"), 900: github("completed", "cancelled")}, {0: []},
                       refuses=refuses)

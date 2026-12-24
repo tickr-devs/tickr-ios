@@ -198,8 +198,8 @@ struct ChartView: View {
         content
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
           .clipped()
-        FullChartSide(quote: quote, position: model.positions.first { $0.id == symbol }?.position,
-          trades: model.shownTrades.filter { $0.symbol == symbol }, today: model.isLive, open: fullSide) {
+        FullChartSide(quote: quote, holding: holding,
+          trades: model.shownTrades.filter { $0.symbol == symbol }, today: model.isLive, replayed: nil, open: fullSide) {
           fullSide.toggle()
         }
       }
@@ -234,6 +234,11 @@ struct ChartView: View {
   private var barsAreLive: Bool {
     model.isLive && showsDay && model.fetchError == nil && model.connectionState.failure == nil
       && !model.pricesStand && chart.newestBar != nil
+  }
+
+  /// The open position on the shown symbol.
+  private var holding: ChartHolding? {
+    model.positions.first { $0.id == symbol }.map { ChartHolding($0.position, in: model.status) }
   }
 
   /// The shown symbol's live bid and ask while the live day is shown.

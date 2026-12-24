@@ -140,11 +140,12 @@ struct CandleChart: View {
   /// The ATR line, one value per candle of `series`.
   let atr: [Double?]
   let trades: [DayTrade]
-  /// The bot's open position on this symbol, when the chart is of its status's day.
-  let position: Position?
+  /// The bot's open position on this symbol, when the chart is of its status's day, or in a replay
+  /// what it held at the minute shown.
+  let position: ChartHolding?
   /// The open position as the chart draws it: its lines, tags, marker and plate, all of them
   /// left out while the tools' "Order lines" is off.
-  private var shownPosition: Position? { lines.orderLines ? position : nil }
+  private var shownPosition: ChartHolding? { lines.orderLines ? position : nil }
   /// The trading strategy's watch and entry marks.
   let events: [ChartEvent]
   let lines: Lines
@@ -152,6 +153,10 @@ struct CandleChart: View {
   /// of the last closed candle's close, as the price above the chart does.
   var livePrice: Double?
   @Binding var viewport: ChartViewport
+  /// Candles of the whole replayed day; nil outside a replay (`ChartModel.replaySlots`).
+  var replaySlots: Int?
+  /// A new bar grows in; off while a replay runs too fast for it, or stands and is moved by hand.
+  var growsBars = true
   /// When the newest candle closes, while the bot's newest minutes draw it (`ChartModel`): its
   /// countdown hangs under the last price. Nil otherwise.
   var closesAt: Date?
@@ -244,7 +249,7 @@ struct CandleChart: View {
       let newBar = old.timeframe == new.timeframe && old.first == new.first
         && (new.last ?? .distantPast) > (old.last ?? .distantFuture)
       // Only plain candles grow in (`GrowingCandle`); the other types show a new bar at once.
-      if newBar && !reduceMotion && lines.kind == .candles { growing = new.last }
+      if newBar && growsBars && !reduceMotion && lines.kind == .candles { growing = new.last }
       grownThrough = new.last
     }
     // A bar left growing when the type changed would grow in later, out of time.
@@ -253,6 +258,8 @@ struct CandleChart: View {
     // chart keeps the person's window (`ChartViewport.take`).
     .onChange(of: series.timeframe) { place() }
     .onChange(of: series.candles.first?.start) { place() }
+    // A replay opened or ended on the very day shown.
+    .onChange(of: replaySlots == nil) { place() }
     .onChange(of: series) { old, new in viewport.take(new, slots: slotCount, previous: old) }
     .sensoryFeedback(.selection, trigger: selectedCandle)
   }
@@ -383,11 +390,12 @@ struct CandleChart: View {
   private func place() {
     // Another chart: a candle held on the last one means nothing here.
     held = nil
-    viewport.fit(series, slots: slotCount)
+    if let replaySlots { viewport.openReplay(series, slots: replaySlots) } else { viewport.fit(series, slots: slotCount) }
   }
 
-  /// Slots on the time axis: the candles, and on today's Day chart the rest of the day.
-  private var slotCount: Int { times.sessions?.slots ?? series.candles.count }
+  /// Slots on the time axis: the candles, and on today's Day chart the rest of the day; in a
+  /// replay the whole day's.
+  private var slotCount: Int { replaySlots ?? times.sessions?.slots ?? series.candles.count }
 
   // MARK: price pane
 
@@ -1150,13 +1158,12 @@ struct CandleChart: View {
   /// The open position's entry and stop, with the entry marked at its time when it is on screen.
   @ChartContentBuilder
   private func positionMarks(
-    _ position: Position, _ lifts: [MarkerID: Int]
+    _ position: ChartHolding, _ lifts: [MarkerID: Int]
   ) -> some ChartContent {
     let entry = ChartFormat.double(position.entryPrice)
-    let opened = times.drawn(position.openedAt.date) ?? position.openedAt.date
-    let stop = position.stop.price.map(ChartFormat.double)
+    let opened = times.drawn(position.openedAt) ?? position.openedAt
     // Their labels are drawn with the marks' plates (`markPlates`), which go around them.
-    levelLines(entry: entry, stop: stop, protected: position.stop.state.isProtected)
+    levelLines(entry: entry, stop: position.stop.map(ChartFormat.double), protected: position.isProtected)
     if let lift = lifts[.position] {
       PointMark(x: .value(Plot.time, opened), y: .value(Plot.entry, entry))
         .symbol { marker(Image(systemName: "arrowtriangle.up.fill"), Palette.info, lift: lift) }
@@ -1189,7 +1196,7 @@ struct CandleChart: View {
           pinned: true))
       }
     }
-    if let position = shownPosition, let at = times.drawn(position.openedAt.date) {
+    if let position = shownPosition, let at = times.drawn(position.openedAt) {
       markers.append(.init(id: .position, time: at, price: ChartFormat.double(position.entryPrice), pinned: true))
     }
     for event in events {
@@ -1272,7 +1279,7 @@ struct CandleChart: View {
       }
     }
     if let position = shownPosition, let lift = lifts[.position] {
-      let opened = times.drawn(position.openedAt.date) ?? position.openedAt.date
+      let opened = times.drawn(position.openedAt) ?? position.openedAt
       let entry = ChartFormat.double(position.entryPrice)
       glyphs.append(.init(time: opened, price: entry, lift: raised(lift)))
       if labelled(opened) {
@@ -1314,10 +1321,10 @@ struct CandleChart: View {
         label: ChartText.positionLine(position.quantity.grouped, Money.price(position.entryPrice.value)),
         color: Palette.info, textColor: Palette.infoText)
     ]
-    if let price = position.stop.price {
-      let protected = position.stop.state.isProtected
+    if let price = position.stop {
+      let protected = position.isProtected
       levels.append(.init(price: ChartFormat.double(price),
-        label: ChartText.stopLine(position.quantity.grouped, Money.price(price.value)),
+        label: ChartText.stopLine(position.quantity.grouped, Money.price(price)),
         color: Self.stopColour(protected: protected), textColor: protected ? Palette.lossText : Palette.warningText))
     }
     return levels
@@ -1329,7 +1336,7 @@ struct CandleChart: View {
     for trade in trades {
       marks += [trade.openedAt.date, trade.closedAt.date].compactMap { times.drawn($0) }
     }
-    if let position = shownPosition, let at = times.drawn(position.openedAt.date) { marks.append(at) }
+    if let position = shownPosition, let at = times.drawn(position.openedAt) { marks.append(at) }
     return marks
   }
 
@@ -1397,8 +1404,8 @@ struct CandleChart: View {
       tags.append((livePrice ?? last.close, last.isUp ? Palette.candleUp : Palette.candleDown))
     }
     if let position = shownPosition {
-      if let stop = position.stop.price.map(ChartFormat.double) {
-        tags.append((stop, Self.stopColour(protected: position.stop.state.isProtected)))
+      if let stop = position.stop.map(ChartFormat.double) {
+        tags.append((stop, Self.stopColour(protected: position.isProtected)))
       }
       tags.append((ChartFormat.double(position.entryPrice), Palette.info))
     }
@@ -1713,7 +1720,14 @@ struct CandleChart: View {
 
   /// The drawn time from the first candle's start to the last one's end, or on today's Day chart
   /// to the extended close, the rest of the day kept empty (mockup v113).
-  private var timeDomain: ClosedRange<Date> { Self.timeDomain(series, times) }
+  /// A replay leaves the window's free room after its newest candle (`ChartViewport.room`), and
+  /// with fewer candles than the window holds the rest of it, empty.
+  private var timeDomain: ClosedRange<Date> {
+    let drawn = Self.timeDomain(series, times)
+    guard replaySlots != nil else { return drawn }
+    return drawn.lowerBound...max(
+      drawn.upperBound.addingTimeInterval(window * viewport.room), drawn.lowerBound.addingTimeInterval(window))
+  }
 
   /// `timeDomain` of `series` with `times`. The reserved rest of today is `times`' only while
   /// `times` were made for these candles (the same first candle): times of another day's candles
@@ -1773,7 +1787,7 @@ struct CandleChart: View {
     if showsVWAP { drawn.append(series.vwap) }
     if lines.fastEMA { drawn.append(series.fastEMA) }
     if lines.slowEMA { drawn.append(series.slowEMA) }
-    let levels = [shownPosition?.entryPrice, shownPosition?.stop.price].compactMap { $0.map(ChartFormat.double) }
+    let levels = [shownPosition?.entryPrice.value, shownPosition?.stop].compactMap { $0.map(ChartFormat.double) }
     let span = ChartPriceSpan.bounds(of: prices, shown: shown, lines: drawn, levels: levels)
     let low = span?.lowerBound ?? 0
     let high = span?.upperBound ?? 1
@@ -1871,6 +1885,7 @@ extension CandleChart: @MainActor Equatable {
     lhs.series == rhs.series && lhs.times == rhs.times && lhs.studies == rhs.studies && lhs.atr == rhs.atr
       && lhs.trades == rhs.trades && lhs.position == rhs.position && lhs.events == rhs.events
       && lhs.lines == rhs.lines && lhs.livePrice == rhs.livePrice && lhs.viewport == rhs.viewport
+      && lhs.replaySlots == rhs.replaySlots && lhs.growsBars == rhs.growsBars
       && lhs.closesAt == rhs.closesAt && lhs.botClockOffset == rhs.botClockOffset
       && lhs.heights == rhs.heights && lhs.framed == rhs.framed && lhs.chartWidth == rhs.chartWidth
       && (lhs.expand == nil) == (rhs.expand == nil) && (lhs.closePane == nil) == (rhs.closePane == nil)
@@ -2034,9 +2049,8 @@ enum ChartFormat {
   }
 
   /// A wire decimal as a number to draw.
-  static func double(_ value: DecimalString) -> Double {
-    NSDecimalNumber(decimal: value.value).doubleValue
-  }
+  static func double(_ value: DecimalString) -> Double { double(value.value) }
+  static func double(_ value: Decimal) -> Double { NSDecimalNumber(decimal: value).doubleValue }
 
   static func title(_ timeframe: Timeframe) -> LocalizedStringResource {
     switch timeframe {
