@@ -77,7 +77,7 @@ struct WatchingAllPanel: View {
   static let shadowRadius: CGFloat = 30
   static let shadowOffset: CGFloat = 12
   /// The orders the Mac offers (the iPhone's "Latest" is not among them, as in the design).
-  static let sorts: [WatchingSort] = [.closest, .symbol, .quoteAge]
+  static let sorts: [WatchingSort] = [.closest, .symbol]
   /// Accessibility id of the panel, for the UI tests.
   static let id = "overview-watching-all"
 
@@ -91,7 +91,7 @@ struct WatchingAllPanel: View {
       ScrollsWhenTall {
         VStack(alignment: .leading, spacing: Tokens.Space.s) {
           if shown.isEmpty {
-            Footnote(L10n.Watching.none)
+            Footnote(model.isLive ? L10n.Watching.none : L10n.Trades.notRecorded)
           }
           LazyVGrid(columns: [GridItem(.flexible(), spacing: Tokens.Space.s, alignment: .top),
             GridItem(.flexible(), spacing: Tokens.Space.s, alignment: .top)],
@@ -167,7 +167,6 @@ extension WatchingSort {
     switch self {
     case .closest: L10n.Watching.sortClosest
     case .symbol: L10n.Watching.sortSymbol
-    case .quoteAge: L10n.Watching.sortQuoteAge
     case .latest: L10n.Watching.sortLatest
     }
   }

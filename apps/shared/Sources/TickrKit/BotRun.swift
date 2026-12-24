@@ -7,7 +7,8 @@ import Foundation
 ///
 /// Nil leaves the screens as they were, alarmed by a stale status: the schedule is unknown (an
 /// older API, or the calendar cannot say, `scheduleCause`), or the last status shows a position or
-/// a working entry order, which the schedule must never hide (review of tickr-bot#20), or
+/// a working entry order, which the schedule must never hide (review of tickr-bot#20), the bot
+/// stopped after its run started (`StatusResponseV1.restsStopped`, the status's own headline), or
 /// there is no status at all, so what the bot holds is unknown.
 public enum BotRun: Equatable, Sendable {
   /// Off by the schedule until `start`; its run ends at `end`. `weekend`: today is a Saturday or
@@ -31,10 +32,8 @@ public enum BotRun: Equatable, Sendable {
   static let secondsPerMinute: TimeInterval = 60
 
   /// The run state at `now` (the bot's clock), the status counting as silent `staleSeconds` after
-  /// a run's start (the bot's `status_stale_seconds`); `runStartedAt` the run's start when the API
-  /// sends it.
-  public static func make(response: StatusResponseV1?, staleSeconds: TimeInterval?, runStartedAt: Date?, now: Date)
-    -> BotRun? {
+  /// a run's start (the bot's `status_stale_seconds`).
+  public static func make(response: StatusResponseV1?, staleSeconds: TimeInterval?, now: Date) -> BotRun? {
     // No status (missing or unreadable file): what the bot holds is unknown, so no calm.
     guard let response, let schedule = response.schedule, let status = response.status else { return nil }
     if !status.positions.isEmpty || !status.workingEntries.isEmpty { return nil }
@@ -47,6 +46,9 @@ public enum BotRun: Equatable, Sendable {
       if start.timeIntervalSince(now) < Double(soonMinutes) * secondsPerMinute { return .startingSoon(start: start, end: end) }
       return .off(start: start, end: end, weekend: WireDate.newYork.isDateInWeekend(now))
     }
+    // Stopped after its run started: the status itself says so, and nothing more was due.
+    if response.restsStopped { return nil }
+    let runStartedAt = schedule.runStartedAt?.date
     if let runStartedAt, let staleSeconds, now.timeIntervalSince(runStartedAt) < staleSeconds {
       return .starting(start: runStartedAt)
     }

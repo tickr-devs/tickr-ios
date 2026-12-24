@@ -80,9 +80,11 @@ extension StatusV1 {
     mismatches.first { $0.symbol == symbol }
   }
 
-  /// The close of `symbol`'s position under way or stuck; nil while none is.
+  /// The close of `symbol`'s position under way or stuck; nil while none is. Also nil once the
+  /// broker holds none of the position and no closing order works: the bot has nothing to sell and
+  /// the close cannot go on, so the question whether it was sold by hand stands in its place.
   public func close(of symbol: String) -> PositionCloseV1? {
-    closes.first { $0.symbol == symbol }
+    closes.first { $0.symbol == symbol && ($0.step == .selling || mismatch(of: symbol)?.brokerHoldsNone != true) }
   }
 }
 
