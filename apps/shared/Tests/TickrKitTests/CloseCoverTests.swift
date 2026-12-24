@@ -291,12 +291,30 @@ extension CloseCoverTests {
     ("disk_low", ["closing:t1"], false),
   ])
   func entryBlockInAClose(cause: String, fences: [String], calm: Bool) throws {
-    let status = try #require(try served(fences: fences) { status in
-      status["entry_block"] = (status["entry_block"] as? [String: Any])?.merging(["cause": cause]) { _, new in new }
-    }.status)
+    let status = try blocked(cause: cause, fences: fences)
     #expect(status.entryBlockRaisesNoAlarm == calm)
+    #expect(entriesTone(status) == (calm ? .amber : .red))
+  }
+
+  @Test("A closed gate stays an alarm even when a close or a pause is the cause shown", arguments: [
+    ("closing", "closing:t1"), ("entry_stop", "entry-stop"),
+  ])
+  func closedGateInAClose(cause: String, fence: String) throws {
+    let status = try blocked(cause: cause, fences: [fence], gateOpen: false)
+    #expect(!status.entryBlockRaisesNoAlarm)
+    #expect(entriesTone(status) == .red)
+  }
+
+  private func blocked(cause: String, fences: [String], gateOpen: Bool = true) throws -> StatusV1 {
+    try #require(try served(fences: fences) { status in
+      status["entry_block"] = (status["entry_block"] as? [String: Any])?.merging(["cause": cause]) { _, new in new }
+      status["trading_gate"] = (status["trading_gate"] as? [String: Any])?.merging(["open": gateOpen]) { _, new in new }
+    }.status)
+  }
+
+  /// The colour of the risk stage's "Entries" line.
+  private func entriesTone(_ status: StatusV1) -> StageDetail.Tone? {
     let sources = StageSources(flow: nil, skipped: nil, watching: nil, status: status, settings: nil)
-    let entries = StageDetail.make(.risk, from: sources).facts.first { $0.label == String(localized: L10n.stageEntries) }
-    #expect(entries?.tone == (calm ? .amber : .red))
+    return StageDetail.make(.risk, from: sources).facts.first { $0.label == String(localized: L10n.stageEntries) }?.tone
   }
 }
