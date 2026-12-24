@@ -554,8 +554,7 @@ private struct LiveFlowCard: View {
             FlowChips(chips: chips, moving: model.ornamentsMove(reduceMotion: reduceMotion))
           }
         }
-        // A silent bot: no counts, no colours, as on the iPhone. Every row of a stage keeps its
-        // height, so nothing below moves.
+        // A silent bot: no counts, no colours, as on the iPhone. The stages keep their height.
         let silent = model.isLive && model.botSilent
         let marks = silent ? [] : self.marks
         let counts = silent ? FunnelCounts(flow: nil, symbols: nil)
