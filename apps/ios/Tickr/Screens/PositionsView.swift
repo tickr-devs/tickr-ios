@@ -39,9 +39,9 @@ struct PositionsView: View {
           ContentUnavailableView {
             Label { Text(L10n.Positions.none) } icon: { Image(systemName: EmptyState.nothingSymbol) }
           } description: {
-            if model.restsBySchedule {
-              // Off by its schedule: the last run's block ("The bot is stopped.") is history and
-              // would contradict Home; say what Home's headline says ("Bot is off until …").
+            if model.restsBySchedule || !model.isFresh {
+              // Off by its schedule, or silent: what the last status says is history and would
+              // contradict Home; say what Home's headline says ("Bot is off until …").
               Text(verbatim: model.headline.text)
             } else if let block = status.entryBlock {
               Text(verbatim: ApiText.entryBlock(block))
@@ -109,7 +109,7 @@ struct PositionsView: View {
 }
 
 /// Close all under the positions (button library: a destructive card held 2 s), with their
-/// count and about what they are worth: POST /commands/emergency, which pauses entries, cancels
+/// count and about what they are worth: POST /commands/emergency, which cancels
 /// the bot's working entry orders and closes every position it holds at market. The hold is the
 /// confirmation.
 struct PositionsCloseAll: View {
@@ -311,7 +311,7 @@ private struct PositionDetail: View {
       .buttonStyle(.plain)
       .accessibilityHint(Text(L10n.Flow.openOnChart))
       .rise(step: Order.levels.rawValue)
-      let closing = model.status?.close(of: position.symbol)
+      let closing = model.status?.closeSteps(position)
       let soldElsewhere = model.status?.mismatch(of: position.symbol).flatMap { $0.brokerHoldsNone ? $0 : nil }
       let answering = model.phase(.soldByHand(position.symbol)) != .ready
       ProtectionCard(position: position, marks: marks, brokerReadAt: model.status?.freshness.lastBrokerReadAt?.date,
@@ -532,8 +532,8 @@ private struct ProtectionCard: View {
         RowStack(alignment: .top, spacing: Tokens.Space.s) {
           figure(L10n.Positions.maxLoss,
             Risk.plannedLoss(entry: entry, stop: stop, quantity: position.quantity.value).map(Money.usd) ?? Format.missing)
-          figure(L10n.Positions.toStop, stop.map {
-            Percent.signed(fraction: ($0 - entry) / entry, fractionDigits: Self.percentDigits)
+          figure(L10n.Positions.toStop, Risk.toStop(last: marks?.last, stop: stop).map {
+            Percent.signed(fraction: $0, fractionDigits: Self.percentDigits)
           } ?? Format.missing)
           figure(L10n.Positions.excursion, excursion)
         }
