@@ -983,28 +983,8 @@ struct AfterLine: View {
 
 /// A refusal in words: the rule's title, then whose rule it is and its value beside its limit.
 /// A cause this app has no words for reads "Other reason", never the bot's code or its text.
-struct CauseText: View {
-  /// The refusal's own value that names its end: a sentence with it says the end already.
-  static let endParam = "until"
-
+private struct CauseText: View {
   let cause: RefusalCause
-
-  /// The rule's value, then when entries may resume where the bot sent an end the value does not say.
-  static func value(_ cause: RefusalCause) -> String? {
-    let detail = detail(cause)
-    let namesEnd = cause.cooldown != nil || (detail != nil && cause.params[endParam] != nil)
-    let end = namesEnd ? nil : cause.until.map { String(localized: L10n.Cause.until(Format.time($0))) }
-    let parts = [detail, end].compactMap { $0 }
-    return parts.isEmpty ? nil : parts.joined(separator: Format.separator)
-  }
-
-  private static func detail(_ cause: RefusalCause) -> String? {
-    guard !cause.titleSaysAll else { return nil }
-    if let cooldown = cause.cooldown {
-      return String(localized: L10n.Cause.cooldownDetail(Format.time(cooldown.loss), Format.time(cooldown.until)))
-    }
-    return cause.phrase
-  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Tokens.Space.xs) {
@@ -1012,7 +992,7 @@ struct CauseText: View {
         .font(Tokens.Typography.callout.weight(.semibold))
         .foregroundStyle(Palette.textPrimary)
         .fixedSize(horizontal: false, vertical: true)
-      RefusedRuleLine(owner: cause.owner, value: Self.value(cause))
+      RefusedRuleLine(owner: cause.owner, value: cause.value)
     }
   }
 }

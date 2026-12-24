@@ -973,9 +973,6 @@ enum L10n {
     static var other: LocalizedStringResource {
       LocalizedStringResource("cause.other", defaultValue: "Other reason", bundle: L10n.bundle)
     }
-    static func until(_ time: String) -> LocalizedStringResource {
-      LocalizedStringResource("cause.until", defaultValue: "until \(time)", bundle: L10n.bundle)
-    }
     /// What the rule behind `code` is.
     static func title(_ code: RefusalCode) -> LocalizedStringResource {
       switch code {
@@ -1086,11 +1083,6 @@ enum L10n {
       case .engineRefused: LocalizedStringResource("cause.engineRefused",
         defaultValue: "Refused when opening the trade", bundle: L10n.bundle)
       }
-    }
-    /// Detail of a pause after a loss: when the losing trade closed and when entries may resume.
-    static func cooldownDetail(_ loss: String, _ until: String) -> LocalizedStringResource {
-      LocalizedStringResource("cause.cooldownDetail", defaultValue: "loss at \(loss) · no entry before \(until)",
-        bundle: L10n.bundle)
     }
   }
 
