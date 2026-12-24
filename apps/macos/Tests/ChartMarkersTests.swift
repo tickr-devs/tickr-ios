@@ -206,7 +206,7 @@ struct ChartMarkersTests {
     #expect(CandleChart.extremeTags(flat, in: flat.indices).count == 1)
   }
 
-  @Test("The price's tag follows the bid by itself; the chart is drawn again only a step later")
+  @Test("The price's tag follows the bid by itself; other tags stay")
   @MainActor
   func priceTagFollowsTheBid() {
     let price = AxisTag(value: 22.16, text: "22.16", color: .clear, isPrice: true)
@@ -214,8 +214,16 @@ struct ChartMarkersTests {
     #expect(price.following(22.26).text == Money.price(22.26 as Double))
     #expect(price.following(nil).value == 22.16)
     #expect(AxisTag(value: 21, text: "21.00", color: .clear).following(22.26).value == 21)
-    #expect(CandleChart.priceStep(22.26) != CandleChart.priceStep(22.16))
-    #expect(CandleChart.priceStep(22.26) == CandleChart.priceStep(22.261))
-    #expect(CandleChart.priceStep(nil) == nil && CandleChart.priceStep(22.26) != nil)
+  }
+
+  @Test("The chart is drawn again once the price's tag nears a label on screen, whatever the scale's span")
+  @MainActor
+  func tagLeavesItsRoom() {
+    // Two cents: 20 points on a minute chart of 40 cents, under a point on a chart of ten dollars.
+    #expect(CandleChart.tagLeft(22.16, now: 22.18, span: 0.4, height: 400))
+    #expect(!CandleChart.tagLeft(22.16, now: 22.18, span: 10, height: 400))
+    // Eight points still have room.
+    #expect(!CandleChart.tagLeft(22.16, now: 22.168, span: 0.4, height: 400))
+    #expect(!CandleChart.tagLeft(22.16, now: 22.18, span: 0, height: 400))
   }
 }
