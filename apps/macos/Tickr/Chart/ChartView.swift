@@ -143,6 +143,9 @@ struct ChartView: View {
       }
     }
     .padding(Tokens.Space.l)
+    // The screen has no text field of its own: the iPad's keyboard comes from the search of the
+    // symbol menu (`SymbolMenu`, a `ChoiceSheet` over the chart).
+    .keepsSizeUnderKeyboard()
     .animation(Tokens.Motion.standard, value: showDecisions)
     // A range and interval kept from before the period row (five days, a year of weeks) show as
     // the minutes chip's choice instead.
@@ -663,6 +666,8 @@ struct ChartView: View {
           place: plot.drawnTime) : [],
         decisions: marked
           ? ChartMarkers.decisionMarks(decisions: chart.decisions?.decisions ?? [], real: plot.real,
+            fills: EntryFill.all(trades: model.shownTrades.filter { $0.symbol == symbol },
+              position: model.isLive ? model.positions.first { $0.id == symbol }?.position : nil),
             place: plot.drawnTime) : [],
         // Only the shown live day and intraday ranges reaching today still change.
         live: model.isLive && (showsDay || interval.isIntraday),
@@ -674,8 +679,14 @@ struct ChartView: View {
         .equatable()
         .id(ChartID(symbol: symbol, day: model.shownDay, timeframe: interval, range: range))
         .tourTarget(.chart)
-    } else if symbol == nil && model.connectionState.isNeverConnected {
-      // Nothing was ever read: not "nothing to chart", which says the day is empty.
+    } else if symbol == nil, let cause = model.dayUnreadCause {
+      // The day's document could not be read: why, never "nothing to chart".
+      inSlot {
+        UnavailableState(L10n.Trades.dayUnavailable(DayText.day(model.shownDay)),
+          message: L10n.Trades.dayUnavailableDetail, cause: cause)
+      }
+    } else if symbol == nil && (model.connectionState.isNeverConnected || model.dayUnread) {
+      // Nothing was read yet: not "nothing to chart", which says the day is empty.
       inSlot { OfflineOutline(Tokens.Loading.manyLines).frame(maxHeight: .infinity, alignment: .top) }
     } else if symbol == nil {
       inSlot { empty(L10n.Chart.noSymbols, detail: L10n.Chart.noSymbolsDetail, symbol: "chart.xyaxis.line") }

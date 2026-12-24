@@ -241,8 +241,7 @@ enum L10n {
     /// What Close all does (the API's emergency command), in its confirmation and its hint.
     static var closeAllExplanation: LocalizedStringResource {
       LocalizedStringResource("bot.closeAllExplanation",
-        // swiftlint:disable:next line_length
-        defaultValue: "The bot pauses entries, cancels its working entry orders and closes every position at market, so it does not enter again. Resume entries when you are ready.",
+        defaultValue: "The bot sells every position at market and cancels buy orders still waiting. New entries go on.",
         bundle: L10n.bundle)
     }
     static var stopExplanation: LocalizedStringResource {
@@ -2205,7 +2204,12 @@ enum L10n {
     static var realizedLoss: LocalizedStringResource {
       LocalizedStringResource("risk.realizedLoss", defaultValue: "Lost on losers", bundle: L10n.bundle)
     }
-    /// What open orders hold of the daily room, and how many positions are open.
+    /// What open orders hold of the daily room while the bot's status, and so how many positions
+    /// are open, is unknown.
+    static var reservationsUnknown: LocalizedStringResource {
+      LocalizedStringResource("risk.reservationsUnknown", defaultValue: "Held for open orders", bundle: L10n.bundle)
+    }
+    /// The same with how many positions are open.
     static func reservations(_ positions: Int) -> LocalizedStringResource {
       LocalizedStringResource("risk.reservations", defaultValue: "Held for open orders · \(positions) open",
         bundle: L10n.bundle)
@@ -2381,7 +2385,7 @@ enum L10n {
     }
     /// Loss card pill: entries wait for an ordinary reason that passes on its own.
     static var entriesWaiting: LocalizedStringResource {
-      LocalizedStringResource("risk.entriesWaiting", defaultValue: "Entries wait", bundle: L10n.bundle)
+      LocalizedStringResource("risk.entriesWaiting", defaultValue: "No new entries", bundle: L10n.bundle)
     }
     /// Loss card pill: entries are blocked for a reason to look at.
     static var entriesBlocked: LocalizedStringResource {
@@ -2962,10 +2966,6 @@ enum L10n {
     static var sortSymbol: LocalizedStringResource {
       LocalizedStringResource("watching.sortSymbol", defaultValue: "Symbol", bundle: L10n.bundle)
     }
-    /// Sort segment: oldest quote first.
-    static var sortQuoteAge: LocalizedStringResource {
-      LocalizedStringResource("watching.sortQuoteAge", defaultValue: "Quote age", bundle: L10n.bundle)
-    }
     /// Sort segment: latest decision first.
     static var sortLatest: LocalizedStringResource {
       LocalizedStringResource("watching.sortLatest", defaultValue: "Latest", bundle: L10n.bundle)
@@ -2994,14 +2994,9 @@ enum L10n {
     }
     /// The card's caption: what each row shows besides the symbol.
     static var columns: LocalizedStringResource {
-      LocalizedStringResource("watching.columns", defaultValue: "decisive check · quote age", bundle: L10n.bundle)
+      LocalizedStringResource("watching.columns", defaultValue: "decisive check", bundle: L10n.bundle)
     }
-    /// Tooltip of a row's quote age.
-    static func quoteAgeHelp(_ time: String) -> LocalizedStringResource {
-      LocalizedStringResource("watching.quoteAgeHelp", defaultValue: "Age of the quote when the strategy decided at \(time) ET",
-        bundle: L10n.bundle)
-    }
-    /// When the strategy decided, for a row without a quote age.
+    /// When the strategy decided, a row's tooltip.
     static func decidedAt(_ time: String) -> LocalizedStringResource {
       LocalizedStringResource("watching.decidedAt", defaultValue: "Decided at \(time) ET", bundle: L10n.bundle)
     }

@@ -100,7 +100,9 @@ struct TradesView: View {
         .padding(.vertical, beside ? Self.verticalPadding : 0)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnHeights[part] = $0 }
     }
-    .scrollEdgeHints()
+    // A still area has no strip for the chevron: the strip takes height, and in an area exactly as
+    // tall as its content that alone leaves more below, so it would never go again.
+    .scrollEdgeHints(strip: beside)
     .scrollDisabled(!beside)
     .frame(height: beside ? screenSize.height : columnHeights[part] ?? 0)
   }
@@ -304,7 +306,7 @@ private struct DayStatsRow: View {
 
   private var result: some View {
     Stat(L10n.Trades.resultGross) {
-      MoneyText(value: model.shownResult, font: Tokens.Typography.figure)
+      if model.dayKnown { MoneyText(value: model.shownResult, font: Tokens.Typography.figure) } else { unknown }
     }
   }
 
@@ -312,14 +314,25 @@ private struct DayStatsRow: View {
     // As the board: the count, and its wins and losses beside it in a smaller, quieter type.
     Stat(L10n.Trades.trades) {
       HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s) {
-        Text(verbatim: String(model.shownTradeCount))
-          .font(Tokens.Typography.figure)
-          .foregroundStyle(Palette.textPrimary)
-        Text(L10n.Trades.winsLosses(model.shownWins, model.shownLosses))
-          .font(Tokens.Typography.calloutMono.weight(.semibold))
-          .foregroundStyle(Palette.textTertiary)
+        if model.dayKnown {
+          Text(verbatim: String(model.shownTradeCount))
+            .font(Tokens.Typography.figure)
+            .foregroundStyle(Palette.textPrimary)
+          Text(L10n.Trades.winsLosses(model.shownWins, model.shownLosses))
+            .font(Tokens.Typography.calloutMono.weight(.semibold))
+            .foregroundStyle(Palette.textTertiary)
+        } else {
+          unknown
+        }
       }
     }
+  }
+
+  /// A figure of the live day while there is no status to take it from.
+  private var unknown: some View {
+    Text(verbatim: Format.missing)
+      .font(Tokens.Typography.figure)
+      .foregroundStyle(Palette.textQuaternary)
   }
 
   private var average: some View {
@@ -439,7 +452,9 @@ private struct TradesTable: View {
     Card(L10n.Trades.tradesOfDay, trailing: { EmptyView() }, content: {
       if rows.isEmpty {
         Group {
-          if model.isLive {
+          if model.dayUnread {
+            unread
+          } else if model.isLive {
             EmptyState(L10n.Trades.noTradesToday)
           } else {
             EmptyState(L10n.Trades.noTradesOn(DayText.day(model.shownDay)), detail: L10n.Trades.noTradesOnDetail)
@@ -471,8 +486,24 @@ private struct TradesTable: View {
         .frame(height: tableHeight)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { cardWidth = $0 })
         #endif
+        // Only the open positions are known: the closed trades are missing from the table, not absent.
+        if let cause = model.dayUnreadCause {
+          ReadFailureNote(L10n.Trades.dayUnavailableDetail, detail: cause)
+        }
       }
     })
+  }
+
+  /// In place of the day's trades until they are read: a skeleton, or why they could not be read.
+  @ViewBuilder private var unread: some View {
+    if let cause = model.dayUnreadCause {
+      UnavailableState(L10n.Trades.dayUnavailable(DayText.day(model.shownDay)),
+        message: L10n.Trades.dayUnavailableDetail, cause: cause)
+    } else {
+      Skeleton(L10n.Trades.loadingDay(DayText.day(model.shownDay))) {
+        SkeletonRows(Tokens.Loading.manyRows, badge: true)
+      }
+    }
   }
 
   private var table: some View {
@@ -542,6 +573,9 @@ private struct TradesTable: View {
       .width(min: Column.moneyMin, ideal: Column.money)
     }
     .withoutScrollIndicators()
+    // The rows stand on the card: the table's own background is another colour (black on a dark
+    // iPad).
+    .scrollContentBackground(.hidden)
     #if os(macOS)
     // A double-click opens the trade's chart; a click selects it.
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu) { ids in
@@ -551,6 +585,8 @@ private struct TradesTable: View {
     // On iPad a tap is the primary action, so it would leave for the chart before the trade's
     // details could be read: a tap selects, and the chart is in the long-press menu.
     .contextMenu(forSelectionType: TradeRow.ID.self, menu: rowMenu)
+    // iPadOS fills the selected row with the tint: at full strength it hid the row's own colours.
+    .tint(Palette.info.opacity(Tokens.Opacity.selectedRow))
     #endif
   }
 
@@ -568,8 +604,14 @@ private struct TradesTable: View {
   /// under the pointer, as the design's rows. Each cell's tint reaches half the gap to the next, so
   /// the row tints as one.
   private func cell(_ row: TradeRow, step: Int?, @ViewBuilder _ content: () -> some View) -> some View {
-    let lit = hovered == row.id
+    // The selected row has its own, stronger fill.
+    let lit = hovered == row.id && selection != row.id
     return content()
+      #if os(iOS)
+      // iPadOS writes a selected row's plain text in white, for a full tint; here the tint is a
+      // light wash (see `table`).
+      .foregroundStyle(Palette.textPrimary)
+      #endif
       .frame(maxWidth: .infinity, alignment: .leading)
       .background {
         Rectangle().fill(Palette.info.opacity(lit ? Tokens.Opacity.wash : 0))

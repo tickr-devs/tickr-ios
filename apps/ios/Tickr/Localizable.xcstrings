@@ -3723,23 +3723,6 @@
         }
       }
     },
-    "chart.options" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chart options"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opciones del gráfico"
-          }
-        }
-      }
-    },
     "chart.pane.close" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10460,23 +10443,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Más reciente"
-          }
-        }
-      }
-    },
-    "watching.sortQuoteAge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quote age"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Antigüedad"
           }
         }
       }
