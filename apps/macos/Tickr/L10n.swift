@@ -651,7 +651,7 @@ enum L10n {
       LocalizedStringResource("riskRoom.details", defaultValue: "Details", bundle: L10n.bundle)
     }
     static var netResult: LocalizedStringResource {
-      LocalizedStringResource("riskRoom.netResult", defaultValue: "net day result", bundle: L10n.bundle)
+      LocalizedStringResource("riskRoom.netResult", defaultValue: "day result", bundle: L10n.bundle)
     }
     static var recordsAgree: LocalizedStringResource {
       LocalizedStringResource("riskRoom.recordsAgree", defaultValue: "records agree", bundle: L10n.bundle)
@@ -900,6 +900,10 @@ enum L10n {
       LocalizedStringResource("settings.environmentFixed",
         defaultValue: "The app shows the environment the bot trades in.",
         bundle: L10n.bundle)
+    }
+    /// The card with the trading gate and new entries.
+    static var rightNow: LocalizedStringResource {
+      LocalizedStringResource("settings.rightNow", defaultValue: "Right now", bundle: L10n.bundle)
     }
     static var recordedDays: LocalizedStringResource {
       LocalizedStringResource("settings.recordedDays", defaultValue: "Recorded days", bundle: L10n.bundle)
@@ -1615,9 +1619,10 @@ enum L10n {
         defaultValue: "No bars were recorded on this day, so the Chart has nothing to show.",
         bundle: L10n.bundle)
     }
-    /// Stat card: the day's result after the broker's fees (before them while fees are unread).
+    /// Stat card: what the day's closed trades made, after the broker's fees once read; an open
+    /// position is not in it.
     static var resultGross: LocalizedStringResource {
-      LocalizedStringResource("trades.resultGross", defaultValue: "Result", bundle: L10n.bundle)
+      LocalizedStringResource("trades.resultGross", defaultValue: "Closed trades", bundle: L10n.bundle)
     }
     /// Stat card: number of trades.
     static var trades: LocalizedStringResource {
@@ -2011,6 +2016,11 @@ enum L10n {
     static func openLine(_ quantity: String, _ entry: String, _ stop: String) -> LocalizedStringResource {
       LocalizedStringResource("trades.openLine", defaultValue: "\(quantity) @ \(entry) · stop \(stop)", bundle: L10n.bundle)
     }
+    /// The same while the position has no stop price; the state says what is with its stop:
+    /// "10 @ 12.34 · No stop".
+    static func openLineNoPrice(_ quantity: String, _ entry: String, _ state: String) -> LocalizedStringResource {
+      LocalizedStringResource("trades.openLineNoPrice", defaultValue: "\(quantity) @ \(entry) · \(state)", bundle: L10n.bundle)
+    }
     /// The selected trade's line that opens the rest of its figures.
     static var details: LocalizedStringResource {
       LocalizedStringResource("trades.details", defaultValue: "Details", bundle: L10n.bundle)
@@ -2159,7 +2169,7 @@ enum L10n {
     static var roomLeft: LocalizedStringResource {
       LocalizedStringResource("risk.roomLeft", defaultValue: "room left today", bundle: L10n.bundle)
     }
-    /// Today's net result.
+    /// Today's result, the open positions included.
     static var resultToday: LocalizedStringResource {
       LocalizedStringResource("risk.resultToday", defaultValue: "Day result", bundle: L10n.bundle)
     }

@@ -90,7 +90,7 @@ struct ActivityView: View {
         try? await Task.sleep(for: .seconds(ChartModel.liveReloadSeconds))
       } while !Task.isCancelled
     }
-    .task(id: followKey) {
+    .task(id: PriceFollowKey(model)) {
       guard let url = model.connection.url, model.status?.positions.isEmpty == false else { return }
       await prices.follow(url)
     }
@@ -131,20 +131,6 @@ struct ActivityView: View {
     SkippedKey(url: model.connection.url,
       day: activity.selectedDay ?? restingDay ?? model.status.map(activity.sessionDay(of:)),
       trades: model.status?.tradesToday.count ?? 0)
-  }
-
-  /// Changes when the address, the session or the open positions change, restarting the reads.
-  private var followKey: FollowKey {
-    FollowKey(url: model.connection.url, day: model.status.map { WireDate(newYorkDateOf: $0.writtenAt.date) },
-      positions: model.status?.positions.map(\.symbol) ?? [])
-  }
-
-  private struct FollowKey: Hashable {
-    let url: URL?
-    let day: WireDate?
-    /// The open positions' symbols: a position opening or closing restarts the reads, a status
-    /// that only updates a position (its stop, its entry) does not, or a slow read never finished.
-    let positions: [String]
   }
 
   private struct SkippedKey: Hashable {
@@ -504,6 +490,8 @@ struct TradeLine: Identifiable {
 
   /// One trade per symbol and opening time.
   var id: String { symbol + Format.separator + openedAt.formatted(.iso8601) }
+  /// The trade as `OpenPlaces` names it.
+  var key: OpenPlaces.TradeKey { OpenPlaces.TradeKey(symbol: symbol, openedAt: openedAt) }
   /// The New York day the trade opened, which the what-if replays.
   var day: WireDate { WireDate(newYorkDateOf: openedAt) }
 }
@@ -520,8 +508,7 @@ private struct TradesList: View {
   /// Title and text shown when there is nothing to list.
   let empty: (title: LocalizedStringResource, body: LocalizedStringResource)
 
-  /// The closed trade whose sheet is open.
-  @State private var opened: TradeLine?
+  @State private var places = Container.shared.openPlaces()
 
   var body: some View {
     let sorted = trades.sorted { $0.closedAt > $1.closedAt }
@@ -541,7 +528,7 @@ private struct TradesList: View {
       ForEach(Array(sorted.enumerated()), id: \.offset) { index, trade in
         // As the design (v134): one line per closed trade; a tap opens its sheet with the rest.
         Button {
-          opened = trade
+          places.trade = trade.key
         } label: {
           closedRow(trade)
         }
@@ -557,9 +544,16 @@ private struct TradesList: View {
         }
       }
     }
-    .sheet(item: $opened) { trade in
+    .sheet(item: opened) { trade in
       TradeSheet(trade: trade, activity: activity, url: url)
     }
+  }
+
+  /// The closed trade whose sheet is open. Leaving the iPhone screens takes the sheet away without
+  /// closing the trade: the Mac screens then have it selected (`OpenPlaces`).
+  private var opened: Binding<TradeLine?> {
+    Binding(get: { places.trade.flatMap { key in trades.first { $0.key == key } } },
+      set: { if places.isShown(.phone) { places.trade = $0?.key } })
   }
 
   /// An open position: symbol, fill time, the OPEN tag and R while current; under it the shares at
