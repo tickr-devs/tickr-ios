@@ -96,9 +96,10 @@ public struct RegularScreens: View {
     // the screen, it cut the Chart's rail at 951 points.
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     // Read on the whole window: `containerCornerOffset` finds no corner from inside the screens'
-    // scroll view.
-    .onGeometryChange(for: CGFloat.self) { $0.containerCornerInsets.topLeading.width } action: {
-      windowButtonsWidth = $0
+    // scroll view. Only an iPad's window has buttons there: the unfolded Duo reports its screen's
+    // round corner.
+    .onGeometryChange(for: CGFloat.self) { $0.containerCornerInsets.topLeading.width } action: { corner in
+      windowButtonsWidth = UIDevice.current.userInterfaceIdiom == .pad ? corner : .zero
     }
     // The whole-screen chart has no sidebar; it comes back as it stood by the width.
     .onChange(of: roomy && !fullChart) { _, room in columns = room ? .automatic : .detailOnly }
