@@ -928,7 +928,6 @@ struct NoticeOverlay: ViewModifier {
   }
 }
 
-/// What restarts a notice's timer: a new notice, or a finger put on or lifted off it.
 /// A settings row's leading icon, as iOS settings draw them: a white symbol on a small solid tile
 /// in the row's tone. Decorative: the row's own label carries the meaning.
 struct SettingsIcon: View {
