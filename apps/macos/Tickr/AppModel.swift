@@ -2089,8 +2089,3 @@ struct DayParts: Sendable {
   var events: DayEventsV1?
   var performance: PerformanceV1?
 }
-
-extension String {
-  /// A cause written to follow a title ("not sent: …"), as a line of its own ("Not sent: …").
-  var sentence: String { prefix(1).localizedUppercase + dropFirst() }
-}
